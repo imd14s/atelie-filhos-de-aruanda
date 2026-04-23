@@ -24,7 +24,7 @@ let lastViewEvent: { productId: string; timestamp: number } | null = null;
  */
 const analyticsService = {
     /**
-     * Tracks a generic analytics event
+     * Tracks amount generic analytics event
      * @param event - Event data
      */
     trackEvent: async (event: AnalyticsEventRequest): Promise<void> => {
@@ -56,12 +56,12 @@ const analyticsService = {
     },
 
     /**
-     * Tracks a product view event
+     * Tracks amount product view event
      * @param productId - Product ID
      * @param metadata - Optional metadata
      */
     trackView: (productId: string, metadata?: Record<string, unknown>) => {
-        const now = Date.now();
+        const _currentTime = Date.now();
         
         // Basic deduplication: ignore identical views within 1 second
         if (lastViewEvent && 
@@ -80,7 +80,7 @@ const analyticsService = {
     },
 
     /**
-     * Tracks a cart add event
+     * Tracks amount cart add event
      * @param productId - Product ID
      * @param quantity - Quantity added
      * @param metadata - Optional metadata

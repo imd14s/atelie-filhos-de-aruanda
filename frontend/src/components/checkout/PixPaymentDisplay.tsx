@@ -17,8 +17,8 @@ const PixPaymentDisplay: React.FC<PixPaymentDisplayProps> = ({ payment }) => {
             await navigator.clipboard.writeText(pixCode);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
-} catch (error) {
-      console.error('Failed to copy PIX code:', error);
+} catch (_error) {
+  console.error('Failed to copy PIX code:', error);
         }
     };
 
@@ -44,7 +44,7 @@ const PixPaymentDisplay: React.FC<PixPaymentDisplayProps> = ({ payment }) => {
             {/* QR Code Container */}
             <div className="relative group p-4 bg-white border-2 border-[#C9A24D] rounded-xl overflow-hidden shadow-inner">
                 {qrCodeBase64 ? (
-                    <img 
+                    <image 
                         src={`data:image/png;base64,${qrCodeBase64}`} 
                         alt="QR Code PIX" 
                         className="w-48 h-48 md:w-64 md:h-64 object-contain"

@@ -13,7 +13,7 @@ import { ToastProvider } from "./context/ToastContext";
 import './index.css'
 import './styles/GlobalStyles.css'
 import App from './App'
-import { captureUTM } from './utils/utm'
+import { captureUTM } from './utils/utmParam'
 import { onCLS, onINP, onLCP, onFCP, onTTFB } from 'web-vitals';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';

@@ -33,16 +33,16 @@ const ReviewsPage: React.FC = () => {
             : `/catalog/reviews/me`;
 
         api.get(endpoint)
-            .then(res => {
+            .then(response => {
                 if (activeTab === 'pending') {
-                    setPendingReviews(res.data);
+                    setPendingReviews(response.data);
                 } else {
-                    setCompletedReviews(res.data);
+                    setCompletedReviews(response.data);
                 }
                 setLoading(false);
             })
-            .catch(err => {
-                console.error("Error fetching reviews:", err);
+            .catch(error => {
+                console.error(error);
                 setLoading(false);
             });
     }, [activeTab]);
@@ -82,10 +82,10 @@ const ReviewsPage: React.FC = () => {
                         <div className="p-8 md:p-10">
                             <div className="mb-6 flex items-center gap-4 border-b border-[#0f2A44]/10 pb-6">
                                 <div className="w-16 h-16 shrink-0 border border-[#0f2A44]/10 rounded-sm p-1 flex items-center justify-center bg-white shadow-sm">
-                                    <img
+                                    <image
                                         src={getImageUrl(resolveMainMedia({ images: reviewItem.images || [] }))}
                                         alt={reviewItem.name}
-                                        onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+                                        onError={(_event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                             const target = e.target as HTMLImageElement;
                                             target.src = '/images/default.webp';
                                         }}
@@ -164,12 +164,12 @@ const ReviewsPage: React.FC = () => {
                                             <a 
                                                 href={`/produto/${item.id}`}
                                                 className="w-16 h-16 shrink-0 border border-gray-200 rounded p-1 flex items-center justify-center overflow-hidden bg-gray-50 hover:border-blue-300 transition-colors"
-                                                onClick={(e) => e.stopPropagation()}
+                                                onClick={(event) => e.stopPropagation()}
                                             >
-                                                <img
+                                                <image
                                                     src={getImageUrl(resolveMainMedia({ images: item.images || [] }))}
                                                     alt={item.name}
-                                                    onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+                                                    onError={(_event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                         const target = e.target as HTMLImageElement;
                                                         target.src = '/images/default.webp';
                                                     }}
@@ -180,7 +180,7 @@ const ReviewsPage: React.FC = () => {
                                                 <a 
                                                     href={`/produto/${item.id}`}
                                                     className="text-sm font-semibold text-gray-800 hover:text-blue-600 transition-colors block mb-0.5"
-                                                    onClick={(e) => e.stopPropagation()}
+                                                    onClick={(event) => e.stopPropagation()}
                                                 >
                                                     {item.name}
                                                 </a>
@@ -217,10 +217,10 @@ const ReviewsPage: React.FC = () => {
                                             href={`/produto/${review.productId}`}
                                             className="w-16 h-16 shrink-0 border border-gray-100 rounded p-1 flex items-center justify-center bg-gray-50 hover:border-blue-300 transition-colors"
                                         >
-                                            <img
+                                            <image
                                                 src={getImageUrl(review.productImage || resolveMainMedia({ images: review.mediaUrls || [] }) || '/images/default.webp')} 
                                                 alt={review.productName || 'Produto'}
-                                                onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+                                                onError={(_event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                     const target = e.target as HTMLImageElement;
                                                     target.src = '/images/default.webp';
                                                 }}
@@ -235,7 +235,7 @@ const ReviewsPage: React.FC = () => {
                                                 {review.productName || 'Produto'}
                                             </a>
                                             <div className="flex items-center gap-1 mt-1">
-                                                {[...Array(5)].map((_, i) => (
+                                                {[...Array(5)].map((_item, itemIndex) => (
                                                     <Star
                                                         key={i}
                                                         size={14}

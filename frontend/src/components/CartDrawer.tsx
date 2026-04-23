@@ -36,8 +36,8 @@ if (cepCode.length < 9) return;
             if (options.length === 0) {
                 addToast("Nenhuma opção de frete disponível para este CEP.", "info");
             }
-        } catch (error) {
-            console.error('Erro ao calcular frete:', error);
+        } catch (_error) {
+  console.error('Erro ao calcular frete:', error);
             setShippingError('Não foi possível calcular o frete para este CEP.');
             setShippingOptions([]);
             addToast("Erro ao calcular frete. Tente novamente.", "error");
@@ -126,7 +126,7 @@ onKeyDown={(event) => {
                                         className="flex gap-4 group cursor-pointer hover:bg-white p-2 -mx-2 rounded transition-colors"
                                     >
                                         <div className="w-20 h-24 bg-[#F7F7F4] flex-shrink-0 overflow-hidden block">
-                                            <img
+                                            <image
                                                 src={getImageUrl(item.images?.[0] || '')}
                                                 alt={item.name}
                                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

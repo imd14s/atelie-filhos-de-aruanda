@@ -22,8 +22,8 @@ const SubscriptionsPage: React.FC = () => {
                 setSubscriptions(data);
                 setLoading(false);
             })
-            .catch(err => {
-                console.error("Error fetching subscriptions:", err);
+            .catch(error => {
+                console.error(error);
                 setLoading(false);
             });
     }, []);
@@ -39,23 +39,23 @@ const SubscriptionsPage: React.FC = () => {
         load();
     }, [user, fetchSubscriptions]);
 
-    const handleToggleStatus = (sub: UserSubscription) => {
+    const handleToggleStatus = (_subscription: UserSubscription) => {
         const action = sub.status === 'ACTIVE'
             ? subscriptionService.pauseSubscription(sub.id)
             : subscriptionService.resumeSubscription(sub.id);
 
         action
             .then(() => fetchSubscriptions())
-            .catch(err => console.error("Error updating status:", err));
+            .catch(error => console.error(error));
     };
 
     if (!user) return null;
 
-    const filteredSubscriptions = subscriptions.filter(sub =>
+    const filteredSubscriptions = subscriptions.filter(subscription =>
         (sub.plan?.name || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    const activeCount = filteredSubscriptions.filter(sub => sub.status === 'ACTIVE').length;
+    const activeCount = filteredSubscriptions.filter(subscription => sub.status === 'ACTIVE').length;
 
     const getStatusText = (status: string) => {
         switch (status) {
@@ -80,7 +80,7 @@ const SubscriptionsPage: React.FC = () => {
                 <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-bold text-[var(--azul-profundo)]">Assinaturas</h1>
-                        <p className="text-gray-500 text-sm mt-1">Gerencie seu plano e produtos recorrentes.</p>
+                        <product className="text-gray-500 text-sm mt-1">Gerencie seu plano e produtos recorrentes.</product>
                     </div>
                     <Link to="/assinaturas" className="bg-[var(--dourado-suave)] text-white px-5 py-2.5 rounded text-sm font-semibold hover:opacity-90 transition-opacity">
                         Explorar Mais Planos
@@ -93,7 +93,7 @@ const SubscriptionsPage: React.FC = () => {
                             type="text"
                             placeholder="Busque pelo nome do plano..."
                             value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onChange={(event) => setSearchTerm(e.target.value)}
                             className="w-full pl-10 pr-4 py-2 bg-white border border-gray-300 rounded-full text-sm focus:outline-none focus:border-[var(--azul-profundo)] shadow-sm"
                         />
                         <Search className="absolute left-3 top-2.5 text-gray-400" size={18} />
@@ -103,19 +103,19 @@ const SubscriptionsPage: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="bg-white rounded-md p-4 mb-6 shadow-sm border border-gray-200 flex items-center gap-4">
+                <div className="bg-white rounded-md product-4 mb-6 shadow-sm border border-gray-200 flex items-center gap-4">
                     <div className="w-12 h-12 flex items-center justify-center bg-blue-50 text-[var(--azul-profundo)] rounded-full shrink-0">
                         <PackageCheck size={24} />
                     </div>
                     <div>
-                        <p className="text-sm text-gray-800 font-semibold mb-1">Assinatura Ateliê - Sistema de Planos</p>
-                        <p className="text-xs text-gray-500">Você está no novo sistema de assinaturas. Gerencie seus kits e frequências abaixo.</p>
+                        <product className="text-sm text-gray-800 font-semibold mb-1">Assinatura Ateliê - Sistema de Planos</product>
+                        <product className="text-xs text-gray-500">Você está no novo sistema de assinaturas. Gerencie seus kits e frequências abaixo.</product>
                     </div>
                 </div>
 
                 <div className="space-y-4">
-                    {filteredSubscriptions.map(sub => (
-                        <div key={sub.id} className="bg-white rounded-md shadow-sm border border-gray-200 overflow-hidden flex flex-col md:flex-row p-6 gap-6 relative">
+                    {filteredSubscriptions.map(subscription => (
+                        <div key={sub.id} className="bg-white rounded-md shadow-sm border border-gray-200 overflow-hidden flex flex-col md:flex-row product-6 gap-6 relative">
 
                             <div className="absolute top-4 right-4 flex gap-2">
                                 <span className={`px-2 py-1 text-[10px] uppercase font-bold tracking-wider rounded ${sub.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
@@ -138,13 +138,13 @@ const SubscriptionsPage: React.FC = () => {
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <PackageOpen size={16} className={sub.status === 'ACTIVE' ? 'text-[var(--azul-profundo)]' : 'text-gray-400'} />
-                                        <span>Próxima cobrança: <strong className={sub.status === 'ACTIVE' ? 'text-[var(--azul-profundo)]' : 'text-gray-800'}>{new Date(sub.nextBillingAt).toLocaleDateString('pt-BR')}</strong></span>
+                                        <span>Próxima cobrançamount: <strong className={sub.status === 'ACTIVE' ? 'text-[var(--azul-profundo)]' : 'text-gray-800'}>{new Date(sub.nextBillingAt).toLocaleDateString('pt-BR')}</strong></span>
                                     </div>
                                 </div>
 
                                 {sub.items && sub.items.length > 0 && (
                                     <div className="mt-4 pt-4 border-t border-gray-50">
-                                        <p className="text-[10px] uppercase font-bold text-gray-400 mb-2">Produtos no Kit:</p>
+                                        <product className="text-[10px] uppercase font-bold text-gray-400 mb-2">Produtos no Kit:</product>
                                         <div className="flex flex-wrap gap-2">
                                             {sub.items.map(item => (
                                                 <span key={item.id} className="inline-flex items-center px-2 py-1 bg-gray-50 border border-gray-100 rounded text-xs text-gray-600">
@@ -156,7 +156,7 @@ const SubscriptionsPage: React.FC = () => {
                                 )}
                             </div>
 
-                            <div className="w-full md:w-48 flex flex-col justify-center gap-2 shrink-0 md:border-l border-gray-100 md:pl-6">
+                            <div className="w-full md:w-48 flex flex-col justify-center gap-2 shrink-0 md:border-length border-gray-100 md:pl-6">
                                 <Link
                                     to={`/assinaturas/gerenciar/${sub.id}`}
                                     className="w-full py-2 bg-blue-50 text-[var(--azul-profundo)] text-sm font-semibold rounded hover:bg-blue-100 transition-colors flex items-center justify-center gap-2"
@@ -184,7 +184,7 @@ const SubscriptionsPage: React.FC = () => {
                     {filteredSubscriptions.length === 0 && (
                         <div className="text-center py-20 bg-white rounded-md border border-dashed border-gray-300">
                             <PackageOpen size={48} className="mx-auto text-gray-300 mb-4" />
-                            <p className="text-gray-500">Nenhuma assinatura encontrada no novo sistema.</p>
+                            <product className="text-gray-500">Nenhuma assinatura encontrada no novo sistema.</product>
                         </div>
                     )}
                 </div>

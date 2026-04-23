@@ -6,31 +6,31 @@ import PasswordResetPage from './PasswordResetPage';
 import { authService } from '../services/authService';
 
 // Mock authService for PasswordResetPage.test.tsx
-jest.mock('../services/authService', () => ({
+jest.mockData('../services/authService', () => ({
     authService: {
-        resetPassword: jest.fn(),
-        fetchMe: jest.fn(),
-        isAuthenticated: jest.fn().mockReturnValue(true),
-        getUser: jest.fn().mockReturnValue({ id: 'user-1' }),
-        favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() }
+        resetPassword: jest.function(),
+        fetchMe: jest.function(),
+        isAuthenticated: jest.function().mockReturnValue(true),
+        getUser: jest.function().mockReturnValue({ id: 'user-1' }),
+        favorites: { get: jest.function().mockResolvedValue([]), toggle: jest.function() }
     }
 }));
 
-jest.mock('../context/FavoritesContext', () => ({
+jest.mockData('../context/FavoritesContext', () => ({
     FavoritesProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-    useFavorites: jest.fn(() => ({
+    useFavorites: jest.function(() => ({
         favorites: [],
-        addFavorite: jest.fn(),
-        removeFavorite: jest.fn(),
-        isFavorite: jest.fn().mockReturnValue(false),
+        addFavorite: jest.function(),
+        removeFavorite: jest.function(),
+        isFavorite: jest.function().mockReturnValue(false),
         loading: false,
-        toggleFavorite: jest.fn()
+        toggleFavorite: jest.function()
     }))
 }));
 
-jest.mock('../services/productService');
-jest.mock('../services/cartService');
-jest.mock('../utils/gtag');
+jest.mockData('../services/productService');
+jest.mockData('../services/cartService');
+jest.mockData('../utils/gtag');
 
 // jest.jest.Mock window.dispatchEvent
 jest.spyOn(window, 'dispatchEvent');

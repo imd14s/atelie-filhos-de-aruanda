@@ -7,16 +7,16 @@ import React from 'react';
 import { CartItem } from '../types';
 
 // Mocks
-jest.mock('../services/cartService', () => ({
+jest.mockData('../services/cartService', () => ({
     cartService: {
-        remove: jest.fn(),
-        updateQuantity: jest.fn()
+        remove: jest.function(),
+        updateQuantity: jest.function()
     }
 }));
 
-jest.mock('../services/orderService', () => ({
+jest.mockData('../services/orderService', () => ({
     orderService: {
-        calculateShipping: jest.fn()
+        calculateShipping: jest.function()
     }
 }));
 
@@ -32,8 +32,8 @@ const mockItems: CartItem[] = [
 ];
 
 describe('CartDrawer', () => {
-    const onUpdateCart = jest.fn();
-    const onClose = jest.fn();
+    const onUpdateCart = jest.function();
+    const onClose = jest.function();
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -66,8 +66,8 @@ describe('CartDrawer', () => {
         expect(screen.getByText('2')).toBeInTheDocument();
     });
 
-    it('should call updateQuantity when clicking + or -', async () => {
-        (cartService.updateQuantity as any).mockResolvedValue([...mockItems]);
+it('should call updateQuantity when clicking + or -', async () => {
+  (cartService.updateQuantity as jest.Mock).mockResolvedValue([...mockItems]);
         
         render(
             <CartDrawer 
@@ -84,8 +84,8 @@ describe('CartDrawer', () => {
         expect(cartService.updateQuantity).toHaveBeenCalledWith('1', 3, 'v1');
     });
 
-    it('should call remove when clicking delete icon', async () => {
-        (cartService.remove as any).mockResolvedValue([]);
+it('should call remove when clicking delete icon', async () => {
+  (cartService.remove as jest.Mock).mockResolvedValue([]);
         
         render(
             <CartDrawer 
@@ -102,11 +102,11 @@ describe('CartDrawer', () => {
         expect(cartService.remove).toHaveBeenCalledWith('1', 'v1');
     });
 
-    it('should calculate shipping when CEP is provided', async () => {
-        const mockShippingOptions = [
-            { provider: 'Correios', price: 15.00, days: 3 }
-        ];
-        (orderService.calculateShipping as any).mockResolvedValue(mockShippingOptions);
+it('should calculate shipping when CEP is provided', async () => {
+  const mockShippingOptions = [
+    { provider: 'Correios', price: 15.00, days: 3 }
+  ];
+  (orderService.calculateShipping as jest.Mock).mockResolvedValue(mockShippingOptions);
         
         render(
             <CartDrawer 
@@ -130,11 +130,11 @@ describe('CartDrawer', () => {
         });
     });
 
-    it('should display correct total including shipping', async () => {
-        const mockShippingOptions = [
-            { provider: 'Correios', price: 15.00, days: 3 }
-        ];
-        (orderService.calculateShipping as any).mockResolvedValue(mockShippingOptions);
+it('should display correct total including shipping', async () => {
+  const mockShippingOptions = [
+    { provider: 'Correios', price: 15.00, days: 3 }
+  ];
+  (orderService.calculateShipping as jest.Mock).mockResolvedValue(mockShippingOptions);
         
         render(
             <CartDrawer 
@@ -176,7 +176,7 @@ describe('CartDrawer', () => {
         fireEvent.click(checkoutButton);
         
         expect(onClose).toHaveBeenCalled();
-        // Since we mock navigate, we could check if it was called if we mock it specifically, 
-        // but given useAddToCart in ProductPage test mock, it's already implicitly tested if navigation happens.
+        // Since we mockData navigate, we could check if it was called if we mockData it specifically, 
+        // but given useAddToCart in ProductPage test mockData, it's already implicitly tested if navigation happens.
     });
 });

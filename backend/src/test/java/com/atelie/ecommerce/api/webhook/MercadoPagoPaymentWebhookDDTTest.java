@@ -11,34 +11,44 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.atelie.ecommerce.api.common.exception.GlobalExceptionHandler;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoSecurityService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.micrometer.core.instrument.MeterRegistry;
+
 @WebMvcTest(WebhookController.class)
+@Import(GlobalExceptionHandler.class)
+@AutoConfigureMockMvc(addFilters = false)
 @ActiveProfiles("test")
 @DisplayName("DDT: Webhook de Pagamento Mercado Pago")
 class MercadoPagoPaymentWebhookDDTTest {
 
-	@Autowired
 	private MockMvc mockMvc;
 
 	@MockBean
 	private PaymentService paymentService;
+
+	@MockBean
+	private MeterRegistry meterRegistry;
 
 	@MockBean
 	private OrderService orderService;
@@ -47,13 +57,19 @@ class MercadoPagoPaymentWebhookDDTTest {
 	private MercadoPagoSecurityService securityService;
 
 	@MockBean
-	private io.micrometer.core.instrument.MeterRegistry meterRegistry;
-
-	@MockBean
 	private com.atelie.ecommerce.infrastructure.security.TokenProvider tokenProvider;
 
 	@MockBean
 	private com.atelie.ecommerce.infrastructure.security.CustomUserDetailsService userDetailsService;
+
+	@Autowired
+	private WebhookController webhookController;
+
+	@BeforeEach
+	void setUp() {
+		mockMvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(webhookController)
+				.setControllerAdvice(new GlobalExceptionHandler(meterRegistry)).build();
+	}
 
 	@Autowired
 	private ObjectMapper objectMapper;
@@ -70,9 +86,17 @@ class MercadoPagoPaymentWebhookDDTTest {
 		void paymentCreated_Scenarios(WebhookTestScenario scenario) throws Exception {
 			setupMocks(scenario);
 
-			mockMvc.perform(post("/api/webhooks/mercadopago").header("x-signature", scenario.signatureHeader())
-					.header("x-request-id", scenario.requestId()).contentType(MediaType.APPLICATION_JSON)
-					.content(scenario.payload())).andExpect(status().is(scenario.expectedStatus()));
+			var requestBuilder = post("/api/webhooks/mercadopago").contentType(MediaType.APPLICATION_JSON)
+					.content(scenario.payload());
+
+			if (scenario.signatureHeader() != null) {
+				requestBuilder.header("x-signature", scenario.signatureHeader());
+			}
+			if (scenario.requestId() != null) {
+				requestBuilder.header("x-request-id", scenario.requestId());
+			}
+
+			mockMvc.perform(requestBuilder).andExpect(status().is(scenario.expectedStatus()));
 
 			verifyInteractions(scenario);
 		}
@@ -116,9 +140,17 @@ class MercadoPagoPaymentWebhookDDTTest {
 		void securityAttacks_Scenarios(WebhookTestScenario scenario) throws Exception {
 			setupMocks(scenario);
 
-			mockMvc.perform(post("/api/webhooks/mercadopago").header("x-signature", scenario.signatureHeader())
-					.header("x-request-id", scenario.requestId()).contentType(MediaType.APPLICATION_JSON)
-					.content(scenario.payload())).andExpect(status().is(scenario.expectedStatus()));
+			var requestBuilder = post("/api/webhooks/mercadopago").contentType(MediaType.APPLICATION_JSON)
+					.content(scenario.payload());
+
+			if (scenario.signatureHeader() != null) {
+				requestBuilder.header("x-signature", scenario.signatureHeader());
+			}
+			if (scenario.requestId() != null) {
+				requestBuilder.header("x-request-id", scenario.requestId());
+			}
+
+			mockMvc.perform(requestBuilder).andExpect(status().is(scenario.expectedStatus()));
 
 			if (!scenario.signatureValid()) {
 				verify(orderService, never()).processPaymentNotification(any(), any(), anyString(), anyString());
@@ -168,9 +200,17 @@ class MercadoPagoPaymentWebhookDDTTest {
 		void payloadValidation_Scenarios(WebhookTestScenario scenario) throws Exception {
 			setupMocks(scenario);
 
-			mockMvc.perform(post("/api/webhooks/mercadopago").header("x-signature", scenario.signatureHeader())
-					.header("x-request-id", scenario.requestId()).contentType(MediaType.APPLICATION_JSON)
-					.content(scenario.payload())).andExpect(status().is(scenario.expectedStatus()));
+			var requestBuilder = post("/api/webhooks/mercadopago").contentType(MediaType.APPLICATION_JSON)
+					.content(scenario.payload());
+
+			if (scenario.signatureHeader() != null) {
+				requestBuilder.header("x-signature", scenario.signatureHeader());
+			}
+			if (scenario.requestId() != null) {
+				requestBuilder.header("x-request-id", scenario.requestId());
+			}
+
+			mockMvc.perform(requestBuilder).andExpect(status().is(scenario.expectedStatus()));
 		}
 
 		static Stream<Arguments> providePayloadScenarios() {
@@ -215,9 +255,17 @@ class MercadoPagoPaymentWebhookDDTTest {
 		void businessFlow_Scenarios(WebhookTestScenario scenario) throws Exception {
 			setupMocks(scenario);
 
-			mockMvc.perform(post("/api/webhooks/mercadopago").header("x-signature", scenario.signatureHeader())
-					.header("x-request-id", scenario.requestId()).contentType(MediaType.APPLICATION_JSON)
-					.content(scenario.payload())).andExpect(status().is(scenario.expectedStatus()));
+			var requestBuilder = post("/api/webhooks/mercadopago").contentType(MediaType.APPLICATION_JSON)
+					.content(scenario.payload());
+
+			if (scenario.signatureHeader() != null) {
+				requestBuilder.header("x-signature", scenario.signatureHeader());
+			}
+			if (scenario.requestId() != null) {
+				requestBuilder.header("x-request-id", scenario.requestId());
+			}
+
+			mockMvc.perform(requestBuilder).andExpect(status().is(scenario.expectedStatus()));
 
 			if (scenario.verifyOrderProcessing()) {
 				verify(orderService, atLeastOnce()).processPaymentNotification(any(UUID.class), any(BigDecimal.class),

@@ -2,12 +2,12 @@ import { creatorService, affiliatePublicService } from './creatorService';
 import api from './api';
 
 // Mock do api
-jest.mock('./api', () => ({
+jest.mockData('./api', () => ({
   __esModule: true,
   default: {
-    get: jest.fn(),
-    post: jest.fn(),
-    patch: jest.fn(),
+    get: jest.function(),
+    post: jest.function(),
+    patch: jest.function(),
   },
 }));
 

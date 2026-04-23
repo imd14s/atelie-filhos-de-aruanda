@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,7 +12,6 @@ import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoSecurityService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.domain.exception.BusinessException;
-import com.atelie.ecommerce.domain.exception.ForbiddenException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -45,13 +45,21 @@ public class WebhookController {
 			@RequestHeader(value = "x-signature", required = false) String signatureHeader,
 			@RequestHeader(value = "x-request-id", required = false) String requestId) {
 
-		boolean isLiveMode = extractLiveMode(rawPayload);
-		String dataId = extractDataId(rawPayload);
+		String dataId;
+		boolean isLiveMode;
+
+		try {
+			isLiveMode = extractLiveMode(rawPayload);
+			dataId = extractDataId(rawPayload);
+		} catch (BusinessException | IllegalArgumentException exception) {
+			log.warn("Invalid payload received in Mercado Pago webhook: {}", exception.getMessage());
+			return ResponseEntity.badRequest().build();
+		}
 
 		// Validar assinatura (Security First)
 		if (!securityService.validateSignature(dataId, requestId, signatureHeader)) {
 			log.error("Invalid signature for Mercado Pago webhook. dataId: {}, requestId: {}", dataId, requestId);
-			throw new ForbiddenException("Invalid webhook signature");
+			return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
 		}
 
 		if (dataId == null) {

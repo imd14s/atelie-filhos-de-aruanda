@@ -56,7 +56,7 @@ const Hero: React.FC = () => {
                     {/* Overlay gradiente para mobile */}
                     <div className="absolute inset-0 bg-gradient-to-b from-[var(--branco-off-white)] via-transparent to-transparent md:hidden z-10 h-20"></div>
 
-                    <img
+                    <image
                         src="/images/fe.webp"
                         alt="Velas artesanais e ervas"
                         fetchpriority="high"

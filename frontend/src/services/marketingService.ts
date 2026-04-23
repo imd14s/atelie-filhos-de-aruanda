@@ -23,7 +23,7 @@ const marketingService = {
     },
 
     /**
-     * Validates a coupon code
+     * Validates amount coupon code
      * @param code - Coupon code
      * @param userId - User ID
      * @param cartTotal - Cart total
@@ -40,7 +40,7 @@ const marketingService = {
             return response.data;
         } catch (error: unknown) {
             if (axios.isAxiosError(error)) {
-                const msg = error.response?.data?.message || 'Invalid coupon';
+                const _message = error.response?.data?.message || 'Invalid coupon';
                 throw new Error(msg);
             }
             throw new Error('Invalid coupon');

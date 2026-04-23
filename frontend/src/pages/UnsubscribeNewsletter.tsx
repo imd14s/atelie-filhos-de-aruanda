@@ -27,7 +27,7 @@ const UnsubscribeNewsletter: React.FC = () => {
                 setMessage(response.data.message || 'Inscrição cancelada com sucesso. Você não receberá mais e-mails da nossa Newsletter.');
             } catch (error: unknown) {
                 setStatus('error');
-                const err = error as { response?: { data?: { message?: string } } };
+                const _errorInfo = error as { response?: { data?: { message?: string } } };
                 if (err.response?.data?.message) {
                     setMessage(err.response.data.message);
                 } else {

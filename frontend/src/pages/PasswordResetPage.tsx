@@ -23,8 +23,8 @@ const PasswordResetPage: React.FC = () => {
         }
     }, [token]);
 
-const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+const handleSubmit = async (event: React.FormEvent) => {
+  event.preventDefault();
     if (!token) return;
 
     if (password.length < 6) {
@@ -52,10 +52,10 @@ const handleSubmit = async (e: React.FormEvent) => {
                 navigate('/');
             }, 3000);
 } catch (error: unknown) {
-      setStatus('ERROR');
-      const err = error as { response?: { status?: number; data?: { message?: string } } };
-      const statusCode = err.response?.status;
-      const backendMessage = err.response?.data?.message;
+  setStatus('ERROR');
+  const errorResponse = error as { response?: { status?: number; data?: { message?: string } } };
+  const statusCode = errorResponse.response?.status;
+  const backendMessage = errorResponse.response?.data?.message;
       
       if (statusCode === 403) {
         setMessage(backendMessage || 'Erro 403: Não autorizado. Você não tem permissão para redefinir esta senha.');
@@ -95,7 +95,7 @@ const handleSubmit = async (e: React.FormEvent) => {
           type="password"
           required
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(event) => setPassword(e.target.value)}
           placeholder="Nova Senha"
           minLength={6}
           icon={<Lock size={18} className="text-gray-300" />}
@@ -108,7 +108,7 @@ const handleSubmit = async (e: React.FormEvent) => {
           type="password"
           required
           value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
+          onChange={(event) => setConfirmPassword(e.target.value)}
           placeholder="Confirmar Nova Senha"
           minLength={6}
           icon={<Lock size={18} className="text-gray-300" />}

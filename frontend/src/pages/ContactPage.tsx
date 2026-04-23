@@ -23,21 +23,21 @@ const ContactPage: React.FC = () => {
         message: ''
     });
 
-    const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-        const { name, value } = e.target;
+const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const { name, value } = event.target;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = async (e: FormEvent) => {
-        e.preventDefault();
+const handleSubmit = async (event: FormEvent) => {
+  event.preventDefault();
         setLoading(true);
 
         try {
             await contactService.send(formData);
             addToast("Mensagem enviada com sucesso! Em breve entraremos em contato.", "success");
             setFormData({ name: '', email: '', subject: '', message: '' });
-        } catch (error) {
-            console.error("Erro ao enviar contato:", error);
+        } catch (_error) {
+  console.error("Erro ao enviar contato:", error);
             addToast("Falha ao enviar mensagem. Tente novamente mais tarde.", "error");
         } finally {
             setLoading(false);

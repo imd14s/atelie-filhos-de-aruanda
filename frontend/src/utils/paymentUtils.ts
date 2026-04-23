@@ -4,8 +4,8 @@
  */
 export const translateMPError = (error: unknown): string => {
   // If it's a string (direct code or message)
-  const err = error as { code?: string; cause?: { code: string }[]; id?: string };
-  const rawCode = typeof error === 'string' ? error : (err?.code || err?.cause?.[0]?.code || err?.id);
+  const errorInfo = error as { code?: string; cause?: { code: string }[]; id?: string };
+  const rawCode = typeof error === 'string' ? error : (errorInfo?.code || errorInfo?.cause?.[0]?.code || errorInfo?.id);
   const code = (rawCode || 'default') as string;
 
   const errorMap: Record<string, string> = {

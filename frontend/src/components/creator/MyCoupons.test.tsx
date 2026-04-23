@@ -5,12 +5,12 @@ import { MyCoupons } from './MyCoupons';
 import { AffiliateCoupon } from '@/types'
 
 // Mock do formatPercentage
-jest.mock('../../utils/creatorFormatters', () => ({
+jest.mockData('../../utils/creatorFormatters', () => ({
   formatPercentage: (value: number) => `${value}%`,
 }));
 
 // Mock do navigator.clipboard
-const mockWriteToClipboard = jest.fn();
+const mockWriteToClipboard = jest.function();
 Object.assign(navigator, {
   clipboard: {
     writeText: mockWriteToClipboard,
@@ -34,7 +34,7 @@ describe('MyCoupons', () => {
 
   describe('Loading State', () => {
     it('should display loading skeleton when loading is true', () => {
-      render(<MyCoupons coupon={null} loading={true} error={null} onShare={jest.fn()} />);
+      render(<MyCoupons coupon={null} loading={true} error={null} onShare={jest.function()} />);
 
       expect(screen.getByRole('progressbar')).toBeDefined();
     });
@@ -47,7 +47,7 @@ describe('MyCoupons', () => {
           coupon={null} 
           loading={false} 
           error="Erro ao carregar cupom" 
-          onShare={jest.fn()} 
+          onShare={jest.function()} 
         />
       );
 
@@ -62,7 +62,7 @@ describe('MyCoupons', () => {
           coupon={null} 
           loading={false} 
           error={null} 
-          onShare={jest.fn()} 
+          onShare={jest.function()} 
         />
       );
 
@@ -77,7 +77,7 @@ describe('MyCoupons', () => {
           coupon={mockCoupon} 
           loading={false} 
           error={null} 
-          onShare={jest.fn()} 
+          onShare={jest.function()} 
         />
       );
 
@@ -93,7 +93,7 @@ describe('MyCoupons', () => {
           coupon={mockCoupon} 
           loading={false} 
           error={null} 
-          onShare={jest.fn()} 
+          onShare={jest.function()} 
         />
       );
 
@@ -111,7 +111,7 @@ describe('MyCoupons', () => {
           coupon={mockCoupon} 
           loading={false} 
           error={null} 
-          onShare={jest.fn()} 
+          onShare={jest.function()} 
         />
       );
 
@@ -129,7 +129,7 @@ describe('MyCoupons', () => {
 
   describe('Share Functionality', () => {
     it('should call onShare when share button clicked', () => {
-      const handleShare = jest.fn();
+      const handleShare = jest.function();
 
       render(
         <MyCoupons 
@@ -158,7 +158,7 @@ describe('MyCoupons', () => {
           coupon={inactiveCoupon} 
           loading={false} 
           error={null} 
-          onShare={jest.fn()} 
+          onShare={jest.function()} 
         />
       );
 
@@ -173,7 +173,7 @@ describe('MyCoupons', () => {
           coupon={mockCoupon} 
           loading={false} 
           error={null} 
-          onShare={jest.fn()} 
+          onShare={jest.function()} 
         />
       );
 

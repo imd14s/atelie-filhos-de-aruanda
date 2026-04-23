@@ -38,8 +38,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             addToast("Login realizado com sucesso!", "success");
             onClose();
             window.location.reload();
-} catch (error) {
-      console.error("[Google Login] Erro:", error);
+} catch (_error) {
+  console.error("[Google Login] Erro:", error);
       addToast("Falha ao entrar com Google. Tente novamente.", "error");
         } finally {
             setLoading(false);
@@ -66,8 +66,8 @@ const handleGoogleError = (error: unknown) => {
         onClose();
     };
 
-const handleLogin = async (event: FormEvent) => {
-  event.preventDefault();
+const handleLogin = async (_event: FormEvent) => {
+  event?.preventDefault();
         setLoading(true);
         try {
             setError(null);
@@ -75,15 +75,15 @@ const handleLogin = async (event: FormEvent) => {
             addToast("Bem-vindo de volta!", "success");
             handleClose();
             window.location.reload();
-} catch (error) {
-    console.error("[Login] Error:", error);
+} catch (_error) {
+  console.error("[Login] Error:", error);
     setError("E-mail ou senha incorretos.");
     addToast("E-mail ou senha incorretos.", "error");
   }
     };
 
-const handleRegister = async (event: FormEvent) => {
-  event.preventDefault();
+const handleRegister = async (_event: FormEvent) => {
+  event?.preventDefault();
   
 if (!name || name.trim().length === 0) {
       const message = "Nome é obrigatório.";
@@ -106,7 +106,7 @@ if (!email || !email.includes('@')) {
     addToast("Código de verificação enviado para seu e-mail.", "success");
     setView("VERIFY");
 } catch (error: unknown) {
-  const err = error as { response?: { data?: { message?: string } } };
+  const errorInfo = error as { response?: { data?: { message?: string } } };
   const message = err.response?.data?.message || "Erro ao cadastrar. Verifique os dados ou tente outro e-mail.";
       setError(message);
       addToast(message, "error");
@@ -115,23 +115,23 @@ if (!email || !email.includes('@')) {
   }
 };
 
-const handleVerify = async (event: FormEvent) => {
-  event.preventDefault();
+const handleVerify = async (_event: FormEvent) => {
+  event?.preventDefault();
         setLoading(true);
         try {
             await authService.verify(email, code);
             addToast("Conta verificada com sucesso! Faça login para continuar.", "success");
             setView("LOGIN");
-} catch (error) {
-      console.error("[Verify] Error:", error);
+} catch (_error) {
+  console.error("[Verify] Error:", error);
             addToast("Código de verificação inválido ou expirado.", "error");
         } finally {
             setLoading(false);
         }
     };
 
-const handleRequestReset = async (event: FormEvent) => {
-  event.preventDefault();
+const handleRequestReset = async (_event: FormEvent) => {
+  event?.preventDefault();
     setLoading(true);
     setError(null);
     try {
@@ -139,8 +139,8 @@ const handleRequestReset = async (event: FormEvent) => {
         addToast("Instruções enviadas para seu e-mail.", "success");
         setSuccessMessage("Instruções enviadas para seu e-mail.");
         setView("LOGIN");
-} catch (error) {
-      console.error("[RequestReset] Error:", error);
+} catch (_error) {
+  console.error("[RequestReset] Error:", error);
         const errorMsg = "Erro: Não encontramos uma conta com este e-mail.";
         addToast(errorMsg, "error");
         setError(errorMsg);
@@ -187,7 +187,7 @@ const handleRequestReset = async (event: FormEvent) => {
           type="email"
           required
           value={email}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
           placeholder="E-mail"
           icon={<Mail className="text-[#0f2A44]/30" size={16} />}
           aria-label="E-mail"

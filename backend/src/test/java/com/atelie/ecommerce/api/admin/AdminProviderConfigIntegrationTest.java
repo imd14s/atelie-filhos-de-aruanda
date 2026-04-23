@@ -65,7 +65,7 @@ public class AdminProviderConfigIntegrationTest {
 		mockMvc.perform(post("/api/admin/provider-configs").contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(req1))).andExpect(status().isOk())
 				.andExpect(jsonPath("$.version").value(1))
-				.andExpect(jsonPath("$.configJson").value("{\"apiKey\": \"123\"}"));
+				.andExpect(jsonPath("$.configJson").value("{\"apiKey\":\"123\"}"));
 
 		verify(gateway).refresh(); // Verify cache flush
 
@@ -79,7 +79,7 @@ public class AdminProviderConfigIntegrationTest {
 		mockMvc.perform(post("/api/admin/provider-configs").contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(req2))).andExpect(status().isOk())
 				.andExpect(jsonPath("$.version").value(2))
-				.andExpect(jsonPath("$.configJson").value("{\"apiKey\": \"456\"}"));
+				.andExpect(jsonPath("$.configJson").value("{\"apiKey\":\"456\"}"));
 	}
 
 	@Test
@@ -107,6 +107,6 @@ public class AdminProviderConfigIntegrationTest {
 		// Act & Assert
 		mockMvc.perform(get("/api/admin/provider-configs/{providerId}/{env}", providerId, "TEST"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2))
-				.andExpect(jsonPath("$.configJson").value("{\"v\": 2}"));
+				.andExpect(jsonPath("$.configJson").value("{\"v\":2}"));
 	}
 }

@@ -3,7 +3,7 @@
  * Utility para debounce de funções assíncronas
  * Útil para validações em tempo real que dependem de API
  */
-export function debounceAsync<Args extends any[], Return>(
+export function debounceAsync<Args extends unknown[], Return>(
   func: (...args: Args) => Promise<Return>,
   wait: number
 ): (...args: Args) => Promise<Return> {
@@ -46,8 +46,8 @@ export class ValidationDebounce {
       }
       
       this.timeouts.set(key, setTimeout(() => {
-        validationFn().catch(err => {
-          console.error("[ValidationDebounce] Error in validation function:", err);
+        validationFn().catch(error => {
+          console.error(error);
         });
         this.timeouts.delete(key);
       }, delay));

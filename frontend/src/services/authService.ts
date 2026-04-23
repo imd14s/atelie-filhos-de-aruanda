@@ -56,8 +56,8 @@ export const authService = {
         return response.data;
       }
       throw new Error("Invalid login response");
-    } catch (error) {
-      console.error("[authService] Login error:", error);
+    } catch (_error) {
+  console.error("[authService] Login error:", error);
       throw error;
     }
   },
@@ -82,8 +82,8 @@ export const authService = {
                 return response.data;
             }
             throw new Error("Invalid Google login response");
-        } catch (error) {
-            console.error('[authService] Google Login error:', error);
+        } catch (_error) {
+  console.error('[authService] Google Login error:', error);
             throw error;
         }
     },
@@ -105,9 +105,9 @@ export const authService = {
 
     fetchMePromise = (async () => {
       try {
-        const res = await api.get('/users/profile');
-        if (res.data) {
-          authService.setSession(res.data);
+        const response = await api.get('/users/profile');
+        if (response.data) {
+          authService.setSession(response.data);
           isInitialized = true;
           window.dispatchEvent(new Event('auth-changed'));
           return currentUser;
@@ -202,8 +202,8 @@ requestPasswordReset: async (email: string): Promise<void> => {
                     headers: TENANT_HEADER
                 });
                 return response.data || [];
-            } catch (error) {
-                console.error("[authService] Error fetching addresses", error);
+            } catch (_error) {
+  console.error("[authService] Error fetching addresses", error);
                 return [];
             }
         },
@@ -213,8 +213,8 @@ requestPasswordReset: async (email: string): Promise<void> => {
                     headers: TENANT_HEADER
                 });
                 return response.data;
-            } catch (error) {
-                console.error("[authService] Error saving address", error);
+            } catch (_error) {
+  console.error("[authService] Error saving address", error);
                 throw error;
             }
         },
@@ -224,8 +224,8 @@ requestPasswordReset: async (email: string): Promise<void> => {
                     headers: TENANT_HEADER
                 });
                 return response.data;
-            } catch (error) {
-                console.error("[authService] Error updating address", error);
+            } catch (_error) {
+  console.error("[authService] Error updating address", error);
                 throw error;
             }
         },
@@ -234,8 +234,8 @@ requestPasswordReset: async (email: string): Promise<void> => {
                 await api.delete(`/addresses/${addressId}`, {
                     headers: TENANT_HEADER
                 });
-            } catch (error) {
-                console.error("[authService] Error deleting address", error);
+            } catch (_error) {
+  console.error("[authService] Error deleting address", error);
                 throw error;
             }
         }
@@ -249,8 +249,8 @@ requestPasswordReset: async (email: string): Promise<void> => {
                     headers: TENANT_HEADER
                 });
                 return Array.isArray(response.data) ? response.data : [];
-            } catch (error) {
-                console.error("[authService] Error fetching saved cards", error);
+            } catch (_error) {
+  console.error("[authService] Error fetching saved cards", error);
                 return [];
             }
         },
@@ -259,8 +259,8 @@ requestPasswordReset: async (email: string): Promise<void> => {
                 await api.delete(`/customer/cards/${cardId}`, {
                     headers: TENANT_HEADER
                 });
-            } catch (error) {
-                console.error("[authService] Error deleting card", error);
+            } catch (_error) {
+  console.error("[authService] Error deleting card", error);
                 throw error;
             }
         }
@@ -319,8 +319,8 @@ requestPasswordReset: async (email: string): Promise<void> => {
                         variantId: favoriteItem.variantId
                     };
                 });
-            } catch (error) {
-                console.error("[authService] Error fetching favorites from API", error);
+            } catch (_error) {
+  console.error("[authService] Error fetching favorites from API", error);
                 return [];
             }
         },
@@ -335,8 +335,8 @@ requestPasswordReset: async (email: string): Promise<void> => {
                     headers: TENANT_HEADER
                 });
                 return true;
-            } catch (error) {
-                console.error("[authService] Error toggling favorite", error);
+            } catch (_error) {
+  console.error("[authService] Error toggling favorite", error);
                 throw error;
             }
         }

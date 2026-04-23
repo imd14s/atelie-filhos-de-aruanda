@@ -44,24 +44,24 @@ const OrdersPage: React.FC = () => {
 
     const fetchReviewedItems = () => {
         api.get('/catalog/reviews/me')
-            .then(res => {
-                const keys = new Set<string>(res.data.map((r: { orderId?: string; productId: string }) => 
-                    r.orderId ? `${r.orderId}:${r.productId}` : r.productId
-                ));
+.then(response => {
+  const keys = new Set<string>(response.data.map((reviewItemData: { orderId?: string; productId: string }) =>
+  reviewItemData.orderId ? `${reviewItemData.orderId}:${reviewItemData.productId}` : reviewItemData.productId
+  ));
                 setReviewedItems(prev => new Set([...prev, ...keys]));
             })
-            .catch(err => console.error("Error fetching reviewed items:", err));
+            .catch(error => console.error("Error fetching reviewed items:", error));
     };
 
     const fetchOrders = (isSilent = false) => {
         if (!isSilent) setLoading(true);
         api.get('/orders/me')
-            .then(res => {
-                setOrders(res.data);
+.then(response => {
+  setOrders(response.data);
                 if (!isSilent) setLoading(false);
             })
-            .catch(err => {
-                console.error("Error fetching orders:", err);
+.catch(error => {
+  console.error("Error fetching orders:", error);
                 setError("Unable to load your orders.");
                 if (!isSilent) setLoading(false);
             });
@@ -95,14 +95,14 @@ const OrdersPage: React.FC = () => {
             });
             
             // Atualizar estado local para refletir a mudança imediatamente
-            setOrders(prev => prev.map(o => 
-                o.id === confirmingDelivery.id ? { ...o, status: 'DELIVERED' } : o
-            ));
+setOrders(prev => prev.map(orderItem =>
+  orderItem.id === confirmingDelivery.id ? { ...orderItem, status: 'DELIVERED' } : orderItem
+));
             
             setConfirmingDelivery(null);
             window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Delivery confirmed! Now you can review the products.' }));
-        } catch (error) {
-            console.error("Error confirming delivery:", error);
+        } catch (_error) {
+  console.error("Error confirming delivery:", error);
             window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Error confirming receipt. Try again.' }));
         } finally {
             setIsUpdatingStatus(false);
@@ -148,25 +148,25 @@ const OrdersPage: React.FC = () => {
     );
 
     // Agrupar pedidos por data
-    const groupedOrders = filteredOrders.reduce((acc: Record<string, Order[]>, order) => {
-        let dateObj;
-        if (Array.isArray(order.createdAt)) {
-            const [year, month, day, hour = 0, minute = 0, second = 0] = order.createdAt;
-            dateObj = new Date(year, month - 1, day, hour, minute, second);
-        } else {
-            dateObj = new Date(order.createdAt);
-        }
-        
-        const dateKey = !isNaN(dateObj.getTime())
-            ? dateObj.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
-            : 'Unavailable Date';
+const groupedOrders = filteredOrders.reduce((accumulator: Record<string, Order[]>, orderItem) => {
+  let dateObj;
+  if (Array.isArray(orderItem.createdAt)) {
+    const [year, month, day, hour = 0, minute = 0, second = 0] = orderItem.createdAt;
+    dateObj = new Date(year, month - 1, day, hour, minute, second);
+  } else {
+    dateObj = new Date(orderItem.createdAt);
+  }
 
-        if (!acc[dateKey]) {
-            acc[dateKey] = [];
-        }
-        acc[dateKey].push(order);
-        return acc;
-    }, {});
+  const dateKey = !isNaN(dateObj.getTime())
+  ? dateObj.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
+  : 'Unavailable Date';
+
+  if (!accumulator[dateKey]) {
+    accumulator[dateKey] = [];
+  }
+  accumulator[dateKey].push(orderItem);
+  return accumulator;
+}, {});
 
     return (
         <div className="w-full pb-12">
@@ -185,11 +185,11 @@ const OrdersPage: React.FC = () => {
                         <div className="p-8 md:p-10">
                             <div className="mb-6 flex items-center gap-4 border-b border-[#0f2A44]/10 pb-6">
                                 <div className="w-16 h-16 shrink-0 border border-[#0f2A44]/10 rounded-sm p-1 flex items-center justify-center bg-white shadow-sm">
-                                    <img
+                                    <image
                                         src={getImageUrl(resolveMainMedia({ images: reviewItem.images || [] }))}
                                         alt={reviewItem.productName}
-                                        onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                                            const target = e.target as HTMLImageElement;
+onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
+  const target = event.target as HTMLImageElement;
                                             target.src = '/images/default.webp';
                                         }}
                                         className="max-w-full max-h-full object-contain mix-blend-multiply"
@@ -256,7 +256,7 @@ const OrdersPage: React.FC = () => {
                             type="text"
                             placeholder="Search for product..."
                             value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onChange={(event) => setSearchTerm(event.target.value)}
                             className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-sm text-sm font-lato focus:outline-none focus:border-[var(--azul-profundo)] focus:ring-1 focus:ring-[var(--azul-profundo)]/10 shadow-sm transition-all"
                         />
                         <Search className="absolute left-3 top-3.5 text-gray-300 group-focus-within:text-[var(--azul-profundo)]" size={18} />
@@ -350,20 +350,20 @@ const OrdersPage: React.FC = () => {
 
                                         {/* Lista de Itens do Pedido */}
                                         <div className="divide-y divide-gray-50">
-                                            {(order.items || []).map((item, idx) => {
-                                                const productId = item.productId || item.product?.id || '';
-                                                const productName = item.productName || item.product?.name || item.name || 'Produto';
-                                                const isReviewed = reviewedItems.has(`${order.id}:${productId}`);
+{(order.items || []).map((item, itemIndex) => {
+  const productId = item.productId || item.product?.id || '';
+  const productName = item.productName || item.product?.name || item.name || 'Produto';
+  const isReviewed = reviewedItems.has(`${order.id}:${productId}`);
 
-                                                return (
-                                                    <div key={idx} className="p-6 flex flex-col sm:flex-row items-center justify-between gap-6 group/item">
-                                                        <div className="flex items-center gap-6 flex-1 w-full">
-                                                            <div className="w-24 h-24 shrink-0 border border-gray-100 rounded-sm p-2 flex items-center justify-center bg-white shadow-sm group-hover/item:border-[#C9A24D]/30 transition-colors">
-                                                                <img
-                                                                    src={getImageUrl(item.productImage || resolveMainMedia(item.product || { images: [] }))}
-                                                                    alt={productName}
-                                                                    onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                                                                        const target = e.target as HTMLImageElement;
+  return (
+  <div key={itemIndex} className="p-6 flex flex-col sm:flex-row items-center justify-between gap-6 group/item">
+    <div className="flex items-center gap-6 flex-1 w-full">
+      <div className="w-24 h-24 shrink-0 border border-gray-100 rounded-sm p-2 flex items-center justify-center bg-white shadow-sm group-hover/item:border-[#C9A24D]/30 transition-colors">
+        <image
+          src={getImageUrl(item.productImage || resolveMainMedia(item.product || { images: [] }))}
+          alt={productName}
+          onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
+            const target = event.target as HTMLImageElement;
                                                                         target.src = '/images/default.webp';
                                                                     }}
                                                                     className="max-w-full max-h-full object-contain"

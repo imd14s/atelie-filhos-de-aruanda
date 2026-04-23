@@ -57,14 +57,14 @@ const FAQPage: React.FC = () => {
         return JSON.stringify({
             "@context": "https://schema.org",
             "@type": "FAQPage",
-            "mainEntity": FAQS.map(f => ({
-                "@type": "Question",
-                "name": f.question,
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": f.answer
-                }
-            }))
+"mainEntity": FAQS.map(faqItem => ({
+  "@type": "Question",
+  "name": faqItem.question,
+  "acceptedAnswer": {
+    "@type": "Answer",
+    "text": faqItem.answer
+  }
+}))
         });
     }, []);
 
@@ -86,9 +86,9 @@ const FAQPage: React.FC = () => {
                 </div>
 
                 <div className="bg-white p-6 shadow-sm border border-gray-100 rounded-lg">
-                    {FAQS.map((faq, idx) => (
-                        <FAQItem key={idx} question={faq.question} answer={faq.answer} />
-                    ))}
+{FAQS.map((faqItem, faqIndex) => (
+  <FAQItem key={faqIndex} question={faqItem.question} answer={faqItem.answer} />
+))}
                 </div>
             </div>
         </div>

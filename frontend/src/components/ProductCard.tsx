@@ -162,7 +162,7 @@ const parentVariantForDisplay = product.variants?.find(variantItem => variantIte
       </button>
 
       <div className="relative aspect-square overflow-hidden bg-[var(--branco-off-white)] group-hover:opacity-95 transition-opacity">
-        <img
+        <image
           data-testid="product-image"
           src={imageUrl}
           alt={product.title || product.name || 'Produto'}

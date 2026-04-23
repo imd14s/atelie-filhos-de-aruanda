@@ -52,7 +52,7 @@ public class GeneralAdminIntegrationTest {
 
 		mockMvc.perform(post("/api/admin/configs").contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(config))).andExpect(status().isOk())
-				.andExpect(jsonPath("$.key").value("TEST_KEY")).andExpect(jsonPath("$.value").value("TEST_VALUE"));
+				.andExpect(jsonPath("$.configKey").value("TEST_KEY")).andExpect(jsonPath("$.value").value("TEST_VALUE"));
 
 		// Delete
 		mockMvc.perform(delete("/api/admin/configs/TEST_KEY")).andExpect(status().isNoContent());

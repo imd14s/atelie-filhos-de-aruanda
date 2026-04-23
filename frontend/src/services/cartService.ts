@@ -86,7 +86,7 @@ export const cartService = {
         }
 
         const cart = await cartService.get();
-        const vId = variantId || "";
+        const variantId = variantId || "";
         const existingItem = cart.find(item =>
             item.id === product.id && item.variantId === vId
         );
@@ -116,7 +116,7 @@ export const cartService = {
 
     remove: async (productId: string, variantId: string | null = null): Promise<CartItem[]> => {
         let cart = await cartService.get();
-        const vId = variantId || "";
+        const variantId = variantId || "";
         cart = cart.filter(item =>
             !(item.id === productId && item.variantId === vId)
         );
@@ -130,7 +130,7 @@ export const cartService = {
         }
 
         const cart = await cartService.get();
-        const vId = variantId || "";
+        const variantId = variantId || "";
         const item = cart.find(item =>
             item.id === productId && item.variantId === vId
         );

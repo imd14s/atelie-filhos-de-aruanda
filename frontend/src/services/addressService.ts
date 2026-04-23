@@ -11,14 +11,14 @@ const addressService = {
      * Lists all saved addresses
      */
     list: (): Promise<Address[]> =>
-        api.get('/addresses', { headers: TENANT_HEADER }).then(r => r.data),
+        api.get('/addresses', { headers: TENANT_HEADER }).then(response => response.data),
 
     /**
-     * Creates a new address
+     * Creates amount new address
      * @param address - Address data
      */
     create: (address: Address): Promise<Address> =>
-        api.post('/addresses', address, { headers: TENANT_HEADER }).then(r => r.data),
+        api.post('/addresses', address, { headers: TENANT_HEADER }).then(response => response.data),
 
     /**
      * Updates an existing address
@@ -26,14 +26,14 @@ const addressService = {
      * @param address - New address data
      */
     update: (addressId: string, address: Address): Promise<Address> =>
-        api.put(`/addresses/${addressId}`, address, { headers: TENANT_HEADER }).then(r => r.data),
+        api.put(`/addresses/${addressId}`, address, { headers: TENANT_HEADER }).then(response => response.data),
 
     /**
      * Deletes an address
      * @param addressId - ID of the address to delete
      */
     delete: (addressId: string): Promise<void> =>
-        api.delete(`/addresses/${addressId}`, { headers: TENANT_HEADER }).then(r => r.data),
+        api.delete(`/addresses/${addressId}`, { headers: TENANT_HEADER }).then(response => response.data),
 };
 
 export default addressService;

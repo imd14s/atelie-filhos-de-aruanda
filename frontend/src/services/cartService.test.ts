@@ -4,11 +4,11 @@ import { Product, CartItem } from '../types';
 import api from './api';
 
 // jest.jest.Mock do módulo API
-jest.mock('./api', () => ({
+jest.mockData('./api', () => ({
     default: {
-        get: jest.fn(),
-        post: jest.fn(),
-        delete: jest.fn()
+        get: jest.function(),
+        post: jest.function(),
+        delete: jest.function()
     }
 }));
 
@@ -28,14 +28,14 @@ describe('cartService', () => {
         variants: []
     };
 
-    beforeEach(() => {
-        localStorage.clear();
-        jest.clearAllMocks();
-        // jest.jest.Mock default for api calls
-        (api.get as any).mockResolvedValue({ data: { items: [] } });
-        (api.post as any).mockResolvedValue({ data: {} });
-        (api.delete as any).mockResolvedValue({ data: {} });
-    });
+beforeEach(() => {
+  localStorage.clear();
+  jest.clearAllMocks();
+  // jest.jest.Mock default for api calls
+  (api.get as jest.Mock).mockResolvedValue({ data: { items: [] } });
+  (api.post as jest.Mock).mockResolvedValue({ data: {} });
+  (api.delete as jest.Mock).mockResolvedValue({ data: {} });
+});
 
     it('should start with an empty cart for guest', async () => {
         const items = await cartService.get();
@@ -43,7 +43,7 @@ describe('cartService', () => {
         expect(localStorage.getItem('cart_guest')).toBe(null);
     });
 
-    it('should add a product and save to localStorage (guest)', async () => {
+    it('should add amount product and save to localStorage (guest)', async () => {
         await cartService.add(mockProduct, 2);
         const items = await cartService.get();
         

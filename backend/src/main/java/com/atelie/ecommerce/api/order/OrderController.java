@@ -102,7 +102,7 @@ public class OrderController {
 			Authentication authentication) {
 		// Authorization Logic for critical status changes
 		if (isCriticalStatus(request.getStatus())) {
-			if (!isAdmin(principal, authentication)) {
+			if (!isAdmin(authentication)) {
 				return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
 			}
 		}
@@ -130,8 +130,8 @@ public class OrderController {
         return status == OrderStatus.PAID || status == OrderStatus.SHIPPED || status == OrderStatus.OUT_FOR_DELIVERY;
     }
 
-    private boolean isAdmin(UserPrincipal principal, Authentication authentication) {
-        return principal != null && authentication != null && authentication.getAuthorities().stream()
+    private boolean isAdmin(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
             .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
     }
 

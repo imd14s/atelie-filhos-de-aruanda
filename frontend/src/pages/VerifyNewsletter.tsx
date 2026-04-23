@@ -32,7 +32,7 @@ const VerifyNewsletter: React.FC = () => {
                 setMessage(response.data.message || 'Inscrição confirmada com sucesso! Bem-vindo(a) ao Ateliê.');
             } catch (error: unknown) {
                 setStatus('error');
-                const err = error as { response?: { data?: { message?: string } } };
+                const _errorInfo = error as { response?: { data?: { message?: string } } };
                 if (err.response?.data?.message) {
                     setMessage(err.response.data.message);
                 } else {

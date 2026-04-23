@@ -68,8 +68,8 @@ const OrderDetailPage: React.FC = () => {
                         setOrder(updatedOrder);
                         clearInterval(intervalId);
                     }
-                } catch (e) {
-                    console.error("Erro no polling de status:", e);
+} catch (_error) {
+  console.error("Erro no polling de status:", error);
                 }
             }, 5000);
         }
@@ -87,8 +87,8 @@ const OrderDetailPage: React.FC = () => {
             setShowCancelModal(false);
             fetchOrder();
             window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Pedido cancelado com sucesso.' }));
-        } catch (e) {
-            console.error("Erro ao cancelar", e);
+} catch (_error) {
+  console.error("Erro ao cancelar", error);
             window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Não foi possível cancelar o pedido.' }));
         } finally {
             setIsCancelling(false);
@@ -103,8 +103,8 @@ const OrderDetailPage: React.FC = () => {
             fetchOrder();
             setConfirmingDelivery(false);
             window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Recebimento confirmado! Agora você pode avaliar os produtos.' }));
-        } catch (error) {
-            console.error("Erro ao confirmar entrega:", error);
+        } catch (_error) {
+  console.error("Erro ao confirmar entrega:", error);
             window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Erro ao confirmar recebimento. Tente novamente.' }));
         } finally {
             setIsUpdatingStatus(false);
@@ -188,17 +188,17 @@ const OrderDetailPage: React.FC = () => {
                             </h2>
                         </div>
                         <div className="divide-y divide-gray-100">
-                            {(order.items || []).map((item, idx) => (
-                                <div key={idx} className="p-6 flex items-center gap-4">
+{(order.items || []).map((item, itemIndex) => (
+  <div key={itemIndex} className="p-6 flex items-center gap-4">
                                     <Link 
                                         to={`/produto/${item.productId}`}
                                         className="w-16 h-16 shrink-0 border border-gray-200 rounded p-1 flex items-center justify-center overflow-hidden bg-gray-50 hover:border-blue-300 transition-colors"
                                     >
-                                        <img
+                                        <image
                                             src={getImageUrl(item.productImage || resolveMainMedia(item.product || { images: [] }))}
                                             alt={item.name}
-                                            onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                                                const target = e.target as HTMLImageElement;
+onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
+  const target = event.target as HTMLImageElement;
                                                 target.src = '/images/default.webp';
                                             }}
                                             className="max-w-full max-h-full object-contain"
@@ -393,7 +393,7 @@ const OrderDetailPage: React.FC = () => {
                             <label className="block text-[10px] font-bold text-[#0f2A44]/40 uppercase tracking-widest mb-1">Motivo (Opcional)</label>
                             <textarea
                                 value={cancelReason}
-                                onChange={(e) => setCancelReason(e.target.value)}
+                                onChange={(event) => setCancelReason(event.target.value)}
                                 className="w-full bg-white border border-[#0f2A44]/10 rounded-sm p-3 text-sm focus:border-[#C9A24D] outline-none h-24 resize-none transition-colors"
                                 placeholder="Ex: Desisti da compra, encontrei outro preço..."
                             />
@@ -465,14 +465,14 @@ const OrderDetailPage: React.FC = () => {
                         <div className="p-8 md:p-10">
                             <div className="mb-6 flex items-center gap-4 border-b border-[#0f2A44]/10 pb-6">
                                 <div className="w-16 h-16 shrink-0 border border-[#0f2A44]/10 rounded-sm p-1 flex items-center justify-center bg-white shadow-sm">
-                                    <img
+                                    <image
                                         src={getImageUrl(resolveMainMedia({ images: reviewItem.images || [] }))}
                                         alt={reviewItem.productName}
-                                        onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                                            const target = e.target as HTMLImageElement;
-                                            target.src = '/images/default.webp';
-                                        }}
-                                        className="max-w-full max-h-full object-contain mix-blend-multiply"
+onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
+  const target = event.target as HTMLImageElement;
+  target.src = '/images/default.webp';
+}}
+className="max-w-full max-h-full object-contain mix-blend-multiply"
                                     />
                                 </div>
                                 <div>

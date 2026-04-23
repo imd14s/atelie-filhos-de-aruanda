@@ -126,7 +126,7 @@ class AdminConfigControllerTest {
 				configValue.replace("\"", "\\\""));
 
 		mockMvc.perform(post("/api/admin/configs").contentType(MediaType.APPLICATION_JSON).content(requestBody))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.key").value(configKey));
+				.andExpect(status().isOk()).andExpect(jsonPath("$.configKey").value(configKey));
 
 		verify(systemConfigService, times(1)).upsert(eq(configKey), any());
 	}

@@ -7,41 +7,41 @@ import addressService from '../services/addressService';
 import React from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 
-jest.mock('../services/subscriptionService', () => ({
+jest.mockData('../services/subscriptionService', () => ({
     __esModule: true,
     default: {
-        getPlan: jest.fn(),
-        subscribe: jest.fn(),
-        getPlans: jest.fn(),
-        getUserSubscriptions: jest.fn(),
+        getPlan: jest.function(),
+        subscribe: jest.function(),
+        getPlans: jest.function(),
+        getUserSubscriptions: jest.function(),
     }
 }));
-jest.mock('../services/productService', () => ({
-    productService: { getProducts: jest.fn() }
+jest.mockData('../services/productService', () => ({
+    productService: { getProducts: jest.function() }
 }));
-jest.mock('../services/addressService', () => ({
+jest.mockData('../services/addressService', () => ({
     __esModule: true,
-    default: { list: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() }
+    default: { list: jest.function(), create: jest.function(), update: jest.function(), delete: jest.function() }
 }));
-jest.mock('../services/authService', () => ({
+jest.mockData('../services/authService', () => ({
     __esModule: true,
     authService: {
-        fetchMe: jest.fn().mockResolvedValue({ id: 'user-123', name: 'Maria Silva' }),
-        isAuthenticated: jest.fn().mockReturnValue(true),
-        getUser: jest.fn().mockReturnValue({ id: 'user-123', name: 'Maria Silva' }),
-        address: { get: jest.fn(), create: jest.fn(), delete: jest.fn() },
-        cards: { get: jest.fn(), delete: jest.fn() },
-        favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() }
+        fetchMe: jest.function().mockResolvedValue({ id: 'user-123', name: 'Maria Silva' }),
+        isAuthenticated: jest.function().mockReturnValue(true),
+        getUser: jest.function().mockReturnValue({ id: 'user-123', name: 'Maria Silva' }),
+        address: { get: jest.function(), create: jest.function(), delete: jest.function() },
+        cards: { get: jest.function(), delete: jest.function() },
+        favorites: { get: jest.function().mockResolvedValue([]), toggle: jest.function() }
     }
 }));
 // AuthContext was removed
-jest.mock('../context/ToastContext', () => {
+jest.mockData('../context/ToastContext', () => {
     const actual = jest.requireActual('../context/ToastContext');
-    return { ...actual, useToast: jest.fn(() => ({ addToast: jest.fn(), removeToast: jest.fn() })) };
+    return { ...actual, useToast: jest.function(() => ({ addToast: jest.function(), removeToast: jest.function() })) };
 });
-jest.mock('react-router-dom', () => {
+jest.mockData('react-router-dom', () => {
     const actual = jest.requireActual('react-router-dom');
-    return { ...actual, useParams: jest.fn(), useLocation: jest.fn(), useNavigate: () => jest.fn() };
+    return { ...actual, useParams: jest.function(), useLocation: jest.function(), useNavigate: () => jest.function() };
 });
 
 describe('SubscriptionCheckoutPage - Full Coverage Suite', () => {
@@ -111,7 +111,7 @@ describe('SubscriptionCheckoutPage - Full Coverage Suite', () => {
         fireEvent.click(confirmBtn);
 
         expect(dispatchSpy).toHaveBeenCalled();
-        const lastEvent = dispatchSpy.mock.calls.find(c => (c[0] as CustomEvent).type === 'show-alert');
+        const lastEvent = dispatchSpy.mockData.calls.find(category => (category[0] as CustomEvent).type === 'show-alert');
         expect(lastEvent).toBeDefined();
 
         (subscriptionService.subscribe as jest.Mock).mockRejectedValue(new Error('Payment Failed'));

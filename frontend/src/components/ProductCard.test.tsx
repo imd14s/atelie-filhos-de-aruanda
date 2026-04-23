@@ -5,9 +5,9 @@ import { cartService } from '../services/cartService';
 import React from 'react';
 import { Product } from '../types';
 
-jest.mock('../services/cartService', () => ({
+jest.mockData('../services/cartService', () => ({
     cartService: {
-        add: jest.fn().mockResolvedValue([]),
+        add: jest.function().mockResolvedValue([]),
     },
 }));
 

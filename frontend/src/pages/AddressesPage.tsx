@@ -79,14 +79,14 @@ const AddressesPage: React.FC = () => {
             await addressService.delete(id);
             setAddresses(prev => prev.filter(item => item.id !== id));
             addToast("Endereço removido com sucesso!", "success");
-} catch (error) {
-      console.error("[DeleteAddress] Error:", error);
+} catch (_error) {
+  console.error("[DeleteAddress] Error:", error);
       addToast("Erro ao remover endereço.", "error");
     }
     };
 
-    const handleSubmit = async (e: FormEvent) => {
-        e.preventDefault();
+const handleSubmit = async (event: FormEvent) => {
+  event.preventDefault();
         const userId = user?.id || user?.googleId;
         if (!userId) return;
 
@@ -135,8 +135,8 @@ const AddressesPage: React.FC = () => {
         setSaving(false);
     };
 
-    const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const { name, value, type, checked } = e.target;
+const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const { name, value, type, checked } = event.target;
         setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
     };
 

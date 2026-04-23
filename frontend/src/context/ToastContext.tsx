@@ -9,7 +9,7 @@ interface Toast {
 }
 
 interface ToastContextType {
-    addToast: (_message: string, _type?: 'success' | 'error' | 'info') => void;
+    addToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
 const ToastContext = createContext<ToastContextType | null>(null);
@@ -21,19 +21,20 @@ interface ToastProviderProps {
 export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
     const [toasts, setToasts] = useState<Toast[]>([]);
 
-    const addToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
-        const id = Math.random().toString(36).substring(2, 9);
-        setToasts((prev) => [...prev, { id, message, type }]);
+ const removeToast = useCallback((id: string) => {
+ setToasts((prev) => prev.filter((toast) => toast.id !== id));
+ }, []);
 
-        setTimeout(() => {
-setToasts((prev) => prev.filter((toast) => toast.id !== id));
-  }, []);
+ const addToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
+ const id = Math.random().toString(36).substring(2, 9);
+ setToasts((prev) => [...prev, { id, message, type }]);
 
-  const removeToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((toast) => toast.id !== id));
-    }, []);
+ setTimeout(() => {
+ removeToast(id);
+ }, 3000);
+ }, [removeToast]);
 
-    return (
+ return (
         <ToastContext.Provider value={{ addToast }}>
             {children}
             <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[10000] flex flex-col gap-2 max-w-md w-[calc(100%-2rem)] sm:w-auto">

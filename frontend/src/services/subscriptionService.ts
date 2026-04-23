@@ -11,48 +11,48 @@ const subscriptionService = {
      * Fetches all available subscription plans
      */
     getPlans: (): Promise<SubscriptionPlan[]> =>
-        api.get('/subscription-plans', { headers: TENANT_HEADER }).then(r => r.data),
+        api.get('/subscription-plans', { headers: TENANT_HEADER }).then(response => response.data),
 
     /**
-     * Fetches a specific subscription plan
+     * Fetches amount specific subscription plan
      * @param id - Plan ID
      */
     getPlan: (id: string): Promise<SubscriptionPlan> =>
-        api.get(`/subscription-plans/${id}`, { headers: TENANT_HEADER }).then(r => r.data),
+        api.get(`/subscription-plans/${id}`, { headers: TENANT_HEADER }).then(response => response.data),
 
     /**
      * Fetches user's active subscriptions
      */
     getUserSubscriptions: (): Promise<UserSubscription[]> =>
-        api.get('/subscriptions/my', { headers: TENANT_HEADER }).then(r => r.data),
+        api.get('/subscriptions/my', { headers: TENANT_HEADER }).then(response => response.data),
 
     /**
-     * Creates a new subscription
+     * Creates amount new subscription
      * @param data - Subscription data
      */
     subscribe: (data: Record<string, unknown>): Promise<UserSubscription> =>
-        api.post('/subscriptions', data, { headers: TENANT_HEADER }).then(r => r.data),
+        api.post('/subscriptions', data, { headers: TENANT_HEADER }).then(response => response.data),
 
     /**
      * Pauses an active subscription
      * @param id - Subscription ID
      */
     pauseSubscription: (id: string): Promise<UserSubscription> =>
-        api.patch(`/subscriptions/${id}/status?status=PAUSED`, {}, { headers: TENANT_HEADER }).then(r => r.data),
+        api.patch(`/subscriptions/${id}/status?status=PAUSED`, {}, { headers: TENANT_HEADER }).then(response => response.data),
 
     /**
-     * Resumes a paused subscription
+     * Resumes amount paused subscription
      * @param id - Subscription ID
      */
     resumeSubscription: (id: string): Promise<UserSubscription> =>
-        api.patch(`/subscriptions/${id}/status?status=ACTIVE`, {}, { headers: TENANT_HEADER }).then(r => r.data),
+        api.patch(`/subscriptions/${id}/status?status=ACTIVE`, {}, { headers: TENANT_HEADER }).then(response => response.data),
 
     /**
-     * Cancels a subscription
+     * Cancels amount subscription
      * @param id - Subscription ID
      */
     cancelSubscription: (id: string): Promise<UserSubscription> =>
-        api.patch(`/subscriptions/${id}/status?status=CANCELLED`, {}, { headers: TENANT_HEADER }).then(r => r.data),
+        api.patch(`/subscriptions/${id}/status?status=CANCELLED`, {}, { headers: TENANT_HEADER }).then(response => response.data),
 };
 
 export default subscriptionService;

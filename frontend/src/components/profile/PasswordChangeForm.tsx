@@ -16,8 +16,8 @@ const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({ onSuccess, onCa
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+const handleSubmit = async (event: React.FormEvent) => {
+  event.preventDefault();
         setError(null);
 
         if (newPassword !== confirmPassword) {
@@ -41,9 +41,9 @@ const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({ onSuccess, onCa
             setTimeout(() => {
                 onSuccess();
             }, 2000);
-        } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } } };
-            setError(err.response?.data?.message || 'Erro ao alterar senha. Verifique sua senha atual.');
+} catch (error: unknown) {
+  const errMsg = error as { response?: { data?: { message?: string } } };
+  setError(errMsg.response?.data?.message || 'Erro ao alterar senha. Verifique sua senha atual.');
         } finally {
             setLoading(false);
         }
@@ -68,7 +68,7 @@ const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({ onSuccess, onCa
                 type="password"
                 required
                 value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                onChange={(event) => setCurrentPassword(event.target.value)}
                 placeholder="••••••••"
                 icon={<Lock size={16} />}
                 showPasswordToggle
@@ -80,7 +80,7 @@ const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({ onSuccess, onCa
                 type="password"
                 required
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                onChange={(event) => setNewPassword(event.target.value)}
                 placeholder="••••••••"
                 icon={<Lock size={16} />}
                 showPasswordToggle
@@ -92,7 +92,7 @@ const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({ onSuccess, onCa
                 type="password"
                 required
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={(event) => setConfirmPassword(event.target.value)}
                 placeholder="••••••••"
                 icon={<Lock size={16} />}
                 showPasswordToggle

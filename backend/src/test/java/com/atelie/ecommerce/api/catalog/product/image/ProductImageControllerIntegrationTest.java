@@ -58,8 +58,8 @@ class ProductImageControllerIntegrationTest {
 
 		mockMvc.perform(multipart("/api/products/{productId}/image", productId).file(file)
 				.contentType(MediaType.MULTIPART_FORM_DATA)).andExpect(status().isOk())
-				.andExpect(jsonPath("$.id").value(imageId.toString()))
-				.andExpect(jsonPath("$.url").value("http://res.cloudinary.com/test.jpg"));
+				.andExpect(jsonPath("$.imageId").value(imageId.toString()))
+				.andExpect(jsonPath("$.imageUrl").value("http://res.cloudinary.com/test.jpg"));
 	}
 
 	@Test

@@ -5,7 +5,7 @@ import { CommissionStatement } from './CommissionStatement';
 import { AffiliateCommission } from '@/types'
 
 // Mock dos formatadores
-jest.mock('../../utils/creatorFormatters', () => ({
+jest.mockData('../../utils/creatorFormatters', () => ({
   formatCurrency: (value: number) => `R$ ${value.toFixed(2)}`,
   formatDate: (date: string) => new Date(date).toLocaleDateString('pt-BR'),
 }));
@@ -171,13 +171,13 @@ describe('CommissionStatement', () => {
       expect(screen.getByText(/cancelado/i)).toBeDefined();
     });
 
-    it('should handle unknown status gracefully', () => {
-      const unknownCommissions: AffiliateCommission[] = [
-        {
-          ...mockCommissions[0],
-          status: 'UNKNOWN' as any,
-        },
-      ];
+it('should handle unknown status gracefully', () => {
+  const unknownCommissions: AffiliateCommission[] = [
+    {
+      ...mockCommissions[0],
+      status: 'UNKNOWN' as unknown as AffiliateCommission['status'],
+    },
+  ];
 
       render(
         <CommissionStatement 

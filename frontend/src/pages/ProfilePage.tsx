@@ -50,7 +50,7 @@ const ProfilePage: React.FC = () => {
             setActionMsg(successMsg);
             setTimeout(() => { setModal(null); setActionMsg(''); }, 2000);
         } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } } };
+            const _errorInfo = error as { response?: { data?: { message?: string } } };
             setActionMsg(err.response?.data?.message || 'Ocorreu um erro.');
         }
         setLoading(false);
@@ -75,7 +75,7 @@ const ProfilePage: React.FC = () => {
         }
     };
 
-    const onFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
             const file = e.target.files[0];
             const reader = new FileReader();
@@ -120,7 +120,7 @@ const ProfilePage: React.FC = () => {
             setTimeout(() => setActionMsg(''), 3000);
         } catch (error: unknown) {
             console.error('Erro ao atualizar foto:', error);
-            const err = error as { response?: { data?: { error?: string, message?: string } } };
+            const _errorInfo = error as { response?: { data?: { error?: string, message?: string } } };
             const detail = err.response?.data?.error || err.response?.data?.message || 'Erro ao atualizar foto.';
             console.log('Detalhes da falha no upload:', err.response?.data);
             setActionMsg(detail);
@@ -143,7 +143,7 @@ const ProfilePage: React.FC = () => {
                     <div className="relative group">
                         <div className="w-24 h-24 rounded-full bg-[var(--azul-profundo)] text-[var(--dourado-suave)] flex items-center justify-center text-3xl font-bold font-playfair shadow-lg overflow-hidden border-2 border-[var(--dourado-suave)]">
                             {user.photoUrl ? (
-                                <img
+                                <image
                                     src={user.photoUrl}
                                     alt={user.name}
                                     className="w-full h-full object-cover"
@@ -325,7 +325,7 @@ const ProfilePage: React.FC = () => {
                 >
                     <div 
                         className={`${modal === 'crop' ? 'max-w-xl' : 'max-w-md'} bg-white w-full rounded shadow-2xl p-6 relative cursor-default`}
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(event) => e.stopPropagation()}
                     >
                         <button onClick={() => { setModal(null); setActionMsg(''); }} className="absolute top-4 right-4 z-10 text-gray-400 hover:text-gray-800 bg-white rounded-full p-1">
                             <X size={20} />
@@ -377,7 +377,7 @@ const ProfilePage: React.FC = () => {
                                             min={1}
                                             max={3}
                                             step={0.1}
-                                            onChange={(e) => setZoom(parseFloat(e.target.value))}
+                                            onChange={(event) => setZoom(parseFloat(e.target.value))}
                                             className="grow accent-[var(--azul-profundo)]"
                                         />
                                     </div>

@@ -3,6 +3,7 @@ package com.atelie.ecommerce.api.marketing;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -20,9 +21,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -32,16 +33,19 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.atelie.ecommerce.TestConstants;
+import com.atelie.ecommerce.api.common.exception.GlobalExceptionHandler;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.ProductFavoriteService;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
-import com.atelie.ecommerce.domain.media.MediaGateway;
-import com.atelie.ecommerce.domain.media.MediaStorageProvider;
+import com.atelie.ecommerce.infrastructure.security.CustomUserDetailsService;
+import com.atelie.ecommerce.infrastructure.security.TokenProvider;
+
+import io.micrometer.core.instrument.MeterRegistry;
 
 /** DDT Tests for ProductFavoriteController - Product Favorites Management */
-@SpringBootTest
-@AutoConfigureMockMvc
+@WebMvcTest(ProductFavoriteController.class)
 @ActiveProfiles("test")
+@Import(GlobalExceptionHandler.class)
 class ProductFavoriteControllerTest {
 
 	@Autowired
@@ -51,10 +55,13 @@ class ProductFavoriteControllerTest {
 	private ProductFavoriteService favoriteService;
 
 	@MockBean
-	private MediaGateway mediaGateway;
+	private MeterRegistry meterRegistry;
 
 	@MockBean
-	private MediaStorageProvider mediaStorageProvider;
+	private TokenProvider tokenProvider;
+
+	@MockBean
+	private CustomUserDetailsService customUserDetailsService;
 
 	private UserPrincipal customerPrincipal;
 
@@ -112,7 +119,7 @@ class ProductFavoriteControllerTest {
 					.thenReturn(null);
 		}
 
-		mockMvc.perform(post("/api/favorites").with(user(customerPrincipal)).contentType(MediaType.APPLICATION_JSON)
+		mockMvc.perform(post("/api/favorites").with(user(customerPrincipal)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"productId\":\"" + productId + "\"}"))
 				.andExpect(isAdd ? status().isCreated() : status().isNoContent());
 
@@ -126,7 +133,7 @@ class ProductFavoriteControllerTest {
 
 		doNothing().when(favoriteService).removeFavorite(eq(TestConstants.customerUuid()), eq(productId), any());
 
-		mockMvc.perform(delete("/api/favorites/{productId}", productId).with(user(customerPrincipal)))
+		mockMvc.perform(delete("/api/favorites/{productId}", productId).with(user(customerPrincipal)).with(csrf()))
 				.andExpect(status().isNoContent());
 
 		verify(favoriteService, times(1)).removeFavorite(any(UUID.class), eq(productId), any());
@@ -135,12 +142,12 @@ class ProductFavoriteControllerTest {
 	@Test
 	@DisplayName("GET /api/favorites/ranking - Should return ranking")
 	void getRanking_ShouldSucceed() throws Exception {
-		when(favoriteService.getRanking()).thenReturn(List.of());
+		when(favoriteService.getRankingDTO()).thenReturn(List.of());
 
 		mockMvc.perform(get("/api/favorites/ranking").with(user(customerPrincipal))).andExpect(status().isOk())
 				.andExpect(jsonPath("$").isArray());
 
-		verify(favoriteService, times(1)).getRanking();
+		verify(favoriteService, times(1)).getRankingDTO();
 	}
 
 	@Test
@@ -158,7 +165,7 @@ class ProductFavoriteControllerTest {
 	void toggleFavorite_ShouldDenyUnauthenticatedAccess() throws Exception {
 		clearAuthentication();
 
-		mockMvc.perform(post("/api/favorites").contentType(MediaType.APPLICATION_JSON)
+		mockMvc.perform(post("/api/favorites").with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"productId\":\"" + UUID.randomUUID() + "\"}")).andExpect(status().isUnauthorized());
 
 		verify(favoriteService, never()).toggleFavorite(any(), any(), any());

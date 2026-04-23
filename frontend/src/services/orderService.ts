@@ -46,8 +46,8 @@ export const orderService = {
                 headers: TENANT_HEADER
             });
             return response.data;
-        } catch (error) {
-            console.error("[orderService] Error creating order:", error);
+        } catch (_error) {
+  console.error("[orderService] Error creating order:", error);
             throw error;
         }
     },
@@ -59,8 +59,8 @@ export const orderService = {
             });
             // Backend returns Page<OrderResponse>, so extract content
             return response.data.content || [];
-        } catch (error) {
-            console.error("[orderService] Error fetching my orders:", error);
+        } catch (_error) {
+  console.error("[orderService] Error fetching my orders:", error);
             throw error;
         }
     },
@@ -71,8 +71,8 @@ export const orderService = {
                 headers: TENANT_HEADER
             });
             return response.data;
-        } catch (error) {
-            console.error("[orderService] Error fetching order:", error);
+        } catch (_error) {
+  console.error("[orderService] Error fetching order:", error);
             throw error;
         }
     },
@@ -82,8 +82,8 @@ export const orderService = {
             await api.patch(`/orders/${orderId}/status`, { status: 'CANCELED', reason }, {
                 headers: TENANT_HEADER
             });
-        } catch (error) {
-            console.error("[orderService] Error canceling order:", error);
+        } catch (_error) {
+  console.error("[orderService] Error canceling order:", error);
             throw error;
         }
     },
@@ -93,15 +93,15 @@ export const orderService = {
             await api.patch(`/orders/${orderId}/status`, { status: 'DELIVERED' }, {
                 headers: TENANT_HEADER
             });
-        } catch (error) {
-            console.error("[orderService] Error marking as delivered:", error);
+        } catch (_error) {
+  console.error("[orderService] Error marking as delivered:", error);
             throw error;
         }
     },
 
-    calculateShipping: async (cep: string, items: CartItem[] = []): Promise<ShippingOption[]> => {
+    calculateShipping: async (cepCode: string, items: CartItem[] = []): Promise<ShippingOption[]> => {
         try {
-            const subtotal = items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+            const subtotal = items.reduce((accumulated, item) => accumulated + (item.price * item.quantity), 0);
             const payload = {
                 cep,
                 subtotal,
@@ -113,7 +113,7 @@ export const orderService = {
             });
 
             if (response.data?.options) {
-                return response.data.options.map((opt: { name: string; price: number; delivery_time: number; original_price?: number; free_shipping?: boolean }) => ({
+                return response.data.options.map((_option: { name: string; price: number; delivery_time: number; original_price?: number; free_shipping?: boolean }) => ({
                     provider: opt.name,
                     price: opt.price,
                     days: opt.delivery_time,
@@ -128,8 +128,8 @@ export const orderService = {
                 days: response.data.estimatedDays || 5,
                 free: response.data.free_shipping
             }];
-        } catch (error) {
-            console.error("[orderService] Error calculating shipping:", error);
+        } catch (_error) {
+  console.error("[orderService] Error calculating shipping:", error);
             return [];
         }
     },
@@ -144,8 +144,8 @@ export const orderService = {
                 return (response.data.content || [])
                     .map((historyItem: { product: Product }) => historyItem?.product)
                     .filter((productItem: Product | undefined) => productItem !== null && productItem !== undefined);
-            } catch (error) {
-                console.error("[orderService] Error fetching history from API", error);
+            } catch (_error) {
+  console.error("[orderService] Error fetching history from API", error);
                 return [];
             }
         },
@@ -156,8 +156,8 @@ export const orderService = {
                 await api.post('/history', { productId }, {
                     headers: TENANT_HEADER
                 });
-            } catch (error) {
-                console.error("[orderService] Error saving history to API", error);
+            } catch (_error) {
+  console.error("[orderService] Error saving history to API", error);
             }
         },
   clear: async (): Promise<void> => {
@@ -165,8 +165,8 @@ export const orderService = {
       await api.delete('/history/my', {
         headers: TENANT_HEADER
       });
-    } catch (error) {
-      console.error("[orderService] Error clearing history from API", error);
+    } catch (_error) {
+  console.error("[orderService] Error clearing history from API", error);
     }
   }
 },
@@ -176,8 +176,8 @@ export const orderService = {
       headers: TENANT_HEADER
     });
   } catch (error: unknown) {
-    const err = error as { response?: { data?: { message?: string } } };
-    throw new Error(err.response?.data?.message || 'Invalid document');
+    const _errorInfo = error as { response?: { data?: { message?: string } } };
+    throw new Error(error.response?.data?.message || 'Invalid document');
   }
 }
 };
@@ -189,8 +189,8 @@ export const configService = {
                 headers: TENANT_HEADER
             });
             return response.data;
-        } catch (error) {
-            console.error("[configService] Error fetching Mercado Pago public key:", error);
+        } catch (_error) {
+  console.error("[configService] Error fetching Mercado Pago public key:", error);
             return null;
         }
     },
@@ -202,8 +202,8 @@ export const configService = {
                 headers: TENANT_HEADER
             });
             return response.data;
-        } catch (error) {
-            console.error("[configService] Error fetching dynamic installments:", error);
+        } catch (_error) {
+  console.error("[configService] Error fetching dynamic installments:", error);
             return null;
         }
     }

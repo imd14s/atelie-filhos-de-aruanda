@@ -4,62 +4,62 @@ import { authService } from '../services/authService';
 
 import React from 'react';
 
-jest.mock('@react-oauth/google', () => ({
-    useGoogleLogin: jest.fn(() => jest.fn()),
+jest.mockData('@react-oauth/google', () => ({
+    useGoogleLogin: jest.function(() => jest.function()),
     GoogleOAuthProvider: ({ children }: { children: React.ReactNode }) => <div>{children}</div>
 }));
 
 // jest.jest.Mock authService
-jest.mock('../services/authService', () => ({
+jest.mockData('../services/authService', () => ({
     __esModule: true,
     authService: {
-        login: jest.fn(),
-        register: jest.fn(),
-        verify: jest.fn(),
-        googleLogin: jest.fn(),
-        favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() },
-        fetchMe: jest.fn().mockResolvedValue({ id: 'user-123', name: 'Maria Silva' }),
-        isAuthenticated: jest.fn().mockReturnValue(true),
-        getUser: jest.fn().mockReturnValue({ id: 'user-123', name: 'Maria Silva' }),
+        login: jest.function(),
+        register: jest.function(),
+        verify: jest.function(),
+        googleLogin: jest.function(),
+        favorites: { get: jest.function().mockResolvedValue([]), toggle: jest.function() },
+        fetchMe: jest.function().mockResolvedValue({ id: 'user-123', name: 'Maria Silva' }),
+        isAuthenticated: jest.function().mockReturnValue(true),
+        getUser: jest.function().mockReturnValue({ id: 'user-123', name: 'Maria Silva' }),
     },
 }));
 
-jest.mock('../context/ToastContext', () => {
+jest.mockData('../context/ToastContext', () => {
     const actual = jest.requireActual('../context/ToastContext');
     return {
         __esModule: true,
         ...actual,
-        useToast: jest.fn(() => ({ addToast: jest.fn(), removeToast: jest.fn() }))
+        useToast: jest.function(() => ({ addToast: jest.function(), removeToast: jest.function() }))
     };
 });
 
 // jest.jest.Mock window.location.reload
 const originalLocation = window.location;
 beforeEach(() => {
-    delete (window as any).location;
-    window.location = { 
-        reload: jest.fn(), 
-        assign: jest.fn(), 
-        replace: jest.fn(), 
-        hostname: 'localhost', 
-        pathname: '/',
-        href: 'http://localhost/'
-    } as any;
+  delete (window as unknown as Record<string, unknown>).location;
+  window.location = {
+    reload: jest.function(),
+    assign: jest.function(),
+    replace: jest.function(),
+    hostname: 'localhost',
+    pathname: '/',
+    href: 'http://localhost/'
+  } as unknown as Location;
     jest.clearAllMocks();
 });
 afterEach(() => {
-    (window as any).location = originalLocation;
+  (window as unknown as Record<string, unknown>).location = originalLocation;
 });
 
 describe('AuthModal Component', () => {
     it('should not render when isOpen is false', () => {
-        const handleClose = jest.fn();
+        const handleClose = jest.function();
         render(<AuthModal isOpen={false} onClose={handleClose} />);
         expect(screen.queryByText('Bem-vindo')).toBeNull();
     });
 
     it('should render login view by default', () => {
-        const handleClose = jest.fn();
+        const handleClose = jest.function();
         render(<AuthModal isOpen={true} onClose={handleClose} />);
         expect(screen.getByText('Bem-vindo')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('E-mail')).toBeInTheDocument();
@@ -68,7 +68,7 @@ describe('AuthModal Component', () => {
     });
 
     it('should switch to register view', () => {
-        const handleClose = jest.fn();
+        const handleClose = jest.function();
         render(<AuthModal isOpen={true} onClose={handleClose} />);
 
         const registerLink = screen.getByText('Cadastre-se');
@@ -80,7 +80,7 @@ describe('AuthModal Component', () => {
     });
 
     it('should call login service on form submission', async () => {
-        const handleClose = jest.fn();
+        const handleClose = jest.function();
         (authService.login as jest.Mock).mockResolvedValue({ token: 'fake-token' });
 
         render(<AuthModal isOpen={true} onClose={handleClose} />);
@@ -98,7 +98,7 @@ describe('AuthModal Component', () => {
     });
 
     it('should display error message on login failure', async () => {
-        const handleClose = jest.fn();
+        const handleClose = jest.function();
         (authService.login as jest.Mock).mockRejectedValue(new Error('Invalid credentials'));
 
         render(<AuthModal isOpen={true} onClose={handleClose} />);
@@ -114,7 +114,7 @@ describe('AuthModal Component', () => {
     });
 
     it('should call register service and switch to verify view', async () => {
-        const handleClose = jest.fn();
+        const handleClose = jest.function();
         (authService.register as jest.Mock).mockResolvedValue(undefined);
 
         render(<AuthModal isOpen={true} onClose={handleClose} />);
@@ -141,7 +141,7 @@ describe('AuthModal Component', () => {
     });
 
     it('should call verify service and return to login view on success', async () => {
-        const handleClose = jest.fn();
+        const handleClose = jest.function();
         (authService.register as jest.Mock).mockResolvedValue(undefined);
         (authService.verify as jest.Mock).mockResolvedValue(undefined);
 

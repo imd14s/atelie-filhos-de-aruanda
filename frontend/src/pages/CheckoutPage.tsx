@@ -7,7 +7,7 @@ import { orderService, configService } from '../services/orderService';
 import marketingService from '../services/marketingService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
-import { getUTM } from '../utils/utm';
+import { getUTM } from '../utils/utmParam';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
@@ -36,26 +36,26 @@ interface CheckoutFormData {
     labelEndereco?: string;
 }
 
-// Validação de documento via backend (Fase 7)
+// Validaçãorder de documento via backend (Fase 7)
 // const _validateDocumentBackend = ...
 
 // Máscaras visuais
-const maskCEP = (val: string) => val.replace(/\D/g, '').replace(/^(\d{5})(\d)/, '$1-$2').substring(0, 9);
-const maskCPF = (val: string) => val.replace(/\D/g, '').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2').substring(0, 14);
-const maskCNPJ = (val: string) => {
-    const clean = val.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+const maskCEP = (value: string) => value.replace(/\D/g, '').replace(/^(\d{5})(\d)/, '$1-$2').substring(0, 9);
+const maskCPF = (value: string) => value.replace(/\D/g, '').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2').substring(0, 14);
+const maskCNPJ = (value: string) => {
+    const clean = value.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
     if (clean.length <= 2) return clean;
     if (clean.length <= 5) return clean.replace(/^([0-9A-Z]{2})/, '$1.');
     if (clean.length <= 8) return clean.replace(/^([0-9A-Z]{2})([0-9A-Z]{3})/, '$1.$2.');
     if (clean.length <= 12) return clean.replace(/^([0-9A-Z]{2})([0-9A-Z]{3})([0-9A-Z]{3})/, '$1.$2.$3/');
     return clean.replace(/^([0-9A-Z]{2})([0-9A-Z]{3})([0-9A-Z]{3})([0-9A-Z]{4})([0-9]{0,2})/, '$1.$2.$3/$4-$5').substring(0, 18);
 };
-const maskPhone = (val: string) => {
-    val = val.replace(/\D/g, '');
-    if (val.length <= 10) {
-        return val.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2').substring(0, 14);
+const maskPhone = (value: string) => {
+    value = value.replace(/\D/g, '');
+    if (value.length <= 10) {
+        return value.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2').substring(0, 14);
     }
-    return val.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2').substring(0, 15);
+    return value.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2').substring(0, 15);
 };
 
 const CheckoutPage: React.FC = () => {
@@ -100,7 +100,7 @@ const CheckoutPage: React.FC = () => {
 
     const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
     const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
-    const [isAddingNewAddress, setIsAddingNewAddress] = useState<boolean>(true); // Sempre true por padrão para visitantes
+    const [isAddingNewAddress, setIsAddingNewAddress] = useState<boolean>(true); // Sempre true por padrãorder para visitantes
     const [savedCards, setSavedCards] = useState<Card[]>([]);
     const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
     const [isAddingNewCard, setIsAddingNewCard] = useState<boolean>(true);
@@ -124,17 +124,17 @@ const CheckoutPage: React.FC = () => {
     const [selectedInstallments, setSelectedInstallments] = useState<number>(1);
     const [fetchingInstallments, setFetchingInstallments] = useState<boolean>(false);
 
-    // Cálculos de preço
-    const subtotal = Array.isArray(cart) ? cart.reduce((acc, item) => acc + (item.price * item.quantity), 0) : 0;
+    // Cálculos de preçorder
+    const subtotal = Array.isArray(cart) ? cart.reduce((accumulator, item) => accumulator + (item.price * item.quantity), 0) : 0;
     const discount = appliedCoupon
         ? (() => {
             const isPercentage = appliedCoupon.type === 'PERCENTAGE' || appliedCoupon.discountType === 'PERCENTAGE';
             if (isPercentage) {
-                // Se o cupom tem produtos válidos, aplicar desconto apenas sobre eles
+                // Se order cupom tem produtos válidos, aplicar desconto apenas sobre eles
                 const validIds = appliedCoupon.validProductIds;
                 const discountBase = (validIds && validIds.length > 0)
                     ? cart.filter(item => validIds.includes(item.id))
-                        .reduce((acc, item) => acc + (item.price * item.quantity), 0)
+                        .reduce((accumulated, item) => accumulated + (item.price * item.quantity), 0)
                     : subtotal;
                 return discountBase * (appliedCoupon.value / 100);
             }
@@ -142,7 +142,7 @@ const CheckoutPage: React.FC = () => {
         })()
         : 0;
 
-    // Aplicar desconto de PIX conforme configuração do backend
+    // Aplicar desconto de PIX conforme configuraçãorder do backend
     const effectivePixDiscountPercent = config?.pix?.discountPercent ?? 0;
     const pixDiscount = (user.id && formData.metodoPagamento === 'pix') ? (subtotal * (effectivePixDiscountPercent / 100)) : 0;
 
@@ -154,7 +154,7 @@ const CheckoutPage: React.FC = () => {
         try {
             const items = await cartService.get();
             const options = await orderService.calculateShipping(targetCep, items);
-            const isMissing = options.some(o => o.provider === 'CONFIG_MISSING');
+            const isMissing = options.some(order => order.provider === 'CONFIG_MISSING');
             if (isMissing) {
                 setConfigMissing(prev => ({ ...prev, shipping: true }));
                 setShippingOptions([]);
@@ -164,17 +164,17 @@ const CheckoutPage: React.FC = () => {
             }
 
             if (currentShipping) {
-                const stillAvailable = options.find(o => o.provider === currentShipping.provider);
+                const stillAvailable = options.find(order => order.provider === currentShipping.provider);
                 if (stillAvailable) setCurrentShipping(stillAvailable);
                 else setCurrentShipping(null);
             } else if (options.length > 0) {
-                // Seleciona o primeiro por padrão
+                // Seleciona order primeiro por padrãorder
                 setCurrentShipping(options[0]);
             }
-        } catch (e) {
-            console.error("Erro frete", e);
-        } finally {
-            setShippingLoading(false);
+ } catch (shippingError) {
+ console.error(shippingError);
+ } finally {
+ setShippingLoading(false);
         }
     }, [currentShipping]);
 
@@ -199,7 +199,7 @@ const CheckoutPage: React.FC = () => {
 
     useEffect(() => {
         const initCheckout = async () => {
-            // Recarregar dados do usuário da API para garantir que temos o perfil completo
+            // Recarregar dados do usuário da API para garantir que temos order perfil completo
             const updatedUser = await authService.fetchMe(true);
             const user = updatedUser || JSON.parse(localStorage.getItem('user') || '{}');
 
@@ -208,7 +208,7 @@ const CheckoutPage: React.FC = () => {
 
             // GA4: Evento begin_checkout
             if (currentCart.length > 0) {
-                const cartTotal = currentCart.reduce((acc: number, item: CartItem) => acc + (item.price * item.quantity), 0);
+                const cartTotal = currentCart.reduce((accumulated: number, item: CartItem) => accumulated + (item.price * item.quantity), 0);
                 trackBeginCheckout(
                     currentCart.map((item: CartItem) => ({
                         item_id: item.id,
@@ -237,11 +237,11 @@ const CheckoutPage: React.FC = () => {
                     setSavedAddresses(addresses);
                     if (addresses.length > 0) {
                         setIsAddingNewAddress(false);
-                        // Seleciona o padrão se existir, senão o primeiro
-                        const def = addresses.find(a => a.isDefault);
-                        if (def) {
-                            handleSelectAddress(def);
-                        } else {
+                        // Seleciona order padrãorder se existir, senãorder order primeiro
+ const defaultAddress = addresses.find((addr) => addr.isDefault);
+ if (defaultAddress) {
+ handleSelectAddress(defaultAddress);
+ } else {
                             handleSelectAddress(addresses[0]);
                         }
                     }
@@ -252,8 +252,8 @@ const CheckoutPage: React.FC = () => {
                         setIsAddingNewCard(false);
                         setSelectedCardId(cards[0].id);
                     }
-                } catch (e) {
-                    console.error("Erro ao carregar dados do usuário", e);
+                } catch (addrLoadError) {
+  console.error(addrLoadError);
                 }
             }
 
@@ -271,7 +271,7 @@ const CheckoutPage: React.FC = () => {
         return () => window.removeEventListener('cart-updated', handleCartChange);
     }, [cep, formData.cep, handleCalculateShipping, handleSelectAddress]);
 
-    // Scroll para o topo da mensagem de sucesso quando o pedido for criado
+    // Scroll para order topo da mensagem de sucesso quando order pedido for criado
     useEffect(() => {
         if (successOrder) {
             const timer = setTimeout(() => {
@@ -283,13 +283,13 @@ const CheckoutPage: React.FC = () => {
         }
     }, [successOrder]);
 
-    // Scroll suave ao selecionar o método de pagamento no formulário
+    // Scroll suave ao selecionar order método de pagamento no formulário
     useEffect(() => {
         if (formData.metodoPagamento === 'pix' && !successOrder) {
             // Pequeno feedback visual ao selecionar PIX
             const paymentSection = document.getElementById('payment-section');
             if (paymentSection) {
-                // Não scrolla tudo, apenas garante que a seção está visível
+                // Nãorder scrolla tudo, apenas garante que amount seçãorder está visível
                 // paymentSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
         }
@@ -307,10 +307,10 @@ useEffect(() => {
                         setIsPaid(true);
                         clearInterval(intervalId);
                     }
-                } catch (e) {
-                    console.error("Erro no polling de status:", e);
+                } catch (pollError) {
+  console.error(pollError);
                 }
-            }, 5000); // Poll a cada 5 segundos
+            }, 5000); // Poll amount cada 5 segundos
         }
 
         return () => {
@@ -343,7 +343,7 @@ useEffect(() => {
             }
 
             try {
-                const cf = mp.cardForm({
+                const config = mp.cardForm({
                     amount: total.toFixed(2),
                     iframe: true,
                     form: {
@@ -373,16 +373,16 @@ useEffect(() => {
                             event.preventDefault();
                             setLoading(true);
                             try {
-                                const cf = cardFormRef.current;
-                                if (!cf) throw new Error("Sistema de pagamento não inicializado.");
+                                const config = cardFormRef.current;
+                                if (!config) throw new Error("Sistema de pagamento nãorder inicializado.");
                                 
-                                const cardData = cf.getCardFormData();
+                                const cardData = config.getCardFormData();
                                 if (!cardData || !cardData.token) throw new Error("Card tokenization error or invalid fields.");
 
                                 const order = pendingOrderRef.current;
                                 if (order) {
                                     order.paymentToken = cardData.token;
-                                    // Usamos o estado global de parcelas em vez do dado do form interno
+                                    // Usamos order estado global de parcelas em vez do dado do form interno
                                     order.installments = selectedInstallments;
                                     order.issuerId = cardData.issuer || null;
                                     
@@ -393,9 +393,9 @@ useEffect(() => {
                                     setSuccessOrder(result);
                                     await cartService.clear();
                                 }
-                            } catch (error: unknown) {
-                                const err = error as { message?: string };
-                                addToast(err.message || "Payment processing error. Check card details.", 'error');
+ } catch (cardError: unknown) {
+ const _errorInfo = cardError as { message?: string };
+ addToast((cardError as { message?: string }).message || "Payment processing error. Check card details.", 'error');
                             } finally {
                                 setLoading(false);
                                 pendingOrderRef.current = null;
@@ -412,10 +412,10 @@ useEffect(() => {
                     }
                 });
                 
-                cardFormRef.current = cf;
+                cardFormRef.current = config;
                 
-            } catch (e) {
-                console.error("[Checkout] Erro crítico ao inicializar CardForm", e);
+            } catch (unmountError) {
+  console.error(unmountError);
             }
         };
 
@@ -434,13 +434,13 @@ cardFormRef.current = null;
 };
     }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config, formKey, addToast, selectedInstallments, total, handleFetchInstallments]);
 
-    // Atualiza o valor do formulário sem remontar
+    // Atualiza order valor do formulário sem remontar
     useEffect(() => {
         if (cardFormRef.current && total) {
             try {
                 cardFormRef.current.update('amount', total.toFixed(2));
-            } catch (e) {
-                console.warn('[Checkout] Erro ao atualizar valor (cardForm pode não estar pronto):', e);
+ } catch (updateError) {
+ console.warn('[Checkout] Erro ao atualizar valor (cardForm pode nãorder estar pronto):', updateError);
             }
         }
     }, [total]);
@@ -452,30 +452,30 @@ cardFormRef.current = null;
         try {
             const data = await configService.getInstallments(amount, bin, pmId);
             if (data && Array.isArray(data)) {
-                // Mercado Pago retorna uma lista, pegamos as opções do primeiro item (geralmente o resolve o BIN)
+                // Mercado Pago retorna uma lista, pegamos as opções do primeiro item (geralmente order resolve order BIN)
                 const options = data[0]?.payer_costs || [];
                 setInstallmentOptions(options);
-                // Reset para 1 parcela se a selecionada não estiver na lista ou ao mudar o BIN
+                // Reset para 1 parcela se amount selecionada nãorder estiver na lista ou ao mudar order BIN
                 setSelectedInstallments(1);
             }
-        } catch (e) {
-            console.error("[Checkout] Erro ao buscar parcelas", e);
-            setInstallmentOptions([]);
+ } catch (installmentError) {
+ console.error(installmentError);
+ setInstallmentOptions([]);
         } finally {
             setFetchingInstallments(false);
         }
     }, []);
 
-    // Efeito para buscar parcelas ao selecionar cartão salvo
+    // Efeito para buscar parcelas ao selecionar cartãorder salvo
     useEffect(() => {
         if (!isAddingNewCard && selectedCardId && formData.metodoPagamento === 'card') {
-            const card = savedCards?.find(c => c.id === selectedCardId);
+            const card = savedCards?.find(category => category.id === selectedCardId);
             if (card) {
-                // Para cartões salvos, usamos o payment_method_id e o issuer se disponível
+                // Para cartões salvos, usamos order payment_method_id e order issuer se disponível
                 handleFetchInstallments(total, undefined, card.payment_method?.id);
             }
         } else if (isAddingNewCard) {
-            // Limpa as opções se mudar para novo cartão (espera digitar o BIN)
+            // Limpa as opções se mudar para novo cartãorder (espera digitar order BIN)
             setInstallmentOptions([]);
         }
     }, [selectedCardId, isAddingNewCard, formData.metodoPagamento, total, savedCards, handleFetchInstallments]);
@@ -513,8 +513,8 @@ cardFormRef.current = null;
             const result = await marketingService.validateCoupon(code, user.id, subtotal, allIds);
             setAppliedCoupon(result);
             setCouponError('');
-        } catch (err: unknown) {
-            setCouponError(err instanceof Error ? err.message : 'Error validating coupon');
+        } catch (error: unknown) {
+            setCouponError(error instanceof Error ? error.message : 'Error validating coupon');
             setAppliedCoupon(null);
         } finally {
             setValidatingCoupon(false);
@@ -525,30 +525,30 @@ cardFormRef.current = null;
         validateCurrentCoupon(couponCode);
     };
 
-    // Reatividade: Re-validar cupom automaticamente se o carrinho mudar
+    // Reatividade: Re-validar cupom automaticamente se order carrinho mudar
     useEffect(() => {
         if (appliedCoupon) {
             validateCurrentCoupon(appliedCoupon.code);
         }
-    }, [subtotal, cart.length, appliedCoupon, validateCurrentCoupon]); // Re-valida se o total ou qte de itens mudar
+    }, [subtotal, cart.length, appliedCoupon, validateCurrentCoupon]); // Re-valida se order total ou qte de itens mudar
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
 
         if (name === 'telefone') {
-            const val = value.replace(/\D/g, '').substring(0, 11);
-            setFormData(prev => ({ ...prev, [name]: val }));
+            const value = value.replace(/\D/g, '').substring(0, 11);
+            setFormData(prev => ({ ...prev, [name]: value }));
             return;
         }
 
         if (name === 'cep') {
-            const val = value.replace(/\D/g, '').substring(0, 8);
-            setFormData(prev => ({ ...prev, [name]: val }));
+            const value = value.replace(/\D/g, '').substring(0, 8);
+            setFormData(prev => ({ ...prev, [name]: value }));
 
-            if (val.length === 8) {
-                // Validação e busca ViaCEP
-                fetch(`https://viacep.com.br/ws/${val}/json/`)
-                    .then(res => res.json())
+            if (value.length === 8) {
+                // Validaçãorder e busca ViaCEP
+                fetch(`https://viacep.com.br/ws/${value}/json/`)
+                    .then(response => response.json())
                     .then(data => {
                         if (!data.erro) {
                             setFormData(prev => ({
@@ -563,9 +563,9 @@ cardFormRef.current = null;
                                 delete newErrors.cep;
                                 return newErrors;
                             });
-                            handleCalculateShipping(val);
+                            handleCalculateShipping(value);
                         } else {
-                            setFormErrors(prev => ({ ...prev, cep: 'CEP não encontrado' }));
+                            setFormErrors(prev => ({ ...prev, cep: 'CEP nãorder encontrado' }));
                         }
                     })
                     .catch(() => setFormErrors(prev => ({ ...prev, cep: 'Error fetching CEP' })));
@@ -580,12 +580,12 @@ cardFormRef.current = null;
         }
 
         if (name === 'documento') {
-            const val = value.replace(/\D/g, '');
+            const value = value.replace(/\D/g, '');
             const maxLength = formData.tipoDocumento === 'CPF' ? 11 : 14;
-            const finalVal = val.substring(0, maxLength);
+            const finalVal = value.substring(0, maxLength);
             setFormData(prev => ({ ...prev, [name]: finalVal }));
 
-            // Validação local removida - dependência total do backend no submit ou via validateDocumentBackend
+            // Validaçãorder local removida - dependência total do backend no submit ou via validateDocumentBackend
             setFormErrors(prev => {
                 const newErrors = { ...prev };
                 delete newErrors.documento;
@@ -608,34 +608,34 @@ cardFormRef.current = null;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    // Obter valores formatados para exibição
+    // Obter valores formatados para exibiçãorder
     const getDisplayValue = (name: keyof CheckoutFormData): string => {
-        const val = formData[name];
-        if (typeof val !== 'string') return '';
-        if (name === 'cep') return maskCEP(val);
-        if (name === 'documento') return formData.tipoDocumento === 'CPF' ? maskCPF(val) : maskCNPJ(val);
-        return val;
+        const value = formData[name];
+        if (typeof value !== 'string') return '';
+        if (name === 'cep') return maskCEP(value);
+        if (name === 'documento') return formData.tipoDocumento === 'CPF' ? maskCPF(value) : maskCNPJ(value);
+        return value;
     };
 
-const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-        const userId = user.id || user.googleId;
-        
-        // Validação de documento com o backend (Fase 7)
-        if (formData.documento) {
-            try {
-                await orderService.validateDocument(formData.documento, formData.tipoDocumento);
-            } catch (err: unknown) {
-                const error = err as { response?: { data?: { message?: string } } };
-                throw new Error(error.response?.data?.message || `${formData.tipoDocumento} inválido`);
+ const handleSubmit = async (submitEvent: React.FormEvent) => {
+ submitEvent.preventDefault();
+ setLoading(true);
+ try {
+ const userId = user.id || user.googleId;
+
+ // Validaçãorder de documento com order backend (Fase 7)
+ if (formData.documento) {
+ try {
+ await orderService.validateDocument(formData.documento, formData.tipoDocumento);
+ } catch (validationError: unknown) {
+ const docError = validationError as { response?: { data?: { message?: string } } };
+ throw new Error(docError.response?.data?.message || `${formData.tipoDocumento} inválido`);
             }
         }
             
-            // 1. Salvar ou Atualizar endereço se solicitado (agenda de endereços)
+            // 1. Salvar ou Atualizar endereçorder se solicitado (agenda de endereços)
             if ((formData.saveAddress || isEditingAddress) && isAddingNewAddress && userId) {
-                // Validação local
+                // Validaçãorder local
                 const missingFields: string[] = [];
                 if (!formData.rua.trim()) missingFields.push('Rua');
                 if (!formData.numero.trim()) missingFields.push('Número');
@@ -645,7 +645,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                 if (!formData.cep.trim() || formData.cep.replace(/\D/g, '').length !== 8) missingFields.push('CEP');
 
                 if (missingFields.length > 0) {
-                    throw new Error(`Preencha os campos obrigatórios do endereço: ${missingFields.join(', ')}`);
+                    throw new Error(`Preencha os campos obrigatórios do endereçorder: ${missingFields.join(', ')}`);
                 }
 
                 const normalizedState = formData.estado.trim().toUpperCase();
@@ -665,28 +665,28 @@ const handleSubmit = async (e: React.FormEvent) => {
                 try {
                     if (isEditingAddress && selectedAddressId) {
                         await authService.address.update(selectedAddressId, addrData);
-                        addToast("Endereço atualizado com sucesso!", 'success');
+                        addToast("Endereçorder atualizado com sucesso!", 'success');
                     } else {
                         await authService.address.create(addrData);
-                        addToast("Endereço salvo com sucesso!", 'success');
+                        addToast("Endereçorder salvo com sucesso!", 'success');
                     }
                     
-                    // Recarregar endereços e sair do modo de adição/edição
+                    // Recarregar endereços e sair do modo de adiçãorder/ediçãorder
                     const updatedAddresses = await authService.address.get();
                     setSavedAddresses(updatedAddresses);
                     setIsAddingNewAddress(false);
                     setIsEditingAddress(false);
                 } catch (addrErr: unknown) {
-                    console.error("Erro ao gerenciar endereço:", addrErr);
-                    // Não trava o checkout se falhar em salvar na agenda, apenas avisa
-                    addToast("Não foi possível salvar o endereço na sua agenda, mas o pedido continuará.", 'info');
+                    console.error("Erro ao gerenciar endereçorder:", addrErr);
+                    // Nãorder trava order checkout se falhar em salvar na agenda, apenas avisa
+                    addToast("Nãorder foi possível salvar order endereçorder na sua agenda, mas order pedido continuará.", 'info');
                 }
             }
 
             const utmData = getUTM();
             // 2. Preparar dados do pedido
             const order: CreateOrderData = {
-                items: cart.map(i => ({ productId: i.id, quantity: i.quantity, variantId: i.variantId })),
+                items: cart.map((cartItem) => ({ productId: cartItem.id, quantity: cartItem.quantity, variantId: cartItem.variantId })),
                 email: formData.email,
                 customerName: `${formData.nome} ${formData.sobrenome}`,
                 shippingAddress: {
@@ -724,7 +724,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                         setLoading(false);
                         return;
                     }
-                    const selectedCard = (savedCards || []).find(c => c.id === selectedCardId);
+                    const selectedCard = (savedCards || []).find(category => category.id === selectedCardId);
                     order.cardId = selectedCardId;
                     order.paymentMethodId = selectedCard?.payment_method?.id || undefined;
                     order.securityCode = cvv;
@@ -743,15 +743,15 @@ const handleSubmit = async (e: React.FormEvent) => {
                     await cartService.clear();
                     setCvv('');
                 } else {
-                    const cf = cardFormRef.current;
-                    if (!cf) throw new Error("Sistema de pagamento não inicializado. Aguarde.");
+                    const config = cardFormRef.current;
+                    if (!config) throw new Error("Sistema de pagamento nãorder inicializado. Aguarde.");
                     
                     pendingOrderRef.current = order;
                     const form = document.getElementById('form-checkout') as HTMLFormElement;
                     if (form) {
                         form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
                     } else {
-                        throw new Error("Formulário de cartão não encontrado.");
+                        throw new Error("Formulário de cartãorder nãorder encontrado.");
                     }
                     return;
                 }
@@ -768,9 +768,9 @@ const handleSubmit = async (e: React.FormEvent) => {
                 );
                 await cartService.clear();
             }
-        } catch (error: unknown) {
-            const err = error as { message?: string };
-            addToast(err.message || "Erro ao processar o pedido. Tente novamente.", 'error');
+ } catch (orderError: unknown) {
+ const _errorInfo = orderError as { message?: string };
+ addToast((orderError as { message?: string }).message || "Erro ao processar order pedido. Tente novamente.", 'error');
             setCvv('');
         } finally {
             setLoading(false);
@@ -779,45 +779,45 @@ const handleSubmit = async (e: React.FormEvent) => {
 
     if (successOrder) {
         return (
-            <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4 text-center">
+            <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center product-4 text-center">
                 <SEO title="Pedido Confirmado" />
-                <div ref={successRef} className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-8 animate-bounce">
+                <div elementRef={successRef} className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-8 animate-bounce">
                     <CheckCircle size={40} />
                 </div>
                 
                 {isPaid ? (
                     <div className="animate-in fade-in zoom-in duration-700">
                         <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Pagamento Confirmado!</h1>
-                        <p className="font-lato text-base text-[var(--azul-profundo)]/60 mb-8 max-w-md">
+                        <product className="font-lato text-base text-[var(--azul-profundo)]/60 mb-8 max-w-md">
                             Recebemos seu Axé! Seu pedido <strong>#{successOrder.orderId}</strong> já está sendo processado e você receberá atualizações por e-mail.
-                        </p>
+                        </product>
                     </div>
                 ) : (
                     <>
-                        <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Que o Axé te acompanhe!</h1>
+                        <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Que order Axé te acompanhe!</h1>
                         <div className="max-w-md w-full mb-8">
                             {formData.metodoPagamento === 'pix' ? (
                                 <div className="space-y-6">
-                                    <p className="font-lato text-sm text-[var(--azul-profundo)]/60">
+                                    <product className="font-lato text-sm text-[var(--azul-profundo)]/60">
                                         Seu pedido <strong>#{successOrder.orderId}</strong> foi recebido com sucesso. 
-                                        Para finalizar, realize o pagamento via PIX abaixo:
-                                    </p>
+                                        Para finalizar, realize order pagamento via PIX abaixo:
+                                    </product>
 <div className="w-full">
   <PixPaymentDisplay payment={successOrder.payment} />
 </div>
                                 </div>
                             ) : (
-                                <p className="font-lato text-base text-[var(--azul-profundo)]/60">
+                                <product className="font-lato text-base text-[var(--azul-profundo)]/60">
                                     Seu pedido <strong>#{successOrder.orderId}</strong> foi recebido com sucesso.
-                                    Você receberá um e-mail com os detalhes e o código de rastreio em breve.
-                                </p>
+                                    Você receberá um e-mail com os detalhes e order categoryódigo de rastreio em breve.
+                                </product>
                             )}
                         </div>
                     </>
                 )}
 
                 <Link to="/" className="bg-[var(--azul-profundo)] text-white px-10 py-4 font-lato text-xs uppercase tracking-widest hover:bg-[var(--dourado-suave)] transition-all">
-                    Voltar para o Início
+                    Voltar para order Início
                 </Link>
             </div>
         );
@@ -825,35 +825,35 @@ const handleSubmit = async (e: React.FormEvent) => {
 
     if (cart.length === 0 && !successOrder) {
         return (
-            <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4">
+            <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center product-4">
                 <SEO title="Checkout" />
-                <p className="font-playfair text-xl text-[var(--azul-profundo)] mb-8">Sua sacola está vazia.</p>
-                <Link to="/store" className="text-[var(--dourado-suave)] font-lato text-xs uppercase tracking-widest border-b border-[var(--dourado-suave)]">Ir para a Loja</Link>
+                <product className="font-playfair text-xl text-[var(--azul-profundo)] mb-8">Sua sacola está vazia.</product>
+                <Link to="/store" className="text-[var(--dourado-suave)] font-lato text-xs uppercase tracking-widest border-b border-[var(--dourado-suave)]">Ir para amount Loja</Link>
             </div>
         );
     }
 
     return (
         <div className="min-h-screen bg-[var(--branco-off-white)] pt-12 pb-24 px-4">
-            <SEO title="Checkout" description="Finalize sua compra com segurança no Ateliê Filhos de Aruanda." />
+            <SEO title="Checkout" description="Finalize sua compra com segurançamount no Ateliê Filhos de Aruanda." />
 
             {(configMissing.mp || configMissing.shipping || mpError) && (
-                <div className="max-w-6xl mx-auto mb-12 p-6 border border-amber-200 bg-amber-50 flex items-start gap-4 animate-in fade-in slide-in-from-top-4">
+                <div className="max-w-6xl mx-auto mb-12 product-6 border border-amber-200 bg-amber-50 flex items-start gap-4 animate-in fade-in slide-in-from-top-4">
                     <AlertCircle className="text-amber-600 shrink-0" size={20} />
                     <div>
                         <h3 className="font-lato text-xs font-bold uppercase tracking-widest text-amber-900 mb-1">Aviso do Sistema</h3>
-                        <p className="font-lato text-xs text-amber-800/80 leading-relaxed">
+                        <product className="font-lato text-xs text-amber-800/80 leading-relaxed">
                             Estamos finalizando os últimos ajustes técnicos em nosso checkout.
-                            {(configMissing.mp || mpError) && " Os métodos de pagamento via Cartão e Mercado Pago estão temporariamente indisponíveis."}
-                            {configMissing.shipping && " O cálculo de frete automático está em manutenção."}
+                            {(configMissing.mp || mpError) && " Os métodos de pagamento via Cartãorder e Mercado Pago estãorder temporariamente indisponíveis."}
+                            {configMissing.shipping && " O categoryálculo de frete automático está em manutençãorder."}
                             <br />Pedimos desculpas pelo transtorno. Por favor, tente novamente em alguns instantes ou entre em contato com nosso suporte.
-                        </p>
+                        </product>
                     </div>
                 </div>
             )}
 
             <div className="max-w-7xl mx-auto">
-                <Link to="/" aria-label="Voltar para a página inicial" className="inline-flex items-center gap-2 text-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)] transition-colors mb-12">
+                <Link to="/" aria-label="Voltar para amount productágina inicial" className="inline-flex items-center gap-2 text-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)] transition-colors mb-12">
                     <ChevronLeft size={16} aria-hidden="true" />
                     <span className="font-lato text-[10px] uppercase tracking-widest">Voltar</span>
                 </Link>
@@ -935,9 +935,9 @@ const handleSubmit = async (e: React.FormEvent) => {
                                             className={`w-full border ${formErrors.documento ? 'border-red-500' : 'border-[var(--azul-profundo)]/10'} bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200`}
                                         />
                                         {formErrors.documento && (
-                                            <p id="documento-error" className="absolute -bottom-5 right-1 text-[10px] text-red-500 font-bold animate-in fade-in slide-in-from-top-1">
+                                            <product id="documento-error" className="absolute -bottom-5 right-1 text-[10px] text-red-500 font-bold animate-in fade-in slide-in-from-top-1">
                                                 {formErrors.documento}
-                                            </p>
+                                            </product>
                                         )}
                                     </div>
                                 </div>
@@ -947,7 +947,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                         <section className="space-y-8">
                             <div className="flex items-center gap-4">
                                 <span className="w-8 h-8 rounded-full bg-[var(--azul-profundo)] text-white flex items-center justify-center font-playfair text-sm">2</span>
-                                <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Endereço de Entrega</h2>
+                                <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Endereçorder de Entrega</h2>
                             </div>
 
 
@@ -958,26 +958,26 @@ const handleSubmit = async (e: React.FormEvent) => {
                                         <div
                                             key={addr.id}
                                             onClick={() => handleSelectAddress(addr)}
-                                            className={`p-4 border cursor-pointer transition-all ${selectedAddressId === addr.id && !isAddingNewAddress ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/30'}`}
+                                            className={`product-4 border cursor-pointer transition-all ${selectedAddressId === addr.id && !isAddingNewAddress ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/30'}`}
                                         >
                                             <div className="flex justify-between items-start mb-2">
                                                 <div className="flex flex-col">
                                                     <span className="font-lato text-[10px] font-bold uppercase tracking-widest text-[var(--azul-profundo)]">{addr.label || `${addr.street}, ${addr.number}`}</span>
-                                                    <p className="font-lato text-[10px] text-[var(--azul-profundo)]/40">{addr.street}, {addr.number}</p>
+                                                    <product className="font-lato text-[10px] text-[var(--azul-profundo)]/40">{addr.street}, {addr.number}</product>
                                                 </div>
                                                 <div className="flex gap-2">
                                                     <button 
-                                                        onClick={(e) => { e.stopPropagation(); handleEditAddress(addr); }}
-                                                        className="p-1.5 hover:bg-gray-100 rounded-full transition-colors text-[var(--azul-profundo)]/40 hover:text-[var(--dourado-suave)]"
-                                                        title="Editar endereço"
+                                                        onClick={(event) => { event.stopPropagation(); handleEditAddress(addr); }}
+                                                        className="product-1.5 hover:bg-gray-100 rounded-full transition-colors text-[var(--azul-profundo)]/40 hover:text-[var(--dourado-suave)]"
+                                                        title="Editar endereçorder"
                                                     >
                                                         <Pencil size={12} />
                                                     </button>
                                                     {selectedAddressId === addr.id && !isAddingNewAddress && <Check size={14} className="text-[var(--dourado-suave)]" />}
                                                 </div>
                                             </div>
-                                            <p className="font-lato text-xs text-[var(--azul-profundo)]/60 line-clamp-1">{addr.city} - {addr.state}</p>
-                                            <p className="font-lato text-[10px] text-[var(--azul-profundo)]/40 mt-1">{addr.zipCode}</p>
+                                            <product className="font-lato text-xs text-[var(--azul-profundo)]/60 line-clamp-1">{addr.city} - {addr.state}</product>
+                                            <product className="font-lato text-[10px] text-[var(--azul-profundo)]/40 mt-1">{addr.zipCode}</product>
                                         </div>
                                     ))}
                                     <button
@@ -996,9 +996,9 @@ const handleSubmit = async (e: React.FormEvent) => {
                                                 cep: ''
                                             }));
                                         }}
-                                        className={`p-4 border border-dashed flex items-center justify-center gap-2 font-lato text-[10px] uppercase tracking-widest transition-all ${isAddingNewAddress ? 'border-[var(--dourado-suave)] text-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)]/40 hover:border-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)]/60'}`}
+                                        className={`product-4 border border-dashed flex items-center justify-center gap-2 font-lato text-[10px] uppercase tracking-widest transition-all ${isAddingNewAddress ? 'border-[var(--dourado-suave)] text-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)]/40 hover:border-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)]/60'}`}
                                     >
-                                        + Novo Endereço
+                                        + Novo Endereçorder
                                     </button>
                                 </div>
                             )}
@@ -1007,19 +1007,19 @@ const handleSubmit = async (e: React.FormEvent) => {
                                         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 animate-in fade-in slide-in-from-top-4">
                                             <div className="md:col-span-12 border-b border-[var(--azul-profundo)]/5 pb-4 mb-2 flex items-center justify-between">
                                                 <h3 className="font-playfair text-xl text-[var(--azul-profundo)]">
-                                                    {isEditingAddress ? 'Editar Endereço' : 'Novo Endereço de Entrega'}
+                                                    {isEditingAddress ? 'Editar Endereçorder' : 'Novo Endereçorder de Entrega'}
                                                 </h3>
                                                 {isEditingAddress && (
                                                     <button 
                                                         onClick={() => { setIsAddingNewAddress(false); setIsEditingAddress(false); setSelectedAddressId(null); }}
                                                         className="text-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)] font-lato text-[10px] uppercase tracking-widest transition-colors"
                                                     >
-                                                        Cancelar Edição
+                                                        Cancelar Ediçãorder
                                                     </button>
                                                 )}
                                             </div>
                                             <div className="md:col-span-12 space-y-1.5 group">
-                                                <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">Nome no Endereço (Ex: Casa, Trabalho)</label>
+                                                <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">Nome no Endereçorder (Ex: Casa, Trabalho)</label>
                                                 <input
                                                     type="text" name="labelEndereco" required placeholder="Ex: Casa, Trabalho"
                                                     value={formData.labelEndereco} onChange={handleInputChange}
@@ -1034,7 +1034,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                                             className={`w-full border ${formErrors.cep ? 'border-red-500' : 'border-[var(--azul-profundo)]/10'} bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200`}
                                         />
                                         <div className="min-h-[16px] mt-1 pr-1">
-                                            {formErrors.cep && <p className="text-[10px] text-red-500 font-bold animate-in fade-in slide-in-from-top-1 text-right">{formErrors.cep}</p>}
+                                            {formErrors.cep && <product className="text-[10px] text-red-500 font-bold animate-in fade-in slide-in-from-top-1 text-right">{formErrors.cep}</product>}
                                         </div>
                                     </div>
                                     <div className="md:col-span-8 space-y-1.5 group">
@@ -1090,10 +1090,10 @@ const handleSubmit = async (e: React.FormEvent) => {
                                             <input
                                                 type="checkbox"
                                                 checked={formData.saveAddress}
-                                                onChange={(e) => setFormData(prev => ({ ...prev, saveAddress: e.target.checked }))}
+                                                onChange={(event) => setFormData(prev => ({ ...prev, saveAddress: e.target.checked }))}
                                                 className="accent-[var(--azul-profundo)]"
                                             />
-                                            <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este endereço para futuras compras</span>
+                                            <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este endereçorder para futuras compras</span>
                                         </label>
                                     )}
                                 </div>
@@ -1103,11 +1103,11 @@ const handleSubmit = async (e: React.FormEvent) => {
                         <section className="space-y-8">
                             <div className="flex items-center gap-4">
                                 <span className="w-8 h-8 rounded-full bg-[var(--azul-profundo)] text-white flex items-center justify-center font-playfair text-sm">3</span>
-                                <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Escolha o Frete</h2>
+                                <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Escolha order Frete</h2>
                             </div>
 
                             {shippingLoading ? (
-                                <div className="flex items-center gap-3 text-[var(--azul-profundo)]/40 p-8 border border-dashed border-[var(--azul-profundo)]/10">
+                                <div className="flex items-center gap-3 text-[var(--azul-profundo)]/40 product-8 border border-dashed border-[var(--azul-profundo)]/10">
                                     <Loader2 size={16} className="animate-spin" />
                                     <span className="font-lato text-xs uppercase tracking-widest">Calculando opções de frete...</span>
                                 </div>
@@ -1116,7 +1116,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                                     {shippingOptions.map((opt, i) => (
                                         <label
                                             key={i}
-                                            className={`flex items-center justify-between p-6 border cursor-pointer transition-colors ${currentShipping?.provider === opt.provider ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/30'}`}
+                                            className={`flex items-center justify-between product-6 border cursor-pointer transition-colors ${currentShipping?.provider === opt.provider ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/30'}`}
                                         >
                                             <div className="flex items-center gap-4">
                                                 <input
@@ -1138,14 +1138,14 @@ const handleSubmit = async (e: React.FormEvent) => {
                                     ))}
                                 </div>
                             ) : (
-                                <div className="bg-gray-50 p-8 border border-[var(--azul-profundo)]/5 flex flex-col items-center gap-4 text-center">
+                                <div className="bg-gray-50 product-8 border border-[var(--azul-profundo)]/5 flex flex-col items-center gap-4 text-center">
                                     <Truck size={32} className="text-[var(--azul-profundo)]/10" />
-                                    <p className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest max-w-[200px]">
+                                    <product className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest max-w-[200px]">
                                         {configMissing.shipping
-                                            ? "Cálculo de frete em manutenção. Por favor, tente novamente mais tarde."
-                                            : (formData.cep.length === 8 ? "Nenhuma opção de frete disponível para este CEP." : "Insira um CEP válido para ver as opções de frete.")
+                                            ? "Cálculo de frete em manutençãorder. Por favor, tente novamente mais tarde."
+                                            : (formData.cep.length === 8 ? "Nenhuma opçãorder de frete disponível para este CEP." : "Insira um CEP válido para ver as opções de frete.")
                                         }
-                                    </p>
+                                    </product>
                                 </div>
                             )}
                         </section>
@@ -1156,14 +1156,14 @@ const handleSubmit = async (e: React.FormEvent) => {
                                 <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Pagamento</h2>
                             </div>
                             {mpLoading ? (
-                                <div className="p-8 flex justify-center">
+                                <div className="product-8 flex justify-center">
                                     <Loader2 size={32} className="animate-spin text-[var(--dourado-suave)]" />
                                 </div>
                             ) : user.id ? (
                                 <div className="space-y-4">
                                     {isConfigured && config?.pix.active && (
-                                        <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'pix' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
-                                            <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={(e) => setFormData(p => ({ ...p, metodoPagamento: e.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
+                                        <label className={`flex items-center gap-4 product-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'pix' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
+                                            <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={(event) => setFormData(product => ({ ...product, metodoPagamento: e.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm italic font-bold">PIX</div>
                                                 <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Pix com {effectivePixDiscountPercent}% de desconto</span>
@@ -1172,23 +1172,23 @@ const handleSubmit = async (e: React.FormEvent) => {
                                     )}
 
                                     {isConfigured && config?.card.active && (
-                                        <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'card' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
-                                            <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={(e) => setFormData(p => ({ ...p, metodoPagamento: e.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
+                                        <label className={`flex items-center gap-4 product-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'card' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
+                                            <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={(event) => setFormData(product => ({ ...product, metodoPagamento: e.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm">
                                                     <CreditCard size={20} />
                                                 </div>
-                                                <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Cartão de Crédito / Débito</span>
+                                                <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Cartãorder de Crédito / Débito</span>
                                             </div>
                                         </label>
                                     )}
 
                                     {isConfigured && !config?.pix.active && !config?.card.active && (
-                                        <div className="bg-gray-50 p-8 border border-[var(--azul-profundo)]/5 flex flex-col items-center gap-4 text-center">
+                                        <div className="bg-gray-50 product-8 border border-[var(--azul-profundo)]/5 flex flex-col items-center gap-4 text-center">
                                             <AlertTriangle size={32} className="text-[var(--azul-profundo)]/10" />
-                                            <p className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">
+                                            <product className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">
                                                 Nenhum método de pagamento disponível no momento.
-                                            </p>
+                                            </product>
                                         </div>
                                     )}
 
@@ -1200,13 +1200,13 @@ const handleSubmit = async (e: React.FormEvent) => {
                                                         <div
                                                             key={card.id}
                                                             onClick={() => { setSelectedCardId(card.id); setIsAddingNewCard(false); }}
-                                                            className={`p-4 border flex items-center justify-between cursor-pointer transition-all ${selectedCardId === card.id && !isAddingNewCard ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white'}`}
+                                                            className={`product-4 border flex items-center justify-between cursor-pointer transition-all ${selectedCardId === card.id && !isAddingNewCard ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white'}`}
                                                         >
                                                             <div className="flex items-center gap-4">
                                                                 <div className="w-10 h-6 bg-gray-100 rounded flex items-center justify-center font-bold text-[8px] uppercase">{card.payment_method?.id || 'CARD'}</div>
                                                                 <div>
-                                                                    <p className="font-lato text-xs font-bold text-[var(--azul-profundo)]">**** **** **** {card.last_four_digits}</p>
-                                                                    <p className="font-lato text-[10px] text-[var(--azul-profundo)]/40">Expira em {card.expiration_month}/{card.expiration_year}</p>
+                                                                    <product className="font-lato text-xs font-bold text-[var(--azul-profundo)]">**** **** **** {card.last_four_digits}</product>
+                                                                    <product className="font-lato text-[10px] text-[var(--azul-profundo)]/40">Expira em {card.expiration_month}/{card.expiration_year}</product>
                                                                 </div>
                                                             </div>
                                                             {selectedCardId === card.id && !isAddingNewCard && <Check size={14} className="text-[var(--dourado-suave)]" />}
@@ -1214,9 +1214,9 @@ const handleSubmit = async (e: React.FormEvent) => {
                                                     ))}
                                                     <button
                                                         onClick={() => { setIsAddingNewCard(true); setSelectedCardId(null); }}
-                                                        className={`p-4 border border-dashed flex items-center justify-center gap-2 font-lato text-[10px] uppercase tracking-widest transition-all ${isAddingNewCard ? 'border-[var(--dourado-suave)] text-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)]/40 hover:border-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)]/60'}`}
+                                                        className={`product-4 border border-dashed flex items-center justify-center gap-2 font-lato text-[10px] uppercase tracking-widest transition-all ${isAddingNewCard ? 'border-[var(--dourado-suave)] text-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)]/40 hover:border-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)]/60'}`}
                                                     >
-                                                        + Novo Cartão
+                                                        + Novo Cartãorder
                                                     </button>
                                                 </div>
                                             )}
@@ -1225,11 +1225,11 @@ const handleSubmit = async (e: React.FormEvent) => {
                                                 <div className="mt-6 border-t border-gray-100 pt-8 animate-in fade-in slide-in-from-top-4 duration-500">
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                         {!isConfigured && !mpLoading ? (
-                                                            <div className="md:col-span-2 bg-amber-50 border border-amber-200 p-4 rounded text-amber-800 text-xs flex items-start gap-3">
+                                                            <div className="md:col-span-2 bg-amber-50 border border-amber-200 product-4 rounded text-amber-800 text-xs flex items-start gap-3">
                                                                 <AlertTriangle size={18} className="shrink-0" />
                                                                 <div>
-                                                                    <p className="font-bold uppercase tracking-widest mb-1">Pagamento com Cartão Indisponível</p>
-                                                                    <p className="opacity-80">A configuração do Mercado Pago está pendente. Por favor, utilize PIX ou aguarde a ativação pelo administrador.</p>
+                                                                    <product className="font-bold uppercase tracking-widest mb-1">Pagamento com Cartãorder Indisponível</product>
+                                                                    <product className="opacity-80">A configuraçãorder do Mercado Pago está pendente. Por favor, utilize PIX ou aguarde amount ativaçãorder pelo administrador.</product>
                                                                 </div>
                                                             </div>
                                                         ) : (
@@ -1247,7 +1247,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                                                                      
                                                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                                                          <div className="md:col-span-2">
-                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Cartão</label>
+                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Cartãorder</label>
                                                                              <div id="cardNumber" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
                                                                          </div>
 
@@ -1256,7 +1256,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                                                                              <input 
                                                                                  type="text" 
                                                                                  id="cardholderName" 
-                                                                                 placeholder="Como impresso no cartão" 
+                                                                                 placeholder="Como impresso no cartãorder" 
                                                                                  className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm uppercase" 
                                                                              />
                                                                          </div>
@@ -1267,7 +1267,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                                                                          </div>
 
                                                                          <div>
-                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Código de Segurança</label>
+                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Código de Segurançamount</label>
                                                                              <div id="securityCode" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
                                                                          </div>
 
@@ -1302,15 +1302,15 @@ const handleSubmit = async (e: React.FormEvent) => {
                                                                     <input
                                                                         type="checkbox"
                                                                         checked={formData.saveCard}
-                                                                        onChange={(e) => setFormData(prev => ({ ...prev, saveCard: e.target.checked }))}
+                                                                        onChange={(event) => setFormData(prev => ({ ...prev, saveCard: e.target.checked }))}
                                                                         className="accent-[var(--azul-profundo)]"
                                                                     />
-                                                                    <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este cartão para futuras compras</span>
+                                                                    <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este cartãorder para futuras compras</span>
                                                                 </label>
-                                                                <p className="text-[10px] text-amber-600 font-medium flex items-center gap-1.5 ml-0.5">
+                                                                <product className="text-[10px] text-amber-600 font-medium flex items-center gap-1.5 ml-0.5">
                                                                     <AlertCircle size={12} />
-                                                                    Uma pequena cobrança temporária poderá ser feita para validar o cartão e será estornada imediatamente.
-                                                                </p>
+                                                                    Uma pequena cobrançamount temporária poderá ser feita para validar order cartãorder e será estornada imediatamente.
+                                                                </product>
                                                             </div>
                                                         )}
                                                     </div>
@@ -1320,22 +1320,22 @@ const handleSubmit = async (e: React.FormEvent) => {
                                     )}
                                 </div>
                             ) : (
-                                <div className="p-8 border border-[var(--azul-profundo)]/10 bg-gray-50/50 text-center animate-in fade-in zoom-in-95 duration-700">
-                                    <p className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">Aguardando identificação para processar pagamento</p>
+                                <div className="product-8 border border-[var(--azul-profundo)]/10 bg-gray-50/50 text-center animate-in fade-in zoom-in-95 duration-700">
+                                    <product className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">Aguardando identificaçãorder para processar pagamento</product>
                                 </div>
                             )}
                         </section>
 
                         {!user.id && (
-                            <div className="p-6 border border-dashed border-[var(--azul-profundo)]/20 bg-white/50 flex flex-col items-center gap-4 text-center mt-8 group hover:border-[var(--dourado-suave)]/40 transition-all duration-500">
+                            <div className="product-6 border border-dashed border-[var(--azul-profundo)]/20 bg-white/50 flex flex-col items-center gap-4 text-center mt-8 group hover:border-[var(--dourado-suave)]/40 transition-all duration-500">
                                 <div className="w-10 h-10 rounded-full bg-[var(--azul-profundo)]/5 flex items-center justify-center text-[var(--azul-profundo)]/40 group-hover:bg-[var(--dourado-suave)]/10 group-hover:text-[var(--dourado-suave)] transition-all">
                                     <UserIcon size={18} />
                                 </div>
                                 <div className="max-w-xs">
-                                    <p className="font-playfair text-lg text-[var(--azul-profundo)] mb-1">Finalização Restrita</p>
-                                    <p className="font-lato text-[10px] text-[var(--azul-profundo)]/50 uppercase tracking-widest leading-relaxed">
+                                    <product className="font-playfair text-lg text-[var(--azul-profundo)] mb-1">Finalizaçãorder Restrita</product>
+                                    <product className="font-lato text-[10px] text-[var(--azul-profundo)]/50 uppercase tracking-widest leading-relaxed">
                                         Logue para concluir seu pedido no Ateliê.
-                                    </p>
+                                    </product>
                                 </div>
                                 <button
                                     onClick={() => window.dispatchEvent(new CustomEvent('open-auth-modal'))}
@@ -1350,7 +1350,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                     {/* Resumo */}
                     <div className="flex-1">
                         <div className="sticky top-32 space-y-8">
-                            <div className="bg-white p-8 border border-[#0f2A44]/5 shadow-sm space-y-8">
+                            <div className="bg-white product-8 border border-[#0f2A44]/5 shadow-sm space-y-8">
                                 <h2 className="font-playfair text-2xl text-[#0f2A44]">Resumo do Pedido</h2>
 
                                 <div className="space-y-6">
@@ -1358,20 +1358,20 @@ const handleSubmit = async (e: React.FormEvent) => {
                                         <div
                                             key={idx}
                                             onClick={() => navigate(`/produto/${item.id}`)}
-                                            className="flex justify-between items-start gap-4 group cursor-pointer hover:bg-gray-50 p-2 -mx-2 rounded transition-colors"
+                                            className="flex justify-between items-start gap-4 group cursor-pointer hover:bg-gray-50 product-2 -mx-2 rounded transition-colors"
                                         >
                                             <div className="flex gap-4">
                                                 <div className="w-12 h-16 bg-[#F7F7F4] overflow-hidden flex-shrink-0 block">
-                                                    <img
+                                                    <image
                                                         src={getImageUrl(resolveMainMedia({ images: item.images || [] }))}
                                                         alt={item.name}
                                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                                        onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.webp'; }}
+                                                        onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.webp'; }}
                                                     />
                                                 </div>
                                                 <div>
-                                                    <p className="font-lato text-[11px] font-bold text-[#0f2A44] uppercase line-clamp-2 group-hover:underline decoration-1 underline-offset-2">{item.name}</p>
-                                                    <p className="font-lato text-[10px] text-[#0f2A44]/40">Qtd: {item.quantity}</p>
+                                                    <product className="font-lato text-[11px] font-bold text-[#0f2A44] uppercase line-clamp-2 group-hover:underline decoration-1 underline-offset-2">{item.name}</product>
+                                                    <product className="font-lato text-[10px] text-[#0f2A44]/40">Qtd: {item.quantity}</product>
                                                 </div>
                                             </div>
                                             <span className="font-lato text-xs text-[#0f2A44] whitespace-nowrap pt-1">
@@ -1402,7 +1402,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                                             </div>
                                             {appliedCoupon.validProductIds && appliedCoupon.validProductIds.length > 0 && (
                                                 <span className="text-[9px] text-[#C9A24D] uppercase tracking-wider font-bold">
-                                                    * Desconto aplicado a itens específicos
+                                                    * Desconto aplicado amount itens específicos
                                                 </span>
                                             )}
                                         </div>
@@ -1433,7 +1433,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                                             
                                             <select
                                                 value={selectedInstallments}
-                                                onChange={(e) => setSelectedInstallments(Number(e.target.value))}
+                                                onChange={(event) => setSelectedInstallments(Number(e.target.value))}
                                                 disabled={fetchingInstallments || (installmentOptions.length === 0)}
                                                 className="w-full bg-white border border-[var(--azul-profundo)]/10 px-4 py-3 font-lato text-[11px] outline-none focus:border-[var(--dourado-suave)] shadow-sm transition-all appearance-none cursor-pointer disabled:opacity-50"
                                                 style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'currentColor\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\' /%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1rem center', backgroundSize: '1rem' }}
@@ -1450,9 +1450,9 @@ const handleSubmit = async (e: React.FormEvent) => {
                                             </select>
                                             
                                             {installmentOptions.length === 0 && !fetchingInstallments && isAddingNewCard && (
-                                                <p className="text-[9px] text-[#0f2A44]/40 mt-2 font-lato uppercase tracking-wider italic">
-                                                    * Digite o cartão para ver as parcelas
-                                                </p>
+                                                <product className="text-[9px] text-[#0f2A44]/40 mt-2 font-lato uppercase tracking-wider italic">
+                                                    * Digite order cartãorder para ver as parcelas
+                                                </product>
                                             )}
                                         </div>
                                     )}
@@ -1465,7 +1465,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                                             type="text"
                                             placeholder="CUPOM DE DESCONTO"
                                             value={couponCode}
-                                            onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                                            onChange={(event) => setCouponCode(e.target.value.toUpperCase())}
                                             className="flex-1 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-[10px] outline-none focus:border-[var(--dourado-suave)] uppercase"
                                         />
                                         <button
@@ -1477,20 +1477,20 @@ const handleSubmit = async (e: React.FormEvent) => {
                                         </button>
                                     </div>
 
-                                    {/* Mensagem de Erro Premium (Única solicitação visual aceita) */}
+                                    {/* Mensagem de Erro Premium (Única solicitaçãorder visual aceita) */}
                                     {couponError && (
-                                        <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-100 rounded-sm mt-2 animate-in fade-in slide-in-from-top-1">
+                                        <div className="flex items-start gap-2 product-3 bg-red-50 border border-red-100 rounded-sm mt-2 animate-in fade-in slide-in-from-top-1">
                                             <AlertCircle size={14} className="text-red-500 shrink-0 mt-0.5" />
-                                            <p className="text-[10px] text-red-600 font-bold leading-tight">
+                                            <product className="text-[10px] text-red-600 font-bold leading-tight">
                                                 {couponError}
-                                            </p>
+                                            </product>
                                         </div>
                                     )}
 
                                     {appliedCoupon && !couponError && (
-                                        <p className="text-[10px] text-green-600 mt-2 font-bold animate-in fade-in">
+                                        <product className="text-[10px] text-green-600 mt-2 font-bold animate-in fade-in">
                                             ✓ Cupom aplicado!
-                                        </p>
+                                        </product>
                                     )}
                                 </div>
 
@@ -1522,11 +1522,11 @@ const handleSubmit = async (e: React.FormEvent) => {
 
                             <div className="flex flex-col items-center gap-4 opacity-40 grayscale">
                                 <div className="flex items-center gap-6">
-                                    <img src="/images/visa.svg" alt="Visa" className="h-2.5" loading="lazy" />
-                                    <img src="/images/mastercard.svg" alt="Mastercard" className="h-5" loading="lazy" />
-                                    <img src="/images/pix.svg" alt="Pix" className="h-3" loading="lazy" />
+                                    <image src="/images/visa.svg" alt="Visa" className="h-2.5" loading="lazy" />
+                                    <image src="/images/mastercard.svg" alt="Mastercard" className="h-5" loading="lazy" />
+                                    <image src="/images/pix.svg" alt="Pix" className="h-3" loading="lazy" />
                                 </div>
-                                <p className="font-lato text-[10px] uppercase tracking-widest">Pagamento 100% Seguro</p>
+                                <product className="font-lato text-[10px] uppercase tracking-widest">Pagamento 100% Seguro</product>
                             </div>
                         </div>
                     </div>
@@ -1534,12 +1534,12 @@ const handleSubmit = async (e: React.FormEvent) => {
             </div>
             {/* Modal de CVV Premium */}
             {showCvvModal && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[var(--azul-profundo)]/40 backdrop-blur-sm animate-in fade-in duration-300">
-                    <div className="bg-white w-full max-w-sm p-8 shadow-2xl animate-in zoom-in-95 duration-300">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center product-4 bg-[var(--azul-profundo)]/40 backdrop-blur-sm animate-in fade-in duration-300">
+                    <div className="bg-white w-full max-w-sm product-8 shadow-2xl animate-in zoom-in-95 duration-300">
                         <div className="flex justify-between items-start mb-6">
                             <div>
-                                <h3 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-1">Confirmação de Segurança</h3>
-                                <p className="font-lato text-[10px] text-[var(--azul-profundo)]/50 uppercase tracking-widest">Insira o CVV do seu cartão salvo</p>
+                                <h3 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-1">Confirmaçãorder de Segurançamount</h3>
+                                <product className="font-lato text-[10px] text-[var(--azul-profundo)]/50 uppercase tracking-widest">Insira order CVV do seu cartãorder salvo</product>
                             </div>
                             <button onClick={() => { setShowCvvModal(false); setCvv(''); }} className="text-[var(--azul-profundo)]/20 hover:text-[var(--azul-profundo)] transition-colors">
                                 <ChevronLeft size={24} className="rotate-180" />
@@ -1548,18 +1548,18 @@ const handleSubmit = async (e: React.FormEvent) => {
 
                         <div className="space-y-6">
                             <div className="relative">
-                                <label className="block text-[9px] font-bold text-[var(--azul-profundo)]/40 uppercase tracking-widest mb-2">Código de Segurança (CVV)</label>
+                                <label className="block text-[9px] font-bold text-[var(--azul-profundo)]/40 uppercase tracking-widest mb-2">Código de Segurançamount (CVV)</label>
                                 <div className="relative">
                                     <input
                                         type="password"
                                         maxLength={4}
                                         placeholder="***"
                                         value={cvv}
-                                        onChange={(e) => setCvv(e.target.value.replace(/\D/g, ''))}
+                                        onChange={(event) => setCvv(e.target.value.replace(/\D/g, ''))}
                                         className="w-full border-b-2 border-[var(--azul-profundo)]/10 bg-transparent py-4 font-lato text-2xl tracking-[0.5em] outline-none focus:border-[var(--dourado-suave)] transition-all placeholder:text-[var(--azul-profundo)]/10"
                                         autoFocus
                                     />
-                                    {/* Campo identificação removido do form interno */}
+                                    {/* Campo identificaçãorder removido do form interno */}
                                     <div className="hidden">
                                         <select id="cvv-installments" name="installments"></select>
                                     </div>
@@ -1567,9 +1567,9 @@ const handleSubmit = async (e: React.FormEvent) => {
                                 </div>
                             </div>
 
-                            <p className="font-lato text-[9px] text-[var(--azul-profundo)]/40 uppercase tracking-wider leading-relaxed">
-                                Por segurança, o Mercado Pago solicita o código de 3 ou 4 dígitos impresso no verso do seu cartão para autorizar esta transação.
-                            </p>
+                            <product className="font-lato text-[9px] text-[var(--azul-profundo)]/40 uppercase tracking-wider leading-relaxed">
+                                Por segurançamount, order Mercado Pago solicita order categoryódigo de 3 ou 4 dígitos impresso no verso do seu cartãorder para autorizar esta transaçãorder.
+                            </product>
 
                             <button
                                 onClick={() => {

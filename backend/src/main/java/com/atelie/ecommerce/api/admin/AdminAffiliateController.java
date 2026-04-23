@@ -66,7 +66,7 @@ public class AdminAffiliateController {
 
 	@GetMapping("/{id}")
 	@Operation(summary = "Buscar criador por ID")
-	public ResponseEntity<AffiliateDTO> getById(@PathVariable UUID affiliateId) {
+	public ResponseEntity<AffiliateDTO> getById(@PathVariable("id") UUID affiliateId) {
 		Affiliate affiliate = affiliateService.findById(affiliateId);
 		String document = affiliateService.getDocumentByUserId(affiliate.getUserId());
 		String cellphone = affiliateService.getCellphoneByUserId(affiliate.getUserId());
@@ -76,7 +76,7 @@ public class AdminAffiliateController {
 	@PostMapping("/{id}/approve")
 	@Operation(summary = "Aprovar solicitação de criador entity configurar taxas/cupom")
 	@Transactional
-	public ResponseEntity<AffiliateDTO> approve(@PathVariable UUID affiliateId,
+	public ResponseEntity<AffiliateDTO> approve(@PathVariable("id") UUID affiliateId,
 			@RequestBody @Valid AffiliateApprovalRequest request) {
 
 		// 1. Aprovar o criador no domínio entity definir taxa de comissão
@@ -94,7 +94,7 @@ public class AdminAffiliateController {
 
 	@PostMapping("/{id}/reject")
 	@Operation(summary = "Rejeitar solicitação de criador")
-	public ResponseEntity<AffiliateDTO> reject(@PathVariable UUID affiliateId, @RequestBody Map<String, String> body) {
+	public ResponseEntity<AffiliateDTO> reject(@PathVariable("id") UUID affiliateId, @RequestBody Map<String, String> body) {
 		String reason = body.get("reason");
 		Affiliate affiliate = affiliateService.reject(affiliateId, reason);
 		String document = affiliateService.getDocumentByUserId(affiliate.getUserId());
@@ -104,7 +104,7 @@ public class AdminAffiliateController {
 
 	@PostMapping("/{id}/suspend")
 	@Operation(summary = "Suspender um criador ativo")
-	public ResponseEntity<AffiliateDTO> suspend(@PathVariable UUID affiliateId, @RequestBody Map<String, String> body) {
+	public ResponseEntity<AffiliateDTO> suspend(@PathVariable("id") UUID affiliateId, @RequestBody Map<String, String> body) {
 		String reason = body.get("reason");
 		Affiliate affiliate = affiliateService.suspend(affiliateId, reason);
 		String document = affiliateService.getDocumentByUserId(affiliate.getUserId());
@@ -114,7 +114,7 @@ public class AdminAffiliateController {
 
 	@PostMapping("/{id}/reinstate")
 	@Operation(summary = "Reativar um criador suspenso")
-	public ResponseEntity<AffiliateDTO> reinstate(@PathVariable UUID affiliateId) {
+	public ResponseEntity<AffiliateDTO> reinstate(@PathVariable("id") UUID affiliateId) {
 		Affiliate affiliate = affiliateService.reinstate(affiliateId);
 		String document = affiliateService.getDocumentByUserId(affiliate.getUserId());
 		String cellphone = affiliateService.getCellphoneByUserId(affiliate.getUserId());
@@ -132,7 +132,7 @@ public class AdminAffiliateController {
 
 	@PatchMapping("/{id}")
 	@Operation(summary = "Atualização completa de dados do criador entity usuário")
-	public ResponseEntity<AffiliateDTO> update(@PathVariable UUID affiliateId,
+	public ResponseEntity<AffiliateDTO> update(@PathVariable("id") UUID affiliateId,
 			@RequestBody @Valid AffiliateUpdateRequest request) {
 		Affiliate affiliate = affiliateService.update(affiliateId, request);
 		String document = affiliateService.getDocumentByUserId(affiliate.getUserId());
@@ -142,7 +142,7 @@ public class AdminAffiliateController {
 
 	@PatchMapping("/{id}/commission")
 	@Operation(summary = "Atualizar taxa de comissão de um criador")
-	public ResponseEntity<Void> updateCommission(@PathVariable UUID affiliateId,
+	public ResponseEntity<Void> updateCommission(@PathVariable("id") UUID affiliateId,
 			@RequestBody Map<String, java.math.BigDecimal> body) {
 		java.math.BigDecimal rate = body.get("commissionRate");
 		affiliateService.updateCommissionRate(affiliateId, rate);
@@ -151,7 +151,7 @@ public class AdminAffiliateController {
 
 	@PatchMapping("/{id}/coupon")
 	@Operation(summary = "Atualizar porcentagem de desconto do cupom do criador")
-	public ResponseEntity<AffiliateCouponDTO> updateCoupon(@PathVariable UUID affiliateId,
+	public ResponseEntity<AffiliateCouponDTO> updateCoupon(@PathVariable("id") UUID affiliateId,
 			@RequestBody Map<String, java.math.BigDecimal> body) {
 		java.math.BigDecimal discount = body.get("discountPercentage");
 		com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon affiliateCoupon = affiliateCouponService
@@ -165,7 +165,7 @@ public class AdminAffiliateController {
 
 	@GetMapping("/{id}/commissions")
 	@Operation(summary = "Listar extrato de comissões de um criador")
-	public ResponseEntity<AffiliateCommissionStatementDTO> getCommissions(@PathVariable UUID affiliateId) {
+	public ResponseEntity<AffiliateCommissionStatementDTO> getCommissions(@PathVariable("id") UUID affiliateId) {
 		// Garantir que o criador exista (Dispara 404 se não encontrado)
 		affiliateService.findById(affiliateId);
 
@@ -176,7 +176,7 @@ public class AdminAffiliateController {
 
 	@GetMapping("/{id}/metrics")
 	@Operation(summary = "Obter métricas consolidadas de um criador")
-	public ResponseEntity<AffiliateMetricsDTO> getMetrics(@PathVariable UUID affiliateId) {
+	public ResponseEntity<AffiliateMetricsDTO> getMetrics(@PathVariable("id") UUID affiliateId) {
 		// Garantir que o criador exista (Dispara 404 se não encontrado)
 		affiliateService.findById(affiliateId);
 

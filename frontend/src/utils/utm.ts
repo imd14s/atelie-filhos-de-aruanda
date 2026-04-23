@@ -5,13 +5,13 @@ export function captureUTM() {
     const campaign = params.get('utm_campaign');
 
     if (source || medium || campaign) {
-        const utm = {
+        const utmParam = {
             utm_source: source || '',
             utm_medium: medium || '',
             utm_campaign: campaign || '',
             timestamp: new Date().getTime()
         };
-        sessionStorage.setItem('atelier_utm', JSON.stringify(utm));
+        sessionStorage.setItem('atelier_utm', JSON.stringify(utmParam));
     }
 }
 
@@ -21,8 +21,8 @@ export function getUTM() {
         if (stored) {
             return JSON.parse(stored);
         }
-    } catch(e) {
-        console.error('Failed to parse UTMs', e);
+    } catch(_error) {
+        console.error(_error);
     }
     return null;
 }

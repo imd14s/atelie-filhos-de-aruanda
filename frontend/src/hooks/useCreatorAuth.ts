@@ -39,7 +39,7 @@ export const useCreatorAuth = () => {
           setIsNotAffiliate(true);
           setError(null);
         } else {
-          setError((error.response?.data as any)?.message || 'Erro ao buscar dados do affiliate');
+          setError((error.response?.data as Record<string, unknown>)?.message || 'Erro ao buscar dados do affiliate');
           setAffiliate(null);
         }
       } else {

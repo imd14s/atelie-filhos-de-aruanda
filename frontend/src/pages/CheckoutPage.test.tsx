@@ -7,61 +7,61 @@ import marketingService from '../services/marketingService';
 
 import React from 'react';
 import { useLocation } from 'react-router-dom';
-import * as MP from '../hooks/useMercadoPago';
+import * as MercadoPago from '../hooks/useMercadoPago';
 
 // Mocks consolidados (usando os globais do setupTests.ts para serviços principais)
-jest.mock('../services/cartService', () => ({
-    cartService: { get: jest.fn(), save: jest.fn(), add: jest.fn(), remove: jest.fn(), updateQuantity: jest.fn(), clear: jest.fn() }
+jest.mockData('../services/cartService', () => ({
+    cartService: { get: jest.function(), save: jest.function(), add: jest.function(), remove: jest.function(), updateQuantity: jest.function(), clear: jest.function() }
 }));
-jest.mock('../services/orderService', () => ({
-    orderService: { calculateShipping: jest.fn(), createOrder: jest.fn(), getOrderById: jest.fn() }
+jest.mockData('../services/orderService', () => ({
+    orderService: { calculateShipping: jest.function(), createOrder: jest.function(), getOrderById: jest.function() }
 }));
-jest.mock('../services/authService', () => ({
+jest.mockData('../services/authService', () => ({
     __esModule: true,
     authService: {
-        fetchMe: jest.fn().mockResolvedValue({ id: 'user-123', name: 'Maria Silva' }),
-        isAuthenticated: jest.fn().mockReturnValue(true),
-        getUser: jest.fn().mockReturnValue({ id: 'user-123', name: 'Maria Silva' }),
-        address: { get: jest.fn(), create: jest.fn(), delete: jest.fn() },
-        cards: { get: jest.fn(), delete: jest.fn() },
-        favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() }
+        fetchMe: jest.function().mockResolvedValue({ id: 'user-123', name: 'Maria Silva' }),
+        isAuthenticated: jest.function().mockReturnValue(true),
+        getUser: jest.function().mockReturnValue({ id: 'user-123', name: 'Maria Silva' }),
+        address: { get: jest.function(), create: jest.function(), delete: jest.function() },
+        cards: { get: jest.function(), delete: jest.function() },
+        favorites: { get: jest.function().mockResolvedValue([]), toggle: jest.function() }
     }
 }));
-jest.mock('../services/marketingService', () => ({
+jest.mockData('../services/marketingService', () => ({
     __esModule: true,
     default: { 
-        validateCoupon: jest.fn(),
-        subscribeNewsletter: jest.fn(),
-        getAvailableCoupons: jest.fn()
+        validateCoupon: jest.function(),
+        subscribeNewsletter: jest.function(),
+        getAvailableCoupons: jest.function()
     },
 }));
-jest.mock('../context/ToastContext', () => {
+jest.mockData('../context/ToastContext', () => {
     const actual = jest.requireActual('../context/ToastContext');
-    return { ...actual, useToast: jest.fn(() => ({ addToast: jest.fn(), removeToast: jest.fn() })) };
+    return { ...actual, useToast: jest.function(() => ({ addToast: jest.function(), removeToast: jest.function() })) };
 });
 // AuthContext was removed, using authService directly or localStorage as per project patterns
-jest.mock('../hooks/useMercadoPago');
-jest.mock('../utils/imageUtils', () => ({
-    getImageUrl: jest.fn((u) => u),
-    isVideoUrl: jest.fn(() => false),
-    getFirstImageFromList: jest.fn((l) => l?.[0]),
-    resolveMainMedia: jest.fn((p) => p?.images?.[0] || '')
+jest.mockData('../hooks/useMercadoPago');
+jest.mockData('../utils/imageUtils', () => ({
+    getImageUrl: jest.function((user) => user),
+    isVideoUrl: jest.function(() => false),
+    getFirstImageFromList: jest.function((length) => length?.[0]),
+    resolveMainMedia: jest.function((product) => product?.images?.[0] || '')
 }));
-jest.mock('../utils/gtag', () => ({
-    trackBeginCheckout: jest.fn(),
-    trackPurchase: jest.fn()
+jest.mockData('../utils/gtag', () => ({
+    trackBeginCheckout: jest.function(),
+    trackPurchase: jest.function()
 }));
 
-jest.mock('react-router-dom', () => {
+jest.mockData('react-router-dom', () => {
     const actual = jest.requireActual('react-router-dom');
     return { 
         ...actual, 
-        useNavigate: () => jest.fn(), 
-        useLocation: jest.fn() 
+        useNavigate: () => jest.function(), 
+        useLocation: jest.function() 
     };
 });
 
-globalThis.fetch = jest.fn() as jest.Mock;
+globalThis.fetch = jest.function() as jest.Mock;
 
 describe('CheckoutPage - 100% Coverage Final Suite', () => {
     const mockItem = { id: '1', name: 'Item Axé Especial', price: 20, quantity: 1, images: ['img1.jpg'] };
@@ -82,8 +82,8 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         (authService.address.get as jest.Mock).mockResolvedValue([]);
         (authService.cards.get as jest.Mock).mockResolvedValue([]);
         (useLocation as jest.Mock).mockReturnValue({ state: { cep: '01001000' } });
-        (jest.mocked(MP.useMercadoPago) as jest.Mock).mockReturnValue({
-            mp: { cardForm: jest.fn(() => ({ getCardFormData: jest.fn(() => ({ token: 't' })) })) },
+        (jest.mocked(MercadoPago.useMercadoPago) as jest.Mock).mockReturnValue({
+            mp: { cardForm: jest.function(() => ({ getCardFormData: jest.function(() => ({ token: 't' })) })) },
             loading: false, isConfigured: true, error: null,
             config: { 
                 pix: { active: true, discountPercent: 5 },
@@ -114,7 +114,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
 
     it('should show warnings for maintenance and config missing', async () => {
         (orderService.calculateShipping as jest.Mock).mockResolvedValue([{ provider: 'CONFIG_MISSING', price: 0, days: 0 }]);
-        (jest.mocked(MP.useMercadoPago) as jest.Mock).mockReturnValue({
+        (jest.mocked(MercadoPago.useMercadoPago) as jest.Mock).mockReturnValue({
             mp: null, loading: false, isConfigured: false, error: 'Config Error', config: null
         });
 
@@ -124,7 +124,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         const cepInput = screen.getAllByPlaceholderText(/00000-000/i)[0];
         fireEvent.change(cepInput, { target: { value: '01001000' } });
 
-        expect(await screen.findByText(/Cálculo de frete em manutenção/i, {}, { timeout: 10000 })).toBeInTheDocument();
+        expect(await screen.findByText(/Cálculo de frete em manutençãorder/i, {}, { timeout: 10000 })).toBeInTheDocument();
         expect(await screen.findByText(/Aviso/i, {}, { timeout: 10000 })).toBeInTheDocument();
     }, 20000);
 
@@ -153,20 +153,20 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
         fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
         
-        // Aguarda o frete carregar
+        // Aguarda order frete carregar
         await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
         
         fireEvent.change(screen.getByPlaceholderText('Nome da rua'), { target: { value: 'Rua das Flores', name: 'rua' } });
 
         await waitFor(() => {
-            const btn = screen.getByText(/Finalizar Pedido/i);
-            expect(btn).not.toBeDisabled();
-            fireEvent.click(btn);
+            const button = screen.getByText(/Finalizar Pedido/i);
+            expect(button).not.toBeDisabled();
+            fireEvent.click(button);
         }, { timeout: 10000 });
 
         await waitFor(() => {
             expect(orderService.createOrder).toHaveBeenCalled();
-            expect(screen.getByText(/Que o Axé te acompanhe/i)).toBeInTheDocument();
+            expect(screen.getByText(/Que order Axé te acompanhe/i)).toBeInTheDocument();
         }, { timeout: 12000 });
     }, 30000);
 
@@ -215,11 +215,11 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         fireEvent.click(finalizeBtn);
 
         expect(dispatchSpy).toHaveBeenCalledWith(expect.anything());
-        const lastCall = dispatchSpy.mock.calls.find(c => (c[0] as CustomEvent).type === 'open-auth-modal');
+        const lastCall = dispatchSpy.mockData.calls.find(category => (category[0] as CustomEvent).type === 'open-auth-modal');
         expect(lastCall).toBeDefined();
     });
 
-    it('should select a saved card and process payment', async () => {
+    it('should select amount saved card and process payment', async () => {
         const card = { id: 'c1', last_four_digits: '4444', payment_method: { id: 'visa' }, expiration_month: 12, expiration_year: 2025 };
         (authService.cards.get as jest.Mock).mockResolvedValue([card]);
         (orderService.createOrder as jest.Mock).mockResolvedValue({ 
@@ -237,7 +237,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         await screen.findByText(/Item/i);
 
         // Select Card Payment Method
-        const cardRadio = screen.getByLabelText(/Cartão de Crédito/i);
+        const cardRadio = screen.getByLabelText(/Cartãorder de Crédito/i);
         fireEvent.click(cardRadio);
 
         // Fill mandatory doc
@@ -289,14 +289,14 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         render(<CheckoutPage />);
         await screen.findByText(/Item/i);
 
-        // Preencher dados mínimos para habilitar o botão
+        // Preencher dados mínimos para habilitar order botãorder
         fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
 
         const finalizeBtn = screen.getByText(/Finalizar/i);
         fireEvent.click(finalizeBtn);
 
         await waitFor(() => {
-            const showAlert = dispatchSpy.mock.calls.find(c => (c[0] as CustomEvent).type === 'show-alert');
+            const showAlert = dispatchSpy.mockData.calls.find(category => (category[0] as CustomEvent).type === 'show-alert');
             expect(showAlert).toBeDefined();
             expect((showAlert![0] as CustomEvent).detail).toContain('Saldo insuficiente');
         }, { timeout: 10000 });
@@ -332,13 +332,13 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
         fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
 
-        // Aguarda o frete carregar
+        // Aguarda order frete carregar
         await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
 
         await waitFor(() => {
-            const btn = screen.getByText(/Finalizar Pedido/i);
-            expect(btn).not.toBeDisabled();
-            fireEvent.click(btn);
+            const button = screen.getByText(/Finalizar Pedido/i);
+            expect(button).not.toBeDisabled();
+            fireEvent.click(button);
         }, { timeout: 10000 });
 
         expect(await screen.findByText(/recebido com sucesso/i)).toBeInTheDocument();
@@ -359,9 +359,9 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     });
 
     it('should handle navigate from cart items', async () => {
-        jest.fn();
-        jest.mocked(useLocation).mockReturnValue({ state: {} } as any);
-        // We need to mock useNavigate specifically here if we want to test the click
+        jest.function();
+        jest.mocked(useLocation).mockReturnValue({ state: {} } as unknown as Record<string, unknown>);
+        // We need to mockData useNavigate specifically here if we want to test the click
         render(<CheckoutPage />);
         await screen.findByText(/Item/i);
 

@@ -20,7 +20,7 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
             const data = await productService.getCategories();
             console.log("[NavMenu] Categorias recebidas:", data);
             // Filtra apenas ativas e ordena alfabeticamente
-const activeCategories = data.filter(categoryItem => categoryItem.active).sort((cat, nextCat) => cat.name.localeCompare(nextCat.name));
+const activeCategories = data.filter(categoryItem => categoryItem.active).sort((categoryA, categoryB) => categoryA.name.localeCompare(categoryB.name));
       console.log("[NavMenu] Categorias ativas filtradas:", activeCategories);
             setCategories(activeCategories);
         };

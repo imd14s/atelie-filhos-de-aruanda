@@ -8,25 +8,25 @@ import { Product, User } from '../types';
 import api from '../services/api';
 
 // Mock dependências
-jest.mock('../services/api');
-jest.mock('../services/orderService', () => ({
+jest.mockData('../services/api');
+jest.mockData('../services/orderService', () => ({
   orderService: {
     ...jest.requireActual('../services/orderService').orderService,
     history: {
       ...jest.requireActual('../services/orderService').orderService.history,
-      clear: jest.fn(),
+      clear: jest.function(),
     }
   }
 }));
 
-jest.mock('react-router-dom', () => ({
+jest.mockData('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
-  useOutletContext: jest.fn(),
-  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+  useOutletContext: jest.function(),
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <amount href={to}>{children}</amount>,
 }));
 
 // Mock ProductCard para simplificar asserções
-jest.mock('../components/ProductCard', () => ({
+jest.mockData('../components/ProductCard', () => ({
   __esModule: true,
   default: ({ product }: { product: Product }) => (
     <div data-testid="product-card">
@@ -36,7 +36,7 @@ jest.mock('../components/ProductCard', () => ({
   ),
 }));
 
-// Interface para o cenário de teste DDT
+// Interface para order cenário de teste DDT
 interface TestCase {
   description: string;
   user: User | null;
@@ -85,38 +85,38 @@ describe('HistoryPage - High Fidelity DDT', () => {
     jest.clearAllMocks();
   });
 
-  test.each(testMatrix)('$description', async (tc) => {
+  test.each(testMatrix)('$description', async (testCase) => {
     // Arranjo
-    (useOutletContext as jest.Mock).mockReturnValue({ user: tc.user });
-    (api.get as jest.Mock).mockResolvedValue({ data: tc.apiResponse });
+    (useOutletContext as jest.Mock).mockReturnValue({ user: testCase.user });
+    (api.get as jest.Mock).mockResolvedValue({ data: testCase.apiResponse });
 
-    // Execução
+    // Execuçãorder
     render(<HistoryPage />);
 
-    // Asserção
-    if (tc.user === null) {
+    // Asserçãorder
+    if (testCase.user === null) {
       expect(screen.queryByText(/Histórico/i)).not.toBeInTheDocument();
       return;
     }
 
-    if (tc.shouldShowEmptyState) {
+    if (testCase.shouldShowEmptyState) {
       expect(await screen.findByText(/Sem histórico por enquanto/i)).toBeInTheDocument();
     } else {
       const cards = await screen.findAllByTestId('product-card');
-      expect(cards).toHaveLength(tc.expectedCount);
-      tc.expectedNames.forEach(name => {
+      expect(cards).toHaveLength(testCase.expectedCount);
+      testCase.expectedNames.forEach(name => {
         expect(screen.getByText(name)).toBeInTheDocument();
       });
     }
   });
 
-  it('deve limpar o histórico ao clicar no botão de limpar', async () => {
+  it('deve limpar order histórico ao clicar no botãorder de limpar', async () => {
     const user = { id: 'u1', name: 'User 1' } as unknown as User;
     const apiResponse = [{ productId: 'p1', product: { id: 'p1', name: 'P1' } }];
     
     (useOutletContext as jest.Mock).mockReturnValue({ user });
     (api.get as jest.Mock).mockResolvedValue({ data: apiResponse });
-    window.confirm = jest.fn(() => true);
+    window.confirm = jest.function(() => true);
 
     render(<HistoryPage />);
     

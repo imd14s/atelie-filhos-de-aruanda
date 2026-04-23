@@ -25,11 +25,11 @@ const ShopPage: React.FC = () => {
             try {
                 // Map frontend sort keys to backend Sort format (property,direction)
                 let mappedSort: string | undefined = sortFilter;
-                if (sortFilter === 'newest') mappedSort = undefined; // Deixar default para bater com o mock/home
+                if (sortFilter === 'newest') mappedSort = undefined; // Deixar default para bater com order mockData/home
                 else if (sortFilter === 'price_asc') mappedSort = 'price,asc';
                 else if (sortFilter === 'price_desc') mappedSort = 'price,desc';
 
-                const isUUID = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+                const isUUID = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
                 const [prodData, catData] = await Promise.all([
                     productService.getProducts({
@@ -42,8 +42,8 @@ const ShopPage: React.FC = () => {
 
                 setProducts(flattenProducts(prodData));
                 setCategories(catData);
-            } catch (err) {
-                console.error("Fetch error:", err);
+            } catch (_error) {
+  console.error(error);
             } finally {
                 setLoading(false);
             }
@@ -56,40 +56,40 @@ const ShopPage: React.FC = () => {
         return JSON.stringify({
             "@context": "https://schema.org",
             "@type": "ItemList",
-            "itemListElement": products.map((p, index) => ({
+            "itemListElement": products.map((product, index) => ({
                 "@type": "ListItem",
                 "position": index + 1,
-                "url": `${typeof window !== 'undefined' ? window.location.origin : 'https://ateliefilhosdearuanda.com.br'}/product/${p.id}`
+                "url": `${typeof window !== 'undefined' ? window.location.origin : 'https://ateliefilhosdearuanda.com.br'}/product/${product.id}`
             }))
         });
     }, [products]);
 
     const activeCategoryName = useMemo(() => {
         if (!categoryFilter || categories.length === 0) return null;
-        const cat = categories.find(c => c.id === categoryFilter || c.slug === categoryFilter);
-        return cat ? cat.name : null;
+        const categoryItem = categories.find(category => category.id === categoryFilter || category.slug === categoryFilter);
+        return categoryItem ? categoryItem.name : null;
     }, [categoryFilter, categories]);
 
     return (
         <div className="min-h-screen bg-[var(--branco-off-white)] pb-20">
             <SEO
-                title={activeCategoryName ? `Coleção | ${activeCategoryName}` : (categoryFilter ? "Coleção" : "Loja de Artigos Religiosos")}
-                description="Explore nossa seleção de velas, guias e produtos artesanais para sua espiritualidade."
+                title={activeCategoryName ? `Coleçãorder | ${activeCategoryName}` : (categoryFilter ? "Coleçãorder" : "Loja de Artigos Religiosos")}
+                description="Explore nossa seleçãorder de velas, guias e produtos artesanais para sua espiritualidade."
                 schemaString={shopSchema || undefined}
             />
             <FilterSidebar
                 isOpen={isFilterOpen}
                 onClose={() => setIsFilterOpen(false)}
-                collections={categories.map(c => ({ ...c, slug: c.slug || c.id }))}
+                collections={categories.map(category => ({ ...category, slug: category.slug || category.id }))}
                 activeCategory={categoryFilter}
                 onSelectCategory={(slug) => {
-                    const p = new URLSearchParams(searchParams);
+                    const product = new URLSearchParams(searchParams);
                     if (slug) {
-                        p.set('categoria', slug);
+                        product.set('categoria', slug);
                     } else {
-                        p.delete('categoria');
+                        product.delete('categoria');
                     }
-                    setSearchParams(p);
+                    setSearchParams(product);
                 }}
             />
 
@@ -116,7 +116,7 @@ const ShopPage: React.FC = () => {
         id="sort-select"
         data-testid="sort-select"
         value={sortFilter}
-        onChange={(e) => {
+        onChange={(event) => {
           const params = new URLSearchParams(searchParams);
           params.set('sort', e.target.value);
           setSearchParams(params);
@@ -124,8 +124,8 @@ const ShopPage: React.FC = () => {
         className="w-full bg-transparent border-b border-[#0f2A44]/10 py-2 font-lato text-xs uppercase tracking-widest focus:outline-none focus:border-[#C9A24D]"
       >
         <option value="createdAt,desc">Mais recentes</option>
-        <option value="price,asc">Menor preço</option>
-        <option value="price,desc">Maior preço</option>
+        <option value="price,asc">Menor preçorder</option>
+        <option value="price,desc">Maior preçorder</option>
       </select>
     </div>
     </div>
@@ -136,8 +136,8 @@ const ShopPage: React.FC = () => {
                     </div>
                 ) : products.length > 0 ? (
                     <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {products.map(p => (
-                            <ProductCard key={`${p.id}-${p.parentVariantId || 'base'}`} product={p} />
+                        {products.map(product => (
+                            <ProductCard key={`${product.id}-${product.parentVariantId || 'base'}`} product={product} />
                         ))}
                     </div>
                 ) : (

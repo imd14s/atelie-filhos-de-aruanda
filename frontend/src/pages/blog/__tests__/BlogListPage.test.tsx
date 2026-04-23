@@ -6,11 +6,11 @@ import { BlogService } from '../../../services/blog.service';
 import '@testing-library/jest-dom';
 
 // Mocks
-jest.mock('../../../services/blog.service');
+jest.mockData('../../../services/blog.service');
 
 // Mock useSearchParams to track calls
-const mockSetSearchParams = jest.fn();
-jest.mock('react-router-dom', () => ({
+const mockSetSearchParams = jest.function();
+jest.mockData('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useSearchParams: () => [new URLSearchParams(), mockSetSearchParams],
 }));
@@ -41,7 +41,7 @@ describe('BlogListPage - DDT', () => {
     (BlogService.getCategories as jest.Mock).mockResolvedValue(mockCategories);
     
     // Mock window.scrollTo
-    window.scrollTo = jest.fn();
+    window.scrollTo = jest.function();
   });
 
   it('should display the correct category name and long formatted date in the card', async () => {

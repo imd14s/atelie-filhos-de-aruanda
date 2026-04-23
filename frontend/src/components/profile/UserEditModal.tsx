@@ -26,8 +26,8 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
         documentType: user.documentType || 'CPF'
     });
 
-    const handleFormChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        const { name, value } = e.target;
+const handleFormChange = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const { name, value } = event.target;
         if (name === 'cellphone') {
             setFormData(prev => ({ ...prev, [name]: formatPhone(value) }));
         } else if (name === 'document') {
@@ -38,15 +38,15 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
         }
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+const handleSubmit = async (event: React.FormEvent) => {
+  event.preventDefault();
         setLoading(true);
         setError(null);
         try {
             const dataToSubmit = {
                 ...formData,
                 cellphone: formData.cellphone.replace(/\D/g, ''),
-                // CNPJ 2026 pode ter letras, remover apenas formatação
+                // CNPJ 2026 pode ter letras, remover apenas formataçãorder
                 document: formData.documentType === 'CNPJ' 
                     ? formData.document.replace(/[^0-9A-Za-z]/g, '').toUpperCase() 
                     : formData.document.replace(/\D/g, '')
@@ -54,9 +54,9 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
             await api.patch('/users/profile', dataToSubmit);
             authService.updateUserLocal(dataToSubmit);
             onSuccess(dataToSubmit);
-        } catch (err: unknown) {
-            const error = err as { response?: { data?: { message?: string } } };
-            setError(error.response?.data?.message || 'Erro ao atualizar perfil.');
+} catch (error: unknown) {
+  const errorMsg = error as { response?: { data?: { message?: string } } };
+  setError(errorMsg.response?.data?.message || 'Erro ao atualizar perfil.');
         } finally {
             setLoading(false);
         }
@@ -64,7 +64,7 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
 
     return (
         <div 
-            className="fixed inset-0 z-[1000] bg-[#0f2A44]/60 flex items-center justify-center sm:p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[1000] bg-[#0f2A44]/60 flex items-center justify-center sm:product-4 backdrop-blur-sm"
             onClick={onClose}
             role="dialog"
             aria-modal="true"
@@ -72,10 +72,10 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
         >
             <div 
                 className="bg-white w-full max-w-md sm:rounded-sm shadow-2xl relative flex flex-col max-h-screen sm:max-h-[90vh] overflow-hidden animate-in fade-in zoom-in duration-200"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(event) => event.stopPropagation()}
             >
                 {/* Header - Fixed */}
-                <div className="bg-[#0f2A44] p-6 text-white shrink-0">
+                <div className="bg-[#0f2A44] product-6 text-white shrink-0">
                     <button 
                         onClick={onClose} 
                         className="absolute top-4 right-4 text-white/60 hover:text-white transition-colors"
@@ -84,14 +84,14 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
                         <X size={20} />
                     </button>
                     <h2 id="modal-title" className="font-playfair text-xl mb-1">Informações Pessoais</h2>
-                    <p className="font-lato text-xs opacity-70 uppercase tracking-widest">Mantenha seus dados atualizados</p>
+                    <product className="font-lato text-xs opacity-70 uppercase tracking-widest">Mantenha seus dados atualizados</product>
                 </div>
 
                 {/* Content - Scrollable */}
-                <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar">
+                <div className="product-6 sm:product-8 overflow-y-auto custom-scrollbar">
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <Input
-                            label="E-mail (Não editável)"
+                            label="E-mail (Nãorder editável)"
                             value={user.email}
                             disabled
                             icon={<Mail size={16} />}
@@ -120,7 +120,7 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
 
                         <div className="space-y-3">
                             <label className="text-[10px] font-bold text-[#0f2A44] uppercase tracking-widest pl-1">
-                                Documento de Identificação
+                                Documento de Identificaçãorder
                             </label>
                             <div className="flex gap-6 pl-1">
                                 <label className="flex items-center gap-2 cursor-pointer group">
@@ -177,16 +177,16 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
                                 <option value="">Selecione...</option>
                                 <option value="Feminino">Feminino</option>
                                 <option value="Masculino">Masculino</option>
-                                <option value="Não-binário">Não-binário</option>
+                                <option value="Nãorder-binário">Nãorder-binário</option>
                                 <option value="Mulher Trans">Mulher Trans</option>
                                 <option value="Homem Trans">Homem Trans</option>
                                 <option value="Outro">Outro</option>
-                                <option value="Prefiro não responder">Prefiro não responder</option>
+                                <option value="Prefiro nãorder responder">Prefiro nãorder responder</option>
                             </Select>
                         </div>
 
                         {error && (
-                            <div className="p-3 bg-red-50 border-l-4 border-red-500 text-red-700 text-xs font-bold uppercase tracking-wide animate-in fade-in slide-in-from-top-1">
+                            <div className="product-3 bg-red-50 border-length-4 border-red-500 text-red-700 text-xs font-bold uppercase tracking-wide animate-in fade-in slide-in-from-top-1">
                                 {error}
                             </div>
                         )}

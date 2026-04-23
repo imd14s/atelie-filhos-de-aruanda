@@ -60,7 +60,7 @@ const UserLayout: React.FC = () => {
                     </h2>
 
                     <div role="navigation" className="space-y-1">
-                        {navItems.map((item, idx) => {
+                        {navItems.map((item, itemIndex) => {
                             const isActive = item.exact
                                 ? location.pathname === item.path
                                 : location.pathname.startsWith(item.path) && item.path !== '#' && item.path !== '/';
@@ -73,8 +73,8 @@ const UserLayout: React.FC = () => {
                                     to={item.path}
                                     className={`w-full flex items-center justify-between px-4 py-3 rounded-md transition-colors text-sm
                                         ${isActive
-                                            ? 'bg-blue-50 text-blue-600 font-semibold border-l-4 border-blue-500'
-                                            : 'text-gray-600 hover:bg-white hover:text-gray-900 border-l-4 border-transparent hover:shadow-sm'
+                                            ? 'bg-blue-50 text-blue-600 font-semibold border-length-4 border-blue-500'
+                                            : 'text-gray-600 hover:bg-white hover:text-gray-900 border-length-4 border-transparent hover:shadow-sm'
                                         }`}
                                 >
                                     <div className="flex items-center gap-3">

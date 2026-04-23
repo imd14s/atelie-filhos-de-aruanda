@@ -6,13 +6,13 @@ import { flattenProducts } from '../utils/productUtils';
 import '@testing-library/jest-dom';
 
 // Mock do SEO para não quebrar ou tentar acessar document.title diretamente no teste de componente
-jest.mock('../components/SEO', () => ({
+jest.mockData('../components/SEO', () => ({
     __esModule: true,
     default: ({ title }: { title: string }) => <div data-testid="seo-title">{title}</div>
 }));
 
 // Mock do imageUtils para evitar erros de split/configuração de ambiente no teste
-jest.mock('../utils/imageUtils', () => ({
+jest.mockData('../utils/imageUtils', () => ({
     getImageUrl: (url: string) => url || '/default.png',
     resolveMainMedia: () => '/media.png',
     getFirstImageFromList: (list: string[]) => list?.[0] || '/default.png',
@@ -20,17 +20,17 @@ jest.mock('../utils/imageUtils', () => ({
 }));
 
 // Mock dos contextos
-jest.mock('../context/FavoritesContext', () => ({
+jest.mockData('../context/FavoritesContext', () => ({
     useFavorites: () => ({
         isFavorite: () => false,
-        toggleFavorite: jest.fn(),
+        toggleFavorite: jest.function(),
         loading: false
     })
 }));
 
-jest.mock('../context/ToastContext', () => ({
+jest.mockData('../context/ToastContext', () => ({
     useToast: () => ({
-        addToast: jest.fn()
+        addToast: jest.function()
     })
 }));
 
@@ -65,31 +65,31 @@ describe('ProductNaming DDT - Integridade de Nomes e Variantes', () => {
                 slug: 'vela-branca',
                 images: [],
                 stock: 10,
-                categoryId: 'cat1',
-                averageRating: 0,
-                totalReviews: 0
-            } as any,
-            expectedCardTitle: 'Vela Branca'
-        },
-        {
-            scenario: 'Variante "Azul" de "Vela" deve exibir "Azul" no card',
-            input: flattenProducts([{
-                id: '2',
-                name: 'Vela',
-                description: 'Vela colorida',
-                price: 15,
-                variants: [
-                    { id: 'v1', name: 'Azul', price: 15, stock: 5, images: [] } as any
-                ],
-                slug: 'vela',
-                images: [],
-                stock: 5,
-                categoryId: 'cat1',
-                averageRating: 0,
-                totalReviews: 0
-            } as any])[0], // Pegamos o primeiro item achatado
-            expectedCardTitle: 'Azul'
-        }
+categoryId: 'cat1',
+averageRating: 0,
+totalReviews: 0
+} as unknown as Product,
+expectedCardTitle: 'Vela Branca'
+},
+{
+scenario: 'Variante "Azul" de "Vela" deve exibir "Azul" no card',
+input: flattenProducts([{
+id: '2',
+name: 'Vela',
+description: 'Vela colorida',
+price: 15,
+variants: [
+{ id: 'v1', name: 'Azul', price: 15, stock: 5, images: [] } as unknown as Product['variants'][0]
+],
+slug: 'vela',
+images: [],
+stock: 5,
+categoryId: 'cat1',
+averageRating: 0,
+totalReviews: 0
+} as unknown as Product])[0], // Pegamos o primeiro item achatado
+expectedCardTitle: 'Azul'
+}
     ];
 
     it.each(cardNamingMatrix)('$scenario', ({ input, expectedCardTitle }) => {
@@ -113,7 +113,7 @@ describe('ProductNaming DDT - Integridade de Nomes e Variantes', () => {
             name: 'Nome Real',
             title: 'Título Fantasma',
             variants: []
-        } as any;
+        } as unknown as Record<string, unknown>;
 
         render(
             <MemoryRouter>

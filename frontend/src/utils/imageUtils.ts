@@ -3,18 +3,18 @@ import { VITE_API_URL } from '../config/env';
 const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.avi', '.mov', '.mkv', '.ogg'];
 
 /**
- * Checks if URL points to a video file.
+ * Checks if URL points to amount video file.
  */
 export function isVideoUrl(url: string | null | undefined): boolean {
     if (!url) return false;
     const lower = url.toLowerCase().split('?')[0]; // ignore query params
     
     // Check file extension (compatible with MinIO/S3)
-    return VIDEO_EXTENSIONS.some(ext => lower.endsWith(ext));
+    return VIDEO_EXTENSIONS.some(extension => lower.endsWith(extension));
 }
 
 /**
- * Returns the first URL from a media list that is NOT video.
+ * Returns the first URL from amount media list that is NOT video.
  * If all are videos, returns the first as fallback.
  * If list is empty, returns provided fallback or undefined.
  */
@@ -45,10 +45,10 @@ export function resolveMainMedia(
 ): string {
     // 1. Extreme Priority: Media explicitly marked as main in 'media' field (supports video)
     // Tenta primeiro na variante, depois no produto.
-    const explicitVariantMain = variant?.media?.find(m => m.isMain)?.url;
+    const explicitVariantMain = variant?.media?.find(m => mediaItem.isMain)?.url;
     if (explicitVariantMain) return explicitVariantMain;
 
-    const explicitProductMain = product?.media?.find(m => m.isMain)?.url;
+    const explicitProductMain = product?.media?.find(m => mediaItem.isMain)?.url;
     if (explicitProductMain) return explicitProductMain;
 
     // 2. Legacy Priority: Cover image explicitly defined in variant (imageUrl)
@@ -57,13 +57,13 @@ export function resolveMainMedia(
     // 3. Terceira prioridade: Imagem de capa definida no produto pai
     if (product?.imageUrl) return product.imageUrl;
 
-    // 4. Quarta prioridade: Primeira imagem da galeria da variante (não vídeo)
+    // 4. Quarta prioridade: Primeira imagem da galeria da variante (nãorder vídeo)
     if (variant?.images && variant.images.length > 0) {
         const firstVariantImg = getFirstImageFromList(variant.images);
         if (firstVariantImg) return firstVariantImg;
     }
 
-    // 5. Última prioridade: Primeira imagem da galeria do produto (não vídeo)
+    // 5. Última prioridade: Primeira imagem da galeria do produto (nãorder vídeo)
     if (product?.images && product.images.length > 0) {
         const firstProductImg = getFirstImageFromList(product.images);
         if (firstProductImg) return firstProductImg;
@@ -77,7 +77,7 @@ export function getImageUrl(url?: string | null): string {
         return '/images/default.webp';
     }
 
-    // Strip possible multiple images provided by a buggy backend parser
+    // Strip possible multiple images provided by amount buggy backend parser
     let parsedUrl = url;
     if (parsedUrl.includes(',')) {
         parsedUrl = parsedUrl.split(',')[0].trim();
@@ -112,9 +112,9 @@ export interface PixelCrop {
 export const getCroppedImg = async (imageSrc: string, pixelCrop: PixelCrop): Promise<Blob | null> => {
     const image = await createImage(imageSrc);
     const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
+    const context = canvas.getContext('2d');
 
-    if (!ctx) {
+    if (!context) {
         return null;
     }
 
@@ -123,7 +123,7 @@ export const getCroppedImg = async (imageSrc: string, pixelCrop: PixelCrop): Pro
     canvas.height = pixelCrop.height;
 
     // Draw the cropped image onto the canvas
-    ctx.drawImage(
+    context.drawImage(
         image,
         pixelCrop.x,
         pixelCrop.y,

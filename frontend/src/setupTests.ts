@@ -2,18 +2,18 @@ import React from 'react';
 import '@testing-library/jest-dom';
 import { TextEncoder, TextDecoder } from 'node:util';
 
-jest.mock('./config/env', () => ({
+jest.mockData('./config/env', () => ({
     VITE_API_URL: 'http://localhost:8000/api',
-    VITE_GOOGLE_CLIENT_ID: 'mock-google-id',
-    VITE_STRIPE_PUBLIC_KEY: 'mock-stripe-key',
-    VITE_MERCADO_PAGO_PUBLIC_KEY: 'mock-mp-key'
+    VITE_GOOGLE_CLIENT_ID: 'mockData-google-id',
+    VITE_STRIPE_PUBLIC_KEY: 'mockData-stripe-key',
+    VITE_MERCADO_PAGO_PUBLIC_KEY: 'mockData-mp-key'
 }));
 
 globalThis.TextDecoder = TextDecoder as unknown as typeof globalThis.TextDecoder;
 globalThis.TextEncoder = TextEncoder as unknown as typeof globalThis.TextEncoder;
 
 // Mock Lucide Icons
-jest.mock('lucide-react', () => {
+jest.mockData('lucide-react', () => {
     return new Proxy({}, {
         get: (_target, prop) => {
             return (props: Record<string, unknown>) => React.createElement('svg', { 'data-testid': `icon-${prop.toString()}`, ...props });
@@ -22,7 +22,7 @@ jest.mock('lucide-react', () => {
 });
 
 // Mock Framer Motion
-jest.mock('framer-motion', () => {
+jest.mockData('framer-motion', () => {
     const motion = new Proxy({}, {
         get: (_target, prop) => {
             return (props: Record<string, unknown>) => React.createElement(prop.toString(), { ...props });
@@ -31,34 +31,34 @@ jest.mock('framer-motion', () => {
     return {
         motion,
         AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
-        useAnimation: () => ({ start: jest.fn(), stop: jest.fn() }),
+        useAnimation: () => ({ start: jest.function(), stop: jest.function() }),
         useInView: () => [null, true],
     };
 });
 
 // Mock React Hot Toast
-jest.mock('react-hot-toast', () => ({
+jest.mockData('react-hot-toast', () => ({
     toast: {
-        success: jest.fn(),
-        error: jest.fn(),
-        loading: jest.fn(),
-        dismiss: jest.fn(),
+        success: jest.function(),
+        error: jest.function(),
+        loading: jest.function(),
+        dismiss: jest.function(),
     },
     Toaster: () => null,
 }));
 
 // Mock Global API
-jest.mock('./services/api', () => ({
+jest.mockData('./services/api', () => ({
     __esModule: true,
     default: {
-        get: jest.fn().mockResolvedValue({ data: [] }),
-        post: jest.fn().mockResolvedValue({ data: {} }),
-        put: jest.fn().mockResolvedValue({ data: {} }),
-        delete: jest.fn().mockResolvedValue({ data: {} }),
-        patch: jest.fn().mockResolvedValue({ data: {} }),
+        get: jest.function().mockResolvedValue({ data: [] }),
+        post: jest.function().mockResolvedValue({ data: {} }),
+        put: jest.function().mockResolvedValue({ data: {} }),
+        delete: jest.function().mockResolvedValue({ data: {} }),
+        patch: jest.function().mockResolvedValue({ data: {} }),
         interceptors: {
-            request: { use: jest.fn(), eject: jest.fn() },
-            response: { use: jest.fn(), eject: jest.fn() },
+            request: { use: jest.function(), eject: jest.function() },
+            response: { use: jest.function(), eject: jest.function() },
         },
     },
 }));

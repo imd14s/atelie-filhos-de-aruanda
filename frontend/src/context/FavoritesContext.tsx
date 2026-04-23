@@ -40,8 +40,8 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
         return key;
       });
             setFavorites(favList);
-        } catch (error) {
-            console.error("[FavoritesContext] Erro ao carregar favoritos:", error);
+        } catch (_error) {
+  console.error("[FavoritesContext] Erro ao carregar favoritos:", error);
         } finally {
             setInitialized(true);
         }
@@ -91,7 +91,7 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
 			}));
 
 			return true;
-		} catch (error: any) {
+		} catch (error: unknown) {
 			setFavorites(prev => {
 				const currentlyFavorite = prev.includes(key);
 				if (currentlyFavorite && isAdding) {

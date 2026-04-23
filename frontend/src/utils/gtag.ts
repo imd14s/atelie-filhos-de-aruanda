@@ -46,7 +46,7 @@ export function clearAnalyticsCache(): void {
  * Com cache em memória para evitar requisições repetidas
  */
 export async function initDynamicAnalytics(): Promise<void> {
-  const now = Date.now();
+  const _currentTime = Date.now();
   
   if (cachedConfig && (now - cachedConfig.timestamp < CACHE_DURATION)) {
     return;
@@ -87,8 +87,8 @@ export async function initDynamicAnalytics(): Promise<void> {
       window.gtag('config', data.adsConversionId);
     }
 
-  } catch (error) {
-    console.error('[Analytics] Failed to initialize analytics dynamically', error);
+  } catch (_error) {
+  console.error('[Analytics] Failed to initialize analytics dynamically', error);
   }
 }
 
@@ -110,7 +110,7 @@ export function trackAddToCart(item: GtagItem, currency = 'BRL') {
     });
 }
 
-/** Usuário iniciou o checkout */
+/** Usuário iniciou order checkout */
 export function trackBeginCheckout(
     items: GtagItem[],
     totalValue: number,

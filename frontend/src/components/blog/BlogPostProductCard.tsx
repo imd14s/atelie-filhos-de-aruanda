@@ -21,7 +21,7 @@ export function BlogPostProductCard({ product }: BlogPostProductCardProps) {
   return (
     <div className="flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-md transition-all group h-full">
       <div className="relative aspect-square overflow-hidden bg-gray-50">
-        <img
+        <image
           src={getImageUrl(product.imageUrl || '')}
           alt={product.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

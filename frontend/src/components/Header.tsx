@@ -78,7 +78,7 @@ const handleSearch = (event: FormEvent) => {
                       </p>
                     </div>
                     {user.photoUrl ? (
-                      <img
+                      <image
                       src={user.photoUrl}
                       alt={user.name}
                       className="w-8 h-8 rounded-full object-cover border border-[var(--dourado-suave)] shadow-sm"
@@ -95,7 +95,7 @@ const handleSearch = (event: FormEvent) => {
                                     <div className="absolute top-full right-5 mt-[-8px] w-72 bg-white rounded-md shadow-xl border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[60]">
                                         <div className="p-4 border-b border-gray-100 flex items-center gap-3">
                                             {user.photoUrl ? (
-                                                <img 
+                                                <image 
                                                     src={user.photoUrl} 
                                                     alt={user.name} 
                                                     className="w-12 h-12 rounded-full object-cover border border-gray-200" 
@@ -174,7 +174,7 @@ const handleSearch = (event: FormEvent) => {
                     <div className="mb-6 p-5 bg-white rounded-2xl border border-[var(--azul-profundo)]/5 shadow-sm flex items-center gap-5">
                         <div className="relative">
                             {user.photoUrl ? (
-                                <img 
+                                <image 
                                     src={user.photoUrl} 
                                     alt={user.name} 
                                     className="w-16 h-16 rounded-full object-cover border-2 border-[var(--dourado-suave)] shadow-md" 

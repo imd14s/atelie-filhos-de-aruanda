@@ -27,8 +27,8 @@ const customPlans = plans.filter(plan => plan.type === 'CUSTOM');
         return labels[freq] || freq;
     };
 
-    const handlePlanClick = (e: React.MouseEvent, planId: string) => {
-        e.preventDefault();
+const handlePlanClick = (event: React.MouseEvent, planId: string) => {
+  event.preventDefault();
         navigate(`/assinaturas/${planId}`);
     };
 
@@ -116,7 +116,7 @@ const customPlans = plans.filter(plan => plan.type === 'CUSTOM');
                                             >
                                                 <Link to={`/assinaturas/${plan.id}`} className="relative h-48 overflow-hidden block">
                                                     {plan.imageUrl ? (
-                                                        <img
+                                                        <image
                                                             src={plan.imageUrl}
                                                             alt={plan.name}
                                                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
@@ -150,18 +150,18 @@ const customPlans = plans.filter(plan => plan.type === 'CUSTOM');
                                                     )}
                                                     <div className="mt-auto space-y-4">
                                                         {(plan.frequencyRules || []).length > 0 && (
-                                                            <div className="flex flex-wrap gap-2">
-                                                                {plan.frequencyRules?.map((r, i) => (
-                                                                    <span key={i} className="text-xs bg-green-50 text-green-700 border border-green-100 rounded-full px-3 py-1 font-medium">
-                                                                        {frequencyLabel(r.frequency)} {r.discountPercentage > 0 && `(-${r.discountPercentage}%)`}
-                                                                    </span>
-                                                                ))}
-                                                            </div>
-                                                        )}
-                                                        <Button
-                                                            data-testid="plan-detail-link"
-                                                            onClick={(e) => handlePlanClick(e, plan.id)}
-                                                            className="w-full group overflow-hidden bg-gradient-to-r from-[var(--dourado-suave)] to-[#b8860b] hover:from-[#b8860b] hover:to-[var(--dourado-suave)] text-[var(--azul-profundo)] py-3 px-4 rounded-lg font-bold shadow-[0_4px_15px_rgba(212,175,55,0.2)] hover:shadow-[0_6px_20px_rgba(212,175,55,0.4)] hover:-translate-y-0.5"
+<div className="flex flex-wrap gap-2">
+  {plan.frequencyRules?.map((ruleItem, ruleIndex) => (
+  <span key={ruleIndex} className="text-xs bg-green-50 text-green-700 border border-green-100 rounded-full px-3 py-1 font-medium">
+    {frequencyLabel(ruleItem.frequency)} {ruleItem.discountPercentage > 0 && `(-${ruleItem.discountPercentage}%)`}
+  </span>
+))}
+</div>
+)}
+<Button
+  data-testid="plan-detail-link"
+  onClick={(event) => handlePlanClick(event, plan.id)}
+  className="w-full group overflow-hidden bg-gradient-to-r from-[var(--dourado-suave)] to-[#b8860b] hover:from-[#b8860b] hover:to-[var(--dourado-suave)] text-[var(--azul-profundo)] py-3 px-4 rounded-lg font-bold shadow-[0_4px_15px_rgba(212,175,55,0.2)] hover:shadow-[0_6px_20px_rgba(212,175,55,0.4)] hover:-translate-y-0.5"
                                                         >
                                                             <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-in-out"></div>
                                                             <div className="flex items-center justify-center gap-2 relative z-10 w-full">
@@ -192,7 +192,7 @@ const customPlans = plans.filter(plan => plan.type === 'CUSTOM');
                                             >
                                                 <Link to={`/assinaturas/${plan.id}`} className="relative h-48 overflow-hidden block">
                                                     {plan.imageUrl ? (
-                                                        <img
+                                                        <image
                                                             src={plan.imageUrl}
                                                             alt={plan.name}
                                                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
@@ -217,19 +217,19 @@ const customPlans = plans.filter(plan => plan.type === 'CUSTOM');
                                                     </div>
                                                     <div className="mt-auto space-y-4">
                                                         {(plan.frequencyRules || []).length > 0 && (
-                                                            <div className="flex flex-wrap gap-2">
-                                                                {plan.frequencyRules?.map((r, i) => (
-                                                                    <span key={i} className="text-xs bg-green-50 text-green-700 border border-green-100 rounded-full px-3 py-1 font-medium">
-                                                                        {frequencyLabel(r.frequency)} {r.discountPercentage > 0 && `(-${r.discountPercentage}%)`}
-                                                                    </span>
-                                                                ))}
-                                                            </div>
-                                                        )}
-                                                        <Button
-                                                            data-testid="plan-detail-link"
-                                                            onClick={(e) => handlePlanClick(e, plan.id)}
-                                                            className="w-full group overflow-hidden bg-gradient-to-r from-purple-600 to-purple-800 hover:from-purple-800 hover:to-purple-600 text-white py-3 px-4 rounded-lg font-bold shadow-[0_4px_15px_rgba(126,34,206,0.2)] hover:shadow-[0_6_20px_rgba(126,34,206,0.4)] hover:-translate-y-0.5"
-                                                        >
+<div className="flex flex-wrap gap-2">
+  {plan.frequencyRules?.map((ruleItem, ruleIndex) => (
+  <span key={ruleIndex} className="text-xs bg-green-50 text-green-700 border border-green-100 rounded-full px-3 py-1 font-medium">
+    {frequencyLabel(ruleItem.frequency)} {ruleItem.discountPercentage > 0 && `(-${ruleItem.discountPercentage}%)`}
+  </span>
+))}
+</div>
+)}
+<Button
+  data-testid="plan-detail-link"
+  onClick={(event) => handlePlanClick(event, plan.id)}
+  className="w-full group overflow-hidden bg-gradient-to-r from-purple-600 to-purple-800 hover:from-purple-800 hover:to-purple-600 text-white py-3 px-4 rounded-lg font-bold shadow-[0_4px_15px_rgba(126,34,206,0.2)] hover:shadow-[0_6_20px_rgba(126,34,206,0.4)] hover:-translate-y-0.5"
+>
                                                             <div className="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-in-out"></div>
                                                             <div className="flex items-center justify-center gap-2 relative z-10 w-full">
                                                                 <span>Montar meu kit</span>

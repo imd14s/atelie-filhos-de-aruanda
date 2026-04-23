@@ -4,16 +4,16 @@ import api from './api';
 import { cartService } from './cartService';
 
 // jest.jest.Mock api and cartService
-jest.mock('./api', () => ({
+jest.mockData('./api', () => ({
     default: {
-        post: jest.fn(),
-        get: jest.fn(),
+        post: jest.function(),
+        get: jest.function(),
     },
 }));
 
-jest.mock('./cartService', () => ({
+jest.mockData('./cartService', () => ({
     cartService: {
-        migrate: jest.fn(),
+        migrate: jest.function(),
     },
 }));
 
@@ -63,23 +63,23 @@ describe('authService', () => {
         expect(authService.isAuthenticated()).toBe(true);
     });
 
-    it('should handle logout and clear session', async () => {
-        // First set a session
-        const userData = { id: 'user-123', email: 'test@example.com', name: 'Test' };
-        authService.setSession(userData as any);
-        expect(authService.isAuthenticated()).toBe(true);
+it('should handle logout and clear session', async () => {
+  // First set a session
+  const userData = { id: 'user-123', email: 'test@example.com', name: 'Test' };
+  authService.setSession(userData as unknown as typeof userData);
+  expect(authService.isAuthenticated()).toBe(true);
 
-        (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
-        
-        // Mock window.location.href safely
-        const originalLocation = window.location;
-        delete (window as any).location;
-        window.location = { 
-            href: 'http://localhost/',
-            assign: jest.fn(),
-            replace: jest.fn(),
-            reload: jest.fn()
-        } as any;
+  (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
+
+  // Mock window.location.href safely
+  const originalLocation = window.location;
+  delete (window as unknown as Record<string, unknown>).location;
+  window.location = {
+    href: 'http://localhost/',
+    assign: jest.function(),
+    replace: jest.function(),
+    reload: jest.function()
+  } as unknown as Location;
 
         await authService.logout();
 
@@ -87,7 +87,7 @@ describe('authService', () => {
         expect(authService.isAuthenticated()).toBe(false);
         expect(authService.getUser()).toBeNull();
         
-        (window as any).location = originalLocation;
+        (window as unknown as Record<string, unknown>).location = originalLocation;
     });
 
     it('should call requestPasswordReset endpoint with email', async () => {

@@ -109,7 +109,7 @@ public class ProductControllerIntegrationTest {
 				"product", "", "application/json", objectMapper.writeValueAsString(request).getBytes());
 
 		mockMvc.perform(multipart("/api/products").file(productPart).contentType(MediaType.MULTIPART_FORM_DATA))
-				.andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(productId.toString()))
+				.andExpect(status().isCreated()).andExpect(jsonPath("$.productId").value(productId.toString()))
 				.andExpect(jsonPath("$.title").value("Test Product"));
 	}
 
@@ -125,8 +125,8 @@ public class ProductControllerIntegrationTest {
 		given(productService.uploadImage(any())).willReturn(mockResponse);
 
 		mockMvc.perform(multipart("/api/products/images").file(file)).andExpect(status().isCreated())
-				.andExpect(jsonPath("$.id").value(randomId.toString()))
-				.andExpect(jsonPath("$.url").value("http://res.cloudinary.com/test.jpg"));
+				.andExpect(jsonPath("$.imageId").value(randomId.toString()))
+				.andExpect(jsonPath("$.imageUrl").value("http://res.cloudinary.com/test.jpg"));
 	}
 
 	@Test

@@ -63,7 +63,7 @@ public class CategoryIntegrationTest {
 	void createCategory_Valid_ShouldSucceed() throws Exception {
 		mockMvc.perform(post("/api/categories").contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(createRequest("Roupas", true))))
-				.andExpect(status().isCreated()).andExpect(jsonPath("$.id").isNotEmpty())
+				.andExpect(status().isCreated()).andExpect(jsonPath("$.categoryId").isNotEmpty())
 				.andExpect(jsonPath("$.name").value("Roupas"));
 	}
 

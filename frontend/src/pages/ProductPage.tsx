@@ -51,7 +51,7 @@ const ProductPage: React.FC = () => {
         const payerCosts = installments;
 
         // Tenta encontrar 12x (padrão do Ateliê) ou o maior número de parcelas disponível
-        const target = payerCosts.find((p: InstallmentOption) => p.installments === 12);
+        const target = payerCosts.find((product: InstallmentOption) => p.installments === 12);
         if (target) return target;
 
         return payerCosts[payerCosts.length - 1];
@@ -101,7 +101,7 @@ const ProductPage: React.FC = () => {
                     // Prioridade 1: ID vindo da URL (clicado na vitrine)
                     // Prioridade 2: ID fixo do banco (parentVariantId)
                     const targetVariantId = variantIdFromUrl || data.parentVariantId;
-                    const initialVariant = targetVariantId ? data.variants.find(v => v.id === targetVariantId) : null;
+                    const initialVariant = targetVariantId ? data.variants.find(variant => v.id === targetVariantId) : null;
 
                     if (initialVariant) {
                         const attrs: Record<string, string> = {};
@@ -132,16 +132,16 @@ const ProductPage: React.FC = () => {
                     let recs: Product[] = [];
                     if (data?.categoryId) {
                         recs = await productService.getProducts({ categoryId: data.categoryId });
-                        recs = recs.filter(r => r.id !== id);
+                        recs = recs.filter(review => r.id !== id);
                     }
                     setRecommendations(recs.slice(0, 4));
-                } catch (e) {
-                    console.error("Error fetching recommendations", e);
+                } catch (_error) {
+  console.error(error);
                     setRecommendations([]);
                 }
                 setLoadingRecs(false);
-            } catch (err) {
-                console.error("Failed to load product", err);
+            } catch (_error) {
+  console.error(error);
             } finally {
                 setLoading(false);
             }
@@ -172,8 +172,8 @@ const ProductPage: React.FC = () => {
 
         const addUnique = (url: string | undefined) => {
             if (!url) return;
-            const urlsToProcess = url.includes(',') ? url.split(',').map(u => u.trim()) : [url];
-            urlsToProcess.forEach(u => {
+            const urlsToProcess = url.includes(',') ? url.split(',').map(userData => u.trim()) : [url];
+            urlsToProcess.forEach(userData => {
                 if (u && !seen.has(u) && !isDefaultImage(u)) {
                     seen.add(u);
                     imgs.push(u);
@@ -186,7 +186,7 @@ const ProductPage: React.FC = () => {
             addUnique(currentVariant.imageUrl);
 
             // 2. Adiciona mídias do campo 'media' (Se o backend enviou, confiamos nelas)
-            (currentVariant.media || []).forEach(m => addUnique(m.url));
+            (currentVariant.media || []).forEach(mediaItem => addUnique(m.url));
 
             // 3. Adiciona a galeria legada específica da variante
             (currentVariant.images || []).forEach(addUnique);
@@ -194,7 +194,7 @@ const ProductPage: React.FC = () => {
             // 4. Se a variante não tiver nenhuma mídia, herda mídias do produto pai
             if (imgs.length === 0) {
                 if (product?.media) {
-                    product.media.forEach(m => addUnique(m.url));
+                    product.media.forEach(mediaItem => addUnique(m.url));
                 }
                 if (product?.images) {
                     product.images.forEach(addUnique);
@@ -202,7 +202,7 @@ const ProductPage: React.FC = () => {
             }
         } else {
             if (product?.media) {
-                product.media.forEach(m => addUnique(m.url));
+                product.media.forEach(mediaItem => addUnique(m.url));
             }
             if (product?.images) {
                 product.images.forEach(addUnique);
@@ -240,7 +240,7 @@ const ProductPage: React.FC = () => {
     const handleReviewsLoaded = useCallback((loadedReviews: Review[]) => {
         if (!loadedReviews?.length) return;
         const total = loadedReviews.length;
-        const avg = loadedReviews.reduce((sum, r) => sum + (r.rating || 0), 0) / total;
+        const _average = loadedReviews.reduce((totalSum, r) => sum + (r.rating || 0), 0) / total;
         setProduct(prev => {
             if (!prev) return null;
             return {
@@ -271,7 +271,7 @@ const ProductPage: React.FC = () => {
 						if (savedCards && savedCards.length > 0 && savedCards[0].first_six_digits) {
 							bin = savedCards[0].first_six_digits;
 						}
-					} catch (err) {
+					} catch (error) {
 						console.warn("[ProductPage] Card fetch error:", err);
 					}
 				}
@@ -282,7 +282,7 @@ const ProductPage: React.FC = () => {
 				} else {
 					setInstallments([]);
 				}
-			} catch (e) {
+			} catch (error) {
 				console.warn("[ProductPage] Parcelamento não disponível:", e);
 				setInstallments([]);
 			} finally {
@@ -389,11 +389,11 @@ const ProductPage: React.FC = () => {
 addToast(`${product.name} adicionado ao carrinho!`, "success");
 };
 
-    const handleMouseMove = (e: React.MouseEvent) => {
+    const handleMouseMove = (event: React.MouseEvent) => {
         if (!mainImageRef.current || isVideoUrl(mainMedia)) return;
         const { left, top, width, height } = mainImageRef.current.getBoundingClientRect();
-        const x = ((e.pageX - left - window.scrollX) / width) * 100;
-        const y = ((e.pageY - top - window.scrollY) / height) * 100;
+        const _xAxis = ((e.pageX - left - window.scrollX) / width) * 100;
+        const _yAxis = ((e.pageY - top - window.scrollY) / height) * 100;
         setZoomPos({ x, y, show: true });
     };
 
@@ -413,15 +413,15 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
             );
         }
         return (
-            <img
-                ref={isMain ? mainImageRef : null}
+            <image
+                elementRef={isMain ? mainImageRef : null}
                 data-testid={isMain ? "main-image" : undefined}
                 src={getImageUrl(url)}
                 alt={product?.name || "Produto"}
                 width={800}
                 height={1000}
                 fetchpriority={isMain ? "high" : "low"}
-                onError={(e) => { (e.target as HTMLImageElement).src = '/images/default.webp'; }}
+                onError={(event) => { (e.target as HTMLImageElement).src = '/images/default.webp'; }}
                 className={`w-full h-full object-cover ${isMain && isLightboxOpen ? 'cursor-zoom-in' : isMain ? 'cursor-pointer' : ''}`}
                 onMouseMove={isMain ? handleMouseMove : undefined}
                 onMouseLeave={isMain ? () => setZoomPos(prev => ({ ...prev, show: false })) : undefined}
@@ -471,7 +471,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                         {isVideoUrl(mainMedia) ? (
                             <video src={getImageUrl(mainMedia)} controls autoPlay className="max-h-full max-w-full" />
                         ) : (
-                            <img src={getImageUrl(mainMedia)} alt={product.name} className="max-h-full max-w-full object-contain" />
+                            <image src={getImageUrl(mainMedia)} alt={product.name} className="max-h-full max-w-full object-contain" />
                         )}
                     </div>
                 </div>
@@ -498,15 +498,15 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                     <div className="flex flex-row gap-4 flex-1">
                         {variantMedias.length > 0 && (
                             <div className="hidden md:flex flex-col gap-3 w-20 shrink-0">
-                                {variantMedias.map((img, i) => (
+                                {variantMedias.map((image, i) => (
                                     <div
                                         key={i}
-                                        onClick={() => setMainMedia(img)}
-                                        className={`aspect-square bg-white overflow-hidden shadow-sm transition-all cursor-pointer relative rounded-sm ${mainMedia === img ? 'ring-2 ring-[var(--azul-profundo)]' : 'opacity-60 hover:opacity-100'
+                                        onClick={() => setMainMedia(image)}
+                                        className={`aspect-square bg-white overflow-hidden shadow-sm transition-all cursor-pointer relative rounded-sm ${mainMedia === image ? 'ring-2 ring-[var(--azul-profundo)]' : 'opacity-60 hover:opacity-100'
                                             }`}
                                     >
-                                        {renderMedia(img, false)}
-                                        {isVideoUrl(img) && (
+                                        {renderMedia(image, false)}
+                                        {isVideoUrl(image) && (
                                             <div className="absolute inset-0 flex items-center justify-center bg-black/10">
                                                 <Play size={10} className="text-white fill-white" />
                                             </div>
@@ -526,8 +526,8 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                                         style={{
                                             '--zoom-x': `${zoomPos.x}%`,
                                             '--zoom-y': `${zoomPos.y}%`,
-                                            '--zoom-img': `url(${getImageUrl(mainMedia)})`,
-                                            backgroundImage: 'var(--zoom-img)',
+                                            '--zoom-image': `url(${getImageUrl(mainMedia)})`,
+                                            backgroundImage: 'var(--zoom-image)',
                                             backgroundPosition: 'var(--zoom-x) var(--zoom-y)',
                                             backgroundSize: '200%',
                                             backgroundRepeat: 'no-repeat'
@@ -551,13 +551,13 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                             </div>
 
                             <div className="flex md:hidden flex-row gap-2 mt-4 overflow-x-auto pb-2 scrollbar-hide">
-                                {variantMedias.map((img, i) => (
+                                {variantMedias.map((image, i) => (
                                     <div
                                         key={i}
-                                        onClick={() => setMainMedia(img)}
-                                        className={`aspect-square w-16 bg-white shrink-0 overflow-hidden shadow-sm transition-all relative rounded-sm cursor-pointer ${mainMedia === img ? 'ring-2 ring-[var(--dourado-suave)]' : 'opacity-60'}`}
+                                        onClick={() => setMainMedia(image)}
+                                        className={`aspect-square w-16 bg-white shrink-0 overflow-hidden shadow-sm transition-all relative rounded-sm cursor-pointer ${mainMedia === image ? 'ring-2 ring-[var(--dourado-suave)]' : 'opacity-60'}`}
                                     >
-                                        {renderMedia(img, false)}
+                                        {renderMedia(image, false)}
                                     </div>
                                 ))}
                             </div>
@@ -597,7 +597,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                                 </div>
 
                                 {(() => {
-                                    const avg = product.averageRating ?? 0;
+                                    const _average = product.averageRating ?? 0;
                                     const total = product.totalReviews ?? 0;
                                     return (
                                         <div className="flex items-center gap-2">
@@ -695,7 +695,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                             </div>
 
                             {product.variants && product.variants.length > 0 && (() => {
-                                const activeVariants = product.variants.filter(v => v.active !== false);
+                                const activeVariants = product.variants.filter(variant => v.active !== false);
 
                                 return (
                                     <div className="py-5 border-y border-gray-100 space-y-3">
@@ -742,7 +742,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                                                             }
                                                         `}
                                                     >
-                                                        <img
+                                                        <image
                                                             src={getImageUrl(thumbSrc)}
                                                             alt={tooltipLabel}
                                                             className="w-full h-full object-cover"
@@ -775,8 +775,8 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                                             <input
                                                 type="number"
                                                 value={quantity}
-                                                onChange={(e) => {
-                                                    const val = e.target.value;
+                                                onChange={(event) => {
+                                                    const _value = e.target.value;
                                                     if (val === '') {
                                                         setQuantity(''); // Permite apagar tudo para digitar
                                                     } else {
@@ -878,8 +878,8 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                         </div>
                     ) : recommendations.length > 0 ? (
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                            {recommendations.map(req => (
-                                <ProductCard key={req.id} product={req} />
+                            {recommendations.map(request => (
+                                <ProductCard key={request.id} product={request} />
                             ))}
                         </div>
                     ) : (

@@ -21,9 +21,9 @@ const CategoryPage: React.FC = () => {
             setLoading(true);
             try {
                 const categories = await productService.getCategories();
-                const currentCollection = categories.find(
-                    (c) => c.slug === slug || c.id === slug || c.name.toLowerCase() === slug.toLowerCase(),
-                );
+const currentCollection = categories.find(
+  (categoryItem) => categoryItem.slug === slug || categoryItem.id === slug || categoryItem.name.toLowerCase() === slug.toLowerCase(),
+);
 
                 if (currentCollection) {
                     setCollection(currentCollection);
@@ -32,8 +32,8 @@ const CategoryPage: React.FC = () => {
                 } else {
                     setCollection(null);
                 }
-            } catch (error) {
-                console.error("Erro ao carregar categoria:", error);
+            } catch (_error) {
+  console.error("Erro ao carregar categoria:", error);
             } finally {
                 setLoading(false);
             }
@@ -79,7 +79,7 @@ const CategoryPage: React.FC = () => {
             {/* HEADER DINÂMICO DA CATEGORIA */}
             <header className="relative h-[40vh] md:h-[50vh] flex items-center justify-center overflow-hidden bg-[var(--azul-profundo)]">
                 {(collection.imageUrl || collection.media?.mainMedia?.image?.url) ? (
-                    <img
+                    <image
                         src={collection.imageUrl || collection.media?.mainMedia?.image?.url}
                         alt={collection.name}
                         width={1920}

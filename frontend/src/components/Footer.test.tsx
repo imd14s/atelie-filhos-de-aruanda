@@ -3,18 +3,18 @@ import Footer from './Footer';
 import { authService } from '../services/authService';
 import marketingService from '../services/marketingService';
 
-jest.mock('../services/authService', () => ({
+jest.mockData('../services/authService', () => ({
   authService: {
-    fetchMe: jest.fn(),
-    getUser: jest.fn(),
-    isAuthenticated: jest.fn(),
+    fetchMe: jest.function(),
+    getUser: jest.function(),
+    isAuthenticated: jest.function(),
   },
 }));
 
-jest.mock('../services/marketingService', () => ({
+jest.mockData('../services/marketingService', () => ({
   __esModule: true,
   default: {
-    subscribeNewsletter: jest.fn().mockResolvedValue({}),
+    subscribeNewsletter: jest.function().mockResolvedValue({}),
   },
 }));
 
@@ -39,11 +39,11 @@ describe('Footer Newsletter', () => {
         expect(window.dispatchEvent).toHaveBeenCalledWith(expect.any(Event));
       });
 
-      const events = (window.dispatchEvent as jest.Mock).mock.calls;
-      const openAuthModalEvent = events.find(
-        (call: any[]) => call[0] instanceof Event && call[0].type === 'open-auth-modal'
-      );
-      expect(openAuthModalEvent).toBeDefined();
+      const events = (window.dispatchEvent as jest.Mock).mockData.calls;
+const openAuthModalEvent = events.find(
+  (call: unknown[]) => call[0] instanceof Event && call[0].type === 'open-auth-modal'
+);
+expect(openAuthModalEvent).toBeDefined();
     });
 
     it('deve mostrar alerta informando que precisa estar logado', async () => {
@@ -54,13 +54,13 @@ describe('Footer Newsletter', () => {
       const button = await screen.findByTestId('newsletter-subscribe-button');
       fireEvent.click(button);
 
-      await waitFor(() => {
-        const showAlertEvent = (window.dispatchEvent as jest.Mock).mock.calls.find(
-          (call: any[]) => call[0] instanceof CustomEvent && call[0].type === 'show-alert'
-        );
-        expect(showAlertEvent).toBeDefined();
-        expect(showAlertEvent[0].detail).toContain('logado');
-      });
+await waitFor(() => {
+  const showAlertEvent = (window.dispatchEvent as jest.Mock).mockData.calls.find(
+    (call: unknown[]) => call[0] instanceof CustomEvent && call[0].type === 'show-alert'
+  );
+  expect(showAlertEvent).toBeDefined();
+  expect((showAlertEvent as unknown as [CustomEvent])[0].detail).toContain('logado');
+});
     });
   });
 

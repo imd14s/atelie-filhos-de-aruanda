@@ -14,7 +14,7 @@ const EthicsPage: React.FC = () => {
             {/* HERO DA PÁGINA */}
             <section className="relative h-[60vh] flex items-center justify-center overflow-hidden">
                 <div className="absolute inset-0 z-0">
-                    <img
+                    <image
                         src="/images/orixas.jpg"
                         alt="Símbolos espirituais"
                         className="w-full h-full object-cover opacity-20 grayscale-[30%]"

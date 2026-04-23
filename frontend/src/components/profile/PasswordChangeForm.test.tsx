@@ -5,29 +5,29 @@ import api from '../../services/api';
 
 
 // jest.jest.Mock the api module
-jest.mock('../../services/api', () => ({
+jest.mockData('../../services/api', () => ({
     default: {
-        post: jest.fn()
+        post: jest.function()
     }
 }));
 
 // Mock the authService module
-jest.mock('../../services/authService', () => ({
+jest.mockData('../../services/authService', () => ({
     authService: {
-        logout: jest.fn(),
-        isAuthenticated: jest.fn(() => true),
-        getToken: jest.fn(() => 'mock-token'),
-        getRefreshToken: jest.fn(() => 'mock-refresh-token'),
-        setToken: jest.fn(),
-        setRefreshToken: jest.fn(),
-        getUserId: jest.fn(() => 'mock-user-id'),
-        getUserRole: jest.fn(() => 'user'),
+        logout: jest.function(),
+        isAuthenticated: jest.function(() => true),
+        getToken: jest.function(() => 'mockData-token'),
+        getRefreshToken: jest.function(() => 'mockData-refresh-token'),
+        setToken: jest.function(),
+        setRefreshToken: jest.function(),
+        getUserId: jest.function(() => 'mockData-user-id'),
+        getUserRole: jest.function(() => 'user'),
     }
 }));
 
 describe('PasswordChangeForm', () => {
-    const mockOnSuccess = jest.fn();
-    const mockOnCancel = jest.fn();
+    const mockOnSuccess = jest.function();
+    const mockOnCancel = jest.function();
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -67,8 +67,8 @@ describe('PasswordChangeForm', () => {
         expect(await screen.findByText(/a nova senha deve ter pelo menos 6 caracteres/i)).toBeInTheDocument();
     });
 
-    it('submits correctly and calls onSuccess', async () => {
-        (api.post as any).mockResolvedValueOnce({});
+it('submits correctly and calls onSuccess', async () => {
+  (api.post as jest.Mock).mockResolvedValueOnce({});
         
         render(<PasswordChangeForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
         
@@ -88,10 +88,10 @@ describe('PasswordChangeForm', () => {
         await waitFor(() => expect(mockOnSuccess).toHaveBeenCalled(), { timeout: 3000 });
     });
 
-    it('shows API error message', async () => {
-        (api.post as any).mockRejectedValueOnce({
-            response: { data: { message: 'Senha atual incorreta' } }
-        });
+it('shows API error message', async () => {
+  (api.post as jest.Mock).mockRejectedValueOnce({
+  response: { data: { message: 'Senha atual incorreta' } }
+});
         
         render(<PasswordChangeForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
         

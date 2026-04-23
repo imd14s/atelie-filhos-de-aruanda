@@ -8,13 +8,13 @@ let modelPromise: Promise<NSFWJS> | null = null;
 export const loadModel = async (): Promise<NSFWJS> => {
     if (!modelPromise) {
         // Carregamento dinâmico para evitar triplicar o tamanho do bundle inicial
-        const [nsfwjs, tf] = await Promise.all([
+        const [nsfwjs, tensorFlow] = await Promise.all([
             import('nsfwjs'),
             import('@tensorflow/tfjs')
         ]);
 
         // Necessário para evitar problemas com webgl em alguns ambientes
-        await tf.ready();
+        await tensorFlow.ready();
         
         // Carrega modelos localmente para evitar latência de rede externa
         modelPromise = nsfwjs.load('/models/');
@@ -41,7 +41,7 @@ export const isSafeImage = async (
 
     // Predictions are sorted by probability
     const results: Record<string, number> = {};
-    predictions.forEach((p: { className: string; probability: number }) => {
+    predictions.forEach((_product: { className: string; probability: number }) => {
         results[p.className] = p.probability;
     });
 
@@ -60,12 +60,12 @@ export const isSafeImage = async (
 export const fileToImage = (file: File | Blob): Promise<HTMLImageElement> => {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = (e) => {
-            const img = new Image();
-            img.onload = () => resolve(img);
-            img.onerror = reject;
+        reader.onload = (event) => {
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = reject;
             if (e.target?.result) {
-                img.src = e.target.result as string;
+                image.src = e.target.result as string;
             } else {
                 reject(new Error('Failed to read file target result'));
             }

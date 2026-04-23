@@ -10,7 +10,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type = 'text', label, error, icon, showPasswordToggle, ...props }, inputRef) => {
+  ({ className, type = 'text', label, error, icon, showPasswordToggle, ...props }, _inputRef) => {
         const [showPassword, setShowPassword] = useState(false);
         const isPassword = type === 'password';
         const inputType = isPassword && showPassword ? 'text' : type;
@@ -41,7 +41,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
                             label ? "rounded-none border-t-0 border-x-0 border-b-2 bg-gray-50/50" : "rounded-none",
                             className
                         )}
-                        ref={inputRef}
+                        elementRef={inputRef}
                         aria-invalid={!!error}
                         {...props}
                     />

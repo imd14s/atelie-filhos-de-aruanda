@@ -40,7 +40,7 @@ const AboutPage: React.FC = () => {
                 <div 
                     className="absolute inset-0 bg-[url('/images/wallpaper.jpg')] bg-fixed bg-center bg-cover opacity-40 select-none pointer-events-none"
                     aria-label="Artesanato Umbanda Background"
-                    role="img"
+                    role="image"
                 />
                 <div className="relative z-10 text-center px-4 max-w-4xl">
                     <h1 className="font-playfair text-5xl md:text-7xl text-white mb-6">Nossa História</h1>
@@ -76,7 +76,7 @@ const AboutPage: React.FC = () => {
 
                         {/* Image */}
                         <div className="relative mt-8 lg:mt-0 lg:ml-8">
-                            <img
+                            <image
                                 src="/images/art.jpg"
                                 alt="Círculo de Guias Espirituais"
                                 width={800}
@@ -138,7 +138,7 @@ const AboutPage: React.FC = () => {
                 <div 
                     className="absolute inset-0 bg-[url('/images/about/footer_ocean_sunset_1772830663230.png')] bg-fixed bg-center bg-cover"
                     aria-label="Footer Background Ocean Sunset"
-                    role="img"
+                    role="image"
                 />
             </section>
         </div>

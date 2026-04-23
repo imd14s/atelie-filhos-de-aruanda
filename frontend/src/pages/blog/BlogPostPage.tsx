@@ -61,8 +61,8 @@ data.products.map(async (product) => {
         try {
           // Agora o productService.getProductById(product.productId) retorna a variante correta se o ID for de variante
           return await productService.getProductById(product.productId);
-        } catch (err) {
-          console.error(`Erro ao buscar produto ${product.productId}`, err);
+        } catch (_error) {
+  console.error(error);
           // Fallback básico se a busca falhar
           return {
             id: product.productId,
@@ -83,8 +83,8 @@ data.products.map(async (product) => {
         );
         setCitedProducts(fullProducts);
       }
-} catch (error) {
-    console.error('Erro ao buscar o post', error);
+} catch (_error) {
+  console.error('Erro ao buscar o post', error);
     navigate('/blog', { replace: true });
     } finally {
       setLoading(false);
@@ -109,7 +109,7 @@ const element = scrollRef.current;
   return () => element?.removeEventListener('scroll', handleScroll);
   }, [citedProducts]);
 
-  const submitComment = async (e: React.FormEvent) => {
+  const submitComment = async (_event: React.FormEvent) => {
     e.preventDefault();
     if (!commentText.trim() || !post) return;
 
@@ -118,8 +118,8 @@ const element = scrollRef.current;
       await BlogService.addComment(post.id, commentText);
       setCommentSuccess(true);
       setCommentText('');
-    } catch (error) {
-      console.error('Erro ao enviar comentário', error);
+    } catch (_error) {
+  console.error('Erro ao enviar comentário', error);
     } finally {
       setSubmittingComment(false);
     }
@@ -192,7 +192,7 @@ if (!post) {
           <article className="bg-white rounded-sm shadow-sm overflow-hidden border border-gray-100 text-center" data-testid="blog-post-article">
             {post.coverImageUrl && (
               <div className="aspect-[21/9] w-full overflow-hidden relative">
-                <img
+                <image
                   src={getImageUrl(post.coverImageUrl)}
                   alt={post.title}
                   className="w-full h-full object-cover"
@@ -269,7 +269,7 @@ if (!post) {
 
                     {/* Carousel Body */}
                     <div
-                      ref={scrollRef}
+                      elementRef={scrollRef}
                       className="flex overflow-x-auto pb-6 gap-6 no-scrollbar snap-x snap-mandatory"
                     >
                       {citedProducts.map((productData) => (
@@ -330,7 +330,7 @@ if (!post) {
                   {/* Autor e Foto (Esquerda) */}
                   <div className="w-full md:w-56 shrink-0 flex flex-row md:flex-col gap-5 md:gap-3 items-center md:items-start bg-gray-50/30 p-4 md:p-0 rounded-sm">
                     {comment.userPhotoUrl ? (
-                      <img
+                      <image
                         src={getImageUrl(comment.userPhotoUrl)}
                         alt={comment.userName}
                         loading="lazy"
@@ -404,7 +404,7 @@ if (!post) {
                       rows={4}
                       required
                       value={commentText}
-                      onChange={(e) => setCommentText(e.target.value)}
+                      onChange={(event) => setCommentText(e.target.value)}
                       placeholder="Compartilhe seu axé aqui..."
                       className="w-full rounded-sm border-gray-100 shadow-sm focus:ring-1 focus:ring-[var(--dourado-suave)] focus:border-[var(--dourado-suave)] p-6 mb-8 text-gray-700 font-lato text-sm outline-none transition-all"
                     ></textarea>

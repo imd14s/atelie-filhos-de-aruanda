@@ -32,7 +32,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({
 
     return (
         <button
-            ref={buttonRef}
+            elementRef={buttonRef}
             type={type}
             disabled={disabled || isLoading}
             onClick={onClick}

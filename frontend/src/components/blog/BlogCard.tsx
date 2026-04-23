@@ -43,7 +43,7 @@ const handleCategoryClick = (event: React.MouseEvent) => {
       <div className="h-48 bg-gray-100 relative overflow-hidden">
         {/* Feature image or fallback placeholder */}
         {post.coverImageUrl ? (
-          <img
+          <image
             src={getImageUrl(post.coverImageUrl)}
             alt={post.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
