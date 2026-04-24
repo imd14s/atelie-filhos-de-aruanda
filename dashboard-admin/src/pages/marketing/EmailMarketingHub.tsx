@@ -850,8 +850,8 @@ const loadCampaigns = useCallback(async () => {
         }
     };
 
-    const handleSaveSMTP = async (_event: React.FormEvent) => {
-        e.preventDefault();
+    const handleSaveSMTP = async (event: React.FormEvent) => {
+        event.preventDefault();
         setIsSavingSMTP(true);
         try {
             await api.post('/marketing/email-settings', smtpConfig);
@@ -874,7 +874,7 @@ const loadCampaigns = useCallback(async () => {
         }
     };
 
-    const filteredQueue = queue.filter(_event => queueFilter === 'ALL' || e.status === queueFilter);
+    const filteredQueue = queue.filter(_event => queueFilter === 'ALL' || _event.status === queueFilter);
 
     // --- Effects: Data Loading ---
     useEffect(() => {
@@ -932,16 +932,16 @@ const loadCampaigns = useCallback(async () => {
                                 <RefreshCcw size={12} /> REENVIAR TODAS AS FALHAS
                             </button>
                         )}
-                        {['ALL', 'PENDING', 'SENT', 'FAILED'].map(_fParam => (
+                        {['ALL', 'PENDING', 'SENT', 'FAILED'].map((_fParam) => (
                             <button
-                                key={f}
-                                onClick={() => setQueueFilter(f)}
+                                key={_fParam}
+                                onClick={() => setQueueFilter(_fParam as 'ALL' | 'PENDING' | 'SENT' | 'FAILED')}
                                 className={clsx(
                                     "px-3 py-1 text-xs font-bold rounded-full transition",
-                                    queueFilter === f ? "bg-indigo-600 text-white shadow-md shadow-indigo-100" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                    queueFilter === _fParam ? "bg-indigo-600 text-white shadow-md shadow-indigo-100" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                                 )}
                             >
-                                {f === 'ALL' ? 'Tudo' : f === 'PENDING' ? 'Pendentes' : f === 'SENT' ? 'Enviados' : 'Falhas'}
+                                {_fParam === 'ALL' ? 'Tudo' : _fParam === 'PENDING' ? 'Pendentes' : _fParam === 'SENT' ? 'Enviados' : 'Falhas'}
                             </button>
                         ))}
                     </div>
@@ -1026,16 +1026,16 @@ const loadCampaigns = useCallback(async () => {
                     { id: 'signatures', label: 'Assinaturas Digitais', icon: PenTool },
                     { id: 'campaigns', label: 'Campanhas em Massa', icon: Send },
                     { id: 'automations', label: 'Automações', icon: Zap }
-                ].map(_stParam => (
+                ].map((_stParam) => (
                     <button
-                        key={st.id}
-                        onClick={() => setActiveDesignSubTab(st.id as 'templates' | 'signatures' | 'campaigns' | 'automations')}
+                        key={_stParam.id}
+                        onClick={() => setActiveDesignSubTab(_stParam.id as 'templates' | 'signatures' | 'campaigns' | 'automations')}
                         className={clsx(
                             "px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition",
-                            activeDesignSubTab === st.id ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500 hover:text-gray-700"
+                            activeDesignSubTab === _stParam.id ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500 hover:text-gray-700"
                         )}
                     >
-                        <st.icon size={16} /> {st.label}
+                        <_stParam.icon size={16} /> {_stParam.label}
                     </button>
                 ))}
             </div>
@@ -1055,28 +1055,28 @@ const loadCampaigns = useCallback(async () => {
                         >
                             <Plus size={20} /> Novo Template
                         </button>
-                        {templates.map(_tenant => (
+                        {templates.map((_templateItem) => (
                             <div
-                                key={t.id}
+                                key={_templateItem.id}
                                 onClick={() => {
-                                    setEditingTemplate(t);
+                                    setEditingTemplate(_templateItem);
                                     setIsCreatingTemplate(false);
                                 }}
                                 className={clsx(
                                     "p-4 rounded-xl border-2 transition-all cursor-pointer group",
-                                    editingTemplate?.id === t.id ? "border-indigo-600 bg-indigo-50" : "bg-white border-transparent hover:border-gray-200 shadow-sm"
+                                    editingTemplate?.id === _templateItem.id ? "border-indigo-600 bg-indigo-50" : "bg-white border-transparent hover:border-gray-200 shadow-sm"
                                 )}
                             >
                                 <div className="flex justify-between items-start">
                                     <div>
-                                        <h4 className="font-bold text-gray-800">{t.name}</h4>
-                                        <span className="text-[10px] uppercase font-bold text-gray-400 tracking-tighter">{t.slug}</span>
+                                        <h4 className="font-bold text-gray-800">{_templateItem.name}</h4>
+                                        <span className="text-[10px] uppercase font-bold text-gray-400 tracking-tighter">{_templateItem.slug}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <button onClick={(_event) => { e.stopPropagation(); handleDeleteTemplate(t.id); }} className="opacity-0 group-hover:opacity-100 p-1 text-red-400 hover:text-red-600 transition">
+                                        <button onClick={(event) => { event.stopPropagation(); handleDeleteTemplate(_templateItem.id); }} className="opacity-0 group-hover:opacity-100 p-1 text-red-400 hover:text-red-600 transition">
                                             <Trash2 size={14} />
                                         </button>
-                                        <div className={clsx("w-2 h-2 rounded-full", t.active ? "bg-green-500" : "bg-gray-300")} />
+                                        <div className={clsx("w-2 h-2 rounded-full", _templateItem.active ? "bg-green-500" : "bg-gray-300")} />
                                     </div>
                                 </div>
                             </div>
@@ -1100,9 +1100,9 @@ const loadCampaigns = useCallback(async () => {
                                                 id="automation-type-select"
                                                 className="w-full p-4 border-2 rounded-xl bg-gray-50 outline-none focus:border-indigo-600 font-bold text-sm text-gray-700 transition-all"
                                                 value={newTemplate.slug || ""}
-                                                onChange={_event => {
-                                                    const typeId = e.target.value;
-                                                    const selected = AUTOMATION_TYPES.find(_tenant => t.id === typeId);
+                                                onChange={event => {
+                                                    const typeId = event.target.value;
+                                                    const selected = AUTOMATION_TYPES.find(_type => _type.id === typeId);
                                                     const defaults = DEFAULT_TEMPLATES[typeId] || { subject: '', content: '' };
 
                                                     // Se já tiver conteúdo, avisa o usuário (Exceto se for a primeira seleção)
@@ -1119,7 +1119,7 @@ const loadCampaigns = useCallback(async () => {
                                                     }));
 
                                                     // Limpa erro de validação HTML5 ao selecionar algo válido
-                                                    e.target.setCustomValidity("");
+                                                    event.target.setCustomValidity("");
                                                 }}
                                                 required
                                             >
@@ -1135,7 +1135,7 @@ const loadCampaigns = useCallback(async () => {
                                                 className="w-full p-4 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
                                                 placeholder="Ex: Boas-vindas ao Ateliê!"
                                                 value={newTemplate.subject || ''}
-                                                onChange={_event => setNewTemplate(prev => ({ ...prev, subject: e.target.value }))}
+                                                onChange={event => setNewTemplate(prev => ({ ...prev, subject: event.target.value }))}
                                                 required
                                             />
                                         </div>
@@ -1147,10 +1147,10 @@ const loadCampaigns = useCallback(async () => {
                                             <select
                                                 className="w-full p-3 border rounded-xl outline-none"
                                                 value={newTemplate.signatureId || ''}
-                                                onChange={_event => setNewTemplate(prev => ({ ...prev, signatureId: e.target.value || null }))}
+                                                onChange={event => setNewTemplate(prev => ({ ...prev, signatureId: event.target.value || null }))}
                                             >
                                                 <option value="">Nenhuma</option>
-                                                {signatures.map(_service => <option key={s.id} value={s.id}>{s.name}</option>)}
+                                                {signatures.map(_signature => <option key={_signature.id} value={_signature.id}>{_signature.name}</option>)}
                                             </select>
                                         </div>
                                         <div className="flex flex-col justify-end">
@@ -1162,7 +1162,7 @@ const loadCampaigns = useCallback(async () => {
                                     <div className="space-y-2">
                                         <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Corpo do E-mail</label>
                                         <div className="min-h-[400px] border rounded-2xl overflow-hidden bg-white">
-                                            <RichTextEditor value={newTemplate.content} onChange={_variant => setNewTemplate(prev => ({ ...prev, content: v }))} />
+                                            <RichTextEditor value={newTemplate.content} onChange={_contentParam => setNewTemplate(prev => ({ ...prev, content: _contentParam }))} />
                                         </div>
                                     </div>
 
@@ -1206,7 +1206,7 @@ const loadCampaigns = useCallback(async () => {
                                             <input
                                                 className="w-full px-4 py-3 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold"
                                                 value={editingTemplate.name}
-                                                onChange={_event => setEditingTemplate(prev => prev ? ({ ...prev, name: e.target.value }) : null)}
+                                                onChange={event => setEditingTemplate(prev => prev ? ({ ...prev, name: event.target.value }) : null)}
                                             />
                                         </div>
                                         <div>
@@ -1223,7 +1223,7 @@ const loadCampaigns = useCallback(async () => {
                                         <input
                                             className="w-full px-4 py-3 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium"
                                             value={editingTemplate.subject || ''}
-                                            onChange={_event => setEditingTemplate(prev => prev ? ({ ...prev, subject: e.target.value }) : null)}
+                                            onChange={event => setEditingTemplate(prev => prev ? ({ ...prev, subject: event.target.value }) : null)}
                                         />
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
@@ -1232,10 +1232,10 @@ const loadCampaigns = useCallback(async () => {
                                             <select
                                                 className="w-full px-4 py-3 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
                                                 value={editingTemplate.signatureId || ''}
-                                                onChange={_event => setEditingTemplate(prev => prev ? ({ ...prev, signatureId: e.target.value || null }) : null)}
+                                                onChange={event => setEditingTemplate(prev => prev ? ({ ...prev, signatureId: event.target.value || null }) : null)}
                                             >
                                                 <option value="">Sem Assinatura</option>
-                                                {signatures.map(_service => <option key={s.id} value={s.id}>{s.name}</option>)}
+                                                {signatures.map(_signature => <option key={_signature.id} value={_signature.id}>{_signature.name}</option>)}
                                             </select>
                                             <p className="mt-2 text-[10px] text-gray-400 italic">
                                                 * A assinatura será anexada automaticamente no final do e-mail.
@@ -1252,7 +1252,7 @@ const loadCampaigns = useCallback(async () => {
                                         <div className="min-h-[450px] border rounded-2xl overflow-hidden bg-gray-50">
                                             <RichTextEditor
                                                 value={editingTemplate.content}
-                                                onChange={_value => setEditingTemplate({ ...editingTemplate, content: val })}
+                                                onChange={_valueParam => setEditingTemplate({ ...editingTemplate, content: _valueParam })}
                                             />
                                         </div>
                                     </div>
@@ -1289,40 +1289,40 @@ const loadCampaigns = useCallback(async () => {
                         >
                             <Plus size={20} /> Nova Campanha Manual
                         </button>
-                        {campaigns.map(_category => (
+                        {campaigns.map((_campaignItem) => (
                             <div
-                                key={c.id}
+                                key={_campaignItem.id}
                                 className="p-4 rounded-xl border bg-white shadow-sm group relative flex flex-col gap-2"
                             >
                                 <div className="flex justify-between items-start">
                                     <div>
-                                        <h4 className="font-bold text-gray-800 line-clamp-1" title={c.name}>{c.name}</h4>
+                                        <h4 className="font-bold text-gray-800 line-clamp-1" title={_campaignItem.name}>{_campaignItem.name}</h4>
                                         <div className="flex items-center gap-2 mt-1">
-                                            {c.status === 'PENDING' && <span className="px-2 pe-3 text-[10px] bg-amber-100 text-amber-700 font-bold rounded flex items-center gap-1"><Clock size={10} /> Rascunho</span>}
-                                            {c.status === 'SENDING' && <span className="px-2 text-[10px] bg-blue-100 text-blue-700 font-bold rounded animate-pulse w-fit">Enviando {c.sentCount}/{c.totalRecipients || '?'}</span>}
-                                            {c.status === 'COMPLETED' && <span className="px-2 text-[10px] bg-green-100 text-green-700 font-bold rounded flex items-center gap-1"><CheckCircle size={10} /> Concluída</span>}
+                                            {_campaignItem.status === 'PENDING' && <span className="px-2 pe-3 text-[10px] bg-amber-100 text-amber-700 font-bold rounded flex items-center gap-1"><Clock size={10} /> Rascunho</span>}
+                                            {_campaignItem.status === 'SENDING' && <span className="px-2 text-[10px] bg-blue-100 text-blue-700 font-bold rounded animate-pulse w-fit">Enviando {_campaignItem.sentCount}/{_campaignItem.totalRecipients || '?'}</span>}
+                                            {_campaignItem.status === 'COMPLETED' && <span className="px-2 text-[10px] bg-green-100 text-green-700 font-bold rounded flex items-center gap-1"><CheckCircle size={10} /> Concluída</span>}
                                         </div>
                                     </div>
                                     <div className="flex gap-2">
-                                        {c.status === 'PENDING' && (
+                                        {_campaignItem.status === 'PENDING' && (
                                             <>
-                                                <button onClick={() => handleEditCampaign(c)} className="text-indigo-400 hover:text-indigo-600 p-1"><PenTool size={16} /></button>
-                                                <button onClick={() => handleDeleteCampaign(c.id!)} className="text-red-400 hover:text-red-600 p-1"><Trash2 size={16} /></button>
+                                                <button onClick={() => handleEditCampaign(_campaignItem)} className="text-indigo-400 hover:text-indigo-600 p-1"><PenTool size={16} /></button>
+                                                <button onClick={() => handleDeleteCampaign(_campaignItem.id!)} className="text-red-400 hover:text-red-600 p-1"><Trash2 size={16} /></button>
                                             </>
                                         )}
-                                        {c.status === 'SENDING' && (
-                                            <button onClick={() => handleCancelCampaign(c.id!)} className="text-amber-500 hover:text-amber-700 p-1 flex items-center gap-1 font-bold text-[10px]"><XCircle size={14} /> CANCELAR</button>
+                                        {_campaignItem.status === 'SENDING' && (
+                                            <button onClick={() => handleCancelCampaign(_campaignItem.id!)} className="text-amber-500 hover:text-amber-700 p-1 flex items-center gap-1 font-bold text-[10px]"><XCircle size={14} /> CANCELAR</button>
                                         )}
                                     </div>
                                 </div>
                                 <div className="text-[10px] text-gray-400 uppercase tracking-widest mt-2 border-t pt-2">
-                                    Atinge: {c.audience === 'ALL_CUSTOMERS' ? 'Todos os Clientes' :
-                                        c.audience === 'NEWSLETTER_SUBSCRIBERS' ? 'Inscritos na Newsletter' :
-                                            c.audience.startsWith('PRODUCT:') ? 'Interessados no Produto' : c.audience}
+                                    Atinge: {_campaignItem.audience === 'ALL_CUSTOMERS' ? 'Todos os Clientes' :
+                                        _campaignItem.audience === 'NEWSLETTER_SUBSCRIBERS' ? 'Inscritos na Newsletter' :
+                                            _campaignItem.audience.startsWith('PRODUCT:') ? 'Interessados no Produto' : _campaignItem.audience}
                                 </div>
-                                {c.status === 'PENDING' && (
+                                {_campaignItem.status === 'PENDING' && (
                                     <button
-                                        onClick={() => handleStartCampaign(c.id!)}
+                                        onClick={() => handleStartCampaign(_campaignItem.id!)}
                                         className="mt-2 w-full py-2 bg-indigo-600 text-white font-bold rounded-lg text-xs hover:bg-indigo-700 transition flex items-center justify-center gap-2"
                                     >
                                         <Send size={14} /> INICIAR ENVIO EM MASSA
@@ -1348,11 +1348,11 @@ const loadCampaigns = useCallback(async () => {
                                     <div className="grid grid-cols-2 gap-6">
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Nome Interno</label>
-                                            <input required value={newCampaign.name} onChange={_event => setNewCampaign({ ...newCampaign, name: e.target.value })} className="w-full p-4 border-2 rounded-xl outline-none focus:border-indigo-600" placeholder="Ex: Black Friday 2026" />
+                                            <input required value={newCampaign.name} onChange={event => setNewCampaign({ ...newCampaign, name: event.target.value })} className="w-full p-4 border-2 rounded-xl outline-none focus:border-indigo-600" placeholder="Ex: Black Friday 2026" />
                                         </div>
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Público Alvo</label>
-                                            <select required value={newCampaign.audience} onChange={_event => setNewCampaign({ ...newCampaign, audience: e.target.value })} className="w-full p-4 border-2 rounded-xl bg-gray-50 text-indigo-700 font-bold outline-none focus:border-indigo-600">
+                                            <select required value={newCampaign.audience} onChange={event => setNewCampaign({ ...newCampaign, audience: event.target.value })} className="w-full p-4 border-2 rounded-xl bg-gray-50 text-indigo-700 font-bold outline-none focus:border-indigo-600">
                                                 <option value="NEWSLETTER_SUBSCRIBERS">Inscritos na Newsletter</option>
                                                 <option value="ALL_CUSTOMERS">Todos os Clientes (Emails salvos)</option>
                                             </select>
@@ -1364,10 +1364,11 @@ const loadCampaigns = useCallback(async () => {
                                             <label className="block text-[10px] font-bold text-indigo-600 uppercase">Preencher com Template Pronto (Opcional)</label>
                                         </div>
                                         <select
+                                            value=""
                                             className="w-full p-3 border rounded-xl text-sm outline-none"
-                                            onChange={(_event) => {
-                                                const _tIdParam = e.target.value;
-                                                const selectedTemplate = templates.find(_tenant => t.id === tId);
+                                            onChange={(event) => {
+                                                const _templateId = event.target.value;
+                                                const selectedTemplate = templates.find(_template => _template.id === _templateId);
                                                 if (selectedTemplate) {
                                                     setNewCampaign(prev => ({
                                                         ...prev,
@@ -1379,20 +1380,20 @@ const loadCampaigns = useCallback(async () => {
                                             }}
                                         >
                                             <option value="">-- Selecione para preencher os dados abaixo --</option>
-                                            {templates.map(_tenant => <option key={t.id} value={t.id}>{t.name} (Assunto: {t.subject})</option>)}
+                                            {templates.map(_template => <option key={_template.id} value={_template.id}>{_template.name} (Assunto: {_template.subject})</option>)}
                                         </select>
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-6">
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assunto do E-mail</label>
-                                            <input required value={newCampaign.subject} onChange={_event => setNewCampaign({ ...newCampaign, subject: e.target.value })} className="w-full p-4 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Novas Guias com Desconto!" />
+                                            <input required value={newCampaign.subject} onChange={event => setNewCampaign({ ...newCampaign, subject: event.target.value })} className="w-full p-4 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Novas Guias com Desconto!" />
                                         </div>
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assinatura no Rodapé</label>
-                                            <select value={newCampaign.signatureId || ''} onChange={_event => setNewCampaign({ ...newCampaign, signatureId: e.target.value || null })} className="w-full p-4 border rounded-xl outline-none">
+                                            <select value={newCampaign.signatureId || ''} onChange={event => setNewCampaign({ ...newCampaign, signatureId: event.target.value || null })} className="w-full p-4 border rounded-xl outline-none">
                                                 <option value="">Sem Assinatura</option>
-                                                {signatures.map(_service => <option key={s.id} value={s.id}>{s.name}</option>)}
+                                                {signatures.map(_signature => <option key={_signature.id} value={_signature.id}>{_signature.name}</option>)}
                                             </select>
                                         </div>
                                     </div>
@@ -1461,7 +1462,7 @@ const loadCampaigns = useCallback(async () => {
                                 </thead>
                                 <tbody className="divide-y">
                                     {AUTOMATION_TYPES.map(type => {
-                                        const currentTpl = templates.find(_tenant => t.slug === type.id);
+                                        const currentTpl = templates.find(_template => _template.slug === type.id);
                                         const isStaffType = type.isStaff;
 
                                         return (
@@ -1566,21 +1567,21 @@ const loadCampaigns = useCallback(async () => {
                             <Plus size={20} /> Nova Assinatura
                         </button>
                         <div className="space-y-2">
-                            {signatures.map(_sigParam => (
+                            {signatures.map((_signatureItem) => (
                                 <button
-                                    key={sig.id}
-                                    onClick={() => handleSelectSignature(sig)}
+                                    key={_signatureItem.id}
+                                    onClick={() => handleSelectSignature(_signatureItem)}
                                     className={clsx(
                                         "w-full text-left p-4 rounded-xl border transition-all flex justify-between items-center group",
-                                        selectedSignatureId === sig.id ? 'border-indigo-600 bg-indigo-50 shadow-md' : 'bg-white border-transparent hover:border-gray-200 shadow-sm'
+                                        selectedSignatureId === _signatureItem.id ? 'border-indigo-600 bg-indigo-50 shadow-md' : 'bg-white border-transparent hover:border-gray-200 shadow-sm'
                                     )}
                                 >
                                     <div>
-                                        <p className="font-bold text-sm text-gray-700">{sig.name}</p>
-                                        <p className="text-xs text-gray-500">{sig.ownerName || 'Sem dono'}</p>
+                                        <p className="font-bold text-sm text-gray-700">{_signatureItem.name}</p>
+                                        <p className="text-xs text-gray-500">{_signatureItem.ownerName || 'Sem dono'}</p>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        {selectedSignatureId === sig.id ? <CheckCircle size={18} className="text-indigo-600" /> : <div className="w-18 opacity-0 group-hover:opacity-100 transition"><Trash2 size={16} className="text-red-400 hover:text-red-600" onClick={(_event) => { e.stopPropagation(); handleDeleteSignature(sig.id!); }} /></div>}
+                                        {selectedSignatureId === _signatureItem.id ? <CheckCircle size={18} className="text-indigo-600" /> : <div className="w-18 opacity-0 group-hover:opacity-100 transition"><Trash2 size={16} className="text-red-400 hover:text-red-600" onClick={(event) => { event.stopPropagation(); handleDeleteSignature(_signatureItem.id!); }} /></div>}
                                     </div>
                                 </button>
                             ))}
