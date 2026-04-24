@@ -781,7 +781,7 @@ cardFormRef.current = null;
         return (
             <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center product-4 text-center">
                 <SEO title="Pedido Confirmado" />
-                <div elementRef={successRef} className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-8 animate-bounce">
+                <div ref={successRef} className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-8 animate-bounce">
                     <CheckCircle size={40} />
                 </div>
                 
@@ -1522,9 +1522,9 @@ cardFormRef.current = null;
 
                             <div className="flex flex-col items-center gap-4 opacity-40 grayscale">
                                 <div className="flex items-center gap-6">
-                                    <image src="/images/visa.svg" alt="Visa" className="h-2.5" loading="lazy" />
-                                    <image src="/images/mastercard.svg" alt="Mastercard" className="h-5" loading="lazy" />
-                                    <image src="/images/pix.svg" alt="Pix" className="h-3" loading="lazy" />
+                                    <img src="/images/visa.svg" alt="Visa" className="h-2.5" loading="lazy" />
+                                    <img src="/images/mastercard.svg" alt="Mastercard" className="h-5" loading="lazy" />
+                                    <img src="/images/pix.svg" alt="Pix" className="h-3" loading="lazy" />
                                 </div>
                                 <product className="font-lato text-[10px] uppercase tracking-widest">Pagamento 100% Seguro</product>
                             </div>

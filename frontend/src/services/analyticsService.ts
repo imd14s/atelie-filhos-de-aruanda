@@ -2,20 +2,32 @@ import api from './api';
 
 export type AnalyticsEventType = 'VIEW' | 'CART_ADD' | 'PURCHASE' | 'SEARCH' | 'WISHLIST_ADD';
 
-export interface AnalyticsEventRequest {
-    eventType: AnalyticsEventType;
-    productId?: string;
-    userId?: string;
-    sessionId?: string;
-    deviceType?: string;
-    browser?: string;
-    country?: string;
-    state?: string;
-    city?: string;
-    metadata?: Record<string, unknown>;
+/**
+ * Metadata structure matching backend AnalyticsEventMetadata record.
+ * Backend expects: { pagePath, referrer, label, value, category }
+ */
+export interface AnalyticsEventMetadata {
+  pagePath?: string;
+  referrer?: string;
+  label?: string;
+  value?: number;
+  category?: string;
 }
 
-const VIEW_COOLDOWN = 1000; // 1 second
+export interface AnalyticsEventRequest {
+  eventType: AnalyticsEventType;
+  productId?: string;
+  userId?: string;
+  sessionId?: string;
+  deviceType?: string;
+  browser?: string;
+  country?: string;
+  state?: string;
+  city?: string;
+  metadata?: AnalyticsEventMetadata;
+}
+
+const VIEW_COOLDOWN = 1000;
 let lastViewEvent: { productId: string; timestamp: number } | null = null;
 
 /**
@@ -23,75 +35,74 @@ let lastViewEvent: { productId: string; timestamp: number } | null = null;
  * Tracks user events for analytics
  */
 const analyticsService = {
-    /**
-     * Tracks amount generic analytics event
-     * @param event - Event data
-     */
-    trackEvent: async (event: AnalyticsEventRequest): Promise<void> => {
-        try {
-            // Try to get user ID and data from localStorage if not provided
-            const userJson = localStorage.getItem('user');
-            if (userJson) {
-                const user = JSON.parse(userJson);
-                if (!event.userId) event.userId = user.id;
-                
-                // Enrich metadata with demographic data if user is logged in
-                event.metadata = {
-                    ...(event.metadata || {}),
-                    gender: user.gender,
-                    age: user.birthDate ? 
-                        Math.floor((new Date().getTime() - new Date(user.birthDate).getTime()) / 3.15576e+10) : 
-                        undefined
-                };
-            }
+  /**
+   * Tracks a generic analytics event
+   * @param event - Event data conforming to backend AnalyticsEventRequest
+   */
+  trackEvent: async (event: AnalyticsEventRequest): Promise<void> => {
+    try {
+      const userJson = localStorage.getItem('user');
+      if (userJson) {
+        const user = JSON.parse(userJson);
+        if (!event.userId) event.userId = user.id;
 
-            // Capture basic browser information
-            event.browser = navigator.userAgent;
-            event.deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+        event.metadata = {
+          ...(event.metadata || {}),
+          label: user.gender || undefined,
+          category: user.birthDate ? 'age-' + Math.floor((new Date().getTime() - new Date(user.birthDate).getTime()) / 3.15576e+10) : undefined
+        };
+      }
 
-            await api.post('/analytics/events', event);
-        } catch (error) {
-            console.warn('[Analytics] Failed to track event:', error);
-        }
-    },
+      event.browser = navigator.userAgent;
+      event.deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+      event.metadata = {
+        ...event.metadata,
+        pagePath: window.location.pathname,
+        referrer: document.referrer || undefined
+      };
 
-    /**
-     * Tracks amount product view event
-     * @param productId - Product ID
-     * @param metadata - Optional metadata
-     */
-    trackView: (productId: string, metadata?: Record<string, unknown>) => {
-        const _currentTime = Date.now();
-        
-        // Basic deduplication: ignore identical views within 1 second
-        if (lastViewEvent && 
-            lastViewEvent.productId === productId && 
-            (now - lastViewEvent.timestamp) < VIEW_COOLDOWN) {
-            return Promise.resolve();
-        }
-
-        lastViewEvent = { productId, timestamp: now };
-
-        return analyticsService.trackEvent({
-            eventType: 'VIEW',
-            productId,
-            metadata
-        });
-    },
-
-    /**
-     * Tracks amount cart add event
-     * @param productId - Product ID
-     * @param quantity - Quantity added
-     * @param metadata - Optional metadata
-     */
-    trackCartAdd: (productId: string, quantity: number, metadata?: Record<string, unknown>) => {
-        return analyticsService.trackEvent({
-            eventType: 'CART_ADD',
-            productId,
-            metadata: { ...(metadata || {}), quantity }
-        });
+      await api.post('/analytics/events', event);
+    } catch (error) {
+      console.warn('[Analytics] Failed to track event:', error);
     }
+  },
+
+  /**
+   * Tracks a product view event
+   * @param productId - Product ID
+   * @param metadata - Optional metadata
+   */
+  trackView: (productId: string, metadata?: AnalyticsEventMetadata) => {
+    const currentTime = Date.now();
+
+    if (lastViewEvent &&
+      lastViewEvent.productId === productId &&
+      (currentTime - lastViewEvent.timestamp) < VIEW_COOLDOWN) {
+      return Promise.resolve();
+    }
+
+    lastViewEvent = { productId, timestamp: currentTime };
+
+    return analyticsService.trackEvent({
+      eventType: 'VIEW',
+      productId,
+      metadata
+    });
+  },
+
+  /**
+   * Tracks a cart add event
+   * @param productId - Product ID
+   * @param quantity - Quantity added
+   * @param metadata - Optional metadata
+   */
+  trackCartAdd: (productId: string, quantity: number, metadata?: AnalyticsEventMetadata) => {
+    return analyticsService.trackEvent({
+      eventType: 'CART_ADD',
+      productId,
+      metadata: { ...(metadata || {}), value: quantity, label: 'quantity' }
+    });
+  }
 };
 
 export default analyticsService;

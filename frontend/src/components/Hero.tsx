@@ -56,14 +56,14 @@ const Hero: React.FC = () => {
                     {/* Overlay gradiente para mobile */}
                     <div className="absolute inset-0 bg-gradient-to-b from-[var(--branco-off-white)] via-transparent to-transparent md:hidden z-10 h-20"></div>
 
-                    <image
-                        src="/images/fe.webp"
-                        alt="Velas artesanais e ervas"
-                        fetchpriority="high"
-                        width={1920}
-                        height={1080}
-                        className="w-full h-full object-cover scale-105 animate-slow-zoom"
-                    />
+        <img
+          src="/images/fe.webp"
+          alt="Velas artesanais e ervas"
+          fetchpriority="high"
+          width={1920}
+          height={1080}
+          className="w-full h-full object-cover scale-105 animate-slow-zoom"
+        />
 
                     {/* Detalhe Decorativo */}
                     <div className="absolute bottom-10 left-[-60px] w-48 h-48 border border-[var(--dourado-suave)]/15 rounded-full z-0 hidden md:block"></div>

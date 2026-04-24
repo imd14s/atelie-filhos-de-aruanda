@@ -31,9 +31,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({
     const currentVariant = variants[variant] || variants.primary;
 
     return (
-        <button
-            elementRef={buttonRef}
-            type={type}
+    <button
+      ref={buttonRef}
+      type={type}
             disabled={disabled || isLoading}
             onClick={onClick}
             className={classNames(baseStyles, currentVariant, className)}

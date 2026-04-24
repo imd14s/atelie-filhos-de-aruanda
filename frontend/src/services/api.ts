@@ -51,16 +51,16 @@ api.interceptors.response.use(
     const status = error.response?.status;
     const requestUrl = error.config?.url || '';
 
-    if (status === 401 && !requestUrl.includes('/auth/login')) {
+    if (status === 401 && !requestUrl.includes('/auth/login') && !requestUrl.includes('/auth/me') && !requestUrl.includes('/users/profile')) {
       console.warn('[API] Sessão expirada ou inválida. Limpando dados locais...');
       localStorage.removeItem('user');
       localStorage.removeItem('token');
       window.dispatchEvent(new Event('auth-changed'));
 
-      if (!isRedirecting && !window.location.pathname.includes('/login')) {
+      if (!isRedirecting) {
         isRedirecting = true;
-        const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
-        window.location.href = `/?auth=login&redirect=${returnUrl}`;
+        window.dispatchEvent(new Event('open-auth-modal'));
+        setTimeout(() => { isRedirecting = false; }, 3000);
       }
     }
 

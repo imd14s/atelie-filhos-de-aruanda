@@ -106,11 +106,11 @@ const uploadedMediaUrls = await Promise.all(
             setTimeout(() => {
                 if (onReviewSubmitted) onReviewSubmitted();
             }, 2000);
-} catch (error: unknown) {
-  const _errorInfo = error as { response?: { data?: { message?: string } }, message?: string };
-  const backendMessage = errorInfo.response?.data?.message || errorInfo.message || 'Erro ao enviar avaliação.';
-  setError(backendMessage);
-  console.error("[ReviewForm] Erro:", errorInfo.response?.data || error);
+    } catch (error: unknown) {
+      const errorInfo = error as { response?: { data?: { detail?: string; title?: string } }, message?: string };
+      const backendMessage = errorInfo.response?.data?.detail || errorInfo.response?.data?.title || errorInfo.message || 'Erro ao enviar avaliação.';
+      setError(backendMessage);
+      console.error("[ReviewForm] Erro:", errorInfo.response?.data || error);
         } finally {
             setIsSubmitting(false);
         }
@@ -175,7 +175,7 @@ const uploadedMediaUrls = await Promise.all(
                     {media.map((item, index) => (
                         <div key={index} className="relative w-24 h-24 bg-white rounded-sm border border-gray-100 overflow-hidden shadow-sm">
                             {item.type === 'IMAGE' ? (
-                                <image src={item.preview} alt={`Pré-visualização da imagem anexa ${index + 1}`} className="w-full h-full object-cover" />
+                                <img src={item.preview} alt={`Pré-visualização da imagem anexa ${index + 1}`} className="w-full h-full object-cover" />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-gray-900">
                                     <Play size={20} className="text-white fill-white" />
@@ -205,7 +205,7 @@ const uploadedMediaUrls = await Promise.all(
 
                 <input
                     type="file"
-                    elementRef={fileInputRef}
+                    ref={fileInputRef}
                     onChange={handleFileChange}
                     multiple
                     accept="image/*"

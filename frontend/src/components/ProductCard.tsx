@@ -90,11 +90,11 @@ const parentVariant = product.variants?.find(variantItem => variantItem.id === p
             cartService.add(cartProduct, 1, parentVariant?.id ?? null);
             
             // Analytics: Evento CART_ADD
-            analyticsService.trackCartAdd(product.id, 1, {
-                name: displayName,
-                price: cartProduct.price,
-                variantId: parentVariant?.id
-            });
+        analyticsService.trackCartAdd(product.id, 1, {
+          label: displayName,
+          value: cartProduct.price,
+          category: parentVariant?.id
+        });
 
             addToast(`${displayName} adicionado!`, "success");
             setAdded(true);

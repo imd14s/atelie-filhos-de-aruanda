@@ -356,10 +356,10 @@ animationDuration={1500}
                                                     <td className="px-6 py-4">
                                                         <div className="flex items-center gap-3">
                                                             <img
-                                                                src={product?.photoUrl || '/placeholder-product.png'}
+                                                                src={product?.photoUrl || '/default.png'}
                                                                 alt={product?.name || 'Produto'}
                                                                 className="w-10 h-10 rounded-lg object-cover border border-gray-100"
-                                                                onError={(event) => { (event.target as HTMLImageElement).src = '/placeholder-product.png'; }}
+                                                                onError={(event) => { (event.target as HTMLImageElement).src = '/default.png'; }}
                                                             />
                                                             <div>
                                                                 <p className="text-sm font-semibold text-gray-800 truncate max-w-[200px]">{product?.name || 'Sem nome'}</p>

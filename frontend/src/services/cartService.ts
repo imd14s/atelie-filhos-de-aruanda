@@ -83,64 +83,63 @@ export const cartService = {
         window.dispatchEvent(new Event('cart-updated'));
     },
 
-    add: async (product: Partial<Product> & { id: string; name?: string; title?: string; price: number }, quantity: number = 1, variantId: string | null = null): Promise<CartItem[]> => {
-        if (product.price < 0) {
-            throw new Error("Invalid price");
-        }
+  add: async (product: Partial<Product> & { id: string; name?: string; title?: string; price: number }, quantity: number = 1, variantIdParam: string | null = null): Promise<CartItem[]> => {
+    if (product.price < 0) {
+      throw new Error("Invalid price");
+    }
 
-        if (quantity < 1 || quantity > 99) {
-            throw new Error("Quantity must be between 1 and 99");
-        }
+    if (quantity < 1 || quantity > 99) {
+      throw new Error("Quantity must be between 1 and 99");
+    }
 
-        const cart = await cartService.get();
-        const variantId = variantId || "";
-        const existingItem = cart.find(item =>
-            item.id === product.id && item.variantId === vId
-        );
+    const cart = await cartService.get();
+    const effectiveVariantId = variantIdParam || "";
+    const existingItem = cart.find(item =>
+      item.id === product.id && item.variantId === effectiveVariantId
+    );
 
-        if (existingItem) {
-            existingItem.quantity += quantity;
-        } else {
-            // Normalize image: extract only first URL if comma-separated
-            let normalizedImage = product.images?.[0] || "";
-            if (normalizedImage && normalizedImage.includes(',')) {
-                normalizedImage = normalizedImage.split(',')[0].trim();
-            }
+    if (existingItem) {
+      existingItem.quantity += quantity;
+    } else {
+      let normalizedImage = product.images?.[0] || "";
+      if (normalizedImage && normalizedImage.includes(',')) {
+        normalizedImage = normalizedImage.split(',')[0].trim();
+      }
 
-            cart.push({
-                id: product.id,
-                name: product.name || product.title || '',
-                price: product.price,
-                images: normalizedImage ? [normalizedImage] : [],
-                quantity: quantity,
-                variantId: vId
-            });
-        }
+      cart.push({
+        id: product.id,
+        name: product.name || product.title || '',
+        price: product.price,
+        images: normalizedImage ? [normalizedImage] : [],
+        quantity: quantity,
+        variantId: effectiveVariantId
+      });
+    }
 
-        await cartService.save(cart);
-        return cart;
-    },
+    await cartService.save(cart);
+    return cart;
+  },
 
-    remove: async (productId: string, variantId: string | null = null): Promise<CartItem[]> => {
-        let cart = await cartService.get();
-        const variantId = variantId || "";
-        cart = cart.filter(item =>
-            !(item.id === productId && item.variantId === vId)
-        );
-        await cartService.save(cart);
-        return cart;
-    },
+  remove: async (productId: string, variantIdParam: string | null = null): Promise<CartItem[]> => {
+    let cart = await cartService.get();
+    const effectiveVariantId = variantIdParam || "";
+    cart = cart.filter(item =>
+      !(item.id === productId && item.variantId === effectiveVariantId)
+    );
+    await cartService.save(cart);
+    return cart;
+  },
 
-    updateQuantity: async (productId: string, quantity: number, variantId: string | null = null): Promise<CartItem[]> => {
-        if (quantity < 1 || quantity > 99) {
-            throw new Error("Invalid quantity: must be between 1 and 99");
-        }
+  updateQuantity: async (productId: string, quantity: number, variantIdParam: string | null = null): Promise<CartItem[]> => {
+    if (quantity < 1 || quantity > 99) {
+      throw new Error("Invalid quantity: must be between 1 and 99");
+    }
 
-        const cart = await cartService.get();
-        const variantId = variantId || "";
-        const item = cart.find(item =>
-            item.id === productId && item.variantId === vId
-        );
+    const cart = await cartService.get();
+    const effectiveVariantId = variantIdParam || "";
+    const item = cart.find(cartItem =>
+      cartItem.id === productId && cartItem.variantId === effectiveVariantId
+    );
 
         if (item) {
             item.quantity = Math.max(1, quantity);

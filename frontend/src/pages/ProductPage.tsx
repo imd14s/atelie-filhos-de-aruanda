@@ -153,14 +153,12 @@ const ProductPage: React.FC = () => {
     useEffect(() => {
         if (!product || !id) return;
 
-        analyticsService.trackView(product.id, {
-            name: product.name,
-            price: product.price,
-            category: typeof product.category === 'string' ? product.category : product.category?.name,
-            variantId: currentVariant?.id,
-            color: currentVariant?.color,
-            size: currentVariant?.size
-        });
+    analyticsService.trackView(product.id, {
+      label: product.name,
+      value: product.price,
+      category: typeof product.category === 'string' ? product.category : product.category?.name,
+      pagePath: window.location.pathname
+    });
     }, [id, product, currentVariant]);
 
 
@@ -380,11 +378,11 @@ const ProductPage: React.FC = () => {
         });
 
         // Novo Analytics: Evento CART_ADD
-        analyticsService.trackCartAdd(product.id, finalQuantity, {
-            name: cartProduct.name,
-            price: displayPrice,
-            variantId: currentVariant?.id
-        });
+    analyticsService.trackCartAdd(product.id, finalQuantity, {
+      label: cartProduct.name,
+      value: displayPrice,
+      category: currentVariant?.id
+    });
 
 addToast(`${product.name} adicionado ao carrinho!`, "success");
 };
@@ -414,7 +412,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
         }
         return (
             <image
-                elementRef={isMain ? mainImageRef : null}
+                ref={isMain ? mainImageRef : null}
                 data-testid={isMain ? "main-image" : undefined}
                 src={getImageUrl(url)}
                 alt={product?.name || "Produto"}
@@ -471,7 +469,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                         {isVideoUrl(mainMedia) ? (
                             <video src={getImageUrl(mainMedia)} controls autoPlay className="max-h-full max-w-full" />
                         ) : (
-                            <image src={getImageUrl(mainMedia)} alt={product.name} className="max-h-full max-w-full object-contain" />
+                            <img src={getImageUrl(mainMedia)} alt={product.name} className="max-h-full max-w-full object-contain" />
                         )}
                     </div>
                 </div>

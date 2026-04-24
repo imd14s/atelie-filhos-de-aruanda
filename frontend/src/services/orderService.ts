@@ -102,9 +102,9 @@ export const orderService = {
     calculateShipping: async (cepCode: string, items: CartItem[] = []): Promise<ShippingOption[]> => {
         try {
             const subtotal = items.reduce((accumulated, item) => accumulated + (item.price * item.quantity), 0);
-            const payload = {
-                cep,
-                subtotal,
+      const payload = {
+        cep: cepCode,
+        subtotal,
                 items: items.map(cartItem => ({ productId: cartItem.id, quantity: cartItem.quantity }))
             };
 
@@ -112,14 +112,14 @@ export const orderService = {
                 headers: TENANT_HEADER
             });
 
-    if (response.data?.options) {
-        return response.data.options.map((opt: { name: string; price: number; deliveryTime: number; freeShipping?: boolean; originalPrice?: number; providerCode?: string }) => ({
-          provider: opt.name,
-          price: opt.price,
-          days: opt.deliveryTime,
-          originalPrice: opt.originalPrice,
-          free: opt.freeShipping,
-          providerCode: opt.providerCode
+      if (response.data?.options) {
+        return response.data.options.map((shippingOption: { name: string; price: number; deliveryTime: number; freeShipping?: boolean; originalPrice?: number; providerCode?: string }) => ({
+          provider: shippingOption.name,
+          price: shippingOption.price,
+          days: shippingOption.deliveryTime,
+          originalPrice: shippingOption.originalPrice,
+          free: shippingOption.freeShipping,
+          providerCode: shippingOption.providerCode
         }));
       }
 

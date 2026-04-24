@@ -75,8 +75,8 @@ const Home: React.FC = () => {
             <div className="flex justify-center py-20"><Loader2 className="animate-spin text-[var(--dourado-suave)]" size={32} /></div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-              {featuredProducts.map((product) => (
-                <ProductCard key={`${product.id}-${product.parentVariantId || 'base'}`} product={product} />
+            {featuredProducts.map((product, index) => (
+              <ProductCard key={`${product.id}-${product.parentVariantId || 'base'}-${index}`} product={product} />
               ))}
             </div>
           )}

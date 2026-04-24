@@ -73,30 +73,37 @@ export interface CreateReviewData {
 }
 
 export interface Product {
-    id: string;
-    name: string;
-    title?: string;
-    slug: string;
-    description: string;
-    price: number;
-    originalPrice?: number;
-    discountPercentage?: number;
-    images: string[];
-    imageUrl?: string;
-    media?: { 
-        url: string;
-        type: 'IMAGE' | 'VIDEO';
-        isMain: boolean;
-    }[];
-    stock: number;
-    categoryId: string | null;
-    category?: Category | string;
-    averageRating: number | null;
-    totalReviews: number;
-    variants: Variant[];
-    parentVariantId?: string;
-    active?: boolean;
-    variantId?: string;
+  id: string;
+  name: string;
+  title?: string;
+  slug?: string;
+  description: string;
+  price: number;
+  originalPrice?: number;
+  discountPercentage?: number;
+  images: string[];
+  imageUrl?: string;
+  media?: {
+    url: string;
+    type: 'IMAGE' | 'VIDEO';
+    isMain: boolean;
+  }[];
+  stock: number;
+  categoryId: string | null;
+  category?: Category | string;
+  averageRating?: number | null;
+  totalReviews?: number;
+  variants: Variant[];
+  parentVariantId?: string;
+  active?: boolean;
+  variantId?: string;
+  alertEnabled?: boolean;
+  weight?: number;
+  height?: number;
+  width?: number;
+  length?: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ProductQuestion {

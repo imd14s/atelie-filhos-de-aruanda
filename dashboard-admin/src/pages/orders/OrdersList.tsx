@@ -177,7 +177,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
     placeholder="Search by ID or customer name..."
     className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
     value={searchTerm}
-    onChange={(_event) => setSearchTerm(e.target.value)}
+    onChange={(e) => setSearchTerm(e.target.value)}
   />
 </div>
             </div>
@@ -199,8 +199,8 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
 </thead>
                         <tbody className="divide-y divide-gray-100">
                             {isLoading ? (
-                                [...Array(5)].map((_unused, _index) => (
-                                    <tr key={i}>
+[...Array(5)].map((_unused, _index) => (
+              <tr key={_index}>
                                         <td className="p-4"><Skeleton className="h-4 w-24" /></td>
                                         <td className="p-4"><Skeleton className="h-4 w-32" /></td>
                                         <td className="p-4"><Skeleton className="h-4 w-16" /></td>
@@ -325,7 +325,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
 <div className="md:hidden space-y-4 px-4 pb-20">
   {isLoading ? (
     [...Array(3)].map((_unused, _index) => (
-      <div key={i} className="h-40 bg-gray-100 rounded-xl animate-pulse" />
+      <div key={_index} className="h-40 bg-gray-100 rounded-xl animate-pulse" />
     ))
   ) : filteredOrders.length === 0 ? (
     <div className="text-center py-10 text-gray-400 font-medium">

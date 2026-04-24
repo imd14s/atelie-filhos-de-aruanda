@@ -1,23 +1,27 @@
 import { Address } from './address';
 
 export interface OrderItem {
-    productId: string;
-    variantId: string | null;
-    quantity: number;
-    name?: string;
-    productName?: string;
-    price?: number;
-    unitPrice?: number;
-    subtotal?: number;
-    image?: string;
-    productImage?: string;
-    product?: {
-        id: string;
-        name: string;
-        title?: string;
-        price: number;
-        images?: string[];
-    };
+  id?: string;
+  productId: string;
+  variantId: string | null;
+  quantity: number;
+  name?: string;
+  productName?: string;
+  productSku?: string;
+  price?: number;
+  unitPrice?: number;
+  subtotal?: number;
+  totalPrice?: number;
+  discount?: number;
+  image?: string;
+  productImage?: string;
+  product?: {
+    id: string;
+    name: string;
+    title?: string;
+    price: number;
+    images?: string[];
+  };
 }
 
 export interface CreateOrderData {
@@ -54,32 +58,35 @@ export interface CreateOrderData {
 }
 
 export interface ShippingOption {
-    provider: string;
-    price: number;
-    days: number;
-    originalPrice?: number;
-    free?: boolean;
+  provider: string;
+  price: number;
+  days: number;
+  originalPrice?: number;
+  free?: boolean;
+  providerCode?: string;
 }
 
 export interface Order {
-    id: string;
-    number?: string;
-    externalId?: string;
-    status: string;
-    total: number;
-    totalAmount?: number;
-    shippingCost?: number;
-    discount?: number;
-    createdAt: string;
-    items: OrderItem[];
-    shippingAddress: Address | string;
-    paymentMethod: string;
-    paymentStatus?: string;
-    trackingCode?: string;
-    cancelReason?: string;
-    reverseTrackingCode?: string;
-    customerPhone?: string;
-    customerEmail?: string;
-    customerDocument?: string;
-    customerName?: string;
+  id: string;
+  number?: string;
+  externalId?: string;
+  status: string;
+  total: number;
+  totalAmount?: number;
+  shippingCost?: number;
+  discount?: number;
+  createdAt: string;
+  updatedAt?: string;
+  items: OrderItem[];
+  shippingAddress: Address | string;
+  paymentMethod: string;
+  paymentStatus?: string;
+  trackingCode?: string;
+  cancelReason?: string;
+  reverseTrackingCode?: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  customerDocument?: string;
+  customerName?: string;
+  paymentId?: string;
 }

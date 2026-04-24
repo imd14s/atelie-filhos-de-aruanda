@@ -220,10 +220,10 @@ const handleSubscribe = async (event: React.MouseEvent | React.FormEvent) => {
 
                     {/* Selos de Pagamento */}
                     <div className="flex gap-4 items-center grayscale opacity-40 hover:opacity-100 hover:grayscale-0 transition-all duration-500">
-                        <image src="/images/visa.svg" alt="Visa" className="h-3" loading="lazy" />
-                        <image src="/images/mastercard.svg" alt="Mastercard" className="h-6" loading="lazy" />
-                        <image src="/images/pix.svg" alt="Pix" className="h-4" loading="lazy" />
-                        <image src="/images/mercadopago.svg" alt="Mercado Pago" className="h-10" loading="lazy" />
+                        <img src="/images/visa.svg" alt="Visa" className="h-3" loading="lazy" />
+                        <img src="/images/mastercard.svg" alt="Mastercard" className="h-6" loading="lazy" />
+                        <img src="/images/pix.svg" alt="Pix" className="h-4" loading="lazy" />
+                        <img src="/images/mercadopago.svg" alt="Mercado Pago" className="h-10" loading="lazy" />
                     </div>
                 </div>
             </div>

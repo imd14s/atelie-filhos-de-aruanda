@@ -68,7 +68,7 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewsLoade
                                 <div key={review.id} className="flex flex-col md:flex-row gap-6 pb-8 border-b border-gray-50 last:border-0 items-start">
                                     <div className="w-full md:w-48 shrink-0 flex flex-row md:flex-col gap-4 md:gap-2 items-center md:items-start">
                                         {review.userPhotoUrl ? (
-                                            <image 
+                                            <img 
                                                 src={review.userPhotoUrl} 
                                                 alt={review.userName || 'Cliente'} 
                                                 loading="lazy"

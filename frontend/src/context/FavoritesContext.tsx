@@ -91,18 +91,19 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
 			}));
 
 			return true;
-		} catch (error: unknown) {
-			setFavorites(prev => {
-				const currentlyFavorite = prev.includes(key);
-				if (currentlyFavorite && isAdding) {
-					return prev.filter(id => id !== key);
-				} else if (!currentlyFavorite && !isAdding) {
-					return [...prev, key];
-				}
-				return prev;
-			});
+    } catch (error: unknown) {
+      setFavorites(prev => {
+        const currentlyFavorite = prev.includes(key);
+        if (currentlyFavorite && isAdding) {
+          return prev.filter(id => id !== key);
+        } else if (!currentlyFavorite && !isAdding) {
+          return [...prev, key];
+        }
+        return prev;
+      });
 
-			const status = error?.response?.status;
+      const axiosError = error as { response?: { status?: number } };
+      const status = axiosError.response?.status;
 			if (status === 409) {
 				refreshFavorites();
 				return true;

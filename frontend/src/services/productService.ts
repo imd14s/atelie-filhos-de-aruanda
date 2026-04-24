@@ -101,12 +101,11 @@ export const normalizeProduct = (rawProductItem: RawProduct | null | undefined, 
 };
 
 export interface ProductFilters {
-    categoryId?: string;
-    category?: string;
-    slug?: string;
-    sort?: string;
-    search?: string;
-    marketplace?: string;
+  categoryId?: string;
+  category?: string;
+  slug?: string;
+  sort?: string;
+  search?: string;
 }
 
 export const productService = {
@@ -116,13 +115,10 @@ export const productService = {
     getProducts: async (filters: ProductFilters = {}): Promise<Product[]> => {
         try {
             const params = new URLSearchParams();
-            if (filters.categoryId) params.append('categoryId', filters.categoryId);
-            if (filters.category) params.append('categoryId', filters.category);
-            if (filters.slug) params.append('slug', filters.slug);
-            if (filters.sort) params.append('sort', filters.sort);
-if (filters.search) params.append('q', filters.search);
-
-  if (filters.marketplace) params.append('marketplace', filters.marketplace);
+      if (filters.categoryId) params.append('categoryId', filters.categoryId);
+      if (filters.category) params.append('categoryId', filters.category);
+      if (filters.sort) params.append('sort', filters.sort);
+      if (filters.search) params.append('q', filters.search);
 
             const response = await api.get('/products', {
                 params,

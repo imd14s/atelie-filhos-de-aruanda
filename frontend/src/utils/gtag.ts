@@ -46,9 +46,9 @@ export function clearAnalyticsCache(): void {
  * Com cache em memória para evitar requisições repetidas
  */
 export async function initDynamicAnalytics(): Promise<void> {
-  const _currentTime = Date.now();
-  
-  if (cachedConfig && (now - cachedConfig.timestamp < CACHE_DURATION)) {
+  const currentTime = Date.now();
+
+  if (cachedConfig && (currentTime - cachedConfig.timestamp < CACHE_DURATION)) {
     return;
   }
 
@@ -59,7 +59,7 @@ export async function initDynamicAnalytics(): Promise<void> {
 
     cachedConfig = {
       config: data,
-      timestamp: now,
+      timestamp: currentTime,
     };
 
     if (!data.ga4Enabled && !data.adsEnabled) return;

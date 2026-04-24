@@ -76,7 +76,7 @@ const AddressesPage: React.FC = () => {
     const handleDelete = async (id: string) => {
         if (!confirm('Tem certeza que deseja remover este endereço?')) return;
         try {
-            await addressService.delete(id);
+            await addressService.deleteAddress(id);
             setAddresses(prev => prev.filter(item => item.id !== id));
             addToast("Endereço removido com sucesso!", "success");
 } catch (error) {

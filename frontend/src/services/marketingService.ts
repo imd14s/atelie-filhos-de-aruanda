@@ -1,34 +1,34 @@
-import axios from 'axios';
 import api from './api';
 import { Coupon } from '../types';
 import { TENANT_HEADER } from './productService';
+import { extractErrorMessage } from './errorUtils';
 
 /**
  * Marketing Service - Coupons and newsletter management
  * Handles coupons, newsletter subscriptions and promotions
  */
 const marketingService = {
-    /**
-     * Subscribes to newsletter
-     */
-    subscribeNewsletter: async (): Promise<void> => {
-        try {
-            await api.post('/newsletter/subscriptions', {}, { headers: TENANT_HEADER });
-        } catch (error: unknown) {
-            if (axios.isAxiosError(error)) {
-                throw error.response?.data || { message: 'Error subscribing to newsletter' };
-            }
-            throw { message: 'Error subscribing to newsletter' };
-        }
-    },
+  /**
+   * Subscribes to newsletter
+   * Requires authenticated user (Bearer token needed)
+   */
+  subscribeNewsletter: async (): Promise<void> => {
+    try {
+      await api.post('/newsletter/subscriptions', {}, { headers: TENANT_HEADER });
+    } catch (error: unknown) {
+      console.error('[marketingService] Error subscribing to newsletter:', error);
+      throw new Error(extractErrorMessage(error, 'Erro ao assinar newsletter. Tente novamente.'));
+    }
+  },
 
-    /**
-     * Validates amount coupon code
-     * @param code - Coupon code
-     * @param userId - User ID
-     * @param cartTotal - Cart total
-     * @param productIds - Optional product IDs
-     */
+  /**
+   * Validates a coupon code
+   * @param code - Coupon code
+   * @param _userId - User ID (unused - backend extracts from JWT)
+   * @param cartTotal - Cart total (sent as "total" to backend)
+   * @param productIds - Optional product IDs (sent as "items" to backend)
+   * @returns Promise with validated coupon data
+   */
   validateCoupon: async (code: string, _userId: string, cartTotal: number, productIds?: string[]): Promise<Coupon> => {
     try {
       const response = await api.post('/catalog/coupons/validations', {
@@ -36,32 +36,28 @@ const marketingService = {
         total: cartTotal,
         items: productIds || []
       }, { headers: TENANT_HEADER });
-            return response.data;
-        } catch (error: unknown) {
-            if (axios.isAxiosError(error)) {
-      const message = error.response?.data?.detail || error.response?.data?.title || 'Cupom inválido';
-      throw new Error(message);
-            }
-            throw new Error('Invalid coupon');
-        }
-    },
-
-    /**
-     * Fetches available coupons for user
-     */
-    getAvailableCoupons: async (): Promise<Coupon[]> => {
-        try {
-            const response = await api.get('/catalog/coupons/me', {
-                headers: TENANT_HEADER
-            });
-            return response.data;
-        } catch (error: unknown) {
-            if (axios.isAxiosError(error)) {
-                throw error.response?.data || { message: 'Error fetching coupons' };
-            }
-            throw { message: 'Error fetching coupons' };
-        }
+      return response.data;
+    } catch (error: unknown) {
+      console.error('[marketingService] Error validating coupon:', error);
+      throw new Error(extractErrorMessage(error, 'Cupom inválido ou expirado.'));
     }
+  },
+
+  /**
+   * Fetches available coupons for user
+   * @returns Promise with list of available coupons
+   */
+  getAvailableCoupons: async (): Promise<Coupon[]> => {
+    try {
+      const response = await api.get('/catalog/coupons/me', {
+        headers: TENANT_HEADER
+      });
+      return response.data;
+    } catch (error: unknown) {
+      console.error('[marketingService] Error fetching coupons:', error);
+      throw new Error(extractErrorMessage(error, 'Erro ao buscar cupons disponíveis.'));
+    }
+  }
 };
 
 export default marketingService;

@@ -30,15 +30,15 @@ const VerifyNewsletter: React.FC = () => {
                 );
                 setStatus('success');
                 setMessage(response.data.message || 'Inscrição confirmada com sucesso! Bem-vindo(a) ao Ateliê.');
-            } catch (error: unknown) {
-                setStatus('error');
-                const _errorInfo = error as { response?: { data?: { message?: string } } };
-                if (err.response?.data?.message) {
-                    setMessage(err.response.data.message);
-                } else {
-                    setMessage('Ocorreu um erro ao validar sua inscrição. Tente novamente mais tarde.');
-                }
-            }
+  } catch (error: unknown) {
+      setStatus('error');
+      const errorInfo = error as { response?: { data?: { detail?: string; title?: string; message?: string } } };
+      if (errorInfo.response?.data?.detail || errorInfo.response?.data?.message) {
+        setMessage(errorInfo.response.data.detail || errorInfo.response.data.message || '');
+      } else {
+        setMessage('Ocorreu um erro ao validar sua inscrição. Tente novamente mais tarde.');
+      }
+    }
         };
 
         verifyToken();

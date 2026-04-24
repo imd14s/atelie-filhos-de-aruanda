@@ -269,7 +269,7 @@ if (!post) {
 
                     {/* Carousel Body */}
                     <div
-                      elementRef={scrollRef}
+                      ref={scrollRef}
                       className="flex overflow-x-auto pb-6 gap-6 no-scrollbar snap-x snap-mandatory"
                     >
                       {citedProducts.map((productData) => (

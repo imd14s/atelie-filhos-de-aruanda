@@ -127,11 +127,11 @@ setOrders(prev => prev.map(orderItem =>
                     }, 1);
 
                     // Analytics: Evento CART_ADD
-                    analyticsService.trackCartAdd(productId, 1, {
-                        name: productName,
-                        price: price,
-                        reorder: true
-                    });
+      analyticsService.trackCartAdd(productId, 1, {
+        label: productName,
+        value: price,
+        category: 'reorder'
+      });
                 }
             });
         });

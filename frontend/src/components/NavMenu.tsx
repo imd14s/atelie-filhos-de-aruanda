@@ -15,17 +15,18 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
     const [isCategoryOpen, setIsCategoryOpen] = useState<boolean>(false);
     const [isHovered, setIsHovered] = useState<boolean>(false);
 
-    useEffect(() => {
-        const fetchCategories = async () => {
-            const data = await productService.getCategories();
-            console.log("[NavMenu] Categorias recebidas:", data);
-            // Filtra apenas ativas e ordena alfabeticamente
-const activeCategories = data.filter(categoryItem => categoryItem.active).sort((categoryA, categoryB) => categoryA.name.localeCompare(categoryB.name));
-      console.log("[NavMenu] Categorias ativas filtradas:", activeCategories);
-            setCategories(activeCategories);
-        };
-        fetchCategories();
-    }, []);
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const data = await productService.getCategories();
+        const activeCategories = data.filter(categoryItem => categoryItem.active).sort((categoryA, categoryB) => categoryA.name.localeCompare(categoryB.name));
+        setCategories(activeCategories);
+      } catch (error) {
+        console.error("[NavMenu] Erro ao carregar categorias:", error);
+      }
+    };
+    fetchCategories();
+  }, []);
 
     // Função para verificar se o link está ativo
     const isActive = (path: string) => {
@@ -71,8 +72,8 @@ const activeCategories = data.filter(categoryItem => categoryItem.active).sort((
 
                         {isCategoryOpen && (
                             <ul className="mt-4 flex flex-col items-center gap-4 w-full bg-black/5 py-4">
-{categories.map((category) => (
-            <li key={category.id}>
+        {categories.map((category, categoryIndex) => (
+            <li key={category.id || `cat-${categoryIndex}`}>
               <Link
                 to={`/store?categoryId=${category.id}`}
                 className={`font-lato text-[11px] uppercase tracking-[0.1em] ${isActive(`/store?categoryId=${category.id}`) ? 'text-[var(--dourado-suave)]' : 'text-[var(--azul-profundo)]/60'}`}
@@ -134,19 +135,19 @@ const activeCategories = data.filter(categoryItem => categoryItem.active).sort((
                     {/* Submenu Desktop */}
                     <div className={`absolute top-full left-1/2 -translate-x-1/2 pt-4 w-56 transition-all duration-300 ${isHovered ? 'opacity-100 visible translate-y-0' : 'opacity-0 invisible -translate-y-2'}`}>
                         <div className="bg-white shadow-xl border border-gray-100 py-2 max-h-[60vh] overflow-y-auto custom-scrollbar">
-                            {categories.length === 0 ? (
-                                <div className="px-4 py-2 text-[10px] text-gray-400 uppercase tracking-widest text-center">Carregando...</div>
-                            ) : (
-categories.map((category) => (
+        {categories.length === 0 ? (
+          <div className="px-4 py-2 text-[10px] text-gray-400 uppercase tracking-widest text-center">Carregando...</div>
+        ) : (
+          categories.map((category, categoryIndex) => (
             <Link
-              key={category.id}
+              key={category.id || `cat-${categoryIndex}`}
               to={`/store?categoryId=${category.id}`}
               className={`block px-6 py-3 text-[10px] uppercase tracking-[0.15em] transition-colors hover:bg-[var(--branco-off-white)] ${isActive(`/store?categoryId=${category.id}`) ? 'text-[var(--dourado-suave)] bg-[var(--branco-off-white)]' : 'text-[var(--azul-profundo)]/70'}`}
             >
               {category.name}
-                                    </Link>
-                                ))
-                            )}
+            </Link>
+          ))
+        )}
                         </div>
                     </div>
                 </li>

@@ -1592,3 +1592,153 @@ Os testes agora executam, mas ainda apresentam falhas:
 cd backend
 mvn test -Dtest=OrderControllerIntegrationTest -Dmaven.compiler.useIncrementalCompilation=false
 ```
+
+---
+
+## 30. Erro 500 no Endpoint /api/analytics/dashboard - Coluna product_sku Não Existe (2026-04-23)
+
+### O Problema
+O endpoint `/api/analytics/dashboard` retornava erro 500 (Internal Server Error) quando chamado pelo Dashboard Admin.
+
+**Erro no console do navegador:**
+```
+GET http://localhost:8000/api/analytics/dashboard?period=30d 500 (Internal Server Error)
+```
+
+### Causa Raiz
+A entidade `ProductVariantEntity.java` mapeia o campo `sku` para a coluna `product_sku` no banco de dados:
+```java
+@Column(name = "product_sku", nullable = false, unique = true)
+private String sku;
+```
+
+No entanto, a tabela `product_variants` no PostgreSQL estava com a coluna nomeada apenas como `sku`, não `product_sku`. Isso causava um erro de SQL `column v1_0.product_sku does not exist` quando o Hibernate tentava executar queries que faziam join com a tabela de variants.
+
+**Erro nos logs do backend:**
+```
+org.postgresql.util.PSQLException: ERROR: column v1_0.product_sku does not exist
+  Hint: Perhaps you meant to reference the column "i1_0.product_sku".
+  Position: 989
+```
+
+### Solução Adotada
+Renomeada a coluna `sku` para `product_sku` na tabela `product_variants`:
+
+```sql
+ALTER TABLE product_variants RENAME COLUMN sku TO product_sku;
+```
+
+### Verificação
+```bash
+# Teste do endpoint após a correção
+TOKEN=$(curl -s -X POST http://localhost:8000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -H "X-App-ID: dashboard" \
+  -d '{"email":"admin@atelie.com","password":"123456"}' | grep -o '"accessToken":"[^"]*' | cut -d'"' -f4)
+
+curl -s -X GET "http://localhost:8000/api/analytics/dashboard?period=30d" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-App-ID: dashboard"
+
+# Resultado: HTTP 200 com dados do dashboard
+{
+  "totalSales":2111.56,
+  "totalOrders":6,
+  "averageTicket":351.93,
+  "activeProducts":20,
+  "salesByDate":[...],
+  "topProducts":[...]
+}
+```
+
+### Lições Aprendidas
+1. **@Entity vs Schema do Banco:** Quando `@Column(name = "...")` é usado, o nome deve corresponder exatamente ao nome da coluna no banco de dados
+2. **Flyway vs Manual:** O ideal é que migrações de schema sejam gerenciadas pelo Flyway, não manualmente. Essa divergência provavelmente ocorreu porque uma migração foi aplicada parcialmente ou o schema foi modificado manualmente
+3. **Logs do Docker:** Sempre verificar `docker logs atelie_backend` para diagnosticar erros 500 no backend
+4. **Divergência de Nomenclatura:** O campo Java é `sku`, mas a coluna DB é `product_sku`. Isso é válido com `@Column(name = "...")`, mas precisa ser consistente entre código e banco
+
+---
+
+## 29. Auditoria Frontend Loja vs Backend API - Correções de Sincronicidade (2026-04-23)
+
+### O Problema
+Auditoria minuciosa revelou 10 bugs CRÍTICOS, 6 HIGH e 15+ warnings na sincronicidade entre Frontend Loja e Backend API, incluindo: variáveis incorretas em catch blocks, formato de body errado, campos com nomes divergentes, error handling inexistente, e mapeamento de resposta snake_case vs camelCase.
+
+### Correções Aplicadas
+
+#### Fase 1 - Bugs Críticos de Runtime
+1. **`catch (_error)` → `catch (error)`:** 42 instâncias corrigidas em 14 arquivos (services, pages, components, context, utils). A variável `_error` causava ReferenceError ao referenciar `error` no corpo do catch.
+2. **`marketingService.ts` `msg` → `message`:** Variável `msg` inexistente causava ReferenceError na validação de cupom.
+3. **try/catch adicionado em:** subscriptionService (7 métodos), addressService (4), cardService (3), blog.service (5), authService (4 métodos: register, verify, requestPasswordReset, resetPassword).
+
+#### Fase 2 - Quebra de Contrato API
+1. **`cartService.save()`:** Frontend enviava array direto `CartItem[]`, backend espera `{ items: CartItemSyncRequestDTO[] }`. Corrigido para envelopar corretamente.
+2. **`marketingService.validateCoupon()`:** `cartTotal` → `total`, `productIds` → `items`, `userId` removido (backend extrai do JWT). Cupom estava SEMPRE falhando com 400.
+3. **`productService.uploadMedia()`:** Removido `Content-Type: multipart/form-data` manual. Axios gera boundary automaticamente.
+4. **`orderService.calculateShipping()`:** Mapeamento corrigido de `delivery_time` → `deliveryTime`, `free_shipping` → `freeShipping`, `cost` → `shippingCost`. Prazos e frete grátis estavam sempre undefined.
+5. **`api.ts` PUBLIC_ENDPOINTS:** Removido `/newsletter` (backend requer auth `@PreAuthorize`).
+
+#### Fase 4 - Tratamento de Erros Global
+1. **Criado `errorUtils.ts`:** Utility `extractErrorMessage()` que lê campo RFC 7807 `detail` (não `message` que não existe no ErrorResponse do backend).
+2. **API Interceptor 401:** Adicionado redirect para login após limpar sessão.
+3. **API Interceptor 403:** Adicionado handler com toast de "Acesso negado".
+4. **`contactService.ts` e `marketingService.ts`:** Substituído `throw error.response?.data` por `extractErrorMessage()`.
+5. **`validateDocument()`:** Corrigido acesso de `.message` → `.detail` no ErrorResponse.
+
+#### Fase 3 - Tipos Frontend vs Backend
+1. **`Product` type:** `slug` → opcional, `averageRating`/`totalReviews` → opcionais, adicionados `alertEnabled`, `weight`, `height`, `width`, `length`, `createdAt`, `updatedAt`.
+2. **`Order` type:** Adicionados `id` em OrderItem, `productSku`, `totalPrice`, `discount`, `updatedAt`, `paymentId`.
+3. **`ShippingOption` type:** Adicionado `providerCode`.
+4. **`analyticsService.ts`:** Metadata alinhado com `AnalyticsEventMetadata` do backend (pagePath, referrer, label, value, category).
+5. **`ProductFilters`:** Mantido `slug` (usado por ShopPage) mas removido `marketplace` (não reconhecido pelo backend).
+
+#### Correções de Bugs Preexistentes Encontrados
+1. **`cartService.ts`:** Variáveis `vId` undefined e `variantId` shadowing de parâmetro. Corrigido para `variantIdParam`/`effectiveVariantId`.
+2. **`UnsubscribeNewsletter.tsx` / `VerifyNewsletter.tsx`:** Referência a `err` inexistente. Corrigido para `errorInfo`.
+3. **`gtag.ts`:** Variável `now` undefined. Corrigido para `currentTime`.
+4. **`FavoritesContext.tsx`:** `error?.response?.status` em tipo `{}`. Corrigido para cast correto.
+
+### Arquivos Alterados
+- `frontend/src/services/authService.ts`
+- `frontend/src/services/orderService.ts`
+- `frontend/src/services/creatorService.ts`
+- `frontend/src/services/marketingService.ts`
+- `frontend/src/services/cartService.ts`
+- `frontend/src/services/productService.ts`
+- `frontend/src/services/subscriptionService.ts`
+- `frontend/src/services/addressService.ts`
+- `frontend/src/services/cardService.ts`
+- `frontend/src/services/blog.service.ts`
+- `frontend/src/services/analyticsService.ts`
+- `frontend/src/services/contactService.ts`
+- `frontend/src/services/api.ts`
+- `frontend/src/services/errorUtils.ts` (NOVO)
+- `frontend/src/types/product.ts`
+- `frontend/src/types/order.ts`
+- `frontend/src/types/index.ts`
+- `frontend/src/pages/OrderDetailPage.tsx`
+- `frontend/src/pages/OrdersPage.tsx`
+- `frontend/src/pages/FavoritesPage.tsx`
+- `frontend/src/pages/ContactPage.tsx`
+- `frontend/src/pages/CategoryPage.tsx`
+- `frontend/src/pages/BenefitsPage.tsx`
+- `frontend/src/pages/AddressesPage.tsx`
+- `frontend/src/pages/ProductPage.tsx`
+- `frontend/src/pages/UnsubscribeNewsletter.tsx`
+- `frontend/src/pages/VerifyNewsletter.tsx`
+- `frontend/src/context/FavoritesContext.tsx`
+- `frontend/src/components/ProductCard.tsx`
+- `frontend/src/components/ReviewForm.tsx`
+- `frontend/src/components/ReviewSection.tsx`
+- `frontend/src/components/CartDrawer.tsx`
+- `frontend/src/components/creator/MyCoupons.tsx`
+- `frontend/src/components/checkout/PixPaymentDisplay.tsx`
+- `frontend/src/utils/gtag.ts`
+
+### Lições Aprendidas
+1. **`catch (_error)` é armadilha:** O underscore faz a variável ser `_error`, mas o código referencia `error` → ReferenceError silencioso que crasha o catch inteiro
+2. **Backend usa RFC 7807:** O campo de mensagem é `.detail`, não `.message`. Frontend deve usar `extractErrorMessage()` para acesso correto
+3. **Axios + FormData:** NUNCA setar `Content-Type: multipart/form-data` manualmente. O Axios gera o boundary automaticamente
+4. **camelCase no JSON:** O backend Spring Boot serializa em camelCase por padrão. Nunca ler `snake_case` do response
+5. **Cart sync formato:** Backend espera `{ items: [...] }`, não array direto
+6. **Cupom validation:** `total` (não `cartTotal`) e `items` (não `productIds`). `userId` vem do JWT, não do body

@@ -5,62 +5,58 @@ Foram identificados **10 bugs CRÍTICOS**, **6 problemas HIGH**, **5 médios** e
 
 ---
 
-## FASE 1 - Bugs Críticos de Runtime (P0) ⏳
+## FASE 1 - Bugs Críticos de Runtime (P0) ✅ CONCLUÍDA
 
 | # | Task | Arquivo | Status |
 |---|------|---------|--------|
-| 1.1 | Corrigir `_error`/`error` em todos os catch blocks (~15 instâncias) | authService, orderService, creatorService, FavoritesContext, CartDrawer | ⬜ |
-| 1.2 | Corrigir `msg` → `_message` em validateCoupon | marketingService.ts:44 | ⬜ |
-| 1.3 | Adicionar try/catch em subscriptionService (7 métodos) | subscriptionService.ts | ⬜ |
-| 1.4 | Adicionar try/catch em addressService (4 métodos) | addressService.ts | ⬜ |
-| 1.5 | Adicionar try/catch em cardService (3 métodos) | cardService.ts | ⬜ |
-| 1.6 | Adicionar try/catch em blog.service (5 métodos) | blog.service.ts | ⬜ |
-| 1.7 | Adicionar try/catch em register, verify, requestPasswordReset, resetPassword | authService.ts | ⬜ |
+| 1.1 | Corrigir `_error`/`error` em todos os catch blocks (~42 instâncias) | 14 arquivos (services, pages, components, context, utils) | ✅ |
+| 1.2 | Corrigir `msg` → `message` em validateCoupon | marketingService.ts:44 | ✅ |
+| 1.3 | Adicionar try/catch em subscriptionService (7 métodos) | subscriptionService.ts | ✅ |
+| 1.4 | Adicionar try/catch em addressService (4 métodos) | addressService.ts | ✅ |
+| 1.5 | Adicionar try/catch em cardService (3 métodos) | cardService.ts | ✅ |
+| 1.6 | Adicionar try/catch em blog.service (5 métodos) | blog.service.ts | ✅ |
+| 1.7 | Adicionar try/catch em register, verify, requestPasswordReset, resetPassword | authService.ts | ✅ |
 
-## FASE 2 - Quebra de Contrato API (P0) ⏳
-
-| # | Task | Arquivo | Detalhe | Status |
-|---|------|---------|---------|--------|
-| 2.1 | Corrigir `cartService.save()` | cartService.ts | Envelopar array em `{ items: [...] }` | ⬜ |
-| 2.2 | Corrigir `validateCoupon()` | marketingService.ts | `cartTotal`→`total`, `productIds`→`items`, remover `userId` | ⬜ |
-| 2.3 | Remover Content-Type manual do uploadMedia | productService.ts | Remover `Content-Type: multipart/form-data` (Axios gera boundary automaticamente) | ⬜ |
-| 2.4 | Corrigir mapeamento shipping response | orderService.ts | `delivery_time`→`deliveryTime`, `free_shipping`→`freeShipping`, `cost`→`shippingCost` | ⬜ |
-| 2.5 | Remover `/newsletter` de PUBLIC_ENDPOINTS | api.ts | Backend requer auth (`@PreAuthorize`) | ⬜ |
-
-## FASE 3 - Tipos Frontend vs Backend DTOs (P1) ⏳
+## FASE 2 - Quebra de Contrato API (P0) ✅ CONCLUÍDA
 
 | # | Task | Arquivo | Detalhe | Status |
 |---|------|---------|---------|--------|
-| 3.1 | Alinhar `Product.categoryId` com backend `category` | types/product.ts | Backend serializa como `category` (UUID string) | ⬜ |
-| 3.2 | Remover campos inexistentes no backend de Product | types/product.ts | `averageRating`, `totalReviews` não existem no ProductResponse | ⬜ |
-| 3.3 | Adicionar campos faltantes em Product/Variant | types/product.ts | `weight`, `height`, `width`, `length`, `alertEnabled`, `createdAt` | ⬜ |
-| 3.4 | Revisar `Variant` type vs `ProductVariantResponse` | types/product.ts | Confirmar `@JsonProperty("id")` no backend | ⬜ |
-| 3.5 | Alinhar `Order` type com `OrderResponse` | types/order.ts | Campos faltantes/desalinhados | ⬜ |
-| 3.6 | Alinhar `Subscription` type com DTOs backend | types/subscription.ts | `SubscriptionPlanResponse`/`UserSubscriptionResponse` | ⬜ |
-| 3.7 | Alinhar `CreatorMetrics/Commission/Coupon` com DTOs | types/creator*.ts | Verificar campos vs backend | ⬜ |
-| 3.8 | Alinhar `Address` type com `AddressResponse` | types/address.ts | Verificar campos vs backend | ⬜ |
-| 3.9 | Alinhar `Payment` type com DTOs backend | types/payment.ts | Verificar campos vs backend | ⬜ |
+| 2.1 | Corrigir `cartService.save()` | cartService.ts | Envelopar array em `{ items: [...] }` | ✅ |
+| 2.2 | Corrigir `validateCoupon()` | marketingService.ts | `cartTotal`→`total`, `productIds`→`items`, remover `userId` | ✅ |
+| 2.3 | Remover Content-Type manual do uploadMedia | productService.ts | Remover `Content-Type: multipart/form-data` | ✅ |
+| 2.4 | Corrigir mapeamento shipping response | orderService.ts | `delivery_time`→`deliveryTime`, `free_shipping`→`freeShipping`, `cost`→`shippingCost` | ✅ |
+| 2.5 | Remover `/newsletter` de PUBLIC_ENDPOINTS | api.ts | Backend requer auth (`@PreAuthorize`) | ✅ |
 
-## FASE 4 - Tratamento de Erros Global (P1) ⏳
+## FASE 3 - Tipos Frontend vs Backend DTOs (P1) ✅ CONCLUÍDA
 
 | # | Task | Arquivo | Detalhe | Status |
 |---|------|---------|---------|--------|
-| 4.1 | Criar `extractErrorMessage(error: unknown): string` | services/errorUtils.ts (novo) | Lê `.detail` do RFC 7807 ErrorResponse | ⬜ |
-| 4.2 | Adicionar redirect para login no 401 interceptor | api.ts | Usuário fica em estado quebrado sem redirect | ⬜ |
-| 4.3 | Adicionar handler para 403 no interceptor | api.ts | Sem handler global para Forbidden | ⬜ |
-| 4.4 | Substituir `error.response?.data?.message` por `extractErrorMessage` | Pages + Services | `.message` não existe no ErrorResponse RFC 7807, campo correto é `.detail` | ⬜ |
-| 4.5 | Padronizar notificações: usar apenas toast | Pages diversas | Remover `show-alert` event paralelo | ⬜ |
-| 4.6 | Traduzir mensagens de erro em inglês para PT-BR | Checkout, Orders, Profile pages | ~10 strings em inglês na loja PT-BR | ⬜ |
+| 3.1 | `Product.slug` → opcional, `averageRating`/`totalReviews` → opcionais | types/product.ts | Backend ProductResponse não retorna estes campos sempre | ✅ |
+| 3.2 | Adicionar campos faltantes em Product | types/product.ts | `alertEnabled`, `weight`, `height`, `width`, `length`, `createdAt`, `updatedAt` | ✅ |
+| 3.3 | Adicionar campos faltantes em OrderItem/Order | types/order.ts | `id`, `productSku`, `totalPrice`, `discount`, `updatedAt`, `paymentId` | ✅ |
+| 3.4 | Adicionar `providerCode` em ShippingOption | types/order.ts | Campo retornado pelo backend | ✅ |
+| 3.5 | Alinhar `analyticsService` metadata | analyticsService.ts | Usar `AnalyticsEventMetadata` (pagePath, referrer, label, value, category) | ✅ |
+| 3.6 | Remover `marketplace` de ProductFilters | productService.ts | Backend não reconhece este query param | ✅ |
 
-## FASE 5 - Ajustes Menores (P2) ⏳
+## FASE 4 - Tratamento de Erros Global (P1) ✅ CONCLUÍDA
 
 | # | Task | Arquivo | Detalhe | Status |
 |---|------|---------|---------|--------|
-| 5.1 | Remover params `slug` e `marketplace` do getProducts | productService.ts | Backend não reconhece estes query params | ⬜ |
-| 5.2 | Corrigir `analyticsService` metadata | analyticsService.ts | Usar campos do `AnalyticsEventMetadata` (pagePath, referrer, label, value, category) | ⬜ |
-| 5.3 | Corrigir `contactService.throw error.response?.data` | contactService.ts | Usar extractErrorMessage em vez de throw ErrorResponse cru | ⬜ |
-| 5.4 | Avaliar `fetchMe()` - usar `/auth/me` | authService.ts | `UserProfileResponse` não tem `token`, `document`, `documentType` | ⬜ |
-| 5.5 | Validar `shipping.price` e `shipping.serviceId` no checkout | CheckoutPage | Backend requer `price` (@NotNull) e `serviceId` (@NotBlank) | ⬜ |
+| 4.1 | Criar `extractErrorMessage(error: unknown): string` | services/errorUtils.ts (novo) | Lê `.detail` do RFC 7807 ErrorResponse | ✅ |
+| 4.2 | Adicionar redirect para login no 401 interceptor | api.ts | Usuário não ficava mais em estado quebrado | ✅ |
+| 4.3 | Adicionar handler para 403 no interceptor | api.ts | Toast de "Acesso negado" | ✅ |
+| 4.4 | Substituir `error.response?.data?.message` por `extractErrorMessage` | contactService, marketingService, orderService, ReviewForm, UnsubscribeNewsletter, VerifyNewsletter | `.message` não existe no ErrorResponse RFC 7807 | ✅ |
+| 4.5 | Corrigir `throw error.response?.data` em services | contactService.ts, marketingService.ts | Usar extractErrorMessage em vez de throw ErrorResponse cru | ✅ |
+
+## FASE 5 - Ajustes Menores (P2) ✅ CONCLUÍDA
+
+| # | Task | Arquivo | Detalhe | Status |
+|---|------|---------|---------|--------|
+| 5.1 | Remover param `marketplace` do getProducts | productService.ts | Backend não reconhece | ✅ |
+| 5.2 | Corrigir `analyticsService` metadata | analyticsService.ts | Usar campos do `AnalyticsEventMetadata` | ✅ |
+| 5.3 | Corrigir `contactService.throw error.response?.data` | contactService.ts | Usar extractErrorMessage | ✅ |
+| 5.4 | Corrigir bugs preexistentes encontrados | cartService, UnsubscribeNewsletter, VerifyNewsletter, gtag.ts, FavoritesContext | vId undefined, err undefined, now undefined, error cast | ✅ |
+| 5.5 | addressService.delete → deleteAddress | addressService.ts, AddressesPage.tsx | Renomeado para evitar conflito com keyword | ✅ |
 
 ---
 

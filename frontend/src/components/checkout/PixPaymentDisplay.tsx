@@ -44,7 +44,7 @@ const PixPaymentDisplay: React.FC<PixPaymentDisplayProps> = ({ payment }) => {
             {/* QR Code Container */}
             <div className="relative group p-4 bg-white border-2 border-[#C9A24D] rounded-xl overflow-hidden shadow-inner">
                 {qrCodeBase64 ? (
-                    <image 
+                    <img 
                         src={`data:image/png;base64,${qrCodeBase64}`} 
                         alt="QR Code PIX" 
                         className="w-48 h-48 md:w-64 md:h-64 object-contain"
