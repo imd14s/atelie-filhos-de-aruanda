@@ -62,7 +62,7 @@ export default function ProductFavoritesRanking() {
     };
 
     const filteredRanking = ranking
-        .filter(_productItem => _productItem.productName.toLowerCase().includes(searchTerm.toLowerCase()))
+        .filter(_productItem => (_productItem?.productName || '').toLowerCase().includes((searchTerm || '').toLowerCase()))
         .sort((_aParam, _bParam) => {
             if (sortBy === 'favCount') return _bParam.favCount - _aParam.favCount;
             if (sortBy === 'productPrice') return _bParam.productPrice - _aParam.productPrice;
