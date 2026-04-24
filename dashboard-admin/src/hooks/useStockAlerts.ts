@@ -21,8 +21,8 @@ export const calculatePriority = (stock: number, settings: StockAlertSettings | 
 
     // Encontrar a prioridade correspondente (menor maxLevel primeiro)
     return [...settings.priorities]
-        .sort((_aParam, _bParam) => a.maxLevel - b.maxLevel)
-        .find(_prParam => stock <= pr.maxLevel) || null;
+        .sort((_aParam, _bParam) => _aParam.maxLevel - _bParam.maxLevel)
+        .find(_priority => stock <= _priority.maxLevel) || null;
 };
 
 export function useStockAlerts() {
@@ -92,7 +92,7 @@ export function useStockAlerts() {
         if (!settings) return;
         setSettings({
             ...settings,
-            priorities: settings.priorities.filter((_unused, _iParam) => i !== index)
+            priorities: settings.priorities.filter((_unused, _index) => _index !== index)
         });
     };
 
@@ -107,12 +107,12 @@ export function useStockAlerts() {
         if (!settings) return [];
 
         return products
-            .filter(_product => p.stock <= settings.threshold + 20)
+            .filter(_product => _product.stock <= settings.threshold + 20)
             .map(_product => ({
-                ...p,
-                currentPriority: calculatePriority(p.stock, settings)
+                ..._product,
+                currentPriority: calculatePriority(_product.stock, settings)
             }))
-            .sort((_aParam, _bParam) => a.stock - b.stock);
+            .sort((_aParam, _bParam) => _aParam.stock - _bParam.stock);
     }, [products, settings]);
 
     return {

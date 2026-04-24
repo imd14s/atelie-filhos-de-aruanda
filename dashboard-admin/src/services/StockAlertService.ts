@@ -40,7 +40,7 @@ export const StockAlertService = {
                 params: { size: 1000 }
             });
             const configs = data.content || [];
-            const config = configs.find((_category) => c.key === CONFIG_KEY);
+            const config = configs.find((_config) => _config.key === CONFIG_KEY);
 
             if (config && config.value) {
                 return JSON.parse(config.value);

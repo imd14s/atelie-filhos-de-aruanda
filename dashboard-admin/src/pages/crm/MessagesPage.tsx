@@ -64,9 +64,9 @@ const MessagesPage: React.FC = () => {
             addToast("Resposta enviada com sucesso!", "success");
             setReply('');
             setSelectedMessage(updated);
-            setMessages(prev => prev.map(_message => m.id === updated.id ? updated : m));
+            setMessages(prev => prev.map(_message => _message.id === updated.id ? updated : _message));
             if (filter === 'pending') {
-                 setMessages(prev => prev.filter(_message => m.id !== updated.id));
+                 setMessages(prev => prev.filter(_message => _message.id !== updated.id));
                  setSelectedMessage(null);
             }
         } catch (error) {
@@ -82,7 +82,7 @@ const MessagesPage: React.FC = () => {
         try {
             await ReviewService.approveReview(reviewId);
             addToast("Avaliação aprovada!", "success");
-            setReviews(prev => prev.filter(_rParam => r.id !== reviewId));
+            setReviews(prev => prev.filter(_rParam => _rParam.id !== reviewId));
             setSelectedReview(null);
         } catch {
             addToast("Erro ao aprovar avaliação.", "error");
@@ -98,7 +98,7 @@ const MessagesPage: React.FC = () => {
             await ReviewService.replyReview(selectedReview.id, reply);
             addToast("Resposta enviada e avaliação aprovada!", "success");
             setReply('');
-            setReviews(prev => prev.filter(_rParam => r.id !== selectedReview.id));
+            setReviews(prev => prev.filter(_rParam => _rParam.id !== selectedReview.id));
             setSelectedReview(null);
         } catch {
             addToast("Erro ao responder avaliação.", "error");
@@ -116,7 +116,7 @@ const MessagesPage: React.FC = () => {
         try {
             await ReviewService.deleteReview(reviewId);
             addToast("Avaliação recusada e apagada com sucesso.", "success");
-            setReviews(prev => prev.filter(_rParam => r.id !== reviewId));
+            setReviews(prev => prev.filter(_rParam => _rParam.id !== reviewId));
             setSelectedReview(null);
         } catch (error) {
             console.error("Error deleting review:", error);
@@ -161,15 +161,15 @@ const MessagesPage: React.FC = () => {
                         </div>
 
                         <div className="flex gap-2 bg-gray-100 p-1 rounded-lg">
-                            {(['pending', 'replied' , 'all'] as const).map((_tenant) => (
+                            {(['pending', 'replied' , 'all'] as const).map((_status) => (
                                 <button
-                                    key={t}
-                                    onClick={() => setFilter(t)}
+                                    key={_status}
+                                    onClick={() => setFilter(_status)}
                                     className={`px-4 py-2 text-xs font-semibold rounded-md transition-all ${
-                                        filter === t ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                                        filter === _status ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
                                     }`}
                                 >
-                                    {t === 'pending' ? 'Pendentes' : t === 'replied' ? 'Respondidas' : 'Todas'}
+                                    {_status === 'pending' ? 'Pendentes' : _status === 'replied' ? 'Respondidas' : 'Todas'}
                                 </button>
                             ))}
                         </div>
@@ -192,21 +192,21 @@ const MessagesPage: React.FC = () => {
                             {activeTab === 'messages' ? (
                                 messages.map((_message) => (
                                     <div
-                                        key={msg.id}
-                                        onClick={() => setSelectedMessage(msg)}
+                                        key={_message.id}
+                                        onClick={() => setSelectedMessage(_message)}
                                         className={`p-4 cursor-pointer hover:bg-blue-50 transition-colors border-l-4 ${
-                                            selectedMessage?.id === msg.id ? 'bg-blue-50 border-blue-500' : 'border-transparent'
+                                            selectedMessage?.id === _message.id ? 'bg-blue-50 border-blue-500' : 'border-transparent'
                                         }`}
                                     >
                                         <div className="flex justify-between items-start mb-1">
-                                            <span className="font-semibold text-gray-800 text-sm truncate">{msg.name}</span>
+                                            <span className="font-semibold text-gray-800 text-sm truncate">{_message.name}</span>
                                             <span className="text-[10px] text-gray-400 whitespace-nowrap">
-                                                {new Date(msg.createdAt).toLocaleDateString()}
+                                                {new Date(_message.createdAt).toLocaleDateString()}
                                             </span>
                                         </div>
-                                        <p className="text-xs text-gray-600 font-medium mb-1 truncate">{msg.subject}</p>
-                                        <p className="text-[11px] text-gray-400 line-clamp-2">{msg.message}</p>
-                                        {msg.replied && (
+                                        <p className="text-xs text-gray-600 font-medium mb-1 truncate">{_message.subject}</p>
+                                        <p className="text-[11px] text-gray-400 line-clamp-2">{_message.message}</p>
+                                        {_message.replied && (
                                             <div className="mt-2 flex items-center gap-1 text-[10px] text-green-600 font-bold uppercase tracking-wider">
                                                 <CheckCircle size={10} /> Respondida
                                             </div>
@@ -214,33 +214,33 @@ const MessagesPage: React.FC = () => {
                                     </div>
                                 ))
                             ) : (
-                                reviews.map((_revParam) => (
+                                reviews.map((_review) => (
                                     <div
-                                        key={rev.id}
-                                        onClick={() => setSelectedReview(rev)}
+                                        key={_review.id}
+                                        onClick={() => setSelectedReview(_review)}
                                         className={`p-4 cursor-pointer hover:bg-blue-50 transition-colors border-l-4 ${
-                                            selectedReview?.id === rev.id ? 'bg-blue-50 border-blue-500' : 'border-transparent'
+                                            selectedReview?.id === _review.id ? 'bg-blue-50 border-blue-500' : 'border-transparent'
                                         }`}
                                     >
                                         <div className="flex justify-between items-start mb-1">
-                                            <span className="font-semibold text-gray-800 text-sm truncate">{rev.userName}</span>
+                                            <span className="font-semibold text-gray-800 text-sm truncate">{_review.userName}</span>
                                             <span className="text-[10px] text-gray-400 whitespace-nowrap">
-                                                {new Date(rev.createdAt).toLocaleDateString()}
+                                                {new Date(_review.createdAt).toLocaleDateString()}
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-1 mb-2">
                                             {[...Array(5)].map((_unused, _index) => (
-                                                <Star key={i} size={10} className={i < rev.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />
+                                                <Star key={_index} size={10} className={_index < _review.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />
                                             ))}
                                         </div>
-                                        <p className="text-[11px] text-gray-400 line-clamp-2">{rev.comment}</p>
+                                        <p className="text-[11px] text-gray-400 line-clamp-2">{_review.comment}</p>
                                         <div className="mt-2 flex items-center gap-2">
-                                            {rev.approved ? (
+                                            {_review.approved ? (
                                                 <span className="text-[9px] bg-green-50 text-green-600 px-1.5 py-0.5 rounded-full font-bold uppercase">Aprovada</span>
                                             ) : (
                                                 <span className="text-[9px] bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded-full font-bold uppercase">Pendente</span>
                                             )}
-                                            {rev.reply && (
+                                            {_review.reply && (
                                                  <span className="text-[9px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded-full font-bold uppercase">Respondida</span>
                                             )}
                                         </div>
@@ -304,7 +304,7 @@ const MessagesPage: React.FC = () => {
                                         <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Sua Resposta</label>
                                         <textarea
                                             value={reply}
-                                            onChange={(_event) => setReply(e.target.value)}
+                                            onChange={(event) => setReply(event.target.value)}
                                             className="w-full h-32 p-4 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all resize-none text-sm"
                                             placeholder="Escreva sua resposta aqui... O cliente receberá um e-mail com este conteúdo."
                                         />
@@ -354,7 +354,7 @@ const MessagesPage: React.FC = () => {
                                                     <h2 className="text-lg font-bold text-gray-800">{selectedReview.userName}</h2>
                                                     <div className="flex items-center gap-1 mt-1">
                                                         {[...Array(5)].map((_unused, _index) => (
-                                                            <Star key={i} size={14} className={i < selectedReview.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />
+                                                            <Star key={_index} size={14} className={_index < selectedReview.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />
                                                         ))}
                                                         <span className="text-xs text-gray-400 ml-2">{new Date(selectedReview.createdAt).toLocaleString()}</span>
                                                     </div>
@@ -415,7 +415,7 @@ const MessagesPage: React.FC = () => {
                                                 <div className="flex flex-wrap gap-2">
                                                     {selectedReview.mediaUrls.map((url, _index) => (
                                                         <div 
-                                                            key={idx} 
+                                                            key={_index} 
                                                             className="w-24 h-24 rounded-lg border border-gray-200 overflow-hidden cursor-zoom-in group relative"
                                                             onClick={() => setViewerImage(getImageUrl(url))}
                                                         >
@@ -444,7 +444,7 @@ const MessagesPage: React.FC = () => {
                                         <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Responder Avaliação</label>
                                         <textarea
                                             value={reply}
-                                            onChange={(_event) => setReply(e.target.value)}
+                                            onChange={(event) => setReply(event.target.value)}
                                             className="w-full h-24 p-4 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all resize-none text-sm"
                                             placeholder="Agradeça ao cliente ou comente sobre a experiência... Isso ficará visível publicamente."
                                         />
@@ -487,7 +487,7 @@ const MessagesPage: React.FC = () => {
                         src={viewerImage} 
                         alt="Full size" 
                         className="max-w-full max-h-full object-contain rounded-lg shadow-2xl animate-in zoom-in-95 duration-300"
-                        onClick={(_event) => e.stopPropagation()}
+                        onClick={(event) => event.stopPropagation()}
                     />
                 </div>
             )}

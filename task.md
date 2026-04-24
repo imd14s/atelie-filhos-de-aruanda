@@ -150,12 +150,27 @@ Foram identificados **10 bugs CRÍTICOS**, **6 problemas HIGH**, **5 médios** e
 | 6.5 | Sincronizar campo `total` vs `totalAmount` em pedidos | `src/types/order.ts` | [x] |
 | 6.6 | Corrigir erros de lint em `OrdersList.tsx` | `src/pages/orders/OrdersList.tsx` | [x] |
 
+## FASE 7 - Estabilização CRM (Mensagens e Avaliações) ✅ CONCLUÍDA
+
+| # | Task | Arquivo | Status |
+|---|------|---------|--------|
+| 7.1 | Corrigir ReferenceErrors em MessagesPage (variáveis corrompidas) | `src/pages/crm/MessagesPage.tsx` | [x] |
+
 ---
 
-## DETALHAMENTO DA AUDITORIA DASHBOARD
+## FASE 8 - Alertas de Estoque ✅ CONCLUÍDA
 
-### D1. Corrupção de Referências no `ProductService.ts`
-- **Problema:** Variáveis `p`, `v`, `m`, `res` usadas no corpo das funções mas renomeadas para `_product`, `_variant`, `_message`, `data` na assinatura/mapeamento.
+| # | Task | Arquivo | Status |
+|---|------|---------|--------|
+| 8.1 | Corrigir ReferenceErrors em StockAlertService | `src/services/StockAlertService.ts` | [x] |
+| 8.2 | Corrigir ReferenceErrors em useStockAlerts | `src/hooks/useStockAlerts.ts` | [x] |
+| 8.3 | Corrigir ReferenceErrors em ProductsPage | `src/pages/products/ProductsPage.tsx` | [x] |
+
+---
+
+## Próximos Passos (Backlog)
+- [ ] Auditoria de outros arquivos da pasta `src/pages` e `src/services` em busca de padrões de corrupção de variáveis.
+- [ ] Implementar Error Boundaries globais., `_message`, `data` na assinatura/mapeamento.
 - **Impacto:** **ReferenceError** impede a renderização de listas e detalhes de produtos.
 
 ### D2. Falha de Boundary (Multipart)

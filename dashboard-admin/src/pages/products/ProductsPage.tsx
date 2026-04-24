@@ -82,8 +82,8 @@ export function ProductsPage() {
   /**
    * Handler for infinite scroll intersection
    */
-  const handleScroll = (_event: React.UIEvent<HTMLDivElement>) => {
-    const { scrollTop, clientHeight, scrollHeight } = e.currentTarget;
+  const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const { scrollTop, clientHeight, scrollHeight } = event.currentTarget;
     if (scrollHeight - scrollTop <= clientHeight + 50) {
       if (!isFetchingNextPage && !loading && hasMore) {
         loadProducts(page + 1, false);
@@ -104,10 +104,10 @@ const handleToggleAlert = async (id: string) => {
     setProducts(prevProducts => prevProducts.map(productItem =>
       productItem.id === id ? { ...productItem, alertEnabled: !productItem.alertEnabled } : productItem
     ));
-  } catch (_error: unknown) {
+  } catch (error: unknown) {
     console.error('Error updating alert', error);
-    const error = error as { response?: { status?: number } };
-    if (err.response?.status === 404) {
+    const axiosError = error as { response?: { status?: number } };
+    if (axiosError.response?.status === 404) {
       alert('Product not found or feature unavailable.');
     } else {
       alert('Error updating alert. Please try again.');
@@ -192,7 +192,7 @@ const handleDelete = async (id: string) => {
     placeholder="Search by name..."
     className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500"
     value={searchTerm}
-    onChange={(_event) => setSearchTerm(e.target.value)}
+    onChange={(event) => setSearchTerm(event.target.value)}
   />
 </div>
 
@@ -200,7 +200,7 @@ const handleDelete = async (id: string) => {
   <select
     className="px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-medium"
     value={stockFilter}
-    onChange={(_event) => setStockFilter(e.target.value as 'all' | 'out' | 'low')}
+    onChange={(event) => setStockFilter(event.target.value as 'all' | 'out' | 'low')}
   >
     <option value="all">📦 All Stock</option>
     <option value="out">🚫 Out of Stock</option>
@@ -210,7 +210,7 @@ const handleDelete = async (id: string) => {
   <select
     className="px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-medium"
     value={stockSort}
-    onChange={(_event) => setStockSort(e.target.value as 'none' | 'asc' | 'desc')}
+    onChange={(event) => setStockSort(event.target.value as 'none' | 'asc' | 'desc')}
   >
     <option value="none">⇅ Default Sort</option>
     <option value="asc">📉 Stock: Lowest first</option>
