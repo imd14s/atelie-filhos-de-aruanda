@@ -46,7 +46,7 @@ export function CategoriesPage() {
         setDeletingId(id);
         try {
             await CategoryService.delete(id);
-            setCategories(prev => prev.filter(_category => c.id !== id));
+            setCategories(prev => prev.filter(_category => _category.id !== id));
             addToast('Categoria excluída com sucesso!', 'success');
         } catch (error) {
             addToast('Erro ao excluir categoria. Verifique se não há produtos associados.', 'error');
@@ -63,8 +63,8 @@ export function CategoriesPage() {
         setIsModalOpen(true);
     };
 
-    const handleSave = async (_event: React.FormEvent) => {
-        e.preventDefault();
+    const handleSave = async (event: React.FormEvent) => {
+        event.preventDefault();
         setIsSaving(true);
         try {
             if (editingCategory) {
@@ -120,7 +120,7 @@ export function CategoriesPage() {
                         <tbody className="divide-y divide-gray-50">
                             {loading ? (
                                 [...Array(3)].map((_unused, _index) => (
-                                    <tr key={i} className="animate-pulse">
+                                    <tr key={_index} className="animate-pulse">
                                         <td className="px-4 md:px-6 py-5"><Skeleton className="h-4 w-40" variant="text" /></td>
                                         <td className="px-4 md:px-6 py-5 flex justify-center"><Skeleton className="h-6 w-16 rounded-full" variant="rect" /></td>
                                         <td className="px-4 md:px-6 py-5"><Skeleton className="h-8 w-8 ml-auto rounded-lg" variant="circle" /></td>
@@ -137,42 +137,42 @@ export function CategoriesPage() {
                                 </tr>
                             ) : (
                                 categories.map((_category) => (
-                                    <tr key={cat.id} className="group hover:bg-slate-50/50 transition-all duration-200">
+                                    <tr key={_category.id} className="group hover:bg-slate-50/50 transition-all duration-200">
                                         <td className="px-4 md:px-6 py-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity" />
                                                 <span className="font-semibold text-gray-700 group-hover:text-indigo-600 transition-colors truncate">
-                                                    {cat.name}
+                                                    {_category.name}
                                                 </span>
                                             </div>
                                         </td>
                                         <td className="px-4 md:px-6 py-4 text-center">
                                             <span className={clsx(
                                                 "inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-tighter whitespace-nowrap",
-                                                cat.active 
+                                                _category.active 
                                                     ? 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/20' 
                                                     : 'bg-rose-50 text-rose-600 ring-1 ring-rose-500/20'
                                             )}>
-                                                {cat.active ? 'Ativo' : 'Inativo'}
+                                                {_category.active ? 'Ativo' : 'Inativo'}
                                             </span>
                                         </td>
                                         <td className="px-4 md:px-6 py-4">
                                             <div className="flex justify-end items-center gap-2">
                                                 <button
-                                                    onClick={() => handleEdit(cat)}
+                                                    onClick={() => handleEdit(_category)}
                                                     className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all duration-200"
                                                     title="Editar Categoria"
                                                 >
                                                     <Edit2 size={18} strokeWidth={2.5} />
                                                 </button>
                                                 
-                                                {deletingId === cat.id ? (
+                                                {deletingId === _category.id ? (
                                                     <div className="p-2">
                                                         <Spinner size={18} className="text-rose-500" />
                                                     </div>
                                                 ) : (
                                                     <button
-                                                        onClick={() => handleDelete(cat.id)}
+                                                        onClick={() => handleDelete(_category.id)}
                                                         className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all duration-200"
                                                         title="Excluir Categoria"
                                                     >
@@ -200,10 +200,10 @@ export function CategoriesPage() {
                 <form onSubmit={handleSave} className="space-y-4">
                     <div>
                         <label className="block text-sm font-medium text-gray-700">Nome</label>
-                        <input autoFocus required className="w-full border rounded p-2 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Ex: Roupas" value={name} onChange={_event => setName(e.target.value)} />
+                        <input autoFocus required className="w-full border rounded p-2 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Ex: Roupas" value={name} onChange={event => setName(event.target.value)} />
                     </div>
                     <div className="flex items-center gap-2">
-                        <input type="checkbox" id="active" checked={active} onChange={_event => setActive(e.target.checked)} className="rounded text-indigo-600" />
+                        <input type="checkbox" id="active" checked={active} onChange={event => setActive(event.target.checked)} className="rounded text-indigo-600" />
                         <label htmlFor="active" className="text-sm font-medium text-gray-700">Ativa</label>
                     </div>
                     <div className="flex justify-end gap-2 pt-2">

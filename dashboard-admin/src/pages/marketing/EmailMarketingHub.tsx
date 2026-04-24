@@ -442,8 +442,8 @@ const loadAnalytics = useCallback(async (showLoading = true) => {
       const queueContent = queueRes.data.content || [];
       setMetrics({
         totalSent: rawMetrics.emailsSent || 0,
-        failed: queueContent.filter((_event: EmailQueued) => e.status === 'FAILED').length,
-        pending: queueContent.filter((_event: EmailQueued) => e.status === 'PENDING').length,
+        failed: queueContent.filter((_event: EmailQueued) => _event.status === 'FAILED').length,
+        pending: queueContent.filter((_event: EmailQueued) => _event.status === 'PENDING').length,
         verifiedUsers: rawMetrics.verifiedUsers || 0,
         totalNewsletter: rawMetrics.totalNewsletter || 0
       });
@@ -496,29 +496,29 @@ const templatesContent = templatesRes.data.content || [];
     const signaturesContent = signaturesRes.data.content || [];
 
     // Normalizar templates para evitar warnings de valor null em inputs controlados
-    const normalizedTemplates: EmailTemplate[] = templatesContent.map((_tenant: Partial<EmailTemplate>) => ({
-      id: t.id!,
-      name: t.name || '',
-      subject: t.subject || '',
-      content: t.content || '',
-      automationType: t.automationType || '',
-      slug: t.slug || '',
-      signatureId: t.signatureId || null,
-      active: t.active ?? true
+    const normalizedTemplates: EmailTemplate[] = templatesContent.map((_template) => ({
+      id: _template.id!,
+      name: _template.name || '',
+      subject: _template.subject || '',
+      content: _template.content || '',
+      automationType: _template.automationType || '',
+      slug: _template.slug || '',
+      signatureId: _template.signatureId || null,
+      active: _template.active ?? true
     }));
 
     // Normalizar assinaturas
-    const normalizedSignatures: Signature[] = signaturesContent.map((_service: Partial<Signature>) => ({
-      id: s.id!,
-      name: s.name || '',
-      ownerName: s.ownerName || '',
-      role: s.role || '',
-      storeName: s.storeName || '',
-      whatsapp: s.whatsapp || '',
-      email: s.email || '',
-      storeUrl: s.storeUrl || '',
-      logoUrl: s.logoUrl || '',
-      motto: s.motto || ''
+    const normalizedSignatures: Signature[] = signaturesContent.map((_signature) => ({
+      id: _signature.id!,
+      name: _signature.name || '',
+      ownerName: _signature.ownerName || '',
+      role: _signature.role || '',
+      storeName: _signature.storeName || '',
+      whatsapp: _signature.whatsapp || '',
+      email: _signature.email || '',
+      storeUrl: _signature.storeUrl || '',
+      logoUrl: _signature.logoUrl || '',
+      motto: _signature.motto || ''
     }));
 
     setTemplates(normalizedTemplates);
@@ -544,20 +544,20 @@ const templatesContent = templatesRes.data.content || [];
         };
         try {
             await api.put(`/marketing/email-templates/${editingTemplate.id}`, payload);
-            setTemplates(prev => prev.map(_tenant => t.id === editingTemplate.id ? { ...editingTemplate, ...payload } as EmailTemplate : t));
+            setTemplates(prev => prev.map(_template => _template.id === editingTemplate.id ? { ...editingTemplate, ...payload } as EmailTemplate : _template));
             setEditingTemplate(null);
             alert('Template salvo com sucesso!');
-        } catch (_error: unknown) {
-            const error = error as { response?: { data?: { detail?: string; message?: string } } };
-            console.error('Error saving template:', err.response?.data || error);
-            alert(`Erro ao salvar template: ${err.response?.data?.detail || err.response?.data?.message || 'Erro desconhecido'}`);
+        } catch (error: unknown) {
+            const axiosError = error as { response?: { data?: { detail?: string; message?: string } } };
+            console.error('Error saving template:', axiosError.response?.data || error);
+            alert(`Erro ao salvar template: ${axiosError.response?.data?.detail || axiosError.response?.data?.message || 'Erro desconhecido'}`);
         } finally {
             setIsSavingTemplate(false);
         }
     };
 
-    const handleCreateTemplate = async (_event: React.FormEvent) => {
-        e.preventDefault();
+    const handleCreateTemplate = async (event: React.FormEvent) => {
+        event.preventDefault();
 
         if (!newTemplate.slug) {
             alert('Por favor, selecione um Tipo de Automação');
@@ -571,15 +571,15 @@ const templatesContent = templatesRes.data.content || [];
             signatureId: newTemplate.signatureId || null
         };
         try {
-            const _response = await api.post('/marketing/email-templates', payload);
-            setTemplates(prev => [...prev, res.data]);
+            const response = await api.post('/marketing/email-templates', payload);
+            setTemplates(prev => [...prev, response.data]);
             setIsCreatingTemplate(false);
             setNewTemplate({ name: '', slug: '', subject: '', content: '', signatureId: null, active: true });
             alert('Template criado com sucesso!');
-        } catch (_error: unknown) {
-            const error = error as { response?: { data?: { detail?: string; message?: string } } };
-            console.error('Error creating template:', err.response?.data || error);
-            alert(`Erro ao criar template: ${err.response?.data?.detail || err.response?.data?.message || 'Erro do servidor'}`);
+        } catch (error: unknown) {
+            const axiosError = error as { response?: { data?: { detail?: string; message?: string } } };
+            console.error('Error creating template:', axiosError.response?.data || error);
+            alert(`Erro ao criar template: ${axiosError.response?.data?.detail || axiosError.response?.data?.message || 'Erro do servidor'}`);
         } finally {
             setIsSavingTemplate(false);
         }
@@ -589,7 +589,7 @@ const templatesContent = templatesRes.data.content || [];
         if (!confirm('Excluir este template permanentemente?')) return;
         try {
             await api.delete(`/marketing/email-templates/${id}`);
-            setTemplates(prev => prev.filter(_tenant => t.id !== id));
+            setTemplates(prev => prev.filter(_template => _template.id !== id));
             if (editingTemplate?.id === id) setEditingTemplate(null);
         } catch (error) {
             console.error('Error deleting template:', error);
@@ -599,19 +599,19 @@ const templatesContent = templatesRes.data.content || [];
     // --- Logic: Campaigns ---
 const loadCampaigns = useCallback(async () => {
     try {
-      const _response = await api.get<{ content: EmailCampaign[] }>('/marketing/campaigns');
-      const campaignsContent = res.data.content || [];
+      const response = await api.get<{ content: EmailCampaign[] }>('/marketing/campaigns');
+      const campaignsContent = response.data.content || [];
       // Normalizar campanhas para garantir que estados controlados não recebam null
-      const normalizedCampaigns: EmailCampaign[] = campaignsContent.map((_category: Partial<EmailCampaign>) => ({
-        id: c.id!,
-        name: c.name || '',
-        subject: c.subject || '',
-        content: c.content || '',
-        audience: c.audience || '',
-        status: c.status ?? 'PENDING',
-        signatureId: c.signatureId || null,
-        totalRecipients: c.totalRecipients || 0,
-        sentCount: c.sentCount || 0
+      const normalizedCampaigns: EmailCampaign[] = campaignsContent.map((_campaign) => ({
+        id: _campaign.id!,
+        name: _campaign.name || '',
+        subject: _campaign.subject || '',
+        content: _campaign.content || '',
+        audience: _campaign.audience || '',
+        status: _campaign.status ?? 'PENDING',
+        signatureId: _campaign.signatureId || null,
+        totalRecipients: _campaign.totalRecipients || 0,
+        sentCount: _campaign.sentCount || 0
       }));
       setCampaigns(normalizedCampaigns);
     } catch (error) {
@@ -619,8 +619,8 @@ const loadCampaigns = useCallback(async () => {
     }
   }, []);
 
-    const handleCreateCampaign = async (_event: React.FormEvent) => {
-        e.preventDefault();
+    const handleCreateCampaign = async (event: React.FormEvent) => {
+        event.preventDefault();
         setIsSavingCampaign(true);
         try {
             if (newCampaign.id) {
@@ -632,10 +632,10 @@ const loadCampaigns = useCallback(async () => {
             setIsCreatingCampaign(false);
             setNewCampaign({ name: '', subject: '', content: '', status: 'PENDING', totalRecipients: 0, sentCount: 0, audience: 'NEWSLETTER_SUBSCRIBERS', signatureId: null });
             alert(newCampaign.id ? 'Campanha atualizada!' : 'Campanha criada com sucesso!');
-        } catch (_error: unknown) {
-            const error = error as { response?: { data?: { detail?: string; message?: string } } };
-            console.error('Error saving campaign:', err.response?.data || error);
-            alert(`Erro ao salvar campanha: ${err.response?.data?.detail || err.response?.data?.message || 'Erro interno'}`);
+        } catch (error: unknown) {
+            const axiosError = error as { response?: { data?: { detail?: string; message?: string } } };
+            console.error('Error saving campaign:', axiosError.response?.data || error);
+            alert(`Erro ao salvar campaign: ${axiosError.response?.data?.detail || axiosError.response?.data?.message || 'Erro interno'}`);
         } finally {
             setIsSavingCampaign(false);
         }
@@ -685,9 +685,9 @@ const loadCampaigns = useCallback(async () => {
     };
 
     // --- Logic: Design (Signatures) ---
-    const handleSelectSignature = (_sigParam: Signature) => {
-        setSelectedSignatureId(sig.id || null);
-        setSignatureForm(sig);
+    const handleSelectSignature = (_signature: Signature) => {
+        setSelectedSignatureId(_signature.id || null);
+        setSignatureForm(_signature);
     };
 
     const handleNewSignature = () => {
@@ -705,18 +705,18 @@ const loadCampaigns = useCallback(async () => {
         });
     }
 
-    const handleSaveSignature = async (_event: React.FormEvent) => {
-        e.preventDefault();
+    const handleSaveSignature = async (event: React.FormEvent) => {
+        event.preventDefault();
         setIsSavingSignature(true);
         console.log('DEBUG: Saving signature payload:', JSON.stringify(signatureForm));
         try {
             await api.post('/marketing/signatures', signatureForm);
             loadDesignData();
             alert('Assinatura salva!');
-        } catch (_error: unknown) {
-            const error = error as { response?: { data?: { detail?: string; message?: string } } };
-            console.error('Error saving signature:', err.response?.data || error);
-            alert(`Erro ao salvar assinatura: ${err.response?.data?.detail || err.response?.data?.message || 'Erro desconhecido'}`);
+        } catch (error: unknown) {
+            const axiosError = error as { response?: { data?: { detail?: string; message?: string } } };
+            console.error('Error saving signature:', axiosError.response?.data || error);
+            alert(`Erro ao salvar assinatura: ${axiosError.response?.data?.detail || axiosError.response?.data?.message || 'Erro desconhecido'}`);
         } finally {
             setIsSavingSignature(false);
         }
@@ -733,15 +733,15 @@ const loadCampaigns = useCallback(async () => {
         }
     };
 
-    const handleLogoUpload = async (_event: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files[0]) {
+    const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        if (event.target.files && event.target.files[0]) {
             setIsUploading(true);
             setUploadProgress(0);
             try {
-                const response = await MediaService.upload(e.target.files[0], (_product) => setUploadProgress(p));
+                const response = await MediaService.upload(event.target.files[0], (_progress) => setUploadProgress(_progress));
                 setSignatureForm(prev => ({ ...prev, logoUrl: response.url }));
-            } catch (_exception) {
-                console.error("Upload failed", err);
+            } catch (error) {
+                console.error("Upload failed", error);
             } finally {
                 setIsUploading(false);
                 setUploadProgress(0);
@@ -751,14 +751,14 @@ const loadCampaigns = useCallback(async () => {
 
 
     const renderSignaturePreviewById = (signatureId: string | null) => {
-        const _sigParam = signatures.find(_service => s.id === signatureId);
-        if (!sig) return (
+        const _signature = signatures.find(_sig => _sig.id === signatureId);
+        if (!_signature) return (
             <div className="p-4 bg-gray-50 border-2 border-dashed rounded-xl text-center text-gray-400 text-xs italic">
                 Nenhuma assinatura selecionada para este template.
             </div>
         );
 
-        const storeUrlLabel = sig.storeUrl?.replace(/https?:\/\//, '').replace('www.', '') || '';
+        const storeUrlLabel = _signature.storeUrl?.replace(/https?:\/\//, '').replace('www.', '') || '';
 
         return (
             <div className="bg-white border p-4 rounded-xl shadow-inner scale-90 origin-top">
@@ -766,16 +766,16 @@ const loadCampaigns = useCallback(async () => {
                     <tbody>
                         <tr>
                             <td width="100" style={{ paddingRight: '15px', borderRight: '2px solid #D4AF37' }}>
-                                <img src={getImageUrl(sig.logoUrl)} alt="Logo" width="80" style={{ display: 'block', borderRadius: '50%', border: '1px solid #EBEBEB' }} />
+                                <img src={getImageUrl(_signature.logoUrl)} alt="Logo" width="80" style={{ display: 'block', borderRadius: '50%', border: '1px solid #EBEBEB' }} />
                             </td>
                             <td style={{ paddingLeft: '15px' }}>
-                                <h2 style={{ margin: '0 0 2px 0', color: '#1B2B42', fontSize: '16px', fontWeight: 'bold' }}>{sig.ownerName}</h2>
+                                <h2 style={{ margin: '0 0 2px 0', color: '#1B2B42', fontSize: '16px', fontWeight: 'bold' }}>{_signature.ownerName}</h2>
                                 <p style={{ margin: '0 0 8px 0', color: '#555555', fontSize: '12px' }}>
-                                    {sig.role} | <strong style={{ color: '#1B2B42' }}>{sig.storeName}</strong>
+                                    {_signature.role} | <strong style={{ color: '#1B2B42' }}>{_signature.storeName}</strong>
                                 </p>
                                 <p style={{ margin: '0', fontSize: '11px', lineHeight: '1.4', color: '#333333' }}>
-                                    <strong>WhatsApp:</strong> {sig.whatsapp}<br />
-                                    <strong>E-mail:</strong> {sig.email}<br />
+                                    <strong>WhatsApp:</strong> {_signature.whatsapp}<br />
+                                    <strong>E-mail:</strong> {_signature.email}<br />
                                     <strong>Loja:</strong> <span style={{ color: '#D4AF37', fontWeight: 'bold' }}>{storeUrlLabel}</span>
                                 </p>
                             </td>
@@ -1605,15 +1605,15 @@ const loadCampaigns = useCallback(async () => {
                                     <div className="space-y-3">
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Nome Interno</label>
-                                            <input type="text" required value={signatureForm.name || ''} onChange={_event => setSignatureForm({ ...signatureForm, name: e.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
+                                            <input type="text" required value={signatureForm.name || ''} onChange={event => setSignatureForm({ ...signatureForm, name: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
                                         </div>
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Seu Nome (Exibido)</label>
-                                            <input type="text" required value={signatureForm.ownerName || ''} onChange={_event => setSignatureForm({ ...signatureForm, ownerName: e.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
+                                            <input type="text" required value={signatureForm.ownerName || ''} onChange={event => setSignatureForm({ ...signatureForm, ownerName: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
                                         </div>
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Cargo / Função</label>
-                                            <input type="text" required value={signatureForm.role || ''} onChange={_event => setSignatureForm({ ...signatureForm, role: e.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
+                                            <input type="text" required value={signatureForm.role || ''} onChange={event => setSignatureForm({ ...signatureForm, role: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
                                         </div>
                                     </div>
                                 </div>
@@ -1638,14 +1638,14 @@ const loadCampaigns = useCallback(async () => {
                                             <input
                                                 type="text" required
                                                 value={signatureForm.whatsapp || ''}
-                                                onChange={_event => setSignatureForm({ ...signatureForm, whatsapp: formatPhone(e.target.value) })}
+                                                onChange={event => setSignatureForm({ ...signatureForm, whatsapp: formatPhone(event.target.value) })}
                                                 className="w-full px-4 py-2 border rounded-lg text-sm"
                                                 placeholder="(00) 00000-0000"
                                             />
                                         </div>
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">E-mail de Contato</label>
-                                            <input type="email" required value={signatureForm.email || ''} onChange={_event => setSignatureForm({ ...signatureForm, email: e.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
+                                            <input type="email" required value={signatureForm.email || ''} onChange={event => setSignatureForm({ ...signatureForm, email: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
                                         </div>
                                     </div>
                                 </div>
@@ -1655,14 +1655,14 @@ const loadCampaigns = useCallback(async () => {
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Nome da Loja</label>
-                                        <input type="text" required value={signatureForm.storeName || ''} onChange={_event => setSignatureForm({ ...signatureForm, storeName: e.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
+                                        <input type="text" required value={signatureForm.storeName || ''} onChange={event => setSignatureForm({ ...signatureForm, storeName: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
                                     </div>
                                     <div>
                                         <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">URL da Loja</label>
-                                        <input type="url" required value={signatureForm.storeUrl || ''} onChange={_event => setSignatureForm({ ...signatureForm, storeUrl: e.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
+                                        <input type="url" required value={signatureForm.storeUrl || ''} onChange={event => setSignatureForm({ ...signatureForm, storeUrl: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
                                     </div>
                                 </div>
-                                <input type="text" required placeholder="Lema / Frase de efeito" value={signatureForm.motto || ''} onChange={_event => setSignatureForm({ ...signatureForm, motto: e.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
+                                <input type="text" required placeholder="Lema / Frase de efeito" value={signatureForm.motto || ''} onChange={event => setSignatureForm({ ...signatureForm, motto: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
                             </div>
                             <div className="flex justify-end pt-4 border-t">
                                 <button type="submit" disabled={isSavingSignature} className="px-8 py-2 bg-indigo-600 text-white font-bold rounded-lg shadow-lg hover:bg-indigo-700 transition flex items-center gap-2">
@@ -1689,17 +1689,17 @@ const loadCampaigns = useCallback(async () => {
                     </div>
 
                     <div className="flex flex-wrap justify-center gap-3">
-                        {SMTP_PROVIDERS.map(_product => (
+                        {SMTP_PROVIDERS.map((_provider) => (
                             <button
-                                key={p.name}
+                                key={_provider.name}
                                 type="button"
-                                onClick={() => handleApplyProvider(p)}
+                                onClick={() => handleApplyProvider(_provider)}
                                 className={clsx(
                                     "px-5 py-2.5 rounded-xl text-sm font-bold transition-all border",
-                                    smtpConfig.mailHost === p.host && p.host !== '' ? "bg-white text-indigo-600 border-white shadow-lg" : "bg-white/10 text-white border-white/20 hover:bg-white/20"
+                                    smtpConfig.mailHost === _provider.host && _provider.host !== '' ? "bg-white text-indigo-600 border-white shadow-lg" : "bg-white/10 text-white border-white/20 hover:bg-white/20"
                                 )}
                             >
-                                {p.name}
+                                {_provider.name}
                             </button>
                         ))}
                     </div>
@@ -1714,14 +1714,14 @@ const loadCampaigns = useCallback(async () => {
                                     <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Nome Exibido</label>
                                     <div className="relative">
                                         <User className="absolute left-3 top-2.5 text-gray-300" size={18} />
-                                        <input className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="Ateliê Filhos de Aruanda" value={smtpConfig.mailSenderName} onChange={_event => setSmtpConfig({ ...smtpConfig, mailSenderName: e.target.value })} />
+                                        <input className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="Ateliê Filhos de Aruanda" value={smtpConfig.mailSenderName} onChange={event => setSmtpConfig({ ...smtpConfig, mailSenderName: event.target.value })} />
                                     </div>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-600 uppercase mb-2">E-mail Remetente</label>
                                     <div className="relative">
                                         <Mail className="absolute left-3 top-2.5 text-gray-300" size={18} />
-                                        <input type="email" className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="contato@atelie.com.br" value={smtpConfig.mailSenderAddress} onChange={_event => setSmtpConfig({ ...smtpConfig, mailSenderAddress: e.target.value })} />
+                                        <input type="email" className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="contato@atelie.com.br" value={smtpConfig.mailSenderAddress} onChange={event => setSmtpConfig({ ...smtpConfig, mailSenderAddress: event.target.value })} />
                                     </div>
                                 </div>
                             </div>
@@ -1732,16 +1732,16 @@ const loadCampaigns = useCallback(async () => {
                             <div className="grid grid-cols-3 gap-3">
                                 <div className="col-span-2">
                                     <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Host</label>
-                                    <input className="w-full px-3 py-2 border rounded-xl" placeholder="smtp.servidor.com" value={smtpConfig.mailHost} onChange={_event => setSmtpConfig({ ...smtpConfig, mailHost: e.target.value })} />
+                                    <input className="w-full px-3 py-2 border rounded-xl" placeholder="smtp.servidor.com" value={smtpConfig.mailHost} onChange={event => setSmtpConfig({ ...smtpConfig, mailHost: event.target.value })} />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Porta</label>
-                                    <input type="number" className="w-full px-3 py-2 border rounded-xl text-center" value={smtpConfig.mailPort} onChange={_event => setSmtpConfig({ ...smtpConfig, mailPort: parseInt(e.target.value) })} />
+                                    <input type="number" className="w-full px-3 py-2 border rounded-xl text-center" value={smtpConfig.mailPort} onChange={event => setSmtpConfig({ ...smtpConfig, mailPort: parseInt(event.target.value) })} />
                                 </div>
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Usuário / API Key</label>
-                                <input className="w-full px-3 py-2 border rounded-xl" value={smtpConfig.mailUsername} onChange={_event => setSmtpConfig({ ...smtpConfig, mailUsername: e.target.value })} />
+                                <input className="w-full px-3 py-2 border rounded-xl" value={smtpConfig.mailUsername} onChange={event => setSmtpConfig({ ...smtpConfig, mailUsername: event.target.value })} />
                             </div>
                             <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
                                 <p className="text-[10px] font-black text-amber-800 uppercase flex items-center gap-1.5 mb-1">
@@ -1778,17 +1778,17 @@ const loadCampaigns = useCallback(async () => {
                         { id: 'analytics', label: 'Monitoramento', icon: LayoutDashboard },
                         { id: 'design', label: 'Criação', icon: PenTool },
                         { id: 'config', label: 'Infraestrutura', icon: Settings },
-                    ].map(_tabParam => (
+                    ].map((_tabItem) => (
                         <button
-                            key={tab.id}
-                            onClick={() => setActiveTab(tab.id as 'analytics' | 'design' | 'config')}
+                            key={_tabItem.id}
+                            onClick={() => setActiveTab(_tabItem.id as 'analytics' | 'design' | 'config')}
                             className={clsx(
                                 "flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all",
-                                activeTab === tab.id ? "bg-indigo-600 text-white shadow-lg" : "text-gray-500 hover:bg-gray-50"
+                                activeTab === _tabItem.id ? "bg-indigo-600 text-white shadow-lg" : "text-gray-500 hover:bg-gray-50"
                             )}
                         >
-                            <tab.icon size={18} />
-                            {tab.label}
+                            <_tabItem.icon size={18} />
+                            {_tabItem.label}
                         </button>
                     ))}
                 </div>
