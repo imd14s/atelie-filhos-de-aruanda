@@ -75,12 +75,12 @@ export function BlogCategoriesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
-            {categories.map((_category) => (
-              <tr key={cat.id} className="bg-white hover:bg-gray-50/50 transition-colors">
+            {categories.map((_categoryItem) => (
+              <tr key={_categoryItem.id} className="bg-white hover:bg-gray-50/50 transition-colors">
                 <td className="px-6 py-4 font-medium text-gray-900">
                   <div className="flex items-center">
-                    {cat.name}
-                    {cat.parentId && (
+                    {_categoryItem.name}
+                    {_categoryItem.parentId && (
                       <span className="ml-2 text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider border border-slate-200">
                         Subcategoria
                       </span>
@@ -88,15 +88,15 @@ export function BlogCategoriesPage() {
                   </div>
                 </td>
                 <td className="px-6 py-4">
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${cat.active ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-                    {cat.active ? 'Ativo' : 'Inativo'}
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${_categoryItem.active ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                    {_categoryItem.active ? 'Ativo' : 'Inativo'}
                   </span>
                 </td>
                 <td className="px-6 py-4 flex gap-1">
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleEdit(cat.id)}
+                    onClick={() => handleEdit(_categoryItem.id)}
                     title="Editar"
                     className="text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50"
                   >
@@ -105,7 +105,7 @@ export function BlogCategoriesPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleDelete(cat.id)}
+                    onClick={() => handleDelete(_categoryItem.id)}
                     title="Excluir"
                     className="text-red-500 hover:text-red-700 hover:bg-red-50"
                   >
