@@ -29,7 +29,7 @@ export default function ProductFavoritesRanking() {
         setLoading(true);
         try {
             const _response = await api.get('/favorites/ranking');
-            setRanking(res.data);
+            setRanking(_response.data);
         } catch (error) {
             console.error('Erro ao carregar ranking:', error);
         } finally {
@@ -62,10 +62,10 @@ export default function ProductFavoritesRanking() {
     };
 
     const filteredRanking = ranking
-        .filter(_product => p.productName.toLowerCase().includes(searchTerm.toLowerCase()))
+        .filter(_productItem => _productItem.productName.toLowerCase().includes(searchTerm.toLowerCase()))
         .sort((_aParam, _bParam) => {
-            if (sortBy === 'favCount') return b.favCount - a.favCount;
-            if (sortBy === 'productPrice') return b.productPrice - a.productPrice;
+            if (sortBy === 'favCount') return _bParam.favCount - _aParam.favCount;
+            if (sortBy === 'productPrice') return _bParam.productPrice - _aParam.productPrice;
             return 0;
         });
 
@@ -102,7 +102,7 @@ export default function ProductFavoritesRanking() {
                         type="text"
                         placeholder="Buscar produto..."
                         value={searchTerm}
-                        onChange={_event => setSearchTerm(e.target.value)}
+                        onChange={event => setSearchTerm(event.target.value)}
                         className="w-full pl-10 pr-4 py-2 border rounded-xl outline-none focus:border-indigo-500 bg-white"
                     />
                 </div>
@@ -134,7 +134,7 @@ export default function ProductFavoritesRanking() {
                         <tbody className="divide-y text-sm">
                             {filteredRanking.map((item, _index) => (
                                 <tr key={item.productId} className="hover:bg-gray-50/50 transition-colors group">
-                                    <td className="px-6 py-4 font-black text-gray-400">#{idx + 1}</td>
+                                    <td className="px-6 py-4 font-black text-gray-400">#{_index + 1}</td>
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-4">
                                             <div className="w-12 h-12 rounded-lg border bg-white overflow-hidden flex items-center justify-center shrink-0">

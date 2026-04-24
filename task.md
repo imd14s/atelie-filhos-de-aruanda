@@ -19,6 +19,7 @@
 - [x] Corrigir ReferenceErrors em ToastContext.tsx
 - [x] Corrigir ReferenceErrors em CampaignsPage.tsx
 - [x] Corrigir ReferenceErrors em EmailMarketingHub.tsx
+- [x] Corrigir ReferenceErrors em ProductFavoritesRanking.tsx
 - [x] Auditoria Massiva em todo o diretório src/ (0 erros residuais)
 
 ---
