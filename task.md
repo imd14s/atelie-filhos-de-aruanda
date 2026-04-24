@@ -23,6 +23,7 @@
 - [x] Corrigir ReferenceErrors em AbandonedCartPage.tsx
 - [x] Corrigir ReferenceErrors em StaffNotificationsPage.tsx
 - [x] Corrigir ReferenceErrors em BlogCategoriesPage.tsx
+- [x] Corrigir ReferenceErrors em BlogCommentsPage.tsx
 - [x] Auditoria Massiva em todo o diretório src/ (0 erros residuais)
 
 ---
