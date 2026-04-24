@@ -29,7 +29,7 @@ export function TeamPage() {
         try {
             const result = await UserService.getAll();
             // Exibe apenas membros da equipe (ADMIN e EMPLOYEE)
-            const teamOnly = result.content.filter(_uParam => u.role === 'ADMIN' || u.role === 'EMPLOYEE');
+            const teamOnly = result.content.filter(_userItem => _userItem.role === 'ADMIN' || _userItem.role === 'EMPLOYEE');
             setUsers(teamOnly);
         } catch (error) {
             console.error('Erro ao carregar usuários', error);
@@ -61,8 +61,8 @@ export function TeamPage() {
         }
     };
 
-    const handleSubmit = async (_event: React.FormEvent) => {
-        e.preventDefault();
+    const handleSubmit = async (event: React.FormEvent) => {
+        event.preventDefault();
         try {
             if (isEditMode && newUser.id) {
                 await UserService.update(newUser.id, newUser);
@@ -176,7 +176,7 @@ export function TeamPage() {
                                     required
                                     className="w-full border rounded p-2"
                                     value={newUser.name}
-                                    onChange={_event => setNewUser({ ...newUser, name: e.target.value })}
+                                    onChange={(event) => setNewUser({ ...newUser, name: event.target.value })}
                                 />
                             </div>
                             <div>
@@ -186,7 +186,7 @@ export function TeamPage() {
                                     required
                                     className="w-full border rounded p-2"
                                     value={newUser.email}
-                                    onChange={_event => setNewUser({ ...newUser, email: e.target.value })}
+                                    onChange={(event) => setNewUser({ ...newUser, email: event.target.value })}
                                 />
                             </div>
                             {!isEditMode && (
@@ -197,7 +197,7 @@ export function TeamPage() {
                                         required
                                         className="w-full border rounded p-2"
                                         value={newUser.password}
-                                        onChange={_event => setNewUser({ ...newUser, password: e.target.value })}
+                                        onChange={(event) => setNewUser({ ...newUser, password: event.target.value })}
                                     />
                                 </div>
                             )}
@@ -208,7 +208,7 @@ export function TeamPage() {
                                     className="w-full border rounded p-2"
                                     placeholder="(00) 00000-0000"
                                     value={newUser.cellphone}
-                                    onChange={_event => setNewUser({ ...newUser, cellphone: e.target.value })}
+                                    onChange={(event) => setNewUser({ ...newUser, cellphone: event.target.value })}
                                 />
                             </div>
                             <div>
@@ -217,7 +217,7 @@ export function TeamPage() {
                                     type="date"
                                     className="w-full border rounded p-2"
                                     value={newUser.birthDate}
-                                    onChange={_event => setNewUser({ ...newUser, birthDate: e.target.value })}
+                                    onChange={(event) => setNewUser({ ...newUser, birthDate: event.target.value })}
                                 />
                             </div>
                             <div>
@@ -225,7 +225,7 @@ export function TeamPage() {
                                 <select
                                     className="w-full border rounded p-2"
                                     value={newUser.gender}
-                                    onChange={_event => setNewUser({ ...newUser, gender: e.target.value })}
+                                    onChange={(event) => setNewUser({ ...newUser, gender: event.target.value })}
                                 >
                                     <option value="">Selecione...</option>
                                     <option value="Feminino">Feminino</option>
@@ -242,7 +242,7 @@ export function TeamPage() {
                                 <select
                                     className="w-full border rounded p-2"
                                     value={newUser.role}
-                                    onChange={_event => setNewUser({ ...newUser, role: e.target.value as User['role'] })}
+                                    onChange={(event) => setNewUser({ ...newUser, role: event.target.value as User['role'] })}
                                 >
                                     <option value="EMPLOYEE">Funcionário</option>
                                     <option value="ADMIN">Administrador</option>
