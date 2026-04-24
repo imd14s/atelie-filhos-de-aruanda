@@ -24,9 +24,9 @@ export function ClientsPage() {
         fetchClients();
     }, []);
 
-    const filteredClients = clients.filter(_category =>
-        c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.email.toLowerCase().includes(searchTerm.toLowerCase())
+    const filteredClients = clients.filter(_clientItem =>
+        _clientItem.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        _clientItem.email.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     return (
@@ -46,7 +46,7 @@ export function ClientsPage() {
                         placeholder="Buscar cliente..."
                         className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
                         value={searchTerm}
-                        onChange={(_event) => setSearchTerm(e.target.value)}
+                        onChange={(event) => setSearchTerm(event.target.value)}
                     />
                 </div>
             </div>
@@ -69,29 +69,29 @@ export function ClientsPage() {
                             </tr>
                         </thead>
                         <tbody className="divide-y">
-                            {filteredClients.map(_category => (
-                                <tr key={c.id} className="hover:bg-gray-50 transition-colors">
+                            {filteredClients.map(_clientItem => (
+                                <tr key={_clientItem.id} className="hover:bg-gray-50 transition-colors">
                                     <td className="px-6 py-4">
                                         <div className="flex items-center space-x-3">
                                             <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 overflow-hidden">
-                                                {c.avatarUrl ? (
-                                                    <img src={c.avatarUrl} alt={c.name} className="w-full h-full object-cover" />
+                                                {_clientItem.avatarUrl ? (
+                                                    <img src={_clientItem.avatarUrl} alt={_clientItem.name} className="w-full h-full object-cover" />
                                                 ) : (
                                                     <UserIcon size={16} />
                                                 )}
                                             </div>
-                                            <span className="text-sm font-medium text-gray-900">{c.name}</span>
+                                            <span className="text-sm font-medium text-gray-900">{_clientItem.name}</span>
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
                                         <div className="flex items-center space-x-2">
-                                            <span className="text-sm text-gray-600">{c.email}</span>
-                                            {c.active ? <CheckCircle size={14} className="text-green-500" /> : <XCircle size={14} className="text-red-400" />}
+                                            <span className="text-sm text-gray-600">{_clientItem.email}</span>
+                                            {_clientItem.active ? <CheckCircle size={14} className="text-green-500" /> : <XCircle size={14} className="text-red-400" />}
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex justify-center">
-                                            {c.subscribedNewsletter ? (
+                                            {_clientItem.subscribedNewsletter ? (
                                                 <div className="group relative">
                                                     <Mail size={16} className="text-indigo-600 fill-indigo-100" />
                                                     <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Assinante</span>
@@ -102,12 +102,12 @@ export function ClientsPage() {
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
-                                        <span className={`text-xs font-medium ${c.active ? 'text-green-600' : 'text-red-500'}`}>
-                                            {c.active ? 'Ativa' : 'Inativa'}
+                                        <span className={`text-xs font-medium ${_clientItem.active ? 'text-green-600' : 'text-red-500'}`}>
+                                            {_clientItem.active ? 'Ativa' : 'Inativa'}
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 text-sm text-gray-500">
-                                        {c.createdAt ? new Date(c.createdAt).toLocaleDateString('pt-BR') : 'N/A'}
+                                        {_clientItem.createdAt ? new Date(_clientItem.createdAt).toLocaleDateString('pt-BR') : 'N/A'}
                                     </td>
                                 </tr>
                             ))}

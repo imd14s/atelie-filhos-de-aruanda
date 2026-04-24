@@ -28,10 +28,6 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
   });
   const [searchInput, setSearchInput] = useState('');
 
-  useEffect(() => {
-    loadAffiliates();
-  }, [filters, loadAffiliates]);
-
   /**
    * Loads affiliates from the API with current filters
    */
@@ -42,12 +38,16 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
       const data = await AffiliateAdminService.getAffiliates(filters);
       setAffiliates(data);
     } catch (exception) {
-      setError('Erro ao carregar afiliadoes. Tente novamente.');
+      setError('Erro ao carregar afiliados. Tente novamente.');
       console.error('Error loading affiliates:', exception);
     } finally {
       setLoading(false);
     }
   }, [filters]);
+
+  useEffect(() => {
+    loadAffiliates();
+  }, [filters, loadAffiliates]);
 
   /**
    * Handles search input change
