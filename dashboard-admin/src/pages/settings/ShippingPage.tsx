@@ -34,10 +34,10 @@ export function ShippingPage() {
         try {
             setLoading(true);
             const data = await AdminProviderService.listProviders();
-            setProviders(data.filter(_product => p.serviceType === 'SHIPPING'));
+            setProviders(data.filter(_providerItem => _providerItem.serviceType === 'SHIPPING'));
             setError(null);
-        } catch (_exception) {
-            console.error(err);
+        } catch (_error: unknown) {
+            console.error(_error);
             setError('Serviço de frete indisponível. Verifique os logs do backend.');
         } finally {
             setLoading(false);
@@ -47,7 +47,7 @@ export function ShippingPage() {
     const handleToggle = async (id: string, currentStatus: boolean) => {
         try {
             await AdminProviderService.toggleProvider(id, !currentStatus);
-            setProviders((prev: AdminServiceProvider[]) => prev.map(_product => p.id === id ? { ...p, enabled: !currentStatus } : p));
+            setProviders((prev: AdminServiceProvider[]) => prev.map(_providerItem => _providerItem.id === id ? { ..._providerItem, enabled: !currentStatus } : _providerItem));
             addToast('Status atualizado com sucesso!', 'success');
         } catch {
             addToast('Erro ao atualizar status', 'error');
@@ -58,7 +58,7 @@ export function ShippingPage() {
         if (!confirm('Tem certeza que deseja remover este provedor de frete? Todas as configurações serão perdidas.')) return;
         try {
             await AdminProviderService.deleteProvider(id);
-            setProviders((prev: AdminServiceProvider[]) => prev.filter(_product => p.id !== id));
+            setProviders((prev: AdminServiceProvider[]) => prev.filter(_providerItem => _providerItem.id !== id));
             if (editingProvider?.id === id) setEditingProvider(null);
             addToast('Provedor removido!', 'success');
         } catch {
@@ -95,8 +95,8 @@ export function ShippingPage() {
             const config = await AdminProviderService.getProviderConfig(provider.id);
             setEditingProvider(provider);
             setConfigData(config && config.configJson ? JSON.parse(config.configJson) : {});
-        } catch (_exception) {
-            console.error('Erro ao carregar configuração:', err);
+        } catch (_error: unknown) {
+            console.error('Erro ao carregar configuração:', _error);
             setEditingProvider(provider);
             setConfigData({});
         }
@@ -261,19 +261,19 @@ export function ShippingPage() {
             >
                 <div className="space-y-6">
                     <div className="grid grid-cols-2 gap-3 mb-2">
-                        {RECOMMENDED_PROVIDERS.map(_product => (
+                        {RECOMMENDED_PROVIDERS.map(_recProvider => (
                             <button
-                                key={p.code}
-                                onClick={() => setNewProvider({ name: p.name, code: p.code, driverKey: p.driverKey })}
-                                className={`p-4 rounded-2xl border-2 transition-all text-left flex items-center gap-3 ${newProvider.code === p.code
+                                key={_recProvider.code}
+                                onClick={() => setNewProvider({ name: _recProvider.name, code: _recProvider.code, driverKey: _recProvider.driverKey })}
+                                className={`p-4 rounded-2xl border-2 transition-all text-left flex items-center gap-3 ${newProvider.code === _recProvider.code
                                     ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
                                     : 'border-gray-100 hover:border-indigo-200 bg-gray-50'
                                     }`}
                             >
-                                <span className="text-2xl">{p.icon}</span>
+                                <span className="text-2xl">{_recProvider.icon}</span>
                                 <div>
-                                    <div className="font-bold text-[13px]">{p.name}</div>
-                                    <div className="text-[10px] opacity-70 uppercase tracking-wider font-mono">{p.code}</div>
+                                    <div className="font-bold text-[13px]">{_recProvider.name}</div>
+                                    <div className="text-[10px] opacity-70 uppercase tracking-wider font-mono">{_recProvider.code}</div>
                                 </div>
                             </button>
                         ))}
@@ -287,7 +287,7 @@ export function ShippingPage() {
                                 placeholder="Ex: Melhor Envio"
                                 className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                                 value={newProvider.name}
-                                onChange={_event => setNewProvider({ ...newProvider, name: e.target.value })}
+                                onChange={(event) => setNewProvider({ ...newProvider, name: event.target.value })}
                             />
                         </div>
                         <div className="space-y-1">
@@ -297,8 +297,8 @@ export function ShippingPage() {
                                 placeholder="Ex: MELHOR_ENVIO"
                                 className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none uppercase font-mono"
                                 value={newProvider.code}
-                                onChange={_event => {
-                                    const code = e.target.value.toUpperCase();
+                                onChange={(event) => {
+                                    const code = event.target.value.toUpperCase();
                                     const driverKey = code === 'MELHOR_ENVIO' ? 'shipping.melhorenvio' : code.toLowerCase();
                                     setNewProvider({ ...newProvider, code, driverKey });
                                 }}
@@ -311,7 +311,7 @@ export function ShippingPage() {
                                 placeholder="Ex: shipping.melhorenvio"
                                 className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-mono"
                                 value={newProvider.driverKey}
-                                onChange={_event => setNewProvider({ ...newProvider, driverKey: e.target.value })}
+                                onChange={(event) => setNewProvider({ ...newProvider, driverKey: event.target.value })}
                             />
                         </div>
                     </div>
