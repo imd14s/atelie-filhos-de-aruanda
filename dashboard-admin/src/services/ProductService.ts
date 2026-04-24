@@ -69,21 +69,21 @@ export const ProductService = {
     const totalElements = isArray ? rawContent.length : (data.totalElements || rawContent.length);
 
     const content = rawContent.map((_product) => {
-      const parentVariantId = p.parentVariantId || p.parent_variant_id;
-      const variants = (p.variants || []).map(_variant => ({
-        ...v,
-        stock: v.stock ?? 0
+      const parentVariantId = _product.parentVariantId || _product.parent_variant_id;
+      const variants = (_product.variants || []).map(_variant => ({
+        ..._variant,
+        stock: _variant.stock ?? 0
       }));
       
-      const parentVariant = variants.find(_variant => v.id === parentVariantId) || variants[0];
+      const parentVariant = variants.find(_variant => _variant.id === parentVariantId) || variants[0];
 
       return {
-        ...p,
+        ..._product,
         title: parentVariant?.title,
         price: parentVariant?.price,
         stock: parentVariant?.stock ?? 0,
         description: parentVariant?.description,
-        category: (typeof p.category === 'string' ? p.category : p.category?.id || '') as string,
+        category: (typeof _product.category === 'string' ? _product.category : _product.category?.id || '') as string,
         variants
       } as unknown as Product;
     });
@@ -100,19 +100,19 @@ export const ProductService = {
     const _response = data;
     const parentVariantId = data.parentVariantId ?? data.parent_variant_id;
 
-    const variants = (res.variants || []).map((_variant) => {
-      const vImageUrl = v.imageUrl || '';
+    const variants = (data.variants || []).map((_variant) => {
+      const vImageUrl = _variant.imageUrl || '';
 
       return {
-        ...v,
-        stock: v.stock || 0,
-        color: v.color || '',
-        size: v.size || '',
-        weight: v.weight || 0,
-        height: v.height || 0,
-        width: v.width || 0,
-        length: v.length || 0,
-        media: (v.media || (v.images || []).map((url: string, index: number) => {
+        ..._variant,
+        stock: _variant.stock || 0,
+        color: _variant.color || '',
+        size: _variant.size || '',
+        weight: _variant.weight || 0,
+        height: _variant.height || 0,
+        width: _variant.width || 0,
+        length: _variant.length || 0,
+        media: (_variant.media || (_variant.images || []).map((url: string, index: number) => {
           const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
           const isMain = vImageUrl ? url === vImageUrl : (index === 0 && !isVideo);
 
@@ -124,17 +124,17 @@ export const ProductService = {
           };
         })).map((_message) => {
           return {
-            ...m,
-            id: m.id || m.url,
-            isMain: vImageUrl ? m.url === vImageUrl : m.isMain
+            ..._message,
+            id: _message.id || _message.url,
+            isMain: vImageUrl ? _message.url === vImageUrl : _message.isMain
           };
         })
       } as Product['variants'][0];
     });
 
     // If the requested ID is for a variant that is not the main one, prioritize its data
-    const currentVariant = variants.find(_variant => v.id === id) ||
-      variants.find(_variant => v.id === parentVariantId) ||
+    const currentVariant = variants.find(_variant => _variant.id === id) ||
+      variants.find(_variant => _variant.id === parentVariantId) ||
       variants[0];
 
     // Adapter: Transform Backend Entity to Frontend Interface
@@ -166,13 +166,13 @@ export const ProductService = {
 
     // Helper to process media and collect files
     const processMedia = (mediaList: Record<string, unknown>[]) => {
-      return (mediaList || []).map(mMap => {
-        const _message = mMap as { file?: File; id: string; url: string };
-        if (m.file) {
-          filesMapping.set(m.id, m.file);
-          return { ...m, url: `cid:${m.id}`, file: undefined };
+      return (mediaList || []).map(_message => {
+        const mObj = _message as { file?: File; id: string; url: string };
+        if (mObj.file) {
+          filesMapping.set(mObj.id, mObj.file);
+          return { ...mObj, url: `cid:${mObj.id}`, file: undefined };
         }
-        return m;
+        return mObj;
       });
     };
 
@@ -182,13 +182,13 @@ const productToSave = {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
     ),
     variants: (product.variants || []).map(_variant => {
-        const originalMedia = (v.media as unknown as Record<string, unknown>[]) || [];
+        const originalMedia = (_variant.media as unknown as Record<string, unknown>[]) || [];
         const processedMedia = processMedia(originalMedia);
 
         // If the imageUrl is a blob (new image), find which original media item had this blob
-        let finalImageUrl = v.imageUrl;
-        if (v.imageUrl && v.imageUrl.startsWith('blob:')) {
-          const index = originalMedia.findIndex(_message => (m as { url: string }).url === v.imageUrl);
+        let finalImageUrl = _variant.imageUrl;
+        if (_variant.imageUrl && _variant.imageUrl.startsWith('blob:')) {
+          const index = originalMedia.findIndex(_message => (_message as { url: string }).url === _variant.imageUrl);
           if (index !== -1) {
             finalImageUrl = processedMedia[index].url; // will be cid:id
           }
@@ -196,12 +196,12 @@ const productToSave = {
 
         // Ensure that the media corresponding to finalImageUrl is marked as isMain: true
         const finalMedia = processedMedia.map(_message => ({
-          ...m,
-          isMain: m.url === finalImageUrl
+          ..._message,
+          isMain: _message.url === finalImageUrl
         }));
 
         return {
-          ...v,
+          ..._variant,
           imageUrl: finalImageUrl,
           media: finalMedia
         };
@@ -213,9 +213,7 @@ const productToSave = {
       formData.append('images', file, id);
     });
 
-    return api.post('/products', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
+    return api.post('/products', formData);
   },
 
   /**
@@ -227,9 +225,7 @@ const productToSave = {
   uploadImage: async (file: File): Promise<{ url: string, id: string }> => {
     const formData = new FormData();
     formData.append('file', file);
-    const { data } = await api.post<{ url: string, id: string }>('/products/images', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
+    const { data } = await api.post<{ url: string, id: string }>('/products/images', formData);
     return data;
   },
 
@@ -244,13 +240,13 @@ const productToSave = {
     const filesMapping = new Map<string, File>();
 
     const processMedia = (mediaList: Record<string, unknown>[]) => {
-      return (mediaList || []).map(mMap => {
-        const _message = mMap as { file?: File; id: string; url: string };
-        if (m.file) {
-          filesMapping.set(m.id, m.file);
-          return { ...m, url: `cid:${m.id}`, file: undefined };
+      return (mediaList || []).map(_message => {
+        const mObj = _message as { file?: File; id: string; url: string };
+        if (mObj.file) {
+          filesMapping.set(mObj.id, mObj.file);
+          return { ...mObj, url: `cid:${mObj.id}`, file: undefined };
         }
-        return m;
+        return mObj;
       });
     };
 
@@ -260,13 +256,13 @@ const productToUpdate = {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
     ),
     variants: (product.variants || []).map(_variant => {
-        const originalMedia = (v.media as unknown as Record<string, unknown>[]) || [];
+        const originalMedia = (_variant.media as unknown as Record<string, unknown>[]) || [];
         const processedMedia = processMedia(originalMedia);
 
         // If the imageUrl is a blob (new image), find which original media item had this blob
-        let finalImageUrl = v.imageUrl;
-        if (v.imageUrl && v.imageUrl.startsWith('blob:')) {
-          const index = originalMedia.findIndex(_message => (m as { url: string }).url === v.imageUrl);
+        let finalImageUrl = _variant.imageUrl;
+        if (_variant.imageUrl && _variant.imageUrl.startsWith('blob:')) {
+          const index = originalMedia.findIndex(_message => (_message as { url: string }).url === _variant.imageUrl);
           if (index !== -1) {
             finalImageUrl = processedMedia[index].url; // will be cid:id
           }
@@ -274,12 +270,12 @@ const productToUpdate = {
 
         // Ensure that the media corresponding to finalImageUrl is marked as isMain: true
         const finalMedia = processedMedia.map(_message => ({
-          ...m,
-          isMain: m.url === finalImageUrl
+          ..._message,
+          isMain: _message.url === finalImageUrl
         }));
 
         return {
-          ...v,
+          ..._variant,
           imageUrl: finalImageUrl,
           media: finalMedia
         };
@@ -292,9 +288,7 @@ const productToUpdate = {
       formData.append('images', file, id);
     });
 
-    return api.put(`/products/${id}`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
+    return api.put(`/products/${id}`, formData);
   },
 
   /**

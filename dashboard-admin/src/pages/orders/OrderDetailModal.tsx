@@ -71,7 +71,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
         } catch (error: unknown) {
             const axiosErr = error as { response?: { data?: { message?: string } } };
             const _message = axiosErr?.response?.data?.message || 'Ocorreu um erro ao processar o reembolso.';
-            alert(msg);
+            alert(_message);
         } finally {
             setIsRefunding(false);
         }
@@ -159,7 +159,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                 <div className="flex flex-col">
                                     <span className="text-[10px] uppercase font-bold text-gray-500">Total do Pedido</span>
                                     <span className="text-2xl font-black text-white">
-                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0))}
+                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.finalTotal ?? ((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0)))}
                                     </span>
                                 </div>
                                 {order.paymentMethod && (
@@ -204,7 +204,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                 </div>
                                 <textarea
                                     value={cancelReason}
-                                    onChange={(_event) => setCancelReason(e.target.value)}
+                                    onChange={(event) => setCancelReason(event.target.value)}
                                     placeholder="Descreva o motivo do cancelamento (Ex: Cliente desistiu, erro no estoque...)"
                                     className="w-full text-sm border border-rose-200 rounded-xl p-3 focus:ring-2 focus:ring-rose-500 outline-none min-h-[80px]"
                                 />
@@ -494,7 +494,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                             </thead>
                             <tbody className="divide-y divide-gray-100">
                                 {order.items?.map((item, _index) => (
-                                    <tr key={idx}>
+                                    <tr key={_index}>
                                         <td className="p-3">
                                             <div className="flex items-center gap-3">
                                                 {(item.productImage && item.productImage.match(/\.(mp4|webm|ogg)$/i)) ? (
@@ -504,8 +504,8 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                                         src={getImageUrl(item.productImage)} 
                                                         alt={item.productName} 
                                                         className="w-10 h-10 object-cover rounded-lg border bg-gray-100" 
-                                                        onError={(_event) => {
-                                                            (e.target as HTMLImageElement).src = '/logo.png';
+                                                        onError={(event) => {
+                                                            (event.target as HTMLImageElement).src = '/logo.png';
                                                         }} 
                                                     />
                                                 )}

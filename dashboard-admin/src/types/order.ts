@@ -1,8 +1,9 @@
 export interface Order {
 id: string;
 customerName: string;
-total: number;
+total?: number;
 totalAmount: number;
+finalTotal?: number;
 shippingCost: number;
 status: 'PENDING' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELED';
 createdAt: string;

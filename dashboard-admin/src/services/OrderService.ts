@@ -13,8 +13,8 @@ export const OrderService = {
    */
   getAll: async (): Promise<Order[]> => {
     try {
-      const { data } = await api.get<{ content?: Order[] }>('/orders');
-      // Backend returns Page<OrderResponse>, so we extract content
+      const { data } = await api.get<{ content?: Order[] }>('/admin/orders');
+      // Backend returns Page<AdminOrderSummaryResponse>, so we extract content
       return data.content || [];
     } catch (error) {
       console.error('Error fetching orders:', error);

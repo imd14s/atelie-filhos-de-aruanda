@@ -136,3 +136,30 @@ Foram identificados **10 bugs CRÍTICOS**, **6 problemas HIGH**, **5 médios** e
 ### H6. `contactService.ts` e `marketingService.ts` - Throw do ErrorResponse cru
 - `throw error.response?.data` passa objeto RFC 7807 inteiro como erro
 - Consumidores tentam `.message` (inexistente)
+
+---
+
+## FASE 6 - Auditoria Dashboard-Admin vs Backend 🚀 EM ANDAMENTO
+
+| # | Task | Arquivo | Status |
+|---|------|---------|--------|
+| 6.1 | Corrigir corrupção de variáveis em ProductService (59 erros) | `src/services/ProductService.ts` | [x] |
+| 6.2 | Remover manual Content-Type multipart em MediaService | `src/services/MediaService.ts` | [x] |
+| 6.3 | Remover manual Content-Type multipart em ProductService | `src/services/ProductService.ts` | [x] |
+| 6.4 | Alinhar endpoints de listagem de pedidos para `/admin/orders` | `src/services/OrderService.ts` | [x] |
+| 6.5 | Sincronizar campo `total` vs `totalAmount` em pedidos | `src/types/order.ts` | [x] |
+| 6.6 | Corrigir erros de lint em `OrdersList.tsx` | `src/pages/orders/OrdersList.tsx` | [x] |
+
+---
+
+## DETALHAMENTO DA AUDITORIA DASHBOARD
+
+### D1. Corrupção de Referências no `ProductService.ts`
+- **Problema:** Variáveis `p`, `v`, `m`, `res` usadas no corpo das funções mas renomeadas para `_product`, `_variant`, `_message`, `data` na assinatura/mapeamento.
+- **Impacto:** **ReferenceError** impede a renderização de listas e detalhes de produtos.
+
+### D2. Falha de Boundary (Multipart)
+- **Problema:** Definir `Content-Type: multipart/form-data` manualmente no Axios remove o `boundary`, impossibilitando o parse no backend.
+
+### D3. Divergência Arquitetural de Pedidos
+- **Problema:** Dashboard usa `/api/orders` (público) em vez de `/api/admin/orders` (admin).
