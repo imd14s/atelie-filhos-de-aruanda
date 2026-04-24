@@ -79,7 +79,7 @@ export function StockAlertPage() {
                                     min="1"
                                     max="100"
                                     value={settings.threshold}
-                                    onChange={_event => updateThreshold(parseInt(e.target.value))}
+                                    onChange={(event) => updateThreshold(parseInt(event.target.value))}
                                     className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
                                 />
                                 <p className="text-xs text-gray-400 mt-2 italic">
@@ -91,7 +91,7 @@ export function StockAlertPage() {
                                 <label className="text-sm font-semibold text-gray-700">Mensagem de Alerta (Template)</label>
                                 <textarea
                                     value={settings.messageTemplate}
-                                    onChange={_event => updateTemplate(e.target.value)}
+                                    onChange={(event) => updateTemplate(event.target.value)}
                                     rows={3}
                                     className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition resize-none text-sm"
                                     placeholder="Ex: Atenção: O produto {product} está no fim!"
@@ -123,15 +123,15 @@ export function StockAlertPage() {
                                 <p className="text-center py-4 text-gray-400 text-sm">Adicione um nível para colorir seus alertas.</p>
                             )}
                             <div className="space-y-3">
-                                {settings.priorities.map((_product, _index) => (
-                                    <div key={idx} className="group flex items-center gap-4 p-4 bg-gray-50 rounded-xl border border-gray-200 transition hover:bg-white hover:border-indigo-100 hover:shadow-md hover:shadow-indigo-50/50">
+                                {settings.priorities.map((_priorityItem, _priorityIndex) => (
+                                    <div key={_priorityIndex} className="group flex items-center gap-4 p-4 bg-gray-50 rounded-xl border border-gray-200 transition hover:bg-white hover:border-indigo-100 hover:shadow-md hover:shadow-indigo-50/50">
                                         <div className="flex-1 space-y-3">
                                             <div className="flex gap-4">
                                                 <div className="flex-1">
                                                     <input
-                                                        value={p.label}
+                                                        value={_priorityItem.label}
                                                         placeholder="Ex: Crítico"
-                                                        onChange={_event => updatePriority(idx, 'label', e.target.value)}
+                                                        onChange={(event) => updatePriority(_priorityIndex, 'label', event.target.value)}
                                                         className="w-full bg-transparent border-b border-gray-300 focus:border-indigo-500 outline-none text-sm font-medium py-1"
                                                     />
                                                 </div>
@@ -139,8 +139,8 @@ export function StockAlertPage() {
                                                     <span className="text-[10px] font-bold text-gray-400 uppercase">Abaixo de</span>
                                                     <input
                                                         type="number"
-                                                        value={p.maxLevel}
-                                                        onChange={_event => updatePriority(idx, 'maxLevel', parseInt(e.target.value))}
+                                                        value={_priorityItem.maxLevel}
+                                                        onChange={(event) => updatePriority(_priorityIndex, 'maxLevel', parseInt(event.target.value))}
                                                         className="w-16 bg-white border rounded text-center text-sm font-bold py-1"
                                                     />
                                                 </div>
@@ -151,13 +151,13 @@ export function StockAlertPage() {
                                                     {(Object.keys(STOCK_COLORS) as ColorPreset[]).map(colorKey => (
                                                         <button
                                                             key={colorKey}
-                                                            onClick={() => updatePriority(idx, 'color', colorKey)}
+                                                            onClick={() => updatePriority(_priorityIndex, 'color', colorKey)}
                                                             className={clsx(
                                                                 "w-6 h-6 rounded-full transition-transform hover:scale-125",
                                                                 STOCK_COLORS[colorKey].bg,
                                                                 STOCK_COLORS[colorKey].border,
                                                                 "border-2",
-                                                                p.color === colorKey ? "scale-110 ring-2 ring-indigo-500 ring-offset-2" : "opacity-60"
+                                                                _priorityItem.color === colorKey ? "scale-110 ring-2 ring-indigo-500 ring-offset-2" : "opacity-60"
                                                             )}
                                                             title={STOCK_COLORS[colorKey].label}
                                                         />
@@ -166,7 +166,7 @@ export function StockAlertPage() {
                                             </div>
                                         </div>
                                         <button
-                                            onClick={() => removePriority(idx)}
+                                            onClick={() => removePriority(_priorityIndex)}
                                             className="text-gray-300 hover:text-red-500 transition p-2"
                                         >
                                             <Trash2 size={18} />
@@ -191,19 +191,19 @@ export function StockAlertPage() {
                                         <p className="text-sm">Parabéns! Nenhum produto em risco crítico.</p>
                                     </div>
                                 ) : (
-                                    lowStockProducts.map(_product => {
-                                        const preset = p.currentPriority ? STOCK_COLORS[p.currentPriority.color as ColorPreset] : null;
+                                    lowStockProducts.map(_stockProduct => {
+                                        const preset = _stockProduct.currentPriority ? STOCK_COLORS[_stockProduct.currentPriority.color as ColorPreset] : null;
                                         return (
-                                            <div key={p.id} className="bg-white p-4 rounded-xl flex items-center justify-between group cursor-default">
+                                            <div key={_stockProduct.id} className="bg-white p-4 rounded-xl flex items-center justify-between group cursor-default">
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="text-gray-900 font-semibold text-sm truncate">{p.title}</p>
+                                                    <p className="text-gray-900 font-semibold text-sm truncate">{_stockProduct.title}</p>
                                                     <div className="flex items-center gap-2 mt-1">
-                                                        <span className="text-xs text-gray-500 font-medium">Qtd: {p.stock}</span>
+                                                        <span className="text-xs text-gray-500 font-medium">Qtd: {_stockProduct.stock}</span>
                                                         {preset && (
                                                             <>
                                                                 <ChevronRight size={10} className="text-gray-300" />
                                                                 <span className={clsx("px-2 py-0.5 rounded text-[10px] font-black uppercase", preset.bg, preset.text)}>
-                                                                    {p.currentPriority?.label}
+                                                                    {_stockProduct.currentPriority?.label}
                                                                 </span>
                                                             </>
                                                         )}
