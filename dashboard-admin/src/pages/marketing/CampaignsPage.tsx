@@ -70,8 +70,8 @@ const loadCampaigns = async () => {
     }
   };
 
-    const handleCreateCampaign = async (_event: React.FormEvent) => {
-        e.preventDefault();
+    const handleCreateCampaign = async (event: React.FormEvent) => {
+        event.preventDefault();
         setIsSaving(true);
         try {
             if (editingId) {
@@ -199,7 +199,7 @@ const loadCampaigns = async () => {
                                 placeholder="Ex: Promoção de Outono 2024"
                                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                                 value={newCampaign.name}
-                                onChange={_event => setNewCampaign({ ...newCampaign, name: e.target.value })}
+                                onChange={event => setNewCampaign({ ...newCampaign, name: event.target.value })}
                             />
                         </div>
                         <div>
@@ -207,7 +207,7 @@ const loadCampaigns = async () => {
                             <select
                                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                                 value={newCampaign.audience}
-                                onChange={_event => setNewCampaign({ ...newCampaign, audience: e.target.value })}
+                                onChange={event => setNewCampaign({ ...newCampaign, audience: event.target.value })}
                             >
                                 <option value="NEWSLETTER_SUBSCRIBERS">Assinantes da Newsletter</option>
                                 <option value="ALL_CUSTOMERS">Todos os Clientes</option>
@@ -224,7 +224,7 @@ const loadCampaigns = async () => {
                             placeholder="Ex: Aproveite 20% de desconto em todo o site!"
                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                             value={newCampaign.subject}
-                            onChange={_event => setNewCampaign({ ...newCampaign, subject: e.target.value })}
+                            onChange={event => setNewCampaign({ ...newCampaign, subject: event.target.value })}
                         />
                     </div>
 
@@ -233,11 +233,11 @@ const loadCampaigns = async () => {
                         <select
                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                             value={newCampaign.signatureId}
-                            onChange={_event => setNewCampaign({ ...newCampaign, signatureId: e.target.value })}
+                            onChange={event => setNewCampaign({ ...newCampaign, signatureId: event.target.value })}
                         >
                             <option value="">Sem assinatura</option>
                             {signatures.map((_sigParam) => (
-                                <option key={sig.id} value={sig.id}>{sig.name}</option>
+                                <option key={_sigParam.id} value={_sigParam.id}>{_sigParam.name}</option>
                             ))}
                         </select>
                     </div>
@@ -281,11 +281,11 @@ const loadCampaigns = async () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-white p-6 rounded-xl border shadow-sm">
                     <h3 className="text-gray-500 text-sm font-medium">Total de Envios</h3>
-                    <p className="text-2xl font-bold mt-2">{campaigns.reduce((_accParam: number, _category) => acc + (c.sentCount || 0), 0)}</p>
+                    <p className="text-2xl font-bold mt-2">{campaigns.reduce((acc, _campaign) => acc + (_campaign.sentCount || 0), 0)}</p>
                 </div>
                 <div className="bg-white p-6 rounded-xl border shadow-sm">
                     <h3 className="text-gray-500 text-sm font-medium">Campanhas Ativas</h3>
-                    <p className="text-2xl font-bold mt-2 text-blue-600">{campaigns.filter((_category) => c.status === 'SENDING').length}</p>
+                    <p className="text-2xl font-bold mt-2 text-blue-600">{campaigns.filter((_campaign) => _campaign.status === 'SENDING').length}</p>
                 </div>
                 <div className="bg-white p-6 rounded-xl border shadow-sm">
                     <h3 className="text-gray-500 text-sm font-medium">Taxa de Verificação</h3>

@@ -13,15 +13,15 @@ interface CreatableCategorySelectProps {
 export function CreatableCategorySelect({ categories, value, onChange, error, testId }: CreatableCategorySelectProps) {
     // Map our categories to react-select options format
     const options = categories.map((_category) => ({
-        value: cat.id,
-        label: cat.name,
+        value: _category.id,
+        label: _category.name,
         isNew: false
     }));
 
     // Find the selected option. If it's a new category (starts with NEW_), construct a temporary option
     const selectedOption = value?.startsWith('NEW_')
         ? { value, label: value.replace('NEW_', ''), isNew: true }
-        : options.find((_option) => opt.value === value) || null;
+        : options.find((_option) => _option.value === value) || null;
 
     const handleChange = (newValue: unknown) => {
         if (!newValue) {
@@ -30,12 +30,12 @@ export function CreatableCategorySelect({ categories, value, onChange, error, te
         }
 
         const _value = newValue as { value: string; label: string; __isNew__?: boolean };
-        if (val.__isNew__) {
+        if (_value.__isNew__) {
             // The user created a new category (transient)
-            onChange(`NEW_${val.label}`, val.label);
+            onChange(`NEW_${_value.label}`, _value.label);
         } else {
             // The user selected an existing category
-            onChange(val.value);
+            onChange(_value.value);
         }
     };
 
@@ -45,7 +45,7 @@ export function CreatableCategorySelect({ categories, value, onChange, error, te
         if (inputValue.trim().length < 3) return false;
         const exactMatch = selectOptions.some(
             (_option) => {
-                const label = (opt as { label?: string }).label;
+                const label = (_option as { label?: string }).label;
                 return label?.toLowerCase() === inputValue.trim().toLowerCase();
             }
         );
@@ -59,8 +59,8 @@ export function CreatableCategorySelect({ categories, value, onChange, error, te
                 style={{ opacity: 0, position: 'absolute', pointerEvents: 'none' }}
                 data-testid={testId} 
                 value={value} 
-                onChange={(_event) => {
-                    onChange(e.target.value);
+                onChange={(event) => {
+                    onChange(event.target.value);
                 }} 
             />
             <CreatableSelect

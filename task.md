@@ -165,11 +165,11 @@ Foram identificados **10 bugs CRÍTICOS**, **6 problemas HIGH**, **5 médios** e
 | 8.1 | Corrigir ReferenceErrors em StockAlertService | `src/services/StockAlertService.ts` | [x] |
 | 8.2 | Corrigir ReferenceErrors em useStockAlerts | `src/hooks/useStockAlerts.ts` | [x] |
 | 8.3 | Corrigir ReferenceErrors em ProductsPage | `src/pages/products/ProductsPage.tsx` | [x] |
+| 8.4 | Auditoria Massiva de ReferenceErrors (Pattern Search) | `src/**/*` | [x] |
 
 ---
 
 ## Próximos Passos (Backlog)
-- [ ] Auditoria de outros arquivos da pasta `src/pages` e `src/services` em busca de padrões de corrupção de variáveis.
 - [ ] Implementar Error Boundaries globais., `_message`, `data` na assinatura/mapeamento.
 - **Impacto:** **ReferenceError** impede a renderização de listas e detalhes de produtos.
 

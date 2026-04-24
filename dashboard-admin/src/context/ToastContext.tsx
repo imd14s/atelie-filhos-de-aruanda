@@ -24,12 +24,12 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setToasts((prev) => [...prev, { id, message, type }]);
 
         setTimeout(() => {
-            setToasts((prev) => prev.filter((_toast) => t.id !== id));
+            setToasts((prev) => prev.filter((_toast) => _toast.id !== id));
         }, 5000);
     }, []);
 
     const removeToast = (id: string) => {
-        setToasts((prev) => prev.filter((_toast) => t.id !== id));
+        setToasts((prev) => prev.filter((_toast) => _toast.id !== id));
     };
 
     return (
