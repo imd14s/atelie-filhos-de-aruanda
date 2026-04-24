@@ -101,8 +101,8 @@ export function SubscriptionPlansPage() {
             console.error('Erro ao buscar produtos:', error);
         }
     };
-    const handleSave = async (_event: React.FormEvent) => {
-        if (e) e.preventDefault();
+    const handleSave = async (event: React.FormEvent) => {
+        if (event) event.preventDefault();
         try {
             setIsSaving(true);
             const planToSave = {
@@ -128,9 +128,9 @@ export function SubscriptionPlansPage() {
             setImageFile(null);
             setImagePreview(null);
         } catch (_error: unknown) {
-            const error = error as { response?: { data?: { detail?: string; message?: string; error?: string } }, message?: string };
-            console.error('Erro ao salvar plano:', error);
-            addToast('Erro ao salvar plano: ' + (err.response?.data?.detail || err.response?.data?.message || err.response?.data?.error || err.message || 'Erro desconhecido'), 'error');
+            const errorResponse = _error as { response?: { data?: { detail?: string; message?: string; error?: string } }, message?: string };
+            console.error('Erro ao salvar plano:', errorResponse);
+            addToast('Erro ao salvar plano: ' + (errorResponse.response?.data?.detail || errorResponse.response?.data?.message || errorResponse.response?.data?.error || errorResponse.message || 'Erro desconhecido'), 'error');
         } finally {
             setIsSaving(false);
         }
@@ -139,10 +139,10 @@ export function SubscriptionPlansPage() {
     const toggleProduct = (product: Partial<Product> | undefined) => {
         if (!product) return;
         const products = editingPlan.products || [];
-        const exists = products.find((product: SubscriptionProduct) => p.product?.id === product.id || p.productId === product.id);
+        const exists = products.find((_subProduct: SubscriptionProduct) => _subProduct.product?.id === product.id || _subProduct.productId === product.id);
         let newProducts;
         if (exists) {
-            newProducts = products.filter((product: SubscriptionProduct) => (p.product?.id || p.productId) !== product.id);
+            newProducts = products.filter((_subProduct: SubscriptionProduct) => (_subProduct.product?.id || _subProduct.productId) !== product.id);
         } else {
             newProducts = [...products, { product, productId: product.id, quantity: 1 }];
         }
@@ -150,18 +150,18 @@ export function SubscriptionPlansPage() {
     };
 
     const updateProductQuantity = (productId: string, quantity: number) => {
-        const newProducts = editingPlan.products.map((_product: SubscriptionProduct) =>
-            (p.product?.id || p.productId) === productId ? { ...p, quantity: Number(quantity) } : p
+        const newProducts = editingPlan.products.map((_subProduct: SubscriptionProduct) =>
+            (_subProduct.product?.id || _subProduct.productId) === productId ? { ..._subProduct, quantity: Number(quantity) } : _subProduct
         );
         setEditingPlan({ ...editingPlan, products: newProducts });
     };
 
     const toggleFrequency = (freq: string) => {
         const frequencyRules = editingPlan.frequencyRules || [];
-        const exists = frequencyRules.find((_rParam: FrequencyRule) => r.frequency === freq);
+        const exists = frequencyRules.find((_ruleItem: FrequencyRule) => _ruleItem.frequency === freq);
         let newRules;
         if (exists) {
-            newRules = frequencyRules.filter((_rule: FrequencyRule) => r.frequency !== freq);
+            newRules = frequencyRules.filter((_ruleItem: FrequencyRule) => _ruleItem.frequency !== freq);
         } else {
             newRules = [...frequencyRules, { frequency: freq, discountPercentage: 0 }];
         }
@@ -169,15 +169,15 @@ export function SubscriptionPlansPage() {
     };
 
     const updateDiscount = (freq: string, discount: string | number) => {
-        const newRules = editingPlan.frequencyRules.map((_rule: FrequencyRule) =>
-            r.frequency === freq ? { ...r, discountPercentage: discount === '' ? 0 : Number(discount) } : r
+        const newRules = editingPlan.frequencyRules.map((_ruleItem: FrequencyRule) =>
+            _ruleItem.frequency === freq ? { ..._ruleItem, discountPercentage: discount === '' ? 0 : Number(discount) } : _ruleItem
         );
         setEditingPlan({ ...editingPlan, frequencyRules: newRules });
     };
 
-    const filteredProducts = availableProducts.filter(_product => {
-        const isNotSelected = !(editingPlan?.products || []).some((_product: SubscriptionProduct) => (p.product?.id || p.productId) === ap.id);
-        const productName = ap.title || ap.name || '';
+    const filteredProducts = availableProducts.filter(_productItem => {
+        const isNotSelected = !(editingPlan?.products || []).some((_subProduct: SubscriptionProduct) => (_subProduct.product?.id || _subProduct.productId) === _productItem.id);
+        const productName = _productItem.title || _productItem.name || '';
         const matchesSearch = productName.toLowerCase().includes(searchTerm.toLowerCase());
         return isNotSelected && matchesSearch;
     }).slice(0, 15);
@@ -303,7 +303,7 @@ export function SubscriptionPlansPage() {
                             <label className="text-xs font-bold text-gray-500 uppercase">Tipo</label>
                             <select
                                 value={editingPlan.type || 'FIXED'}
-                                onChange={(_event) => setEditingPlan({ ...editingPlan, type: e.target.value, isCouponPack: e.target.value === 'COUPON' })}
+                                onChange={(event) => setEditingPlan({ ...editingPlan, type: event.target.value, isCouponPack: event.target.value === 'COUPON' })}
                                 className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                             >
                                 <option value="FIXED">Fixo (Admin escolhe)</option>
@@ -316,7 +316,7 @@ export function SubscriptionPlansPage() {
                                 type="text"
                                 value={editingPlan.name || ''}
                                 required
-                                onChange={(_event) => setEditingPlan({ ...editingPlan, name: e.target.value })}
+                                onChange={(event) => setEditingPlan({ ...editingPlan, name: event.target.value })}
                                 className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500"
                                 placeholder="Ex: Combo Axé Mensal"
                             />
@@ -332,7 +332,7 @@ export function SubscriptionPlansPage() {
                                     type="number"
                                     step="0.01"
                                     value={editingPlan.basePrice || ''}
-                                    onChange={(_event) => setEditingPlan({ ...editingPlan, basePrice: e.target.value === '' ? 0 : parseFloat(e.target.value) })}
+                                    onChange={(event) => setEditingPlan({ ...editingPlan, basePrice: event.target.value === '' ? 0 : parseFloat(event.target.value) })}
                                     className="w-full border rounded-lg p-2 pl-9 outline-none focus:ring-2 focus:ring-indigo-500"
                                     placeholder="0.00"
                                 />
@@ -344,7 +344,7 @@ export function SubscriptionPlansPage() {
                         <label className="text-xs font-bold text-gray-500 uppercase">Resumo (Descrição Curta)</label>
                         <textarea
                             value={editingPlan.description || ''}
-                            onChange={(_event) => setEditingPlan({ ...editingPlan, description: e.target.value })}
+                            onChange={(event) => setEditingPlan({ ...editingPlan, description: event.target.value })}
                             className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 min-h-[60px]"
                             placeholder="Breve resumo para o card do plano..."
                         />
@@ -354,7 +354,7 @@ export function SubscriptionPlansPage() {
                         <label className="text-xs font-bold text-gray-500 uppercase">Descrição Detalhada</label>
                         <textarea
                             value={editingPlan.detailedDescription || ''}
-                            onChange={(_event) => setEditingPlan({ ...editingPlan, detailedDescription: e.target.value })}
+                            onChange={(event) => setEditingPlan({ ...editingPlan, detailedDescription: event.target.value })}
                             className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 min-h-[120px]"
                             placeholder="Descreva todos os detalhes, benefícios e o que está incluído no plano..."
                         />
@@ -367,8 +367,8 @@ export function SubscriptionPlansPage() {
                                 <input
                                     type="file"
                                     accept="image/*"
-                                    onChange={(_event) => {
-                                        const file = e.target.files?.[0];
+                                    onChange={(event) => {
+                                        const file = event.target.files?.[0];
                                         if (file) {
                                             setImageFile(file);
                                             setImagePreview(URL.createObjectURL(file));
@@ -411,7 +411,7 @@ export function SubscriptionPlansPage() {
                                     <input
                                         type="number"
                                         value={editingPlan.couponBundleCount || ''}
-                                        onChange={(_event) => setEditingPlan({ ...editingPlan, couponBundleCount: e.target.value === '' ? 0 : parseInt(e.target.value) })}
+                                        onChange={(event) => setEditingPlan({ ...editingPlan, couponBundleCount: event.target.value === '' ? 0 : parseInt(event.target.value) })}
                                         className="w-full p-2 border border-amber-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500 text-center"
                                         placeholder="0"
                                     />
@@ -421,7 +421,7 @@ export function SubscriptionPlansPage() {
                                     <input
                                         type="number"
                                         value={editingPlan.couponDiscountPercentage || ''}
-                                        onChange={(_event) => setEditingPlan({ ...editingPlan, couponDiscountPercentage: e.target.value === '' ? 0 : parseFloat(e.target.value) })}
+                                        onChange={(event) => setEditingPlan({ ...editingPlan, couponDiscountPercentage: event.target.value === '' ? 0 : parseFloat(event.target.value) })}
                                         className="w-full p-2 border border-amber-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500 text-center"
                                         placeholder="0"
                                     />
@@ -431,7 +431,7 @@ export function SubscriptionPlansPage() {
                                     <input
                                         type="number"
                                         value={editingPlan.couponValidityDays || ''}
-                                        onChange={(_event) => setEditingPlan({ ...editingPlan, couponValidityDays: e.target.value === '' ? 0 : parseInt(e.target.value) })}
+                                        onChange={(event) => setEditingPlan({ ...editingPlan, couponValidityDays: event.target.value === '' ? 0 : parseInt(event.target.value) })}
                                         className="w-full p-2 border border-amber-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500 text-center"
                                         placeholder="0"
                                     />
@@ -447,24 +447,24 @@ export function SubscriptionPlansPage() {
                             </div>
 
                             <div className="space-y-2 max-h-[200px] overflow-y-auto pr-1 custom-scrollbar border rounded-xl p-2 bg-gray-50/50">
-                                {(editingPlan.products || []).map((_product: SubscriptionProduct) => (
-                                    <div key={p.product?.id || p.productId} className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100 shadow-sm">
+                                {(editingPlan.products || []).map((_subProduct: SubscriptionProduct) => (
+                                    <div key={_subProduct.product?.id || _subProduct.productId} className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100 shadow-sm">
                                         <div className="flex items-center gap-3 min-w-0">
-                                            <img src={getImageUrl(p.product?.media?.[0]?.url || p.product?.imageUrl || '')} alt="" className="w-10 h-10 rounded object-cover border bg-white flex-shrink-0" />
+                                            <img src={getImageUrl(_subProduct.product?.media?.[0]?.url || _subProduct.product?.imageUrl || '')} alt="" className="w-10 h-10 rounded object-cover border bg-white flex-shrink-0" />
                                             <div className="min-w-0">
-                                                <p className="text-sm font-medium text-gray-900 truncate">{p.product?.title || p.product?.name}</p>
-                                                <p className="text-xs text-gray-500">R$ {p.product?.price?.toFixed(2)}</p>
+                                                <p className="text-sm font-medium text-gray-900 truncate">{_subProduct.product?.title || _subProduct.product?.name}</p>
+                                                <p className="text-xs text-gray-500">R$ {_subProduct.product?.price?.toFixed(2)}</p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 flex-shrink-0">
                                             <input
                                                 type="number"
                                                 min="1"
-                                                value={p.quantity || 1}
-                                                onChange={(_event) => updateProductQuantity(p.product?.id || p.productId || '', Number(e.target.value))}
+                                                value={_subProduct.quantity || 1}
+                                                onChange={(event) => updateProductQuantity(_subProduct.product?.id || _subProduct.productId || '', Number(event.target.value))}
                                                 className="w-12 border rounded p-1 text-center text-sm outline-none focus:ring-1 focus:ring-indigo-500"
                                             />
-                                            <button type="button" onClick={() => toggleProduct(p.product)} className="text-red-500 hover:bg-red-50 p-1 rounded transition">
+                                            <button type="button" onClick={() => toggleProduct(_subProduct.product)} className="text-red-500 hover:bg-red-50 p-1 rounded transition">
                                                 <Plus size={16} className="rotate-45" />
                                             </button>
                                         </div>
@@ -486,7 +486,7 @@ export function SubscriptionPlansPage() {
                                             type="text"
                                             placeholder="Buscar produto..."
                                             value={searchTerm}
-                                            onChange={(_event) => setSearchTerm(e.target.value)}
+                                            onChange={(event) => setSearchTerm(event.target.value)}
                                             className="pl-8 pr-2 py-1 text-xs border rounded-lg outline-none focus:ring-1 focus:ring-indigo-500 w-32 md:w-48"
                                         />
                                     </div>
@@ -526,7 +526,7 @@ export function SubscriptionPlansPage() {
                                 { key: 'MONTHLY', label: 'Mensal' }
                             ].map(freq => {
                                 const frequencyRules = editingPlan.frequencyRules || [];
-                                const rule = frequencyRules.find((_rParam: FrequencyRule) => r.frequency === freq.key);
+                                const rule = frequencyRules.find((_ruleItem: FrequencyRule) => _ruleItem.frequency === freq.key);
                                 return (
                                     <div key={freq.key} className="flex flex-col gap-1">
                                         <button
@@ -546,7 +546,7 @@ export function SubscriptionPlansPage() {
                                             <input
                                                 type="number"
                                                 value={rule ? (rule.discountPercentage || '') : ''}
-                                                onChange={(_event) => updateDiscount(freq.key, e.target.value)}
+                                                onChange={(event) => updateDiscount(freq.key, event.target.value)}
                                                 placeholder="0"
                                                 className="w-full p-2 text-sm outline-none text-center"
                                             />

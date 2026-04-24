@@ -24,6 +24,7 @@
 - [x] Corrigir ReferenceErrors em StaffNotificationsPage.tsx
 - [x] Corrigir ReferenceErrors em BlogCategoriesPage.tsx
 - [x] Corrigir ReferenceErrors em BlogCommentsPage.tsx
+- [x] Corrigir ReferenceErrors em SubscriptionPlansPage.tsx
 - [x] Auditoria Massiva em todo o diretório src/ (0 erros residuais)
 
 ---
