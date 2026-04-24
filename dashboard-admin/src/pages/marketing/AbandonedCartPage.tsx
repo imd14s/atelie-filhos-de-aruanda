@@ -33,12 +33,12 @@ const loadData = async () => {
       setLoading(true);
       const [settingsData, signaturesData] = await Promise.all([
         MarketingService.getAbandonedCartSettings(),
-        api.get<{ content: Signature[] }>('/marketing/signatures').then(_response => res.data.content || [])
+        api.get<{ content: Signature[] }>('/marketing/signatures').then(response => response.data.content || [])
       ]);
       setSettings(settingsData);
       setSignatures(signaturesData);
-    } catch (_exception) {
-      console.error(err);
+    } catch (error) {
+      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -71,7 +71,7 @@ const loadData = async () => {
 
     const removeTrigger = (index: number) => {
         if (!settings) return;
-        const newTriggers = (settings.triggers || []).filter((_unused, _iParam) => i !== index);
+        const newTriggers = (settings.triggers || []).filter((_unused, _indexParam) => _indexParam !== index);
         setSettings({ ...settings, triggers: newTriggers });
     };
 
@@ -191,7 +191,7 @@ const loadData = async () => {
                                                 type="number"
                                                 min="1"
                                                 value={trigger.delayMinutes ?? 0}
-                                                onChange={(_event) => updateTrigger(index, 'delayMinutes', parseInt(e.target.value) || 1)}
+                                                onChange={event => updateTrigger(index, 'delayMinutes', parseInt(event.target.value) || 1)}
                                                 className="w-24 p-3 bg-white border-2 border-gray-200 rounded-xl font-bold text-gray-800 focus:border-indigo-500 outline-none text-center"
                                             />
                                             <span className="text-sm text-gray-600 font-medium">minutos após o abandono</span>
@@ -210,7 +210,7 @@ const loadData = async () => {
 <input
   name="subject"
   value={trigger.subject ?? ''}
-  onChange={(_event) => updateTrigger(index, 'subject', e.target.value)}
+  onChange={event => updateTrigger(index, 'subject', event.target.value)}
   className="w-full p-3 bg-white border-2 border-gray-200 rounded-xl text-gray-800 placeholder:text-gray-300 focus:border-indigo-500 outline-none transition"
   placeholder="Ex: Seu carrinho está esperando por você!"
 />
@@ -281,7 +281,7 @@ const loadData = async () => {
 <input
   name="subject"
   value={currentTrigger?.subject || ''}
-  onChange={(_event) => updateTrigger(editingTriggerIndex!, 'subject', e.target.value)}
+  onChange={event => updateTrigger(editingTriggerIndex!, 'subject', event.target.value)}
   className="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
   placeholder="Assunto cativante..."
 />
@@ -290,12 +290,12 @@ const loadData = async () => {
                             <label className="text-xs font-bold text-gray-500 uppercase tracking-tighter">Assinatura</label>
                             <select
                                 value={currentTrigger?.signatureId || ''}
-                                onChange={(_event) => updateTrigger(editingTriggerIndex!, 'signatureId', e.target.value)}
+                                onChange={event => updateTrigger(editingTriggerIndex!, 'signatureId', event.target.value)}
                                 className="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white"
                             >
                                 <option value="">Sem assinatura</option>
-                                {signatures.map(_sigParam => (
-                                    <option key={sig.id} value={sig.id}>{sig.name}</option>
+                                {signatures.map(_signatureItem => (
+                                    <option key={_signatureItem.id} value={_signatureItem.id}>{_signatureItem.name}</option>
                                 ))}
                             </select>
                         </div>

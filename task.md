@@ -20,6 +20,7 @@
 - [x] Corrigir ReferenceErrors em CampaignsPage.tsx
 - [x] Corrigir ReferenceErrors em EmailMarketingHub.tsx
 - [x] Corrigir ReferenceErrors em ProductFavoritesRanking.tsx
+- [x] Corrigir ReferenceErrors em AbandonedCartPage.tsx
 - [x] Auditoria Massiva em todo o diretório src/ (0 erros residuais)
 
 ---
