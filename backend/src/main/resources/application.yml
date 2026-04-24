@@ -102,7 +102,7 @@ app:
     provider: ${STORAGE_PROVIDER:local}
     local:
       path: ${STORAGE_LOCAL_PATH:./uploads}
-      base-url: ${STORAGE_LOCAL_BASE_URL:http://localhost:8000/local-media}
+      base-url: ${STORAGE_LOCAL_BASE_URL:http://localhost:8000/api/local-media}
 
   ai:
     gemini-api-key: ${GEMINI_API_KEY}

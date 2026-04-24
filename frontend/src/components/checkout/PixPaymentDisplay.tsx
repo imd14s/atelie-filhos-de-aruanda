@@ -37,7 +37,7 @@ const PixPaymentDisplay: React.FC<PixPaymentDisplayProps> = ({ payment }) => {
                 <h3 className="font-playfair text-2xl text-[#0f2A44]">Pagamento via PIX</h3>
                 <div className="flex items-center justify-center gap-2 text-[#C9A24D] font-lato text-xs uppercase tracking-widest">
                     <Clock size={14} />
-                    <span>Válido por 60 minutos</span>
+                    <span>Válido por 15 minutos</span>
                 </div>
             </div>
 

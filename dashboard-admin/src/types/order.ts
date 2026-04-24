@@ -1,29 +1,30 @@
 export interface Order {
-  id: string;
-  customerName: string;
-  total: number;
-  totalAmount: number;
-  shippingCost: number;
-  status: 'PENDING' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELED';
-  createdAt: string;
-  labelUrlMe?: string;
-  labelUrlCustom?: string;
-  invoiceUrl?: string;
-  trackingCode?: string;
-  shippingIdExternal?: string;
-  paymentMethod?: string;
-  discount?: number;
-  items?: OrderItem[];
-  cancelReason?: string;
-  reverseTrackingCode?: string;
-  refundId?: string;
-  paymentIdExternal?: string;
-  customerEmail?: string;
-  customerDocument?: string;
-  customerPhone?: string;
-  installments?: number;
-  shippingAddress?: string;
-  shippingProvider?: string;
+id: string;
+customerName: string;
+total: number;
+totalAmount: number;
+shippingCost: number;
+status: 'PENDING' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELED';
+createdAt: string;
+labelUrlMe?: string;
+labelUrlCustom?: string;
+invoiceUrl?: string;
+trackingCode?: string;
+shippingIdExternal?: string;
+paymentMethod?: string;
+discount?: number;
+items?: OrderItem[];
+cancelReason?: string;
+reverseTrackingCode?: string;
+refundId?: string;
+paymentIdExternal?: string;
+customerEmail?: string;
+customerDocument?: string;
+customerPhone?: string;
+installments?: number;
+shippingAddress?: string;
+shippingProvider?: string;
+orderNumber?: string;
 }
 
 export interface OrderItem {

@@ -58,8 +58,8 @@ public class OrderController {
 						item.variantId(), item.quantity()))
 				.collect(Collectors.toList());
 
-		com.atelie.ecommerce.domain.order.dto.CreateOrderRequest domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest
-				.create(request.source(), request.externalId(), request.customerName(), request.customerEmail(), items,
+com.atelie.ecommerce.domain.order.dto.CreateOrderRequest domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest
+    .create(request.source(), request.orderNumber(), request.customerName(), request.customerEmail(), items,
 						request.shippingStreet(), request.shippingNumber(), request.shippingComplement(),
 						request.shippingNeighborhood(), request.shippingCity(), request.shippingState(),
 						request.shippingZipCode(), request.shippingCost(), request.shippingServiceId(),

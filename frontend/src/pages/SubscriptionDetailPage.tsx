@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ChevronLeft, ShieldCheck, Clock, Package, CheckCircle, Loader2, Heart, Sparkles, ShoppingBag } from 'lucide-react';
 import SEO from '../components/SEO';
+import { frequencyLabel } from '../utils/subscriptionLabels';
 import subscriptionService from '../services/subscriptionService';
 import { authService } from '../services/authService';
 import { SubscriptionPlan } from '../types';
@@ -90,14 +91,9 @@ const SubscriptionDetailPage: React.FC = () => {
         <Link to="/assinaturas" className="text-[var(--dourado-suave)] hover:underline" data-testid="back-link">Voltar para assinaturas</Link>
       </div>
     );
-  }
+}
 
-    const frequencyLabel = (freq: string) => {
-        const labels: Record<string, string> = { WEEKLY: 'Semanal', BIWEEKLY: 'Quinzenal', MONTHLY: 'Mensal' };
-        return labels[freq] || freq;
-    };
-
-    return (
+return (
         <div className="min-h-screen bg-white">
             <SEO
                 title={`${plan.name} - Ateliê+`}
@@ -293,20 +289,14 @@ const SubscriptionDetailPage: React.FC = () => {
                                     <Sparkles size={80} />
                                 </div>
                                 <h3 className="font-playfair text-2xl font-bold mb-6 relative z-10 text-[var(--dourado-ancestral)]">Vantagens Ateliê+</h3>
-                                <ul className="space-y-4 relative z-10">
-                                    {[
-                                        'Até 20% de desconto real',
-                                        'Brindes exclusivos em todas as caixas',
-                                        'Prioridade em lançamentos',
-                                        'Frete inteligente com tarifa fixa',
-                                        'Acesso amount conteúdos exclusivos'
-                                    ].map((benefit, index) => (
-                                        <li key={index} className="flex items-start gap-3 text-sm text-white/80">
-                                            <CheckCircle size={16} className="text-[var(--dourado-ancestral)] shrink-0 mt-0.5" />
-                                            {benefit}
-                                        </li>
-                                    ))}
-                                </ul>
+        <ul className="space-y-4 relative z-10">
+          {(plan.features && plan.features.length > 0 ? plan.features : []).map((benefit, index) => (
+            <li key={index} className="flex items-start gap-3 text-sm text-white/80">
+              <CheckCircle size={16} className="text-[var(--dourado-ancestral)] shrink-0 mt-0.5" />
+              {benefit}
+            </li>
+          ))}
+        </ul>
                             </div>
                         </div>
                     </div>

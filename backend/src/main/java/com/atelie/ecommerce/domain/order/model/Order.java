@@ -24,8 +24,8 @@ public class Order {
 	private BigDecimal discount;
 	private String paymentMethod;
 	private String couponCode;
-	private String source;
-	private String externalId;
+private String source;
+private String orderNumber;
 
 	// Analytics/UTM
 	private String utmSource;

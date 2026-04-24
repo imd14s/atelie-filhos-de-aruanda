@@ -11,17 +11,19 @@ import { Product, Category } from "../types";
 const CategoryPage: React.FC = () => {
     const { slug } = useParams<{ slug: string }>();
     const navigate = useNavigate();
-    const [products, setProducts] = useState<Product[]>([]);
-    const [collection, setCollection] = useState<Category | null>(null);
-    const [loading, setLoading] = useState<boolean>(true);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [collection, setCollection] = useState<Category | null>(null);
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
 
     useEffect(() => {
         const fetchCategoryData = async () => {
             if (!slug) return;
             setLoading(true);
             try {
-                const categories = await productService.getCategories();
-const currentCollection = categories.find(
+        const categories = await productService.getCategories();
+        setAllCategories(categories);
+        const currentCollection = categories.find(
   (categoryItem) => categoryItem.slug === slug || categoryItem.id === slug || categoryItem.name.toLowerCase() === slug.toLowerCase(),
 );
 
@@ -79,7 +81,7 @@ const currentCollection = categories.find(
             {/* HEADER DINÂMICO DA CATEGORIA */}
             <header className="relative h-[40vh] md:h-[50vh] flex items-center justify-center overflow-hidden bg-[var(--azul-profundo)]">
                 {(collection.imageUrl || collection.media?.mainMedia?.image?.url) ? (
-                    <image
+                    <img
                         src={collection.imageUrl || collection.media?.mainMedia?.image?.url}
                         alt={collection.name}
                         width={1920}
@@ -153,26 +155,17 @@ const currentCollection = categories.find(
                     <h4 className="font-playfair text-[var(--azul-profundo)]/40 text-lg uppercase tracking-widest">
                         Explorar Outras Vertentes
                     </h4>
-                    <div className="flex gap-8">
-                        <Link
-                            to="/categoria/velas"
-                            className="font-lato text-[10px] uppercase tracking-[0.2em] text-[var(--azul-profundo)] hover:text-[var(--dourado-suave)] transition-colors"
-                        >
-                            Velas
-                        </Link>
-                        <Link
-                            to="/categoria/guias"
-                            className="font-lato text-[10px] uppercase tracking-[0.2em] text-[var(--azul-profundo)] hover:text-[var(--dourado-suave)] transition-colors"
-                        >
-                            Guias
-                        </Link>
-                        <Link
-                            to="/categoria/ervas"
-                            className="font-lato text-[10px] uppercase tracking-[0.2em] text-[var(--azul-profundo)] hover:text-[var(--dourado-suave)] transition-colors"
-                        >
-                            Ervas
-                        </Link>
-                    </div>
+      <div className="flex gap-8">
+        {allCategories.filter(category => category.slug !== slug && category.slug).map(category => (
+          <Link
+            key={category.id}
+            to={`/categoria/${category.slug}`}
+            className="font-lato text-[10px] uppercase tracking-[0.2em] text-[var(--azul-profundo)] hover:text-[var(--dourado-suave)] transition-colors"
+          >
+            {category.name}
+          </Link>
+        ))}
+      </div>
                 </div>
             </div>
         </div>

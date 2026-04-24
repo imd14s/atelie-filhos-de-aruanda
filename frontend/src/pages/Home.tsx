@@ -31,13 +31,13 @@ const Home: React.FC = () => {
             "@graph": [
                 {
                     "@type": "Organization",
-                    "@id": "https://ateliefilhosdearuanda.com.br/#organization",
-                    "name": "Ateliê Filhos de Aruanda",
-                    "url": "https://ateliefilhosdearuanda.com.br",
-                    "logo": {
-                        "@type": "ImageObject",
-                        "url": "https://ateliefilhosdearuanda.com.br/images/logo.png"
-                    },
+      "@id": "https://mundodearuanda.com.br/#organization",
+      "name": "Ateliê Filhos de Aruanda",
+      "url": "https://mundodearuanda.com.br",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://mundodearuanda.com.br/images/logo.png"
+      },
                     "description": "Artesanato afro-brasileiro, umbanda e candomblé. Velas, guias e ervas consagradas com muito axé.",
                     "sameAs": [
                         "https://www.instagram.com/atelie_filhosdearuanda/",
@@ -48,8 +48,8 @@ const Home: React.FC = () => {
                 },
                 {
                     "@type": "WebSite",
-                    "@id": "https://ateliefilhosdearuanda.com.br/#website",
-                    "url": "https://ateliefilhosdearuanda.com.br",
+      "@id": "https://mundodearuanda.com.br/#website",
+      "url": "https://mundodearuanda.com.br",
                     "name": "Ateliê Filhos de Aruanda",
                     "publisher": {
                         "@id": "https://ateliefilhosdearuanda.com.br/#organization"

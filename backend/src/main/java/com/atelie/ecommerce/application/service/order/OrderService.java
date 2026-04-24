@@ -99,9 +99,10 @@ public class OrderService {
 				? principal.getId()
 				: (request.userId() != null ? request.userId().toString() : null);
 
-		Order order = Order.builder().id(UUID.randomUUID().toString()).userId(userId).source(request.source())
-				.externalId(request.externalId() != null ? request.externalId() : UUID.randomUUID().toString())
-				.customerName(request.customerName()).customerEmail(request.customerEmail()).status(OrderStatus.PENDING)
+String orderId = UUID.randomUUID().toString();
+Order order = Order.builder().id(orderId).userId(userId).source(request.source())
+    .orderNumber(generateOrderNumber(orderId))
+    .customerName(request.customerName()).customerEmail(request.customerEmail()).status(OrderStatus.PENDING)
 				.createdAt(OffsetDateTime.now()).updatedAt(OffsetDateTime.now()).utmSource(request.utmSource())
 				.utmMedium(request.utmMedium()).utmCampaign(request.utmCampaign())
 				.shippingStreet(request.shippingStreet()).shippingNumber(request.shippingNumber())
@@ -231,7 +232,7 @@ public class OrderService {
 		Order saved = orderRepository.save(order);
 
 		// Notificação Staff
-		String orderIdStr = saved.getExternalId() != null ? saved.getExternalId() : saved.getId();
+		String orderIdStr = saved.getOrderNumber() != null ? saved.getOrderNumber() : saved.getId();
 		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(orderIdStr,
 				saved.getCustomerName(),
 				saved.getTotalAmount().add(saved.getShippingCost()).subtract(saved.getDiscount()), null);
@@ -309,7 +310,7 @@ public class OrderService {
 					: "Pedido";
 
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderConfirmation(
-					order.getExternalId() != null ? order.getExternalId() : order.getId(), order.getCustomerName(),
+					order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(), order.getCustomerName(),
 					productNames, order.getTotalAmount());
 			communicationService.sendAutomation(AutomationType.ORDER_PAYMENT_CONFIRMED, order.getCustomerEmail(),
 					emailContext);
@@ -362,7 +363,7 @@ public class OrderService {
 
 		if (order.getCustomerEmail() != null) {
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderShipped(
-					order.getExternalId() != null ? order.getExternalId() : order.getId(), order.getCustomerName(),
+					order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(), order.getCustomerName(),
 					order.getTrackingCode() != null ? order.getTrackingCode() : "Disponível no site");
 			communicationService.sendAutomation(AutomationType.ORDER_SHIPPED, order.getCustomerEmail(), emailContext);
 		}
@@ -385,7 +386,7 @@ public class OrderService {
 
 		if (order.getCustomerEmail() != null) {
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderShipped(
-					order.getExternalId() != null ? order.getExternalId() : order.getId(), order.getCustomerName(),
+					order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(), order.getCustomerName(),
 					null);
 			communicationService.sendAutomation(AutomationType.ORDER_OUT_FOR_DELIVERY, order.getCustomerEmail(),
 					emailContext);
@@ -443,9 +444,9 @@ public class OrderService {
 		order.setCancelReason(reason);
 		orderRepository.save(order);
 
-		// Notificação Staff
-		String orderIdStr = order.getExternalId() != null ? order.getExternalId() : order.getId();
-		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(orderIdStr,
+// Notificação Staff
+String orderIdStr = order.getOrderNumber() != null ? order.getOrderNumber() : order.getId();
+var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(orderIdStr,
 				order.getCustomerName(), null, reason != null ? reason : "Não especificado");
 		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_CANCELLED, emailContext);
 	}
@@ -536,12 +537,36 @@ public class OrderService {
 	@Transactional
 	public void generateShippingLabel(UUID orderId) {
 		Order order = orderRepository.findById(orderId.toString())
-				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
-		if (!"Melhor Envio".equalsIgnoreCase(order.getShippingProvider())) {
-			throw new IllegalStateException("Pedido não utiliza Melhor Envio");
-		}
+  if (!"Melhor Envio".equalsIgnoreCase(order.getShippingProvider())) {
+    throw new IllegalStateException("Pedido não utiliza Melhor Envio");
+  }
 
-		shippingAutomationService.automateShipping(order);
-	}
+  shippingAutomationService.automateShipping(order);
+}
+
+/**
+ * Gera número do pedido em Base36 com 13 caracteres fixos (padding de zeros à esquerda).
+ * Base36 usa dígitos (0-9) e letras (A-Z), resultando em IDs curtos e únicos.
+ * Utiliza os últimos 16 hex do UUID para maior unicidade.
+ *
+ * @param idString ID do pedido (UUID)
+ * @return Número do pedido formatado em Base36 (ex: "1PBCVY7P6LGCG")
+ */
+private String generateOrderNumber(String idString) {
+try {
+// Remover hifens do UUID e pegar últimos 16 caracteres hex (mais únicos)
+String cleanId = idString.replace("-", "");
+long hash = Long.parseLong(cleanId.substring(cleanId.length() - 16), 16);
+
+// Converter para Base36 e aplicar padding para 13 caracteres
+String base36 = Long.toString(Math.abs(hash), 36).toUpperCase();
+return String.format("%13s", base36).replace(' ', '0');
+} catch (Exception exception) {
+// Fallback: UUID aleatório formatado em Base36 com 13 chars
+String fallback = Long.toString(Math.abs(UUID.randomUUID().getLeastSignificantBits()), 36).toUpperCase();
+return String.format("%13s", fallback).replace(' ', '0');
+}
+}
 }

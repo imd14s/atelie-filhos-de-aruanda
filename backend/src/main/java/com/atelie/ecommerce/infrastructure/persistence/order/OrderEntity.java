@@ -13,9 +13,9 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "orders", indexes = {@Index(name = "idx_orders_user", columnList = "user_id"),
-		@Index(name = "idx_orders_status", columnList = "status"),
-		@Index(name = "idx_orders_external", columnList = "external_id"),
-		@Index(name = "idx_orders_created", columnList = "created_at")})
+  @Index(name = "idx_orders_status", columnList = "status"),
+  @Index(name = "idx_orders_order_number", columnList = "order_number"),
+  @Index(name = "idx_orders_created", columnList = "created_at")})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -53,8 +53,8 @@ public class OrderEntity {
 	// Campos exigidos pelo código legado
 	private String source; // Ex: "SITE", "MERCADO_LIVRE"
 
-	@Column(name = "external_id")
-	private String externalId;
+@Column(name = "order_number")
+private String orderNumber;
 
 	@Column(name = "utm_source")
 	private String utmSource;
@@ -127,8 +127,8 @@ public class OrderEntity {
 	@Column(name = "cancel_reason", length = 500)
 	private String cancelReason;
 
-	@Column(name = "payment_external_id")
-	private String paymentExternalId;
+@Column(name = "payment_external_id")
+private String paymentExternalId; // Manter para pagamento (não renomear)
 
 	@Column(name = "refund_id")
 	private String refundId;
@@ -151,10 +151,18 @@ public class OrderEntity {
 		}
 	}
 
-	public void addItem(OrderItemEntity item) {
-		items.add(item);
-		item.setOrder(this);
-	}
+public void addItem(OrderItemEntity item) {
+    items.add(item);
+    item.setOrder(this);
+  }
+
+  public String getOrderNumber() {
+    return orderNumber;
+  }
+
+  public void setOrderNumber(String orderNumber) {
+    this.orderNumber = orderNumber;
+  }
 
 	@PrePersist
 	protected void onCreate() {

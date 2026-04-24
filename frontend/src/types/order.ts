@@ -69,7 +69,7 @@ export interface ShippingOption {
 export interface Order {
   id: string;
   number?: string;
-  externalId?: string;
+  orderNumber?: string; // Número do pedido (hash Base36 de 13 caracteres dos últimos 16 hex do UUID)
   status: string;
   total: number;
   totalAmount?: number;

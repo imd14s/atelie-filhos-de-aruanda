@@ -10,6 +10,6 @@ import com.atelie.ecommerce.domain.order.model.OrderStatus;
  * visualização em tabelas, reduzindo o payload de resposta.
  */
 public record AdminOrderSummaryResponse(String id, String customerName, String customerEmail, OrderStatus status,
-		BigDecimal totalAmount, BigDecimal finalTotal, OffsetDateTime createdAt, String paymentMethod,
-		String shippingProvider, String trackingCode) {
+BigDecimal totalAmount, BigDecimal finalTotal, OffsetDateTime createdAt, String paymentMethod,
+String shippingProvider, String trackingCode, String orderNumber) {
 }

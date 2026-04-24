@@ -5,29 +5,33 @@ import SEO from "../components/SEO";
 import { productService } from "../services/productService";
 import { flattenProducts } from "../utils/productUtils";
 import { Search, Wind } from 'lucide-react';
-import { Product } from "../types";
+import { Product, Category } from "../types";
 
 const SearchPage: React.FC = () => {
-    const [searchParams] = useSearchParams();
-    const query = searchParams.get("q") || "";
-    const [results, setResults] = useState<Product[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
+  const [searchParams] = useSearchParams();
+  const query = searchParams.get("q") || "";
+  const [results, setResults] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
 
-    useEffect(() => {
-        const performSearch = async () => {
-            setLoading(true);
-            try {
-                // Chamada direta à API com parâmetro de busca para ativar Stemming (velas -> vela)
-                const items = await productService.getProducts({ search: query });
-                setResults(flattenProducts(items, query));
-            } catch (error) {
-                console.error(error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        performSearch();
-    }, [query]);
+  useEffect(() => {
+    const performSearch = async () => {
+      setLoading(true);
+      try {
+        const [items, cats] = await Promise.all([
+          productService.getProducts({ search: query }),
+          productService.getCategories()
+        ]);
+        setResults(flattenProducts(items, query));
+        setCategories(cats);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    performSearch();
+  }, [query]);
 
     return (
         <div className="min-h-screen bg-[var(--branco-off-white)] pt-12 pb-24">
@@ -105,20 +109,17 @@ const SearchPage: React.FC = () => {
                             Nãorder encontramos resultados para sua busca. Que tal tentar termos
                             mais suaves ou explorar nossas coleções principais?
                         </product>
-                        <div className="flex flex-wrap justify-center gap-4">
-                            <Link
-                                to="/store?categoria=velas"
-                                className="border border-[#0f2A44] text-[#0f2A44] px-8 py-3 font-lato text-[10px] uppercase tracking-[0.2em] hover:bg-[#0f2A44] hover:text-white transition-all"
-                            >
-                                Velas
-                            </Link>
-                            <Link
-                                to="/store?categoria=guias"
-                                className="border border-[#0f2A44] text-[#0f2A44] px-8 py-3 font-lato text-[10px] uppercase tracking-[0.2em] hover:bg-[#0f2A44] hover:text-white transition-all"
-                            >
-                                Guias
-                            </Link>
-                        </div>
+        <div className="flex flex-wrap justify-center gap-4">
+          {categories.slice(0, 4).map(category => (
+            <Link
+              key={category.id}
+              to={`/store?categoria=${category.slug || category.id}`}
+              className="border border-[#0f2A44] text-[#0f2A44] px-8 py-3 font-lato text-[10px] uppercase tracking-[0.2em] hover:bg-[#0f2A44] hover:text-white transition-all"
+            >
+              {category.name}
+            </Link>
+          ))}
+        </div>
                     </div>
                 )}
             </div>

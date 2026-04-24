@@ -39,7 +39,7 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
 
 	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
 			"items.variant.media", "user"})
-	java.util.Optional<OrderEntity> findByExternalIdAndSource(String externalId, String source);
+	java.util.Optional<OrderEntity> findByOrderNumberAndSource(String orderNumber, String source);
 
     @Query("SELECT COUNT(o) > 0 FROM OrderEntity o JOIN o.items i WHERE o.user.id = :userId AND o.status = :status AND i.product.id = :productId")
     boolean existsByUserIdAndStatusAndProductId(UUID userId, OrderStatus status, UUID productId);

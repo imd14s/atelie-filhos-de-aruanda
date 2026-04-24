@@ -87,19 +87,26 @@ export function getImageUrl(url?: string | null): string {
         return parsedUrl;
     }
 
-    if (parsedUrl.startsWith('public/')) {
-        return parsedUrl.replace('public/', '/');
-    }
+if (parsedUrl.startsWith('public/')) {
+return parsedUrl.replace('public/', '/');
+}
 
-    // Strip /api suffix to get the host base
-    const apiBase = VITE_API_URL;
-    const hostBase = apiBase.split('/api')[0];
-    
-    // Ensure parsedUrl starts with / if no protocol
-    const normalizedPath = parsedUrl.startsWith('/') ? parsedUrl : `/${parsedUrl}`;
-    const fullUrl = `${hostBase}${normalizedPath}`;
+// URLs relativas começam com /local-media/ ou /api/
+// Se já começar com /, apenas prependir a base da API
+const apiBase = VITE_API_URL;
 
-    return fullUrl;
+// Ensure parsedUrl starts with / if no protocol
+const normalizedPath = parsedUrl.startsWith('/') ? parsedUrl : `/${parsedUrl}`;
+
+// Se a URL já começar com /api ou /local-media, usar a base completa
+if (normalizedPath.startsWith('/api/') || normalizedPath.startsWith('/local-media/')) {
+const fullUrl = `${apiBase}${normalizedPath}`;
+return fullUrl;
+}
+
+// Caso contrário, apenas concatenar
+const fullUrl = `${apiBase}${normalizedPath}`;
+return fullUrl;
 }
 
 export interface PixelCrop {

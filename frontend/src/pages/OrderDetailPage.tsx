@@ -164,9 +164,9 @@ const OrderDetailPage: React.FC = () => {
                                 Detalhes do Pedido
                             </h1>
                             <div className="flex flex-col gap-0.5">
-                                <p className="text-sm font-mono text-gray-500 uppercase">
-                                    #{order.id?.toUpperCase() || order.externalId || '—'}
-                                </p>
+<p className="text-sm font-mono text-gray-500 uppercase">
+#{order.id?.toUpperCase() || order.orderNumber || '—'}
+</p>
                                 <p className="text-xs text-gray-400">{createdAt}</p>
                             </div>
                         </div>

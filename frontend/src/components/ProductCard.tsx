@@ -182,7 +182,7 @@ const parentVariantForDisplay = product.variants?.find(variantItem => variantIte
             <div className="p-4 flex flex-col flex-1">
                 {/* Marca em Dourado */}
                 <span className="font-lato text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--dourado-suave)] mb-3 text-center block">
-                    Ateliê Aruanda
+                    Ateliê Filhos de Aruanda
                 </span>
 
                 <div className="mb-1 block">

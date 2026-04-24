@@ -103,10 +103,10 @@ class AdminOrderControllerTest {
 		return order;
 	}
 
-	private AdminOrderSummaryResponse createMockResponse(UUID id, String orderNumber, BigDecimal total) {
-		return new AdminOrderSummaryResponse(id.toString(), "Customer Name", "customer@test.com", OrderStatus.PENDING,
-				total, total, OffsetDateTime.now(), "CREDIT_CARD", null, null);
-	}
+private AdminOrderSummaryResponse createMockResponse(UUID id, String orderNumber, BigDecimal total) {
+return new AdminOrderSummaryResponse(id.toString(), "Customer Name", "customer@test.com", OrderStatus.PENDING,
+total, total, OffsetDateTime.now(), "CREDIT_CARD", null, null, orderNumber);
+}
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("orderListScenarios")
@@ -121,7 +121,7 @@ class AdminOrderControllerTest {
 			String oId = order.getId();
 			BigDecimal oTotal = order.getTotalAmount();
 			when(orderMapper.toSummaryResponse(order))
-					.thenReturn(createMockResponse(UUID.fromString(oId), "ORDER-001", oTotal));
+					.thenReturn(createMockResponse(UUID.fromString(oId), "0000000000001", oTotal));
 		}
 
 		mockMvc.perform(get("/api/admin/orders").param("page", String.valueOf(pageable.getPageNumber())).param("size",
@@ -147,7 +147,7 @@ class AdminOrderControllerTest {
 		mockAuthentication(adminPrincipal);
 
 		Order mockOrder = createMockOrder(orderId, "ORDER-001", BigDecimal.valueOf(100.00));
-		AdminOrderSummaryResponse mockResponse = createMockResponse(orderId, "ORDER-001", BigDecimal.valueOf(100.00));
+		AdminOrderSummaryResponse mockResponse = createMockResponse(orderId, "0000000000001", BigDecimal.valueOf(100.00));
 
 		when(orderService.refundOrder(eq(orderId), any(UserPrincipal.class))).thenReturn(mockOrder);
 		when(orderMapper.toSummaryResponse(mockOrder)).thenReturn(mockResponse);

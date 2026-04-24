@@ -27,7 +27,7 @@ const SEO: React.FC<SEOProps> = ({
 }) => {
     const siteName = "Ateliê Filhos de Aruanda";
     const fullTitle = title ? `${title} | ${siteName}` : siteName;
-    const currentUrl = url || (typeof window !== 'undefined' ? window.location.href : "https://ateliefilhosdearuanda.com.br");
+    const currentUrl = url || (typeof window !== 'undefined' ? window.location.href : "https://mundodearuanda.com.br");
 
     return (
         <Helmet>

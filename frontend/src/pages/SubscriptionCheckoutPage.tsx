@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ChevronLeft, Package, Clock, ShieldCheck, CheckCircle, Search, Plus, Trash2, Loader2, MapPin } from 'lucide-react';
 import SEO from '../components/SEO';
+import { frequencyLabel, frequencyPeriodLabel } from '../utils/subscriptionLabels';
 import subscriptionService from '../services/subscriptionService';
 import { productService } from '../services/productService';
 import addressService from '../services/addressService';
@@ -176,7 +177,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
             <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Assinatura Ativada!</h1>
             <product className="font-lato text-base text-[var(--azul-profundo)]/60 mb-8 max-w-md">
                 Parabéns! Sua assinatura do plano <strong>{plan.name}</strong> foi confirmada.
-                Você receberá seus produtos em casa amount cada {selectedFrequency === 'WEEKLY' ? 'semana' : selectedFrequency === 'BIWEEKLY' ? '15 dias' : 'mês'}.
+                Você receberá seus produtos em casa a cada {frequencyPeriodLabel(selectedFrequency)}.
             </product>
             <Link to="/perfil/assinaturas" className="bg-[var(--azul-profundo)] text-white px-10 py-4 font-lato text-xs uppercase tracking-widest hover:bg-[#0a1e33] transition-all">
                 Gerenciar minhas assinaturas
@@ -273,7 +274,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
                                         className={`product-4 rounded-xl border-2 transition-all text-left group ${selectedFrequency === rule.frequency ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-gray-50 hover:border-gray-200'}`}
                                     >
                                         <product className={`text-sm font-bold ${selectedFrequency === rule.frequency ? 'text-[var(--azul-profundo)]' : 'text-gray-400'}`}>
-                                            {rule.frequency === 'WEEKLY' ? 'Semanal' : rule.frequency === 'BIWEEKLY' ? 'Quinzenal' : 'Mensal'}
+                                            {frequencyLabel(rule.frequency)}
                                         </product>
                                         {rule.discountPercentage > 0 && (
                                             <product className="text-xs text-green-600 mt-1">-{rule.discountPercentage}% de desconto</product>
@@ -324,7 +325,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
                                     <span>Total Recorrente</span>
                                     <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(calculateTotal())}</span>
                                 </div>
-                                <product className="text-[10px] text-gray-400 leading-relaxed text-center italic">Este valor será cobrado automaticamente amount cada {selectedFrequency === 'WEEKLY' ? 'semana' : selectedFrequency === 'BIWEEKLY' ? '15 dias' : 'mês'}.</product>
+                                <product className="text-[10px] text-gray-400 leading-relaxed text-center italic">Este valor será cobrado automaticamente a cada {frequencyPeriodLabel(selectedFrequency)}.</product>
                             </div>
 
                             <div className="pt-4 space-y-4">

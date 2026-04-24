@@ -19,8 +19,8 @@ const AboutPage: React.FC = () => {
                     "mainEntity": {
                         "@type": "Organization",
                         "name": "Ateliê Filhos de Aruanda",
-                        "url": "https://ateliefilhosdearuanda.com.br",
-                        "logo": "https://ateliefilhosdearuanda.com.br/logo.png",
+          "url": "https://mundodearuanda.com.br",
+          "logo": "https://mundodearuanda.com.br/logo.png",
                         "description": "Ateliê especializado em artigos religiosos de Umbanda e Candomblé, feitos com axé e propósito.",
                         "founder": [
                             {

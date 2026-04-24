@@ -65,16 +65,16 @@ public interface OrderMapper {
         }
     }
 
-	@Named("formatImageUrl")
-	default String formatImageUrl(String imageUrl) {
-		if (imageUrl == null || imageUrl.isEmpty()) {
-			return "/images/default.png";
-		}
-		if (!imageUrl.startsWith("http") && !imageUrl.startsWith("/") && !imageUrl.equals("/images/default.png")) {
-			return "/local-media/" + imageUrl;
-		}
-		return imageUrl;
-	}
+@Named("formatImageUrl")
+default String formatImageUrl(String imageUrl) {
+if (imageUrl == null || imageUrl.isEmpty()) {
+return "/images/default.png";
+}
+if (!imageUrl.startsWith("http") && !imageUrl.startsWith("/") && !imageUrl.equals("/images/default.png")) {
+return "/api/local-media/" + imageUrl;
+}
+return imageUrl;
+}
 
 	default BigDecimal calculateTotalPrice(OrderItem domain) {
 		BigDecimal unitPrice = domain.getPrice();

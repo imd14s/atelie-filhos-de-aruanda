@@ -19,13 +19,10 @@ const AtelieSubscribePage: React.FC = () => {
             .finally(() => setLoading(false));
     }, []);
 
+import { frequencyLabel } from '../utils/subscriptionLabels';
+
 const fixedPlans = plans.filter(plan => plan.type === 'FIXED');
 const customPlans = plans.filter(plan => plan.type === 'CUSTOM');
-
-    const frequencyLabel = (freq: string) => {
-        const labels: Record<string, string> = { WEEKLY: 'Semanal', BIWEEKLY: 'Quinzenal', MONTHLY: 'Mensal' };
-        return labels[freq] || freq;
-    };
 
 const handlePlanClick = (event: React.MouseEvent, planId: string) => {
   event.preventDefault();

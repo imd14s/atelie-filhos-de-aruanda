@@ -143,7 +143,7 @@ class OrderControllerIntegrationTest {
 				.content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated());
 
 		List<OrderEntity> orders = orderRepository.findAll();
-		OrderEntity order = orders.stream().filter(o -> "EXT-002".equals(o.getExternalId())).findFirst().orElseThrow();
+		OrderEntity order = orders.stream().filter(o -> "EXT-002".equals(o.getOrderNumber())).findFirst().orElseThrow();
 
 		assertThat(order.getUser()).isNotNull();
 		assertThat(order.getUser().getId()).isEqualTo(user.getId());

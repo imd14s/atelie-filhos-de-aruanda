@@ -224,7 +224,7 @@ const ProductPage: React.FC = () => {
         setProduct(prev => {
             if (!prev) return null;
             const newTotal = (prev.totalReviews || 0) + 1;
-            const currentAvg = prev.averageRating || 4.6;
+            const currentAvg = prev.averageRating || 0;
             const newAvg = ((currentAvg * (prev.totalReviews || 1)) + newReview.rating) / newTotal;
 
             return {

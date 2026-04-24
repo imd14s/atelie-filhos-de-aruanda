@@ -21,36 +21,44 @@ const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
+const statusLabels: Record<string, string> = {
+  PENDING: 'Pendente',
+  PAID: 'Pago',
+  SHIPPED: 'Enviado',
+  DELIVERED: 'Entregue',
+  CANCELED: 'Cancelado',
+  OUT_FOR_DELIVERY: 'Saiu para entrega'
+};
+
 const StatusBadge = ({ status }: { status: Order['status'] }) => {
   let bgColor = 'bg-slate-100';
   let textColor = 'text-slate-700';
-  let text = status as string;
+  let text = statusLabels[status] || status;
 
   switch (status) {
     case 'PAID':
       bgColor = 'bg-emerald-100';
       textColor = 'text-emerald-700';
-      text = 'Paid';
       break;
     case 'PENDING':
       bgColor = 'bg-amber-100';
       textColor = 'text-amber-700';
-      text = 'Pending';
       break;
     case 'CANCELED':
       bgColor = 'bg-rose-100';
       textColor = 'text-rose-700';
-      text = 'Canceled';
       break;
     case 'SHIPPED':
       bgColor = 'bg-sky-100';
       textColor = 'text-sky-700';
-      text = 'Shipped';
       break;
     case 'DELIVERED':
       bgColor = 'bg-violet-100';
       textColor = 'text-violet-700';
-      text = 'Delivered';
+      break;
+    case 'OUT_FOR_DELIVERY':
+      bgColor = 'bg-blue-100';
+      textColor = 'text-blue-700';
       break;
   }
 
@@ -122,10 +130,10 @@ const handleApproveClick = async (event: React.MouseEvent, id: string) => {
   try {
     await OrderService.approve(id);
     setOrders(orders.map(_order => o.id === id ? { ...o, status: 'PAID' } : o));
-    addToast('Order approved!', 'success');
+    addToast('Pedido aprovado com sucesso!', 'success');
   } catch (error) {
     console.error('Error approving order', error);
-    addToast('Could not approve order.', 'error');
+    addToast('Não foi possível aprovar o pedido.', 'error');
   }
 };
 
@@ -135,10 +143,10 @@ const handleShipClick = async (event: React.MouseEvent, id: string) => {
   try {
     await OrderService.ship(id);
     setOrders(orders.map(_order => o.id === id ? { ...o, status: 'SHIPPED' } : o));
-    addToast('Order marked as shipped!', 'success');
+    addToast('Pedido enviado com sucesso!', 'success');
   } catch (error) {
     console.error('Error shipping order', error);
-    addToast('Could not mark order as shipped. Please try again.', 'error');
+    addToast('Não foi possível marcar como enviado.', 'error');
   }
 };
 
@@ -148,7 +156,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
   try {
     await OrderService.delivered(id);
     setOrders(orders.map(_order => o.id === id ? { ...o, status: 'DELIVERED' } : o));
-    addToast('Order delivered successfully!', 'success');
+    addToast('Pedido entregue com sucesso!', 'success');
   } catch (error) {
     console.error('Error completing order', error);
     addToast('Could not complete order. Please try again.', 'error');
@@ -164,21 +172,21 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
         <div className="space-y-6">
 <div className="flex justify-between items-center px-4 md:px-0">
   <div>
-    <h1 className="text-2xl font-bold text-gray-800">Orders</h1>
-    <p className="text-gray-500">Manage store orders</p>
+<h1 className="text-2xl font-bold text-gray-800">Pedidos</h1>
+        <p className="text-gray-500">Gerencie os pedidos da loja</p>
   </div>
 </div>
 
             <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mx-4 md:mx-0">
 <div className="relative max-w-md">
   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-  <input
-    type="text"
-    placeholder="Search by ID or customer name..."
-    className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-    value={searchTerm}
-    onChange={(e) => setSearchTerm(e.target.value)}
-  />
+<input
+        type="text"
+        placeholder="Buscar por pedido ou cliente..."
+        className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+      />
 </div>
             </div>
 
@@ -188,13 +196,12 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
                     <table className="w-full text-left">
 <thead className="bg-gray-50 text-[10px] uppercase tracking-wider text-gray-500 font-bold">
   <tr>
-    <th className="p-4">Order</th>
-    <th className="p-4">Customer</th>
-    <th className="p-4">Total</th>
-    <th className="p-4 text-center">Status</th>
-    <th className="p-4 text-center">Docs</th>
-    <th className="p-4 text-center">Date</th>
-    <th className="p-4 text-right">Actions</th>
+<th className="p-4">Pedido</th>
+<th className="p-4">Cliente</th>
+<th className="p-4">Total</th>
+<th className="p-4 text-center">Status</th>
+<th className="p-4 text-center">Data</th>
+<th className="p-4 text-right">Ações</th>
   </tr>
 </thead>
                         <tbody className="divide-y divide-gray-100">
@@ -218,7 +225,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
     <td colSpan={7} className="p-12 text-center text-gray-400">
       <div className="flex flex-col items-center gap-2">
         <Package size={48} className="text-gray-200" />
-        <p>No orders found.</p>
+        <p>Nenhum pedido encontrado.</p>
       </div>
     </td>
   </tr>
@@ -230,7 +237,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
                                         className="hover:bg-gray-50 transition cursor-pointer group"
                                     >
                                         <td className="p-4">
-                                            <p className="font-mono text-xs text-indigo-600 font-bold">#{order.id.slice(0, 8)}</p>
+                                            <p className="font-mono text-xs text-indigo-600 font-bold">#{order.orderNumber ? String(order.orderNumber) : (order.id?.slice(28) || '—')}</p>
                                         </td>
                                         <td className="p-4 font-medium text-gray-800 truncate max-w-[150px] lg:max-w-[200px]" title={order.customerName}>
                                             {order.customerName}
@@ -238,41 +245,12 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
                                         <td className="p-4 font-bold text-gray-800">
                                             {formatPrice((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0))}
                                         </td>
-                                        <td className="p-4 text-center">
-                                            <StatusBadge status={order.status} />
-                                        </td>
-                                        <td className="p-4">
-                                            <div className="flex justify-center gap-2">
-                                                {order.labelUrlMe && (
-                                                    <a
-                                                        href={order.labelUrlMe}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                        className="p-1.5 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition"
-                                                        title="Etiqueta Mejor Envio"
-                                                        onClick={(_event) => e.stopPropagation()}
-                                                    >
-                                                        <Truck size={16} />
-                                                    </a>
-                                                )}
-                                                {order.invoiceUrl && (
-                                                    <a
-                                                        href={order.invoiceUrl}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                        className="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-100 transition"
-                                                        title="Nota Fiscal (NFe)"
-                                                        onClick={(_event) => e.stopPropagation()}
-                                                    >
-                                                        <FileText size={16} />
-                                                    </a>
-                                                )}
-                                                {!order.labelUrlMe && !order.invoiceUrl && <span className="text-gray-300 text-xs">-</span>}
-                                            </div>
-                                        </td>
-                                        <td className="p-4 text-sm text-gray-500 text-center">
-                                            {formatDate(order.createdAt)}
-                                        </td>
+<td className="p-4 text-center">
+            <StatusBadge status={order.status} />
+          </td>
+          <td className="p-4 text-sm text-gray-500 text-center">
+            {formatDate(order.createdAt)}
+          </td>
                                         <td className="p-4 text-right">
                                             <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 {order.status === 'PENDING' && (

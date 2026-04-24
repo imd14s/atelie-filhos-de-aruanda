@@ -29,10 +29,10 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 		return jpaRepository.findById(UUID.fromString(orderId)).map(entity -> toDomain(entity));
 	}
 
-	@Override
-	public Optional<Order> findByExternalIdAndSource(String externalId, String source) {
-		return jpaRepository.findByExternalIdAndSource(externalId, source).map(entity -> toDomain(entity));
-	}
+@Override
+public Optional<Order> findByOrderNumberAndSource(String orderNumber, String source) {
+return jpaRepository.findByOrderNumberAndSource(orderNumber, source).map(entity -> toDomain(entity));
+}
 
 	@Override
 	public List<Order> findByUserId(String userId) {
@@ -134,9 +134,9 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 		entity.setTotalAmount(order.getTotalAmount());
 		entity.setDiscount(order.getDiscount());
 		entity.setPaymentMethod(order.getPaymentMethod());
-		entity.setSource(order.getSource());
-		entity.setExternalId(order.getExternalId());
-		entity.setUtmSource(order.getUtmSource());
+entity.setSource(order.getSource());
+entity.setOrderNumber(order.getOrderNumber());
+entity.setUtmSource(order.getUtmSource());
 		entity.setUtmMedium(order.getUtmMedium());
 		entity.setUtmCampaign(order.getUtmCampaign());
 		entity.setCreatedAt(order.getCreatedAt());
@@ -221,7 +221,7 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 				.customerName(entity.getCustomerName()).customerEmail(entity.getCustomerEmail())
 				.customerPhone(entity.getCustomerPhone()).status(entity.getStatus())
 				.totalAmount(entity.getTotalAmount()).discount(entity.getDiscount())
-				.paymentMethod(entity.getPaymentMethod()).source(entity.getSource()).externalId(entity.getExternalId())
+				.paymentMethod(entity.getPaymentMethod()).source(entity.getSource()).orderNumber(entity.getOrderNumber())
 				.utmSource(entity.getUtmSource()).utmMedium(entity.getUtmMedium()).utmCampaign(entity.getUtmCampaign())
 				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt())
 				.shippingStreet(entity.getShippingStreet()).shippingNumber(entity.getShippingNumber())

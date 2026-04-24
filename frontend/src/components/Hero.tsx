@@ -7,7 +7,7 @@ const Hero: React.FC = () => {
     return (
         <section className="relative w-full h-[80vh] md:h-[85vh] overflow-hidden bg-[var(--branco-off-white)]">
             {/* Camada de Textura Orgânica */}
-            <div className="absolute inset-0 z-10 opacity-[0.04] pointer-events-none mix-blend-multiply bg-[url('https://www.transparenttextures.com/patterns/p6.png')]">
+            <div className="absolute inset-0 z-10 opacity-[0.04] pointer-events-none mix-blend-multiply bg-[url('/images/textures/p6.png')]">
             </div>
 
             <div className="flex flex-col md:flex-row h-full">

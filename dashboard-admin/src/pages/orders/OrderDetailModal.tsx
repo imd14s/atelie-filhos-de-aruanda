@@ -108,9 +108,9 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                     <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 space-y-4">
                         <div className="flex flex-col gap-1">
                             <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">Identificador do Pedido</span>
-                            <span className="font-mono text-sm text-indigo-600 font-bold bg-white px-3 py-1.5 rounded-lg border border-indigo-50 w-fit shadow-sm">
-                                #{order.id}
-                            </span>
+<span className="font-mono text-sm text-indigo-600 font-bold bg-white px-3 py-1.5 rounded-lg border border-indigo-50 w-fit shadow-sm">
+            #{order.orderNumber || order.id?.slice(28) || '—'}
+          </span>
                         </div>
                         <div className="space-y-3 pt-2">
                             <div className="flex items-center gap-3 text-gray-600">

@@ -86,7 +86,7 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewsLoade
   ))}
 </div>
                                             <span className="font-lato text-sm font-bold text-[var(--azul-profundo)] block">{review.userName || review.user?.name || 'Cliente'}</span>
-                                            <span className="font-lato text-[10px] text-gray-400 uppercase tracking-widest">Compra Verificada</span>
+                                            {review.orderId && <span className="font-lato text-[10px] text-gray-400 uppercase tracking-widest">Compra Verificada</span>}
                                         </div>
                                     </div>
                                     <div className="flex-1 space-y-4">
