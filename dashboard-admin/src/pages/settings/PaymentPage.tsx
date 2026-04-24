@@ -32,10 +32,10 @@ export function PaymentPage() {
             setLoading(true);
             const data = await AdminProviderService.listProviders();
             // Filtrar o PIX isolado conforme metodologia: ele deve ser um método dentro de outro provedor
-            setProviders(data.filter(_product => p.serviceType === 'PAYMENT' && p.code !== 'PIX' && p.code !== 'PIX_NATIVO'));
+            setProviders(data.filter(_providerItem => _providerItem.serviceType === 'PAYMENT' && _providerItem.code !== 'PIX' && _providerItem.code !== 'PIX_NATIVO'));
             setError(null);
-        } catch (_exception) {
-            console.error(err);
+        } catch (_error: unknown) {
+            console.error(_error);
             setError('Serviço de pagamento indisponível. Verifique os logs do backend.');
         } finally {
             setLoading(false);
@@ -45,7 +45,7 @@ export function PaymentPage() {
     const handleToggle = async (id: string, currentStatus: boolean) => {
         try {
             await AdminProviderService.toggleProvider(id, !currentStatus);
-            setProviders(prev => prev.map(_product => p.id === id ? { ...p, enabled: !currentStatus } : p));
+            setProviders(prev => prev.map(_providerItem => _providerItem.id === id ? { ..._providerItem, enabled: !currentStatus } : _providerItem));
             addToast('Status atualizado com sucesso!', 'success');
         } catch {
             addToast('Erro ao atualizar status', 'error');
@@ -56,7 +56,7 @@ export function PaymentPage() {
         if (!confirm('Tem certeza que deseja remover este provedor? Todas as configurações serão perdidas.')) return;
         try {
             await AdminProviderService.deleteProvider(id);
-            setProviders(prev => prev.filter(_product => p.id !== id));
+            setProviders(prev => prev.filter(_providerItem => _providerItem.id !== id));
             if (editingProvider?.id === id) setEditingProvider(null);
             addToast('Provedor removido com sucesso!', 'success');
         } catch {
@@ -98,8 +98,8 @@ export function PaymentPage() {
             } else {
                 setConfigData({});
             }
-        } catch (_exception) {
-            console.error('Erro ao carregar configuração:', err);
+        } catch (_error: unknown) {
+            console.error('Erro ao carregar configuração:', _error);
             setConfigData({});
         } finally {
             setConfigLoading(false);
@@ -251,19 +251,19 @@ export function PaymentPage() {
             >
                 <div className="space-y-6">
                     <div className="grid grid-cols-1 gap-3">
-                        {RECOMMENDED_PAYMENT_PROVIDERS.map(_product => (
+                        {RECOMMENDED_PAYMENT_PROVIDERS.map(_recProvider => (
                             <button
-                                key={p.code}
-                                onClick={() => setNewProvider({ name: p.name, code: p.code, driverKey: p.driverKey })}
-                                className={`p-4 rounded-2xl border-2 transition-all text-left flex items-center gap-4 ${newProvider.code === p.code
+                                key={_recProvider.code}
+                                onClick={() => setNewProvider({ name: _recProvider.name, code: _recProvider.code, driverKey: _recProvider.driverKey })}
+                                className={`p-4 rounded-2xl border-2 transition-all text-left flex items-center gap-4 ${_recProvider.code === _recProvider.code
                                     ? 'border-blue-600 bg-blue-50 text-blue-700 font-bold'
                                     : 'border-gray-100 hover:border-blue-200 bg-gray-50'
                                     }`}
                             >
-                                <span className="text-3xl">{p.icon}</span>
+                                <span className="text-3xl">{_recProvider.icon}</span>
                                 <div>
-                                    <div className="text-[14px]">{p.name}</div>
-                                    <div className="text-[10px] opacity-60 font-medium">{p.desc}</div>
+                                    <div className="text-[14px]">{_recProvider.name}</div>
+                                    <div className="text-[10px] opacity-60 font-medium">{_recProvider.desc}</div>
                                 </div>
                             </button>
                         ))}
@@ -277,7 +277,7 @@ export function PaymentPage() {
                                 placeholder="Ex: Mercado Pago - Principal"
                                 className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                                 value={newProvider.name}
-                                onChange={_event => setNewProvider({ ...newProvider, name: e.target.value })}
+                                onChange={(event) => setNewProvider({ ...newProvider, name: event.target.value })}
                             />
                         </div>
                         <div className="space-y-1">
@@ -287,8 +287,8 @@ export function PaymentPage() {
                                 placeholder="Ex: MERCADO_PAGO"
                                 className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none uppercase font-mono"
                                 value={newProvider.code}
-                                onChange={_event => {
-                                    const code = e.target.value.toUpperCase();
+                                onChange={(event) => {
+                                    const code = event.target.value.toUpperCase();
                                     const driverKey = code === 'MERCADO_PAGO' ? 'payment.mercadopago' : `payment.${code.toLowerCase()}`;
                                     setNewProvider({ ...newProvider, code, driverKey });
                                 }}
@@ -301,7 +301,7 @@ export function PaymentPage() {
                                 placeholder="Ex: payment.mercadopago"
                                 className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono"
                                 value={newProvider.driverKey}
-                                onChange={_event => setNewProvider({ ...newProvider, driverKey: e.target.value })}
+                                onChange={(event) => setNewProvider({ ...newProvider, driverKey: event.target.value })}
                             />
                         </div>
                     </div>

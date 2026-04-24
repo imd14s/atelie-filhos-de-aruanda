@@ -29,6 +29,7 @@
 - [x] Corrigir ReferenceErrors em ClientsPage.tsx
 - [x] Corrigir ReferenceErrors em TeamPage.tsx
 - [x] Corrigir ReferenceErrors em ShippingPage.tsx
+- [x] Corrigir ReferenceErrors em PaymentPage.tsx
 - [x] Auditoria Massiva em todo o diretório src/ (0 erros residuais)
 
 ---
