@@ -7,16 +7,16 @@ import React from 'react';
 import { CartItem } from '../types';
 
 // Mocks
-jest.mockData('../services/cartService', () => ({
+jest.mock('../services/cartService', () => ({
     cartService: {
-        remove: jest.function(),
-        updateQuantity: jest.function()
+        remove: jest.fn(),
+        updateQuantity: jest.fn()
     }
 }));
 
-jest.mockData('../services/orderService', () => ({
+jest.mock('../services/orderService', () => ({
     orderService: {
-        calculateShipping: jest.function()
+        calculateShipping: jest.fn()
     }
 }));
 
@@ -32,8 +32,8 @@ const mockItems: CartItem[] = [
 ];
 
 describe('CartDrawer', () => {
-    const onUpdateCart = jest.function();
-    const onClose = jest.function();
+    const onUpdateCart = jest.fn();
+    const onClose = jest.fn();
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -176,7 +176,7 @@ it('should display correct total including shipping', async () => {
         fireEvent.click(checkoutButton);
         
         expect(onClose).toHaveBeenCalled();
-        // Since we mockData navigate, we could check if it was called if we mockData it specifically, 
+        // Since we mock navigate, we could check if it was called if we mock it specifically, 
         // but given useAddToCart in ProductPage test mockData, it's already implicitly tested if navigation happens.
     });
 });

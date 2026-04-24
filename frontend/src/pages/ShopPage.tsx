@@ -25,7 +25,7 @@ const ShopPage: React.FC = () => {
             try {
                 // Map frontend sort keys to backend Sort format (property,direction)
                 let mappedSort: string | undefined = sortFilter;
-                if (sortFilter === 'newest') mappedSort = undefined; // Deixar default para bater com order mockData/home
+                if (sortFilter === 'newest') mappedSort = undefined; // Deixar default para bater com o mockData/home
                 else if (sortFilter === 'price_asc') mappedSort = 'price,asc';
                 else if (sortFilter === 'price_desc') mappedSort = 'price,desc';
 
@@ -73,8 +73,8 @@ const ShopPage: React.FC = () => {
     return (
         <div className="min-h-screen bg-[var(--branco-off-white)] pb-20">
             <SEO
-                title={activeCategoryName ? `Coleçãorder | ${activeCategoryName}` : (categoryFilter ? "Coleçãorder" : "Loja de Artigos Religiosos")}
-                description="Explore nossa seleçãorder de velas, guias e produtos artesanais para sua espiritualidade."
+                title={activeCategoryName ? `Coleção | ${activeCategoryName}` : (categoryFilter ? "Coleção" : "Loja de Artigos Religiosos")}
+                description="Explore nossa seleção de velas, guias e produtos artesanais para sua espiritualidade."
                 schemaString={shopSchema || undefined}
             />
             <FilterSidebar
@@ -124,8 +124,8 @@ const ShopPage: React.FC = () => {
         className="w-full bg-transparent border-b border-[#0f2A44]/10 py-2 font-lato text-xs uppercase tracking-widest focus:outline-none focus:border-[#C9A24D]"
       >
         <option value="createdAt,desc">Mais recentes</option>
-        <option value="price,asc">Menor preçorder</option>
-        <option value="price,desc">Maior preçorder</option>
+        <option value="price,asc">Menor preço</option>
+        <option value="price,desc">Maior preço</option>
       </select>
     </div>
     </div>

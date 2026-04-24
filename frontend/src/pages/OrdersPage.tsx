@@ -185,7 +185,7 @@ const groupedOrders = filteredOrders.reduce((accumulator: Record<string, Order[]
                         <div className="p-8 md:p-10">
                             <div className="mb-6 flex items-center gap-4 border-b border-[#0f2A44]/10 pb-6">
                                 <div className="w-16 h-16 shrink-0 border border-[#0f2A44]/10 rounded-sm p-1 flex items-center justify-center bg-white shadow-sm">
-                                    <image
+                                    <img
                                         src={getImageUrl(resolveMainMedia({ images: reviewItem.images || [] }))}
                                         alt={reviewItem.productName}
 onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
@@ -278,7 +278,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                             <Package className="text-gray-200" size={40} strokeWidth={1} />
                         </div>
                         <h3 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-2">
-                            {searchTerm ? 'No order found' : 'No orders yet'}
+                            {searchTerm ? 'No o found' : 'No orders yet'}
                         </h3>
                         <p className="font-lato text-gray-500 text-sm mb-8 max-w-xs mx-auto">
                             {searchTerm ? 'Try searching with more generic terms.' : 'Your orders will appear here once you complete a sacred purchase in our store.'}
@@ -359,7 +359,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
   <div key={itemIndex} className="p-6 flex flex-col sm:flex-row items-center justify-between gap-6 group/item">
     <div className="flex items-center gap-6 flex-1 w-full">
       <div className="w-24 h-24 shrink-0 border border-gray-100 rounded-sm p-2 flex items-center justify-center bg-white shadow-sm group-hover/item:border-[#C9A24D]/30 transition-colors">
-        <image
+        <img
           src={getImageUrl(item.productImage || resolveMainMedia(item.product || { images: [] }))}
           alt={productName}
           onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {

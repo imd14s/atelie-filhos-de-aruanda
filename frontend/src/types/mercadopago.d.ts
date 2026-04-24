@@ -14,6 +14,12 @@ export interface CardFormInstance {
 declare global {
   interface MercadoPagoInstance {
     cardForm(options: Record<string, unknown>): CardFormInstance;
+    getInstallments(options: {
+      amount: string,
+      bin?: string,
+      paymentTypeId?: string,
+      paymentMethodId?: string
+    }): Promise<any[]>;
   }
 
   interface Window {

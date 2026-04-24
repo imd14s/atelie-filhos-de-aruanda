@@ -10,22 +10,22 @@ import { HelmetProvider } from 'react-helmet-async';
 import React from 'react';
 
 // Mocks
-jest.mockData('../services/productService');
-jest.mockData('../services/cartService');
-jest.mockData('../services/authService', () => ({
+jest.mock('../services/productService');
+jest.mock('../services/cartService');
+jest.mock('../services/authService', () => ({
     authService: {
-        fetchMe: jest.function(),
-        isAuthenticated: jest.function().mockReturnValue(true),
-        getUser: jest.function().mockReturnValue({ id: 'user-1' }),
-        favorites: { get: jest.function().mockResolvedValue([]), toggle: jest.function() }
+        fetchMe: jest.fn(),
+        isAuthenticated: jest.fn().mockReturnValue(true),
+        getUser: jest.fn().mockReturnValue({ id: 'user-1' }),
+        favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() }
     }
 }));
-jest.mockData('../utils/imageUtils', () => ({
-    getImageUrl: jest.function(url => url),
-    resolveMainMedia: jest.function(() => 'img.png'),
-    isVideoUrl: jest.function(() => false)
+jest.mock('../utils/imageUtils', () => ({
+    getImageUrl: jest.fn(url => url),
+    resolveMainMedia: jest.fn(() => 'img.png'),
+    isVideoUrl: jest.fn(() => false)
 }));
-jest.mockData('../utils/gtag');
+jest.mock('../utils/gtag');
 
 const mockProduct = {
     id: 'prod-1',
@@ -70,7 +70,7 @@ const renderWithProviders = (_uiState: React.ReactElement) => {
                     <ToastProvider>
                         <MemoryRouter initialEntries={['/produto/prod-1']}>
                             <Routes>
-                                <Route path="/produto/:id" element={ui} />
+                                <Route path="/produto/:id" element={_uiState} />
                             </Routes>
                         </MemoryRouter>
                     </ToastProvider>

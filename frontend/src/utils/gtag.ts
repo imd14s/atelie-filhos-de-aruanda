@@ -110,7 +110,7 @@ export function trackAddToCart(item: GtagItem, currency = 'BRL') {
     });
 }
 
-/** Usuário iniciou order checkout */
+/** Usuário iniciou o checkout */
 export function trackBeginCheckout(
     items: GtagItem[],
     totalValue: number,

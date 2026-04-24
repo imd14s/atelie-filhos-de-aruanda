@@ -4,16 +4,16 @@ import api from './api';
 import { cartService } from './cartService';
 
 // jest.jest.Mock api and cartService
-jest.mockData('./api', () => ({
+jest.mock('./api', () => ({
     default: {
-        post: jest.function(),
-        get: jest.function(),
+        post: jest.fn(),
+        get: jest.fn(),
     },
 }));
 
-jest.mockData('./cartService', () => ({
+jest.mock('./cartService', () => ({
     cartService: {
-        migrate: jest.function(),
+        migrate: jest.fn(),
     },
 }));
 
@@ -40,7 +40,7 @@ describe('authService', () => {
     });
 
     it('should login and migrate cart on success', async () => {
-        const loginData = { id: 'user-123', email: 'test@example.com', name: 'Test' };
+        const loginData = { id: 'user-123', email: 'test@example.com', name: 'Test', token: 'fake-token', role: 'USER', emailVerified: true };
         (api.post as jest.Mock).mockResolvedValueOnce({ data: loginData });
         (cartService.migrate as jest.Mock).mockResolvedValueOnce(undefined);
 
@@ -53,7 +53,7 @@ describe('authService', () => {
     });
 
     it('should handle fetchMe success and update session', async () => {
-        const userData = { id: 'user-123', email: 'test@example.com', name: 'Test' };
+        const userData = { id: 'user-123', email: 'test@example.com', name: 'Test', role: 'USER', emailVerified: true };
         (api.get as jest.Mock).mockResolvedValueOnce({ data: userData });
 
         const result = await authService.fetchMe(true);
@@ -65,21 +65,22 @@ describe('authService', () => {
 
 it('should handle logout and clear session', async () => {
   // First set a session
-  const userData = { id: 'user-123', email: 'test@example.com', name: 'Test' };
-  authService.setSession(userData as unknown as typeof userData);
+  const userData = { id: 'user-123', email: 'test@example.com', name: 'Test', token: 'fake-token', role: 'USER', emailVerified: true };
+  authService.setSession(userData);
   expect(authService.isAuthenticated()).toBe(true);
 
   (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
 
   // Mock window.location.href safely
   const originalLocation = window.location;
-  delete (window as unknown as Record<string, unknown>).location;
+  delete (window as any).location;
   window.location = {
     href: 'http://localhost/',
-    assign: jest.function(),
-    replace: jest.function(),
-    reload: jest.function()
-  } as unknown as Location;
+    assign: jest.fn(),
+    replace: jest.fn(),
+    reload: jest.fn(),
+    toString: () => 'http://localhost/'
+  } as any;
 
         await authService.logout();
 

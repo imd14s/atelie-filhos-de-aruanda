@@ -6,13 +6,13 @@ import { flattenProducts } from '../utils/productUtils';
 import '@testing-library/jest-dom';
 
 // Mock do SEO para não quebrar ou tentar acessar document.title diretamente no teste de componente
-jest.mockData('../components/SEO', () => ({
+jest.mock('../components/SEO', () => ({
     __esModule: true,
     default: ({ title }: { title: string }) => <div data-testid="seo-title">{title}</div>
 }));
 
 // Mock do imageUtils para evitar erros de split/configuração de ambiente no teste
-jest.mockData('../utils/imageUtils', () => ({
+jest.mock('../utils/imageUtils', () => ({
     getImageUrl: (url: string) => url || '/default.png',
     resolveMainMedia: () => '/media.png',
     getFirstImageFromList: (list: string[]) => list?.[0] || '/default.png',
@@ -20,17 +20,17 @@ jest.mockData('../utils/imageUtils', () => ({
 }));
 
 // Mock dos contextos
-jest.mockData('../context/FavoritesContext', () => ({
+jest.mock('../context/FavoritesContext', () => ({
     useFavorites: () => ({
         isFavorite: () => false,
-        toggleFavorite: jest.function(),
+        toggleFavorite: jest.fn(),
         loading: false
     })
 }));
 
-jest.mockData('../context/ToastContext', () => ({
+jest.mock('../context/ToastContext', () => ({
     useToast: () => ({
-        addToast: jest.function()
+        addToast: jest.fn()
     })
 }));
 
@@ -113,7 +113,7 @@ expectedCardTitle: 'Azul'
             name: 'Nome Real',
             title: 'Título Fantasma',
             variants: []
-        } as unknown as Record<string, unknown>;
+        } as unknown as Product;
 
         render(
             <MemoryRouter>

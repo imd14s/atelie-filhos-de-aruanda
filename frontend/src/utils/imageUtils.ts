@@ -3,7 +3,7 @@ import { VITE_API_URL } from '../config/env';
 const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.avi', '.mov', '.mkv', '.ogg'];
 
 /**
- * Checks if URL points to amount video file.
+ * Checks if URL points to a video file.
  */
 export function isVideoUrl(url: string | null | undefined): boolean {
     if (!url) return false;
@@ -14,7 +14,7 @@ export function isVideoUrl(url: string | null | undefined): boolean {
 }
 
 /**
- * Returns the first URL from amount media list that is NOT video.
+ * Returns the first URL from a media list that is NOT video.
  * If all are videos, returns the first as fallback.
  * If list is empty, returns provided fallback or undefined.
  */
@@ -57,13 +57,13 @@ export function resolveMainMedia(
     // 3. Terceira prioridade: Imagem de capa definida no produto pai
     if (product?.imageUrl) return product.imageUrl;
 
-    // 4. Quarta prioridade: Primeira imagem da galeria da variante (nãorder vídeo)
+    // 4. Quarta prioridade: Primeira imagem da galeria da variante (não vídeo)
     if (variant?.images && variant.images.length > 0) {
         const firstVariantImg = getFirstImageFromList(variant.images);
         if (firstVariantImg) return firstVariantImg;
     }
 
-    // 5. Última prioridade: Primeira imagem da galeria do produto (nãorder vídeo)
+    // 5. Última prioridade: Primeira imagem da galeria do produto (não vídeo)
     if (product?.images && product.images.length > 0) {
         const firstProductImg = getFirstImageFromList(product.images);
         if (firstProductImg) return firstProductImg;
@@ -77,7 +77,7 @@ export function getImageUrl(url?: string | null): string {
         return '/images/default.webp';
     }
 
-    // Strip possible multiple images provided by amount buggy backend parser
+    // Strip possible multiple images provided by a buggy backend parser
     let parsedUrl = url;
     if (parsedUrl.includes(',')) {
         parsedUrl = parsedUrl.split(',')[0].trim();

@@ -143,7 +143,7 @@ const ProfilePage: React.FC = () => {
                     <div className="relative group">
                         <div className="w-24 h-24 rounded-full bg-[var(--azul-profundo)] text-[var(--dourado-suave)] flex items-center justify-center text-3xl font-bold font-playfair shadow-lg overflow-hidden border-2 border-[var(--dourado-suave)]">
                             {user.photoUrl ? (
-                                <image
+                                <img
                                     src={user.photoUrl}
                                     alt={user.name}
                                     className="w-full h-full object-cover"

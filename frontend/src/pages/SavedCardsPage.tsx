@@ -41,7 +41,7 @@ const SavedCardsPage: React.FC = () => {
         }
     }, [user]);
 
-    // Inicializa CardForm quando order formulário é exibido e MercadoPago está pronto
+    // Inicializa CardForm quando o formulário é exibido e MercadoPago está pronto
     useEffect(() => {
         let mounted = true;
         let retryCount = 0;
@@ -51,7 +51,7 @@ const SavedCardsPage: React.FC = () => {
             if (!mounted) return;
 
             if (showAddForm && mp && isConfigured) {
-                // Se já temos uma instância ativa, nãorder reinicializamos sem necessidade
+                // Se já temos uma instância ativa, não reinicializamos sem necessidade
                 if (cardFormRef.current) return;
 
                 const container = document.getElementById('mp-card-number');
@@ -82,7 +82,7 @@ const SavedCardsPage: React.FC = () => {
                         callbacks: {
                             onFormMounted: (error: unknown) => {
                                     if (error) {
-                                        addToast('Erro ao carregar campos seguros. Tente recarregar amount productágina.', 'error');
+                                        addToast('Erro ao carregar campos seguros. Tente recarregar a página.', 'error');
                                         cardFormRef.current = null;
                                     }
                                 },
@@ -98,7 +98,7 @@ const SavedCardsPage: React.FC = () => {
                                             await cardService.saveCard(formData.token);
                                             fetchCards();
                                             setShowAddForm(false);
-                                            addToast('Cartãorder salvo com sucesso!', 'success');
+                                            addToast('Cartão salvo com sucesso!', 'success');
                                         } else {
                                             throw new Error('empty_token');
                                         }
@@ -130,7 +130,7 @@ const SavedCardsPage: React.FC = () => {
 
         return () => {
             mounted = false;
-// Opçãorder 1: Chamada obrigatória do unmount() para limpar iframes e listeners PCI
+// Opção 1: Chamada obrigatória do unmount() para limpar iframes e listeners PCI
 if (cardFormRef.current) {
   try {
     cardFormRef.current.unmount();
@@ -150,13 +150,13 @@ if (cardFormRef.current) {
     };
 
     const handleDelete = async (cardId: string) => {
-        if (!confirm('Tem certeza que deseja remover este cartãorder?')) return;
+        if (!confirm('Tem certeza que deseja remover este cartão?')) return;
         try {
             await cardService.deleteCard(cardId);
             setCards(prev => prev.filter(category => category.id !== cardId));
-            addToast('Cartãorder removido com sucesso!', 'success');
+            addToast('Cartão removido com sucesso!', 'success');
         } catch {
-            addToast('Erro ao remover cartãorder.', 'error');
+            addToast('Erro ao remover cartão.', 'error');
         }
     };
 
@@ -178,7 +178,7 @@ if (cardFormRef.current) {
                 <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-bold text-gray-800">Cartões Salvos</h1>
-                        <product className="text-gray-500 text-sm mt-1">Gerencie seus métodos de pagamento para compras e assinaturas.</product>
+                        <p className="text-gray-500 text-sm mt-1">Gerencie seus métodos de pagamento para compras e assinaturas.</p>
                     </div>
                     <button
                         onClick={() => {
@@ -188,57 +188,57 @@ if (cardFormRef.current) {
                         className="flex items-center gap-2 bg-[var(--azul-profundo)] text-white px-5 py-2.5 rounded text-sm font-semibold hover:bg-[#0a1e33] transition-colors"
                     >
                         <Plus size={18} />
-                        Adicionar Cartãorder
+                        Adicionar Cartão
                     </button>
                 </div>
 
-                {/* Banner de Segurançamount / Aviso de Configuraçãorder */}
+                {/* Banner de Segurança / Aviso de Configuração */}
                 {!isConfigured && !mpLoading ? (
-                    <div className="bg-amber-50 rounded-md product-6 mb-8 border border-amber-200 flex items-start gap-4 animate-in fade-in slide-in-from-top-4">
+                    <div className="bg-amber-50 rounded-md p-6 mb-8 border border-amber-200 flex items-start gap-4 animate-in fade-in slide-in-from-top-4">
                         <div className="w-12 h-12 flex items-center justify-center bg-amber-100 text-amber-600 rounded-full shrink-0">
                             <AlertTriangle size={24} />
                         </div>
                         <div>
-                            <h3 className="text-sm text-amber-900 font-bold uppercase tracking-widest mb-1">Atençãorder: Configuraçãorder Pendente</h3>
-                            <product className="text-xs text-amber-800/80 leading-relaxed">
-                                A integraçãorder com order Mercado Pago ainda nãorder foi concluída pelo administrador.
+                            <h3 className="text-sm text-amber-900 font-bold uppercase tracking-widest mb-1">Atenção: Configuração Pendente</h3>
+                            <p className="text-xs text-amber-800/80 leading-relaxed">
+                                A integração com o Mercado Pago ainda não foi concluída pelo administrador.
                                 O salvamento de novos cartões estará disponível assim que as chaves de API forem configuradas no Dashboard.
-                            </product>
+                            </p>
                         </div>
                     </div>
                 ) : (
-                    <div className="bg-white rounded-md product-4 mb-6 shadow-sm border border-gray-200 flex items-center gap-4">
+                    <div className="bg-white rounded-md p-4 mb-6 shadow-sm border border-gray-200 flex items-center gap-4">
                         <div className="w-12 h-12 flex items-center justify-center bg-green-50 text-green-600 rounded-full shrink-0">
                             <ShieldCheck size={24} />
                         </div>
                         <div>
-                            <product className="text-sm text-gray-800 font-semibold mb-1">Seus dados estãorder seguros</product>
-                            <product className="text-xs text-gray-500">Os cartões sãorder tokenizados pelo Mercado Pago. Nunca armazenamos dados sensíveis do cartãorder diretamente.</product>
-                            <product className="text-[10px] text-amber-600 font-medium mt-2 flex items-center gap-1">
+                            <p className="text-sm text-gray-800 font-semibold mb-1">Seus dados estão seguros</p>
+                            <p className="text-xs text-gray-500">Os cartões são tokenizados pelo Mercado Pago. Nunca armazenamos dados sensíveis do cartão diretamente.</p>
+                            <p className="text-[10px] text-amber-600 font-medium mt-2 flex items-center gap-1">
                                 <AlertCircle size={10} />
-                                Uma pequena cobrançamount temporária poderá ser feita para validar order cartãorder e será estornada imediatamente.
-                            </product>
+                                Uma pequena cobrança temporária poderá ser feita para validar o cartão e será estornada imediatamente.
+                            </p>
                         </div>
                     </div>
                 )}
 
-                {/* Formulário para Adicionar Cartãorder */}
+                {/* Formulário para Adicionar Cartão */}
                 {showAddForm && (
-                    <div className="bg-white rounded-md shadow-sm border border-gray-200 product-8 mb-6 animate-in fade-in slide-in-from-top-4">
+                    <div className="bg-white rounded-md shadow-sm border border-gray-200 p-8 mb-6 animate-in fade-in slide-in-from-top-4">
                         <h3 className="text-sm font-bold text-[var(--azul-profundo)] mb-6 flex items-center gap-2">
                             <CreditCard size={18} />
-                            Novo Cartãorder de Crédito
+                            Novo Cartão de Crédito
                         </h3>
 
                         {mpLoading ? (
                             <div className="flex flex-col items-center justify-center py-8 text-gray-400">
                                 <Loader2 size={32} className="animate-spin mb-2" />
-                                <product className="text-xs font-medium uppercase tracking-widest">Carregando Mercado Pago...</product>
+                                <p className="text-xs font-medium uppercase tracking-widest">Carregando Mercado Pago...</p>
                             </div>
                         ) : !isConfigured ? (
                             <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-lg">
                                 <AlertTriangle size={32} className="mx-auto text-amber-500 mb-4 opacity-40" />
-                                <product className="text-[10px] uppercase font-bold tracking-widest text-gray-400">Os campos seguros serãorder carregados automaticamente <br /> após amount configuraçãorder da Chave Pública no Dashboard.</product>
+                                <p className="text-[10px] uppercase font-bold tracking-widest text-gray-400">Os campos seguros serão carregados automaticamente <br /> após a configuração da Chave Pública no Dashboard.</p>
                             </div>
                         ) : (
                             <div key={formKey}>
@@ -254,7 +254,7 @@ if (cardFormRef.current) {
                                 />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="md:col-span-2">
-                                        <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Cartãorder</label>
+                                        <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Cartão</label>
                                         <div id="mp-card-number" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
                                     </div>
 
@@ -263,7 +263,7 @@ if (cardFormRef.current) {
                                         <input 
                                             type="text" 
                                             id="mp-cardholder-name" 
-                                            placeholder="Como impresso no cartãorder" 
+                                            placeholder="Como impresso no cartão" 
                                             className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm uppercase" 
                                         />
                                     </div>
@@ -274,7 +274,7 @@ if (cardFormRef.current) {
                                     </div>
 
                                     <div>
-                                        <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Código de Segurançamount</label>
+                                        <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Código de Segurança</label>
                                         <div id="mp-security-code" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
                                     </div>
 
@@ -292,7 +292,7 @@ if (cardFormRef.current) {
                                         />
                                     </div>
 
-                                    {/* Campos ocultos exigidos pelo SDK do MercadoPago para montar order cardForm */}
+                                    {/* Campos ocultos exigidos pelo SDK do MercadoPago para montar o cardForm */}
                                     <select id="mp-issuer" className="hidden" aria-hidden="true"></select>
                                     <select id="mp-installments" className="hidden" aria-hidden="true"></select>
                                 </div>
@@ -317,7 +317,7 @@ if (cardFormRef.current) {
                                                 Validando...
                                             </>
                                         ) : (
-                                            'Salvar Cartãorder'
+                                            'Salvar Cartão'
                                         )}
                                     </button>
                                 </div>
@@ -334,22 +334,22 @@ if (cardFormRef.current) {
                     </div>
                 ) : cards.length === 0 ? (
                     /* Empty State */
-                    <div className="bg-white rounded-md shadow-sm border border-dashed border-gray-300 product-12 text-center">
+                    <div className="bg-white rounded-md shadow-sm border border-dashed border-gray-300 p-12 text-center">
                         <CreditCard size={48} className="mx-auto text-gray-300 mb-4" />
-                        <h3 className="text-lg font-medium text-gray-800 mb-2">Nenhum cartãorder salvo</h3>
-                        <product className="text-gray-500 text-sm mb-4">Adicione um cartãorder para agilizar suas compras e assinaturas recorrentes.</product>
+                        <h3 className="text-lg font-medium text-gray-800 mb-2">Nenhum cartão salvo</h3>
+                        <p className="text-gray-500 text-sm mb-4">Adicione um cartão para agilizar suas compras e assinaturas recorrentes.</p>
                         <button
                             onClick={() => setShowAddForm(true)}
                             className="text-sm text-blue-600 font-semibold hover:underline"
                         >
-                            + Adicionar meu primeiro cartãorder
+                            + Adicionar meu primeiro cartão
                         </button>
                     </div>
                 ) : (
                     /* Lista de Cartões */
                     <div className="space-y-3">
                         {cards.map(card => (
-                            <div key={card.id} className="bg-white rounded-md shadow-sm border border-gray-200 product-5 flex items-center justify-between hover:shadow-md transition">
+                            <div key={card.id} className="bg-white rounded-md shadow-sm border border-gray-200 p-5 flex items-center justify-between hover:shadow-md transition">
                                 <div className="flex items-center gap-4">
                                     {/* Ícone / Brand */}
                                     <div className="w-14 h-10 bg-gradient-to-br from-gray-100 to-gray-50 border border-gray-200 rounded-md flex items-center justify-center text-xs font-bold text-gray-600 uppercase">
@@ -357,19 +357,19 @@ if (cardFormRef.current) {
                                     </div>
 
                                     <div>
-                                        <product className="text-sm font-semibold text-gray-800">
+                                        <p className="text-sm font-semibold text-gray-800">
                                             {brandLogos[card.payment_method?.id || ''] || '💳'} •••• •••• •••• {card.last_four_digits || '****'}
-                                        </product>
-                                        <product className="text-xs text-gray-500 mt-0.5">
+                                        </p>
+                                        <p className="text-xs text-gray-500 mt-0.5">
                                             {card.cardholder?.name || 'Titular'} · Vence {card.expiration_month}/{card.expiration_year}
-                                        </product>
+                                        </p>
                                     </div>
                                 </div>
 
                                 <button
                                     onClick={() => handleDelete(card.id)}
-                                    className="product-2 text-red-500 hover:bg-red-50 rounded-md transition"
-                                    title="Remover cartãorder"
+                                    className="p-2 text-red-500 hover:bg-red-50 rounded-md transition"
+                                    title="Remover cartão"
                                 >
                                     <Trash2 size={18} />
                                 </button>

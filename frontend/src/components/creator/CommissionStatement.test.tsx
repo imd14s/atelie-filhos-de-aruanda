@@ -5,7 +5,7 @@ import { CommissionStatement } from './CommissionStatement';
 import { AffiliateCommission } from '@/types'
 
 // Mock dos formatadores
-jest.mockData('../../utils/creatorFormatters', () => ({
+jest.mock('../../utils/creatorFormatters', () => ({
   formatCurrency: (value: number) => `R$ ${value.toFixed(2)}`,
   formatDate: (date: string) => new Date(date).toLocaleDateString('pt-BR'),
 }));

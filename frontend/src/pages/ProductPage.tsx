@@ -238,7 +238,7 @@ const ProductPage: React.FC = () => {
     const handleReviewsLoaded = useCallback((loadedReviews: Review[]) => {
         if (!loadedReviews?.length) return;
         const total = loadedReviews.length;
-        const _average = loadedReviews.reduce((totalPrice, review) => totalPrice + (review.rating || 0), 0) / total;
+        const _average = loadedReviews.reduce((sumRating, review) => sumRating + (review.rating || 0), 0) / total;
         setProduct(prev => {
             if (!prev) return null;
             return {
@@ -411,14 +411,14 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
             );
         }
         return (
-            <image
+            <img
                 ref={isMain ? mainImageRef : null}
                 data-testid={isMain ? "main-image" : undefined}
                 src={getImageUrl(url)}
                 alt={product?.name || "Produto"}
                 width={800}
                 height={1000}
-                fetchpriority={isMain ? "high" : "low"}
+                fetchPriority={isMain ? "high" : "low"}
                 onError={(event) => { (event.target as HTMLImageElement).src = '/images/default.webp'; }}
                 className={`w-full h-full object-cover ${isMain && isLightboxOpen ? 'cursor-zoom-in' : isMain ? 'cursor-pointer' : ''}`}
                 onMouseMove={isMain ? handleMouseMove : undefined}
@@ -740,7 +740,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                                                             }
                                                         `}
                                                     >
-                                                        <image
+                                                        <img
                                                             src={getImageUrl(thumbSrc)}
                                                             alt={tooltipLabel}
                                                             className="w-full h-full object-cover"

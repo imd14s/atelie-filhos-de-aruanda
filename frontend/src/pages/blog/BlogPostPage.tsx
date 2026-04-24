@@ -192,7 +192,7 @@ if (!post) {
           <article className="bg-white rounded-sm shadow-sm overflow-hidden border border-gray-100 text-center" data-testid="blog-post-article">
             {post.coverImageUrl && (
               <div className="aspect-[21/9] w-full overflow-hidden relative">
-                <image
+                <img
                   src={getImageUrl(post.coverImageUrl)}
                   alt={post.title}
                   className="w-full h-full object-cover"
@@ -330,7 +330,7 @@ if (!post) {
                   {/* Autor e Foto (Esquerda) */}
                   <div className="w-full md:w-56 shrink-0 flex flex-row md:flex-col gap-5 md:gap-3 items-center md:items-start bg-gray-50/30 p-4 md:p-0 rounded-sm">
                     {comment.userPhotoUrl ? (
-                      <image
+                      <img
                         src={getImageUrl(comment.userPhotoUrl)}
                         alt={comment.userName}
                         loading="lazy"

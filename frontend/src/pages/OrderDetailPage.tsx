@@ -195,7 +195,7 @@ const OrderDetailPage: React.FC = () => {
                                         to={`/produto/${item.productId}`}
                                         className="w-16 h-16 shrink-0 border border-gray-200 rounded p-1 flex items-center justify-center overflow-hidden bg-gray-50 hover:border-blue-300 transition-colors"
                                     >
-                                        <image
+                                        <img
                                             src={getImageUrl(item.productImage || resolveMainMedia(item.product || { images: [] }))}
                                             alt={item.name}
 onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
@@ -466,7 +466,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                         <div className="p-8 md:p-10">
                             <div className="mb-6 flex items-center gap-4 border-b border-[#0f2A44]/10 pb-6">
                                 <div className="w-16 h-16 shrink-0 border border-[#0f2A44]/10 rounded-sm p-1 flex items-center justify-center bg-white shadow-sm">
-                                    <image
+                                    <img
                                         src={getImageUrl(resolveMainMedia({ images: reviewItem.images || [] }))}
                                         alt={reviewItem.productName}
 onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {

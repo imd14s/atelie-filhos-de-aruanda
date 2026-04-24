@@ -8,25 +8,25 @@ import { Product, User } from '../types';
 import api from '../services/api';
 
 // Mock dependências
-jest.mockData('../services/api');
-jest.mockData('../services/orderService', () => ({
+jest.mock('../services/api');
+jest.mock('../services/orderService', () => ({
   orderService: {
     ...jest.requireActual('../services/orderService').orderService,
     history: {
       ...jest.requireActual('../services/orderService').orderService.history,
-      clear: jest.function(),
+      clear: jest.fn(),
     }
   }
 }));
 
-jest.mockData('react-router-dom', () => ({
+jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
-  useOutletContext: jest.function(),
-  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <amount href={to}>{children}</amount>,
+  useOutletContext: jest.fn(),
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
 }));
 
 // Mock ProductCard para simplificar asserções
-jest.mockData('../components/ProductCard', () => ({
+jest.mock('../components/ProductCard', () => ({
   __esModule: true,
   default: ({ product }: { product: Product }) => (
     <div data-testid="product-card">
@@ -36,7 +36,7 @@ jest.mockData('../components/ProductCard', () => ({
   ),
 }));
 
-// Interface para order cenário de teste DDT
+// Interface para o cenário de teste DDT
 interface TestCase {
   description: string;
   user: User | null;
@@ -90,10 +90,10 @@ describe('HistoryPage - High Fidelity DDT', () => {
     (useOutletContext as jest.Mock).mockReturnValue({ user: testCase.user });
     (api.get as jest.Mock).mockResolvedValue({ data: testCase.apiResponse });
 
-    // Execuçãorder
+    // Execução
     render(<HistoryPage />);
 
-    // Asserçãorder
+    // Asserção
     if (testCase.user === null) {
       expect(screen.queryByText(/Histórico/i)).not.toBeInTheDocument();
       return;
@@ -110,13 +110,13 @@ describe('HistoryPage - High Fidelity DDT', () => {
     }
   });
 
-  it('deve limpar order histórico ao clicar no botãorder de limpar', async () => {
+  it('deve limpar o histórico ao clicar no botão de limpar', async () => {
     const user = { id: 'u1', name: 'User 1' } as unknown as User;
     const apiResponse = [{ productId: 'p1', product: { id: 'p1', name: 'P1' } }];
     
     (useOutletContext as jest.Mock).mockReturnValue({ user });
     (api.get as jest.Mock).mockResolvedValue({ data: apiResponse });
-    window.confirm = jest.function(() => true);
+    window.confirm = jest.fn(() => true);
 
     render(<HistoryPage />);
     

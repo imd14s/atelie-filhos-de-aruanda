@@ -78,7 +78,7 @@ const handleSearch = (event: FormEvent) => {
                       </p>
                     </div>
                     {user.photoUrl ? (
-                      <image
+                      <img
                       src={user.photoUrl}
                       alt={user.name}
                       className="w-8 h-8 rounded-full object-cover border border-[var(--dourado-suave)] shadow-sm"

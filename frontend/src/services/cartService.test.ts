@@ -4,11 +4,11 @@ import { Product, CartItem } from '../types';
 import api from './api';
 
 // jest.jest.Mock do módulo API
-jest.mockData('./api', () => ({
+jest.mock('./api', () => ({
     default: {
-        get: jest.function(),
-        post: jest.function(),
-        delete: jest.function()
+        get: jest.fn(),
+        post: jest.fn(),
+        delete: jest.fn()
     }
 }));
 
@@ -43,7 +43,7 @@ beforeEach(() => {
         expect(localStorage.getItem('cart_guest')).toBe(null);
     });
 
-    it('should add amount product and save to localStorage (guest)', async () => {
+    it('should add a product and save to localStorage (guest)', async () => {
         await cartService.add(mockProduct, 2);
         const items = await cartService.get();
         

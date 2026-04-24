@@ -41,7 +41,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
 
     useEffect(() => {
         if (!user) {
-            addToast('Façamount login para assinar um plano.', 'error');
+            addToast('Faça login para assinar um plano.', 'error');
             navigate('/assinaturas');
             return;
         }
@@ -141,7 +141,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
             return;
         }
         if (!selectedAddress) {
-            addToast('Selecione um endereçorder de entrega.', 'error');
+            addToast('Selecione um endereço de entrega.', 'error');
             return;
         }
 
@@ -169,16 +169,16 @@ const SubscriptionCheckoutPage: React.FC = () => {
     );
 
     if (success && plan) return (
-        <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center product-4 text-center">
+        <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4 text-center">
             <SEO title="Assinatura Confirmada" />
             <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-8">
                 <CheckCircle size={40} />
             </div>
             <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Assinatura Ativada!</h1>
-            <product className="font-lato text-base text-[var(--azul-profundo)]/60 mb-8 max-w-md">
+            <p className="font-lato text-base text-[var(--azul-profundo)]/60 mb-8 max-w-md">
                 Parabéns! Sua assinatura do plano <strong>{plan.name}</strong> foi confirmada.
                 Você receberá seus produtos em casa a cada {frequencyPeriodLabel(selectedFrequency)}.
-            </product>
+            </p>
             <Link to="/perfil/assinaturas" className="bg-[var(--azul-profundo)] text-white px-10 py-4 font-lato text-xs uppercase tracking-widest hover:bg-[#0a1e33] transition-all">
                 Gerenciar minhas assinaturas
             </Link>
@@ -197,15 +197,15 @@ const SubscriptionCheckoutPage: React.FC = () => {
                 </Link>
 
                 <div className="flex flex-col lg:flex-row gap-12">
-                    {/* Configuraçãorder */}
+                    {/* Configuração */}
                     <div className="flex-[1.5] space-y-12">
                         <section>
                             <h1 className="font-playfair text-3xl text-[var(--azul-profundo)] mb-2">Finalizar Assinatura</h1>
-                            <product className="text-gray-500">Configuraçãorder do seu plano {plan.name}</product>
+                            <p className="text-gray-500">Configuração do seu plano {plan.name}</p>
                         </section>
 
                         {/* 1. Produtos */}
-                        <section className="bg-white product-8 border border-gray-100 rounded-xl shadow-sm">
+                        <section className="bg-white p-8 border border-gray-100 rounded-xl shadow-sm">
                             <h2 className="font-playfair text-xl text-[var(--azul-profundo)] mb-6 flex items-center gap-3">
                                 <Package className="text-[var(--dourado-suave)]" />
                                 {plan.type === 'FIXED' ? 'Produtos Inclusos' : 'Monte seu Kit'}
@@ -228,30 +228,30 @@ const SubscriptionCheckoutPage: React.FC = () => {
                                         <div className="mt-2 bg-white border border-gray-100 rounded-lg shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2">
                                             {searchResults.map(product => (
                                                 <button key={product.id} onClick={() => handleAddProduct(product)} className="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-50 text-left border-b border-gray-50 last:border-0">
-                                                    <span className="text-sm font-medium">{searchProd.name}</span>
+                                                    <span className="text-sm font-medium">{product.name}</span>
                                                     <Plus size={16} className="text-[var(--dourado-suave)]" />
                                                 </button>
                                             ))}
                                         </div>
                                     )}
-                                    <product className="mt-2 text-[10px] uppercase tracking-wider text-gray-400">
-                                        Selecione de {plan.minProducts} amount {plan.maxProducts} itens
-                                    </product>
+                                    <p className="mt-2 text-[10px] uppercase tracking-wider text-gray-400">
+                                        Selecione de {plan.minProducts} a {plan.maxProducts} itens
+                                    </p>
                                 </div>
                             )}
 
                             <div className="space-y-4">
  {selectedProducts.map((selProduct) => (
- <div key={selProduct.id} className="flex items-center justify-between product-4 bg-gray-50 rounded-lg border border-gray-100 transition hover:border-[var(--dourado-suave)]/30">
+ <div key={selProduct.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-100 transition hover:border-[var(--dourado-suave)]/30">
  <div className="flex items-center gap-4">
  <div className="w-10 h-10 bg-white border border-gray-100 rounded flex items-center justify-center"><Package size={20} className="text-gray-300" /></div>
  <div>
- <product className="text-sm font-bold text-[var(--azul-profundo)]">{selProduct.name}</product>
- <product className="text-xs text-gray-500">{selProduct.quantity} un. • {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selProduct.price)}</product>
+ <p className="text-sm font-bold text-[var(--azul-profundo)]">{selProduct.name}</p>
+ <p className="text-xs text-gray-500">{selProduct.quantity} un. • {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selProduct.price)}</p>
  </div>
  </div>
  {plan.type === 'CUSTOM' && (
- <button onClick={() => handleRemoveProduct(selProduct.id)} className="text-gray-300 hover:text-red-500 product-2"><Trash2 size={18} /></button>
+ <button onClick={() => handleRemoveProduct(selProduct.id)} className="text-gray-300 hover:text-red-500 p-2"><Trash2 size={18} /></button>
  )}
                                     </div>
                                 ))}
@@ -262,7 +262,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
                         </section>
 
                         {/* 2. Frequência */}
-                        <section className="bg-white product-8 border border-gray-100 rounded-xl shadow-sm">
+                        <section className="bg-white p-8 border border-gray-100 rounded-xl shadow-sm">
                             <h2 className="font-playfair text-xl text-[var(--azul-profundo)] mb-6 flex items-center gap-3">
                                 <Clock className="text-[var(--dourado-suave)]" /> Frequência de Entrega
                             </h2>
@@ -271,34 +271,34 @@ const SubscriptionCheckoutPage: React.FC = () => {
                                     <button
                                         key={rule.frequency}
                                         onClick={() => setSelectedFrequency(rule.frequency)}
-                                        className={`product-4 rounded-xl border-2 transition-all text-left group ${selectedFrequency === rule.frequency ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-gray-50 hover:border-gray-200'}`}
+                                        className={`p-4 rounded-xl border-2 transition-all text-left group ${selectedFrequency === rule.frequency ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-gray-50 hover:border-gray-200'}`}
                                     >
-                                        <product className={`text-sm font-bold ${selectedFrequency === rule.frequency ? 'text-[var(--azul-profundo)]' : 'text-gray-400'}`}>
+                                        <p className={`text-sm font-bold ${selectedFrequency === rule.frequency ? 'text-[var(--azul-profundo)]' : 'text-gray-400'}`}>
                                             {frequencyLabel(rule.frequency)}
-                                        </product>
+                                        </p>
                                         {rule.discountPercentage > 0 && (
-                                            <product className="text-xs text-green-600 mt-1">-{rule.discountPercentage}% de desconto</product>
+                                            <p className="text-xs text-green-600 mt-1">-{rule.discountPercentage}% de desconto</p>
                                         )}
                                     </button>
                                 ))}
                             </div>
                         </section>
 
-                        {/* 3. Endereçorder */}
-                        <section className="bg-white product-8 border border-gray-100 rounded-xl shadow-sm">
+                        {/* 3. Endereço */}
+                        <section className="bg-white p-8 border border-gray-100 rounded-xl shadow-sm">
                             <h2 className="font-playfair text-xl text-[var(--azul-profundo)] mb-6 flex items-center gap-3">
-                                <MapPin className="text-[var(--dourado-suave)]" /> Endereçorder de Entrega
+                                <MapPin className="text-[var(--dourado-suave)]" /> Endereço de Entrega
                             </h2>
                             <div className="space-y-4">
                                 {userAddresses.map((userAddr) => (
                                     <button
  key={userAddr.id}
  onClick={() => setSelectedAddress(userAddr)}
- className={`w-full product-4 rounded-xl border-2 transition-all text-left flex items-center justify-between ${selectedAddress?.id === userAddr.id ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-gray-50 hover:border-gray-200'}`}
+ className={`w-full p-4 rounded-xl border-2 transition-all text-left flex items-center justify-between ${selectedAddress?.id === userAddr.id ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-gray-50 hover:border-gray-200'}`}
  >
  <div>
- <product className="text-sm font-bold text-[var(--azul-profundo)]">{userAddr.label || 'Endereçorder'} {userAddr.isDefault && <span className="text-[9px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-bold uppercase ml-2">Padrãorder</span>}</product>
- <product className="text-xs text-gray-500 mt-0.5">{userAddr.street}, {userAddr.number} - {userAddr.city}</product>
+ <p className="text-sm font-bold text-[var(--azul-profundo)]">{userAddr.label || 'Endereço'} {userAddr.isDefault && <span className="text-[9px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-bold uppercase ml-2">Padrão</span>}</p>
+ <p className="text-xs text-gray-500 mt-0.5">{userAddr.street}, {userAddr.number} - {userAddr.city}</p>
  </div>
  {selectedAddress?.id === userAddr.id && <CheckCircle size={18} className="text-[var(--dourado-suave)]" />}
                                     </button>
@@ -310,7 +310,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
 
                     {/* Resumo */}
                     <div className="flex-1 lg:sticky lg:top-32 h-fit">
-                        <div className="bg-white product-8 border border-gray-100 rounded-xl shadow-lg space-y-8">
+                        <div className="bg-white p-8 border border-gray-100 rounded-xl shadow-lg space-y-8">
                             <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Resumo da Assinatura</h2>
                             <div className="space-y-4 border-t border-gray-50 pt-6">
                                 <div className="flex justify-between text-sm text-gray-600">
@@ -325,15 +325,15 @@ const SubscriptionCheckoutPage: React.FC = () => {
                                     <span>Total Recorrente</span>
                                     <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(calculateTotal())}</span>
                                 </div>
-                                <product className="text-[10px] text-gray-400 leading-relaxed text-center italic">Este valor será cobrado automaticamente a cada {frequencyPeriodLabel(selectedFrequency)}.</product>
+                                <p className="text-[10px] text-gray-400 leading-relaxed text-center italic">Este valor será cobrado automaticamente a cada {frequencyPeriodLabel(selectedFrequency)}.</p>
                             </div>
 
                             <div className="pt-4 space-y-4">
-                                <div className="bg-gray-50 product-4 rounded-lg flex items-start gap-3">
+                                <div className="bg-gray-50 p-4 rounded-lg flex items-start gap-3">
                                     <ShieldCheck className="text-green-600 shrink-0" size={20} />
-                                    <product className="text-[10px] text-gray-500 leading-relaxed">
-                                        Pagamento processado via Mercado Pago. O valor será debitado no cartãorder cadastrado em sua conta. Você pode cancelar ou pausar amount qualquer momento.
-                                    </product>
+                                    <p className="text-[10px] text-gray-500 leading-relaxed">
+                                        Pagamento processado via Mercado Pago. O valor será debitado no cartão cadastrado em sua conta. Você pode cancelar ou pausar a qualquer momento.
+                                    </p>
                                 </div>
                                 <button
                                     onClick={handleSubmit}

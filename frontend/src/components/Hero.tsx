@@ -59,7 +59,7 @@ const Hero: React.FC = () => {
         <img
           src="/images/fe.webp"
           alt="Velas artesanais e ervas"
-          fetchpriority="high"
+          fetchPriority="high"
           width={1920}
           height={1080}
           className="w-full h-full object-cover scale-105 animate-slow-zoom"

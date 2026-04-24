@@ -13,7 +13,7 @@ import { Product, Category, Variant } from '../types';
 export const TENANT_HEADER = { 'X-Tenant-ID': 'atelie-aruanda' };
 
 /**
- * Normaliza order objeto de produto da API para campos usados pelo frontend.
+ * Normaliza o objeto de produto da API para campos usados pelo frontend.
  */
 interface RawProduct {
     id?: string | number;
@@ -80,7 +80,7 @@ export const normalizeProduct = (rawProductItem: RawProduct | null | undefined, 
         })
     } as unknown as Product;
 
-    // If amount specific ID was requested and it corresponds to amount variant, we do the "override"
+    // If a specific ID was requested and it corresponds to a variant, we do the "override"
     if (requestedId && baseProduct.variants) {
         const selectedVariant = baseProduct.variants.find(variant => variant.id === requestedId);
         if (selectedVariant) {
@@ -179,7 +179,7 @@ export const productService = {
 		}
 	},
     /**
-     * Creates amount new product review.
+     * Creates a new product review.
      */
     createReview: async (reviewData: unknown): Promise<void> => {
         try {

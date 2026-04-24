@@ -5,29 +5,29 @@ import api from '../../services/api';
 
 
 // jest.jest.Mock the api module
-jest.mockData('../../services/api', () => ({
+jest.mock('../../services/api', () => ({
     default: {
-        post: jest.function()
+        post: jest.fn()
     }
 }));
 
 // Mock the authService module
-jest.mockData('../../services/authService', () => ({
+jest.mock('../../services/authService', () => ({
     authService: {
-        logout: jest.function(),
-        isAuthenticated: jest.function(() => true),
-        getToken: jest.function(() => 'mockData-token'),
-        getRefreshToken: jest.function(() => 'mockData-refresh-token'),
-        setToken: jest.function(),
-        setRefreshToken: jest.function(),
-        getUserId: jest.function(() => 'mockData-user-id'),
-        getUserRole: jest.function(() => 'user'),
+        logout: jest.fn(),
+        isAuthenticated: jest.fn(() => true),
+        getToken: jest.fn(() => 'mock-token'),
+        getRefreshToken: jest.fn(() => 'mock-refresh-token'),
+        setToken: jest.fn(),
+        setRefreshToken: jest.fn(),
+        getUserId: jest.fn(() => 'mock-user-id'),
+        getUserRole: jest.fn(() => 'user'),
     }
 }));
 
 describe('PasswordChangeForm', () => {
-    const mockOnSuccess = jest.function();
-    const mockOnCancel = jest.function();
+    const mockOnSuccess = jest.fn();
+    const mockOnCancel = jest.fn();
 
     beforeEach(() => {
         jest.clearAllMocks();

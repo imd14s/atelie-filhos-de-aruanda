@@ -5,7 +5,7 @@ import { CreatorDashboard } from './CreatorDashboard';
 import { AffiliateMetrics } from '@/types'
 
 // Mock do formatCurrency
-jest.mockData('../../utils/creatorFormatters', () => ({
+jest.mock('../../utils/creatorFormatters', () => ({
   formatCurrency: (value: number) => `R$ ${value.toFixed(2)}`,
 }));
 

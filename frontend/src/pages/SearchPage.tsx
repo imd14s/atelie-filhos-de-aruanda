@@ -36,7 +36,7 @@ const SearchPage: React.FC = () => {
     return (
         <div className="min-h-screen bg-[var(--branco-off-white)] pt-12 pb-24">
             <SEO
-                title={query ? `Busca: ${query}` : "Nossa Coleçãorder"}
+                title={query ? `Busca: ${query}` : "Nossa Coleção"}
                 description={`Resultados de busca para ${query || 'artigos religiosos'} no Ateliê Filhos de Aruanda.`}
             />
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -56,15 +56,15 @@ const SearchPage: React.FC = () => {
                                         Resultados para <span className="italic">"{query}"</span>
                                     </>
                                 ) : (
-                                    "Nossa Coleçãorder"
+                                    "Nossa Coleção"
                                 )}
                             </h1>
                         </div>
                         {!loading && (
-                            <product data-testid="search-results-count" className="font-lato text-[11px] text-[#0f2A44]/50 uppercase tracking-[0.2em] bg-white px-4 py-2 border border-[#0f2A44]/5">
+                            <p data-testid="search-results-count" className="font-lato text-[11px] text-[#0f2A44]/50 uppercase tracking-[0.2em] bg-white px-4 py-2 border border-[#0f2A44]/5">
                                 {results.length}{" "}
                                 {results.length === 1 ? "item encontrado" : "itens encontrados"}
-                            </product>
+                            </p>
                         )}
                     </div>
                 </div>
@@ -84,7 +84,7 @@ const SearchPage: React.FC = () => {
                         ))}
                     </div>
                 ) : results.length > 0 ? (
-                    /* Grade de Resultados usando order componente oficial ProductCard */
+                    /* Grade de Resultados usando o componente oficial ProductCard */
                     <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
                         {results.map((product) => (
                             <div key={`${product.id}-${product.parentVariantId || 'base'}`} className="animate-fade-in">
@@ -103,12 +103,12 @@ const SearchPage: React.FC = () => {
                             />
                         </div>
                         <h2 className="font-playfair text-3xl text-[#0f2A44] mb-4">
-                            Ainda nãorder encontramos...
+                            Ainda não encontramos...
                         </h2>
-                        <product className="font-lato text-sm text-[#0f2A44]/60 max-w-sm mx-auto mb-10 leading-relaxed">
-                            Nãorder encontramos resultados para sua busca. Que tal tentar termos
+                        <p className="font-lato text-sm text-[#0f2A44]/60 max-w-sm mx-auto mb-10 leading-relaxed">
+                            Não encontramos resultados para sua busca. Que tal tentar termos
                             mais suaves ou explorar nossas coleções principais?
-                        </product>
+                        </p>
         <div className="flex flex-wrap justify-center gap-4">
           {categories.slice(0, 4).map(category => (
             <Link

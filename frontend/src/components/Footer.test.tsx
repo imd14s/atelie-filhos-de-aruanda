@@ -3,18 +3,18 @@ import Footer from './Footer';
 import { authService } from '../services/authService';
 import marketingService from '../services/marketingService';
 
-jest.mockData('../services/authService', () => ({
+jest.mock('../services/authService', () => ({
   authService: {
-    fetchMe: jest.function(),
-    getUser: jest.function(),
-    isAuthenticated: jest.function(),
+    fetchMe: jest.fn(),
+    getUser: jest.fn(),
+    isAuthenticated: jest.fn(),
   },
 }));
 
-jest.mockData('../services/marketingService', () => ({
+jest.mock('../services/marketingService', () => ({
   __esModule: true,
   default: {
-    subscribeNewsletter: jest.function().mockResolvedValue({}),
+    subscribeNewsletter: jest.fn().mockResolvedValue({}),
   },
 }));
 
@@ -39,7 +39,7 @@ describe('Footer Newsletter', () => {
         expect(window.dispatchEvent).toHaveBeenCalledWith(expect.any(Event));
       });
 
-      const events = (window.dispatchEvent as jest.Mock).mockData.calls;
+      const events = (window.dispatchEvent as jest.Mock).mock.calls;
 const openAuthModalEvent = events.find(
   (call: unknown[]) => call[0] instanceof Event && call[0].type === 'open-auth-modal'
 );
@@ -55,7 +55,7 @@ expect(openAuthModalEvent).toBeDefined();
       fireEvent.click(button);
 
 await waitFor(() => {
-  const showAlertEvent = (window.dispatchEvent as jest.Mock).mockData.calls.find(
+  const showAlertEvent = (window.dispatchEvent as jest.Mock).mock.calls.find(
     (call: unknown[]) => call[0] instanceof CustomEvent && call[0].type === 'show-alert'
   );
   expect(showAlertEvent).toBeDefined();

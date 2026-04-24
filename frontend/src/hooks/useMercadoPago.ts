@@ -5,7 +5,7 @@ import { usePayment, PaymentSettings } from '../context/PaymentContext';
 // A tipagem de Window.MercadoPago está no src/types/mercadopago.d.ts
 
 interface UseMercadoPago {
-  mercadoPago: MercadoPagoInstance | null;
+  mp: MercadoPagoInstance | null;
   loading: boolean;
   isConfigured: boolean;
   error: string | null;
@@ -14,7 +14,7 @@ interface UseMercadoPago {
 
 export const useMercadoPago = (): UseMercadoPago => {
   const { settings, loading: paymentLoading, error: paymentError } = usePayment();
-  const [mercadoPago, setMercadoPago] = useState<MercadoPagoInstance | null>(null);
+  const [mp, setMp] = useState<MercadoPagoInstance | null>(null);
     const [sdkLoadingState, setSdkLoadingState] = useState<boolean>(true);
     const [sdkError, setSdkError] = useState<string | null>(null);
 
@@ -56,15 +56,15 @@ export const useMercadoPago = (): UseMercadoPago => {
 
                 if (!mounted) return;
 
-      if (!mercadoPago && window.MercadoPago) {
+      if (!mp && window.MercadoPago) {
         const mpInstance = new window.MercadoPago(settings.mercadoPago.publicKey!, {
           locale: 'pt-BR'
         });
         if (mounted) {
-          setMercadoPago(mpInstance);
+          setMp(mpInstance);
           setSdkLoadingState(false);
         }
-      } else if (mercadoPago) {
+      } else if (mp) {
         setSdkLoadingState(false);
       }
  } catch (error) {
@@ -82,10 +82,10 @@ export const useMercadoPago = (): UseMercadoPago => {
         return () => {
             mounted = false;
         };
-}, [paymentLoading, isConfigured, settings?.mercadoPago?.publicKey, mercadoPago]);
+}, [paymentLoading, isConfigured, settings?.mercadoPago?.publicKey, mp]);
 
   return {
-    mercadoPago,
+    mp,
     loading: paymentLoading || (isConfigured && sdkLoadingState),
     isConfigured,
     error: paymentError || sdkError,

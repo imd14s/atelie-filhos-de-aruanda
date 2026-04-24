@@ -7,7 +7,7 @@ import { orderService, configService } from '../services/orderService';
 import marketingService from '../services/marketingService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
-import { getUTM } from '../utils/utmParam';
+import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
@@ -36,7 +36,7 @@ interface CheckoutFormData {
     labelEndereco?: string;
 }
 
-// Validaçãorder de documento via backend (Fase 7)
+// Validação de documento via backend (Fase 7)
 // const _validateDocumentBackend = ...
 
 // Máscaras visuais
@@ -100,7 +100,7 @@ const CheckoutPage: React.FC = () => {
 
     const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
     const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
-    const [isAddingNewAddress, setIsAddingNewAddress] = useState<boolean>(true); // Sempre true por padrãorder para visitantes
+    const [isAddingNewAddress, setIsAddingNewAddress] = useState<boolean>(true); // Sempre true por padrão para visitantes
     const [savedCards, setSavedCards] = useState<Card[]>([]);
     const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
     const [isAddingNewCard, setIsAddingNewCard] = useState<boolean>(true);
@@ -124,13 +124,13 @@ const CheckoutPage: React.FC = () => {
     const [selectedInstallments, setSelectedInstallments] = useState<number>(1);
     const [fetchingInstallments, setFetchingInstallments] = useState<boolean>(false);
 
-    // Cálculos de preçorder
+    // Cálculos de preço
     const subtotal = Array.isArray(cart) ? cart.reduce((accumulator, item) => accumulator + (item.price * item.quantity), 0) : 0;
     const discount = appliedCoupon
         ? (() => {
             const isPercentage = appliedCoupon.type === 'PERCENTAGE' || appliedCoupon.discountType === 'PERCENTAGE';
             if (isPercentage) {
-                // Se order cupom tem produtos válidos, aplicar desconto apenas sobre eles
+                // Se o cupom tem produtos válidos, aplicar desconto apenas sobre eles
                 const validIds = appliedCoupon.validProductIds;
                 const discountBase = (validIds && validIds.length > 0)
                     ? cart.filter(item => validIds.includes(item.id))
@@ -142,7 +142,7 @@ const CheckoutPage: React.FC = () => {
         })()
         : 0;
 
-    // Aplicar desconto de PIX conforme configuraçãorder do backend
+    // Aplicar desconto de PIX conforme configuração do backend
     const effectivePixDiscountPercent = config?.pix?.discountPercent ?? 0;
     const pixDiscount = (user.id && formData.metodoPagamento === 'pix') ? (subtotal * (effectivePixDiscountPercent / 100)) : 0;
 
@@ -168,7 +168,7 @@ const CheckoutPage: React.FC = () => {
                 if (stillAvailable) setCurrentShipping(stillAvailable);
                 else setCurrentShipping(null);
             } else if (options.length > 0) {
-                // Seleciona order primeiro por padrãorder
+                // Seleciona o primeiro por padrão
                 setCurrentShipping(options[0]);
             }
  } catch (shippingError) {
@@ -199,7 +199,7 @@ const CheckoutPage: React.FC = () => {
 
     useEffect(() => {
         const initCheckout = async () => {
-            // Recarregar dados do usuário da API para garantir que temos order perfil completo
+            // Recarregar dados do usuário da API para garantir que temos o perfil completo
             const updatedUser = await authService.fetchMe(true);
             const user = updatedUser || JSON.parse(localStorage.getItem('user') || '{}');
 
@@ -237,7 +237,7 @@ const CheckoutPage: React.FC = () => {
                     setSavedAddresses(addresses);
                     if (addresses.length > 0) {
                         setIsAddingNewAddress(false);
-                        // Seleciona order padrãorder se existir, senãorder order primeiro
+                        // Seleciona o padrão se existir, senão o primeiro
  const defaultAddress = addresses.find((addr) => addr.isDefault);
  if (defaultAddress) {
  handleSelectAddress(defaultAddress);
@@ -271,7 +271,7 @@ const CheckoutPage: React.FC = () => {
         return () => window.removeEventListener('cart-updated', handleCartChange);
     }, [cep, formData.cep, handleCalculateShipping, handleSelectAddress]);
 
-    // Scroll para order topo da mensagem de sucesso quando order pedido for criado
+    // Scroll para o topo da mensagem de sucesso quando o pedido for criado
     useEffect(() => {
         if (successOrder) {
             const timer = setTimeout(() => {
@@ -283,13 +283,13 @@ const CheckoutPage: React.FC = () => {
         }
     }, [successOrder]);
 
-    // Scroll suave ao selecionar order método de pagamento no formulário
+    // Scroll suave ao selecionar o método de pagamento no formulário
     useEffect(() => {
         if (formData.metodoPagamento === 'pix' && !successOrder) {
             // Pequeno feedback visual ao selecionar PIX
             const paymentSection = document.getElementById('payment-section');
             if (paymentSection) {
-                // Nãorder scrolla tudo, apenas garante que amount seçãorder está visível
+                // Não scrolla tudo, apenas garante que a seção está visível
                 // paymentSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
         }
@@ -310,13 +310,33 @@ useEffect(() => {
                 } catch (pollError) {
   console.error(pollError);
                 }
-            }, 5000); // Poll amount cada 5 segundos
+            }, 5000); // Poll a cada 5 segundos
         }
 
         return () => {
             if (intervalId) clearInterval(intervalId);
         };
     }, [successOrder, isPaid, formData.metodoPagamento]);
+
+    const handleFetchInstallments = useCallback(async (amount: number, bin?: string, paymentMethodId?: string) => {
+        if (!mp || !isConfigured) return;
+        setFetchingInstallments(true);
+        try {
+            const installments = await mp.getInstallments({
+                amount: amount.toString(),
+                bin: bin,
+                paymentMethodId: paymentMethodId
+            });
+            if (installments && installments.length > 0) {
+                setInstallmentOptions(installments[0].payer_costs);
+                setSelectedInstallments(1);
+            }
+        } catch (fetchInstallmentsError) {
+            console.error('[Checkout] Error fetching installments:', fetchInstallmentsError);
+        } finally {
+            setFetchingInstallments(false);
+        }
+    }, [mp, isConfigured]);
 
     // Inicializa/Reseta CardForm
     useEffect(() => {
@@ -374,22 +394,22 @@ useEffect(() => {
                             setLoading(true);
                             try {
                                 const config = cardFormRef.current;
-                                if (!config) throw new Error("Sistema de pagamento nãorder inicializado.");
+                                if (!config) throw new Error("Sistema de pagamento não inicializado.");
                                 
                                 const cardData = config.getCardFormData();
                                 if (!cardData || !cardData.token) throw new Error("Card tokenization error or invalid fields.");
 
-                                const order = pendingOrderRef.current;
-                                if (order) {
-                                    order.paymentToken = cardData.token;
-                                    // Usamos order estado global de parcelas em vez do dado do form interno
-                                    order.installments = selectedInstallments;
-                                    order.issuerId = cardData.issuer || null;
+                                const o = pendingOrderRef.current;
+                                if (o) {
+                                    o.paymentToken = cardData.token;
+                                    // Usamos o estado global de parcelas em vez do dado do form interno
+                                    o.installments = selectedInstallments;
+                                    o.issuerId = cardData.issuer || null;
                                     
                                     const brand = cardData.payment_method_id || (cardData as { paymentMethodId?: string }).paymentMethodId;
-                                    order.paymentMethodId = brand || undefined;
+                                    o.paymentMethodId = brand || undefined;
 
-                                    const result = await orderService.createOrder(order);
+                                    const result = await orderService.createOrder(o);
                                     setSuccessOrder(result);
                                     await cartService.clear();
                                 }
@@ -434,48 +454,28 @@ cardFormRef.current = null;
 };
     }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config, formKey, addToast, selectedInstallments, total, handleFetchInstallments]);
 
-    // Atualiza order valor do formulário sem remontar
+    // Atualiza o valor do formulário sem remontar
     useEffect(() => {
         if (cardFormRef.current && total) {
             try {
                 cardFormRef.current.update('amount', total.toFixed(2));
  } catch (updateError) {
- console.warn('[Checkout] Erro ao atualizar valor (cardForm pode nãorder estar pronto):', updateError);
+ console.warn('[Checkout] Erro ao atualizar valor (cardForm pode não estar pronto):', updateError);
             }
         }
     }, [total]);
 
 
-    // Helper para buscar parcelamento
-    const handleFetchInstallments = useCallback(async (amount: number, bin?: string, pmId?: string) => {
-        setFetchingInstallments(true);
-        try {
-            const data = await configService.getInstallments(amount, bin, pmId);
-            if (data && Array.isArray(data)) {
-                // Mercado Pago retorna uma lista, pegamos as opções do primeiro item (geralmente order resolve order BIN)
-                const options = data[0]?.payer_costs || [];
-                setInstallmentOptions(options);
-                // Reset para 1 parcela se amount selecionada nãorder estiver na lista ou ao mudar order BIN
-                setSelectedInstallments(1);
-            }
- } catch (installmentError) {
- console.error(installmentError);
- setInstallmentOptions([]);
-        } finally {
-            setFetchingInstallments(false);
-        }
-    }, []);
-
-    // Efeito para buscar parcelas ao selecionar cartãorder salvo
+    // Efeito para buscar parcelas ao selecionar cartão salvo
     useEffect(() => {
         if (!isAddingNewCard && selectedCardId && formData.metodoPagamento === 'card') {
             const card = savedCards?.find(category => category.id === selectedCardId);
             if (card) {
-                // Para cartões salvos, usamos order payment_method_id e order issuer se disponível
+                // Para cartões salvos, usamos o payment_method_id e o issuer se disponível
                 handleFetchInstallments(total, undefined, card.payment_method?.id);
             }
         } else if (isAddingNewCard) {
-            // Limpa as opções se mudar para novo cartãorder (espera digitar order BIN)
+            // Limpa as opções se mudar para novo cartão (espera digitar o BIN)
             setInstallmentOptions([]);
         }
     }, [selectedCardId, isAddingNewCard, formData.metodoPagamento, total, savedCards, handleFetchInstallments]);
@@ -525,29 +525,29 @@ cardFormRef.current = null;
         validateCurrentCoupon(couponCode);
     };
 
-    // Reatividade: Re-validar cupom automaticamente se order carrinho mudar
+    // Reatividade: Re-validar cupom automaticamente se o carrinho mudar
     useEffect(() => {
         if (appliedCoupon) {
             validateCurrentCoupon(appliedCoupon.code);
         }
-    }, [subtotal, cart.length, appliedCoupon, validateCurrentCoupon]); // Re-valida se order total ou qte de itens mudar
+    }, [subtotal, cart.length, appliedCoupon, validateCurrentCoupon]); // Re-valida se o total ou qte de itens mudar
 
     const handleInputChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = event.target;
 
         if (name === 'telefone') {
-            const value = value.replace(/\D/g, '').substring(0, 11);
-            setFormData(prev => ({ ...prev, [name]: value }));
+            const formattedValue = value.replace(/\D/g, '').substring(0, 11);
+            setFormData(prev => ({ ...prev, [name]: formattedValue }));
             return;
         }
 
         if (name === 'cep') {
-            const value = value.replace(/\D/g, '').substring(0, 8);
-            setFormData(prev => ({ ...prev, [name]: value }));
+            const formattedValue = value.replace(/\D/g, '').substring(0, 8);
+            setFormData(prev => ({ ...prev, [name]: formattedValue }));
 
-            if (value.length === 8) {
-                // Validaçãorder e busca ViaCEP
-                fetch(`https://viacep.com.br/ws/${value}/json/`)
+            if (formattedValue.length === 8) {
+                // Validação e busca ViaCEP
+                fetch(`https://viacep.com.br/ws/${formattedValue}/json/`)
                     .then(response => response.json())
                     .then(data => {
                         if (!data.erro) {
@@ -563,9 +563,9 @@ cardFormRef.current = null;
                                 delete newErrors.cep;
                                 return newErrors;
                             });
-                            handleCalculateShipping(value);
+                            handleCalculateShipping(formattedValue);
                         } else {
-                            setFormErrors(prev => ({ ...prev, cep: 'CEP nãorder encontrado' }));
+                            setFormErrors(prev => ({ ...prev, cep: 'CEP não encontrado' }));
                         }
                     })
                     .catch(() => setFormErrors(prev => ({ ...prev, cep: 'Error fetching CEP' })));
@@ -580,12 +580,12 @@ cardFormRef.current = null;
         }
 
         if (name === 'documento') {
-            const value = value.replace(/\D/g, '');
+            const formattedValue = value.replace(/\D/g, '');
             const maxLength = formData.tipoDocumento === 'CPF' ? 11 : 14;
-            const finalVal = value.substring(0, maxLength);
+            const finalVal = formattedValue.substring(0, maxLength);
             setFormData(prev => ({ ...prev, [name]: finalVal }));
 
-            // Validaçãorder local removida - dependência total do backend no submit ou via validateDocumentBackend
+            // Validação local removida - dependência total do backend no submit ou via validateDocumentBackend
             setFormErrors(prev => {
                 const newErrors = { ...prev };
                 delete newErrors.documento;
@@ -608,7 +608,7 @@ cardFormRef.current = null;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    // Obter valores formatados para exibiçãorder
+    // Obter valores formatados para exibição
     const getDisplayValue = (name: keyof CheckoutFormData): string => {
         const value = formData[name];
         if (typeof value !== 'string') return '';
@@ -623,7 +623,7 @@ cardFormRef.current = null;
  try {
  const userId = user.id || user.googleId;
 
- // Validaçãorder de documento com order backend (Fase 7)
+ // Validação de documento com o backend (Fase 7)
  if (formData.documento) {
  try {
  await orderService.validateDocument(formData.documento, formData.tipoDocumento);
@@ -633,9 +633,9 @@ cardFormRef.current = null;
             }
         }
             
-            // 1. Salvar ou Atualizar endereçorder se solicitado (agenda de endereços)
+            // 1. Salvar ou Atualizar endereço se solicitado (agenda de endereços)
             if ((formData.saveAddress || isEditingAddress) && isAddingNewAddress && userId) {
-                // Validaçãorder local
+                // Validação local
                 const missingFields: string[] = [];
                 if (!formData.rua.trim()) missingFields.push('Rua');
                 if (!formData.numero.trim()) missingFields.push('Número');
@@ -645,7 +645,7 @@ cardFormRef.current = null;
                 if (!formData.cep.trim() || formData.cep.replace(/\D/g, '').length !== 8) missingFields.push('CEP');
 
                 if (missingFields.length > 0) {
-                    throw new Error(`Preencha os campos obrigatórios do endereçorder: ${missingFields.join(', ')}`);
+                    throw new Error(`Preencha os campos obrigatórios do endereço: ${missingFields.join(', ')}`);
                 }
 
                 const normalizedState = formData.estado.trim().toUpperCase();
@@ -665,21 +665,21 @@ cardFormRef.current = null;
                 try {
                     if (isEditingAddress && selectedAddressId) {
                         await authService.address.update(selectedAddressId, addrData);
-                        addToast("Endereçorder atualizado com sucesso!", 'success');
+                        addToast("Endereço atualizado com sucesso!", 'success');
                     } else {
                         await authService.address.create(addrData);
-                        addToast("Endereçorder salvo com sucesso!", 'success');
+                        addToast("Endereço salvo com sucesso!", 'success');
                     }
                     
-                    // Recarregar endereços e sair do modo de adiçãorder/ediçãorder
+                    // Recarregar endereços e sair do modo de adição/edição
                     const updatedAddresses = await authService.address.get();
                     setSavedAddresses(updatedAddresses);
                     setIsAddingNewAddress(false);
                     setIsEditingAddress(false);
                 } catch (addrErr: unknown) {
-                    console.error("Erro ao gerenciar endereçorder:", addrErr);
-                    // Nãorder trava order checkout se falhar em salvar na agenda, apenas avisa
-                    addToast("Nãorder foi possível salvar order endereçorder na sua agenda, mas order pedido continuará.", 'info');
+                    console.error("Erro ao gerenciar endereço:", addrErr);
+                    // Não trava o checkout se falhar em salvar na agenda, apenas avisa
+                    addToast("Não foi possível salvar o endereço na sua agenda, mas o pedido continuará.", 'info');
                 }
             }
 
@@ -744,14 +744,14 @@ cardFormRef.current = null;
                     setCvv('');
                 } else {
                     const config = cardFormRef.current;
-                    if (!config) throw new Error("Sistema de pagamento nãorder inicializado. Aguarde.");
+                    if (!config) throw new Error("Sistema de pagamento não inicializado. Aguarde.");
                     
                     pendingOrderRef.current = order;
                     const form = document.getElementById('form-checkout') as HTMLFormElement;
                     if (form) {
                         form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
                     } else {
-                        throw new Error("Formulário de cartãorder nãorder encontrado.");
+                        throw new Error("Formulário de cartão não encontrado.");
                     }
                     return;
                 }
@@ -770,7 +770,7 @@ cardFormRef.current = null;
             }
  } catch (orderError: unknown) {
  const _errorInfo = orderError as { message?: string };
- addToast((orderError as { message?: string }).message || "Erro ao processar order pedido. Tente novamente.", 'error');
+ addToast((orderError as { message?: string }).message || "Erro ao processar o pedido. Tente novamente.", 'error');
             setCvv('');
         } finally {
             setLoading(false);
@@ -779,7 +779,7 @@ cardFormRef.current = null;
 
     if (successOrder) {
         return (
-            <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center product-4 text-center">
+            <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4 text-center">
                 <SEO title="Pedido Confirmado" />
                 <div ref={successRef} className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-8 animate-bounce">
                     <CheckCircle size={40} />
@@ -788,36 +788,36 @@ cardFormRef.current = null;
                 {isPaid ? (
                     <div className="animate-in fade-in zoom-in duration-700">
                         <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Pagamento Confirmado!</h1>
-                        <product className="font-lato text-base text-[var(--azul-profundo)]/60 mb-8 max-w-md">
+                        <p className="font-lato text-base text-[var(--azul-profundo)]/60 mb-8 max-w-md">
                             Recebemos seu Axé! Seu pedido <strong>#{successOrder.orderId}</strong> já está sendo processado e você receberá atualizações por e-mail.
-                        </product>
+                        </p>
                     </div>
                 ) : (
                     <>
-                        <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Que order Axé te acompanhe!</h1>
+                        <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Que o Axé te acompanhe!</h1>
                         <div className="max-w-md w-full mb-8">
                             {formData.metodoPagamento === 'pix' ? (
                                 <div className="space-y-6">
-                                    <product className="font-lato text-sm text-[var(--azul-profundo)]/60">
+                                    <p className="font-lato text-sm text-[var(--azul-profundo)]/60">
                                         Seu pedido <strong>#{successOrder.orderId}</strong> foi recebido com sucesso. 
-                                        Para finalizar, realize order pagamento via PIX abaixo:
-                                    </product>
+                                        Para finalizar, realize o pagamento via PIX abaixo:
+                                    </p>
 <div className="w-full">
   <PixPaymentDisplay payment={successOrder.payment} />
 </div>
                                 </div>
                             ) : (
-                                <product className="font-lato text-base text-[var(--azul-profundo)]/60">
+                                <p className="font-lato text-base text-[var(--azul-profundo)]/60">
                                     Seu pedido <strong>#{successOrder.orderId}</strong> foi recebido com sucesso.
-                                    Você receberá um e-mail com os detalhes e order categoryódigo de rastreio em breve.
-                                </product>
+                                    Você receberá um e-mail com os detalhes e o código de rastreio em breve.
+                                </p>
                             )}
                         </div>
                     </>
                 )}
 
                 <Link to="/" className="bg-[var(--azul-profundo)] text-white px-10 py-4 font-lato text-xs uppercase tracking-widest hover:bg-[var(--dourado-suave)] transition-all">
-                    Voltar para order Início
+                    Voltar para o Início
                 </Link>
             </div>
         );
@@ -825,35 +825,35 @@ cardFormRef.current = null;
 
     if (cart.length === 0 && !successOrder) {
         return (
-            <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center product-4">
+            <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4">
                 <SEO title="Checkout" />
-                <product className="font-playfair text-xl text-[var(--azul-profundo)] mb-8">Sua sacola está vazia.</product>
-                <Link to="/store" className="text-[var(--dourado-suave)] font-lato text-xs uppercase tracking-widest border-b border-[var(--dourado-suave)]">Ir para amount Loja</Link>
+                <p className="font-playfair text-xl text-[var(--azul-profundo)] mb-8">Sua sacola está vazia.</p>
+                <Link to="/store" className="text-[var(--dourado-suave)] font-lato text-xs uppercase tracking-widest border-b border-[var(--dourado-suave)]">Ir para a Loja</Link>
             </div>
         );
     }
 
     return (
         <div className="min-h-screen bg-[var(--branco-off-white)] pt-12 pb-24 px-4">
-            <SEO title="Checkout" description="Finalize sua compra com segurançamount no Ateliê Filhos de Aruanda." />
+            <SEO title="Checkout" description="Finalize sua compra com segurança no Ateliê Filhos de Aruanda." />
 
             {(configMissing.mp || configMissing.shipping || mpError) && (
-                <div className="max-w-6xl mx-auto mb-12 product-6 border border-amber-200 bg-amber-50 flex items-start gap-4 animate-in fade-in slide-in-from-top-4">
+                <div className="max-w-6xl mx-auto mb-12 p-6 border border-amber-200 bg-amber-50 flex items-start gap-4 animate-in fade-in slide-in-from-top-4">
                     <AlertCircle className="text-amber-600 shrink-0" size={20} />
                     <div>
                         <h3 className="font-lato text-xs font-bold uppercase tracking-widest text-amber-900 mb-1">Aviso do Sistema</h3>
-                        <product className="font-lato text-xs text-amber-800/80 leading-relaxed">
+                        <p className="font-lato text-xs text-amber-800/80 leading-relaxed">
                             Estamos finalizando os últimos ajustes técnicos em nosso checkout.
-                            {(configMissing.mp || mpError) && " Os métodos de pagamento via Cartãorder e Mercado Pago estãorder temporariamente indisponíveis."}
-                            {configMissing.shipping && " O categoryálculo de frete automático está em manutençãorder."}
+                            {(configMissing.mp || mpError) && " Os métodos de pagamento via Cartão e Mercado Pago estão temporariamente indisponíveis."}
+                            {configMissing.shipping && " O categoryálculo de frete automático está em manutenção."}
                             <br />Pedimos desculpas pelo transtorno. Por favor, tente novamente em alguns instantes ou entre em contato com nosso suporte.
-                        </product>
+                        </p>
                     </div>
                 </div>
             )}
 
             <div className="max-w-7xl mx-auto">
-                <Link to="/" aria-label="Voltar para amount productágina inicial" className="inline-flex items-center gap-2 text-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)] transition-colors mb-12">
+                <Link to="/" aria-label="Voltar para a página inicial" className="inline-flex items-center gap-2 text-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)] transition-colors mb-12">
                     <ChevronLeft size={16} aria-hidden="true" />
                     <span className="font-lato text-[10px] uppercase tracking-widest">Voltar</span>
                 </Link>
@@ -935,9 +935,9 @@ cardFormRef.current = null;
                                             className={`w-full border ${formErrors.documento ? 'border-red-500' : 'border-[var(--azul-profundo)]/10'} bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200`}
                                         />
                                         {formErrors.documento && (
-                                            <product id="documento-error" className="absolute -bottom-5 right-1 text-[10px] text-red-500 font-bold animate-in fade-in slide-in-from-top-1">
+                                            <p id="documento-error" className="absolute -bottom-5 right-1 text-[10px] text-red-500 font-bold animate-in fade-in slide-in-from-top-1">
                                                 {formErrors.documento}
-                                            </product>
+                                            </p>
                                         )}
                                     </div>
                                 </div>
@@ -947,7 +947,7 @@ cardFormRef.current = null;
                         <section className="space-y-8">
                             <div className="flex items-center gap-4">
                                 <span className="w-8 h-8 rounded-full bg-[var(--azul-profundo)] text-white flex items-center justify-center font-playfair text-sm">2</span>
-                                <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Endereçorder de Entrega</h2>
+                                <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Endereço de Entrega</h2>
                             </div>
 
 
@@ -958,26 +958,26 @@ cardFormRef.current = null;
                                         <div
                                             key={addr.id}
                                             onClick={() => handleSelectAddress(addr)}
-                                            className={`product-4 border cursor-pointer transition-all ${selectedAddressId === addr.id && !isAddingNewAddress ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/30'}`}
+                                            className={`p-4 border cursor-pointer transition-all ${selectedAddressId === addr.id && !isAddingNewAddress ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/30'}`}
                                         >
                                             <div className="flex justify-between items-start mb-2">
                                                 <div className="flex flex-col">
                                                     <span className="font-lato text-[10px] font-bold uppercase tracking-widest text-[var(--azul-profundo)]">{addr.label || `${addr.street}, ${addr.number}`}</span>
-                                                    <product className="font-lato text-[10px] text-[var(--azul-profundo)]/40">{addr.street}, {addr.number}</product>
+                                                    <p className="font-lato text-[10px] text-[var(--azul-profundo)]/40">{addr.street}, {addr.number}</p>
                                                 </div>
                                                 <div className="flex gap-2">
                                                     <button 
                                                         onClick={(event) => { event.stopPropagation(); handleEditAddress(addr); }}
-                                                        className="product-1.5 hover:bg-gray-100 rounded-full transition-colors text-[var(--azul-profundo)]/40 hover:text-[var(--dourado-suave)]"
-                                                        title="Editar endereçorder"
+                                                        className="p-1.5 hover:bg-gray-100 rounded-full transition-colors text-[var(--azul-profundo)]/40 hover:text-[var(--dourado-suave)]"
+                                                        title="Editar endereço"
                                                     >
                                                         <Pencil size={12} />
                                                     </button>
                                                     {selectedAddressId === addr.id && !isAddingNewAddress && <Check size={14} className="text-[var(--dourado-suave)]" />}
                                                 </div>
                                             </div>
-                                            <product className="font-lato text-xs text-[var(--azul-profundo)]/60 line-clamp-1">{addr.city} - {addr.state}</product>
-                                            <product className="font-lato text-[10px] text-[var(--azul-profundo)]/40 mt-1">{addr.zipCode}</product>
+                                            <p className="font-lato text-xs text-[var(--azul-profundo)]/60 line-clamp-1">{addr.city} - {addr.state}</p>
+                                            <p className="font-lato text-[10px] text-[var(--azul-profundo)]/40 mt-1">{addr.zipCode}</p>
                                         </div>
                                     ))}
                                     <button
@@ -996,9 +996,9 @@ cardFormRef.current = null;
                                                 cep: ''
                                             }));
                                         }}
-                                        className={`product-4 border border-dashed flex items-center justify-center gap-2 font-lato text-[10px] uppercase tracking-widest transition-all ${isAddingNewAddress ? 'border-[var(--dourado-suave)] text-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)]/40 hover:border-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)]/60'}`}
+                                        className={`p-4 border border-dashed flex items-center justify-center gap-2 font-lato text-[10px] uppercase tracking-widest transition-all ${isAddingNewAddress ? 'border-[var(--dourado-suave)] text-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)]/40 hover:border-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)]/60'}`}
                                     >
-                                        + Novo Endereçorder
+                                        + Novo Endereço
                                     </button>
                                 </div>
                             )}
@@ -1007,19 +1007,19 @@ cardFormRef.current = null;
                                         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 animate-in fade-in slide-in-from-top-4">
                                             <div className="md:col-span-12 border-b border-[var(--azul-profundo)]/5 pb-4 mb-2 flex items-center justify-between">
                                                 <h3 className="font-playfair text-xl text-[var(--azul-profundo)]">
-                                                    {isEditingAddress ? 'Editar Endereçorder' : 'Novo Endereçorder de Entrega'}
+                                                    {isEditingAddress ? 'Editar Endereço' : 'Novo Endereço de Entrega'}
                                                 </h3>
                                                 {isEditingAddress && (
                                                     <button 
                                                         onClick={() => { setIsAddingNewAddress(false); setIsEditingAddress(false); setSelectedAddressId(null); }}
                                                         className="text-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)] font-lato text-[10px] uppercase tracking-widest transition-colors"
                                                     >
-                                                        Cancelar Ediçãorder
+                                                        Cancelar Edição
                                                     </button>
                                                 )}
                                             </div>
                                             <div className="md:col-span-12 space-y-1.5 group">
-                                                <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">Nome no Endereçorder (Ex: Casa, Trabalho)</label>
+                                                <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">Nome no Endereço (Ex: Casa, Trabalho)</label>
                                                 <input
                                                     type="text" name="labelEndereco" required placeholder="Ex: Casa, Trabalho"
                                                     value={formData.labelEndereco} onChange={handleInputChange}
@@ -1034,7 +1034,7 @@ cardFormRef.current = null;
                                             className={`w-full border ${formErrors.cep ? 'border-red-500' : 'border-[var(--azul-profundo)]/10'} bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200`}
                                         />
                                         <div className="min-h-[16px] mt-1 pr-1">
-                                            {formErrors.cep && <product className="text-[10px] text-red-500 font-bold animate-in fade-in slide-in-from-top-1 text-right">{formErrors.cep}</product>}
+                                            {formErrors.cep && <p className="text-[10px] text-red-500 font-bold animate-in fade-in slide-in-from-top-1 text-right">{formErrors.cep}</p>}
                                         </div>
                                     </div>
                                     <div className="md:col-span-8 space-y-1.5 group">
@@ -1093,7 +1093,7 @@ cardFormRef.current = null;
                                                 onChange={(event) => setFormData(prev => ({ ...prev, saveAddress: event.target.checked }))}
                                                 className="accent-[var(--azul-profundo)]"
                                             />
-                                            <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este endereçorder para futuras compras</span>
+                                            <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este endereço para futuras compras</span>
                                         </label>
                                     )}
                                 </div>
@@ -1103,11 +1103,11 @@ cardFormRef.current = null;
                         <section className="space-y-8">
                             <div className="flex items-center gap-4">
                                 <span className="w-8 h-8 rounded-full bg-[var(--azul-profundo)] text-white flex items-center justify-center font-playfair text-sm">3</span>
-                                <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Escolha order Frete</h2>
+                                <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Escolha o Frete</h2>
                             </div>
 
                             {shippingLoading ? (
-                                <div className="flex items-center gap-3 text-[var(--azul-profundo)]/40 product-8 border border-dashed border-[var(--azul-profundo)]/10">
+                                <div className="flex items-center gap-3 text-[var(--azul-profundo)]/40 p-8 border border-dashed border-[var(--azul-profundo)]/10">
                                     <Loader2 size={16} className="animate-spin" />
                                     <span className="font-lato text-xs uppercase tracking-widest">Calculando opções de frete...</span>
                                 </div>
@@ -1116,7 +1116,7 @@ cardFormRef.current = null;
                                     {shippingOptions.map((option, index) => (
                                         <label
                                             key={index}
-                                            className={`flex items-center justify-between product-6 border cursor-pointer transition-colors ${currentShipping?.provider === option.provider ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/30'}`}
+                                            className={`flex items-center justify-between p-6 border cursor-pointer transition-colors ${currentShipping?.provider === option.provider ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/30'}`}
                                         >
                                             <div className="flex items-center gap-4">
                                                 <input
@@ -1138,14 +1138,14 @@ cardFormRef.current = null;
                                     ))}
                                 </div>
                             ) : (
-                                <div className="bg-gray-50 product-8 border border-[var(--azul-profundo)]/5 flex flex-col items-center gap-4 text-center">
+                                <div className="bg-gray-50 p-8 border border-[var(--azul-profundo)]/5 flex flex-col items-center gap-4 text-center">
                                     <Truck size={32} className="text-[var(--azul-profundo)]/10" />
-                                    <product className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest max-w-[200px]">
+                                    <p className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest max-w-[200px]">
                                         {configMissing.shipping
-                                            ? "Cálculo de frete em manutençãorder. Por favor, tente novamente mais tarde."
-                                            : (formData.cep.length === 8 ? "Nenhuma opçãorder de frete disponível para este CEP." : "Insira um CEP válido para ver as opções de frete.")
+                                            ? "Cálculo de frete em manutenção. Por favor, tente novamente mais tarde."
+                                            : (formData.cep.length === 8 ? "Nenhuma opção de frete disponível para este CEP." : "Insira um CEP válido para ver as opções de frete.")
                                         }
-                                    </product>
+                                    </p>
                                 </div>
                             )}
                         </section>
@@ -1156,14 +1156,14 @@ cardFormRef.current = null;
                                 <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Pagamento</h2>
                             </div>
                             {mpLoading ? (
-                                <div className="product-8 flex justify-center">
+                                <div className="p-8 flex justify-center">
                                     <Loader2 size={32} className="animate-spin text-[var(--dourado-suave)]" />
                                 </div>
                             ) : user.id ? (
                                 <div className="space-y-4">
                                     {isConfigured && config?.pix.active && (
-                                        <label className={`flex items-center gap-4 product-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'pix' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
-                                            <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={(event) => setFormData(product => ({ ...product, metodoPagamento: event.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
+                                        <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'pix' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
+                                            <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={(event) => setFormData(prev => ({ ...prev, metodoPagamento: event.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm italic font-bold">PIX</div>
                                                 <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Pix com {effectivePixDiscountPercent}% de desconto</span>
@@ -1172,23 +1172,23 @@ cardFormRef.current = null;
                                     )}
 
                                     {isConfigured && config?.card.active && (
-                                        <label className={`flex items-center gap-4 product-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'card' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
-                                            <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={(event) => setFormData(product => ({ ...product, metodoPagamento: event.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
+                                        <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'card' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
+                                            <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={(event) => setFormData(prev => ({ ...prev, metodoPagamento: event.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm">
                                                     <CreditCard size={20} />
                                                 </div>
-                                                <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Cartãorder de Crédito / Débito</span>
+                                                <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Cartão de Crédito / Débito</span>
                                             </div>
                                         </label>
                                     )}
 
                                     {isConfigured && !config?.pix.active && !config?.card.active && (
-                                        <div className="bg-gray-50 product-8 border border-[var(--azul-profundo)]/5 flex flex-col items-center gap-4 text-center">
+                                        <div className="bg-gray-50 p-8 border border-[var(--azul-profundo)]/5 flex flex-col items-center gap-4 text-center">
                                             <AlertTriangle size={32} className="text-[var(--azul-profundo)]/10" />
-                                            <product className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">
+                                            <p className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">
                                                 Nenhum método de pagamento disponível no momento.
-                                            </product>
+                                            </p>
                                         </div>
                                     )}
 
@@ -1200,13 +1200,13 @@ cardFormRef.current = null;
                                                         <div
                                                             key={card.id}
                                                             onClick={() => { setSelectedCardId(card.id); setIsAddingNewCard(false); }}
-                                                            className={`product-4 border flex items-center justify-between cursor-pointer transition-all ${selectedCardId === card.id && !isAddingNewCard ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white'}`}
+                                                            className={`p-4 border flex items-center justify-between cursor-pointer transition-all ${selectedCardId === card.id && !isAddingNewCard ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white'}`}
                                                         >
                                                             <div className="flex items-center gap-4">
                                                                 <div className="w-10 h-6 bg-gray-100 rounded flex items-center justify-center font-bold text-[8px] uppercase">{card.payment_method?.id || 'CARD'}</div>
                                                                 <div>
-                                                                    <product className="font-lato text-xs font-bold text-[var(--azul-profundo)]">**** **** **** {card.last_four_digits}</product>
-                                                                    <product className="font-lato text-[10px] text-[var(--azul-profundo)]/40">Expira em {card.expiration_month}/{card.expiration_year}</product>
+                                                                    <p className="font-lato text-xs font-bold text-[var(--azul-profundo)]">**** **** **** {card.last_four_digits}</p>
+                                                                    <p className="font-lato text-[10px] text-[var(--azul-profundo)]/40">Expira em {card.expiration_month}/{card.expiration_year}</p>
                                                                 </div>
                                                             </div>
                                                             {selectedCardId === card.id && !isAddingNewCard && <Check size={14} className="text-[var(--dourado-suave)]" />}
@@ -1214,9 +1214,9 @@ cardFormRef.current = null;
                                                     ))}
                                                     <button
                                                         onClick={() => { setIsAddingNewCard(true); setSelectedCardId(null); }}
-                                                        className={`product-4 border border-dashed flex items-center justify-center gap-2 font-lato text-[10px] uppercase tracking-widest transition-all ${isAddingNewCard ? 'border-[var(--dourado-suave)] text-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)]/40 hover:border-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)]/60'}`}
+                                                        className={`p-4 border border-dashed flex items-center justify-center gap-2 font-lato text-[10px] uppercase tracking-widest transition-all ${isAddingNewCard ? 'border-[var(--dourado-suave)] text-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)]/40 hover:border-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)]/60'}`}
                                                     >
-                                                        + Novo Cartãorder
+                                                        + Novo Cartão
                                                     </button>
                                                 </div>
                                             )}
@@ -1225,11 +1225,11 @@ cardFormRef.current = null;
                                                 <div className="mt-6 border-t border-gray-100 pt-8 animate-in fade-in slide-in-from-top-4 duration-500">
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                         {!isConfigured && !mpLoading ? (
-                                                            <div className="md:col-span-2 bg-amber-50 border border-amber-200 product-4 rounded text-amber-800 text-xs flex items-start gap-3">
+                                                            <div className="md:col-span-2 bg-amber-50 border border-amber-200 p-4 rounded text-amber-800 text-xs flex items-start gap-3">
                                                                 <AlertTriangle size={18} className="shrink-0" />
                                                                 <div>
-                                                                    <product className="font-bold uppercase tracking-widest mb-1">Pagamento com Cartãorder Indisponível</product>
-                                                                    <product className="opacity-80">A configuraçãorder do Mercado Pago está pendente. Por favor, utilize PIX ou aguarde amount ativaçãorder pelo administrador.</product>
+                                                                    <p className="font-bold uppercase tracking-widest mb-1">Pagamento com Cartão Indisponível</p>
+                                                                    <p className="opacity-80">A configuração do Mercado Pago está pendente. Por favor, utilize PIX ou aguarde a ativação pelo administrador.</p>
                                                                 </div>
                                                             </div>
                                                         ) : (
@@ -1247,7 +1247,7 @@ cardFormRef.current = null;
                                                                      
                                                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                                                          <div className="md:col-span-2">
-                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Cartãorder</label>
+                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Cartão</label>
                                                                              <div id="cardNumber" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
                                                                          </div>
 
@@ -1256,7 +1256,7 @@ cardFormRef.current = null;
                                                                              <input 
                                                                                  type="text" 
                                                                                  id="cardholderName" 
-                                                                                 placeholder="Como impresso no cartãorder" 
+                                                                                 placeholder="Como impresso no cartão" 
                                                                                  className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm uppercase" 
                                                                              />
                                                                          </div>
@@ -1267,7 +1267,7 @@ cardFormRef.current = null;
                                                                          </div>
 
                                                                          <div>
-                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Código de Segurançamount</label>
+                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Código de Segurança</label>
                                                                              <div id="securityCode" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
                                                                          </div>
 
@@ -1305,12 +1305,12 @@ cardFormRef.current = null;
                                                                         onChange={(event) => setFormData(prev => ({ ...prev, saveCard: event.target.checked }))}
                                                                         className="accent-[var(--azul-profundo)]"
                                                                     />
-                                                                    <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este cartãorder para futuras compras</span>
+                                                                    <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este cartão para futuras compras</span>
                                                                 </label>
-                                                                <product className="text-[10px] text-amber-600 font-medium flex items-center gap-1.5 ml-0.5">
+                                                                <p className="text-[10px] text-amber-600 font-medium flex items-center gap-1.5 ml-0.5">
                                                                     <AlertCircle size={12} />
-                                                                    Uma pequena cobrançamount temporária poderá ser feita para validar order cartãorder e será estornada imediatamente.
-                                                                </product>
+                                                                    Uma pequena cobrança temporária poderá ser feita para validar o cartão e será estornada imediatamente.
+                                                                </p>
                                                             </div>
                                                         )}
                                                     </div>
@@ -1320,22 +1320,22 @@ cardFormRef.current = null;
                                     )}
                                 </div>
                             ) : (
-                                <div className="product-8 border border-[var(--azul-profundo)]/10 bg-gray-50/50 text-center animate-in fade-in zoom-in-95 duration-700">
-                                    <product className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">Aguardando identificaçãorder para processar pagamento</product>
+                                <div className="p-8 border border-[var(--azul-profundo)]/10 bg-gray-50/50 text-center animate-in fade-in zoom-in-95 duration-700">
+                                    <p className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">Aguardando identificação para processar pagamento</p>
                                 </div>
                             )}
                         </section>
 
                         {!user.id && (
-                            <div className="product-6 border border-dashed border-[var(--azul-profundo)]/20 bg-white/50 flex flex-col items-center gap-4 text-center mt-8 group hover:border-[var(--dourado-suave)]/40 transition-all duration-500">
+                            <div className="p-6 border border-dashed border-[var(--azul-profundo)]/20 bg-white/50 flex flex-col items-center gap-4 text-center mt-8 group hover:border-[var(--dourado-suave)]/40 transition-all duration-500">
                                 <div className="w-10 h-10 rounded-full bg-[var(--azul-profundo)]/5 flex items-center justify-center text-[var(--azul-profundo)]/40 group-hover:bg-[var(--dourado-suave)]/10 group-hover:text-[var(--dourado-suave)] transition-all">
                                     <UserIcon size={18} />
                                 </div>
                                 <div className="max-w-xs">
-                                    <product className="font-playfair text-lg text-[var(--azul-profundo)] mb-1">Finalizaçãorder Restrita</product>
-                                    <product className="font-lato text-[10px] text-[var(--azul-profundo)]/50 uppercase tracking-widest leading-relaxed">
+                                    <p className="font-playfair text-lg text-[var(--azul-profundo)] mb-1">Finalização Restrita</p>
+                                    <p className="font-lato text-[10px] text-[var(--azul-profundo)]/50 uppercase tracking-widest leading-relaxed">
                                         Logue para concluir seu pedido no Ateliê.
-                                    </product>
+                                    </p>
                                 </div>
                                 <button
                                     onClick={() => window.dispatchEvent(new CustomEvent('open-auth-modal'))}
@@ -1350,7 +1350,7 @@ cardFormRef.current = null;
                     {/* Resumo */}
                     <div className="flex-1">
                         <div className="sticky top-32 space-y-8">
-                            <div className="bg-white product-8 border border-[#0f2A44]/5 shadow-sm space-y-8">
+                            <div className="bg-white p-8 border border-[#0f2A44]/5 shadow-sm space-y-8">
                                 <h2 className="font-playfair text-2xl text-[#0f2A44]">Resumo do Pedido</h2>
 
                                 <div className="space-y-6">
@@ -1358,11 +1358,11 @@ cardFormRef.current = null;
                                         <div
                                             key={index}
                                             onClick={() => navigate(`/produto/${item.id}`)}
-                                            className="flex justify-between items-start gap-4 group cursor-pointer hover:bg-gray-50 product-2 -mx-2 rounded transition-colors"
+                                            className="flex justify-between items-start gap-4 group cursor-pointer hover:bg-gray-50 p-2 -mx-2 rounded transition-colors"
                                         >
                                             <div className="flex gap-4">
                                                 <div className="w-12 h-16 bg-[#F7F7F4] overflow-hidden flex-shrink-0 block">
-                                                    <image
+                                                    <img
                                                         src={getImageUrl(resolveMainMedia({ images: item.images || [] }))}
                                                         alt={item.name}
                                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -1370,8 +1370,8 @@ cardFormRef.current = null;
                                                     />
                                                 </div>
                                                 <div>
-                                                    <product className="font-lato text-[11px] font-bold text-[#0f2A44] uppercase line-clamp-2 group-hover:underline decoration-1 underline-offset-2">{item.name}</product>
-                                                    <product className="font-lato text-[10px] text-[#0f2A44]/40">Qtd: {item.quantity}</product>
+                                                    <p className="font-lato text-[11px] font-bold text-[#0f2A44] uppercase line-clamp-2 group-hover:underline decoration-1 underline-offset-2">{item.name}</p>
+                                                    <p className="font-lato text-[10px] text-[#0f2A44]/40">Qtd: {item.quantity}</p>
                                                 </div>
                                             </div>
                                             <span className="font-lato text-xs text-[#0f2A44] whitespace-nowrap pt-1">
@@ -1402,7 +1402,7 @@ cardFormRef.current = null;
                                             </div>
                                             {appliedCoupon.validProductIds && appliedCoupon.validProductIds.length > 0 && (
                                                 <span className="text-[9px] text-[#C9A24D] uppercase tracking-wider font-bold">
-                                                    * Desconto aplicado amount itens específicos
+                                                    * Desconto aplicado a itens específicos
                                                 </span>
                                             )}
                                         </div>
@@ -1450,9 +1450,9 @@ cardFormRef.current = null;
                                             </select>
                                             
                                             {installmentOptions.length === 0 && !fetchingInstallments && isAddingNewCard && (
-                                                <product className="text-[9px] text-[#0f2A44]/40 mt-2 font-lato uppercase tracking-wider italic">
-                                                    * Digite order cartãorder para ver as parcelas
-                                                </product>
+                                                <p className="text-[9px] text-[#0f2A44]/40 mt-2 font-lato uppercase tracking-wider italic">
+                                                    * Digite o cartão para ver as parcelas
+                                                </p>
                                             )}
                                         </div>
                                     )}
@@ -1477,20 +1477,20 @@ cardFormRef.current = null;
                                         </button>
                                     </div>
 
-                                    {/* Mensagem de Erro Premium (Única solicitaçãorder visual aceita) */}
+                                    {/* Mensagem de Erro Premium (Única solicitação visual aceita) */}
                                     {couponError && (
-                                        <div className="flex items-start gap-2 product-3 bg-red-50 border border-red-100 rounded-sm mt-2 animate-in fade-in slide-in-from-top-1">
+                                        <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-100 rounded-sm mt-2 animate-in fade-in slide-in-from-top-1">
                                             <AlertCircle size={14} className="text-red-500 shrink-0 mt-0.5" />
-                                            <product className="text-[10px] text-red-600 font-bold leading-tight">
+                                            <p className="text-[10px] text-red-600 font-bold leading-tight">
                                                 {couponError}
-                                            </product>
+                                            </p>
                                         </div>
                                     )}
 
                                     {appliedCoupon && !couponError && (
-                                        <product className="text-[10px] text-green-600 mt-2 font-bold animate-in fade-in">
+                                        <p className="text-[10px] text-green-600 mt-2 font-bold animate-in fade-in">
                                             ✓ Cupom aplicado!
-                                        </product>
+                                        </p>
                                     )}
                                 </div>
 
@@ -1526,7 +1526,7 @@ cardFormRef.current = null;
                                     <img src="/images/mastercard.svg" alt="Mastercard" className="h-5" loading="lazy" />
                                     <img src="/images/pix.svg" alt="Pix" className="h-3" loading="lazy" />
                                 </div>
-                                <product className="font-lato text-[10px] uppercase tracking-widest">Pagamento 100% Seguro</product>
+                                <p className="font-lato text-[10px] uppercase tracking-widest">Pagamento 100% Seguro</p>
                             </div>
                         </div>
                     </div>
@@ -1534,12 +1534,12 @@ cardFormRef.current = null;
             </div>
             {/* Modal de CVV Premium */}
             {showCvvModal && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center product-4 bg-[var(--azul-profundo)]/40 backdrop-blur-sm animate-in fade-in duration-300">
-                    <div className="bg-white w-full max-w-sm product-8 shadow-2xl animate-in zoom-in-95 duration-300">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[var(--azul-profundo)]/40 backdrop-blur-sm animate-in fade-in duration-300">
+                    <div className="bg-white w-full max-w-sm p-8 shadow-2xl animate-in zoom-in-95 duration-300">
                         <div className="flex justify-between items-start mb-6">
                             <div>
-                                <h3 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-1">Confirmaçãorder de Segurançamount</h3>
-                                <product className="font-lato text-[10px] text-[var(--azul-profundo)]/50 uppercase tracking-widest">Insira order CVV do seu cartãorder salvo</product>
+                                <h3 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-1">Confirmação de Segurança</h3>
+                                <p className="font-lato text-[10px] text-[var(--azul-profundo)]/50 uppercase tracking-widest">Insira o CVV do seu cartão salvo</p>
                             </div>
                             <button onClick={() => { setShowCvvModal(false); setCvv(''); }} className="text-[var(--azul-profundo)]/20 hover:text-[var(--azul-profundo)] transition-colors">
                                 <ChevronLeft size={24} className="rotate-180" />
@@ -1548,7 +1548,7 @@ cardFormRef.current = null;
 
                         <div className="space-y-6">
                             <div className="relative">
-                                <label className="block text-[9px] font-bold text-[var(--azul-profundo)]/40 uppercase tracking-widest mb-2">Código de Segurançamount (CVV)</label>
+                                <label className="block text-[9px] font-bold text-[var(--azul-profundo)]/40 uppercase tracking-widest mb-2">Código de Segurança (CVV)</label>
                                 <div className="relative">
                                     <input
                                         type="password"
@@ -1559,7 +1559,7 @@ cardFormRef.current = null;
                                         className="w-full border-b-2 border-[var(--azul-profundo)]/10 bg-transparent py-4 font-lato text-2xl tracking-[0.5em] outline-none focus:border-[var(--dourado-suave)] transition-all placeholder:text-[var(--azul-profundo)]/10"
                                         autoFocus
                                     />
-                                    {/* Campo identificaçãorder removido do form interno */}
+                                    {/* Campo identificação removido do form interno */}
                                     <div className="hidden">
                                         <select id="cvv-installments" name="installments"></select>
                                     </div>
@@ -1567,9 +1567,9 @@ cardFormRef.current = null;
                                 </div>
                             </div>
 
-                            <product className="font-lato text-[9px] text-[var(--azul-profundo)]/40 uppercase tracking-wider leading-relaxed">
-                                Por segurançamount, order Mercado Pago solicita order categoryódigo de 3 ou 4 dígitos impresso no verso do seu cartãorder para autorizar esta transaçãorder.
-                            </product>
+                            <p className="font-lato text-[9px] text-[var(--azul-profundo)]/40 uppercase tracking-wider leading-relaxed">
+                                Por segurança, o Mercado Pago solicita o código de 3 ou 4 dígitos impresso no verso do seu cartão para autorizar esta transação.
+                            </p>
 
                             <button
                                 onClick={() => {

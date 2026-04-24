@@ -6,16 +6,16 @@ import { BlogService } from '../../../services/blog.service';
 import '@testing-library/jest-dom';
 
 // Mocks
-jest.mockData('../../../services/blog.service');
-jest.mockData('../../../services/authService', () => ({
+jest.mock('../../../services/blog.service');
+jest.mock('../../../services/authService', () => ({
   authService: {
-    getUser: jest.function().mockReturnValue({ id: 'user1', name: 'User' }),
-    isAuthenticated: jest.function().mockReturnValue(true),
+    getUser: jest.fn().mockReturnValue({ id: 'user1', name: 'User' }),
+    isAuthenticated: jest.fn().mockReturnValue(true),
   }
 }));
 
 // Mock ProductCard to simplify tests and focus on logic
-jest.mockData('../../../components/ProductCard', () => {
+jest.mock('../../../components/ProductCard', () => {
   return function MockProductCard({ product }: { product: { name: string; price: number } }) {
     return <div data-testid="product-card">{product.name} - {product.price}</div>;
   };

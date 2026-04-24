@@ -6,6 +6,7 @@ import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
 import subscriptionService from '../services/subscriptionService';
 import { SubscriptionPlan } from '../types';
+import { frequencyLabel } from '../utils/subscriptionLabels';
 
 const AtelieSubscribePage: React.FC = () => {
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
@@ -18,8 +19,6 @@ const AtelieSubscribePage: React.FC = () => {
       .catch(error => console.error('Erro ao buscar planos:', error))
             .finally(() => setLoading(false));
     }, []);
-
-import { frequencyLabel } from '../utils/subscriptionLabels';
 
 const fixedPlans = plans.filter(plan => plan.type === 'FIXED');
 const customPlans = plans.filter(plan => plan.type === 'CUSTOM');
@@ -113,7 +112,7 @@ const handlePlanClick = (event: React.MouseEvent, planId: string) => {
                                             >
                                                 <Link to={`/assinaturas/${plan.id}`} className="relative h-48 overflow-hidden block">
                                                     {plan.imageUrl ? (
-                                                        <image
+                                                        <img
                                                             src={plan.imageUrl}
                                                             alt={plan.name}
                                                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
@@ -189,7 +188,7 @@ const handlePlanClick = (event: React.MouseEvent, planId: string) => {
                                             >
                                                 <Link to={`/assinaturas/${plan.id}`} className="relative h-48 overflow-hidden block">
                                                     {plan.imageUrl ? (
-                                                        <image
+                                                        <img
                                                             src={plan.imageUrl}
                                                             alt={plan.name}
                                                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"

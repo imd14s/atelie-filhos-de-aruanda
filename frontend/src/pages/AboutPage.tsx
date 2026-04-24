@@ -76,7 +76,7 @@ const AboutPage: React.FC = () => {
 
                         {/* Image */}
                         <div className="relative mt-8 lg:mt-0 lg:ml-8">
-                            <image
+                            <img
                                 src="/images/art.jpg"
                                 alt="Círculo de Guias Espirituais"
                                 width={800}

@@ -126,7 +126,7 @@ onKeyDown={(event) => {
                                         className="flex gap-4 group cursor-pointer hover:bg-white p-2 -mx-2 rounded transition-colors"
                                     >
                                         <div className="w-20 h-24 bg-[#F7F7F4] flex-shrink-0 overflow-hidden block">
-                                            <image
+                                            <img
                                                 src={getImageUrl(item.images?.[0] || '')}
                                                 alt={item.name}
                                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
