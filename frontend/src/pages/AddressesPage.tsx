@@ -79,7 +79,7 @@ const AddressesPage: React.FC = () => {
             await addressService.delete(id);
             setAddresses(prev => prev.filter(item => item.id !== id));
             addToast("Endereço removido com sucesso!", "success");
-} catch (_error) {
+} catch (error) {
   console.error("[DeleteAddress] Error:", error);
       addToast("Erro ao remover endereço.", "error");
     }

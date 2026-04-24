@@ -29,19 +29,18 @@ const marketingService = {
      * @param cartTotal - Cart total
      * @param productIds - Optional product IDs
      */
-    validateCoupon: async (code: string, userId: string, cartTotal: number, productIds?: string[]): Promise<Coupon> => {
-        try {
-            const response = await api.post('/catalog/coupons/validations', {
-                code,
-                userId,
-                cartTotal,
-                productIds
-            }, { headers: TENANT_HEADER });
+  validateCoupon: async (code: string, _userId: string, cartTotal: number, productIds?: string[]): Promise<Coupon> => {
+    try {
+      const response = await api.post('/catalog/coupons/validations', {
+        code,
+        total: cartTotal,
+        items: productIds || []
+      }, { headers: TENANT_HEADER });
             return response.data;
         } catch (error: unknown) {
             if (axios.isAxiosError(error)) {
-                const _message = error.response?.data?.message || 'Invalid coupon';
-                throw new Error(msg);
+      const message = error.response?.data?.detail || error.response?.data?.title || 'Cupom inválido';
+      throw new Error(message);
             }
             throw new Error('Invalid coupon');
         }

@@ -40,7 +40,7 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
         return key;
       });
             setFavorites(favList);
-        } catch (_error) {
+        } catch (error) {
   console.error("[FavoritesContext] Erro ao carregar favoritos:", error);
         } finally {
             setInitialized(true);

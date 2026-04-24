@@ -12,7 +12,6 @@ const PUBLIC_ENDPOINTS = [
   '/health',
   '/subscription-plans',
   '/shipping/quotes',
-  '/newsletter',
   '/contact',
   '/analytics/events',
 ];
@@ -44,18 +43,36 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Trata erros de resposta globalmente
+let isRedirecting = false;
+
 api.interceptors.response.use(
-    (response: AxiosResponse) => response,
-    (error: AxiosError) => {
-        // Se o erro for 401 (Unauthorized) e não for uma tentativa de login
-        if (error.response?.status === 401 && error.config?.url && !error.config.url.includes('/auth/login')) {
-            console.warn("[API] Sessão expirada ou inválida. Limpando dados locais...");
-            localStorage.removeItem('user');
-            window.dispatchEvent(new Event('auth-changed'));
-        }
-        return Promise.reject(error);
+  (response: AxiosResponse) => response,
+  (error: AxiosError) => {
+    const status = error.response?.status;
+    const requestUrl = error.config?.url || '';
+
+    if (status === 401 && !requestUrl.includes('/auth/login')) {
+      console.warn('[API] Sessão expirada ou inválida. Limpando dados locais...');
+      localStorage.removeItem('user');
+      localStorage.removeItem('token');
+      window.dispatchEvent(new Event('auth-changed'));
+
+      if (!isRedirecting && !window.location.pathname.includes('/login')) {
+        isRedirecting = true;
+        const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.href = `/?auth=login&redirect=${returnUrl}`;
+      }
     }
+
+    if (status === 403) {
+      console.warn('[API] Acesso negado (403).');
+      window.dispatchEvent(new CustomEvent('show-toast', {
+        detail: { type: 'error', message: 'Você não tem permissão para realizar esta ação.' }
+      }));
+    }
+
+    return Promise.reject(error);
+  }
 );
 
 export default api;

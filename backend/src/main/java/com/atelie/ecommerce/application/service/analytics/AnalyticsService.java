@@ -125,24 +125,29 @@ public class AnalyticsService {
 				.map(entry -> new DashboardMetricsResponse.SalesByDate(entry.getKey(), entry.getValue()))
 				.sorted(Comparator.comparing(DashboardMetricsResponse.SalesByDate::date)).collect(Collectors.toList());
 
-		List<Object[]> rawTopProducts = orderItemRepository.findTopSellingProductsRaw(startDate, PageRequest.of(0, 5));
+        List<Object[]> rawTopProducts;
+        try {
+            rawTopProducts = orderItemRepository.findTopSellingProductsRaw(startDate, PageRequest.of(0, 5));
+        } catch (Exception exception) {
+            rawTopProducts = List.of();
+        }
 
-    List<DashboardMetricsResponse.TopProduct> topProducts = rawTopProducts.stream()
-            .filter(resultRow -> resultRow != null && resultRow.length >= 2).map(resultRow -> {
-                String name = resultRow[0] != null ? resultRow[0].toString() : "Produto Desconhecido";
-                Object quantityObj = resultRow[1];
-                int quantity = 0;
-                if (quantityObj instanceof Number) {
-                    quantity = ((Number) quantityObj).intValue();
-                } else if (quantityObj != null) {
-                    try {
-                        quantity = Integer.parseInt(quantityObj.toString());
-                    } catch (NumberFormatException exception) {
-                        quantity = 0;
-                    }
-                }
-                return new DashboardMetricsResponse.TopProduct(name, quantity);
-            }).collect(Collectors.toList());
+		List<DashboardMetricsResponse.TopProduct> topProducts = rawTopProducts.stream()
+				.filter(resultRow -> resultRow != null && resultRow.length >= 2).map(resultRow -> {
+					String name = resultRow[0] != null ? resultRow[0].toString() : "Produto Desconhecido";
+					Object quantityObj = resultRow[1];
+					int quantity = 0;
+					if (quantityObj instanceof Number) {
+						quantity = ((Number) quantityObj).intValue();
+					} else if (quantityObj != null) {
+						try {
+							quantity = Integer.parseInt(quantityObj.toString());
+						} catch (NumberFormatException exception) {
+							quantity = 0;
+						}
+					}
+					return new DashboardMetricsResponse.TopProduct(name, quantity);
+				}).collect(Collectors.toList());
 
 		return new DashboardMetricsResponse(totalSales, totalOrdersCount, averageTicket, activeProducts, salesByDate,
 				topProducts);

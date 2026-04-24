@@ -57,7 +57,7 @@ const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
                 } else {
                     setError('Apenas imagens são permitidas.');
                 }
-} catch (_error) {
+} catch (error) {
   console.error("Error processing image", error);
                 setError('Ocorreu um erro ao processar a imagem.');
             }

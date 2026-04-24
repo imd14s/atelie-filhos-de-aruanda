@@ -32,7 +32,7 @@ const currentCollection = categories.find(
                 } else {
                     setCollection(null);
                 }
-            } catch (_error) {
+            } catch (error) {
   console.error("Erro ao carregar categoria:", error);
             } finally {
                 setLoading(false);

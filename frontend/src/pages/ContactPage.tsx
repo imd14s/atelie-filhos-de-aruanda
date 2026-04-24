@@ -36,7 +36,7 @@ const handleSubmit = async (event: FormEvent) => {
             await contactService.send(formData);
             addToast("Mensagem enviada com sucesso! Em breve entraremos em contato.", "success");
             setFormData({ name: '', email: '', subject: '', message: '' });
-        } catch (_error) {
+        } catch (error) {
   console.error("Erro ao enviar contato:", error);
             addToast("Falha ao enviar mensagem. Tente novamente mais tarde.", "error");
         } finally {

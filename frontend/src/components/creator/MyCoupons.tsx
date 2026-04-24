@@ -32,7 +32,7 @@ export const MyCoupons: React.FC<MyCouponsProps> = ({
       await navigator.clipboard.writeText(coupon.code);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch (_error) {
+    } catch (error) {
   console.error('Erro ao copiar:', error);
     }
   };

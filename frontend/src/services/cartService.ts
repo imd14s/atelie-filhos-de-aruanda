@@ -66,7 +66,14 @@ export const cartService = {
 
         if (user) {
             try {
-                await api.put('/cart', cart, {
+                const syncPayload = {
+        items: cart.map((item: CartItem) => ({
+          id: item.id,
+          variantId: item.variantId || '00000000-0000-0000-0000-000000000000',
+          quantity: item.quantity
+        }))
+      };
+      await api.put('/cart', syncPayload, {
                     headers: TENANT_HEADER
                 });
             } catch {

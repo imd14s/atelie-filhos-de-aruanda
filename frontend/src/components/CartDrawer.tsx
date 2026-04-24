@@ -36,7 +36,7 @@ if (cepCode.length < 9) return;
             if (options.length === 0) {
                 addToast("Nenhuma opção de frete disponível para este CEP.", "info");
             }
-        } catch (_error) {
+        } catch (error) {
   console.error('Erro ao calcular frete:', error);
             setShippingError('Não foi possível calcular o frete para este CEP.');
             setShippingOptions([]);

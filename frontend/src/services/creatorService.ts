@@ -23,7 +23,7 @@ export const creatorService = {
     try {
       const response = await api.get('/affiliate/profile', { headers: TENANT_HEADER });
       return response.data;
-    } catch (_error) {
+    } catch (error) {
   console.error('[creatorService] Error fetching affiliate profile:', error);
       throw error;
     }
@@ -37,7 +37,7 @@ export const creatorService = {
     try {
       const response = await api.get('/affiliate/metrics', { headers: TENANT_HEADER });
       return response.data;
-    } catch (_error) {
+    } catch (error) {
   console.error('[creatorService] Error fetching affiliate metrics:', error);
       throw error;
     }
@@ -51,7 +51,7 @@ export const creatorService = {
     try {
       const response = await api.get('/affiliate/commissions', { headers: TENANT_HEADER });
       return response.data;
-    } catch (_error) {
+    } catch (error) {
   console.error('[creatorService] Error fetching commissions:', error);
       throw error;
     }
@@ -65,7 +65,7 @@ export const creatorService = {
     try {
       const response = await api.get('/affiliate/coupon', { headers: TENANT_HEADER });
       return response.data;
-    } catch (_error) {
+    } catch (error) {
   console.error('[creatorService] Error fetching coupon:', error);
       throw error;
     }
@@ -79,7 +79,7 @@ export const creatorService = {
   sendSupportMessage: async (request: AffiliateSupportMessageRequest): Promise<void> => {
     try {
       await api.post('/affiliate/support/message', request, { headers: TENANT_HEADER });
-    } catch (_error) {
+    } catch (error) {
   console.error('[creatorService] Error sending support message:', error);
       throw error;
     }
@@ -101,7 +101,7 @@ export const affiliatePublicService = {
     try {
       const response = await api.post('/affiliate/apply', request, { headers: TENANT_HEADER });
       return response.data;
-    } catch (_error) {
+    } catch (error) {
   console.error('[affiliatePublicService] Error applying for affiliate:', error);
       throw error;
     }
@@ -122,7 +122,7 @@ export const affiliatePublicService = {
         return response.data;
       }
       return { valid: true, affiliate: null };
-    } catch (_error) {
+    } catch (error) {
   console.error('[affiliatePublicService] Error validating coupon:', error);
       return { valid: false, affiliate: null };
     }

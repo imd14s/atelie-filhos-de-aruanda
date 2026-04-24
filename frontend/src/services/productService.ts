@@ -206,12 +206,11 @@ if (filters.search) params.append('q', filters.search);
             formData.append('category', category);
             formData.append('public', 'true');
 
-            const response = await api.post('/media', formData, {
-                headers: {
-                    ...TENANT_HEADER,
-                    'Content-Type': 'multipart/form-data'
-                }
-            });
+        const response = await api.post('/media', formData, {
+          headers: {
+            ...TENANT_HEADER
+          }
+        });
             
             return response.data.url;
         } catch (error) {

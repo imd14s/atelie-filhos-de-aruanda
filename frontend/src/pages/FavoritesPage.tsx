@@ -26,7 +26,7 @@ const FavoritesPage: React.FC = () => {
         try {
             const data = await authService.favorites.get();
             setFavorites(data);
-} catch (_error) {
+} catch (error) {
   console.error("Error fetching favorites:", error);
         } finally {
             setLoading(false);

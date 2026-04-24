@@ -101,7 +101,7 @@ setOrders(prev => prev.map(orderItem =>
             
             setConfirmingDelivery(null);
             window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Delivery confirmed! Now you can review the products.' }));
-        } catch (_error) {
+        } catch (error) {
   console.error("Error confirming delivery:", error);
             window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Error confirming receipt. Try again.' }));
         } finally {

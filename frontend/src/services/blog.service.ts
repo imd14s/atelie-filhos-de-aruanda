@@ -68,24 +68,32 @@ export interface BlogCategory {
   
   // --- Service ---
   
-  export const BlogService = {
-    // Categories
-    /**
-     * Fetches all blog categories
-     */
-    getCategories: async (): Promise<BlogCategory[]> => {
+export const BlogService = {
+  // Categories
+  /**
+   * Fetches all blog categories
+   * @returns Promise with list of blog categories
+   */
+  getCategories: async (): Promise<BlogCategory[]> => {
+    try {
       const response = await api.get('/blog/categories');
       return response.data;
-    },
-  
-    // Posts
-    /**
-     * Fetches blog posts with pagination
-     * @param page - Page number
-     * @param size - Page size
-     * @param categorySlug - Optional category filter
-     */
-    getPosts: async (page = 0, size = 10, categorySlug?: string): Promise<PaginatedResponse<BlogPost>> => {
+    } catch (error) {
+      console.error('[BlogService] Error fetching categories:', error);
+      throw error;
+    }
+  },
+
+  // Posts
+  /**
+   * Fetches blog posts with pagination
+   * @param page - Page number
+   * @param size - Page size
+   * @param categorySlug - Optional category filter
+   * @returns Promise with paginated blog posts
+   */
+  getPosts: async (page = 0, size = 10, categorySlug?: string): Promise<PaginatedResponse<BlogPost>> => {
+    try {
       const params = new URLSearchParams({
         page: page.toString(),
         size: size.toString(),
@@ -97,35 +105,57 @@ export interface BlogCategory {
 
       const response = await api.get(`/blog/posts?${params.toString()}`);
       return response.data;
-    },
-  
-    /**
-     * Fetches a post by slug
-     * @param slug - Post slug
-     */
-    getPostBySlug: async (slug: string): Promise<BlogPost> => {
+    } catch (error) {
+      console.error('[BlogService] Error fetching posts:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Fetches a post by slug
+   * @param slug - Post slug
+   * @returns Promise with blog post data
+   */
+  getPostBySlug: async (slug: string): Promise<BlogPost> => {
+    try {
       const response = await api.get(`/blog/posts/slug/${slug}`);
       return response.data;
-    },
-  
-    // Comments
-    /**
-     * Fetches comments for a post
-     * @param postId - Post ID
-     */
-    getPostComments: async (postId: string): Promise<BlogComment[]> => {
+    } catch (error) {
+      console.error('[BlogService] Error fetching post by slug:', error);
+      throw error;
+    }
+  },
+
+  // Comments
+  /**
+   * Fetches comments for a post
+   * @param postId - Post ID
+   * @returns Promise with list of comments
+   */
+  getPostComments: async (postId: string): Promise<BlogComment[]> => {
+    try {
       const response = await api.get<{content: BlogComment[]}>(`/blog/posts/${postId}/comments`);
       return response.data.content || [];
-    },
-  
-    /**
-     * Adds a comment to a post
-     * @param postId - Post ID
-     * @param content - Comment content
-     */
-    addComment: async (postId: string, content: string): Promise<BlogComment> => {
+    } catch (error) {
+      console.error('[BlogService] Error fetching comments:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Adds a comment to a post
+   * @param postId - Post ID
+   * @param content - Comment content
+   * @returns Promise with created comment
+   */
+  addComment: async (postId: string, content: string): Promise<BlogComment> => {
+    try {
       const response = await api.post(`/blog/posts/${postId}/comments`, { content });
       return response.data;
+    } catch (error) {
+      console.error('[BlogService] Error adding comment:', error);
+      throw error;
     }
-  };
+  }
+};
   

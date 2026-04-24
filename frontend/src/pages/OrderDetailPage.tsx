@@ -87,7 +87,7 @@ const OrderDetailPage: React.FC = () => {
             setShowCancelModal(false);
             fetchOrder();
             window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Pedido cancelado com sucesso.' }));
-} catch (_error) {
+} catch (error) {
   console.error("Erro ao cancelar", error);
             window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Não foi possível cancelar o pedido.' }));
         } finally {

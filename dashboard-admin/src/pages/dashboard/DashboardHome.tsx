@@ -228,7 +228,7 @@ export const DashboardHome = () => {
             </div>
 
             {/* Data Unavailable Notice */}
-            {!metrics.available && (
+            {metrics && !metrics.available && (
                 <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 flex items-center gap-3">
                     <AlertTriangle className="w-5 h-5 text-yellow-600 flex-shrink-0" />
                     <p className="text-sm text-yellow-800">
@@ -243,10 +243,10 @@ export const DashboardHome = () => {
                     {/* KPI Cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         {[
-                            { label: 'Vendas Totais', value: fmt(metrics.totalSales), icon: DollarSign, color: 'text-green-600', bg: 'bg-green-100' },
-                            { label: 'Pedidos', value: fmtNum(metrics.totalOrders), icon: ShoppingBag, color: 'text-blue-600', bg: 'bg-blue-100' },
-                            { label: 'Ticket Médio', value: fmt(metrics.averageTicket), icon: TrendingUp, color: 'text-purple-600', bg: 'bg-purple-100' },
-                            { label: 'Produtos Ativos', value: fmtNum(metrics.activeProducts), icon: Package, color: 'text-orange-600', bg: 'bg-orange-100' },
+                            { label: 'Vendas Totais', value: fmt(metrics?.totalSales || 0), icon: DollarSign, color: 'text-green-600', bg: 'bg-green-100' },
+                            { label: 'Pedidos', value: fmtNum(metrics?.totalOrders || 0), icon: ShoppingBag, color: 'text-blue-600', bg: 'bg-blue-100' },
+                            { label: 'Ticket Médio', value: fmt(metrics?.averageTicket || 0), icon: TrendingUp, color: 'text-purple-600', bg: 'bg-purple-100' },
+                            { label: 'Produtos Ativos', value: fmtNum(metrics?.activeProducts || 0), icon: Package, color: 'text-orange-600', bg: 'bg-orange-100' },
                         ].map((card, index) => (
                             <div key={index} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
                                 <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${card.bg} ${card.color}`}>
@@ -273,8 +273,8 @@ export const DashboardHome = () => {
                                     </h3>
                                     <div className="text-xs text-gray-400">Últimos {period}</div>
                                 </div>
-<div className="h-[300px] min-h-[200px]">
-  {metrics.salesByDate?.length > 0 ? (
+                                <div className="h-[300px] min-h-[200px]">
+                                    {metrics?.salesByDate && metrics.salesByDate.length > 0 ? (
   <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200}>
   <AreaChart data={metrics.salesByDate}>
                                             <defs>
@@ -351,43 +351,43 @@ animationDuration={1500}
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-gray-50">
-{productPerformance.map((product, index) => (
-              <tr key={product.id || index} className="hover:bg-gray-50/50 transition-colors group">
+                                            {productPerformance?.map((product, index) => (
+                                                <tr key={product?.id || index} className="hover:bg-gray-50/50 transition-colors group">
                                                     <td className="px-6 py-4">
                                                         <div className="flex items-center gap-3">
-<img
-                  src={p.photoUrl || '/placeholder-product.png'}
-                  alt={p.name}
-                  className="w-10 h-10 rounded-lg object-cover border border-gray-100"
-                  onError={(event) => { (event.target as HTMLImageElement).src = '/placeholder-product.png'; }}
-                />
+                                                            <img
+                                                                src={product?.photoUrl || '/placeholder-product.png'}
+                                                                alt={product?.name || 'Produto'}
+                                                                className="w-10 h-10 rounded-lg object-cover border border-gray-100"
+                                                                onError={(event) => { (event.target as HTMLImageElement).src = '/placeholder-product.png'; }}
+                                                            />
                                                             <div>
-                                                                <p className="text-sm font-semibold text-gray-800 truncate max-w-[200px]">{product.name}</p>
-                                                                <p className="text-[10px] text-gray-400">{fmt(product.price)}</p>
+                                                                <p className="text-sm font-semibold text-gray-800 truncate max-w-[200px]">{product?.name || 'Sem nome'}</p>
+                                                                <p className="text-[10px] text-gray-400">{fmt(product?.price || 0)}</p>
                                                             </div>
                                                         </div>
                                                     </td>
                                                     <td className="px-6 py-4 text-center">
                                                         <div className="inline-flex flex-col items-center">
-                                                            <span className="text-sm font-bold text-indigo-600">{fmtNum(product.interestScore)}</span>
+                                                            <span className="text-sm font-bold text-indigo-600">{fmtNum(product?.interestScore || 0)}</span>
                                                             <div className="w-12 h-1 bg-gray-100 rounded-full mt-1 overflow-hidden">
                                                                 <div 
                                                                     className="bg-indigo-400 h-full rounded-full" 
-                                                                    style={{ width: `${Math.min((product.interestScore / (productPerformance[0]?.interestScore || 1)) * 100, 100)}%` }}
+                                                                    style={{ width: `${Math.min(((product?.interestScore || 0) / (productPerformance[0]?.interestScore || 1)) * 100, 100)}%` }}
                                                                 />
                                                             </div>
                                                         </div>
                                                     </td>
-                                                    <td className="px-6 py-4 text-center text-sm text-gray-600">{fmtNum(product.views)}</td>
-                                                    <td className="px-6 py-4 text-center text-sm text-gray-600">{fmtNum(product.cartAdds)}</td>
+                                                    <td className="px-6 py-4 text-center text-sm text-gray-600">{fmtNum(product?.views || 0)}</td>
+                                                    <td className="px-6 py-4 text-center text-sm text-gray-600">{fmtNum(product?.cartAdds || 0)}</td>
                                                     <td className="px-6 py-4 text-center">
-                                                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${(product.abandonmentRate ?? 0) > 70 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
-                                                            {(product.abandonmentRate ?? 0).toFixed(1)}%
+                                                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${(product?.abandonmentRate ?? 0) > 70 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                                            {(product?.abandonmentRate ?? 0).toFixed(1)}%
                                                         </span>
                                                     </td>
                                                     <td className="px-6 py-4 text-right">
                                                         <button 
-                                                            onClick={() => navigate(`/admin/produtos/editar/${product.id}`)}
+                                                            onClick={() => navigate(`/admin/produtos/editar/${product?.id}`)}
                                                             className="p-2 hover:bg-white rounded-full shadow-sm border border-transparent hover:border-gray-200 text-gray-400 hover:text-indigo-600 transition-all opacity-0 group-hover:opacity-100"
                                                         >
                                                             <Search size={16} />
@@ -417,23 +417,23 @@ animationDuration={1500}
                                             <div className="flex justify-between items-center mb-1">
                                                 <p className="text-[10px] text-gray-400 uppercase font-bold">Status de Login</p>
                                                 <span className="text-[10px] font-bold text-indigo-600">
-                                                    {((demographics.loggedUsers / (demographics.loggedUsers + demographics.guestUsers || 1)) * 100).toFixed(0)}% Logados
+                                                    {(((demographics?.loggedUsers || 0) / ((demographics?.loggedUsers || 0) + (demographics?.guestUsers || 0) || 1)) * 100).toFixed(0)}% Logados
                                                 </span>
                                             </div>
                                             <div className="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden">
                                                 <div 
                                                     className="bg-indigo-500 h-full rounded-full" 
-                                                    style={{ width: `${(demographics.loggedUsers / (demographics.loggedUsers + demographics.guestUsers || 1)) * 100}%` }}
+                                                    style={{ width: `${((demographics?.loggedUsers || 0) / ((demographics?.loggedUsers || 0) + (demographics?.guestUsers || 0) || 1)) * 100}%` }}
                                                 />
                                             </div>
                                         </div>
 
                                         {/* Distribuição por Gênero */}
-                                        {demographics.genderGroups && Object.keys(demographics.genderGroups).length > 0 && (
+                                        {demographics?.genderGroups && Object.keys(demographics.genderGroups).length > 0 && (
                                             <div>
                                                 <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Gênero</p>
                                                 <div className="space-y-2">
-                                                    {demographics.genderGroups && Object.entries(demographics.genderGroups).map(([gender, count]) => (
+                                                    {Object.entries(demographics.genderGroups).map(([gender, count]) => (
                                                         <div key={gender} className="flex flex-col gap-1">
                                                             <div className="flex justify-between text-[11px]">
                                                                 <span className="text-gray-600">{gender}</span>
@@ -455,11 +455,11 @@ animationDuration={1500}
                                         )}
 
                                         {/* Faixa Etária */}
-                                        {demographics.ageGroups && Object.keys(demographics.ageGroups).length > 0 && (
+                                        {demographics?.ageGroups && Object.keys(demographics.ageGroups).length > 0 && (
                                             <div>
                                                 <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Faixa Etária</p>
                                                 <div className="grid grid-cols-2 gap-2">
-                                                    {demographics.ageGroups && Object.entries(demographics.ageGroups).sort().map(([age, count]) => (
+                                                    {Object.entries(demographics.ageGroups).sort().map(([age, count]) => (
                                                         <div key={age} className="p-2 bg-gray-50 rounded-lg border border-gray-100">
                                                             <p className="text-[9px] text-gray-500 font-medium">{age}</p>
                                                             <p className="text-xs font-bold text-gray-800">{fmtNum(count)} u.</p>
@@ -513,10 +513,10 @@ animationDuration={1500}
                             {/* Funnel Steps */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                                 {[
-                                    { label: 'Visualizações', value: fmtNum(funnel.productViews), icon: Eye, color: 'text-sky-600', bg: 'bg-sky-100' },
-                                    { label: 'Carrinhos Criados', value: fmtNum(funnel.cartsCreated), icon: ShoppingCart, color: 'text-amber-600', bg: 'bg-amber-100' },
-                                    { label: 'Pedidos Feitos', value: fmtNum(funnel.ordersCreated), icon: ShoppingBag, color: 'text-blue-600', bg: 'bg-blue-100' },
-                                    { label: 'Pedidos Pagos', value: fmtNum(funnel.ordersPaid), icon: CreditCard, color: 'text-green-600', bg: 'bg-green-100' },
+                                    { label: 'Visualizações', value: fmtNum(funnel?.productViews || 0), icon: Eye, color: 'text-sky-600', bg: 'bg-sky-100' },
+                                    { label: 'Carrinhos Criados', value: fmtNum(funnel?.cartsCreated || 0), icon: ShoppingCart, color: 'text-amber-600', bg: 'bg-amber-100' },
+                                    { label: 'Pedidos Feitos', value: fmtNum(funnel?.ordersCreated || 0), icon: ShoppingBag, color: 'text-blue-600', bg: 'bg-blue-100' },
+                                    { label: 'Pedidos Pagos', value: fmtNum(funnel?.ordersPaid || 0), icon: CreditCard, color: 'text-green-600', bg: 'bg-green-100' },
                                 ].map((step, index) => (
                                     <div key={index} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                                         <div className="flex items-center gap-3 mb-3">
@@ -559,7 +559,7 @@ animationDuration={1500}
                                 </div>
                                 <div className="mt-6 text-center">
                                     <p className="text-sm text-gray-500">Taxa de Conversão</p>
-                                    <p className="text-3xl font-bold text-indigo-600">{funnel.conversionRate}%</p>
+                                    <p className="text-3xl font-bold text-indigo-600">{funnel?.conversionRate || 0}%</p>
                                 </div>
                             </div>
                         </>
@@ -892,7 +892,7 @@ animationDuration={1500}
                                     { label: 'Taxa de Erro', value: `${performance.errorRate}%`, icon: Activity, color: 'text-orange-600', bg: 'bg-orange-100' },
                                     { label: 'Latência Média', value: `${performance.avgResponseTimeMs} ms`, icon: Zap, color: 'text-purple-600', bg: 'bg-purple-100' },
                                     { label: 'Uptime', value: formatUptime(performance.uptime), icon: Clock, color: 'text-green-600', bg: 'bg-green-100' },
-                                ].map((_kpiParam) => (
+                                ].map((kpi) => (
                                     <div key={kpi.label} className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center gap-4">
                                         <div className={`${kpi.bg} p-3 rounded-xl`}>
                                             <kpi.icon className={`w-5 h-5 ${kpi.color}`} />

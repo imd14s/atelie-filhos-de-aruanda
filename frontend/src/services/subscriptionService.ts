@@ -7,52 +7,108 @@ import { TENANT_HEADER } from './productService';
  * Handles recurring subscriptions and plans
  */
 const subscriptionService = {
-    /**
-     * Fetches all available subscription plans
-     */
-    getPlans: (): Promise<SubscriptionPlan[]> =>
-        api.get('/subscription-plans', { headers: TENANT_HEADER }).then(response => response.data),
+  /**
+   * Fetches all available subscription plans
+   * @returns Promise with list of subscription plans
+   */
+  getPlans: async (): Promise<SubscriptionPlan[]> => {
+    try {
+      const response = await api.get('/subscription-plans', { headers: TENANT_HEADER });
+      return response.data;
+    } catch (error) {
+      console.error('[subscriptionService] Error fetching plans:', error);
+      throw error;
+    }
+  },
 
-    /**
-     * Fetches amount specific subscription plan
-     * @param id - Plan ID
-     */
-    getPlan: (id: string): Promise<SubscriptionPlan> =>
-        api.get(`/subscription-plans/${id}`, { headers: TENANT_HEADER }).then(response => response.data),
+  /**
+   * Fetches a specific subscription plan
+   * @param id - Plan ID
+   * @returns Promise with subscription plan data
+   */
+  getPlan: async (id: string): Promise<SubscriptionPlan> => {
+    try {
+      const response = await api.get(`/subscription-plans/${id}`, { headers: TENANT_HEADER });
+      return response.data;
+    } catch (error) {
+      console.error('[subscriptionService] Error fetching plan:', error);
+      throw error;
+    }
+  },
 
-    /**
-     * Fetches user's active subscriptions
-     */
-    getUserSubscriptions: (): Promise<UserSubscription[]> =>
-        api.get('/subscriptions/my', { headers: TENANT_HEADER }).then(response => response.data),
+  /**
+   * Fetches user's active subscriptions
+   * @returns Promise with list of user subscriptions
+   */
+  getUserSubscriptions: async (): Promise<UserSubscription[]> => {
+    try {
+      const response = await api.get('/subscriptions/my', { headers: TENANT_HEADER });
+      return response.data;
+    } catch (error) {
+      console.error('[subscriptionService] Error fetching user subscriptions:', error);
+      throw error;
+    }
+  },
 
-    /**
-     * Creates amount new subscription
-     * @param data - Subscription data
-     */
-    subscribe: (data: Record<string, unknown>): Promise<UserSubscription> =>
-        api.post('/subscriptions', data, { headers: TENANT_HEADER }).then(response => response.data),
+  /**
+   * Creates a new subscription
+   * @param data - Subscription data
+   * @returns Promise with created subscription
+   */
+  subscribe: async (data: Record<string, unknown>): Promise<UserSubscription> => {
+    try {
+      const response = await api.post('/subscriptions', data, { headers: TENANT_HEADER });
+      return response.data;
+    } catch (error) {
+      console.error('[subscriptionService] Error creating subscription:', error);
+      throw error;
+    }
+  },
 
-    /**
-     * Pauses an active subscription
-     * @param id - Subscription ID
-     */
-    pauseSubscription: (id: string): Promise<UserSubscription> =>
-        api.patch(`/subscriptions/${id}/status?status=PAUSED`, {}, { headers: TENANT_HEADER }).then(response => response.data),
+  /**
+   * Pauses an active subscription
+   * @param id - Subscription ID
+   * @returns Promise with updated subscription
+   */
+  pauseSubscription: async (id: string): Promise<UserSubscription> => {
+    try {
+      const response = await api.patch(`/subscriptions/${id}/status?status=PAUSED`, {}, { headers: TENANT_HEADER });
+      return response.data;
+    } catch (error) {
+      console.error('[subscriptionService] Error pausing subscription:', error);
+      throw error;
+    }
+  },
 
-    /**
-     * Resumes amount paused subscription
-     * @param id - Subscription ID
-     */
-    resumeSubscription: (id: string): Promise<UserSubscription> =>
-        api.patch(`/subscriptions/${id}/status?status=ACTIVE`, {}, { headers: TENANT_HEADER }).then(response => response.data),
+  /**
+   * Resumes a paused subscription
+   * @param id - Subscription ID
+   * @returns Promise with updated subscription
+   */
+  resumeSubscription: async (id: string): Promise<UserSubscription> => {
+    try {
+      const response = await api.patch(`/subscriptions/${id}/status?status=ACTIVE`, {}, { headers: TENANT_HEADER });
+      return response.data;
+    } catch (error) {
+      console.error('[subscriptionService] Error resuming subscription:', error);
+      throw error;
+    }
+  },
 
-    /**
-     * Cancels amount subscription
-     * @param id - Subscription ID
-     */
-    cancelSubscription: (id: string): Promise<UserSubscription> =>
-        api.patch(`/subscriptions/${id}/status?status=CANCELLED`, {}, { headers: TENANT_HEADER }).then(response => response.data),
+  /**
+   * Cancels a subscription
+   * @param id - Subscription ID
+   * @returns Promise with updated subscription
+   */
+  cancelSubscription: async (id: string): Promise<UserSubscription> => {
+    try {
+      const response = await api.patch(`/subscriptions/${id}/status?status=CANCELLED`, {}, { headers: TENANT_HEADER });
+      return response.data;
+    } catch (error) {
+      console.error('[subscriptionService] Error canceling subscription:', error);
+      throw error;
+    }
+  },
 };
 
 export default subscriptionService;

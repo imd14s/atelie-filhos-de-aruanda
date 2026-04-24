@@ -24,7 +24,7 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewsLoade
                 const data = await productService.getReviews(productId) as Review[];
                 setReviews(data || []);
                 onReviewsLoaded?.(data || []);
-} catch (_error) {
+} catch (error) {
   console.error("[ReviewSection] Falha ao carregar reviews:", error);
                 setReviews([]);
             } finally {

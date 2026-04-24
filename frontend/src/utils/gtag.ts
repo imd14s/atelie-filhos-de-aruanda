@@ -87,7 +87,7 @@ export async function initDynamicAnalytics(): Promise<void> {
       window.gtag('config', data.adsConversionId);
     }
 
-  } catch (_error) {
+  } catch (error) {
   console.error('[Analytics] Failed to initialize analytics dynamically', error);
   }
 }
