@@ -116,4 +116,26 @@ public class ProductVariantService {
 	public Page<ProductVariant> listByProduct(UUID productId, Pageable pageable) {
 		return persistenceMapper.toDomainVariantsPage(variantRepository.findByProductId(productId, pageable));
 	}
+
+	/**
+	 * Busca e filtra variantes globalmente (para uso no catálogo).
+	 *
+	 * @param query
+	 *            Termo de busca (nome ou SKU).
+	 * @param categoryId
+	 *            ID da categoria.
+	 * @param stockFilter
+	 *            Filtro de estoque.
+	 * @param pageable
+	 *            Paginação.
+	 * @return Página de variantes filtradas.
+	 */
+	@Transactional(readOnly = true)
+	public Page<ProductVariant> searchAndFilterVariants(String query, UUID categoryId, String stockFilter,
+			Pageable pageable) {
+		return persistenceMapper.toDomainVariantsPage(variantRepository.findAll(
+				com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantSpecification
+						.filterVariants(query, categoryId, stockFilter),
+				pageable));
+	}
 }

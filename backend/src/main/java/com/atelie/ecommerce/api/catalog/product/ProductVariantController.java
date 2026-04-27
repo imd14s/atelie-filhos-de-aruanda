@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
@@ -61,7 +62,30 @@ public class ProductVariantController {
 	 * @return Página de DTOs de resposta das variantes.
 	 */
 	@GetMapping("/{productId}/variants")
-	public ResponseEntity<Page<ProductVariantResponse>> listAll(@PathVariable UUID productId, Pageable pageable) {
+	public ResponseEntity<Page<ProductVariantResponse>> listByProduct(@PathVariable UUID productId, Pageable pageable) {
 		return ResponseEntity.ok(service.listByProduct(productId, pageable).map(responseMapper::toVariantResponse));
+	}
+
+	/**
+	 * Lista todas as variantes do sistema com filtros globais.
+	 *
+	 * @param query
+	 *            Termo de busca.
+	 * @param categoryId
+	 *            ID da categoria.
+	 * @param stockFilter
+	 *            Filtro de estoque (low, out).
+	 * @param pageable
+	 *            Paginação.
+	 * @return Página de variantes filtradas.
+	 */
+	@GetMapping("/variants")
+	public ResponseEntity<Page<ProductVariantResponse>> listAll(
+			@RequestParam(value = "q", required = false) String query,
+			@RequestParam(required = false) UUID categoryId,
+			@RequestParam(required = false) String stockFilter,
+			Pageable pageable) {
+		return ResponseEntity.ok(service.searchAndFilterVariants(query, categoryId, stockFilter, pageable)
+				.map(responseMapper::toVariantResponse));
 	}
 }

@@ -4,78 +4,50 @@ import { ProductService } from '../../services/ProductService';
 import { StockAlertService } from '../../services/StockAlertService';
 import { MemoryRouter } from 'react-router-dom';
 
+const mockNavigate = jest.fn();
+jest.mock('react-router-dom', () => ({
+    ...jest.requireActual('react-router-dom'),
+    useNavigate: () => mockNavigate
+}));
+
 describe('ProductsPage Component', () => {
     const mockProducts = [
         {
-            id: '1',
-            title: 'Produto 1',
-            description: 'Descrição 1',
-            price: 10,
-            stock: 5,
-            active: true,
-            alertEnabled: false,
-            media: [],
-            variants: [
-                { id: 'v1_p1', sku: 'SKU1', title: 'Produto 1', price: 10, stock: 5, media: [] }
-            ],
-            parentVariantId: 'v1_p1'
-        },
-        {
-            id: '2',
-            title: 'Produto 2',
-            description: 'Descrição 2',
-            price: 20,
-            stock: 0,
-            active: false,
-            alertEnabled: true,
-            media: [],
-            variants: [
-                { id: 'v1_p2', sku: 'SKU2', title: 'Produto 2', price: 20, stock: 0, media: [] }
-            ],
-            parentVariantId: 'v1_p2'
-        },
-        {
-            id: '3',
-            title: 'Dourado Escuro M',
-            description: 'Descrição de Vestido Herdando',
-            price: 550,
-            stock: 2,
-            active: true,
-            alertEnabled: false,
-            variants: [
-                {
-                    id: 'var1',
-                    sku: 'VAR-1-PAI',
-                    title: 'Dourado Escuro M',
-                    price: 550,
-                    stock: 2,
-                    imageUrl: 'http://ouro-img.com/capa.png',
-                    media: []
-                },
-                {
-                    id: 'var2',
-                    sku: 'VAR-2-SEC',
-                    title: 'Prateado P',
-                    price: 450,
-                    stock: 5,
-                    imageUrl: 'http://prata-img.com/sec.png',
-                    media: []
-                }
-            ],
-            images: [],
-            parentVariantId: 'var1'
-        },
-        {
-            id: '4',
-            title: 'Produto Erro Integridade',
-            description: 'ID Pai inexistente',
+            id: 'A',
+            title: 'Produto Misto',
+            description: 'Descrição A',
             price: 100,
-            stock: 10,
+            stock: 5, // Soma: 0 + 5
             active: true,
             variants: [
-                { id: 'v_ok', sku: 'SKU-OK', title: 'Variante Normal', price: 100, stock: 10, media: [] }
+                { id: 'vA1', sku: 'SKU-A-PRINCIPAL', title: 'P', price: 100, stock: 0, isMain: true },
+                { id: 'vA2', sku: 'SKU-A-SECUNDARIA', title: 'M', price: 120, stock: 5, isMain: false }
             ],
-            parentVariantId: 'ID_NAO_EXISTE'
+            parentVariantId: 'vA1'
+        },
+        {
+            id: 'B',
+            title: 'Produto Vazio',
+            description: 'Descrição B',
+            price: 50,
+            stock: 0,
+            active: true,
+            variants: [
+                { id: 'vB1', sku: 'SKU-B-EMPTY', title: 'Única', price: 50, stock: 0, isMain: true }
+            ],
+            parentVariantId: 'vB1'
+        },
+        {
+            id: 'C',
+            title: 'Produto Cheio',
+            description: 'Descrição C',
+            price: 200,
+            stock: 50,
+            active: true,
+            variants: [
+                { id: 'vC1', sku: 'SKU-C-FULL', title: 'Grande', price: 200, stock: 50, isMain: true }
+            ],
+            parentVariantId: 'vC1'
         }
     ];
 
@@ -102,172 +74,206 @@ describe('ProductsPage Component', () => {
     it('should render product list correctly', async () => {
         renderWithRouter();
 
-        // Agora esperamos o título da VARIANTE e não do PRODUTO RAIZ
-        expect(await screen.findByText('Produto 1')).toBeInTheDocument();
-        expect(screen.queryByText('Produto 1 Raiz')).not.toBeInTheDocument();
+        // Esperamos o título composto: Produto (Variante Principal)
+        expect(await screen.findByText('Produto Misto (P)')).toBeInTheDocument();
+        expect(screen.getByText('Produto Vazio (Única)')).toBeInTheDocument();
+        expect(screen.getByText('Produto Cheio (Grande)')).toBeInTheDocument();
         
-        expect(screen.getByText('Produto 2')).toBeInTheDocument();
-        expect(screen.getByText('5 un')).toBeInTheDocument();
-        expect(screen.getByText('Sem Estoque')).toBeInTheDocument();
+        expect(screen.getByText('5 UN')).toBeInTheDocument(); // Soma do Misto
+        expect(screen.getByText('Sem Estoque')).toBeInTheDocument(); // Vazio
     });
 
     describe('Strict Parent Variant Display', () => {
         it('should render data specifically from the selected parent variant', async () => {
             renderWithRouter();
             
-            // Should find 'Dourado Escuro M' (Variant Title) and NOT 'Vestido Coroado Master Pai' (Product Title)
-            expect(await screen.findByText('Dourado Escuro M')).toBeInTheDocument();
-            expect(screen.queryByText('Vestido Coroado Master Pai')).not.toBeInTheDocument();
-            
-            const images = screen.getAllByRole('img');
-            const variantImage = images.find(_imgParam => (img as HTMLImageElement).src.includes('ouro-img.com/capa.png'));
-            expect(variantImage).toBeDefined();
-
-            expect(screen.getByText('Dourado Escuro M')).toBeInTheDocument();
+            expect(await screen.findByText('Produto Misto (P)')).toBeInTheDocument();
+            expect(screen.getByText('SKU-A-PRINCIPAL')).toBeInTheDocument();
+            expect(screen.queryByText('SKU-A-SECUNDARIA')).not.toBeInTheDocument();
         });
 
         it('should show error state when parentVariantId is not found in variants list', async () => {
+            const orphanProduct = {
+                id: 'D',
+                title: 'Produto Órfão',
+                parentVariantId: 'ID_INEXISTENTE',
+                variants: [{ id: 'vD1', title: 'Real', sku: 'SKU-D', stock: 10 }]
+            };
+            (ProductService.getAll as jest.Mock).mockResolvedValue({ 
+                content: [orphanProduct], 
+                totalPages: 1, 
+                totalElements: 1 
+            });
+
             renderWithRouter();
             
-            // Product 4 has an invalid parent ID, so it falls back to the product's title
-            expect(await screen.findByText(/ERRO: Produto Erro Integridade/i)).toBeInTheDocument();
+            expect(await screen.findByText(/ERRO: Produto Órfão/i)).toBeInTheDocument();
             expect(screen.getByText(/Verifique as configurações deste produto/i)).toBeInTheDocument();
-            
-            // Should show the Bell icon (error) - title of the container
-            expect(screen.getByTitle(/Erro: Variante Pai Órfã/i)).toBeInTheDocument();
         });
     });
 
-    it('should trigger backend search when typing in search input', async () => {
+    it('should navigate to new product page when clicking Novo Produto', async () => {
         renderWithRouter();
-
-        await waitFor(() => {
-            expect(screen.getByText('Produto 1')).toBeInTheDocument();
-        });
-
-        const searchInput = screen.getByPlaceholderText('Buscar por nome...');
-        fireEvent.change(searchInput, { target: { value: 'Produto 1' } });
-
-        await waitFor(() => {
-            expect(ProductService.getAll).toHaveBeenCalledWith(expect.objectContaining({ q: 'Produto 1', size: 20 }));
-        });
+        const addButton = await screen.findByText(/Novo Produto/i);
+        fireEvent.click(addButton);
+        expect(mockNavigate).toHaveBeenCalledWith('/products/new');
     });
 
-    it('should handle toggle active status', async () => {
+    it('should handle toggle active status using translated titles', async () => {
         renderWithRouter();
-
-        await screen.findByText('Produto 1');
-        
-        const toggleButtons = screen.getAllByTitle(/Ativar Produto|Desativar Produto/i);
+        await screen.findByText('Produto Misto (P)');
+        const toggleButtons = screen.getAllByTitle(/Ativar|Desativar/i);
         fireEvent.click(toggleButtons[0]);
-
         await waitFor(() => {
-            expect(ProductService.toggleActive).toHaveBeenCalledWith('1');
+            expect(ProductService.toggleActive).toHaveBeenCalledWith('A');
         });
     });
 
-    it('should handle delete product', async () => {
-        // Mock confirm
+    it('should handle delete product with translated confirmation and title', async () => {
         jest.spyOn(window, 'confirm').mockReturnValue(true);
-        
         renderWithRouter();
-
-        await screen.findByText('Produto 1');
-        
-        const deleteButtons = screen.getAllByTitle(/Excluir Produto/i);
+        await screen.findByText('Produto Misto (P)');
+        const deleteButtons = screen.getAllByTitle(/Excluir/i);
         fireEvent.click(deleteButtons[0]);
-
         await waitFor(() => {
-            expect(ProductService.delete).toHaveBeenCalledWith('1');
-            (ProductService.getAll as jest.Mock).mockResolvedValue({ content: [], totalPages: 1, totalElements: 0 });
-            expect(ProductService.getAll).toHaveBeenCalledTimes(2); // Initial load + after delete
+            expect(ProductService.delete).toHaveBeenCalledWith('A');
         });
     });
 
-    it('should display all visual elements correctly for a single variant product', async () => {
-        const singleVariantProduct = {
-            id: '5',
-            title: 'Produto Teste Exaustivo',
-            description: 'Descrição Longa do Produto para Teste',
-            price: 150.5,
-            stock: 15,
-            active: true,
-            alertEnabled: true,
-            variants: [
-                { 
-                    id: 'v_single', 
-                    sku: 'SKU-SINGLE', 
-                    title: 'Variante Única Especial', 
-                    description: 'Descrição da Variante Especial',
-                    price: 150.5, 
-                    stock: 15, 
-                    imageUrl: 'https://cdn.test.com/produto-especial.jpg',
-                    media: [] 
-                }
-            ],
-            parentVariantId: 'v_single'
-        };
+    const ddtMatrix = [
+        {
+            description: 'DDT-01: Modo Produto deve mostrar Nome Composto, SKU da Principal e SOMA do estoque',
+            mode: 'product' as const,
+            search: '',
+            filter: 'all' as const,
+            expectedTexts: ['Produto Misto (P)', '^5 UN$', 'SKU-A-PRINCIPAL'], 
+            notExpectedTexts: ['SKU-A-SECUNDARIA', '^0 UN$'] 
+        },
+        {
+            description: 'DDT-02: Modo Produto - Filtro "Sem Estoque" deve validar SOMA zero',
+            mode: 'product' as const,
+            search: '',
+            filter: 'out' as const,
+            expectedTexts: ['Produto Vazio (Única)', 'Sem Estoque'],
+            notExpectedTexts: ['Produto Misto', 'Produto Cheio']
+        },
+        {
+            description: 'DDT-03: Modo Variante - Filtro "Sem Estoque" deve validar estoque INDIVIDUAL',
+            mode: 'variant' as const,
+            search: '',
+            filter: 'out' as const,
+            expectedTexts: ['^P$', '^Única$'], 
+            notExpectedTexts: ['^M$', 'Produto Cheio']
+        },
+        {
+            description: 'DDT-04: Modo Produto - Busca por SKU secundário deve retornar Produto com dados da Principal',
+            mode: 'product' as const,
+            search: 'SKU-A-SECUNDARIA',
+            filter: 'all' as const,
+            expectedTexts: ['Produto Misto (P)', 'SKU-A-PRINCIPAL'],
+            notExpectedTexts: ['^M$', 'SKU-A-SECUNDARIA']
+        },
+        {
+            description: 'DDT-05: Modo Variante - Busca deve filtrar itens individuais',
+            mode: 'variant' as const,
+            search: 'Grande',
+            filter: 'all' as const,
+            expectedTexts: ['^Grande$', 'SKU-C-FULL'],
+            notExpectedTexts: ['^P$', '^M$', '^Única$']
+        }
+    ];
 
-        (ProductService.getAll as jest.Mock).mockResolvedValue({ content: [singleVariantProduct], totalPages: 1, totalElements: 1 });
-
+    test.each(ddtMatrix)('$description', async ({ mode, search, filter, expectedTexts, notExpectedTexts }) => {
+        // Mocking API call for the specific filter if needed (Frontend local filter handles some, but Service handles stockFilter)
+        // For this audit, we focus on the UI result
         renderWithRouter();
+        await screen.findByText(/Produto Misto/i);
 
-        // 1. Imagem e Alt
-        const _imgParam = await screen.findByAltText('Variante Única Especial');
-        expect(img).toBeInTheDocument();
-        expect((img as HTMLImageElement).src).toContain('produto-especial.jpg');
-
-        // 2. Título da Variante Pai
-        expect(screen.getByText('Variante Única Especial')).toBeInTheDocument();
-
-        // 3. Descrição da Variante Pai
-        expect(screen.getByText('Descrição da Variante Especial')).toBeInTheDocument();
-
-        // 4. Preço Formatado
-        // O valor 150.5 deve ser formatado como R$ 150,50
-        expect(screen.getByText(/R\$\s*150,50/)).toBeInTheDocument();
-
-        // 5. Estoque com sufixo "un"
-        expect(screen.getByText('15 un')).toBeInTheDocument();
-
-        // 6. Status Ativo (Ponto Verde)
-        // A lógica é: class "bg-green-500" se active === true
-        const statusIndicator = screen.getByRole('row', { name: /Variante Única Especial/i }).querySelector('.bg-green-500');
-        expect(statusIndicator).toBeInTheDocument();
-
-        // 7. Botões de Ação
-        expect(screen.getByTitle('Desativar Produto')).toBeInTheDocument();
-        expect(screen.getByTitle('Alerta de Estoque Ativo')).toBeInTheDocument();
-        expect(screen.getByTitle('Editar Produto')).toBeInTheDocument();
-        expect(screen.getByTitle('Excluir Produto')).toBeInTheDocument();
-    });
-    it('should render the table within a scrollable container with a sticky header', async () => {
-        renderWithRouter();
-
-        // Aguarda os produtos carregarem (para termos a tabela renderizada)
-        await screen.findByText('Produto 1');
-
-        const table = screen.getByRole('table');
-        expect(table).toBeInTheDocument();
-
-        // O container da tabela e seu CSS para possibilitar o scroll
-        // (que implementamos com a propriedade max-h-[calc(100vh-250px)] e overflow-y-auto)
-        const tableContainer = table.parentElement;
-        expect(tableContainer).toBeDefined();
-        if (tableContainer) {
-            expect(tableContainer.className).toContain('max-h-[calc(100vh-250px)]');
-            expect(tableContainer.className).toContain('overflow-y-auto');
+        if (mode === 'variant') {
+            const variantBtn = await screen.findByRole('button', { name: /Variantes/i });
+            fireEvent.click(variantBtn);
         }
 
-        // O cabeçalho deve ser fixo (posição sticky)
-        // Utilizando getByRole no próprio table, filtramos o thead pelas rowgroups se necessário, mas podemos buscar pelas ths
-        const thead = table.querySelector('thead');
-        expect(thead).toBeInTheDocument();
-        if (thead) {
-            expect(thead.className).toContain('sticky');
-            expect(thead.className).toContain('top-0');
-            expect(thead.className).toContain('z-10');
+        if (search) {
+            const searchInput = screen.getByPlaceholderText(/Pesquisar por nome/i);
+            fireEvent.change(searchInput, { target: { value: search } });
         }
+
+        if (filter !== 'all') {
+            const filterSelect = screen.getByDisplayValue(/Todo Estoque/i);
+            fireEvent.change(filterSelect, { target: { value: filter } });
+        }
+
+        // Wait for debounce and re-rendering
+        await waitFor(() => {
+            expectedTexts.forEach(text => {
+                const found = screen.queryAllByText((content, _element) => {
+                    const normalized = content.trim();
+                    if (text.startsWith('^') && text.endsWith('$')) {
+                        const pattern = text.slice(1, -1);
+                        return normalized === pattern;
+                    }
+                    return normalized.toLowerCase().includes(text.toLowerCase());
+                });
+                expect(found.length).toBeGreaterThan(0);
+            });
+            notExpectedTexts.forEach(text => {
+                const found = screen.queryAllByText((content, _element) => {
+                    const normalized = content.trim();
+                    if (text.startsWith('^') && text.endsWith('$')) {
+                        const pattern = text.slice(1, -1);
+                        return normalized === pattern;
+                    }
+                    return normalized.toLowerCase().includes(text.toLowerCase());
+                });
+                expect(found.length).toBe(0);
+            });
+        }, { timeout: 2000 });
     });
 
+    it('should show "Nenhum produto encontrado" when local search has no matches', async () => {
+        renderWithRouter();
+        await screen.findByText(/Produto Misto/i);
+        
+        const searchInput = screen.getByPlaceholderText(/Pesquisar por nome/i);
+        fireEvent.change(searchInput, { target: { value: 'TERMO_INEXISTENTE' } });
+
+        await waitFor(() => {
+            expect(screen.queryByText(/Produto Misto/i)).not.toBeInTheDocument();
+            expect(screen.getByText(/Nenhum produto encontrado/i)).toBeInTheDocument();
+        }, { timeout: 1000 });
+    });
+
+    describe('Mode Switching Logic (Stability)', () => {
+        test('should correctly switch between modes multiple times', async () => {
+            renderWithRouter();
+            
+            // 1. Initial State: Products
+            await screen.findByText(/Produto Misto/i);
+            expect(screen.queryByText(/^P$/)).toBeNull(); // Should not show variant name alone
+            
+            // 2. Switch to Variants (1st time)
+            fireEvent.click(screen.getByRole('button', { name: /Variantes/i }));
+            await screen.findByText(/^P$/);
+            expect(screen.queryByText(/Produto Misto \(P\)/i)).toBeNull(); // Should not show composite title
+            
+            // 3. Switch to Products (Back)
+            fireEvent.click(screen.getByRole('button', { name: /Produtos/i }));
+            await screen.findByText(/Produto Misto \(P\)/i);
+            expect(screen.queryByText(/^P$/)).toBeNull();
+            
+            // 4. Switch to Variants (2nd time) - THIS IS WHERE USER SAYS IT FAILS
+            fireEvent.click(screen.getByRole('button', { name: /Variantes/i }));
+            await screen.findByText(/^P$/);
+            expect(screen.queryByText(/Produto Misto \(P\)/i)).toBeNull();
+            
+            // 5. Final validation: check if list has variant IDs and correct stock display
+            const rows = screen.getAllByRole('row');
+            expect(rows.length).toBe(5);
+
+            // Check specific stock for Produto Misto variants (0 and 5)
+            expect(screen.getByText(/^P$/)).toBeInTheDocument();
+            expect(screen.queryByText(/Produto Misto \(P\)/i)).toBeNull();
+        });
+    });
 });

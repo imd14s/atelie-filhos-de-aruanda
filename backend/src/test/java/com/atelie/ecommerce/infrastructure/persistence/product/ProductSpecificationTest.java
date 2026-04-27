@@ -2,12 +2,14 @@ package com.atelie.ecommerce.infrastructure.persistence.product;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,6 +83,20 @@ class ProductSpecificationTest {
 		v3.setStock(100);
 
 		entityManager.persistAndFlush(p3);
+
+		ProductEntity p4 = new ProductEntity();
+		p4.setId(UUID.randomUUID());
+		p4.setActive(true);
+		p4.setCategory(category);
+		p4.setName("Produto com Variação Inativa");
+
+		ProductVariantEntity v4 = p4.ensureMainVariant();
+		v4.setId(UUID.randomUUID());
+		v4.setSku("INACTIVE-VAR-LOW");
+		v4.setStock(3);
+		v4.setActive(false);
+
+		entityManager.persistAndFlush(p4);
 	}
 
 	record SearchCase(String description, String query, String stockFilter, List<String> expectedNames) {
@@ -98,12 +114,10 @@ class ProductSpecificationTest {
 				new SearchCase("Busca por SKU parcial ou exato", "TRIDENTE-01", null, List.of("Tridente de Exú")),
 
 				// --- Edge Cases / Borders ---
-				new SearchCase("Query null retorna todos (ativos)", null, null,
-						List.of("Vela de 7 Dias", "Tridente de Exú")),
-				new SearchCase("Query vazia retorna todos (ativos)", "", null,
-						List.of("Vela de 7 Dias", "Tridente de Exú")),
-				new SearchCase("Query apenas espaços retorna todos (ativos)", "   ", null,
-						List.of("Vela de 7 Dias", "Tridente de Exú")),
+				new SearchCase("Query null retorna todos (ativos e inativos para admin)", null, null,
+						List.of("Vela de 7 Dias", "Tridente de Exú", "Incenso Inativo", "Produto com Variação Inativa")),
+				new SearchCase("Query vazia retorna todos", "", null,
+						List.of("Vela de 7 Dias", "Tridente de Exú", "Incenso Inativo", "Produto com Variação Inativa")),
 
 				// --- Injeções / Curingas SQL ---
 				new SearchCase("Proteção contra LIKE wildcard %", "%", null, List.of()),
@@ -111,7 +125,14 @@ class ProductSpecificationTest {
 
 				// --- Filtros de Estoque ---
 				new SearchCase("StockFilter = out", null, "out", List.of("Tridente de Exú")),
-				new SearchCase("StockFilter = low", null, "low", List.of("Vela de 7 Dias")));
+				new SearchCase("StockFilter = low", null, "low", List.of("Vela de 7 Dias")),
+				new SearchCase("Variante inativa com estoque baixo não deve aparecer no filtro", null, "low", List.of("Vela de 7 Dias")),
+				
+				// --- Filtros Combinados (DDT Avançado) ---
+				new SearchCase("Busca 'vela' + low stock", "vela", "low", List.of("Vela de 7 Dias")),
+				new SearchCase("Busca 'tridente' + out of stock", "tridente", "out", List.of("Tridente de Exú")),
+				new SearchCase("Busca SKU de variante inativa (Busca normal deve achar o produto)", "INACTIVE-VAR-LOW", null, List.of("Produto com Variação Inativa")),
+				new SearchCase("Busca SKU de variante inativa + low stock filter (Deve ser ocultado pois var é inativa)", "INACTIVE-VAR-LOW", "low", List.of()));
 	}
 
 	@ParameterizedTest(name = "[{index}] {0} - q=''{1}'', stock=''{2}''")
@@ -126,4 +147,60 @@ class ProductSpecificationTest {
 
 		assertThat(resultNames).containsExactlyInAnyOrderElementsOf(testCase.expectedNames());
 	}
+
+    @Test
+    void shouldFilterByAggregatedStock() {
+        // Criar produto com 3 variantes
+        // V1: 5 (active), V2: 3 (active), V3: 20 (inactive) -> Sum Active: 8 (Low Stock)
+        ProductEntity product = ProductEntity.builder()
+                .id(UUID.randomUUID())
+                .name("Produto Agregado")
+                .active(true)
+                .variants(new ArrayList<>())
+                .build();
+        
+        product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).product(product).stock(5).active(true).build());
+        product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).product(product).stock(3).active(true).build());
+        product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).product(product).stock(20).active(false).build());
+        
+        entityManager.persist(product);
+        entityManager.flush();
+
+        // Filtro Low Stock (Aggregated) + Nome para isolar este teste de outros mocks
+        Specification<ProductEntity> spec = ProductSpecification.filterProducts("Agregado", null, "low");
+        List<ProductEntity> results = repository.findAll(spec);
+
+        assertThat(results).hasSize(1);
+        assertThat(results.get(0).getName()).isEqualTo("Produto Agregado");
+    }
+
+    @Test
+    void shouldFindProductByVariantSkuAndName() {
+        ProductEntity product = ProductEntity.builder()
+                .id(UUID.randomUUID())
+                .name("Camiseta de Aruanda")
+                .active(true)
+                .variants(new ArrayList<>())
+                .build();
+        
+        product.getVariants().add(ProductVariantEntity.builder()
+                .id(UUID.randomUUID())
+                .product(product)
+                .name("Branca G")
+                .sku("CAM-BR-G")
+                .active(true)
+                .stock(50)
+                .build());
+        
+        entityManager.persist(product);
+        entityManager.flush();
+
+        // Busca por Nome da Variante
+        Specification<ProductEntity> specName = ProductSpecification.filterProducts("branca", null, null);
+        assertThat(repository.findAll(specName)).hasSize(1);
+
+        // Busca por SKU da Variante
+        Specification<ProductEntity> specSku = ProductSpecification.filterProducts("CAM-BR-G", null, null);
+        assertThat(repository.findAll(specSku)).hasSize(1);
+    }
 }

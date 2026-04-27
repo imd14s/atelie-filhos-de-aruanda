@@ -917,14 +917,11 @@ public class ProductService {
 		return productGateway.fullTextSearch(searchQuery, pageable);
 	}
 
-	public Page<Product> searchAndFilterProducts(String searchQuery, UUID categoryIdentifier, String stockFilter, Pageable pageable) {
-		if (searchQuery != null && !searchQuery.isBlank()) {
-			return productGateway.fullTextSearch(searchQuery, pageable);
-		}
-		if (categoryIdentifier != null) {
-			return productGateway.findByCategoryId(categoryIdentifier, pageable);
-		}
-		return productGateway.findByActiveTrue(pageable);
+	public Page<Product> searchAndFilterProducts(String searchQuery, UUID categoryIdentifier, String stockFilter,
+			Pageable pageable) {
+		log.debug("Searching and filtering products: query={}, categoryId={}, stockFilter={}", searchQuery,
+				categoryIdentifier, stockFilter);
+		return productGateway.searchAndFilter(searchQuery, categoryIdentifier, null, null, null, stockFilter, pageable);
 	}
 
 	private void deleteImageFromCloudinary(String imageUrlValue) {
@@ -955,6 +952,13 @@ public class ProductService {
 	 *            Parâmetros de paginação.
 	 * @return Página de produtos do domínio.
 	 */
+	public Page<com.atelie.ecommerce.domain.catalog.model.ProductVariant> searchAndFilterVariants(String searchQuery, UUID categoryIdentifier, String stockFilter,
+			Pageable pageable) {
+		log.debug("Searching and filtering VARIANTS: query={}, categoryId={}, stockFilter={}", searchQuery,
+				categoryIdentifier, stockFilter);
+		return productGateway.searchAndFilterVariants(searchQuery, categoryIdentifier, stockFilter, pageable);
+	}
+
 	@Transactional(readOnly = true)
 	public Page<Product> findAll(Pageable pageable) {
 		return productGateway.findAll(pageable);

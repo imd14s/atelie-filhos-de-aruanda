@@ -39,6 +39,7 @@ interface BackendProduct {
   tenantId?: string;
   createdAt: string;
   updatedAt: string;
+  stock?: number;
 }
 
 export interface PaginatedProducts {
@@ -53,37 +54,75 @@ export interface GetAllProductsParams {
   q?: string;
   stockFilter?: string;
   stockSort?: string;
+  displayMode?: 'product' | 'variant';
+  categoryId?: string;
 }
 
 export const ProductService = {
   /**
-   * Fetches a paginated list of products from the backend APIs.
-   * @param params - Optional parameters for pagination, searching and filtering (page, size, q, stockFilter).
-   * @returns A promise that resolves to a PaginatedProducts object containing the content array and pagination metadata.
+   * Fetches a paginated list of products or variants from the backend APIs.
+   * @param params - Optional parameters for pagination, searching and filtering.
+   * @returns A promise that resolves to a PaginatedProducts object.
    */
   getAll: async (params?: GetAllProductsParams): Promise<PaginatedProducts> => {
-    const { data } = await api.get<{ content?: BackendProduct[], totalPages?: number, totalElements?: number } | BackendProduct[]>('/products', { params });
+    const { stockSort, displayMode = 'product', ...rest } = params || {};
+    const finalParams = {
+      ...rest,
+      sort: stockSort && stockSort !== 'none' ? `stock,${stockSort}` : undefined
+    };
+
+    const endpoint = displayMode === 'variant' ? '/products/variants' : '/products';
+    const { data } = await api.get<any>(endpoint, { params: finalParams });
+    
     const isArray = Array.isArray(data);
     const rawContent = isArray ? data : (data.content || []);
     const totalPages = isArray ? 1 : (data.totalPages || 1);
     const totalElements = isArray ? rawContent.length : (data.totalElements || rawContent.length);
 
-    const content = rawContent.map((_product) => {
-      const parentVariantId = _product.parentVariantId || _product.parent_variant_id;
-      const variants = (_product.variants || []).map(_variant => ({
-        ..._variant,
-        stock: _variant.stock ?? 0
+    const content = rawContent.map((item: any) => {
+      if (displayMode === 'variant') {
+        // Mapeamento de VARIANTE INDIVIDUAL para formato de PRODUTO (para compatibilidade com a Tabela)
+        return {
+          id: item.variantId,
+          title: item.name,
+          price: item.price,
+          stock: item.stock ?? 0,
+          description: item.description,
+          active: item.active !== false,
+          category: item.categoryId || '',
+          variants: [{
+            id: item.variantId,
+            sku: item.skuCode,
+            title: item.name,
+            price: item.price,
+            stock: item.stock ?? 0,
+            isMain: true,
+            active: item.active !== false,
+            imageUrl: item.imageUrl,
+            media: item.media
+          }],
+          createdAt: item.createdAt,
+          updatedAt: item.updatedAt
+        } as unknown as Product;
+      }
+
+      // Mapeamento de PRODUTO AGRUPADO
+      const parentVariantId = item.productId ? (item.parentVariantId || item.parent_variant_id) : undefined;
+      const variants = (item.variants || []).map((_v: any) => ({
+        ..._v,
+        stock: _v.stock ?? 0
       }));
       
-      const parentVariant = variants.find(_variant => _variant.id === parentVariantId) || variants[0];
+      const parentVariant = variants.find((_v: any) => _v.id === parentVariantId) || variants[0];
 
       return {
-        ..._product,
-        title: parentVariant?.title,
+        ...item,
+        id: item.productId, // backend uses productId
+        title: item.name,
         price: parentVariant?.price,
-        stock: parentVariant?.stock ?? 0,
-        description: parentVariant?.description,
-        category: (typeof _product.category === 'string' ? _product.category : _product.category?.id || '') as string,
+        stock: item.stock ?? (parentVariant?.stock ?? 0),
+        description: item.description,
+        category: (typeof item.category === 'string' ? item.category : item.category?.id || '') as string,
         variants
       } as unknown as Product;
     });

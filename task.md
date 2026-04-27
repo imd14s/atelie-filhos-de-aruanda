@@ -1,39 +1,30 @@
-# Checklist de Estabilização - Dashboard Admin
+# Projeto Backend Ateliê Filhos de Aruanda
 
-## FASE 6 - Estabilização de Pedidos ✅ CONCLUÍDA
-- [x] Corrigir ReferenceErrors em OrdersList.tsx
-- [x] Corrigir ReferenceErrors em OrderDetailModal.tsx
-- [x] Sincronizar finalTotal em types/order.ts
-- [x] Migrar endpoint para /admin/orders
+## Requisitos Técnicos e Auditoria
 
-## FASE 7 - Estabilização do CRM ✅ CONCLUÍDA
-- [x] Corrigir ReferenceErrors em MessagesPage.tsx (variáveis t, msg, rev)
-- [x] Validar renderização de mensagens e avaliações
-
-## FASE 8 - Alertas de Estoque e Auditoria Massiva ✅ CONCLUÍDA
-- [x] Corrigir ReferenceErrors em StockAlertService.ts
-- [x] Corrigir ReferenceErrors em useStockAlerts.ts
-- [x] Corrigir ReferenceErrors em ProductsPage.tsx
-- [x] Corrigir ReferenceErrors em CreatableCategorySelect.tsx
-- [x] Corrigir ReferenceErrors em CategoriesPage.tsx
-- [x] Corrigir ReferenceErrors em ToastContext.tsx
-- [x] Corrigir ReferenceErrors em CampaignsPage.tsx
-- [x] Corrigir ReferenceErrors em EmailMarketingHub.tsx
-- [x] Corrigir ReferenceErrors em ProductFavoritesRanking.tsx
-- [x] Corrigir ReferenceErrors em AbandonedCartPage.tsx
-- [x] Corrigir ReferenceErrors em StaffNotificationsPage.tsx
-- [x] Corrigir ReferenceErrors em BlogCategoriesPage.tsx
-- [x] Corrigir ReferenceErrors em BlogCommentsPage.tsx
-- [x] Corrigir ReferenceErrors em SubscriptionPlansPage.tsx
-- [x] Corrigir ReferenceErrors em AffiliateList.tsx
-- [x] Corrigir ReferenceErrors em ClientsPage.tsx
-- [x] Corrigir ReferenceErrors em TeamPage.tsx
-- [x] Corrigir ReferenceErrors em ShippingPage.tsx
-- [x] Corrigir ReferenceErrors em PaymentPage.tsx
-- [x] Corrigir ReferenceErrors em StockAlertPage.tsx
-- [x] Auditoria Massiva em todo o diretório src/ (0 erros residuais)
+- [x] **Auditoria de Infraestrutura**: Sincronização entre modos "Produtos" e "Variantes".
+- [x] **Persistência Real**: Informações puxadas diretamente do banco de dados (H2/SQL).
+- [x] **Testes de Integração (DDT)**: Validação de persistência e filtros reais (Substituição de Mocks).
+- [x] **Modo Produto (Agrupado)**:
+    - [x] Exibição de variante principal (Título, Nome, SKU, Preço).
+    - [x] Quantidade total consolidada das variantes.
+    - [x] Pesquisa por Nome e SKU.
+- [x] **Modo Variante (Individual)**:
+    - [x] Listagem global de todas as variantes (`GET /api/products/variants`).
+    - [x] Informações individuais (Nome, SKU próprio, Estoque individual).
+    - [x] Filtros independentes respeitados por variante.
+- [x] **Filtros Adicionais**:
+    - [x] Filtro "Sem Estoque".
+    - [x] Filtro "Estoque abaixo de 10".
+    - [x] Ordenação (Menor para Maior / Maior para Menor).
+- [x] **Validação Final**:
+    - [x] Sincronização da UI (Dashboard) com o novo endpoint de variantes.
 
 ---
-## Próximos Passos
-- [ ] Implementar Error Boundaries globais
-- [ ] Refatoração de componentes legados com variáveis curtas residuais (não críticas)
+
+## Checkpoints de Qualidade
+- [x] Todos os testes de integração passando (`mvn test`).
+- [x] Zero violações de Checkstyle e PMD.
+- [x] Documentação de Spec atualizada (`docs/spec/catalog.md`).
+
+**Nota Final**: O sistema atingiu um estado de estabilização robusto após a implementação dos testes de integração baseados em DDT (Data-Driven Testing) e a consolidação do endpoint global de variantes. A transição para a persistência real via H2 eliminou inconsistências entre a camada de dados e a interface, garantindo que o catálogo do Ateliê Filhos de Aruanda opere com precisão absoluta em ambos os modos de visualização.

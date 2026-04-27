@@ -19,9 +19,14 @@ public class ProductSpecification {
 			criteriaQuery.distinct(true);
 
 			List<Predicate> predicates = new ArrayList<>();
-			predicates.add(criteriaBuilder.isTrue(root.get("active")));
 
-			Join<ProductEntity, ProductVariantEntity> variantsJoin = root.join("variants", JoinType.INNER);
+			Join<ProductEntity, ProductVariantEntity> variantsJoin = null;
+
+			if ((query != null && !query.isBlank()) || (stockFilter != null && !stockFilter.isBlank())) {
+				// Se temos filtro de estoque, precisamos de um INNER JOIN para garantir que o produto tenha ao menos uma variante válida
+				JoinType joinType = (stockFilter != null && !stockFilter.isBlank()) ? JoinType.INNER : JoinType.LEFT;
+				variantsJoin = root.join("variants", joinType);
+			}
 
 			if (query != null && !query.isBlank()) {
 				List<String> tokens = SearchNormalizer.tokenize(query);
@@ -40,8 +45,10 @@ public class ProductSpecification {
 								String.class, criteriaBuilder.lower(root.get("name")), criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS),
 								criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
 						Predicate productNameMatch = criteriaBuilder.like(translateProductName, searchPattern);
+						
+						Predicate skuMatch = criteriaBuilder.like(criteriaBuilder.lower(variantsJoin.get("sku")), searchPattern);
 
-						Predicate nameMatch = criteriaBuilder.or(variantNameMatch, productNameMatch);
+						Predicate nameMatch = criteriaBuilder.or(variantNameMatch, productNameMatch, skuMatch);
 						tokenPredicates.add(nameMatch);
 					}
 					predicates.add(criteriaBuilder.and(tokenPredicates.toArray(new Predicate[0])));
@@ -53,15 +60,22 @@ public class ProductSpecification {
 			}
 
 			if (stockFilter != null && !stockFilter.isBlank()) {
-				Predicate isMainVariant = criteriaBuilder.isTrue(variantsJoin.get("isMain"));
+				// Apenas produtos com ao menos uma variante ativa contam para filtros de estoque
+				predicates.add(criteriaBuilder.equal(variantsJoin.get("active"), true));
 
 				if (stockFilter.equalsIgnoreCase("out")) {
-					predicates.add(criteriaBuilder.and(isMainVariant, criteriaBuilder.lessThanOrEqualTo(variantsJoin.get("stock"), 0)));
+					predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("stock"), 0));
 				} else if (stockFilter.equalsIgnoreCase("low")) {
-					predicates.add(criteriaBuilder.and(isMainVariant, criteriaBuilder.greaterThan(variantsJoin.get("stock"), 0),
-							criteriaBuilder.lessThanOrEqualTo(variantsJoin.get("stock"), 10)));
+					predicates.add(criteriaBuilder.and(
+							criteriaBuilder.greaterThan(root.get("stock"), 0),
+							criteriaBuilder.lessThanOrEqualTo(root.get("stock"), 10)
+					));
 				}
 			}
+			
+			// Por padrão, admin vê tudo, mas podemos filtrar aqui se necessário. 
+			// Como o Dashboard Admin é o principal consumidor, vamos manter a visibilidade total 
+			// mas garantir que os filtros de estoque sejam precisos.
 
 			return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
 		};

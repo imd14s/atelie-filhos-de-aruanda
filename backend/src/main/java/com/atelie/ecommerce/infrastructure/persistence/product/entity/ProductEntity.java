@@ -74,9 +74,8 @@ public class ProductEntity {
 	private BigDecimal width;
 	private BigDecimal length;
 
-	@Builder.Default
-	@Column(name = "stock_quantity")
-	private Integer stock = 0;
+	@org.hibernate.annotations.Formula("(SELECT COALESCE(SUM(v.stock_quantity), 0) FROM product_variants v WHERE v.product_id = id AND v.active = true)")
+	private Integer stock;
 
 	@PrePersist
 	protected void onCreate() {

@@ -23,6 +23,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPer
 public class ProductPersistenceGateway implements ProductGateway {
 
 	private final JpaProductRepository repository;
+	private final com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository variantRepository;
 	private final ProductPersistenceMapper mapper;
 
 	@Override
@@ -93,14 +94,18 @@ public class ProductPersistenceGateway implements ProductGateway {
 
 	@Override
 	public Page<Product> searchAndFilter(String searchTerm, UUID categoryId, BigDecimal minPrice, BigDecimal maxPrice,
-			Boolean active, Pageable pageable) {
-		if (searchTerm != null && !searchTerm.isBlank()) {
-			return fullTextSearch(searchTerm, pageable);
-		}
-		if (categoryId != null) {
-			return findByCategoryId(categoryId, pageable);
-		}
-		return findAll(pageable);
+			Boolean active, String stockFilter, Pageable pageable) {
+		return repository
+				.findAll(com.atelie.ecommerce.infrastructure.persistence.product.ProductSpecification
+						.filterProducts(searchTerm, categoryId, stockFilter), pageable)
+				.map(mapper::toDomain);
+	}
+
+	@Override
+	public Page<com.atelie.ecommerce.domain.catalog.model.ProductVariant> searchAndFilterVariants(String searchTerm,
+			UUID categoryId, String stockFilter, Pageable pageable) {
+		return variantRepository.findAll(com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantSpecification
+				.filterVariants(searchTerm, categoryId, stockFilter), pageable).map(mapper::toDomainVariant);
 	}
 
 	@Override

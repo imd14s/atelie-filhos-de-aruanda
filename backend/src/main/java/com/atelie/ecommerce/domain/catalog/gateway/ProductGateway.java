@@ -48,7 +48,9 @@ public interface ProductGateway {
 	Page<Product> findByCategoryId(UUID categoryId, Pageable pageable);
 
 	Page<Product> searchAndFilter(String searchTerm, UUID categoryId, BigDecimal minPrice, BigDecimal maxPrice,
-			Boolean active, Pageable pageable);
+			Boolean active, String stockFilter, Pageable pageable);
+
+	Page<com.atelie.ecommerce.domain.catalog.model.ProductVariant> searchAndFilterVariants(String searchTerm, UUID categoryId, String stockFilter, Pageable pageable);
 
 	long count();
 }
