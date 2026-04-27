@@ -258,7 +258,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
             {formatDate(order.createdAt)}
           </td>
                                         <td className="p-4 text-right">
-                                            <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <div className="flex justify-end gap-2">
                                                 {order.status === 'PENDING' && (
                                                     <button
                                                         onClick={(event) => handleApproveClick(event, order.id)}
