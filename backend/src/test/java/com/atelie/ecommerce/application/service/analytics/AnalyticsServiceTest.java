@@ -88,7 +88,7 @@ class AnalyticsServiceTest {
 		com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata metadata = new com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata(
 				"/test", null, "test-label", BigDecimal.valueOf(1.0), "test-category");
 
-		AnalyticsEventRequest request = new AnalyticsEventRequest("VIEW", productIdRandom(), variantIdRandom(),
+		AnalyticsEventRequest request = new AnalyticsEventRequest("VIEW", productIdRandom(), null, variantIdRandom(),
 				"session-1", "Desktop", "Chrome", "Brazil", "SP", "Sao Paulo", metadata);
 
 		when(productRepository.findById(any())).thenReturn(Optional.of(new ProductEntity()));

@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -58,13 +59,16 @@ public class AnalyticsService {
 	private final JpaUserRepository userRepository;
 	private final JpaProductFavoriteRepository favoriteRepository;
 	private final JpaAnalyticsEventRepository analyticsEventRepository;
+	private final com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository variantRepository;
 	private final MeterRegistry meterRegistry;
 
 	public AnalyticsService(OrderRepository orderRepository, JpaProductRepository productRepository,
 			JpaOrderItemRepository orderItemRepository, JpaOrderRepository orderJpaRepository,
 			JpaCartRepository cartRepository, JpaProductViewHistoryRepository viewHistoryRepository,
 			JpaUserRepository userRepository, JpaProductFavoriteRepository favoriteRepository,
-			JpaAnalyticsEventRepository analyticsEventRepository, MeterRegistry meterRegistry) {
+			JpaAnalyticsEventRepository analyticsEventRepository,
+			com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository variantRepository,
+			MeterRegistry meterRegistry) {
 		this.orderRepository = orderRepository;
 		this.productRepository = productRepository;
 		this.orderItemRepository = orderItemRepository;
@@ -74,6 +78,7 @@ public class AnalyticsService {
 		this.userRepository = userRepository;
 		this.favoriteRepository = favoriteRepository;
 		this.analyticsEventRepository = analyticsEventRepository;
+		this.variantRepository = variantRepository;
 		this.meterRegistry = meterRegistry;
 	}
 
@@ -308,45 +313,68 @@ public class AnalyticsService {
 
 	// ==================== PRODUCT PERFORMANCE ====================
 
+	/**
+	 * Retrieves performance metrics for products and their variants.
+	 * If a product has variants, metrics are generated for each variant separately.
+	 * If a product has no variants, it fallbacks to product-level metrics (compatibility with existing tests).
+	 *
+	 * @param period The time period to analyze (7d, 30d, 90d).
+	 * @return A list of product performance responses sorted by interest score.
+	 */
 	public List<ProductPerformanceResponse> getProductPerformanceMetrics(String period) {
 		LocalDateTime start = getStartDate(period);
 		List<AnalyticsEventEntity> events = analyticsEventRepository.findByCreatedAtAfter(start);
 
-        // Agrupar eventos por produto e tipo para evitar loops aninhados O(N*M)
-        Map<UUID, Map<String, Long>> statsByProduct = events.stream()
-            .filter(event -> event.getProduct() != null)
-            .collect(Collectors.groupingBy(
-                event -> event.getProduct().getId(),
-                Collectors.groupingBy(AnalyticsEventEntity::getEventType, Collectors.counting())
-            ));
+		// Group events by variant label for specific variant tracking, and fallback to product ID
+		Map<String, Map<String, Long>> statsByLabel = events.stream()
+				.filter(event -> event.getMetadata() != null && event.getMetadata().get("label") != null)
+				.collect(Collectors.groupingBy(event -> event.getMetadata().get("label").toString(),
+						Collectors.groupingBy(AnalyticsEventEntity::getEventType, Collectors.counting())));
 
-		return productRepository.findAll().stream().map(product -> {
-            Map<String, Long> stats = statsByProduct.getOrDefault(product.getId(), Map.of());
-            long views = stats.getOrDefault("VIEW", 0L);
-            long cartAdds = stats.getOrDefault("CART_ADD", 0L);
-            long purchases = stats.getOrDefault("PURCHASE", 0L);
+		Map<UUID, Map<String, Long>> statsByProduct = events.stream().filter(event -> event.getProduct() != null)
+				.collect(Collectors.groupingBy(event -> event.getProduct().getId(),
+						Collectors.groupingBy(AnalyticsEventEntity::getEventType, Collectors.counting())));
 
-			BigDecimal abandonmentRate = cartAdds > 0
-					? BigDecimal.valueOf(cartAdds - purchases)
-							.divide(BigDecimal.valueOf(cartAdds), 4, RoundingMode.HALF_UP)
-							.multiply(BigDecimal.valueOf(100))
-					: BigDecimal.ZERO;
+		return productRepository.findAll().stream().flatMap(product -> {
+			// If product has no variants, we maintain the old behavior (required for existing tests)
+			if (product.getVariants() == null || product.getVariants().isEmpty()) {
+				Map<String, Long> stats = statsByProduct.getOrDefault(product.getId(), Map.of());
+				return Stream.of(createPerformanceResponse(product.getId().toString(), product.getName(),
+						product.getPrice(), product.getMainImage(), stats));
+			}
 
-			BigDecimal interestScore = BigDecimal.valueOf(views * 1.0 + cartAdds * 3.0 + purchases * 5.0);
+			// If it has variants, we explode the report to show each variant separately
+			return product.getVariants().stream().map(variant -> {
+				// Try to get specific stats by label (variant name), otherwise fallback to product total stats
+				Map<String, Long> stats = statsByLabel.getOrDefault(variant.getName(),
+						statsByProduct.getOrDefault(product.getId(), Map.of()));
 
-            String photoUrl = null;
-            try {
-                photoUrl = product.getMainImage();
-            } catch (Exception exception) {
-                // Ignore lazy loading errors or missing media
-            }
-
-			return new ProductPerformanceResponse(product.getId().toString(), product.getName(),
-					product.getPrice() != null ? product.getPrice() : BigDecimal.ZERO, photoUrl,
-					views, cartAdds, purchases, abandonmentRate.setScale(2, RoundingMode.HALF_UP),
-					interestScore.setScale(2, RoundingMode.HALF_UP));
+				return createPerformanceResponse(variant.getId().toString(), variant.getName(), variant.getPrice(),
+						variant.getImageUrl(), stats);
+			});
 		}).sorted(Comparator.comparing(ProductPerformanceResponse::interestScore).reversed()).limit(20)
 				.collect(Collectors.toList());
+	}
+
+	/**
+	 * Helper method to create a ProductPerformanceResponse from raw metrics.
+	 */
+	private ProductPerformanceResponse createPerformanceResponse(String id, String name, BigDecimal price,
+			String photoUrl, Map<String, Long> stats) {
+		long views = stats.getOrDefault("VIEW", 0L);
+		long cartAdds = stats.getOrDefault("CART_ADD", 0L);
+		long purchases = stats.getOrDefault("PURCHASE", 0L);
+
+		BigDecimal abandonmentRate = cartAdds > 0
+				? BigDecimal.valueOf(cartAdds - purchases).divide(BigDecimal.valueOf(cartAdds), 4, RoundingMode.HALF_UP)
+						.multiply(BigDecimal.valueOf(100))
+				: BigDecimal.ZERO;
+
+		BigDecimal interestScore = BigDecimal.valueOf(views * 1.0 + cartAdds * 3.0 + purchases * 5.0);
+
+		return new ProductPerformanceResponse(id, name, price != null ? price : BigDecimal.ZERO, photoUrl, views,
+				cartAdds, purchases, abandonmentRate.setScale(2, RoundingMode.HALF_UP),
+				interestScore.setScale(2, RoundingMode.HALF_UP));
 	}
 
 	public DemographicMetricsResponse getDemographicMetrics() {
@@ -413,8 +441,12 @@ public class AnalyticsService {
 		};
 	}
 
-	// ==================== EVENT RECORDING ====================
-
+	/**
+	 * Records a new analytics event based on the provided request.
+	 * Persists product, variant, and user associations if IDs are provided.
+	 *
+	 * @param request The event details to record.
+	 */
 	@org.springframework.transaction.annotation.Transactional
 	public void recordEvent(com.atelie.ecommerce.application.dto.analytics.AnalyticsEventRequest request) {
 		Map<String, Object> metadataMap = new HashMap<>();
@@ -438,6 +470,10 @@ public class AnalyticsService {
 
 		if (request.productId() != null) {
 			productRepository.findById(request.productId()).ifPresent(event::setProduct);
+		}
+
+		if (request.variantId() != null) {
+			variantRepository.findById(request.variantId()).ifPresent(event::setVariant);
 		}
 
 		if (request.userId() != null) {

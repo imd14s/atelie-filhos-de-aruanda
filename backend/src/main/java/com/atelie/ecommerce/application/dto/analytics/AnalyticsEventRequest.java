@@ -29,6 +29,7 @@ import jakarta.validation.constraints.NotBlank;
  *            metadata adicional do evento
  * @return instancia imutavel da requisicao de evento de analytics
  */
-public record AnalyticsEventRequest(@NotBlank String eventType, UUID productId, UUID userId, String sessionId,
-		String deviceType, String browser, String country, String state, String city, AnalyticsEventMetadata metadata) {
+public record AnalyticsEventRequest(@NotBlank String eventType, UUID productId, UUID variantId, UUID userId,
+		String sessionId, String deviceType, String browser, String country, String state, String city,
+		AnalyticsEventMetadata metadata) {
 }

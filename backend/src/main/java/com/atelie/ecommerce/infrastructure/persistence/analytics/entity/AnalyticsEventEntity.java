@@ -35,6 +35,10 @@ private UUID eventId;
 	private ProductEntity product;
 
 	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "variant_id")
+	private com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity variant;
+
+	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "user_id")
 	private UserEntity user;
 

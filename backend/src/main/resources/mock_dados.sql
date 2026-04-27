@@ -13,6 +13,7 @@
 
 -- Limpar dados existentes (cuidado em producao!)
 -- Primeiro remover dependencias
+DELETE FROM analytics_events;
 DELETE FROM affiliate_commissions;
 DELETE FROM affiliate_coupons;
 DELETE FROM coupon_usages;
@@ -131,7 +132,7 @@ INSERT INTO products (id, category_id, slug, active, created_at, updated_at) VAL
 -- PRODUCT VARIANTS (41 variantes - cores e tamanhos)
 -- Inclui todos os campos do schema: original_price, weight, height, width, length
 -- ============================================================
-INSERT INTO product_variants (id, product_id, sku, name, description, price, original_price, stock_quantity, weight, height, width, length, color, size, is_main, active, created_at, updated_at) VALUES
+INSERT INTO product_variants (id, product_id, product_sku, variant_name, variant_description, price, original_price, stock_quantity, weight, height, width, length, variant_color, variant_size, is_main, active, created_at, updated_at) VALUES
 -- Vestido Midi Floral - Tamanhos
 ('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 'VMF-P', 'Vestido Midi Floral P', 'Vestido midi estampado com flores, tecido leve e fluido', 189.90, 249.90, 15, 0.350, 90, 40, 5, 'Floral', 'P', true, true, NOW(), NOW()),
 ('40000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000001', 'VMF-M', 'Vestido Midi Floral M', 'Vestido midi estampado com flores, tecido leve e fluido', 189.90, 249.90, 18, 0.350, 90, 40, 5, 'Floral', 'M', false, true, NOW(), NOW()),
@@ -203,7 +204,15 @@ INSERT INTO product_variants (id, product_id, sku, name, description, price, ori
 -- Vestido Infantil Princesa - Tamanhos
 ('40000000-0000-0000-0000-000000000039', '30000000-0000-0000-0000-000000000020', 'VIP-6', 'Vestido Infantil 6 anos', 'Vestido infantil estilo princesa com saia volumosa', 119.90, 159.90, 12, 0.250, 60, 40, 4, 'Rosa', '6', true, true, NOW(), NOW()),
 ('40000000-0000-0000-0000-000000000040', '30000000-0000-0000-0000-000000000020', 'VIP-8', 'Vestido Infantil 8 anos', 'Vestido infantil estilo princesa com saia volumosa', 119.90, 159.90, 11, 0.250, 60, 40, 4, 'Rosa', '8', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000041', '30000000-0000-0000-0000-000000000020', 'VIP-10', 'Vestido Infantil 10 anos', 'Vestido infantil estilo princesa com saia volumosa', 119.90, 159.90, 10, 0.250, 60, 40, 4, 'Rosa', '10', false, true, NOW(), NOW());
+('40000000-0000-0000-0000-000000000041', '30000000-0000-0000-0000-000000000020', 'VIP-10', 'Vestido Infantil 10 anos', 'Vestido infantil estilo princesa com saia volumosa', 119.90, 159.90, 10, 0.250, 60, 40, 4, 'Rosa', '10', false, true, NOW(), NOW()),
+-- Blusa Social Manga Longa
+('40000000-0000-0000-0000-000000000042', '30000000-0000-0000-0000-000000000006', 'BSML-U', 'Blusa Social Manga Longa U', 'Blusa social elegante com manga longa', 149.90, 199.90, 20, 0.250, 60, 40, 2, 'Branco', 'U', true, true, NOW(), NOW()),
+-- Sandalia Rasteira Couro
+('40000000-0000-0000-0000-000000000043', '30000000-0000-0000-0000-000000000009', 'SRC-37', 'Sandalia Rasteira Couro 37', 'Sandalia rasteira confortavel em couro', 79.90, 99.90, 30, 0.400, 10, 20, 25, 'Marrom', '37', true, true, NOW(), NOW()),
+-- Mochila Casual Preta
+('40000000-0000-0000-0000-000000000044', '30000000-0000-0000-0000-000000000012', 'MCP-U', 'Mochila Casual Preta U', 'Mochila casual resistente e espacosa', 169.90, 219.90, 15, 0.700, 45, 30, 15, 'Preto', 'U', true, true, NOW(), NOW()),
+-- Pulseira Charm Rosas
+('40000000-0000-0000-0000-000000000045', '30000000-0000-0000-0000-000000000015', 'PCR-U', 'Pulseira Charm Rosas U', 'Pulseira delicada com charms de rosas', 59.90, 79.90, 40, 0.030, 2, 8, 1, 'Prata', 'U', true, true, NOW(), NOW());
 
 -- ============================================================
 -- COUPONS (10 cupons)
@@ -256,37 +265,36 @@ INSERT INTO affiliate_coupons (affiliate_id, coupon_id) VALUES
 INSERT INTO orders (id, user_id, customer_name, customer_email, customer_phone, customer_document, status, total_amount, payment_method, discount, shipping_cost, shipping_street, shipping_number, shipping_complement, shipping_neighborhood, shipping_city, shipping_state, shipping_zip_code, coupon_code, source, order_number, created_at, updated_at) VALUES
 -- Pedidos entregues
 ('70000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000004', 'Ana Paula Silva', 'ana.silva@email.com', '11966666666', '22233344455', 'DELIVERED', 419.80, 'PIX', 42.00, 15.00, 'Rua das Flores', '123', 'Apto 45', 'Jardim Primavera', 'Sao Paulo', 'SP', '01234567', 'BEMVINDO10', 'WEBSITE', '0000000000001', NOW() - INTERVAL '30 days', NOW() - INTERVAL '25 days'),
-('70000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000005', 'Bruno Oliveira', 'bruno.oliveira@email.com', '11955555555', '33344455566', 'DELIVERED', 289.90, 'CREDIT_CARD', 0.00, 20.00, 'Rua dos Pinheiros', '456', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '05422100', NULL, 'WEBSITE', '0000000000002', NOW() - INTERVAL '25 days', NOW() - INTERVAL '20 days'),
-('70000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000006', 'Carla Mendes', 'carla.mendes@email.com', '11944444444', '44455566677', 'DELIVERED', 549.80, 'PIX', 82.47, 15.00, 'Av. Brasil', '789', 'Casa 2', 'Jardim America', 'Rio de Janeiro', 'RJ', '22041001', 'VERAO2024', 'MOBILE', NOW() - INTERVAL '20 days', NOW() - INTERVAL '15 days'),
-('70000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000007', 'Daniel Santos', 'daniel.santos@email.com', '11933333333', '55566677788', 'DELIVERED', 189.90, 'CREDIT_CARD', 0.00, 15.00, 'Rua XV de Novembro', '321', 'Loja', 'Centro', 'Curitiba', 'PR', '80020010', NULL, 'WEBSITE', NOW() - INTERVAL '18 days', NOW() - INTERVAL '12 days'),
-('70000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000008', 'Elisa Costa', 'elisa.costa@email.com', '11922222222', '66677788899', 'DELIVERED', 379.80, 'BOLETO', 57.00, 20.00, 'Av. Beira Mar', '555', NULL, 'Beira Mar', 'Florianopolis', 'SC', '88015020', 'PRIMEIRACOMPRA', 'WEBSITE', NOW() - INTERVAL '15 days', NOW() - INTERVAL '10 days'),
+('70000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000005', 'Bruno Oliveira', 'bruno.oliveira@email.com', '11955555555', '33344455566', 'DELIVERED', 289.90, 'CREDIT_CARD', 0.00, 20.00, 'Rua dos Pinheiros', '456', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '05422100', NULL, 'WEBSITE', '0000000000002', NOW() - INTERVAL '25 days', NOW() - INTERVAL '20 days'),('70000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000006', 'Carla Mendes', 'carla.mendes@email.com', '11944444444', '44455566677', 'DELIVERED', 549.80, 'PIX', 82.47, 15.00, 'Av. Brasil', '789', 'Casa 2', 'Jardim America', 'Rio de Janeiro', 'RJ', '22041001', 'VERAO2024', 'MOBILE', '0000000000003', NOW() - INTERVAL '20 days', NOW() - INTERVAL '15 days'),
+('70000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000007', 'Daniel Santos', 'daniel.santos@email.com', '11933333333', '55566677788', 'DELIVERED', 189.90, 'CREDIT_CARD', 0.00, 15.00, 'Rua XV de Novembro', '321', 'Loja', 'Centro', 'Curitiba', 'PR', '80020010', NULL, 'WEBSITE', '0000000000004', NOW() - INTERVAL '18 days', NOW() - INTERVAL '12 days'),
+('70000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000008', 'Elisa Costa', 'elisa.costa@email.com', '11922222222', '66677788899', 'DELIVERED', 379.80, 'BOLETO', 57.00, 20.00, 'Av. Beira Mar', '555', NULL, 'Beira Mar', 'Florianopolis', 'SC', '88015020', 'PRIMEIRACOMPRA', 'WEBSITE', '0000000000005', NOW() - INTERVAL '15 days', NOW() - INTERVAL '10 days'),
 
 -- Pedidos em transito
-('70000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000009', 'Felipe Lima', 'felipe.lima@email.com', '11911111111', '77788899900', 'SHIPPED', 649.80, 'CREDIT_CARD', 97.47, 15.00, 'Rua Augusta', '1111', 'Cobertura', 'Consolacao', 'Sao Paulo', 'SP', '01305000', 'VERAO2024', 'INSTAGRAM', NOW() - INTERVAL '5 days', NOW() - INTERVAL '2 days'),
-('70000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000010', 'Gabriela Ferreira', 'gabriela.ferreira@email.com', '11900000000', '88899900011', 'SHIPPED', 239.80, 'PIX', 36.00, 15.00, 'Av. Atlantica', '2000', NULL, 'Copacabana', 'Rio de Janeiro', 'RJ', '22021001', 'BEMVINDO10', 'WEBSITE', NOW() - INTERVAL '4 days', NOW() - INTERVAL '1 day'),
+('70000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000009', 'Felipe Lima', 'felipe.lima@email.com', '11911111111', '77788899900', 'SHIPPED', 649.80, 'CREDIT_CARD', 97.47, 15.00, 'Rua Augusta', '1111', 'Cobertura', 'Consolacao', 'Sao Paulo', 'SP', '01305000', 'VERAO2024', 'INSTAGRAM', '0000000000006', NOW() - INTERVAL '5 days', NOW() - INTERVAL '2 days'),
+('70000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000010', 'Gabriela Ferreira', 'gabriela.ferreira@email.com', '11900000000', '88899900011', 'SHIPPED', 239.80, 'PIX', 36.00, 15.00, 'Av. Atlantica', '2000', NULL, 'Copacabana', 'Rio de Janeiro', 'RJ', '22021001', 'BEMVINDO10', 'WEBSITE', '0000000000007', NOW() - INTERVAL '4 days', NOW() - INTERVAL '1 day'),
 
 -- Pedidos em processamento
-('70000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000004', 'Ana Paula Silva', 'ana.silva@email.com', '11966666666', '22233344455', 'PENDING', 199.90, 'CREDIT_CARD', 0.00, 15.00, 'Rua das Flores', '123', 'Apto 45', 'Jardim Primavera', 'Sao Paulo', 'SP', '01234567', NULL, 'WEBSITE', NOW() - INTERVAL '2 days', NOW()),
-('70000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-000000000005', 'Bruno Oliveira', 'bruno.oliveira@email.com', '11955555555', '33344455566', 'PENDING', 459.90, 'PIX', 69.00, 20.00, 'Rua dos Pinheiros', '456', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '05422100', 'VIP20', 'MOBILE', NOW() - INTERVAL '1 day', NOW()),
+('70000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000004', 'Ana Paula Silva', 'ana.silva@email.com', '11966666666', '22233344455', 'PENDING', 199.90, 'CREDIT_CARD', 0.00, 15.00, 'Rua das Flores', '123', 'Apto 45', 'Jardim Primavera', 'Sao Paulo', 'SP', '01234567', NULL, 'WEBSITE', '0000000000008', NOW() - INTERVAL '2 days', NOW()),
+('70000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-000000000005', 'Bruno Oliveira', 'bruno.oliveira@email.com', '11955555555', '33344455566', 'PENDING', 459.90, 'PIX', 69.00, 20.00, 'Rua dos Pinheiros', '456', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '05422100', 'VIP20', 'MOBILE', '0000000000009', NOW() - INTERVAL '1 day', NOW()),
 
 -- Pedidos pendentes de pagamento
-('70000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000006', 'Carla Mendes', 'carla.mendes@email.com', '11944444444', '44455566677', 'PENDING', 319.90, 'BOLETO', 48.00, 15.00, 'Av. Brasil', '789', 'Casa 2', 'Jardim America', 'Rio de Janeiro', 'RJ', '22041001', 'BEMVINDO10', 'WEBSITE', NOW(), NOW()),
-('70000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000007', 'Daniel Santos', 'daniel.santos@email.com', '11933333333', '55566677788', 'PENDING', 159.90, 'PIX', 0.00, 15.00, 'Rua XV de Novembro', '321', 'Loja', 'Centro', 'Curitiba', 'PR', '80020010', NULL, 'WEBSITE', NOW(), NOW()),
+('70000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000006', 'Carla Mendes', 'carla.mendes@email.com', '11944444444', '44455566677', 'PENDING', 319.90, 'BOLETO', 48.00, 15.00, 'Av. Brasil', '789', 'Casa 2', 'Jardim America', 'Rio de Janeiro', 'RJ', '22041001', 'BEMVINDO10', 'WEBSITE', '0000000000010', NOW(), NOW()),
+('70000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000007', 'Daniel Santos', 'daniel.santos@email.com', '11933333333', '55566677788', 'PENDING', 159.90, 'PIX', 0.00, 15.00, 'Rua XV de Novembro', '321', 'Loja', 'Centro', 'Curitiba', 'PR', '80020010', NULL, 'WEBSITE', '0000000000011', NOW(), NOW()),
 
 -- Pedidos cancelados
-('70000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000008', 'Elisa Costa', 'elisa.costa@email.com', '11922222222', '66677788899', 'CANCELED', 289.90, 'CREDIT_CARD', 0.00, 15.00, 'Av. Beira Mar', '555', NULL, 'Beira Mar', 'Florianopolis', 'SC', '88015020', NULL, 'WEBSITE', NOW() - INTERVAL '10 days', NOW() - INTERVAL '8 days'),
-('70000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000009', 'Felipe Lima', 'felipe.lima@email.com', '11911111111', '77788899900', 'CANCELED', 189.90, 'BOLETO', 0.00, 15.00, 'Rua Augusta', '1111', 'Cobertura', 'Consolacao', 'Sao Paulo', 'SP', '01305000', NULL, 'FACEBOOK', NOW() - INTERVAL '8 days', NOW() - INTERVAL '6 days'),
+('70000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000008', 'Elisa Costa', 'elisa.costa@email.com', '11922222222', '66677788899', 'CANCELED', 289.90, 'CREDIT_CARD', 0.00, 15.00, 'Av. Beira Mar', '555', NULL, 'Beira Mar', 'Florianopolis', 'SC', '88015020', NULL, 'WEBSITE', '0000000000012', NOW() - INTERVAL '10 days', NOW() - INTERVAL '8 days'),
+('70000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000009', 'Felipe Lima', 'felipe.lima@email.com', '11911111111', '77788899900', 'CANCELED', 189.90, 'BOLETO', 0.00, 15.00, 'Rua Augusta', '1111', 'Cobertura', 'Consolacao', 'Sao Paulo', 'SP', '01305000', NULL, 'FACEBOOK', '0000000000013', NOW() - INTERVAL '8 days', NOW() - INTERVAL '6 days'),
 
 -- Pedidos com cupom de afiliado
-('70000000-0000-0000-0000-000000000014', '00000000-0000-0000-0000-000000000010', 'Gabriela Ferreira', 'gabriela.ferreira@email.com', '11900000000', '88899900011', 'DELIVERED', 379.80, 'CREDIT_CARD', 57.00, 15.00, 'Av. Atlantica', '2000', NULL, 'Copacabana', 'Rio de Janeiro', 'RJ', '22021001', 'INFLUENCER15', 'INSTAGRAM', NOW() - INTERVAL '40 days', NOW() - INTERVAL '35 days'),
-('70000000-0000-0000-0000-000000000015', '00000000-0000-0000-0000-000000000004', 'Ana Paula Silva', 'ana.silva@email.com', '11966666666', '22233344455', 'DELIVERED', 519.80, 'PIX', 78.00, 20.00, 'Rua das Flores', '123', 'Apto 45', 'Jardim Primavera', 'Sao Paulo', 'SP', '01234567', 'INFLUENCER15', 'YOUTUBE', '000000000000K', NOW() - INTERVAL '35 days', NOW() - INTERVAL '30 days'),
+('70000000-0000-0000-0000-000000000014', '00000000-0000-0000-0000-000000000010', 'Gabriela Ferreira', 'gabriela.ferreira@email.com', '11900000000', '88899900011', 'DELIVERED', 379.80, 'CREDIT_CARD', 57.00, 15.00, 'Av. Atlantica', '2000', NULL, 'Copacabana', 'Rio de Janeiro', 'RJ', '22021001', 'INFLUENCER15', 'INSTAGRAM', '0000000000014', NOW() - INTERVAL '40 days', NOW() - INTERVAL '35 days'),
+('70000000-0000-0000-0000-000000000015', '00000000-0000-0000-0000-000000000004', 'Ana Paula Silva', 'ana.silva@email.com', '11966666666', '22233344455', 'DELIVERED', 519.80, 'PIX', 78.00, 20.00, 'Rua das Flores', '123', 'Apto 45', 'Jardim Primavera', 'Sao Paulo', 'SP', '01234567', 'INFLUENCER15', 'YOUTUBE', '0000000000015', NOW() - INTERVAL '35 days', NOW() - INTERVAL '30 days'),
 
 -- Pedidos adicionais para historico
-('70000000-0000-0000-0000-000000000016', '00000000-0000-0000-0000-000000000005', 'Bruno Oliveira', 'bruno.oliveira@email.com', '11955555555', '33344455566', 'DELIVERED', 259.90, 'CREDIT_CARD', 39.00, 15.00, 'Rua dos Pinheiros', '456', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '05422100', 'BEMVINDO10', 'WEBSITE', '000000000000L', NOW() - INTERVAL '50 days', NOW() - INTERVAL '45 days'),
-('70000000-0000-0000-0000-000000000017', '00000000-0000-0000-0000-000000000006', 'Carla Mendes', 'carla.mendes@email.com', '11944444444', '44455566677', 'DELIVERED', 399.90, 'PIX', 60.00, 20.00, 'Av. Brasil', '789', 'Casa 2', 'Jardim America', 'Rio de Janeiro', 'RJ', '22041001', 'VERAO2024', 'MOBILE', NOW() - INTERVAL '45 days', NOW() - INTERVAL '40 days'),
-('70000000-0000-0000-0000-000000000018', '00000000-0000-0000-0000-000000000007', 'Daniel Santos', 'daniel.santos@email.com', '11933333333', '55566677788', 'SHIPPED', 329.90, 'CREDIT_CARD', 49.50, 15.00, 'Rua XV de Novembro', '321', 'Loja', 'Centro', 'Curitiba', 'PR', '80020010', 'VERAO2024', 'WEBSITE', NOW() - INTERVAL '3 days', NOW()),
-('70000000-0000-0000-0000-000000000019', '00000000-0000-0000-0000-000000000008', 'Elisa Costa', 'elisa.costa@email.com', '11922222222', '66677788899', 'DELIVERED', 189.90, 'BOLETO', 0.00, 15.00, 'Av. Beira Mar', '555', NULL, 'Beira Mar', 'Florianopolis', 'SC', '88015020', NULL, 'WEBSITE', NOW() - INTERVAL '55 days', NOW() - INTERVAL '50 days'),
-('70000000-0000-0000-0000-000000000020', '00000000-0000-0000-0000-000000000009', 'Felipe Lima', 'felipe.lima@email.com', '11911111111', '77788899900', 'DELIVERED', 479.80, 'PIX', 72.00, 20.00, 'Rua Augusta', '1111', 'Cobertura', 'Consolacao', 'Sao Paulo', 'SP', '01305000', 'VERAO2024', 'INSTAGRAM', NOW() - INTERVAL '60 days', NOW() - INTERVAL '55 days');
+('70000000-0000-0000-0000-000000000016', '00000000-0000-0000-0000-000000000005', 'Bruno Oliveira', 'bruno.oliveira@email.com', '11955555555', '33344455566', 'DELIVERED', 259.90, 'CREDIT_CARD', 39.00, 15.00, 'Rua dos Pinheiros', '456', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '05422100', 'BEMVINDO10', 'WEBSITE', '0000000000016', NOW() - INTERVAL '50 days', NOW() - INTERVAL '45 days'),
+('70000000-0000-0000-0000-000000000017', '00000000-0000-0000-0000-000000000006', 'Carla Mendes', 'carla.mendes@email.com', '11944444444', '44455566677', 'DELIVERED', 399.90, 'PIX', 60.00, 20.00, 'Av. Brasil', '789', 'Casa 2', 'Jardim America', 'Rio de Janeiro', 'RJ', '22041001', 'VERAO2024', 'MOBILE', '0000000000017', NOW() - INTERVAL '45 days', NOW() - INTERVAL '40 days'),
+('70000000-0000-0000-0000-000000000018', '00000000-0000-0000-0000-000000000007', 'Daniel Santos', 'daniel.santos@email.com', '11933333333', '55566677788', 'SHIPPED', 329.90, 'CREDIT_CARD', 49.50, 15.00, 'Rua XV de Novembro', '321', 'Loja', 'Centro', 'Curitiba', 'PR', '80020010', 'VERAO2024', 'WEBSITE', '0000000000018', NOW() - INTERVAL '3 days', NOW()),
+('70000000-0000-0000-0000-000000000019', '00000000-0000-0000-0000-000000000008', 'Elisa Costa', 'elisa.costa@email.com', '11922222222', '66677788899', 'DELIVERED', 189.90, 'BOLETO', 0.00, 15.00, 'Av. Beira Mar', '555', NULL, 'Beira Mar', 'Florianopolis', 'SC', '88015020', NULL, 'WEBSITE', '0000000000019', NOW() - INTERVAL '55 days', NOW() - INTERVAL '50 days'),
+('70000000-0000-0000-0000-000000000020', '00000000-0000-0000-0000-000000000009', 'Felipe Lima', 'felipe.lima@email.com', '11911111111', '77788899900', 'DELIVERED', 479.80, 'PIX', 72.00, 20.00, 'Rua Augusta', '1111', 'Cobertura', 'Consolacao', 'Sao Paulo', 'SP', '01305000', 'VERAO2024', 'INSTAGRAM', '0000000000020', NOW() - INTERVAL '60 days', NOW() - INTERVAL '55 days');
 
 -- ============================================================
 -- ORDER ITEMS (itens dos pedidos)
@@ -383,13 +391,30 @@ UPDATE users SET password = '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idW
 UPDATE users SET password = '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS';
 
 -- ============================================================
+-- ANALYTICS EVENTS (Simulacao de trafego para o Dashboard)
+-- ============================================================
+INSERT INTO analytics_events (id, event_type, product_id, variant_id, session_id, device_type, browser, country, state, city, metadata, created_at) VALUES
+-- Blusa Social Manga Longa U
+(gen_random_uuid(), 'VIEW', '30000000-0000-0000-0000-000000000006', '40000000-0000-0000-0000-000000000042', 'sess-1', 'desktop', 'Chrome', 'Brasil', 'SP', 'Sao Paulo', '{"label": "Blusa Social Manga Longa U", "value": 149.9}', NOW()),
+(gen_random_uuid(), 'VIEW', '30000000-0000-0000-0000-000000000006', '40000000-0000-0000-0000-000000000042', 'sess-2', 'mobile', 'Safari', 'Brasil', 'RJ', 'Rio', '{"label": "Blusa Social Manga Longa U", "value": 149.9}', NOW()),
+-- Sandalia Rasteira Couro 37
+(gen_random_uuid(), 'VIEW', '30000000-0000-0000-0000-000000000009', '40000000-0000-0000-0000-000000000043', 'sess-3', 'desktop', 'Firefox', 'Brasil', 'MG', 'BH', '{"label": "Sandalia Rasteira Couro 37", "value": 79.9}', NOW()),
+-- Mochila Casual Preta U
+(gen_random_uuid(), 'VIEW', '30000000-0000-0000-0000-000000000012', '40000000-0000-0000-0000-000000000044', 'sess-4', 'desktop', 'Chrome', 'Brasil', 'PR', 'Curitiba', '{"label": "Mochila Casual Preta U", "value": 169.9}', NOW()),
+-- Pulseira Charm Rosas U
+(gen_random_uuid(), 'VIEW', '30000000-0000-0000-0000-000000000015', '40000000-0000-0000-0000-000000000045', 'sess-5', 'mobile', 'Chrome', 'Brasil', 'SC', 'Floripa', '{"label": "Pulseira Charm Rosas U", "value": 59.9}', NOW()),
+-- Vestido Midi Floral G (Para manter compatibilidade)
+(gen_random_uuid(), 'VIEW', '30000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000003', 'sess-6', 'desktop', 'Chrome', 'Brasil', 'SP', 'Sao Paulo', '{"label": "Vestido Midi Floral G", "value": 189.9}', NOW());
+
+-- ============================================================
 -- SUMMARY
 -- ============================================================
 -- Users: 15 (1 admin, 2 staff, 12 customers)
 -- Categories: 10
 -- Products: 20
--- Product Variants: 41
--- Orders: 20 (various statuses)
+-- Product Variants: 45 (cores e tamanhos)
+-- Orders: 20 (fixed schema)
+-- Analytics Events: 6 (simulated)
 -- Order Items: 20
 -- Coupons: 10
 -- Coupon Usages: 10
