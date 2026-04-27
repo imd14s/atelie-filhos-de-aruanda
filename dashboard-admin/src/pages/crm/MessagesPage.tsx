@@ -312,7 +312,7 @@ const MessagesPage: React.FC = () => {
                                             <Button
                                                 onClick={handleReply}
                                                 disabled={!reply.trim() || sending}
-                                                className="px-8 flex items-center gap-2"
+                                                className="px-10 flex items-center gap-2 shadow-lg shadow-indigo-500/20 uppercase font-black"
                                             >
                                                 {sending ? <Spinner size={16} /> : <Send size={16} />} 
                                                 Enviar Resposta
@@ -365,15 +365,16 @@ const MessagesPage: React.FC = () => {
                                                 {!selectedReview.approved && (
                                                     <Button 
                                                         onClick={() => handleApproveReview(selectedReview.id)}
-                                                        className="bg-green-600 hover:bg-green-700 text-white flex items-center gap-2"
+                                                        className="bg-green-600 hover:bg-green-700 text-white flex items-center gap-2 shadow-lg shadow-green-500/20 px-6 uppercase font-black"
                                                         disabled={sending}
                                                     >
                                                         <ThumbsUp size={16} /> Aprovar Agora
                                                     </Button>
                                                 )}
                                                 <Button 
+                                                    variant="danger"
                                                     onClick={() => handleDeleteReview(selectedReview.id)}
-                                                    className="bg-white text-red-600 hover:bg-red-600 hover:text-white border-2 border-red-200 hover:border-red-600 flex items-center gap-2 transition-all shadow-sm"
+                                                    className="flex items-center gap-2 shadow-lg shadow-red-500/20 px-6 uppercase font-black"
                                                     disabled={sending}
                                                 >
                                                     <Trash2 size={16} /> Recusar
@@ -452,7 +453,7 @@ const MessagesPage: React.FC = () => {
                                             <Button
                                                 onClick={handleReplyReview}
                                                 disabled={!reply.trim() || sending}
-                                                className="px-8 flex items-center gap-2"
+                                                className="px-10 flex items-center gap-2 shadow-lg shadow-indigo-500/20 uppercase font-black"
                                             >
                                                 {sending ? <Spinner size={16} /> : <ThumbsUp size={16} />} 
                                                 Aprovar & Responder
