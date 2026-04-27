@@ -74,6 +74,11 @@ public class JpaReviewRepositoryAdapter implements ReviewRepository {
 	}
 
 	@Override
+	public Page<Review> findAll(String status, Pageable pageable) {
+		return jpaReviewRepository.findAllWithFilter(status, pageable).map(mapper::toDomain);
+	}
+
+	@Override
 	public void deleteById(UUID reviewId) {
 		jpaReviewRepository.deleteById(reviewId);
 	}

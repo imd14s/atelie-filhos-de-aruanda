@@ -52,4 +52,13 @@ public interface JpaReviewRepository extends JpaRepository<ReviewEntity, UUID> {
 	@Override
 	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user", "product", "media"})
 	List<ReviewEntity> findAll();
+
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user", "product", "media"})
+	@Query("SELECT r FROM ReviewEntity r WHERE " +
+		   "(:status = 'all') OR " +
+		   "(:status = 'pending' AND r.status = 'PENDING') OR " +
+		   "(:status = 'replied' AND r.status = 'APPROVED')")
+	org.springframework.data.domain.Page<ReviewEntity> findAllWithFilter(
+		@org.springframework.data.repository.query.Param("status") String status, 
+		org.springframework.data.domain.Pageable pageable);
 }

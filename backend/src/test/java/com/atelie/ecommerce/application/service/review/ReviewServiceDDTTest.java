@@ -296,19 +296,19 @@ class ReviewServiceDDTTest {
 	}
 
 	@Test
-	@DisplayName("[CF] Get all reviews with 'replied' status should return only replied")
-	void getAllReviews_RepliedStatus_ShouldReturnRepliedReviews() {
-		Review repliedReview = Review.builder().id(UUID.randomUUID()).productId(productId).userId(userId)
-				.orderId(orderId).rating(5).reply("Thank you!").build();
+	@DisplayName("[CF] Get all reviews with 'replied' status should return approved reviews")
+	void getAllReviews_RepliedStatus_ShouldReturnApprovedReviews() {
+		Review approvedReview = Review.builder().id(UUID.randomUUID()).productId(productId).userId(userId)
+				.orderId(orderId).rating(5).approved(true).build();
 
-		Review notRepliedReview = Review.builder().id(UUID.randomUUID()).productId(productId).userId(userId)
-				.orderId(orderId).rating(5).reply(null).build();
+		Review pendingReview = Review.builder().id(UUID.randomUUID()).productId(productId).userId(userId)
+				.orderId(orderId).rating(5).approved(false).build();
 
-		when(reviewRepository.findAll()).thenReturn(List.of(repliedReview, notRepliedReview));
+		when(reviewRepository.findAll()).thenReturn(List.of(approvedReview, pendingReview));
 
 		List<Review> result = reviewService.getAllReviews("replied");
 
 		assertEquals(1, result.size());
-		assertNotNull(result.get(0).getReply());
+		assertTrue(result.get(0).isApproved());
 	}
 }

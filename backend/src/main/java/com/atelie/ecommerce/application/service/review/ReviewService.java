@@ -127,7 +127,7 @@ public class ReviewService {
 			return allReviews.stream().filter(review -> !review.isApproved()).collect(Collectors.toList());
 		} else if ("replied".equalsIgnoreCase(status)) {
 			return allReviews.stream()
-					.filter(review -> review.getReply() != null && !review.getReply().trim().isEmpty())
+					.filter(Review::isApproved)
 					.collect(Collectors.toList());
 		}
 		return allReviews;
@@ -135,6 +135,10 @@ public class ReviewService {
 
 	public Page<Review> getAllReviewsPaginated(Pageable pageable) {
 		return reviewRepository.findAll(pageable);
+	}
+
+	public Page<Review> getAllReviewsPaginated(String status, Pageable pageable) {
+		return reviewRepository.findAll(status, pageable);
 	}
 
 	@Transactional
@@ -161,9 +165,9 @@ public class ReviewService {
 		Review review = reviewRepository.findById(reviewId)
 				.orElseThrow(() -> new NotFoundException("Avaliação não encontrada."));
 
-		// FIXME: MediaGateway.delete espera long ID, mas Review guarda URLs (Strings).
-		// mediaGateway.delete(mediaUrl);
-
+		if (review.getMediaUrls() != null) {
+			review.getMediaUrls().forEach(mediaGateway::delete);
+		}
 		reviewRepository.delete(review);
 	}
 }

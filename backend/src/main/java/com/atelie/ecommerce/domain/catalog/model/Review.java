@@ -33,7 +33,7 @@ public class Review {
 	public Review withReply(String reply) {
 		return Review.builder().id(this.id).productId(this.productId).userId(this.userId)
 				.orderId(this.orderId).userName(this.userName).userPhotoUrl(this.userPhotoUrl).rating(this.rating)
-				.comment(this.comment).mediaUrls(this.mediaUrls).createdAt(this.createdAt).approved(this.approved)
+				.comment(this.comment).mediaUrls(this.mediaUrls).createdAt(this.createdAt).approved(true)
 				.reply(reply).build();
 	}
 }

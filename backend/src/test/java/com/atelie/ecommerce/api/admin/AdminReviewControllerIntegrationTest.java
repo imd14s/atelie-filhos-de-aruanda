@@ -48,7 +48,7 @@ public class AdminReviewControllerIntegrationTest {
 	@WithMockUser(username = "admin", roles = {"ADMIN"})
 	void getAllReviews_ShouldReturn200() throws Exception {
 		PageRequest emptyPage = PageRequest.of(0, 10);
-		when(reviewService.getAllReviewsPaginated(any(Pageable.class))).thenReturn(Page.empty(emptyPage));
+		when(reviewService.getAllReviewsPaginated(anyString(), any(Pageable.class))).thenReturn(Page.empty(emptyPage));
 
 		mockMvc.perform(get("/api/admin/reviews")).andExpect(status().isOk());
 	}

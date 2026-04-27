@@ -38,8 +38,10 @@ public class AdminReviewController {
 	private final ReviewMapper reviewMapper;
 
 	@GetMapping
-	public ResponseEntity<Page<ReviewResponse>> getAllReviews(Pageable pageable) {
-		Page<Review> reviews = reviewService.getAllReviewsPaginated(pageable);
+	public ResponseEntity<Page<ReviewResponse>> getAllReviews(
+			@org.springframework.web.bind.annotation.RequestParam(required = false, defaultValue = "all") String status,
+			Pageable pageable) {
+		Page<Review> reviews = reviewService.getAllReviewsPaginated(status, pageable);
 		return ResponseEntity.ok(reviews.map(this::fetchDetailsAndMap));
 	}
 

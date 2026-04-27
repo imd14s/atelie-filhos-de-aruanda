@@ -28,6 +28,8 @@ public interface ReviewRepository {
 
 	Page<Review> findAll(Pageable pageable);
 
+	Page<Review> findAll(String status, Pageable pageable);
+
 	void deleteById(UUID reviewId);
 
 	void delete(Review review);

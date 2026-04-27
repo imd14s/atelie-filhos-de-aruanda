@@ -141,35 +141,35 @@ const MessagesPage: React.FC = () => {
                     </div>
 
                     <div className="flex gap-4">
-                        <div className="flex bg-gray-100 p-1 rounded-lg">
+                        <div className="flex bg-gray-200/50 p-1 rounded-xl border border-gray-200">
                             <button
                                 onClick={() => { setActiveTab('messages'); setSelectedReview(null); }}
-                                className={`px-4 py-2 text-xs font-bold rounded-md transition-all ${
-                                    activeTab === 'messages' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                                className={`px-6 py-2.5 text-xs font-black rounded-lg transition-all duration-300 ${
+                                    activeTab === 'messages' ? 'bg-white text-blue-600 shadow-md ring-1 ring-gray-100' : 'text-gray-500 hover:text-gray-800 hover:bg-white/50'
                                 }`}
                             >
-                                Mensagens
+                                MENSAGENS
                             </button>
                             <button
                                 onClick={() => { setActiveTab('reviews'); setSelectedMessage(null); }}
-                                className={`px-4 py-2 text-xs font-bold rounded-md transition-all ${
-                                    activeTab === 'reviews' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                                className={`px-6 py-2.5 text-xs font-black rounded-lg transition-all duration-300 ${
+                                    activeTab === 'reviews' ? 'bg-white text-blue-600 shadow-md ring-1 ring-gray-100' : 'text-gray-500 hover:text-gray-800 hover:bg-white/50'
                                 }`}
                             >
-                                Avaliações
+                                AVALIAÇÕES
                             </button>
                         </div>
 
-                        <div className="flex gap-2 bg-gray-100 p-1 rounded-lg">
+                        <div className="flex gap-1.5 bg-gray-200/50 p-1 rounded-xl border border-gray-200">
                             {(['pending', 'replied' , 'all'] as const).map((_status) => (
                                 <button
                                     key={_status}
                                     onClick={() => setFilter(_status)}
-                                    className={`px-4 py-2 text-xs font-semibold rounded-md transition-all ${
-                                        filter === _status ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                                    className={`px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all duration-300 ${
+                                        filter === _status ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-gray-500 hover:text-gray-800 hover:bg-white/50'
                                     }`}
                                 >
-                                    {_status === 'pending' ? 'Pendentes' : _status === 'replied' ? 'Respondidas' : 'Todas'}
+                                    {_status === 'pending' ? 'PENDENTES' : _status === 'replied' ? (activeTab === 'messages' ? 'RESPONDIDAS' : 'APROVADAS') : 'TODAS'}
                                 </button>
                             ))}
                         </div>
@@ -207,7 +207,7 @@ const MessagesPage: React.FC = () => {
                                         <p className="text-xs text-gray-600 font-medium mb-1 truncate">{_message.subject}</p>
                                         <p className="text-[11px] text-gray-400 line-clamp-2">{_message.message}</p>
                                         {_message.replied && (
-                                            <div className="mt-2 flex items-center gap-1 text-[10px] text-green-600 font-bold uppercase tracking-wider">
+                                            <div className="mt-2 flex items-center gap-1 text-[10px] bg-green-50 text-green-700 px-2 py-0.5 rounded-full font-black uppercase tracking-wider border border-green-100 w-fit">
                                                 <CheckCircle size={10} /> Respondida
                                             </div>
                                         )}
@@ -236,12 +236,12 @@ const MessagesPage: React.FC = () => {
                                         <p className="text-[11px] text-gray-400 line-clamp-2">{_review.comment}</p>
                                         <div className="mt-2 flex items-center gap-2">
                                             {_review.approved ? (
-                                                <span className="text-[9px] bg-green-50 text-green-600 px-1.5 py-0.5 rounded-full font-bold uppercase">Aprovada</span>
+                                                <span className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-black uppercase border border-emerald-100">Aprovada</span>
                                             ) : (
-                                                <span className="text-[9px] bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded-full font-bold uppercase">Pendente</span>
+                                                <span className="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-black uppercase border border-amber-100">Pendente</span>
                                             )}
                                             {_review.reply && (
-                                                 <span className="text-[9px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded-full font-bold uppercase">Respondida</span>
+                                                 <span className="text-[10px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-black uppercase border border-blue-100">Respondida</span>
                                             )}
                                         </div>
                                     </div>
@@ -373,7 +373,7 @@ const MessagesPage: React.FC = () => {
                                                 )}
                                                 <Button 
                                                     onClick={() => handleDeleteReview(selectedReview.id)}
-                                                    className="bg-red-50 text-red-600 hover:bg-red-100 border-red-200 flex items-center gap-2 transition-all"
+                                                    className="bg-white text-red-600 hover:bg-red-600 hover:text-white border-2 border-red-200 hover:border-red-600 flex items-center gap-2 transition-all shadow-sm"
                                                     disabled={sending}
                                                 >
                                                     <Trash2 size={16} /> Recusar
@@ -478,10 +478,10 @@ const MessagesPage: React.FC = () => {
                     onClick={() => setViewerImage(null)}
                 >
                     <button 
-                        className="absolute top-6 right-6 text-white/70 hover:text-white transition-colors"
+                        className="absolute top-6 right-6 bg-black/50 hover:bg-black/80 text-white p-2 rounded-full transition-all border border-white/20 shadow-xl"
                         onClick={() => setViewerImage(null)}
                     >
-                        <X size={32} />
+                        <X size={24} />
                     </button>
                     <img 
                         src={viewerImage} 
