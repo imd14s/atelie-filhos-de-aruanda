@@ -14,6 +14,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Builder
 public class ProductVariantResponse {
  private UUID variantId;
+ private UUID productId;
 
  @JsonProperty("sku")
  private String skuCode;

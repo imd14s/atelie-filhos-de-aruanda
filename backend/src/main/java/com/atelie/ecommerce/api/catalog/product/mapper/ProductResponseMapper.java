@@ -46,7 +46,8 @@ public class ProductResponseMapper {
 				? mapDomainMediaToResponse(variant.getMedia())
 				: buildMediaResponse(variant.getImageUrl(), images);
 
-		return ProductVariantResponse.builder().variantId(variant.getId()).skuCode(variant.getSku()).gtin(variant.getGtin())
+		return ProductVariantResponse.builder().variantId(variant.getId()).productId(variant.getProductId())
+				.skuCode(variant.getSku()).gtin(variant.getGtin())
 				.name(variant.getName()).description(variant.getDescription()).price(variant.getPrice())
 				.originalPrice(variant.getOriginalPrice()).stock(variant.getStock()).weight(variant.getWeight())
 				.height(variant.getHeight()).width(variant.getWidth()).length(variant.getLength())

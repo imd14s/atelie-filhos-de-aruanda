@@ -397,13 +397,13 @@ export function ProductForm() {
     }
   };
 
-  const onCategoryChange = (value: string, newName?: string) => {
-    if (value.startsWith('NEW_') && newName) {
+  const onCategoryChange = (value: string | undefined | null, newName?: string) => {
+    if (value && value.startsWith('NEW_') && newName) {
       setNewCategoryName(newName);
       setValue('category', value, { shouldValidate: true }); // Temporary ID
     } else {
       setNewCategoryName(null);
-      setValue('category', value, { shouldValidate: true });
+      setValue('category', value || '', { shouldValidate: true });
     }
   };
 
