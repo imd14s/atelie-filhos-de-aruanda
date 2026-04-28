@@ -376,34 +376,40 @@ export function ProductsPage() {
                         <span className={`inline-block w-2.5 h-2.5 rounded-full shadow-sm ${item.active ? 'bg-green-500' : 'bg-gray-300'}`} />
                       </td>
                       <td className="p-4 text-right flex justify-end gap-2">
-                        <button
-                          onClick={() => handleToggleActive(item.productId || item.id, item.active)}
-                          className={`transition p-1.5 rounded-md hover:bg-gray-100 ${item.active ? 'text-green-500' : 'text-gray-300'}`}
-                          title={item.active ? "Desativar" : "Ativar"}
-                        >
-                          <Power size={18} />
-                        </button>
-                        <button
-                          onClick={() => handleToggleAlert(item.productId || item.id)}
-                          className={`transition p-1.5 rounded-md hover:bg-gray-100 ${item.alertEnabled ? 'text-yellow-500' : 'text-gray-300'}`}
-                          title="Alerta de Estoque"
-                        >
-                          <Bell size={18} fill={item.alertEnabled ? "currentColor" : "none"} />
-                        </button>
-                        <button
-                          onClick={() => handleEdit(item.productId || item.id)}
-                          className="text-gray-400 hover:text-indigo-600 transition p-1.5 rounded-md hover:bg-gray-100"
-                          title="Editar"
-                        >
-                          <Edit size={18} />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(item.productId || item.id)}
-                          className="text-gray-400 hover:text-red-600 transition p-1.5 rounded-md hover:bg-gray-100"
-                          title="Excluir"
-                        >
-                          <Trash2 size={18} />
-                        </button>
+                        {displayMode === 'product' ? (
+                          <>
+                            <button
+                              onClick={() => handleToggleActive(item.productId || item.id, item.active)}
+                              className={`transition p-1.5 rounded-md hover:bg-gray-100 ${item.active ? 'text-green-500' : 'text-gray-300'}`}
+                              title={item.active ? "Desativar" : "Ativar"}
+                            >
+                              <Power size={18} />
+                            </button>
+                            <button
+                              onClick={() => handleToggleAlert(item.productId || item.id)}
+                              className={`transition p-1.5 rounded-md hover:bg-gray-100 ${item.alertEnabled ? 'text-yellow-500' : 'text-gray-300'}`}
+                              title="Alerta de Estoque"
+                            >
+                              <Bell size={18} fill={item.alertEnabled ? "currentColor" : "none"} />
+                            </button>
+                            <button
+                              onClick={() => handleEdit(item.productId || item.id)}
+                              className="text-gray-400 hover:text-indigo-600 transition p-1.5 rounded-md hover:bg-gray-100"
+                              title="Editar"
+                            >
+                              <Edit size={18} />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(item.productId || item.id)}
+                              className="text-gray-400 hover:text-red-600 transition p-1.5 rounded-md hover:bg-gray-100"
+                              title="Excluir"
+                            >
+                              <Trash2 size={18} />
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-[10px] text-gray-300 uppercase font-bold italic">Gerenciado via Produto</span>
+                        )}
                       </td>
                       </tr>
                     ))

@@ -32,6 +32,7 @@ interface BackendVariant {
 interface BackendProduct {
   productId: string;
   name: string;
+  description?: string;
   category: string | { id: string };
   active: boolean;
   parentVariantId?: string;
@@ -125,7 +126,7 @@ export const ProductService = {
         title: parentVariant?.title || item.name, // Use variant title if available
         price: parentVariant?.price,
         stock: item.stock ?? (parentVariant?.stock ?? 0),
-        description: item.description,
+        description: parentVariant?.description || item.description, // Prioritize variant description
         category: (typeof item.category === 'string' ? item.category : item.category?.id || '') as string,
         variants
       } as unknown as Product;
@@ -187,7 +188,7 @@ export const ProductService = {
       title: currentVariant?.title || data.name,
       price: currentVariant?.price,
       stock: currentVariant?.stock ?? 0,
-      description: currentVariant?.description,
+      description: currentVariant?.description || data.description,
       category: (typeof data.category === 'string' ? data.category : data.category?.id || '') as string,
       tenantId: (data.tenantId ?? '1') as string,
       active: (data.active !== false),
