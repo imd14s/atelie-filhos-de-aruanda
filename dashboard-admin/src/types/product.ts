@@ -43,6 +43,7 @@ export interface ProductDimensions {
 
 export interface Product {
     id: string;
+    productId?: string;
     title?: string; // Campo agregado da variante pai
     price?: number; // Campo agregado da variante pai
     stock: number;  // Campo agregado da variante pai (obrigatório agora para compatibilidade)

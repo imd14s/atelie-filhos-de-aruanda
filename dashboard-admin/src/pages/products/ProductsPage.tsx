@@ -275,114 +275,25 @@ export function ProductsPage() {
                 ))
               ) : (
                 <>
-                  {(() => {
-                    // Blindagem: Desduplicação local para evitar erros de chave/UI do backend
-                    const uniqueProducts = Array.from(new Map(safeProducts.map(p => [p.id, p])).values());
-                    
-                    const flattened = uniqueProducts.flatMap(product => {
-                      const foundMain = product.variants?.find((v: any) => v.id === product.parentVariantId || v.isMain);
-                      const mainVariant = foundMain || product.variants?.[0];
-                      const totalStock = (product.variants || []).reduce((acc: number, v: any) => acc + (v.stock || 0), 0);
-
-                      if (displayMode === 'product') {
-                        // Regra de Filtro de Estoque para Produtos (AGREGADO)
-                        if (stockFilter === 'out' && totalStock > 0) return [];
-                        if (stockFilter === 'low' && (totalStock === 0 || totalStock > 10)) return [];
-
-                        const isOrphan = product.parentVariantId && !foundMain;
-                        const productTitle = product.title || "Produto sem nome";
-                        const variantTitle = mainVariant?.title;
-                        const displayTitle = (isOrphan || !variantTitle || variantTitle === productTitle) 
-                          ? productTitle 
-                          : `${productTitle} (${variantTitle})`;
-
-                        // Busca Global (Nome, SKU de qualquer variante)
-                        if (debouncedSearch) {
-                          const term = debouncedSearch.toLowerCase();
-                          const matchesName = product.title?.toLowerCase().includes(term);
-                          const matchesMainVariant = mainVariant?.title?.toLowerCase().includes(term);
-                          const matchesSku = mainVariant?.sku?.toLowerCase().includes(term);
-                          const matchesAnyVariant = product.variants?.some((v: any) => 
-                            v.title?.toLowerCase().includes(term) || v.sku?.toLowerCase().includes(term)
-                          );
-
-                          if (!matchesName && !matchesMainVariant && !matchesSku && !matchesAnyVariant) return [];
-                        }
-
-                        return [{
-                          ...product,
-                          title: displayTitle,
-                          price: mainVariant?.price || product.price || 0,
-                          stock: totalStock, // Soma real calculada
-                          sku: mainVariant?.sku || "",
-                          description: mainVariant?.description || product.description || "Sem descrição",
-                          imageUrl: mainVariant?.imageUrl || product.imageUrl || "",
-                          isVariantRow: false,
-                          actualId: product.id
-                        }];
-                      } else {
-                        // Modo Variante: Mapeamento individual com herança de status e FILTRO INDIVIDUAL
-                        return (product.variants || []).filter(variant => {
-                          // Filtro de Estoque para Variantes (INDIVIDUAL)
-                          if (stockFilter === 'out' && (variant.stock || 0) > 0) return false;
-                          if (stockFilter === 'low' && ((variant.stock || 0) === 0 || (variant.stock || 0) > 10)) return false;
-
-                          // Busca Individual
-                          if (!debouncedSearch) return true;
-                          const term = debouncedSearch.toLowerCase();
-                          return variant.title?.toLowerCase().includes(term) || 
-                                 variant.sku?.toLowerCase().includes(term) ||
-                                 product.title?.toLowerCase().includes(term);
-                        }).map(variant => ({
-                          ...product,
-                          id: `${product.id}-${variant.id}`,
-                          actualId: product.id,
-                          variantId: variant.id,
-                          title: variant.title || "Variante sem nome",
-                          price: variant.price || 0,
-                          stock: variant.stock ?? 0,
-                          description: variant.description || product.description || "Sem descrição",
-                          sku: variant.sku,
-                          imageUrl: variant.imageUrl || product.imageUrl,
-                          active: product.active,
-                          isVariantRow: true
-                        }));
-                      }
-                    });
-
-                    const result = (() => {
-                      if (displayMode === 'variant' && stockSort !== 'none') {
-                        return flattened.sort((a: any, b: any) => {
-                          const stockA = a.stock ?? 0;
-                          const stockB = b.stock ?? 0;
-                          return stockSort === 'asc' ? stockA - stockB : stockB - stockA;
-                        });
-                      }
-                      return flattened;
-                    })();
-
-                    if (result.length === 0) {
-                      return (
-                        <tr>
-                          <td colSpan={5} className="p-8 text-center text-gray-500">
-                            Nenhum produto encontrado.
-                          </td>
-                        </tr>
-                      );
-                    }
-
-                    return result.map((item: any) => (
-                    <tr key={`${item.id}-${item.isVariantRow ? 'v' : 'p'}`} className={clsx("hover:bg-gray-50 transition", item.isVariantRow && "bg-indigo-50/20")}>
+                  {safeProducts.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="p-8 text-center text-gray-500">
+                        Nenhum produto encontrado.
+                      </td>
+                    </tr>
+                  ) : (
+                    safeProducts.map((item: any) => (
+                    <tr key={`${item.id}-${displayMode}`} className={clsx("hover:bg-gray-50 transition", displayMode === 'variant' && "bg-indigo-50/20")}>
                       <td className="p-4">
                         <div className="flex items-center gap-3">
                           {(() => {
-                            const productItem = item.isVariantRow ? uniqueProducts.find(p => p.id === item.actualId) : item;
-                            const hasIntegrityError = productItem.parentVariantId && !productItem.variants?.some((v: any) => v.id === productItem.parentVariantId);
+                            const mainVariant = item.variants?.find((v: any) => v.id === item.parentVariantId || v.isMain) || item.variants?.[0];
+                            const hasIntegrityError = displayMode === 'product' && item.parentVariantId && !item.variants?.some((v: any) => v.id === item.parentVariantId);
 
-                            // Use item data (which might be variant specific)
-                            const imageUrl = item.isVariantRow ? item.imageUrl : item.variants?.find((v: any) => v.id === item.parentVariantId || v.isMain)?.imageUrl;
+                            const imageUrl = item.imageUrl || mainVariant?.imageUrl;
                             const title = item.title || "Título Indisponível";
                             const description = item.description || "Sem descrição";
+                            const sku = item.sku || mainVariant?.sku;
 
                             return (
                               <>
@@ -419,9 +330,9 @@ export function ProductsPage() {
                                     >
                                       {hasIntegrityError ? `ERRO: ${title}` : title}
                                     </p>
-                                    {item.sku && (
+                                    {sku && (
                                       <span className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">
-                                        {item.sku}
+                                        {sku}
                                       </span>
                                     )}
                                   </div>
@@ -439,7 +350,8 @@ export function ProductsPage() {
                       </td>
                       <td className="p-4">
                         {(() => {
-                          if (item.stock <= 0) {
+                          const stock = item.stock || 0;
+                          if (stock <= 0) {
                             return (
                               <span className="px-2 py-1 rounded-full text-xs font-black bg-red-100 text-red-600 uppercase border border-red-200">
                                 Sem Estoque
@@ -447,19 +359,7 @@ export function ProductsPage() {
                             );
                           }
 
-                          // Determine priority: individual for variants, most critical for products
-                          let priority = null;
-                          if (item.isVariantRow) {
-                            priority = calculatePriority(item.stock || 0, alertSettings);
-                          } else {
-                            // For product rows, check if ANY variant is in a critical state
-                            const variantStocks = (item.variants || []).filter((v: any) => v.active).map((v: any) => v.stock || 0);
-                            const priorities = variantStocks.map(s => calculatePriority(s, alertSettings)).filter(Boolean);
-
-                            // Most critical is the one with lowest maxLevel (e.g. red is usually lower than amber)
-                            priority = priorities.sort((a, b) => a!.maxLevel - b!.maxLevel)[0] || null;
-                          }
-
+                          let priority = calculatePriority(stock, alertSettings);
                           const preset = priority ? STOCK_COLORS[priority.color as ColorPreset] : null;
 
                           return (
@@ -467,7 +367,7 @@ export function ProductsPage() {
                               "px-2 py-1 rounded-full text-xs font-black transition-all",
                               preset ? clsx(preset.bg, preset.text, item.alertEnabled && "animate-pulse") : "bg-green-100 text-green-700"
                             )}>
-                              {item.stock || 0} UN
+                              {stock} UN
                             </span>
                           );
                         })()}
@@ -477,28 +377,28 @@ export function ProductsPage() {
                       </td>
                       <td className="p-4 text-right flex justify-end gap-2">
                         <button
-                          onClick={() => handleToggleActive(item.actualId || item.id, item.active)}
+                          onClick={() => handleToggleActive(item.productId || item.id, item.active)}
                           className={`transition p-1.5 rounded-md hover:bg-gray-100 ${item.active ? 'text-green-500' : 'text-gray-300'}`}
                           title={item.active ? "Desativar" : "Ativar"}
                         >
                           <Power size={18} />
                         </button>
                         <button
-                          onClick={() => handleToggleAlert(item.actualId || item.id)}
+                          onClick={() => handleToggleAlert(item.productId || item.id)}
                           className={`transition p-1.5 rounded-md hover:bg-gray-100 ${item.alertEnabled ? 'text-yellow-500' : 'text-gray-300'}`}
                           title="Alerta de Estoque"
                         >
                           <Bell size={18} fill={item.alertEnabled ? "currentColor" : "none"} />
                         </button>
                         <button
-                          onClick={() => handleEdit(item.actualId || item.id)}
+                          onClick={() => handleEdit(item.productId || item.id)}
                           className="text-gray-400 hover:text-indigo-600 transition p-1.5 rounded-md hover:bg-gray-100"
                           title="Editar"
                         >
                           <Edit size={18} />
                         </button>
                         <button
-                          onClick={() => handleDelete(item.actualId || item.id)}
+                          onClick={() => handleDelete(item.productId || item.id)}
                           className="text-gray-400 hover:text-red-600 transition p-1.5 rounded-md hover:bg-gray-100"
                           title="Excluir"
                         >
@@ -507,7 +407,7 @@ export function ProductsPage() {
                       </td>
                       </tr>
                     ))
-                  })()}
+                  )}
                   {isFetchingNextPage && (
                     <tr>
                       <td colSpan={5} className="p-4 text-center">

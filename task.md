@@ -27,4 +27,4 @@
 - [x] Zero violações de Checkstyle e PMD.
 - [x] Documentação de Spec atualizada (`docs/spec/catalog.md`).
 
-**Nota Final**: O sistema atingiu um estado de estabilização robusto após a implementação dos testes de integração baseados em DDT (Data-Driven Testing) e a consolidação do endpoint global de variantes. A transição para a persistência real via H2 eliminou inconsistências entre a camada de dados e a interface, garantindo que o catálogo do Ateliê Filhos de Aruanda opere com precisão absoluta em ambos os modos de visualização.
+**Auditoria de Estabilização Final**: O sistema foi submetido a uma auditoria rigorosa que corrigiu a poluição visual nos títulos (remoção de parênteses indesejados) e garantiu que o "Modo Produto" exiba corretamente a **Variante Principal** como fonte da verdade. A transição entre modos foi estabilizada através da normalização de IDs (`variantId`/`productId`) e da centralização da lógica de filtragem no Backend (Server-side), eliminando erros de referência na UI e garantindo que ações de edição/exclusão afetem os registros corretos.

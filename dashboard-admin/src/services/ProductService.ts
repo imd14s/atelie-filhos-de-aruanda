@@ -10,7 +10,7 @@ interface BackendMedia {
 }
 
 interface BackendVariant {
-  id: string;
+  variantId: string;
   sku: string;
   stock?: number;
   title?: string;
@@ -30,11 +30,11 @@ interface BackendVariant {
 }
 
 interface BackendProduct {
-  id: string;
+  productId: string;
+  name: string;
   category: string | { id: string };
   active: boolean;
   parentVariantId?: string;
-  parent_variant_id?: string;
   variants?: BackendVariant[];
   tenantId?: string;
   createdAt: string;
@@ -81,19 +81,22 @@ export const ProductService = {
 
     const content = rawContent.map((item: any) => {
       if (displayMode === 'variant') {
-        // Mapeamento de VARIANTE INDIVIDUAL para formato de PRODUTO (para compatibilidade com a Tabela)
+        // Mapeamento de VARIANTE INDIVIDUAL para formato de PRODUTO
         return {
           id: item.variantId,
-          title: item.name,
+          productId: item.productId,
+          title: item.title,
           price: item.price,
           stock: item.stock ?? 0,
           description: item.description,
           active: item.active !== false,
           category: item.categoryId || '',
+          sku: item.sku,
+          imageUrl: item.imageUrl,
           variants: [{
             id: item.variantId,
-            sku: item.skuCode,
-            title: item.name,
+            sku: item.sku,
+            title: item.title,
             price: item.price,
             stock: item.stock ?? 0,
             isMain: true,
@@ -107,9 +110,10 @@ export const ProductService = {
       }
 
       // Mapeamento de PRODUTO AGRUPADO
-      const parentVariantId = item.productId ? (item.parentVariantId || item.parent_variant_id) : undefined;
+      const parentVariantId = item.parentVariantId;
       const variants = (item.variants || []).map((_v: any) => ({
         ..._v,
+        id: _v.variantId, // Normalize
         stock: _v.stock ?? 0
       }));
       
@@ -117,8 +121,8 @@ export const ProductService = {
 
       return {
         ...item,
-        id: item.productId, // backend uses productId
-        title: item.name,
+        id: item.productId,
+        title: parentVariant?.title || item.name, // Use variant title if available
         price: parentVariant?.price,
         stock: item.stock ?? (parentVariant?.stock ?? 0),
         description: item.description,
@@ -136,14 +140,14 @@ export const ProductService = {
 
   getById: async (id: string): Promise<Product> => {
     const { data } = await api.get<BackendProduct>(`/products/${id}`);
-    const _response = data;
-    const parentVariantId = data.parentVariantId ?? data.parent_variant_id;
+    const parentVariantId = data.parentVariantId;
 
     const variants = (data.variants || []).map((_variant) => {
       const vImageUrl = _variant.imageUrl || '';
 
       return {
         ..._variant,
+        id: _variant.variantId,
         stock: _variant.stock || 0,
         color: _variant.color || '',
         size: _variant.size || '',
@@ -179,8 +183,8 @@ export const ProductService = {
     // Adapter: Transform Backend Entity to Frontend Interface
     const product: Product = {
       ...data,
-      id,
-      title: currentVariant?.title,
+      id: data.productId,
+      title: currentVariant?.title || data.name,
       price: currentVariant?.price,
       stock: currentVariant?.stock ?? 0,
       description: currentVariant?.description,
