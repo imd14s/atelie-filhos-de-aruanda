@@ -21,7 +21,7 @@ public class BlogPostProductDto {
 	private Integer position;
 
 	// Enriched fields for the storefront (carousel)
-	private String name;
+	private String title;
 	private BigDecimal price;
 	private String imageUrl;
 }

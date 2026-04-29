@@ -80,11 +80,12 @@ class ProductServiceTest {
 	@DisplayName("DDT: Busca de Produto - Matriz de Integridade")
 	@ParameterizedTest(name = "{0}: findById({1}) deve resultar em {2}")
 	@MethodSource("provideFindByIdTestCases")
-	void findById_DDT(String scenario, UUID id, Class<? extends Throwable> expectedException, String expectedName) {
+	void findById_DDT(String scenario, UUID id, Class<? extends Throwable> expectedException, String expectedTitle) {
 		if (expectedException == NotFoundException.class) {
 			when(productGateway.findById(id)).thenReturn(Optional.empty());
 		} else {
-			Product product = Product.builder().id(id).name(expectedName).build();
+			ProductVariant mainVariant = ProductVariant.builder().id(UUID.randomUUID()).title(expectedTitle).sku("SKU-TEST").build();
+			Product product = Product.builder().id(id).variants(List.of(mainVariant)).build();
 			when(productGateway.findById(id)).thenReturn(Optional.of(product));
 		}
 
@@ -93,7 +94,7 @@ class ProductServiceTest {
 		} else {
 			Product result = productService.findById(id);
 			assertNotNull(result);
-			assertEquals(expectedName, result.getName());
+			assertEquals(expectedTitle, result.getTitle());
 		}
 	}
 
@@ -106,16 +107,20 @@ class ProductServiceTest {
 	@DisplayName("DDT: Salvamento de Produto - Matriz de Regras de Negocio")
 	@ParameterizedTest(name = "{0}: save({1}) deve resultar em {2}")
 	@MethodSource("provideSaveProductTestCases")
-	void saveProduct_DDT(String scenario, String productName, List<ProductVariant> variants,
+	void saveProduct_DDT(String scenario, String variantTitle, List<ProductVariant> variants,
 			Class<? extends Throwable> expectedException) {
-		Product request = Product.builder().name(productName).variants(variants).build();
+		List<ProductVariant> variantsWithTitle = variants != null ? variants : List.of(
+			ProductVariant.builder().sku("SKU-AUTO").title(variantTitle != null ? variantTitle : "Produto").price(java.math.BigDecimal.TEN).build()
+		);
+		Product request = Product.builder().variants(variantsWithTitle).build();
 
 		if (expectedException == null) {
 			ProductEntity savedEntity = new ProductEntity();
 			savedEntity.setId(UUID.randomUUID());
 			when(productGateway.save(any(ProductEntity.class))).thenReturn(savedEntity);
+			ProductVariant savedVariant = ProductVariant.builder().id(UUID.randomUUID()).title(variantTitle).sku("SKU-TEST").price(java.math.BigDecimal.TEN).build();
 			when(persistenceMapper.toDomain(any(ProductEntity.class)))
-					.thenReturn(Product.builder().id(savedEntity.getId()).name(productName).build());
+					.thenReturn(Product.builder().id(savedEntity.getId()).variants(List.of(savedVariant)).build());
 		}
 
 		if (expectedException != null) {
@@ -123,17 +128,17 @@ class ProductServiceTest {
 		} else {
 			Product result = productService.saveProduct(request, null);
 			assertNotNull(result);
-			assertEquals(productName, result.getName());
+			assertEquals(variantTitle, result.getTitle());
 		}
 	}
 
 	private static Stream<Arguments> provideSaveProductTestCases() {
 		return Stream.of(Arguments.of("CF-Simples", "Produto A", null, null),
-				Arguments.of("BC-HerancaNome", "Produto B", List.of(ProductVariant.builder().sku("SKU-B1").build()),
+				Arguments.of("BC-HerancaNome", "Produto B", List.of(ProductVariant.builder().sku("SKU-B1").title("Produto B").build()),
 						null),
 				Arguments.of("BC-MultiplasVariantes", "Produto C",
-						List.of(ProductVariant.builder().sku("SKU-C1").build(),
-								ProductVariant.builder().sku("SKU-C2").build()),
+						List.of(ProductVariant.builder().sku("SKU-C1").title("Produto C - P").build(),
+								ProductVariant.builder().sku("SKU-C2").title("Produto C - M").build()),
 						null));
 	}
 
@@ -143,12 +148,13 @@ class ProductServiceTest {
 	void updateProduct_DDT(String scenario, UUID productId, UUID newParentId, List<ProductVariant> newVariants) {
 		ProductEntity existingEntity = ProductEntity.builder().id(productId).active(true).build();
 
+		ProductVariant updatedVariant = ProductVariant.builder().id(newParentId).title("Updated Name").sku("SKU-TEST").build();
 		when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(existingEntity));
 		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 		when(persistenceMapper.toDomain(any(ProductEntity.class)))
-				.thenReturn(Product.builder().id(productId).name("Updated Name").parentVariantId(newParentId).build());
+				.thenReturn(Product.builder().id(productId).parentVariantId(newParentId).variants(List.of(updatedVariant)).build());
 
-		Product updateRequest = Product.builder().id(productId).name("Updated Name").parentVariantId(newParentId)
+		Product updateRequest = Product.builder().id(productId).parentVariantId(newParentId)
 				.variants(newVariants).build();
 
 		productService.updateProduct(productId, updateRequest, null);

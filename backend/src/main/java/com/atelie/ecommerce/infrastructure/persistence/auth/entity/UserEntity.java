@@ -21,7 +21,7 @@ public class UserEntity {
 	private UUID id;
 
 	@Column(nullable = false)
-	private String name;
+	private String title;
 
 	@Column(nullable = false, unique = true)
 	private String email;
@@ -128,4 +128,7 @@ public class UserEntity {
 	protected void onUpdate() {
 		updatedAt = LocalDateTime.now();
 	}
+
+    
+
 }

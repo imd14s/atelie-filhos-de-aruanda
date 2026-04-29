@@ -66,7 +66,7 @@ class CategoryServiceDDTTest {
 		Category result = categoryService.create(validRequest);
 
 		assertNotNull(result);
-		assertEquals("Roupas", result.getName());
+		assertEquals("Roupas", result.getTitle());
 		assertTrue(result.getActive());
 		verify(repository).save(any(CategoryEntity.class));
 	}
@@ -161,7 +161,7 @@ class CategoryServiceDDTTest {
 		Category result = categoryService.findById(existingCategory.getId());
 
 		assertNotNull(result);
-		assertEquals(existingCategory.getName(), result.getName());
+		assertEquals(existingCategory.getTitle(), result.getTitle());
 	}
 
 	@Test
@@ -222,7 +222,7 @@ class CategoryServiceDDTTest {
 		CreateCategoryRequest request = new CreateCategoryRequest("New Name", false);
 		Category result = categoryService.update(category.getId(), request);
 
-		assertEquals("New Name", result.getName());
+		assertEquals("New Name", result.getTitle());
 		assertFalse(result.getActive());
 	}
 

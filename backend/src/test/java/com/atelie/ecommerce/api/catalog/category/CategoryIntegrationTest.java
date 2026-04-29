@@ -267,7 +267,7 @@ public class CategoryIntegrationTest {
 		// Assert: Produto deve estar vinculado a "Outros"
 		var updatedProduct = productRepository.findById(product.getId()).orElse(null);
 		assert updatedProduct != null;
-		assert "Outros".equals(updatedProduct.getCategory().getName());
+		assert "Outros".equals(updatedProduct.getCategory().getTitle());
 	}
 
 	@Test

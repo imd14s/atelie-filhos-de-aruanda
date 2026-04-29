@@ -70,6 +70,6 @@ class SubscriptionPlanRepositoryTest {
 
 		var activePlans = repository.findByActiveTrue();
 		assertEquals(1, activePlans.size());
-		assertEquals("Ativo", activePlans.get(0).getName());
+		assertEquals("Ativo", activePlans.get(0).getTitle());
 	}
 }

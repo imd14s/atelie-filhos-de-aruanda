@@ -171,7 +171,7 @@ class ProductSpecificationTest {
         List<ProductEntity> results = repository.findAll(spec);
 
         assertThat(results).hasSize(1);
-        assertThat(results.get(0).getName()).isEqualTo("Produto Agregado");
+        assertThat(results.get(0).getTitle()).isEqualTo("Produto Agregado");
     }
 
     @Test

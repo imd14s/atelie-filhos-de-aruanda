@@ -72,7 +72,7 @@ class MelhorEnvioDriverDDTTest {
 		when(product.getHeight()).thenReturn(new BigDecimal("16.0"));
 		when(product.getWidth()).thenReturn(new BigDecimal("16.0"));
 		when(product.getLength()).thenReturn(new BigDecimal("16.0"));
-		when(product.getName()).thenReturn("Produto Teste");
+		when(product.getTitle()).thenReturn("Produto Teste");
 		lenient().when(productRepository.findById(any(UUID.class))).thenReturn(Optional.of(product));
 
 		lenient().when(authService.getValidToken("Melhor Envio")).thenReturn("valid-token");
@@ -98,7 +98,7 @@ class MelhorEnvioDriverDDTTest {
 		when(product.getHeight()).thenReturn(new BigDecimal("16.0"));
 		when(product.getWidth()).thenReturn(new BigDecimal("16.0"));
 		when(product.getLength()).thenReturn(new BigDecimal("16.0"));
-		when(product.getName()).thenReturn("Produto Teste");
+		when(product.getTitle()).thenReturn("Produto Teste");
 		when(productRepository.findById(any(UUID.class))).thenReturn(Optional.of(product));
 	}
 
@@ -470,7 +470,7 @@ class MelhorEnvioDriverDDTTest {
 			when(lightProduct.getHeight()).thenReturn(new BigDecimal("10.0"));
 			when(lightProduct.getWidth()).thenReturn(new BigDecimal("10.0"));
 			when(lightProduct.getLength()).thenReturn(new BigDecimal("10.0"));
-			when(lightProduct.getName()).thenReturn("Produto Leve");
+			when(lightProduct.getTitle()).thenReturn("Produto Leve");
 			lenient().when(productRepository.findById(any(UUID.class))).thenReturn(Optional.of(lightProduct));
 
 			when(melhorEnvioClient.calculate(anyString(), anyString(), anyMap()))
@@ -496,7 +496,7 @@ class MelhorEnvioDriverDDTTest {
 			when(smallProduct.getHeight()).thenReturn(new BigDecimal("5.0"));
 			when(smallProduct.getWidth()).thenReturn(new BigDecimal("5.0"));
 			when(smallProduct.getLength()).thenReturn(new BigDecimal("5.0"));
-			when(smallProduct.getName()).thenReturn("Produto Pequeno");
+			when(smallProduct.getTitle()).thenReturn("Produto Pequeno");
 			lenient().when(productRepository.findById(any(UUID.class))).thenReturn(Optional.of(smallProduct));
 
 			when(melhorEnvioClient.calculate(anyString(), anyString(), anyMap()))

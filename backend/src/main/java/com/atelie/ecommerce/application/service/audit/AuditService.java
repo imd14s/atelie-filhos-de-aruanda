@@ -46,7 +46,7 @@ public class AuditService {
 
 		if (principal != null) {
 			userId = principal.getId();
-			userName = principal.getName();
+			userName = principal.getTitle();
 			userEmail = principal.getEmail();
 		}
 

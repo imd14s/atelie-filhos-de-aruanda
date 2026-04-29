@@ -63,7 +63,7 @@ public class ReviewController {
 				: List.of();
 
 		Review review = reviewService.createReview(UUID.fromString(userPrincipal.getId()), request.productId(),
-				request.orderId(), request.rating(), request.comment(), mediaUrls, userPrincipal.getName(),
+				request.orderId(), request.rating(), request.comment(), mediaUrls, userPrincipal.getTitle(),
 				userPrincipal.getPhotoUrl());
 
 		return ResponseEntity.status(HttpStatus.CREATED).body(mapToResponse(review));
@@ -113,7 +113,7 @@ public class ReviewController {
 		if (review.getProductId() != null) {
 			Product product = productService.findById(review.getProductId());
 			if (product != null) {
-				productName = product.getName();
+				productName = product.getTitle();
 				productImage = (product.getMedia() != null && !product.getMedia().isEmpty())
 						? product.getMedia().get(0).getUrl()
 						: null;

@@ -35,7 +35,7 @@ class SubscriptionPlanMapperDDTTest {
 			} else {
 				assertNotNull(domain);
 				assertEquals(scenario.entity().getId(), domain.getId());
-				assertEquals(scenario.entity().getName(), domain.getName());
+				assertEquals(scenario.entity().getTitle(), domain.getTitle());
 				int frequencyCount = domain.getFrequencyRules() != null ? domain.getFrequencyRules().size() : 0;
 				int productCount = domain.getProducts() != null ? domain.getProducts().size() : 0;
 				assertEquals(scenario.expectedFrequencyCount(), frequencyCount);
@@ -53,7 +53,7 @@ class SubscriptionPlanMapperDDTTest {
 			SubscriptionPlanProductEntity planProduct = mock(SubscriptionPlanProductEntity.class);
 			ProductEntity product = mock(ProductEntity.class);
 			when(product.getId()).thenReturn(UUID.randomUUID());
-			when(product.getName()).thenReturn("Product A");
+			when(product.getTitle()).thenReturn("Product A");
 			when(planProduct.getProduct()).thenReturn(product);
 			when(planProduct.getQuantity()).thenReturn(2);
 

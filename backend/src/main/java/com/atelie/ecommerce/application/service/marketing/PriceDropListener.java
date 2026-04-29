@@ -30,37 +30,38 @@ public class PriceDropListener {
 		}
 
 		productRepository.findById(event.productId()).ifPresent(product -> {
-			BigDecimal currentPrice = product.getPrice();
-			BigDecimal lastNotifiedPrice = product.getLastNotifiedPrice();
+			ProductVariantEntity mainVariant = product.getMainVariant();
+			if (mainVariant == null) {
+				return;
+			}
+
+			BigDecimal currentPrice = mainVariant.getPrice() != null ? mainVariant.getPrice() : BigDecimal.ZERO;
+			BigDecimal lastNotifiedPrice = mainVariant.getLastNotifiedPrice();
 
 			if (lastNotifiedPrice == null) {
-				product.setLastNotifiedPrice(currentPrice);
+				mainVariant.setLastNotifiedPrice(currentPrice);
 				productRepository.save(product);
 				return;
 			}
 
-			// Verifica se a mudança de preço foi devido à troca de variante principal
-			// Se for, NÃO dispara alerta - apenas atualiza a referência
 			if (priceChangedDueToMainVariantSwap(product, lastNotifiedPrice)) {
-				log.debug(
-						"Mudança de variante principal detectada para o produto {}. Atualizando referência de preço para {}.",
-						product.getName(), currentPrice);
-				product.setLastNotifiedPrice(currentPrice);
+				log.debug("Mudança de variante principal detectada para o produto. Atualizando referência de preço para {}.",
+						currentPrice);
+				mainVariant.setLastNotifiedPrice(currentPrice);
 				productRepository.save(product);
 				return;
 			}
 
-			// Verificar se houve queda de preço real (não apenas troca de variante)
 			if (currentPrice.compareTo(lastNotifiedPrice) < 0) {
-				log.info("Queda de preço detectada para o produto {}: {} -> {}. Iniciando notificações.",
-						product.getName(), lastNotifiedPrice, currentPrice);
+				log.info("Queda de preço detectada para o produto: {} -> {}. Iniciando notificações.",
+						lastNotifiedPrice, currentPrice);
 
 				notificationService.notifyPriceDrop(product);
 
-				product.setLastNotifiedPrice(currentPrice);
+				mainVariant.setLastNotifiedPrice(currentPrice);
 				productRepository.save(product);
 			} else if (currentPrice.compareTo(lastNotifiedPrice) > 0) {
-				product.setLastNotifiedPrice(currentPrice);
+				mainVariant.setLastNotifiedPrice(currentPrice);
 				productRepository.save(product);
 			}
 		});

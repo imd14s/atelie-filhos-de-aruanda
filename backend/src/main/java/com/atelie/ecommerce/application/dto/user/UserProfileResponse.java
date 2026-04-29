@@ -20,7 +20,7 @@ public class UserProfileResponse {
 private UUID id;
 
 @JsonProperty("name")
-private String name;
+private String title;
 	private String email;
 	private String role;
 	private String photoUrl;

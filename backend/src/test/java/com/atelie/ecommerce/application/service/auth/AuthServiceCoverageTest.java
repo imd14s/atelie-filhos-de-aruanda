@@ -242,7 +242,7 @@ class AuthServiceCoverageTest {
 			LoginResponse response = authService.googleLogin(scenario.email(), scenario.appId());
 			assertNotNull(response);
 			if (scenario.expectedName() != null) {
-				assertEquals(scenario.expectedName(), response.getName());
+				assertEquals(scenario.expectedName(), response.getTitle());
 			}
 
 			if (scenario.expectSave()) {

@@ -16,7 +16,7 @@ public class RegisterRequest {
 
 	@NotBlank(message = "{auth.name.required}")
 	@Size(min = 2, max = 100, message = "{auth.name.size}")
-	private String name;
+	private String title;
 
 	@NotBlank(message = "{auth.email.required}")
 	@Email(message = "{auth.email.invalid}")
@@ -40,11 +40,11 @@ public class RegisterRequest {
 
 	// Explicit getters/setters for build compatibility
 	public String getName() {
-		return name;
+		return title;
 	}
 
 	public void setName(String name) {
-		this.name = name;
+		this.title = name;
 	}
 
 	public String getEmail() {
@@ -94,4 +94,7 @@ public class RegisterRequest {
 	public void setGender(String gender) {
 		this.gender = gender;
 	}
+
+    
+
 }

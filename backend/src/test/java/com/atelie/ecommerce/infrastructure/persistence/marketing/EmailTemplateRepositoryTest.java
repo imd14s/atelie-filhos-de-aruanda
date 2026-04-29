@@ -67,6 +67,6 @@ class EmailTemplateRepositoryTest {
 
 		var found = repository.findByAutomationTypeAndActiveIsTrue(AutomationType.ORDER_CONFIRM);
 		assertTrue(found.isPresent());
-		assertEquals("Order Confirmation", found.get().getName());
+		assertEquals("Order Confirmation", found.get().getTitle());
 	}
 }

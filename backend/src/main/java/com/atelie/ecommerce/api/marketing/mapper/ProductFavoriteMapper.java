@@ -13,7 +13,7 @@ public interface ProductFavoriteMapper {
 
 	@Mapping(target = "userId", source = "user.id")
 	@Mapping(target = "productId", source = "product.id")
-	@Mapping(target = "productName", source = "product.name")
+	@Mapping(target = "productName", source = "product.title")
 	@Mapping(target = "productImage", source = "product.imageUrl")
 	@Mapping(target = "productPrice", source = "product.price")
 	@Mapping(target = "product", ignore = true) // Needs to be populated by the controller with ProductResponseMapper

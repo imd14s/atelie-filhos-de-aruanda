@@ -21,7 +21,7 @@ export function CreatableCategorySelect({ categories, value, onChange, error, te
     // Find the selected option. If it's a new category (starts with NEW_), construct a temporary option
     const selectedOption = value?.startsWith('NEW_')
         ? { value, label: value.replace('NEW_', ''), isNew: true }
-        : options.find((_option) => _option.value === value) || null;
+        : options.find((_option) => _option.value === value) || (value ? { value, label: 'Carregando categoria...', isNew: false } : null);
 
     const handleChange = (newValue: unknown) => {
         if (!newValue) {

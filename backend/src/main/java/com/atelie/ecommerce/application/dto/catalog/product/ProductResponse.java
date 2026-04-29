@@ -25,10 +25,10 @@ public class ProductResponse extends RepresentationModel<ProductResponse> {
  		return productId;
  	}
 
- 	@JsonProperty("title")
- 	private String name;
+@JsonProperty("title")
+  	private String title;
 
- 	private String description;
+  	private String description;
 
  	private BigDecimal price;
  	private BigDecimal originalPrice;

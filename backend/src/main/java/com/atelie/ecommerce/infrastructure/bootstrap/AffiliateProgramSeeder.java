@@ -111,7 +111,7 @@ for (int index = 0; index < 12; index++) {
 	}
 
 	private UserEntity createAndSaveUser(int index) {
-		UserEntity user = UserEntity.builder().id(UUID.randomUUID()).name("Affiliate User " + index)
+		UserEntity user = UserEntity.builder().id(UUID.randomUUID()).title("Affiliate User " + index)
 				.email("affiliate" + index + "@test.com")
 				.password("$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZRGdjGj/n3.rsS/lW1pCPBJ3eGVjS") // "123456"
 				.role("CUSTOMER").active(true).emailVerified(true).createdAt(LocalDateTime.now())
@@ -124,7 +124,7 @@ for (int index = 0; index < 12; index++) {
 		String status = statuses[index % statuses.length];
 
 		AffiliateEntity affiliate = AffiliateEntity.builder().id(UUID.randomUUID()).userId(user.getId())
-				.name(user.getName()).email(user.getEmail()).status(status).code("AFFILIATE" + index + "CODE")
+				.title(user.getTitle()).email(user.getEmail()).status(status).code("AFFILIATE" + index + "CODE")
 				.commissionRate(new BigDecimal(random.nextInt(15) + 5)) // 5-20%
 				.appliedAt(LocalDateTime.now().minusDays(30)).createdAt(LocalDateTime.now())
 				.updatedAt(LocalDateTime.now()).build();
@@ -158,7 +158,7 @@ for (int index = 0; index < 12; index++) {
 
 	private OrderEntity createAndSaveOrder(UserEntity customer) {
 		ZoneId zone = ZoneId.of("America/Sao_Paulo");
-		OrderEntity order = OrderEntity.builder().id(UUID.randomUUID()).user(customer).customerName(customer.getName())
+		OrderEntity order = OrderEntity.builder().id(UUID.randomUUID()).user(customer).customerName(customer.getTitle())
 				.customerEmail(customer.getEmail()).status(OrderStatus.DELIVERED)
 				.totalAmount(new BigDecimal(random.nextInt(500) + 100)).paymentMethod("CREDIT_CARD").source("SITE")
 				.createdAt(OffsetDateTime.now(zone).minusDays(random.nextInt(20) + 1))

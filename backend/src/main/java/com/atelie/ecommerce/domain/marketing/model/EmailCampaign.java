@@ -11,7 +11,7 @@ import lombok.*;
 @AllArgsConstructor
 public class EmailCampaign {
  private UUID id;
-	private String name;
+	private String title;
 	private String subject;
 	private String content;
 	private CampaignStatus status;
@@ -26,4 +26,7 @@ public class EmailCampaign {
 	public enum CampaignStatus {
 		PENDING, SENDING, PAUSED, COMPLETED, FAILED
 	}
+
+    
+
 }

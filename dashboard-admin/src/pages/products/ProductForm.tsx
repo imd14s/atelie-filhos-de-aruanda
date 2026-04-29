@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useForm, type Resolver, type SubmitHandler } from 'react-hook-form';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useForm, Controller, type Resolver, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -86,13 +86,15 @@ export function ProductForm() {
   const [isSaving, setIsSaving] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
 
-  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, reset, setValue, watch, control, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as unknown as Resolver<FormData>,
     defaultValues: {
       tenantId: '1',
       category: '',
     }
   });
+
+  const prevId = useRef<string | undefined | null>(null);
 
 
 
@@ -137,11 +139,49 @@ export function ProductForm() {
 
 
   useEffect(() => {
-    loadCategories();
-    if (id) {
-      loadProduct();
-    }
-  }, [id, loadCategories, loadProduct]);
+    const init = async () => {
+      // Carrega categorias apenas se ainda não tiver
+      if (categories.length === 0) {
+        await loadCategories();
+      }
+
+      // Se o ID mudou (incluindo o primeiro mount onde prevId é null)
+      if (id !== prevId.current) {
+        const currentId = id;
+        prevId.current = id; // Trava imediatamente para evitar race conditions
+
+        if (currentId) {
+          await loadProduct();
+        } else if (prevId.current !== null && prevId.current !== undefined) {
+          // Apenas reseta se NÃO for o primeiro mount e estivermos indo para um novo (transição)
+          setVariants([]);
+          setAllMedia([]);
+          setCurrentMedia([]);
+          setEditingVariantId(null);
+          setParentVariantId(undefined);
+          setVariantInput({
+            title: '',
+            description: '',
+            color: '',
+            size: '',
+            sku: '',
+            originalPrice: '',
+            price: '',
+            stock: '',
+            weight: '',
+            height: '',
+            width: '',
+            length: ''
+          });
+          reset({
+            category: '',
+            tenantId: '1',
+          });
+        }
+      }
+    };
+    init();
+  }, [id, loadCategories, loadProduct, reset, categories.length]);
 
   // Sincronização Raiz -> Variantes (Herança) removida em favor de independência total de títulos/descrições
   // conforme solicitado. O formulário principal agora atua como o editor da variante selecionada.
@@ -397,24 +437,11 @@ export function ProductForm() {
     }
   };
 
-  const onCategoryChange = (value: string | undefined | null, newName?: string) => {
-    if (value && value.startsWith('NEW_') && newName) {
-      setNewCategoryName(newName);
-      setValue('category', value, { shouldValidate: true }); // Temporary ID
-    } else {
-      setNewCategoryName(null);
-      setValue('category', value || '', { shouldValidate: true });
-    }
-  };
 
   const onSubmit: SubmitHandler<FormData> = async (data) => {
+    console.log('DEBUG: onSubmit data =', data);
     setIsSaving(true);
     try {
-      if (!data.category) {
-        addToast("Categoria é obrigatória", "error");
-        setIsSaving(false);
-        return;
-      }
       let finalCategoryId = data.category;
 
       // Handle dynamic category creation right before saving the product
@@ -725,14 +752,26 @@ const errorObj = error as Error;
               </div>
 
               <div className="space-y-1">
-                <input type="hidden" {...register('category')} />
                 <label htmlFor="category" className="text-xs font-black uppercase tracking-wider text-gray-500">Categoria</label>
-                <CreatableCategorySelect
-                  categories={categories}
-                  value={watch('category')}
-                  onChange={onCategoryChange}
-                  error={errors.category?.message}
-                  testId="category-select"
+                <Controller
+                  name="category"
+                  control={control}
+                  render={({ field }) => (
+                    <CreatableCategorySelect
+                      categories={categories}
+                      value={field.value}
+                      onChange={(val, newName) => {
+                        field.onChange(val || '');
+                        if (val && val.startsWith('NEW_') && newName) {
+                          setNewCategoryName(newName);
+                        } else if (!val || !val.startsWith('NEW_')) {
+                          setNewCategoryName(null);
+                        }
+                      }}
+                      error={errors.category?.message}
+                      testId="category-select"
+                    />
+                  )}
                 />
               </div>
 

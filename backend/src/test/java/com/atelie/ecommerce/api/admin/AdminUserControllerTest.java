@@ -70,7 +70,7 @@ class AdminUserControllerTest {
 	private User createMockUser(UUID id, String name, String email) {
 		User user = mock(User.class);
 		when(user.getId()).thenReturn(id);
-		when(user.getName()).thenReturn(name);
+		when(user.getTitle()).thenReturn(name);
 		when(user.getEmail()).thenReturn(email);
 		return user;
 	}
@@ -130,7 +130,7 @@ class AdminUserControllerTest {
 	private static User createMockUserForList(UUID id, String name, String email) {
 		User user = mock(User.class);
 		when(user.getId()).thenReturn(id);
-		when(user.getName()).thenReturn(name);
+		when(user.getTitle()).thenReturn(name);
 		when(user.getEmail()).thenReturn(email);
 		return user;
 	}
@@ -147,7 +147,7 @@ class AdminUserControllerTest {
 
 		for (User user : mockUsers) {
 			UUID uId = user.getId();
-			String uName = user.getName();
+			String uName = user.getTitle();
 			String uEmail = user.getEmail();
 			when(userMapper.toResponse(user)).thenReturn(createMockResponse(uId, uName, uEmail));
 		}

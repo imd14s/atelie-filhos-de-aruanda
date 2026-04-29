@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SubscriptionPlanRequest {
-	private String name;
+	private String title;
 	private String type;
 	private String description;
 	private String detailedDescription;

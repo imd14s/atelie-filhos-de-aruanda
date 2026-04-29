@@ -18,10 +18,13 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class BlogCategory {
  private UUID id;
-	private String name;
+	private String title;
 
 	private UUID parentId;
 	private Boolean active;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
+
+    
+
 }

@@ -170,7 +170,7 @@ class PaymentSettingsServiceDDTTest {
 				when(paymentGateway.findById(providerId)).thenReturn(Optional.of(disableProvider));
 				when(paymentGateway.save(any(PaymentProvider.class))).thenAnswer(invocation -> {
 					PaymentProvider p = invocation.getArgument(0);
-					return createPaymentProvider(p.getId(), p.getName(), true);
+					return createPaymentProvider(p.getId(), p.getTitle(), true);
 				});
 				Optional<PaymentProvider> enabled = paymentSettingsService.toggle(providerId, true);
 				assertTrue(enabled.isPresent());
@@ -182,7 +182,7 @@ class PaymentSettingsServiceDDTTest {
 				when(paymentGateway.findById(providerId)).thenReturn(Optional.of(enableProvider));
 				when(paymentGateway.save(any(PaymentProvider.class))).thenAnswer(invocation -> {
 					PaymentProvider p = invocation.getArgument(0);
-					return createPaymentProvider(p.getId(), p.getName(), false);
+					return createPaymentProvider(p.getId(), p.getTitle(), false);
 				});
 				Optional<PaymentProvider> disabled = paymentSettingsService.toggle(providerId, false);
 				assertTrue(disabled.isPresent());
@@ -343,12 +343,12 @@ class PaymentSettingsServiceDDTTest {
 				// Primeira atualização
 				Optional<PaymentProvider> firstUpdate = paymentSettingsService.update(providerId, updateData);
 				assertTrue(firstUpdate.isPresent());
-				assertEquals("Updated Name", firstUpdate.get().getName());
+				assertEquals("Updated Name", firstUpdate.get().getTitle());
 
 				// Segunda atualização com mesmos dados
 				Optional<PaymentProvider> secondUpdate = paymentSettingsService.update(providerId, updateData);
 				assertTrue(secondUpdate.isPresent());
-				assertEquals("Updated Name", secondUpdate.get().getName());
+				assertEquals("Updated Name", secondUpdate.get().getTitle());
 				break;
 		}
 	}

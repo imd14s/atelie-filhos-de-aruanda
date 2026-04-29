@@ -78,12 +78,12 @@ class ProductServiceCoverUniquenessDDTTest {
 			if (entity == null)
 				return null;
 
-			return Product.builder().id(entity.getId()).name(entity.getName()).price(entity.getPrice())
+			return Product.builder().id(entity.getId()).name(entity.getTitle()).price(entity.getPrice())
 					.stock(entity.calculateTotalStock()).imageUrl(entity.getImageUrl())
 					.parentVariantId(entity.getParentVariantId())
 					.variants(entity.getVariants() != null
 							? entity.getVariants().stream().map(v -> ProductVariant.builder().id(v.getId())
-									.sku(v.getSku()).name(v.getName()).price(v.getPrice()).stock(v.getStock())
+									.sku(v.getSku()).name(v.getTitle()).price(v.getPrice()).stock(v.getStock())
 									.isMain(v.getIsMain()).imageUrl(v.getImageUrl())
 									.media(v.getMedia() != null
 											? v.getMedia().stream()
@@ -130,7 +130,7 @@ class ProductServiceCoverUniquenessDDTTest {
 		for (ProductVariant variant : result.getVariants()) {
 			long coverCount = variant.getMedia().stream().filter(ProductMedia::isMain).count();
 			assertEquals(1, coverCount,
-					"Variant " + variant.getName() + " should have exactly one cover, but had " + coverCount);
+					"Variant " + variant.getTitle() + " should have exactly one cover, but had " + coverCount);
 		}
 	}
 
@@ -139,7 +139,7 @@ class ProductServiceCoverUniquenessDDTTest {
 	void saveProduct_NoCoverSpecified_FirstImageShouldBecomeCover() {
 		List<ProductVariant> variants = new ArrayList<>();
 
-		variants.add(ProductVariant.builder().name("Single Variant").sku("SKU-NO-COVER").price(new BigDecimal("50.00"))
+		variants.add(ProductVariant.builder().title("Single Variant").sku("SKU-NO-COVER").price(new BigDecimal("50.00"))
 				.stock(10)
 				.media(List.of(ProductMedia.builder().url("img1.jpg").type("IMAGE").isMain(false).build(),
 						ProductMedia.builder().url("img2.jpg").type("IMAGE").isMain(false).build(),
@@ -216,7 +216,7 @@ class ProductServiceCoverUniquenessDDTTest {
 	void saveProduct_VideoMarkedAsMain_ShouldNotBecomeCover() {
 		List<ProductVariant> variants = new ArrayList<>();
 
-		variants.add(ProductVariant.builder().name("Video Variant").sku("SKU-VIDEO").price(new BigDecimal("80.00"))
+		variants.add(ProductVariant.builder().title("Video Variant").sku("SKU-VIDEO").price(new BigDecimal("80.00"))
 				.stock(5).media(List.of(ProductMedia.builder().url("video.mp4").type("VIDEO").isMain(true).build(),
 						ProductMedia.builder().url("image1.jpg").type("IMAGE").isMain(false).build()))
 				.build());
@@ -244,7 +244,7 @@ class ProductServiceCoverUniquenessDDTTest {
 	void saveProduct_MultipleCoversInSameVariant_FirstOneShouldWin() {
 		List<ProductVariant> variants = new ArrayList<>();
 
-		variants.add(ProductVariant.builder().name("Multi Cover Variant").sku("SKU-MULTI")
+		variants.add(ProductVariant.builder().title("Multi Cover Variant").sku("SKU-MULTI")
 				.price(new BigDecimal("90.00")).stock(8)
 				.media(List.of(ProductMedia.builder().url("cover1.jpg").type("IMAGE").isMain(true).build(),
 						ProductMedia.builder().url("cover2.jpg").type("IMAGE").isMain(true).build(),

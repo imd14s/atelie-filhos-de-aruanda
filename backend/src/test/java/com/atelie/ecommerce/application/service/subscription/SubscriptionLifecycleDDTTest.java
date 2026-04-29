@@ -323,7 +323,7 @@ class SubscriptionLifecycleDDTTest {
 		if (exists) {
 			SubscriptionPlanEntity plan = mock(SubscriptionPlanEntity.class);
 			when(plan.getId()).thenReturn(planId);
-			when(plan.getName()).thenReturn("Plano Teste");
+			when(plan.getTitle()).thenReturn("Plano Teste");
 			when(plan.getBasePrice()).thenReturn(new BigDecimal("99.90"));
 			when(plan.getIsCouponPack()).thenReturn(false);
 

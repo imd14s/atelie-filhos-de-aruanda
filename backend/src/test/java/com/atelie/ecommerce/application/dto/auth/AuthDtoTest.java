@@ -47,7 +47,7 @@ class AuthDtoTest {
 
 		var request = registerTester.parse(json).getObject();
 
-		assertThat(request.getName()).isEqualTo("New User");
+		assertThat(request.getTitle()).isEqualTo("New User");
 		assertThat(request.getEmail()).isEqualTo("new@example.com");
 		assertThat(request.getPassword()).isEqualTo("password123");
 		assertThat(request.getCellphone()).isEqualTo("11988887777");

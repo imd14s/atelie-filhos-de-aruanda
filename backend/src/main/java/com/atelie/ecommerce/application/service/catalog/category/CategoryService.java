@@ -99,7 +99,7 @@ public class CategoryService {
 
 		// Se for a própria categoria 'Outros', não permite deletar para manter a
 		// integridade do sistema
-		if ("Outros".equalsIgnoreCase(category.getName())) {
+		if ("Outros".equalsIgnoreCase(category.getTitle())) {
 			throw new com.atelie.ecommerce.domain.exception.BusinessException(
 					"A categoria padrão 'Outros' não pode ser excluída.");
 		}
@@ -133,7 +133,7 @@ public class CategoryService {
 				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
 
 		// Validar nome duplicado (se mudou o nome)
-		if (!entity.getName().equalsIgnoreCase(request.name()) && repository.existsByNameIgnoreCase(request.name())) {
+		if (!entity.getTitle().equalsIgnoreCase(request.name()) && repository.existsByNameIgnoreCase(request.name())) {
 			throw new DuplicateResourceException("Já existe uma categoria com o nome '" + request.name() + "'");
 		}
 
@@ -148,7 +148,7 @@ public class CategoryService {
 	}
 
 	private com.atelie.ecommerce.domain.catalog.model.Category mapToDomain(CategoryEntity entity) {
-		return com.atelie.ecommerce.domain.catalog.model.Category.builder().id(entity.getId()).name(entity.getName())
+		return com.atelie.ecommerce.domain.catalog.model.Category.builder().id(entity.getId()).title(entity.getTitle())
 				.active(entity.getActive()).createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
 	}
 }

@@ -15,44 +15,82 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Product {
-	private UUID id;
-	private String name;
-	private String description;
-	private BigDecimal price;
-	private BigDecimal originalPrice;
-	private UUID categoryId;
-	private Boolean active;
-	private Boolean alertEnabled;
-	private List<ProductMedia> media;
+    private UUID id;
+    private UUID categoryId;
+    private Boolean active;
+    private Boolean alertEnabled;
+    private List<ProductMedia> media;
+    private List<ProductVariant> variants;
+    private UUID parentVariantId;
+    private Integer stock;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
-	public List<String> getImages() {
-		if (media == null)
-			return java.util.Collections.emptyList();
-        return media.stream().filter(mediaItem -> !"VIDEO".equals(mediaItem.getType())).map(ProductMedia::getUrl).toList();
-	}
+    public List<String> getImages() {
+        if (media == null)
+            return java.util.Collections.emptyList();
+        return media.stream()
+            .filter(mediaItem -> mediaItem != null && !"VIDEO".equals(mediaItem.getType()))
+            .map(ProductMedia::getUrl)
+            .toList();
+    }
 
-	private List<ProductVariant> variants;
+    public String getImageUrl() {
+        if (media == null || media.isEmpty()) {
+            return null;
+        }
+        return media.stream()
+            .filter(mediaItem -> mediaItem != null && mediaItem.isMain())
+            .map(ProductMedia::getUrl)
+            .findFirst()
+            .orElseGet(() -> media.stream()
+                .filter(mediaItem -> mediaItem != null)
+                .map(ProductMedia::getUrl)
+                .findFirst()
+                .orElse(null));
+    }
 
-	// Dimensões e peso (baseados na variante principal ou valores padrão)
-	private BigDecimal weight;
-	private BigDecimal height;
-	private BigDecimal width;
-	private BigDecimal length;
+    public ProductVariant getMainVariant() {
+        if (variants == null || variants.isEmpty()) {
+            return null;
+        }
+        return variants.stream()
+            .filter(variant -> variant != null && Boolean.TRUE.equals(variant.getIsMain()))
+            .findFirst()
+            .orElseGet(() -> variants.get(0));
+    }
 
-	private String imageUrl;
-	private Integer stock;
-	private UUID parentVariantId;
-	private Integer discountPercentage;
+    public String getTitle() {
+        ProductVariant main = getMainVariant();
+        return main != null ? main.getTitle() : null;
+    }
 
-	private LocalDateTime createdAt;
-	private LocalDateTime updatedAt;
-	private BigDecimal lastNotifiedPrice;
+    public String getDescription() {
+        ProductVariant main = getMainVariant();
+        return main != null ? main.getDescription() : null;
+    }
 
-	public Integer getDiscountPercentage() {
-		if (price != null && originalPrice != null && originalPrice.compareTo(BigDecimal.ZERO) > 0) {
-			return originalPrice.subtract(price).divide(originalPrice, 2, java.math.RoundingMode.HALF_UP)
-					.multiply(BigDecimal.valueOf(100)).intValue();
-		}
-		return 0;
-	}
+    public BigDecimal getPrice() {
+        ProductVariant main = getMainVariant();
+        return main != null ? main.getPrice() : null;
+    }
+
+    public BigDecimal getOriginalPrice() {
+        ProductVariant main = getMainVariant();
+        return main != null ? main.getOriginalPrice() : null;
+    }
+
+    public Integer getDiscountPercentage() {
+        ProductVariant main = getMainVariant();
+        if (main == null) return 0;
+        
+        BigDecimal price = main.getPrice();
+        BigDecimal originalPrice = main.getOriginalPrice();
+        
+        if (price != null && originalPrice != null && originalPrice.compareTo(BigDecimal.ZERO) > 0) {
+            return originalPrice.subtract(price).divide(originalPrice, 2, java.math.RoundingMode.HALF_UP)
+                    .multiply(BigDecimal.valueOf(100)).intValue();
+        }
+        return 0;
+    }
 }

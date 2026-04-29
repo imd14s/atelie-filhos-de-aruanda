@@ -16,7 +16,7 @@ public class ServiceProviderResponse {
 private UUID identifier;
 private ServiceType serviceType;
 	private String code;
-	private String name;
+	private String title;
 	private boolean enabled;
 	private int priority;
 	private String driverKey;

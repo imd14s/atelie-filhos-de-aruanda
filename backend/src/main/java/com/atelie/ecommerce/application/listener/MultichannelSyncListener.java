@@ -26,9 +26,9 @@ public class MultichannelSyncListener {
 			// Lógica REAL de Sincronia agora é tratada no ProductService via
 			// syncMarketplaces()
 			if (event.isNew()) {
-				log.info("MULTICHANNEL: Produto criado: {}. Sync handled by ProductService.", product.getName());
+				log.info("MULTICHANNEL: Produto criado: {}. Sync handled by ProductService.", product.getTitle());
 			} else {
-				log.info("MULTICHANNEL: Produto atualizado: {}. Sync handled by ProductService.", product.getName());
+				log.info("MULTICHANNEL: Produto atualizado: {}. Sync handled by ProductService.", product.getTitle());
 			}
 		});
 	}

@@ -65,7 +65,7 @@ class ProductDtoTest {
 		ProductCreateRequest request = requestTester.parse(json).getObject();
 		assertThat(request.getCategoryId()).isEqualTo(categoryId);
 		assertThat(request.getActive()).isTrue();
-		assertThat(request.getVariants().get(0).getName()).isEqualTo("Produto Teste");
+		assertThat(request.getVariants().get(0).getTitle()).isEqualTo("Produto Teste");
 		assertThat(request.getVariants().get(0).getSku()).isEqualTo("SKU123");
 	}
 }

@@ -119,7 +119,7 @@ public class JpaBlogRepository implements BlogRepository {
 			entity = new BlogCategoryEntity();
 		}
 
-		entity.setName(category.getName());
+		entity.setName(category.getTitle());
 		entity.setParentId(category.getParentId());
 		entity.setActive(category.getActive());
 

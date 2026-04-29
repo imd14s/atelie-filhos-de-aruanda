@@ -281,73 +281,77 @@ export function ProductsPage() {
                         Nenhum produto encontrado.
                       </td>
                     </tr>
-                  ) : (
-                    safeProducts.map((item: any) => (
-                    <tr key={`${item.id}-${displayMode}`} className={clsx("hover:bg-gray-50 transition", displayMode === 'variant' && "bg-indigo-50/20")}>
-                      <td className="p-4">
-                        <div className="flex items-center gap-3">
-                          {(() => {
-                            const mainVariant = item.variants?.find((v: any) => v.id === item.parentVariantId || v.isMain) || item.variants?.[0];
-                            const hasIntegrityError = displayMode === 'product' && item.parentVariantId && !item.variants?.some((v: any) => v.id === item.parentVariantId);
+            ) : (
+              safeProducts.map((item: any) => (
+                <tr key={`${item.id}-${displayMode}`} className={clsx("hover:bg-gray-50 transition", displayMode === 'variant' && "bg-indigo-50/20")}>
+                  <td className="p-4">
+                    <div className="flex items-center gap-3">
+                      {(() => {
+                        const mainVariant = item.variants?.find((v: any) => v.id === item.parentVariantId || v.isMain) || item.variants?.[0];
+                        const hasIntegrityError = displayMode === 'product' && item.parentVariantId && !item.variants?.some((v: any) => v.id === item.parentVariantId);
 
-                            const imageUrl = item.imageUrl || mainVariant?.imageUrl;
-                            const title = item.title || "Título Indisponível";
-                            const description = item.description || "Sem descrição";
-                            const sku = item.sku || mainVariant?.sku;
+                        const imageUrl = mainVariant?.imageUrl;
+                        const title = mainVariant?.title || "Título Indisponível";
+                        const description = mainVariant?.description || "Sem descrição";
+                        const sku = mainVariant?.sku;
 
-                            return (
-                              <>
-                                <div className={clsx(
-                                  "w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden border flex-shrink-0 bg-white shadow-sm",
-                                  hasIntegrityError ? "bg-red-50 border-red-200 text-red-500" : "border-gray-100 text-gray-400"
-                                )}>
-                                  {hasIntegrityError ? (
-                                    <Bell size={20} />
-                                  ) : imageUrl ? (
-                                    <img
-                                      src={getImageUrl(imageUrl)}
-                                      alt={title}
-                                      className="w-full h-full object-cover"
-                                      onError={(event) => {
-                                        (event.target as HTMLImageElement).style.display = 'none';
-                                        (event.target as HTMLImageElement).parentElement!.classList.add('bg-gray-100');
-                                        (event.target as HTMLImageElement).parentElement!.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-package"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22v-10"/></svg>';
-                                      }}
-                                    />
-                                  ) : (
-                                    <Package size={20} />
+                        return (
+                          <>
+                            <div className={clsx(
+                              "w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden border flex-shrink-0 bg-white shadow-sm",
+                              hasIntegrityError ? "bg-red-50 border-red-200 text-red-500" : "border-gray-100 text-gray-400"
+                            )}>
+                              {hasIntegrityError ? (
+                                <Bell size={20} />
+                              ) : imageUrl ? (
+                                <img
+                                  src={getImageUrl(imageUrl)}
+                                  alt={title}
+                                  className="w-full h-full object-cover"
+                                  onError={(event) => {
+                                    (event.target as HTMLImageElement).style.display = 'none';
+                                    (event.target as HTMLImageElement).parentElement!.classList.add('bg-gray-100');
+                                    (event.target as HTMLImageElement).parentElement!.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-package"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22v-10"/></svg>';
+                                  }}
+                                />
+                              ) : (
+                                <Package size={20} />
+                              )}
+                            </div>
+                            <div className="overflow-hidden">
+                              <div className="flex items-center gap-2">
+                                <p
+                                  className={clsx(
+                                    "font-bold truncate",
+                                    hasIntegrityError ? "text-red-600" : "text-gray-800"
                                   )}
-                                </div>
-                                <div className="overflow-hidden">
-                                  <div className="flex items-center gap-2">
-                                    <p
-                                      className={clsx(
-                                        "font-bold truncate",
-                                        hasIntegrityError ? "text-red-600" : "text-gray-800"
-                                      )}
-                                      style={{ maxWidth: '250px' }}
-                                      title={hasIntegrityError ? "Erro: Variante pai órfã" : title}
-                                    >
-                                      {hasIntegrityError ? `ERRO: ${title}` : title}
-                                    </p>
-                                    {sku && (
-                                      <span className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">
-                                        {sku}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <p className="text-xs text-gray-500 truncate max-w-[250px]">
-                                    {hasIntegrityError ? "Verifique as configurações deste produto selecionando uma nova variante pai." : description}
-                                  </p>
-                                </div>
-                              </>
-                            );
-                          })()}
-                        </div>
-                      </td>
-                      <td className="p-4 font-bold text-gray-900">
-                        {item.price ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.price) : 'R$ 0,00'}
-                      </td>
+                                  style={{ maxWidth: '250px' }}
+                                  title={hasIntegrityError ? "Erro: Variante pai órfã" : title}
+                                >
+                                  {hasIntegrityError ? `ERRO: ${title}` : title}
+                                </p>
+                                {sku && (
+                                  <span className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">
+                                    {sku}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-gray-500 truncate max-w-[250px]">
+                                {hasIntegrityError ? "Verifique as configurações deste produto selecionando uma nova variante pai." : description}
+                              </p>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+                  </td>
+                  <td className="p-4 font-bold text-gray-900">
+                    {(() => {
+                      const mainVariant = item.variants?.find((v: any) => v.id === item.parentVariantId || v.isMain) || item.variants?.[0];
+                      const price = mainVariant?.price;
+                      return price ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(price) : 'R$ 0,00';
+                    })()}
+                  </td>
                       <td className="p-4">
                         {(() => {
                           const stock = item.stock || 0;

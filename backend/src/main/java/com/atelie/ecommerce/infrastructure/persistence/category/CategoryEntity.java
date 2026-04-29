@@ -18,7 +18,7 @@ public class CategoryEntity {
 	@Column(name = "id")
 	private UUID id;
 
-	private String name;
+	private String title;
 
 	private Boolean active;
 
@@ -50,11 +50,11 @@ public class CategoryEntity {
 	}
 
 	public String getName() {
-		return name;
+		return title;
 	}
 
 	public void setName(String name) {
-		this.name = name;
+		this.title = name;
 	}
 
 	@PrePersist
@@ -93,4 +93,7 @@ public class CategoryEntity {
 	public void setUpdatedAt(LocalDateTime updatedAt) {
 		this.updatedAt = updatedAt;
 	}
+
+    
+
 }

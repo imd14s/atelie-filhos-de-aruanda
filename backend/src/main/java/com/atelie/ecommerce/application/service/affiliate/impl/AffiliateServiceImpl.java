@@ -63,7 +63,7 @@ public class AffiliateServiceImpl implements AffiliateService {
 		}
 
 		if (affiliate.getCode() == null || affiliate.getCode().isBlank()) {
-			affiliate.setCode(Affiliate.generateCode(affiliate.getName()));
+			affiliate.setCode(Affiliate.generateCode(affiliate.getTitle()));
 		}
 
 		if (affiliateRepository.existsByCode(affiliate.getCode())) {
@@ -109,7 +109,7 @@ public class AffiliateServiceImpl implements AffiliateService {
 		});
 
 		// 2. Criar perfil de afiliado aprovado
-		Affiliate affiliate = Affiliate.builder().id(UUID.randomUUID()).userId(user.getId()).name(user.getName())
+		Affiliate affiliate = Affiliate.builder().id(UUID.randomUUID()).userId(user.getId()).title(user.getTitle())
 				.email(user.getEmail()).status(AffiliateStatus.APPROVED).code(request.code())
 				.commissionRate(request.commissionRate()).bankCode(request.bankCode()).bankAgency(request.bankAgency())
 				.bankAccount(request.bankAccount()).bankAccountType(request.bankAccountType()).pixKey(request.pixKey())

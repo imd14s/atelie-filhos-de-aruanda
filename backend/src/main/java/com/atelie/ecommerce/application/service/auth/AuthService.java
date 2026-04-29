@@ -104,7 +104,7 @@ log.error("Failed to audit login: {}", exception.getMessage());
 }
 
 return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().token(token).id(user.getId())
-.name(user.getName()).email(user.getEmail()).role(user.getRole().name())
+.title(user.getTitle()).email(user.getEmail()).role(user.getRole().name())
 .emailVerified(user.getEmailVerified()).photoUrl(user.getPhotoUrl()).googleId(user.getGoogleId())
 .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
 .cellphone(user.getCellphone()).document(user.getDocument()).documentType(user.getDocumentType())
@@ -147,7 +147,7 @@ throw exception;
 			userRepository.save(user);
 
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext
-					.forVerification(user.getName() != null ? user.getName() : "Usuário", newCode);
+					.forVerification(user.getTitle() != null ? user.getTitle() : "Usuário", newCode);
 			communicationService.sendAutomation(AutomationType.USER_VERIFY, user.getEmail(), emailContext);
 		});
 
@@ -159,7 +159,7 @@ throw exception;
 
 		String resolvedName = name != null ? name : "Usuário";
 
-		User newUser = User.builder().name(resolvedName).email(email).password(passwordEncoder.encode(password))
+		User newUser = User.builder().title(resolvedName).email(email).password(passwordEncoder.encode(password))
 				.role(Role.CUSTOMER).active(false).emailVerified(false).verificationCode(code)
 				.verificationSentAt(LocalDateTime.now()).birthDate(birthDate).gender(gender).cellphone(cellphone)
 				.build();
@@ -191,7 +191,7 @@ throw exception;
 		userRepository.save(user);
 
 		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext
-				.forVerification(user.getName() != null ? user.getName() : "Usuário", newCode);
+				.forVerification(user.getTitle() != null ? user.getTitle() : "Usuário", newCode);
 		communicationService.sendAutomation(AutomationType.USER_VERIFY, user.getEmail(), emailContext);
 	}
 
@@ -289,7 +289,7 @@ throw exception;
 
 		User user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
 			log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", resolvedEmail);
-			User newUser = User.builder().name(resolvedName).email(resolvedEmail)
+			User newUser = User.builder().title(resolvedName).email(resolvedEmail)
 					.password(passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID())).role(Role.CUSTOMER)
 					.emailVerified(true).active(true).build();
 			return userRepository.save(newUser);
@@ -299,7 +299,7 @@ throw exception;
 		validateAppAccess(user.getRole(), appId, resolvedEmail);
 
 		boolean changed = false;
-		if (resolvedName != null && !resolvedName.equals(user.getName())) {
+		if (resolvedName != null && !resolvedName.equals(user.getTitle())) {
 			user.setName(resolvedName);
 			changed = true;
 		}
@@ -321,7 +321,7 @@ throw exception;
 
 
 		return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().token(token).id(user.getId())
-				.name(user.getName()).email(user.getEmail()).role(user.getRole().name())
+				.title(user.getTitle()).email(user.getEmail()).role(user.getRole().name())
 				.emailVerified(user.getEmailVerified()).photoUrl(user.getPhotoUrl()).googleId(user.getGoogleId())
 				.subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
 				.cellphone(user.getCellphone()).document(user.getDocument()).documentType(user.getDocumentType())
@@ -347,7 +347,7 @@ boolean isAdmin = principal != null
 
 		Role userRole = role != null ? Role.valueOf(role.toUpperCase()) : Role.EMPLOYEE;
 
-		User newUser = User.builder().name(employeeName).email(email).password(passwordEncoder.encode(password)).role(userRole)
+		User newUser = User.builder().title(employeeName).email(email).password(passwordEncoder.encode(password)).role(userRole)
 				.emailVerified(true).active(true).birthDate(birthDate).gender(gender).cellphone(cellphone).build();
 
 		userRepository.save(newUser);
@@ -370,7 +370,7 @@ boolean isAdmin = principal != null
 		User user = userRepository.findByEmail(email)
 				.orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("User not found."));
 
-		return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().id(user.getId()).name(user.getName())
+		return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().id(user.getId()).title(user.getTitle())
 				.email(user.getEmail()).role(user.getRole().name()).emailVerified(user.getEmailVerified())
 				.photoUrl(user.getPhotoUrl()).googleId(user.getGoogleId())
 				.subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))

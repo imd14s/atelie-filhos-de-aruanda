@@ -51,7 +51,7 @@ public class ProductVariantEntity {
 
 	@JsonProperty("title")
 	@Column(name = "variant_name")
-	private String name;
+	private String title;
 
 	@Column(name = "variant_description", columnDefinition = "TEXT")
 	private String description;
@@ -60,6 +60,7 @@ public class ProductVariantEntity {
 	private BigDecimal height;
 	private BigDecimal width;
 	private BigDecimal length;
+	private BigDecimal lastNotifiedPrice;
 
 	@Column(name = "variant_color")
 	private String color;
@@ -126,14 +127,19 @@ public class ProductVariantEntity {
 				.collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
 	}
 
+	public String getTitle() { return title; }
+	public void setTitle(String title) { this.title = title; }
+	public BigDecimal getLastNotifiedPrice() { return lastNotifiedPrice; }
+	public void setLastNotifiedPrice(BigDecimal lastNotifiedPrice) { this.lastNotifiedPrice = lastNotifiedPrice; }
+
 	// Construtor para compatibilidade com testes e legado
-	public ProductVariantEntity(ProductEntity product, String sku, String name, String description, BigDecimal price,
+	public ProductVariantEntity(ProductEntity product, String sku, String title, String description, BigDecimal price,
 			Integer stock, BigDecimal weight, BigDecimal height, BigDecimal width, BigDecimal length, Boolean active,
 			Boolean isMain) {
 		this.id = UUID.randomUUID();
 		this.product = product;
 		this.sku = sku;
-		this.name = name;
+		this.title = title;
 		this.description = description;
 		this.price = price;
 		this.stock = stock;

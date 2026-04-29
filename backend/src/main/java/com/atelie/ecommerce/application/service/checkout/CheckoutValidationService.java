@@ -135,7 +135,7 @@ public class CheckoutValidationService {
 			} else if (item.productId() != null) {
 				productGateway.findById(item.productId()).ifPresent(product -> {
 					if (Boolean.FALSE.equals(product.getActive())) {
-						throw new IllegalArgumentException("Produto indisponível: " + product.getName());
+						throw new IllegalArgumentException("Produto indisponível");
 					}
 				});
 			}
@@ -179,7 +179,7 @@ public class CheckoutValidationService {
 			} else if (item.productId() != null) {
 				productGateway.findById(item.productId()).ifPresentOrElse(product -> {
 					if (Boolean.FALSE.equals(product.getActive())) {
-						throw new IllegalArgumentException("Produto indisponível: " + product.getName());
+						throw new IllegalArgumentException("Produto indisponível");
 					}
 				}, () -> {
 					throw new IllegalArgumentException("Produto não encontrado");

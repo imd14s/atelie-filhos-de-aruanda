@@ -26,25 +26,26 @@ public class PriceDropNotificationService {
 	private final DynamicConfigService configService;
 
 	public void notifyPriceDrop(ProductEntity product) {
-		log.info("Processando baixa de preço para o produto: {} (ID: {})", product.getName(), product.getId());
+		com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity mainVariant = product.getMainVariant();
+		String title = mainVariant != null ? mainVariant.getTitle() : "Produto";
+		String description = mainVariant != null ? mainVariant.getDescription() : null;
+		BigDecimal currentPrice = mainVariant != null ? mainVariant.getPrice() : BigDecimal.ZERO;
+		BigDecimal oldPrice = mainVariant != null ? mainVariant.getLastNotifiedPrice() : null;
 
-		BigDecimal currentPrice = product.getPrice();
-		BigDecimal oldPrice = product.getLastNotifiedPrice();
+		log.info("Processando baixa de preço para o produto: {} (ID: {})", title, product.getId());
 
 		if (oldPrice == null || oldPrice.compareTo(currentPrice) <= 0) {
-			return; // Segurança extra
+			return;
 		}
 
-		// Calcular porcentagem de desconto
 		double discount = ((oldPrice.doubleValue() - currentPrice.doubleValue()) / oldPrice.doubleValue()) * 100;
 		String discountPercentage = String.format("%.0f", discount);
 
-		// Buscar template padrão de baixa de preço
 		EmailTemplate template = templateService
 				.getByAutomationType(com.atelie.ecommerce.domain.marketing.model.AutomationType.PRODUCT_PRICE_DROP);
 
-		String subject = "Baixou o preço! " + product.getName() + " com " + discountPercentage + "% OFF";
-		String content = "<h1>O preço baixou!</h1>" + "<p>O item que você favoritou, <strong>" + product.getName()
+		String subject = "Baixou o preço! " + title + " com " + discountPercentage + "% OFF";
+		String content = "<h1>O preço baixou!</h1>" + "<p>O item que você favoritou, <strong>" + title
 				+ "</strong>, agora está saindo por apenas <strong>R$ " + currentPrice + "</strong>!</p>"
 				+ "<p>Aproveite agora!</p>";
 
@@ -53,21 +54,18 @@ public class PriceDropNotificationService {
 			content = template.getContent() != null ? template.getContent() : content;
 		}
 
-		// Preparar contexto para substituição
 		String frontendUrl = configService.requireString("app.frontend-url");
 		Map<String, String> context = new HashMap<>();
-		context.put("product_name", product.getName());
-		context.put("product_description", product.getDescription() != null ? product.getDescription() : "");
+		context.put("product_name", title);
+		context.put("product_description", description != null ? description : "");
 		context.put("old_price", oldPrice.toString());
 		context.put("new_price", currentPrice.toString());
 		context.put("discount_percentage", discountPercentage);
 		context.put("product_image", getImageUrl(product.getMainImage()));
 		context.put("product_link", frontendUrl + "/produto/" + product.getId());
-		context.put("customer_name", "Cliente"); // Placeholder genérico para campanhas em massa
+		context.put("customer_name", "Cliente");
 		context.put("name", "Cliente");
 
-		// Realizar substituição manual para o subject (o content será substituído no
-		// loop da campanha se usássemos placeholders lá, mas passamos pronto aqui)
 		for (Map.Entry<String, String> entry : context.entrySet()) {
 			String value = entry.getValue() != null ? entry.getValue() : "";
 			subject = subject.replace("{{{" + entry.getKey() + "}}}", value);
@@ -76,7 +74,7 @@ public class PriceDropNotificationService {
 			content = content.replace("{{" + entry.getKey() + "}}", value);
 		}
 
-		log.info("Notificando interessados no produto {}. Audiência: PRODUCT:{}", product.getName(), product.getId());
+		log.info("Notificando interessados no produto {}. Audiência: PRODUCT:{}", title, product.getId());
 
 		campaignService.sendManualMessage(subject, content, "PRODUCT:" + product.getId());
 	}

@@ -82,11 +82,11 @@ class ProductServiceRecoveryTest {
 			ProductEntity entity = inv.getArgument(0);
 			if (entity == null)
 				return null;
-			return Product.builder().id(entity.getId()).name(entity.getName()).weight(entity.getWeight())
+			return Product.builder().id(entity.getId()).name(entity.getTitle()).weight(entity.getWeight())
 					.height(entity.getHeight())
 					.variants(entity.getVariants() != null
 							? entity.getVariants().stream()
-									.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getName())
+									.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getTitle())
 											.weight(v.getWeight()).height(v.getHeight()).build())
 									.toList()
 							: List.of())

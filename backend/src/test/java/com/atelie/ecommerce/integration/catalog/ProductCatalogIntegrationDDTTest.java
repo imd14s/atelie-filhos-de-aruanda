@@ -79,7 +79,7 @@ public class ProductCatalogIntegrationDDTTest {
 		variant.setId(UUID.randomUUID());
 		variant.setProduct(product);
 		variant.setSku(sku);
-		variant.setName(product.getName() + " " + sku);
+		variant.setName(product.getTitle() + " " + sku);
 		variant.setStock(stock);
 		variant.setPrice(BigDecimal.TEN);
 		variant.setIsMain(isMain);

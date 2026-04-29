@@ -33,7 +33,7 @@ public class SubscriptionPlanEntity {
 	private String contentType = "PRODUCTS_ONLY"; // PRODUCTS_ONLY, COUPONS_ONLY, PRODUCTS_AND_COUPONS
 
 	@Column(nullable = false)
-	private String name;
+	private String title;
 
 	@Column(columnDefinition = "TEXT")
 	private String description;
@@ -105,4 +105,7 @@ public class SubscriptionPlanEntity {
 	protected void onUpdate() {
 		updatedAt = LocalDateTime.now();
 	}
+
+    
+
 }

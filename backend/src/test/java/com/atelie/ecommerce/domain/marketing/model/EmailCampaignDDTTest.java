@@ -30,7 +30,7 @@ class EmailCampaignDDTTest {
 					.build();
 
 			assertEquals(scenario.id(), campaign.getId());
-			assertEquals(scenario.name(), campaign.getName());
+			assertEquals(scenario.name(), campaign.getTitle());
 			assertEquals(scenario.subject(), campaign.getSubject());
 			assertEquals(scenario.content(), campaign.getContent());
 			assertEquals(scenario.status(), campaign.getStatus());
@@ -220,7 +220,7 @@ class EmailCampaignDDTTest {
 			EmailCampaign campaign = EmailCampaign.builder().name(scenario.value()).subject(scenario.value())
 					.content(scenario.value()).audience(scenario.value()).build();
 
-			assertEquals(scenario.value(), campaign.getName());
+			assertEquals(scenario.value(), campaign.getTitle());
 			assertEquals(scenario.value(), campaign.getSubject());
 			assertEquals(scenario.value(), campaign.getContent());
 			assertEquals(scenario.value(), campaign.getAudience());
@@ -252,7 +252,7 @@ class EmailCampaignDDTTest {
 			EmailCampaign campaign = EmailCampaign.builder().build();
 
 			assertNull(campaign.getId());
-			assertNull(campaign.getName());
+			assertNull(campaign.getTitle());
 			assertNull(campaign.getSubject());
 			assertNull(campaign.getContent());
 			assertNull(campaign.getStatus());
@@ -270,7 +270,7 @@ class EmailCampaignDDTTest {
 		void whitespaceOnlyName() {
 			EmailCampaign campaign = EmailCampaign.builder().name("   ").subject("   ").build();
 
-			assertEquals("   ", campaign.getName());
+			assertEquals("   ", campaign.getTitle());
 			assertEquals("   ", campaign.getSubject());
 		}
 
@@ -309,7 +309,7 @@ class EmailCampaignDDTTest {
 			EmailCampaign campaign2 = EmailCampaign.builder().name("Campanha B")
 					.status(EmailCampaign.CampaignStatus.SENDING).build();
 
-			assertNotEquals(campaign1.getName(), campaign2.getName());
+			assertNotEquals(campaign1.getTitle(), campaign2.getTitle());
 			assertNotEquals(campaign1.getStatus(), campaign2.getStatus());
 		}
 

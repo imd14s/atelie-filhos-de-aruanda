@@ -50,7 +50,7 @@ public class UserProfileController {
 	public ResponseEntity<UserProfileResponse> getProfile(@AuthenticationPrincipal UserPrincipal principal) {
 		var domain = userProfileService.getProfile(UUID.fromString(principal.getId()));
 		var apiData = domain.toApiData();
-		return ResponseEntity.ok(UserProfileResponse.builder().id(apiData.id()).name(apiData.name())
+		return ResponseEntity.ok(UserProfileResponse.builder().id(apiData.id()).title(apiData.name())
 				.email(apiData.email()).role(apiData.role()).photoUrl(apiData.photoUrl()).googleId(apiData.googleId())
 				.emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone()).birthDate(apiData.birthDate())
 				.gender(apiData.gender()).subscribedNewsletter(apiData.subscribedNewsletter()).build());
@@ -70,7 +70,7 @@ public class UserProfileController {
 			@AuthenticationPrincipal UserPrincipal principal) {
 		var domain = userProfileService.updateProfile(UUID.fromString(principal.getId()), request);
 		var apiData = domain.toApiData();
-		return ResponseEntity.ok(UserProfileResponse.builder().id(apiData.id()).name(apiData.name())
+		return ResponseEntity.ok(UserProfileResponse.builder().id(apiData.id()).title(apiData.name())
 				.email(apiData.email()).role(apiData.role()).photoUrl(apiData.photoUrl()).googleId(apiData.googleId())
 				.emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone()).birthDate(apiData.birthDate())
 				.gender(apiData.gender()).subscribedNewsletter(apiData.subscribedNewsletter()).build());
@@ -90,7 +90,7 @@ public class UserProfileController {
 			@AuthenticationPrincipal UserPrincipal principal) {
 		var domain = userProfileService.updatePhoto(UUID.fromString(principal.getId()), request.photoUrl());
 		var apiData = domain.toApiData();
-		return ResponseEntity.ok(UserProfileResponse.builder().id(apiData.id()).name(apiData.name())
+		return ResponseEntity.ok(UserProfileResponse.builder().id(apiData.id()).title(apiData.name())
 				.email(apiData.email()).role(apiData.role()).photoUrl(apiData.photoUrl()).googleId(apiData.googleId())
 				.emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone()).birthDate(apiData.birthDate())
 				.gender(apiData.gender()).subscribedNewsletter(apiData.subscribedNewsletter()).build());

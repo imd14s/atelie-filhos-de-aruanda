@@ -23,7 +23,7 @@ public class EmailCampaignEntity {
     private UUID entityId;
 
 	@Column(nullable = false)
-	private String name;
+	private String title;
 
 	@Column(nullable = false)
 	private String subject;

@@ -29,7 +29,7 @@ public class CreateUserDTO {
 	}
 
 	@NotBlank
-	private String name;
+	private String title;
 
 	@NotBlank
 	@Email
@@ -49,11 +49,11 @@ public class CreateUserDTO {
 
 	// Explicit getters/setters for build compatibility
 	public String getName() {
-		return name;
+		return title;
 	}
 
 	public void setName(String name) {
-		this.name = name;
+		this.title = name;
 	}
 
 	public String getEmail() {

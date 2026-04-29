@@ -169,7 +169,7 @@ class ProductVariantServiceDDTTest {
 			}
 			if (scenario.expectedException() != null) {
 				assertTrue(scenario.expectedException().isInstance(e),
-						"Esperado: " + scenario.expectedException().getName() + ", obtido: " + e.getClass().getName());
+						"Esperado: " + scenario.expectedException().getTitle() + ", obtido: " + e.getClass().getTitle());
 			}
 			if (scenario.expectedMessage() != null) {
 				assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLowerCase()),

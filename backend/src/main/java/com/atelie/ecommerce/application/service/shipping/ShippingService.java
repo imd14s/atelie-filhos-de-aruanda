@@ -88,7 +88,7 @@ public class ShippingService {
 						// Opção única (ex: J3 Flex)
 						log.info("[DEBUG] Driver {} retornou opção única: {}", provider.getCode(), payload.get("cost"));
 						allOptions.add(new ShippingOptionVO(provider.getCode(),
-								(String) payload.getOrDefault("provider", provider.getName()),
+								(String) payload.getOrDefault("provider", provider.getTitle()),
 								toBigDecimal(payload.get("cost")), (Integer) payload.get("delivery_time"),
 								(Boolean) payload.getOrDefault("free_shipping", false), provider.getCode()));
 					}

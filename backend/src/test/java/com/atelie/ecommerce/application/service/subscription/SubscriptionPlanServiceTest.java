@@ -86,7 +86,7 @@ class SubscriptionPlanServiceTest {
 
 		when(planGateway.save(any())).thenAnswer(i -> {
 			SubscriptionPlan p = i.getArgument(0);
-			SubscriptionPlan saved = SubscriptionPlan.builder().id(UUID.randomUUID()).name(p.getName())
+			SubscriptionPlan saved = SubscriptionPlan.builder().id(UUID.randomUUID()).name(p.getTitle())
 					.type(p.getType()).active(p.getActive()).basePrice(p.getBasePrice()).build();
 			return saved;
 		});

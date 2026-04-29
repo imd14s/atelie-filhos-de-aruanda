@@ -52,7 +52,7 @@ public class AdminReviewController {
 		if (review.getProductId() != null) {
 			Product product = productService.findById(review.getProductId());
 			if (product != null) {
-				productName = product.getName();
+				productName = product.getTitle();
 				productImage = (product.getMedia() != null && !product.getMedia().isEmpty())
 						? product.getMedia().get(0).getUrl()
 						: null;

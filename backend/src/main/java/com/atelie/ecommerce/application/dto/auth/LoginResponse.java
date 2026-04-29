@@ -19,7 +19,7 @@ public class LoginResponse {
 	private UUID id;
 
 	@JsonProperty("name")
-	private String name;
+	private String title;
 	private String email;
 	private String role;
 	private boolean emailVerified;
@@ -45,4 +45,7 @@ public class LoginResponse {
 	public String getToken() {
 		return token;
 	}
+
+    
+
 }

@@ -17,7 +17,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class PaymentProviderResponse {
 @JsonProperty("id")
 private UUID identifier;
-private String name;
+private String title;
 	private boolean enabled;
 	private InstallmentConfigResponse installments;
 	private LocalDateTime createdAt;

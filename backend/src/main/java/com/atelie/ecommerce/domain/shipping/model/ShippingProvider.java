@@ -11,7 +11,7 @@ import lombok.*;
 @AllArgsConstructor
 public class ShippingProvider {
  private UUID providerId;
-	private String name;
+	private String title;
 	private boolean enabled;
 	private ShippingConfig config;
 	private ShippingRuleSet rules;

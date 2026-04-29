@@ -15,7 +15,7 @@ public class AffiliatePersistenceMapper {
 		if (entity == null)
 			return null;
 
- return Affiliate.builder().id(entity.getId()).userId(entity.getUserId()).name(entity.getName())
+ return Affiliate.builder().id(entity.getId()).userId(entity.getUserId()).title(entity.getTitle())
 				.email(entity.getEmail()).status(toAffiliateStatus(entity.getStatus())).code(entity.getCode())
 				.commissionRate(entity.getCommissionRate()).appliedAt(entity.getAppliedAt())
 				.approvedAt(entity.getApprovedAt()).rejectedAt(entity.getRejectedAt())
@@ -33,7 +33,7 @@ public class AffiliatePersistenceMapper {
 		AffiliateEntity entity = new AffiliateEntity();
  entity.setId(domain.getId());
  entity.setUserId(domain.getUserId());
-		entity.setName(domain.getName());
+		entity.setName(domain.getTitle());
 		entity.setEmail(domain.getEmail());
 		entity.setStatus(domain.getStatus() != null ? domain.getStatus().name() : null);
 		entity.setCode(domain.getCode());

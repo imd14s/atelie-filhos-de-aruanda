@@ -9,7 +9,7 @@ import lombok.Getter;
 @Builder
 public class CustomerMessage {
  	private String messageId;
- 	private String name;
+ 	private String title;
  	private String email;
  	private String subject;
  	private String message;

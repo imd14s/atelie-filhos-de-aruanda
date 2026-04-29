@@ -65,7 +65,7 @@ public class AdminAffiliateControllerDDTTest {
 		testUser.setActive(true);
 		testUser = userRepository.save(testUser);
 
-		testAffiliate = Affiliate.builder().id(UUID.randomUUID()).userId(testUser.getId()).name(testUser.getName())
+		testAffiliate = Affiliate.builder().id(UUID.randomUUID()).userId(testUser.getId()).name(testUser.getTitle())
 				.email(testUser.getEmail()).status(AffiliateStatus.APPROVED).code("TEST_AFFILIATE")
 				.commissionRate(new BigDecimal("10.00")).bankCode("001").bankAgency("1234").bankAccount("5678-9")
 				.bankAccountType("CHECKING").pixKey("test@atelie.com").build();
@@ -105,7 +105,7 @@ public class AdminAffiliateControllerDDTTest {
 	@DisplayName("GET /api/admin/affiliates/{id} - Should return full DTO including bank info")
 	void getById_ShouldReturnFullData() throws Exception {
 		mockMvc.perform(get("/api/admin/affiliates/{id}", testAffiliate.getId())).andExpect(status().isOk())
-				.andExpect(jsonPath("$.name").value(testUser.getName())).andExpect(jsonPath("$.bankCode").value("001"))
+				.andExpect(jsonPath("$.name").value(testUser.getTitle())).andExpect(jsonPath("$.bankCode").value("001"))
 				.andExpect(jsonPath("$.pixKey").value("test@atelie.com"))
 				.andExpect(jsonPath("$.document").value("12345678900"));
 	}
@@ -115,7 +115,7 @@ public class AdminAffiliateControllerDDTTest {
 	@DisplayName("GET /api/admin/affiliates - Should return page with documents")
 	void getAll_ShouldReturnAffiliatesWithDocuments() throws Exception {
 		mockMvc.perform(get("/api/admin/affiliates")).andDo(print()).andExpect(status().isOk())
-				.andExpect(jsonPath("$.content[*].name").value(hasItem(testUser.getName())))
+				.andExpect(jsonPath("$.content[*].name").value(hasItem(testUser.getTitle())))
 				.andExpect(jsonPath("$.content[*].document").value(hasItem("12345678900")));
 	}
 }

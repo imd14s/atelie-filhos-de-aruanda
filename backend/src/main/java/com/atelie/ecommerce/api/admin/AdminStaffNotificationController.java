@@ -37,7 +37,7 @@ public class AdminStaffNotificationController {
 	public ResponseEntity<List<StaffUserResponse>> listStaffUsers() {
 		return ResponseEntity
 				.ok(userService.findStaffUsers().stream()
-						.map(user -> StaffUserResponse.builder().identifier(user.getId().toString()).name(user.getName())
+						.map(user -> StaffUserResponse.builder().identifier(user.getId().toString()).title(user.getTitle())
 								.email(user.getEmail()).role(user.getRole() != null ? user.getRole().name() : null).build())
 						.collect(Collectors.toList()));
 	}

@@ -28,7 +28,7 @@ public interface CartPersistenceMapper {
 	@Mapping(target = "cartId", source = "cart.id")
 	@Mapping(target = "productId", source = "product.id")
 	@Mapping(target = "variantId", source = "variant.id")
-	@Mapping(target = "productName", source = "product.name")
+	@Mapping(target = "productName", source = "product.title")
 	@Mapping(target = "price", source = "product.price")
 	@Mapping(target = "imageUrl", source = "entity", qualifiedByName = "mapBestImageUrl")
 	CartItem toDomainItem(CartItemEntity entity);

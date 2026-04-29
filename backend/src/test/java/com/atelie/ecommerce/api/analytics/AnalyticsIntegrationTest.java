@@ -146,7 +146,7 @@ public class AnalyticsIntegrationTest {
 		item.setId(UUID.randomUUID());
 		item.setOrder(order);
 		item.setProduct(product);
-		item.setProductName(product.getName());
+		item.setProductName(product.getTitle());
 		item.setQuantity(qty);
 		item.setUnitPrice(total.divide(BigDecimal.valueOf(qty)));
 		item.setTotalPrice(total);

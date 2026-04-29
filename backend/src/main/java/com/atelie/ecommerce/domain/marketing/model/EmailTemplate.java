@@ -16,7 +16,7 @@ import lombok.Setter;
 @AllArgsConstructor
 public class EmailTemplate {
  private UUID id;
-	private String name;
+	private String title;
 	private String subject;
 	private String content;
 	private UUID signatureId;
@@ -25,4 +25,7 @@ public class EmailTemplate {
 	private boolean active;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
+
+    
+
 }

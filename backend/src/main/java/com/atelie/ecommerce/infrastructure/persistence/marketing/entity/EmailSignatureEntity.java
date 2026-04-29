@@ -30,7 +30,7 @@ public class EmailSignatureEntity {
     private UUID signatureId;
 
 	@Column(nullable = false)
-	private String name; // Nome interno para identificação
+	private String title; // Nome interno para identificação
 
 	@Column(name = "owner_name")
 	private String ownerName;

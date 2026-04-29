@@ -20,7 +20,7 @@ public class ContactController {
 
 	@PostMapping
 	public ResponseEntity<Void> submit(@Valid @RequestBody ContactRequest request) {
-		CustomerMessage message = CustomerMessage.builder().name(request.name()).email(request.email())
+		CustomerMessage message = CustomerMessage.builder().title(request.name()).email(request.email())
 				.subject(request.subject()).message(request.message()).build();
 		messageService.receiveContactForm(message);
 		return ResponseEntity.noContent().build();

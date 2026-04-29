@@ -14,9 +14,12 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PaymentProvider {
 	private UUID id;
-	private String name;
+	private String title;
 	private boolean enabled;
 	private InstallmentConfig installments;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
+
+    
+
 }

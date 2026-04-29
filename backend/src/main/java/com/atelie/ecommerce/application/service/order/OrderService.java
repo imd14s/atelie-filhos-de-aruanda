@@ -122,7 +122,7 @@ Order order = Order.builder().id(orderId).userId(userId).source(request.source()
 					.orElseThrow(() -> new NotFoundException("Product not found: " + itemReq.productId()));
 
 			if (Boolean.FALSE.equals(product.getActive())) {
-				throw new IllegalStateException("O produto '" + product.getName() + "' não está mais disponível.");
+				throw new IllegalStateException("O produto não está mais disponível.");
 			}
 
 			final UUID finalTVariantId;
@@ -147,7 +147,7 @@ Order order = Order.builder().id(orderId).userId(userId).source(request.source()
 			}
 
 			if (variant.getStock() < itemReq.quantity()) {
-				throw new IllegalStateException("Estoque insuficiente para '" + product.getName() + "'.");
+				throw new IllegalStateException("Estoque insuficiente para '" + variant.getTitle() + "'.");
 			}
 			variant.setStock(variant.getStock() - itemReq.quantity());
 			variantRepository.save(variant);
@@ -155,15 +155,15 @@ Order order = Order.builder().id(orderId).userId(userId).source(request.source()
 			inventoryService.addMovement(finalTVariantId, MovementType.OUT, itemReq.quantity(),
 					"Sale Order " + order.getId(), order.getId());
 
-			BigDecimal finalPrice = (variant.getPrice() != null) ? variant.getPrice() : product.getPrice();
+			BigDecimal finalPrice = variant.getPrice() != null ? variant.getPrice() : BigDecimal.ZERO;
 			BigDecimal itemTotal = finalPrice.multiply(new BigDecimal(itemReq.quantity()));
 			totalOrder = totalOrder.add(itemTotal);
 
 			order.getItems()
 					.add(OrderItem.builder().id(UUID.randomUUID().toString()).productId(product.getId().toString())
 							.variantId(finalTVariantId != null ? finalTVariantId.toString() : null)
-							.productName(product.getName()).sku(variant != null ? variant.getSku() : null)
-							.productImage(variant != null ? variant.getImageUrl() : product.getImageUrl())
+							.productName(variant.getTitle()).sku(variant != null ? variant.getSku() : null)
+							.productImage(variant != null ? variant.getImageUrl() : null)
 							.quantity(itemReq.quantity()).price(finalPrice).discount(BigDecimal.ZERO).build());
 		}
 

@@ -76,7 +76,7 @@ public class ValidDocumentDynamicallyValidator implements ConstraintValidator<Va
 		if (clazz.isRecord()) {
 			for (java.lang.reflect.RecordComponent comp : clazz.getRecordComponents()) {
 				for (String name : possibleNames) {
-					if (comp.getName().equals(name)) {
+					if (comp.getTitle().equals(name)) {
 						try {
 							return Optional.ofNullable(comp.getAccessor().invoke(target));
 						} catch (Exception exception) {

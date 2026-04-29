@@ -18,8 +18,11 @@ import com.atelie.ecommerce.application.validator.NoMaliciousContent;
 public class BlogCategoryRequest {
 	@NotBlank(message = "O nome da categoria é obrigatório.")
 	@NoMaliciousContent(message = "O nome da categoria contém caracteres ou padrões não permitidos")
-	private String name;
+	private String title;
 
 	private UUID parentId;
 	private Boolean active;
+
+    
+
 }

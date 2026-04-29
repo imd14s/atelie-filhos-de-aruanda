@@ -11,6 +11,7 @@ interface VariantsManagerProps {
 }
 
 export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetParent, parentVariantId }: VariantsManagerProps) {
+    console.log('DEBUG: VariantsManager len =', variants.length);
     const removeVariant = (id: string) => {
         onChange(variants.filter(variant => variant.id !== id));
     };
@@ -95,15 +96,17 @@ export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetPare
                                 <Pencil size={18} />
                             </button>
                         )}
-                        <button
-                            type="button"
-                            onClick={() => removeVariant(variant.id!)}
-                            className="text-red-500 hover:bg-red-50 p-2 rounded transition-colors"
-                            aria-label="Remover variante"
-                            title="Remover variante"
-                        >
-                            <Trash2 size={18} />
-                        </button>
+                        {variants.length > 1 && (
+                            <button
+                                type="button"
+                                onClick={() => removeVariant(variant.id!)}
+                                className="text-red-500 hover:bg-red-50 p-2 rounded transition-colors"
+                                aria-label="Remover variante"
+                                title="Remover variante"
+                            >
+                                <Trash2 size={18} />
+                            </button>
+                        )}
                     </div>
                 </div>
             ))}

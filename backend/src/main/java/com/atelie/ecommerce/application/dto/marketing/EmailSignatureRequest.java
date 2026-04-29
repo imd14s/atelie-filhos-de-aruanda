@@ -13,7 +13,7 @@ public record EmailSignatureRequest(@NotBlank(message = "O nome da assinatura é
 @Email(message = "E-mail inválido") @NotBlank(message = "O e-mail é obrigatório") String email, String whatsapp,
 String logoUrl, String storeName, String storeUrl, String motto) {
 public EmailSignature toDomain(@JsonProperty("id") UUID identifier) {
-return EmailSignature.builder().id(identifier).name(name).ownerName(ownerName).role(role).email(email)
+return EmailSignature.builder().id(identifier).title(name).ownerName(ownerName).role(role).email(email)
 .whatsapp(whatsapp).logoUrl(logoUrl).storeName(storeName).storeUrl(storeUrl).motto(motto).build();
 }
 }

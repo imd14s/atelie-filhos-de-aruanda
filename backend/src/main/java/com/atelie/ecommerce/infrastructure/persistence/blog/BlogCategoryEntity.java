@@ -25,7 +25,7 @@ public class BlogCategoryEntity {
 	private UUID id;
 
 	@Column(nullable = false)
-	private String name;
+	private String title;
 
 	@Column(name = "parent_id")
 	private UUID parentId;
@@ -54,4 +54,7 @@ public class BlogCategoryEntity {
 	protected void onUpdate() {
 		updatedAt = LocalDateTime.now();
 	}
+
+    
+
 }

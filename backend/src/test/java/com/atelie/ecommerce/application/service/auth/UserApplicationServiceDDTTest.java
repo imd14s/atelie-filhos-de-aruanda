@@ -66,7 +66,7 @@ class UserApplicationServiceDDTTest {
 
 		User savedUser = userCaptor.getValue();
 		assertEquals(email, savedUser.getEmail());
-		assertEquals("Administrator", savedUser.getName());
+		assertEquals("Administrator", savedUser.getTitle());
 		assertEquals(Role.ADMIN, savedUser.getRole());
 		assertTrue(savedUser.getEmailVerified());
 		assertTrue(savedUser.getActive());

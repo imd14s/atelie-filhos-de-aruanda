@@ -56,7 +56,7 @@ public class JpaProductVariantRepositoryAdapter implements ProductVariantReposit
 		}
 
 		entity.setSku(variant.getSku());
-		entity.setName(variant.getName());
+		entity.setName(variant.getTitle());
 		entity.setDescription(variant.getDescription());
 		entity.setPrice(variant.getPrice());
 		entity.setStock(variant.getStock());
@@ -70,7 +70,7 @@ public class JpaProductVariantRepositoryAdapter implements ProductVariantReposit
 	private ProductVariant toDomain(ProductVariantEntity entity) {
 		return ProductVariant.builder().id(entity.getId())
 				.productId(entity.getProduct() != null ? entity.getProduct().getId() : null).sku(entity.getSku())
-				.name(entity.getName()).description(entity.getDescription()).price(entity.getPrice())
+				.title(entity.getTitle()).description(entity.getDescription()).price(entity.getPrice())
 				.stock(entity.getStock()).active(entity.getActive()).isMain(entity.getIsMain()).build();
 	}
 }

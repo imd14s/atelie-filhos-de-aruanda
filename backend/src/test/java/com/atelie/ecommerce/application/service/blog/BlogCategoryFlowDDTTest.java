@@ -77,7 +77,7 @@ public class BlogCategoryFlowDDTTest {
 
 		// 4. Edit C (Rename)
 		var renamedC = blogService.updateCategory(idC, "Sub-Categoria C", null, true);
-		assertEquals("Sub-Categoria C", renamedC.getName());
+		assertEquals("Sub-Categoria C", renamedC.getTitle());
 
 		// 5. Edit B (Link to A)
 		when(blogRepository.findCategoryById(idB)).thenReturn(Optional.of(catB));
@@ -104,8 +104,8 @@ public class BlogCategoryFlowDDTTest {
 		// Note: catB was actually linked in step 5, so in our mock it should reflect
 		// that
 		verify(blogRepository, atLeastOnce())
-				.saveCategory(argThat(c -> c.getName().equals("Sub-categoria A") && c.getParentId() == null));
+				.saveCategory(argThat(c -> c.getTitle().equals("Sub-categoria A") && c.getParentId() == null));
 		verify(blogRepository, atLeastOnce())
-				.saveCategory(argThat(c -> c.getName().equals("Categoria B") && c.getParentId() == null));
+				.saveCategory(argThat(c -> c.getTitle().equals("Categoria B") && c.getParentId() == null));
 	}
 }

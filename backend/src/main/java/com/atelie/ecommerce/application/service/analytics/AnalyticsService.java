@@ -260,24 +260,33 @@ public class AnalyticsService {
 		String memberSince = user.getCreatedAt() != null ? dateTimeFormatter.format(user.getCreatedAt()) : "—";
 
 		// Favoritos
-    List<CustomerFavoriteItem> favoritedItems = favoriteRepository
-        .findDistinctByUserId(user.getId()).stream().map(favoriteProduct -> new CustomerFavoriteItem(favoriteProduct.getProduct().getId(),
-        favoriteProduct.getProduct().getName(), favoriteProduct.getProduct().getPrice(), favoriteProduct.getProduct().getFirstImageUrl()))
-				.collect(Collectors.toList());
+List<CustomerFavoriteItem> favoritedItems = favoriteRepository
+        	.findDistinctByUserId(user.getId()).stream().map(favoriteProduct -> {
+				var mainVariant = favoriteProduct.getProduct().getMainVariant();
+				return new CustomerFavoriteItem(favoriteProduct.getProduct().getId(),
+					mainVariant != null ? mainVariant.getTitle() : "Produto",
+					mainVariant != null ? mainVariant.getPrice() : BigDecimal.ZERO, 
+					favoriteProduct.getProduct().getFirstImageUrl());
+			}).collect(Collectors.toList());
 
     List<CustomerCartItem> currentCart = cartRepository.findByUserId(user.getId()).map(customer -> customer.getItems().stream()
-        .map(itemIndex -> new CustomerCartItem(itemIndex.getProduct().getId(), itemIndex.getProduct().getName(), itemIndex.getQuantity(),
-            itemIndex.getProduct().getPrice(), itemIndex.getVariant() != null ? itemIndex.getVariant().getName() : null,
-            itemIndex.getProduct().getFirstImageUrl()))
-				.collect(Collectors.toList())).orElse(List.of());
+       	.map(itemIndex -> {
+			var mainVariant = itemIndex.getProduct().getMainVariant();
+			return new CustomerCartItem(itemIndex.getProduct().getId(), mainVariant != null ? mainVariant.getTitle() : "Produto", 
+				itemIndex.getQuantity(), mainVariant != null ? mainVariant.getPrice() : BigDecimal.ZERO, 
+				itemIndex.getVariant() != null ? itemIndex.getVariant().getTitle() : null,
+				itemIndex.getProduct().getFirstImageUrl());
+		}).collect(Collectors.toList())).orElse(List.of());
 
-		// Histórico de Visualizações
-		List<CustomerFavoriteItem> recentViews = viewHistoryRepository.findByUserIdOrderByViewedAtDesc(user.getId())
-            .stream().limit(10).map(productView -> new CustomerFavoriteItem(productView.getProduct().getId(), productView.getProduct().getName(),
-                productView.getProduct().getPrice(), productView.getProduct().getFirstImageUrl()))
-				.collect(Collectors.toList());
+    	List<CustomerFavoriteItem> recentViews = viewHistoryRepository.findByUserIdOrderByViewedAtDesc(user.getId())
+        	.stream().limit(10).map(productView -> {
+			var mainVariant = productView.getProduct().getMainVariant();
+			return new CustomerFavoriteItem(productView.getProduct().getId(), mainVariant != null ? mainVariant.getTitle() : "Produto",
+				mainVariant != null ? mainVariant.getPrice() : BigDecimal.ZERO, 
+				productView.getProduct().getFirstImageUrl());
+		}).collect(Collectors.toList());
 
-		return new CustomerProfileResponse(user.getId().toString(), user.getName(), user.getEmail(), memberSince,
+		return new CustomerProfileResponse(user.getId().toString(), user.getTitle(), user.getEmail(), memberSince,
 				totalSpent, validOrderCount, avgTicket, recentOrders, favoritedItems, currentCart, recentViews);
 	}
 
@@ -336,20 +345,16 @@ public class AnalyticsService {
 						Collectors.groupingBy(AnalyticsEventEntity::getEventType, Collectors.counting())));
 
 		return productRepository.findAll().stream().flatMap(product -> {
-			// If product has no variants, we maintain the old behavior (required for existing tests)
 			if (product.getVariants() == null || product.getVariants().isEmpty()) {
-				Map<String, Long> stats = statsByProduct.getOrDefault(product.getId(), Map.of());
-				return Stream.of(createPerformanceResponse(product.getId().toString(), product.getName(),
-						product.getPrice(), product.getMainImage(), stats));
+				return Stream.of(createPerformanceResponse(product.getId().toString(), "Produto",
+						BigDecimal.ZERO, product.getMainImage(), Map.of()));
 			}
 
-			// If it has variants, we explode the report to show each variant separately
 			return product.getVariants().stream().map(variant -> {
-				// Try to get specific stats by label (variant name), otherwise fallback to product total stats
-				Map<String, Long> stats = statsByLabel.getOrDefault(variant.getName(),
+				Map<String, Long> stats = statsByLabel.getOrDefault(variant.getTitle(),
 						statsByProduct.getOrDefault(product.getId(), Map.of()));
 
-				return createPerformanceResponse(variant.getId().toString(), variant.getName(), variant.getPrice(),
+				return createPerformanceResponse(variant.getId().toString(), variant.getTitle(), variant.getPrice(),
 						variant.getImageUrl(), stats);
 			});
 		}).sorted(Comparator.comparing(ProductPerformanceResponse::interestScore).reversed()).limit(20)

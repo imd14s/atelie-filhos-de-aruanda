@@ -55,7 +55,7 @@ public class TokenProvider {
 
     if (userPrincipal instanceof UserPrincipal principal) {
       builder.claim("uid", principal.getId());
-      builder.claim("name", principal.getName());
+      builder.claim("name", principal.getTitle());
       builder.claim("photoUrl", principal.getPhotoUrl());
       builder.claim("subscribedNewsletter", principal.isSubscribedNewsletter());
     }

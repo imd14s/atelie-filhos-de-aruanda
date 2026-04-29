@@ -46,7 +46,7 @@ public class NewsletterService {
 		log.info("[NewsletterService] Processando inscrição para: {}", email);
 		// 1. Synchronize in the User domain model
 		User user = userGateway.findByEmail(email).orElse(null);
-		String subscriberName = user != null ? user.getName() : "Subscriber";
+		String subscriberName = user != null ? user.getTitle() : "Subscriber";
 		if (user != null) {
 			log.debug("[NewsletterService] Usuário encontrado. Atualizando flag subscribedNewsletter=true");
 			user.setSubscribedNewsletter(true);

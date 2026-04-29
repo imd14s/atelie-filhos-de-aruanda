@@ -50,7 +50,7 @@ public class BlogController {
 				.ok(blogService.listPosts(category, true, pageable)
 						.map(detail -> blogMapper.toResponse(detail.post(), detail.products().stream()
 								.map(productDetail -> BlogPostProductDto.builder().productId(productDetail.productId()).position(productDetail.position())
-										.name(productDetail.name()).price(productDetail.price()).imageUrl(productDetail.imageUrl()).build())
+										.title(productDetail.name()).price(productDetail.price()).imageUrl(productDetail.imageUrl()).build())
 								.collect(Collectors.toList()))));
 	}
 
@@ -61,7 +61,7 @@ public class BlogController {
         return ResponseEntity.ok(blogMapper.toResponse(detail.post(),
             detail.products().stream()
                 .map(blogProduct -> BlogPostProductDto.builder().productId(blogProduct.productId()).position(blogProduct.position())
-                    .name(blogProduct.name()).price(blogProduct.price()).imageUrl(blogProduct.imageUrl()).build())
+                    .title(blogProduct.name()).price(blogProduct.price()).imageUrl(blogProduct.imageUrl()).build())
                 .collect(Collectors.toList())));
 	}
 
@@ -72,7 +72,7 @@ public class BlogController {
         return ResponseEntity.ok(blogMapper.toResponse(detail.post(),
             detail.products().stream()
                 .map(blogProduct -> BlogPostProductDto.builder().productId(blogProduct.productId()).position(blogProduct.position())
-                    .name(blogProduct.name()).price(blogProduct.price()).imageUrl(blogProduct.imageUrl()).build())
+                    .title(blogProduct.name()).price(blogProduct.price()).imageUrl(blogProduct.imageUrl()).build())
                 .collect(Collectors.toList())));
 	}
 

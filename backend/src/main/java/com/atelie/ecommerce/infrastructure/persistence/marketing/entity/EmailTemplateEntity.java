@@ -36,7 +36,7 @@ public class EmailTemplateEntity {
     private UUID id;
 
 	@Column(nullable = false)
-	private String name;
+	private String title;
 
 	@Column(nullable = false)
 	private String subject;
@@ -73,4 +73,7 @@ public class EmailTemplateEntity {
 	protected void onUpdate() {
 		updatedAt = LocalDateTime.now();
 	}
+
+    
+
 }

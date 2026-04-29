@@ -94,7 +94,7 @@ class ProductQuestionServiceTest {
 			if (testCase.userExists) {
 				UserEntity user = mock(UserEntity.class);
 				lenient().when(user.getId()).thenReturn(uId);
-				lenient().when(user.getName()).thenReturn("User Test");
+				lenient().when(user.getTitle()).thenReturn("User Test");
 				when(userRepository.findById(uId)).thenReturn(Optional.of(user));
 
 				ProductQuestionEntity saved = createEntity();
@@ -130,7 +130,7 @@ class ProductQuestionServiceTest {
 
 		UserEntity user = mock(UserEntity.class);
 		when(user.getId()).thenReturn(UUID.fromString(VALID_USER_ID));
-		when(user.getName()).thenReturn("User Test");
+		when(user.getTitle()).thenReturn("User Test");
 
 		return ProductQuestionEntity.builder().id(UUID.randomUUID()).product(product).user(user)
 				.question("Questão teste?").status("PENDING").createdAt(LocalDateTime.now()).build();

@@ -53,7 +53,7 @@ public class AdminUserService {
 
 		Role role = request.role() != null ? Role.valueOf(request.role().toUpperCase()) : Role.EMPLOYEE;
 
-		User newUser = User.builder().name(request.name()).email(request.email())
+		User newUser = User.builder().title(request.name()).email(request.email())
 				.password(passwordEncoder.encode(request.password())).role(role).emailVerified(true).active(true)
 				.birthDate(request.birthDate()).gender(request.gender()).cellphone(request.cellphone()).build();
 

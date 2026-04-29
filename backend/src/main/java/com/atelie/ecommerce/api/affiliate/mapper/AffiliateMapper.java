@@ -26,7 +26,7 @@ public class AffiliateMapper {
 		if (request == null)
 			return null;
 
-		return Affiliate.builder().userId(request.userId()).name(request.name()).email(request.email())
+		return Affiliate.builder().userId(request.userId()).title(request.name()).email(request.email())
 				.status(AffiliateStatus.PENDING).appliedAt(java.time.LocalDateTime.now()).build();
 	}
 
@@ -56,7 +56,7 @@ public class AffiliateMapper {
 		if (affiliate == null)
 			return null;
 
-		return new AffiliateDTO(affiliate.getId(), affiliate.getUserId(), affiliate.getName(), affiliate.getEmail(),
+		return new AffiliateDTO(affiliate.getId(), affiliate.getUserId(), affiliate.getTitle(), affiliate.getEmail(),
 				document, cellphone != null ? cellphone : null, affiliate.getCode(), affiliate.getCommissionRate(),
 				affiliate.getStatus() != null ? affiliate.getStatus().name() : null, affiliate.getBankCode(),
 				affiliate.getBankAgency(), affiliate.getBankAccount(), affiliate.getBankAccountType(),

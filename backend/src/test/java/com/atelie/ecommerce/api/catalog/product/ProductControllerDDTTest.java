@@ -61,7 +61,7 @@ public class ProductControllerDDTTest {
 					.thenThrow(new InvalidEntityException("Security Violation: SQL Injection detected"));
 		} else {
 			when(productService.saveProduct(any(), any())).thenReturn(Product.builder().id(UUID.randomUUID())
-					.name(request != null ? request.getName() : "Safe Product").build());
+					.name(request != null ? request.getTitle() : "Safe Product").build());
 		}
 
 		MockMultipartFile productPart = null;

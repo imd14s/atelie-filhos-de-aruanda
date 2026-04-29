@@ -33,7 +33,7 @@ public class ProductAiController {
 		Product product = productService.findById(id);
 
 		String context = "Produto do Ateliê Filhos de Aruanda";
-		String description = aiService.generateDescription(product.getName(), context);
+		String description = aiService.generateDescription(product.getTitle(), context);
 
 		return ResponseEntity.ok(new AiDescriptionResponse(description));
 	}

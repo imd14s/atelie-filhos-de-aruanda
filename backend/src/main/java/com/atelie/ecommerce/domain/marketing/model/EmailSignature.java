@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class EmailSignature {
  private UUID id;
-	private String name;
+	private String title;
 	private String ownerName;
 	private String role;
 	private String email;

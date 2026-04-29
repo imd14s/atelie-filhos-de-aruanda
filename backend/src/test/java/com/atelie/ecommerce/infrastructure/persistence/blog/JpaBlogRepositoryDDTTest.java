@@ -111,7 +111,7 @@ class JpaBlogRepositoryDDTTest {
 			BlogCategoryEntity entity = inv.getArgument(0);
 			if (entity == null)
 				return null;
-			return BlogCategory.builder().id(entity.getId()).name(entity.getName())
+			return BlogCategory.builder().id(entity.getId()).name(entity.getTitle())
 				.parentId(entity.getParentId()).active(entity.getActive())
 				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
 		});
@@ -121,7 +121,7 @@ class JpaBlogRepositoryDDTTest {
 				return null;
 			BlogCategoryEntity entity = new BlogCategoryEntity();
 			entity.setId(domain.getId());
-			entity.setName(domain.getName());
+			entity.setName(domain.getTitle());
 			entity.setParentId(domain.getParentId());
 			entity.setActive(domain.getActive());
 			return entity;
@@ -178,7 +178,7 @@ class JpaBlogRepositoryDDTTest {
 			List<BlogCategoryEntity> entities = inv.getArgument(0);
 			if (entities == null)
 				return Collections.emptyList();
-			return entities.stream().map(e -> BlogCategory.builder().id(e.getId()).name(e.getName())
+			return entities.stream().map(e -> BlogCategory.builder().id(e.getId()).name(e.getTitle())
 				.active(e.getActive()).build()).toList();
 		});
 		lenient().when(blogMapper.toDomainPostList(any())).thenAnswer(inv -> {
@@ -434,7 +434,7 @@ class JpaBlogRepositoryDDTTest {
 				BlogCategory result = repository.saveCategory(category);
 
 				assertNotNull(result);
-				assertEquals("Nova Categoria", result.getName());
+				assertEquals("Nova Categoria", result.getTitle());
 			}
 		}
 

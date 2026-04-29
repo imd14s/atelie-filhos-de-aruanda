@@ -113,7 +113,7 @@ class EmailTemplateControllerTest {
 		when(template.getId()).thenReturn(UUID.randomUUID());
 		when(templateService.saveTemplate(any(EmailTemplate.class))).thenReturn(template);
 
-		when(template.getName()).thenReturn("Test Name");
+		when(template.getTitle()).thenReturn("Test Name");
 		when(template.getSubject()).thenReturn(subject);
 		when(template.getContent()).thenReturn(content);
 		when(template.getAutomationType()).thenReturn(AutomationType.CAMPAIGN);

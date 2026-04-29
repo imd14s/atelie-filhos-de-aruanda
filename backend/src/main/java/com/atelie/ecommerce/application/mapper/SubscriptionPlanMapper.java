@@ -13,7 +13,7 @@ public class SubscriptionPlanMapper {
 			return null;
 
 		SubscriptionPlan.SubscriptionPlanBuilder builder = SubscriptionPlan.builder().id(entity.getId())
-				.name(entity.getName()).type(entity.getType()).description(entity.getDescription())
+				.title(entity.getTitle()).type(entity.getType()).description(entity.getDescription())
 				.detailedDescription(entity.getDetailedDescription()).imageUrl(entity.getImageUrl())
 				.basePrice(entity.getBasePrice()).minProducts(entity.getMinProducts())
 				.maxProducts(entity.getMaxProducts()).isCouponPack(entity.getIsCouponPack())

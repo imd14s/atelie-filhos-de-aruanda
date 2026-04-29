@@ -47,7 +47,7 @@ public class PaymentSettingsController {
 	public ResponseEntity<PaymentProviderResponse> update(@PathVariable UUID entityId,
 			@Valid @RequestBody PaymentProviderRequest request) {
 
-		PaymentProvider domain = PaymentProvider.builder().name(request.name())
+		PaymentProvider domain = PaymentProvider.builder().title(request.name())
 				.installments(new InstallmentConfig(request.installments().enabled(),
 						request.installments().maxInstallments(), request.installments().freeInstallments(),
 						request.installments().minInstallmentAmount(), request.installments().interestRate()))
@@ -78,7 +78,7 @@ public class PaymentSettingsController {
 					provider.getInstallments().minInstallmentAmount(), provider.getInstallments().interestRate());
 		}
 
-		return PaymentProviderResponse.builder().identifier(provider.getId()).name(provider.getName())
+		return PaymentProviderResponse.builder().identifier(provider.getId()).title(provider.getTitle())
 				.enabled(provider.isEnabled()).installments(instDto).createdAt(provider.getCreatedAt())
 				.updatedAt(provider.getUpdatedAt()).build();
 	}

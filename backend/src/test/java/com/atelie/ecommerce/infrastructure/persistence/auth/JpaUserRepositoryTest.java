@@ -88,7 +88,7 @@ class JpaUserRepositoryTest {
 
 		var found = repository.findByEmail("jpa.find@test.com");
 		assertTrue(found.isPresent());
-		assertEquals("User", found.get().getName());
+		assertEquals("User", found.get().getTitle());
 	}
 
 	@Test

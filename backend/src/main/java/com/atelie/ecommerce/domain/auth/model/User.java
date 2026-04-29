@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class User {
 	private UUID id;
-	private String name;
+	private String title;
 	private String email;
 	private String password;
 	private Role role;
@@ -44,4 +44,7 @@ public class User {
 	private java.time.LocalDate birthDate;
 	private String gender;
 	private Boolean subscribedNewsletter;
+
+    
+
 }

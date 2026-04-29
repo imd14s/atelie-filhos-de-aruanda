@@ -20,7 +20,7 @@ public class ServiceProvider {
  private UUID providerId;
  	private ServiceType serviceType;
  	private String code;
- 	private String name;
+ 	private String title;
  	private boolean enabled;
  	private int priority;
  	private String driverKey;
@@ -42,4 +42,7 @@ public static class ServiceProviderBuilder {
  public UUID getId() {
   return providerId;
  }
+
+    
+
 }

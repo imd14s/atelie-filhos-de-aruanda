@@ -48,7 +48,7 @@ public class CategoryController {
 			@ApiResponse(responseCode = "400", description = "Dados inválidos", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
 			@ApiResponse(responseCode = "409", description = "Categoria com este nome já existe", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))})
 	public CategoryResponse create(@Valid @RequestBody CreateCategoryRequest request) {
-		var domain = new com.atelie.ecommerce.domain.catalog.category.dto.CreateCategoryRequest(request.getName(),
+		var domain = new com.atelie.ecommerce.domain.catalog.category.dto.CreateCategoryRequest(request.getTitle(),
 				request.getActive());
 		com.atelie.ecommerce.domain.catalog.model.Category category = service.create(domain);
 		return mapToResponse(category);
@@ -89,13 +89,13 @@ public class CategoryController {
 			@ApiResponse(responseCode = "409", description = "Nome de categoria já em uso")})
 	public CategoryResponse update(@PathVariable java.util.UUID id,
 			@Valid @RequestBody CreateCategoryRequest request) {
-		var domain = new com.atelie.ecommerce.domain.catalog.category.dto.CreateCategoryRequest(request.getName(),
+		var domain = new com.atelie.ecommerce.domain.catalog.category.dto.CreateCategoryRequest(request.getTitle(),
 				request.getActive());
 		com.atelie.ecommerce.domain.catalog.model.Category category = service.update(id, domain);
 		return mapToResponse(category);
 	}
 
 	private CategoryResponse mapToResponse(com.atelie.ecommerce.domain.catalog.model.Category category) {
-		return new CategoryResponse(category.getId(), category.getName(), category.getActive());
+		return new CategoryResponse(category.getId(), category.getTitle(), category.getActive());
 	}
 }

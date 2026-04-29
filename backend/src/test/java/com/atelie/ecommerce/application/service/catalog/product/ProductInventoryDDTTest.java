@@ -73,10 +73,10 @@ class ProductInventoryDDTTest {
 			ProductEntity entity = inv.getArgument(0);
 			if (entity == null)
 				return null;
-			return Product.builder().id(entity.getId()).name(entity.getName())
+			return Product.builder().id(entity.getId()).name(entity.getTitle())
 					.variants(entity.getVariants() != null
 							? entity.getVariants().stream()
-									.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getName())
+									.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getTitle())
 											.stock(v.getStock()).build())
 									.toList()
 							: List.of())

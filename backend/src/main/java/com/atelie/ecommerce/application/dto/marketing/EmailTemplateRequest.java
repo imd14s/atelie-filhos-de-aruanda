@@ -14,7 +14,7 @@ public record EmailTemplateRequest(@NotBlank(message = "O nome do template é ob
 		@NotNull(message = "O tipo de automação é obrigatório") AutomationType automationType,
 		String automationDescription, boolean active) {
 public EmailTemplate toDomain(UUID identifier) {
-return EmailTemplate.builder().id(identifier).name(name).subject(subject).content(content).signatureId(signatureId)
+return EmailTemplate.builder().id(identifier).title(name).subject(subject).content(content).signatureId(signatureId)
 .automationType(automationType).automationDescription(automationDescription).active(active).build();
 }
 }

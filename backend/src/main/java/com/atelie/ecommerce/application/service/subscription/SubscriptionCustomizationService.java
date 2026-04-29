@@ -92,7 +92,7 @@ public class SubscriptionCustomizationService {
 		SubscriptionCustomizationCalculateResponse response = new SubscriptionCustomizationCalculateResponse();
 		response.setTemplateId(templateId);
 		response.setPlanId(planId);
-		response.setPlanName(plan.getName());
+		response.setPlanName(plan.getTitle());
 		response.setPlanImageUrl(plan.getImageUrl());
 		response.setMinProducts(template.getMinProducts());
 		response.setMaxProducts(template.getMaxProducts());

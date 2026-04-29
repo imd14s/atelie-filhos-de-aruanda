@@ -41,7 +41,7 @@ public class AuthController {
 
 	@PostMapping("/register")
 	public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest request) {
-		authService.registerCustomer(request.getEmail(), request.getPassword(), request.getName(),
+		authService.registerCustomer(request.getEmail(), request.getPassword(), request.getTitle(),
 				request.getCellphone(), request.getBirthDate(), request.getGender());
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}

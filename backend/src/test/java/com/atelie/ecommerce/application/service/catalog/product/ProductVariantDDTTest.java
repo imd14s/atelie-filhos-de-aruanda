@@ -86,19 +86,22 @@ public class ProductVariantDDTTest {
 			if (entity == null)
 				return null;
 
-			// Criar Product
-			Product product = Product.builder().id(entity.getId()).name(entity.getName()).active(entity.isActive())
+			ProductVariant mainVariant = entity.getMainVariant();
+			Product product = Product.builder().id(entity.getId()).active(entity.isActive())
 					.build();
 
-			// Configurar variantes se existirem
 			if (entity.getVariants() != null) {
 				List<ProductVariant> variants = new ArrayList<>();
 				for (ProductVariantEntity ve : entity.getVariants()) {
-					ProductVariant variant = ProductVariant.builder().id(ve.getId()).sku(ve.getSku()).name(ve.getName())
+					ProductVariant variant = ProductVariant.builder().id(ve.getId()).sku(ve.getSku()).title(ve.getTitle())
 							.isMain(ve.getIsMain()).price(ve.getPrice()).stock(ve.getStock()).build();
 					variants.add(variant);
 				}
 				product.setVariants(variants);
+			} else if (mainVariant != null) {
+				product.setVariants(List.of(ProductVariant.builder()
+					.id(mainVariant.getId()).title(mainVariant.getTitle()).sku(mainVariant.getSku())
+					.price(mainVariant.getPrice()).stock(mainVariant.getStock()).build()));
 			}
 			return product;
 		});
@@ -108,38 +111,36 @@ public class ProductVariantDDTTest {
 			boolean shouldFail, String expectedErrorPattern, String securityLevel) {
 	}
 
-	record VariantData(String name, String sku, BigDecimal price, Integer stock, boolean isMain, String gtin,
+	record VariantData(String title, String sku, BigDecimal price, Integer stock, boolean isMain, String gtin,
 			String color, String size) {
-		public VariantData(String name, String sku, BigDecimal price, Integer stock, boolean isMain) {
-			this(name, sku, price, stock, isMain, null, null, null);
+		public VariantData(String title, String sku, BigDecimal price, Integer stock, boolean isMain) {
+			this(title, sku, price, stock, isMain, null, null, null);
 		}
 
-		public VariantData(String name, String sku, BigDecimal price, Integer stock, boolean isMain, String gtin) {
-			this(name, sku, price, stock, isMain, gtin, null, null);
+		public VariantData(String title, String sku, BigDecimal price, Integer stock, boolean isMain, String gtin) {
+			this(title, sku, price, stock, isMain, gtin, null, null);
 		}
 	}
 
-	static Stream<VariantScenario> productVariantScenarios() {
+static Stream<VariantScenario> productVariantScenarios() {
 		return Stream.of(
-				// Caminhos Felizes (CF)
 				new VariantScenario("V01", "[CF] Variante válida com SKU único",
-						List.of(new VariantData("V1", "SKU-VALID-001", new BigDecimal("150.00"), 10, true)), 1, false,
+						List.of(new VariantData("P", "SKU-VALID-001", new BigDecimal("150.00"), 10, true)), 1, false,
 						null, "LOW"),
 				new VariantScenario("V02", "[CF] Múltiplas variantes com apenas uma principal",
-						List.of(new VariantData("V1", "SKU-MULTI-001", new BigDecimal("150.00"), 10, true),
-								new VariantData("V2", "SKU-MULTI-002", new BigDecimal("200.00"), 5, false),
-								new VariantData("V3", "SKU-MULTI-003", new BigDecimal("250.00"), 3, false)),
+						List.of(new VariantData("P", "SKU-MULTI-001", new BigDecimal("150.00"), 10, true),
+								new VariantData("M", "SKU-MULTI-002", new BigDecimal("200.00"), 5, false),
+								new VariantData("G", "SKU-MULTI-003", new BigDecimal("250.00"), 3, false)),
 						1, false, null, "LOW"),
 
-				// Boundary Cases (BC)
 				new VariantScenario("V03", "[BC] Variante com estoque 0",
-						List.of(new VariantData("V1", "SKU-ESTQ-001", new BigDecimal("50.00"), 0, true)), 1, false,
+						List.of(new VariantData("P", "SKU-ESTQ-001", new BigDecimal("50.00"), 0, true)), 1, false,
 						null, "LOW"),
 				new VariantScenario("V04", "[BC] Preço mínimo (0.01)",
-						List.of(new VariantData("V1", "SKU-PREC-001", new BigDecimal("0.01"), 10, true)), 1, false,
+						List.of(new VariantData("P", "SKU-PREC-001", new BigDecimal("0.01"), 10, true)), 1, false,
 						null, "LOW"),
 				new VariantScenario("V05", "[BC] SKU em branco gera automático",
-						List.of(new VariantData("V1", "", new BigDecimal("100.00"), 10, true)), 1, false, null, "LOW"),
+						List.of(new VariantData("P", "", new BigDecimal("100.00"), 10, true)), 1, false, null, "LOW"),
 				new VariantScenario("V06", "[BC] Variante com nome muito longo (255 chars)",
 						List.of(new VariantData("A".repeat(255), "SKU-LONG-001", new BigDecimal("100.00"), 10, true)),
 						1, false, null, "MEDIUM"),
@@ -147,37 +148,24 @@ public class ProductVariantDDTTest {
 						List.of(new VariantData("Produto Gratuito", "SKU-FREE-001", BigDecimal.ZERO, 100, true)), 1,
 						false, null, "MEDIUM"),
 
-				// Falhas de Domínio (FE)
 				new VariantScenario("V08", "[FE] Preço negativo não permitido",
-						List.of(new VariantData("V1", "SKU-INVALID-001", new BigDecimal("-10.00"), 10, true)), 1, true,
+						List.of(new VariantData("P", "SKU-INVALID-001", new BigDecimal("-10.00"), 10, true)), 1, true,
 						".*[Pp]reço.*|[Pp]rice.*|[Ii]nvalid.*", "CRITICAL"),
 				new VariantScenario("V09", "[FE] Estoque negativo não permitido",
-						List.of(new VariantData("V1", "SKU-INVALID-002", new BigDecimal("100.00"), -5, true)), 1, true,
+						List.of(new VariantData("P", "SKU-INVALID-002", new BigDecimal("100.00"), -5, true)), 1, true,
 						".*[Ee]stoque.*|[Ss]tock.*|[Ii]nvalid.*", "HIGH"),
 
-				// Segurança - Injeção (SI)
 				new VariantScenario("V10", "[SI] XSS no nome da variante",
-						List.of(new VariantData("<script>alert(1)</script>", "SKU-SEC-001", new BigDecimal("100.00"),
-								10, true)),
-						1, true, ".*[Xx]ss.*|[Ss]cript.*|[Ii]nvalid.*", "CRITICAL"),
+						List.of(new VariantData("<script>alert(1)</script>", "SKU-SEC-001", new BigDecimal("100.00"), 10, true)), 1, true, ".*[Xx]ss.*|[Ss]cript.*|[Ii]nvalid.*", "CRITICAL"),
 				new VariantScenario("V11", "[SI] SQL Injection no SKU",
-						List.of(new VariantData("V1", "SKU'; DROP TABLE variants; --", new BigDecimal("100.00"), 10,
-								true)),
-						1, true, ".*[Ii]nvalid.*|[Ss]ql.*|[Ii]njection.*", "CRITICAL"),
+						List.of(new VariantData("P", "SKU'; DROP TABLE variants; --", new BigDecimal("100.00"), 10, true)), 1, true, ".*[Ii]nvalid.*|[Ss]ql.*|[Ii]njection.*", "CRITICAL"),
 				new VariantScenario("V12", "[SI] Path traversal no SKU",
-						List.of(new VariantData("V1", "../../../etc/passwd", new BigDecimal("100.00"), 10, true)), 1,
-						true, ".*[Ii]nvalid.*|[Pp]ath.*|[Tt]raversal.*", "CRITICAL"),
+						List.of(new VariantData("P", "../../../etc/passwd", new BigDecimal("100.00"), 10, true)), 1, true, ".*[Ii]nvalid.*|[Pp]ath.*|[Tt]raversal.*", "CRITICAL"),
 				new VariantScenario("V13", "[SI] SQL Injection no GTIN",
-						List.of(new VariantData("V1", "SKU-001", new BigDecimal("100.00"), 10, true, "123' OR '1'='1")),
-						1, true, "GTIN.*SQL", "CRITICAL"),
+						List.of(new VariantData("P", "SKU-001", new BigDecimal("100.00"), 10, true, "123' OR '1'='1")), 1, true, "GTIN.*SQL", "CRITICAL"),
 				new VariantScenario("V14", "[SI] XSS na Cor da variante",
-						List.of(new VariantData("V1", "SKU-002", new BigDecimal("100.00"), 10, true, "123456",
-								"<script>alert('color')</script>", "XL")),
-						1, true, "Color.*XSS", "CRITICAL"),
-				new VariantScenario(
-						"V15", "[SI] SQL Injection no Tamanho", List.of(new VariantData("V1", "SKU-003",
-								new BigDecimal("100.00"), 10, true, "123456", "Vermelho", "XL' OR 1=1 --")),
-						1, true, "Size.*SQL", "CRITICAL"));
+						List.of(new VariantData("P", "SKU-002", new BigDecimal("100.00"), 10, true, "123456", "<script>alert('color')</script>", "XL")), 1, true, "Color.*XSS", "CRITICAL"),
+				new VariantScenario("V15", "[SI] SQL Injection no Tamanho", List.of(new VariantData("P", "SKU-003", new BigDecimal("100.00"), 10, true, "123456", "Vermelho", "XL' OR 1=1 --")), 1, true, "Size.*SQL", "CRITICAL"));
 	}
 
 	@ParameterizedTest(name = "{0}")

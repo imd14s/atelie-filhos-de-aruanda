@@ -84,10 +84,15 @@ public class CartService {
 						.orElseThrow(() -> new BusinessException("Variante não encontrada ID: " + itemDto.variantId()));
 			}
 
-			return CartItem.builder().productId(product.getId()).variantId(variant != null ? variant.getId() : null)
-					.productName(product.getName()).quantity(quantity)
-					.price(variant != null ? variant.getPrice() : product.getPrice()).addedAt(LocalDateTime.now())
-					.build();
+        // Usar dados da variante (ou da variante principal se não especificada)
+        ProductVariant mainVariant = variant != null ? variant : product.getVariants().stream()
+                .filter(ProductVariant::getIsMain).findFirst()
+                .orElse(product.getVariants().get(0));
+
+        return CartItem.builder().productId(product.getId()).variantId(mainVariant.getId())
+                .productName(mainVariant.getTitle()).quantity(quantity)
+                .price(mainVariant.getPrice()).addedAt(LocalDateTime.now())
+                .build();
 		}).collect(Collectors.toList());
 
 		cart.setItems(domainItems);

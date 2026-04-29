@@ -241,9 +241,9 @@ class ProductServiceDDTTest {
 
 		lenient().when(categoryGateway.findById(any())).thenReturn(Optional.of(domCat));
 
-		Product productRequest = Product.builder().name(scenario.name()).description(scenario.prodDescription())
+		Product productRequest = Product.builder()
 				.categoryId(scenario.categoryId())
-				.variants(List.of(ProductVariant.builder().sku("SKU-1").price(BigDecimal.TEN).build())).build();
+				.variants(List.of(ProductVariant.builder().sku("SKU-1").title(scenario.name()).description(scenario.prodDescription()).price(BigDecimal.TEN).build())).build();
 
 		ProductEntity entity = new ProductEntity();
 		entity.setId(UUID.randomUUID());
@@ -254,8 +254,9 @@ class ProductServiceDDTTest {
 	}
 
 	private void testAutoSku(ServiceScenario scenario) {
-		Product productRequest = Product.builder().name(scenario.name())
-				.variants(List.of(ProductVariant.builder().sku("").price(BigDecimal.TEN).build())) // SKU vazio
+		Product productRequest = Product.builder()
+				.categoryId(scenario.categoryId())
+				.variants(List.of(ProductVariant.builder().sku("").price(BigDecimal.TEN).build()))
 				.build();
 
 		ProductEntity entity = new ProductEntity();
@@ -266,9 +267,9 @@ class ProductServiceDDTTest {
 	}
 
 	private void testFallbackName(ServiceScenario scenario) {
-		Product productRequest = Product.builder().name(scenario.name())
-				.variants(List.of(ProductVariant.builder().sku("SKU-2").name("").price(BigDecimal.TEN).build())) // Nome
-																													// vazio
+		Product productRequest = Product.builder()
+				.categoryId(scenario.categoryId())
+				.variants(List.of(ProductVariant.builder().sku("SKU-2").title("").price(BigDecimal.TEN).build()))
 				.build();
 
 		ProductEntity entity = new ProductEntity();

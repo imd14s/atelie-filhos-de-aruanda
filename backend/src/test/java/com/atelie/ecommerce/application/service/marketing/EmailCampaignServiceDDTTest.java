@@ -94,7 +94,7 @@ class EmailCampaignServiceDDTTest {
 
 			assertNotNull(result);
 			assertEquals(scenario.expectedStatus(), result.getStatus());
-			assertEquals(scenario.name(), result.getName());
+			assertEquals(scenario.name(), result.getTitle());
 			verify(campaignGateway).save(any(EmailCampaign.class));
 		}
 
@@ -285,7 +285,7 @@ class EmailCampaignServiceDDTTest {
 			} else {
 				EmailCampaign result = service.updateCampaign(campaignId, dto);
 
-				assertEquals("Novo", result.getName());
+				assertEquals("Novo", result.getTitle());
 				assertEquals("Novo Assunto", result.getSubject());
 				assertEquals("Novo Conteúdo", result.getContent());
 			}

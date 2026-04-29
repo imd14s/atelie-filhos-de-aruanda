@@ -14,7 +14,7 @@ public record EmailCampaignRequest(@NotBlank(message = "O nome da campanha é ob
 @JsonProperty("signatureId") UUID signatureIdentifier,
 LocalDateTime scheduledAt) {
 public EmailCampaign toDomain(UUID identifier) {
-return EmailCampaign.builder().id(identifier).name(name).subject(subject).content(content).audience(audience)
+return EmailCampaign.builder().id(identifier).title(name).subject(subject).content(content).audience(audience)
 .signatureId(signatureIdentifier).scheduledAt(scheduledAt).build();
 }
 }

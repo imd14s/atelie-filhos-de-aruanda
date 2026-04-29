@@ -16,7 +16,7 @@ public class SubscriptionPlanResponse {
 @JsonProperty("id")
 private UUID identifier;
 	private String type;
-	private String name;
+	private String title;
 	private String description;
 	private String detailedDescription;
 	private String imageUrl;

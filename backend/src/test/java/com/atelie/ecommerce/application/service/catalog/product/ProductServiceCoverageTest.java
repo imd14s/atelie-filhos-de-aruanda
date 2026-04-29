@@ -91,7 +91,7 @@ class ProductServiceCoverageTest {
 			ProductEntity e = inv.getArgument(0);
 			if (e == null)
 				return null;
-			return Product.builder().id(e.getId()).name(e.getName()).parentVariantId(e.getParentVariantId())
+			return Product.builder().id(e.getId()).name(e.getTitle()).parentVariantId(e.getParentVariantId())
 					.variants(new ArrayList<>()).build();
 		});
 
@@ -113,7 +113,7 @@ class ProductServiceCoverageTest {
 		when(categoryGateway.findById(any()))
 				.thenReturn(Optional.of(Category.builder().id(UUID.randomUUID()).name("Cat").active(true).build()));
 
-		ProductVariant v1 = ProductVariant.builder().name("V1").sku("SKU-1").build();
+		ProductVariant v1 = ProductVariant.builder().title("V1").sku("SKU-1").build();
 		Product domain = Product.builder().name("P").categoryId(productId).variants(Collections.singletonList(v1))
 				.build();
 

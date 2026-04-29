@@ -101,12 +101,12 @@ class ProductFullDDTTest {
 
 			List<ProductVariant> variants = entity.getVariants() != null
 					? entity.getVariants().stream()
-							.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getName())
+							.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getTitle())
 									.price(v.getPrice()).stock(v.getStock()).isMain(v.getIsMain()).build())
 							.toList()
 					: List.of();
 
-			return Product.builder().id(entity.getId()).name(entity.getName()).active(entity.isActive())
+			return Product.builder().id(entity.getId()).name(entity.getTitle()).active(entity.isActive())
 					.variants(variants).build();
 		});
 	}

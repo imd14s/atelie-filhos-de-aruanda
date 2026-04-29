@@ -43,7 +43,7 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
 	}
 
 	private Product toDomain(ProductEntity entity) {
-		return Product.builder().id(entity.getId()).name(entity.getName()).description(entity.getDescription())
+		return Product.builder().id(entity.getId()).title(entity.getTitle()).description(entity.getDescription())
 				.price(entity.getPrice()).active(entity.isActive())
 				.media(entity.getMedia() != null
 						? entity.getMedia().stream()

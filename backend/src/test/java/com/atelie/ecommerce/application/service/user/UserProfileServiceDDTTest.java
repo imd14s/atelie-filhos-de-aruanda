@@ -245,7 +245,7 @@ class UserProfileServiceDDTTest {
 		@DisplayName("[CF] T16: Atualizar foto remove foto anterior")
 		void updatePhoto_WithExistingPhoto_ShouldDeleteOld() {
 			User user = createUser();
-			user = User.builder().id(userId).name(user.getName()).email(user.getEmail()).password(user.getPassword())
+			user = User.builder().id(userId).name(user.getTitle()).email(user.getEmail()).password(user.getPassword())
 					.photoUrl("https://cloudinary.com/old_photo.jpg").build();
 
 			when(userRepository.findById(userId)).thenReturn(Optional.of(user));
@@ -270,7 +270,7 @@ class UserProfileServiceDDTTest {
 		@DisplayName("[SI] T18: Mesma foto não tenta deletar")
 		void updatePhoto_SamePhoto_ShouldNotDelete() {
 			User user = createUser();
-			user = User.builder().id(userId).name(user.getName()).email(user.getEmail())
+			user = User.builder().id(userId).name(user.getTitle()).email(user.getEmail())
 					.photoUrl("https://cloudinary.com/same.jpg").build();
 
 			when(userRepository.findById(userId)).thenReturn(Optional.of(user));

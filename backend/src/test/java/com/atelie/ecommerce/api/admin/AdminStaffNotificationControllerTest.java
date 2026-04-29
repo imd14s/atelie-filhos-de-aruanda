@@ -84,7 +84,7 @@ class AdminStaffNotificationControllerTest {
 	private User createMockUser(UUID id, String name, String email, String role) {
 		User user = mock(User.class);
 		when(user.getId()).thenReturn(id);
-		when(user.getName()).thenReturn(name);
+		when(user.getTitle()).thenReturn(name);
 		when(user.getEmail()).thenReturn(email);
 		when(user.getRole()).thenReturn(Role.valueOf(role));
 		return user;
@@ -108,7 +108,7 @@ class AdminStaffNotificationControllerTest {
 	private static User createMockUserForStaff(UUID id, String name, String email, String role) {
 		User user = mock(User.class);
 		when(user.getId()).thenReturn(id);
-		when(user.getName()).thenReturn(name);
+		when(user.getTitle()).thenReturn(name);
 		when(user.getEmail()).thenReturn(email);
 		when(user.getRole()).thenReturn(Role.valueOf(role));
 		return user;

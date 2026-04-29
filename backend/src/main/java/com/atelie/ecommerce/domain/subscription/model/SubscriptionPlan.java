@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class SubscriptionPlan {
  private UUID id;
-	private String name;
+	private String title;
 	private String type;
 	private String description;
 	private String detailedDescription;
@@ -55,4 +55,7 @@ public class SubscriptionPlan {
 		private BigDecimal price;
 		private Integer quantity;
 	}
+
+    
+
 }

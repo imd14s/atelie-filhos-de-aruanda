@@ -11,36 +11,43 @@ interface BackendMedia {
 
 interface BackendVariant {
   variantId: string;
+  productId?: string;
   sku: string;
-  stock?: number;
-  title?: string;
-  price?: number;
+  gtin?: string;
+  title: string;
+  slug?: string;
   description?: string;
-  attributesJson?: string;
-  attributes?: Record<string, unknown>;
-  images?: string[];
-  imageUrl?: string;
-  media?: BackendMedia[];
-  color?: string;
-  size?: string;
+  price?: number;
+  originalPrice?: number;
+  lastNotifiedPrice?: number;
+  stock?: number;
   weight?: number;
   height?: number;
   width?: number;
   length?: number;
+  color?: string;
+  size?: string;
+  imageUrl?: string;
+  images?: string[];
+  media?: BackendMedia[];
+  isMain?: boolean;
+  active?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 interface BackendProduct {
   productId: string;
-  name: string;
-  description?: string;
-  category: string | { id: string };
   active: boolean;
+  alertEnabled?: boolean;
+  category: string | { id: string };
   parentVariantId?: string;
+  stock?: number;
   variants?: BackendVariant[];
+  media?: BackendMedia[];
   tenantId?: string;
   createdAt: string;
   updatedAt: string;
-  stock?: number;
 }
 
 export interface PaginatedProducts {
@@ -110,25 +117,41 @@ export const ProductService = {
         } as unknown as Product;
       }
 
-      // Mapeamento de PRODUTO AGRUPADO
+    // Mapeamento de PRODUTO AGRUPADO
       const parentVariantId = item.parentVariantId;
       const variants = (item.variants || []).map((_v: any) => ({
         ..._v,
         id: _v.variantId, // Normalize
         stock: _v.stock ?? 0
       }));
-      
+
       const parentVariant = variants.find((_v: any) => _v.id === parentVariantId) || variants[0];
 
       return {
-        ...item,
         id: item.productId,
-        title: parentVariant?.title || item.name, // Use variant title if available
-        price: parentVariant?.price,
-        stock: item.stock ?? (parentVariant?.stock ?? 0),
-        description: parentVariant?.description || item.description, // Prioritize variant description
+        active: item.active,
+        alertEnabled: item.alertEnabled,
         category: (typeof item.category === 'string' ? item.category : item.category?.id || '') as string,
-        variants
+        parentVariantId: item.parentVariantId,
+        stock: item.stock ?? 0,
+        variants: variants.map((v: any) => ({
+          ...v,
+          id: v.id || v.variantId,
+          sku: v.sku,
+          title: v.title,
+          description: v.description,
+          price: v.price,
+          stock: v.stock ?? 0,
+          color: v.color,
+          size: v.size,
+          isMain: v.isMain,
+          active: v.active,
+          media: v.media
+        })),
+        media: item.media,
+        tenantId: item.tenantId ?? '1',
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt
       } as unknown as Product;
     });
 
@@ -176,24 +199,19 @@ export const ProductService = {
       } as Product['variants'][0];
     });
 
-    // If the requested ID is for a variant that is not the main one, prioritize its data
-    const currentVariant = variants.find(_variant => _variant.id === id) ||
-      variants.find(_variant => _variant.id === parentVariantId) ||
-      variants[0];
-
     // Adapter: Transform Backend Entity to Frontend Interface
     const product: Product = {
-      ...data,
       id: data.productId,
-      title: currentVariant?.title || data.name,
-      price: currentVariant?.price,
-      stock: currentVariant?.stock ?? 0,
-      description: currentVariant?.description || data.description,
+      active: data.active !== false,
+      alertEnabled: data.alertEnabled,
       category: (typeof data.category === 'string' ? data.category : data.category?.id || '') as string,
-      tenantId: (data.tenantId ?? '1') as string,
-      active: (data.active !== false),
       parentVariantId: parentVariantId as string | undefined,
-      variants
+      stock: data.stock ?? 0,
+      variants,
+      media: data.media,
+      tenantId: (data.tenantId ?? '1') as string,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt
     } as Product;
 
     return product;

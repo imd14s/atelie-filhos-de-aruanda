@@ -77,12 +77,12 @@ class ProductServiceIntegrityTest {
 			if (entity == null)
 				return null;
 
-			return Product.builder().id(entity.getId()).name(entity.getName()).price(entity.getPrice())
+			return Product.builder().id(entity.getId()).name(entity.getTitle()).price(entity.getPrice())
 					.stock(entity.calculateTotalStock()).imageUrl(entity.getImageUrl())
 					.parentVariantId(entity.getParentVariantId())
 					.variants(entity.getVariants() != null
 							? entity.getVariants().stream()
-									.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getName())
+									.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getTitle())
 											.price(v.getPrice()).stock(v.getStock()).isMain(v.getIsMain())
 											.imageUrl(v.getImageUrl()).build())
 									.toList()
@@ -134,7 +134,7 @@ class ProductServiceIntegrityTest {
 		for (int i = 0; i < existingEntity.getVariants().size(); i++) {
 			var entityVar = existingEntity.getVariants().get(i);
 			ProductVariant.ProductVariantBuilder vb = ProductVariant.builder().id(entityVar.getId())
-					.name(entityVar.getName()).sku(entityVar.getSku()).price(entityVar.getPrice())
+					.name(entityVar.getTitle()).sku(entityVar.getSku()).price(entityVar.getPrice())
 					.stock(entityVar.getStock());
 			if (i == 2) {
 				vb.imageUrl("img3-nova.jpg");

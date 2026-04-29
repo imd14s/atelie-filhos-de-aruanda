@@ -26,7 +26,7 @@ public class CustomerMessageService {
 	public CustomerMessage receiveContactForm(CustomerMessage message) {
 CustomerMessageEntity entity = new CustomerMessageEntity();
 entity.setMessageId(UUID.randomUUID());
-		entity.setName(message.getName());
+		entity.setName(message.getTitle());
 		entity.setEmail(message.getEmail());
 		entity.setSubject(message.getSubject());
 		entity.setMessage(message.getMessage());
@@ -37,7 +37,7 @@ entity.setMessageId(UUID.randomUUID());
 
 		// Notifica o administrador sobre o novo contato
 		java.util.Map<String, Object> context = new java.util.HashMap<>();
-		context.put("customer_name", saved.getName());
+		context.put("customer_name", saved.getTitle());
 		context.put("customer_email", saved.getEmail());
 		context.put("subject", saved.getSubject());
 		context.put("message_content", saved.getMessage());
@@ -74,7 +74,7 @@ entity.setMessageId(UUID.randomUUID());
 
 		// Dispara email para o cliente usando automação CRM_REPLY
 		java.util.Map<String, Object> context = new java.util.HashMap<>();
-		context.put("customer_name", saved.getName());
+		context.put("customer_name", saved.getTitle());
 		context.put("subject", saved.getSubject());
 		context.put("customer_message", saved.getMessage());
 		context.put("reply_content", reply);
@@ -86,7 +86,7 @@ entity.setMessageId(UUID.randomUUID());
 	}
 
 private CustomerMessage toDomain(CustomerMessageEntity entity) {
-    return CustomerMessage.builder().messageId(entity.getMessageId().toString()).name(entity.getName()).email(entity.getEmail())
+    return CustomerMessage.builder().messageId(entity.getMessageId().toString()).title(entity.getTitle()).email(entity.getEmail())
 				.subject(entity.getSubject()).message(entity.getMessage()).reply(entity.getReply())
 				.createdAt(entity.getCreatedAt()).repliedAt(entity.getRepliedAt()).replied(entity.isReplied()).build();
 	}

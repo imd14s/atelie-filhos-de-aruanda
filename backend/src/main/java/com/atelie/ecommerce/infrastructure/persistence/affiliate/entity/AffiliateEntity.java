@@ -21,7 +21,7 @@ public class AffiliateEntity {
     private UUID id;
 
 	@Column(name = "name", nullable = false)
-	private String name;
+	private String title;
 
 	@Column(name = "email", nullable = false)
 	private String email;

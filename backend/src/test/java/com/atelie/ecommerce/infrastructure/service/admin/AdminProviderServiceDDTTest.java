@@ -82,7 +82,7 @@ class AdminProviderServiceDDTTest {
 
 			assertNotNull(result);
 			// Quando provider existente, retorna o existente (não o novo nome)
-			assertEquals(scenario.existingCode() != null ? "Existing" : scenario.name(), result.getName());
+			assertEquals(scenario.existingCode() != null ? "Existing" : scenario.name(), result.getTitle());
 			assertEquals(scenario.code(), result.getCode());
 
 			// Quando provider não existe, deve salvar. Quando existe, retorna o existente.
@@ -137,7 +137,7 @@ class AdminProviderServiceDDTTest {
 			} else {
 				ServiceProvider result = service.update(providerId, request);
 
-				assertEquals(scenario.newName(), result.getName());
+				assertEquals(scenario.newName(), result.getTitle());
 				assertEquals(scenario.newCode(), result.getCode());
 				assertEquals(scenario.newType(), result.getServiceType());
 			}
@@ -171,7 +171,7 @@ class AdminProviderServiceDDTTest {
 		@DisplayName("[CF] T10: Habilitar provider")
 		void toggle_Enable_ShouldSetEnabledTrue() {
 			ServiceProvider existing = createProvider(providerId, "CODE", "Provider");
-			existing = ServiceProvider.builder().id(existing.getId()).code(existing.getCode()).name(existing.getName())
+			existing = ServiceProvider.builder().id(existing.getId()).code(existing.getCode()).name(existing.getTitle())
 					.serviceType(existing.getServiceType()).enabled(false).build();
 
 			when(gateway.findById(providerId)).thenReturn(Optional.of(existing));
@@ -339,7 +339,7 @@ class AdminProviderServiceDDTTest {
 			ServiceProvider result = service.create(request);
 
 			assertEquals(existing.getId(), result.getId());
-			assertEquals("Existing", result.getName());
+			assertEquals("Existing", result.getTitle());
 			verify(gateway, never()).save(any());
 		}
 	}

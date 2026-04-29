@@ -56,17 +56,33 @@ class ProductManagementControllerIntegrationTest {
 
 	@BeforeEach
 	void setUp() {
-		testProduct = Product.builder().id(TestConstants.productUuid()).name("Test Product")
-				.description("Test Description").price(BigDecimal.valueOf(99.90)).stock(10).active(true)
-				.alertEnabled(false).build();
+		testProduct = Product.builder().id(TestConstants.productUuid())
+				.active(true)
+				.alertEnabled(false)
+				.variants(List.of(
+					com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
+						.title("Test Product")
+						.description("Test Description")
+						.price(BigDecimal.valueOf(99.90))
+						.stock(10)
+						.isMain(true)
+						.build()
+				))
+				.build();
 	}
 
 	@Test
 	@WithMockUser(roles = "ADMIN")
 	@DisplayName("[CF] List all products should return paged results")
 	void listAll_ValidRequest_ShouldReturnProducts() throws Exception {
-		ProductResponse response = ProductResponse.builder().productId(testProduct.getId()).name(testProduct.getName())
-				.price(testProduct.getPrice()).build();
+		ProductResponse response = ProductResponse.builder().productId(testProduct.getId())
+				.variants(List.of(
+					com.atelie.ecommerce.application.dto.catalog.product.ProductVariantResponse.builder()
+						.title("Test Product")
+						.price(BigDecimal.valueOf(99.90))
+						.build()
+				))
+				.build();
 
 		Page<Product> page = new PageImpl<>(List.of(testProduct), PageRequest.of(0, 10), 1);
 
@@ -84,12 +100,19 @@ class ProductManagementControllerIntegrationTest {
 	@WithMockUser(roles = "ADMIN")
 	@DisplayName("[CF] Toggle alert should return updated product")
 	void toggleAlert_ValidProduct_ShouldSucceed() throws Exception {
-		Product toggledProduct = Product.builder().id(testProduct.getId()).name(testProduct.getName())
-				.description(testProduct.getDescription()).price(testProduct.getPrice()).stock(testProduct.getStock())
-				.active(testProduct.getActive()).alertEnabled(true).build();
+		Product toggledProduct = Product.builder().id(testProduct.getId())
+				.active(testProduct.getActive()).alertEnabled(true)
+				.variants(testProduct.getVariants())
+				.build();
 
-		ProductResponse response = ProductResponse.builder().productId(toggledProduct.getId()).name(toggledProduct.getName())
-				.price(toggledProduct.getPrice()).build();
+		ProductResponse response = ProductResponse.builder().productId(toggledProduct.getId())
+				.variants(List.of(
+					com.atelie.ecommerce.application.dto.catalog.product.ProductVariantResponse.builder()
+						.title("Test Product")
+						.price(BigDecimal.valueOf(99.90))
+						.build()
+				))
+				.build();
 
 		when(productService.toggleAlert(testProduct.getId())).thenReturn(toggledProduct);
 		when(productResponseMapper.toResponse(toggledProduct)).thenReturn(response);
@@ -123,7 +146,7 @@ class ProductManagementControllerIntegrationTest {
 	@WithMockUser(roles = "ADMIN")
 	@DisplayName("[BC] List with pagination should work correctly")
 	void listAll_Pagination_ShouldWork() throws Exception {
-		ProductResponse response = ProductResponse.builder().productId(testProduct.getId()).name(testProduct.getName())
+		ProductResponse response = ProductResponse.builder().productId(testProduct.getId()).name(testProduct.getTitle())
 				.price(testProduct.getPrice()).build();
 
 		Page<Product> page = new PageImpl<>(List.of(testProduct), PageRequest.of(1, 5), 20);

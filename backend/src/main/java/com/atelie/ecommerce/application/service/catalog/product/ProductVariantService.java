@@ -78,9 +78,9 @@ public class ProductVariantService {
 
 		Integer stock = request.initialStock() != null ? request.initialStock() : 0;
 
-		BigDecimal price = (request.price() != null && request.price().compareTo(BigDecimal.ZERO) > 0)
+		BigDecimal price = request.price() != null && request.price().compareTo(BigDecimal.ZERO) > 0
 				? request.price()
-				: product.getPrice();
+				: BigDecimal.ZERO;
 
 		ProductVariantEntity variant = ProductVariantEntity.builder()
 				.product(product)

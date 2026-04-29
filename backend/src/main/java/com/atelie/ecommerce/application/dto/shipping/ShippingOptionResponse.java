@@ -21,7 +21,7 @@ public class ShippingOptionResponse {
 
 @JsonProperty("id")
 private String identifier;
-	private String name;
+	private String title;
 	private BigDecimal price;
 	private Integer deliveryTime;
 	private boolean freeShipping;

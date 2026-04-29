@@ -30,7 +30,7 @@ public class ServiceProviderEntity {
  	private String code;
 
  	@Column(name = "name", nullable = false, length = 160)
- 	private String name;
+ 	private String title;
 
  	@Column(name = "enabled", nullable = false)
  	private boolean enabled;
@@ -75,7 +75,7 @@ public class ServiceProviderEntity {
 	}
 
 	public String getName() {
-		return name;
+		return title;
 	}
 
 	public boolean isEnabled() {
@@ -123,7 +123,7 @@ public class ServiceProviderEntity {
 	}
 
 	public void setName(String name) {
-		this.name = name;
+		this.title = name;
 	}
 
 	public void setEnabled(boolean enabled) {

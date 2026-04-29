@@ -92,7 +92,7 @@ public class SubscriptionPlanController {
 				shippingCost, includeShipping);
 
 		return ResponseEntity.ok(SubscriptionPriceCalculateResponse.builder().planId(plan.getId())
-				.planName(plan.getName()).frequency(request.getFrequency()).basePrice(breakdown.getBasePrice())
+				.planName(plan.getTitle()).frequency(request.getFrequency()).basePrice(breakdown.getBasePrice())
 				.productsPrice(breakdown.getProductsPrice()).subtotal(breakdown.getSubtotal())
 				.frequencyDiscountPercentage(getDiscountPercentage(request.getFrequency()))
 				.frequencyDiscountAmount(breakdown.getFrequencyDiscount())
@@ -119,7 +119,7 @@ public class SubscriptionPlanController {
 	private SubscriptionPlan toDomain(SubscriptionPlanRequest request) {
 		if (request == null)
 			return null;
-		return SubscriptionPlan.builder().name(request.getName()).type(request.getType())
+		return SubscriptionPlan.builder().title(request.getTitle()).type(request.getType())
 				.description(request.getDescription()).detailedDescription(request.getDetailedDescription())
 				.basePrice(request.getBasePrice()).minProducts(request.getMinProducts())
 				.maxProducts(request.getMaxProducts()).isCouponPack(request.getIsCouponPack())
@@ -145,7 +145,7 @@ public class SubscriptionPlanController {
 	private SubscriptionPlanResponse toResponse(SubscriptionPlan domain) {
 		if (domain == null)
 			return null;
-		return SubscriptionPlanResponse.builder().identifier(domain.getId()).type(domain.getType()).name(domain.getName())
+		return SubscriptionPlanResponse.builder().identifier(domain.getId()).type(domain.getType()).title(domain.getTitle())
 				.description(domain.getDescription()).detailedDescription(domain.getDetailedDescription())
 				.imageUrl(domain.getImageUrl()).basePrice(domain.getBasePrice()).minProducts(domain.getMinProducts())
 				.maxProducts(domain.getMaxProducts()).isCouponPack(domain.getIsCouponPack())

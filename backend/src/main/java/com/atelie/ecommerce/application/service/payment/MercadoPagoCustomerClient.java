@@ -98,7 +98,7 @@ public class MercadoPagoCustomerClient {
 		try {
 			Map<String, Object> body = new HashMap<>();
 			body.put("email", user.getEmail());
-			String name = user.getName() != null ? user.getName() : "Customer";
+			String name = user.getTitle() != null ? user.getTitle() : "Customer";
 			String[] nameParts = name.split(" ");
 			body.put("first_name", nameParts[0]);
 			if (nameParts.length > 1)

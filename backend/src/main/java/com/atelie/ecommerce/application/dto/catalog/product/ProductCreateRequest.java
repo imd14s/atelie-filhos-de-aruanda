@@ -17,189 +17,127 @@ import jakarta.validation.constraints.Size;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-/** DTO para criação de um novo produto (POST /api/products). */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class ProductCreateRequest {
 
-	@NotBlank(message = "O título do produto é obrigatório.")
-	@Size(max = 255, message = "O título não pode exceder 255 caracteres.")
-	private String name;
+    @NotBlank(message = "O título do produto é obrigatório.")
+    @Size(max = 255, message = "O título não pode exceder 255 caracteres.")
+    private String title;
 
-	private String description;
+    private String description;
 
-	@NotNull(message = "O preço é obrigatório.")
-	@PositiveOrZero(message = "O preço não pode ser negativo.")
-	private BigDecimal price;
+    @NotNull(message = "O preço é obrigatório.")
+    @PositiveOrZero(message = "O preço não pode ser negativo.")
+    private BigDecimal price;
 
-	@PositiveOrZero(message = "O preço original não pode ser negativo.")
-	private BigDecimal originalPrice;
+    @PositiveOrZero(message = "O preço original não pode ser negativo.")
+    private BigDecimal originalPrice;
 
-	@NotNull(message = "A categoria é obrigatória.")
-	@JsonProperty("category")
-	private UUID categoryId;
+    @NotNull(message = "A categoria é obrigatória.")
+    @JsonProperty("category")
+    private UUID categoryId;
 
-	@NotNull(message = "O peso é obrigatório.")
-	@PositiveOrZero(message = "O peso não pode ser negativo.")
-	private BigDecimal weight;
+    @NotNull(message = "O peso é obrigatório.")
+    @PositiveOrZero(message = "O peso não pode ser negativo.")
+    private BigDecimal weight;
 
-	@NotNull(message = "A altura é obrigatória.")
-	@PositiveOrZero(message = "A altura não pode ser negativa.")
-	private BigDecimal height;
+    @NotNull(message = "A altura é obrigatória.")
+    @PositiveOrZero(message = "A altura não pode ser negativo.")
+    private BigDecimal height;
 
-	@NotNull(message = "A largura é obrigatória.")
-	@PositiveOrZero(message = "A largura não pode ser negativa.")
-	private BigDecimal width;
+    @NotNull(message = "A largura é obrigatória.")
+    @PositiveOrZero(message = "A largura não pode ser negativa.")
+    private BigDecimal width;
 
-	@NotNull(message = "O comprimento é obrigatório.")
-	@PositiveOrZero(message = "O comprimento não pode ser negativo.")
-	private BigDecimal length;
+    @NotNull(message = "O comprimento é obrigatório.")
+    @PositiveOrZero(message = "O comprimento não pode ser negativo.")
+    private BigDecimal length;
 
-	@NotNull(message = "O campo ativo é obrigatório.")
-	private Boolean active;
+    @NotNull(message = "O campo ativo é obrigatório.")
+    private Boolean active;
 
-	@Valid
-	private List<VariantRequest> variants;
+    @Valid
+    private List<VariantRequest> variants;
 
-	private UUID parentVariantId;
-	private Boolean alertEnabled;
+    private UUID parentVariantId;
+    private Boolean alertEnabled;
 
-	@Data
-	@Builder
-	@NoArgsConstructor
-	@AllArgsConstructor
-	public static class MediaItem {
-		@JsonProperty("url")
-		private String url;
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class MediaItem {
+        @JsonProperty("url")
+        private String url;
 
-		private String type;
-		private Boolean isMain;
+        private String type;
+        private Boolean isMain;
 
-		public String getUrl() {
-			return url;
-		}
+        public String getUrl() {
+            return url;
+        }
 
-		public String getType() {
-			return type;
-		}
+        public String getType() {
+            return type;
+        }
 
-		public Boolean getIsMain() {
-			return isMain != null && isMain;
-		}
-	}
-
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public static class VariantRequest {
-@JsonProperty("sku")
-private String sku;
-
-@JsonProperty("title")
-@NotBlank(message = "O título da variante é obrigatório.")
-@Size(max = 255, message = "O título da variante não pode exceder 255 caracteres.")
-private String name;
-
-		private String description;
-
-		@NotNull(message = "O preço da variante é obrigatório.")
-		@PositiveOrZero(message = "O preço da variante não pode ser negativo.")
-		private BigDecimal price;
-
-		@PositiveOrZero(message = "O preço original da variante não pode ser negativo.")
-		private BigDecimal originalPrice;
-
-		@NotNull(message = "O estoque da variante é obrigatório.")
-		@PositiveOrZero(message = "O estoque não pode ser negativo.")
-		private Integer stock;
-
-		@NotNull(message = "O peso da variante é obrigatório.")
-		@PositiveOrZero(message = "O peso da variante não pode ser negativo.")
-		private BigDecimal weight;
-
-		@NotNull(message = "A altura da variante é obrigatória.")
-		@PositiveOrZero(message = "A altura da variante não pode ser negativa.")
-		private BigDecimal height;
-
-		@NotNull(message = "A largura da variante é obrigatória.")
-		@PositiveOrZero(message = "A largura da variante não pode ser negativa.")
-		private BigDecimal width;
-
-		@NotNull(message = "O comprimento da variante é obrigatório.")
-		@PositiveOrZero(message = "O comprimento da variante não pode ser negativo.")
-		private BigDecimal length;
-
-		private String color;
-		private String size;
-		private String imageUrl;
-		private List<MediaItem> media;
-		private Boolean isMain;
-
-		public UUID getId() {
-			return null;
-		}
-
-public String getSku() {
-        return sku;
+        public Boolean getIsMain() {
+            return isMain != null && isMain;
+        }
     }
 
-		public String getName() {
-			return name;
-		}
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class VariantRequest {
+        @JsonProperty("sku")
+        private String sku;
 
-		public String getDescription() {
-			return description;
-		}
+        @NotBlank(message = "O título da variante é obrigatório.")
+        @Size(max = 255, message = "O título da variante não pode exceder 255 caracteres.")
+        private String title;
 
-		public BigDecimal getPrice() {
-			return price;
-		}
+        private String description;
 
-		public BigDecimal getOriginalPrice() {
-			return originalPrice;
-		}
+        @NotNull(message = "O preço da variante é obrigatório.")
+        @PositiveOrZero(message = "O preço da variante não pode ser negativo.")
+        private BigDecimal price;
 
-		public Integer getStock() {
-			return stock;
-		}
+        @PositiveOrZero(message = "O preço original da variante não pode ser negativo.")
+        private BigDecimal originalPrice;
 
-		public BigDecimal getWeight() {
-			return weight;
-		}
+        @NotNull(message = "O estoque da variante é obrigatório.")
+        @PositiveOrZero(message = "O estoque não pode ser negativo.")
+        private Integer stock;
 
-		public BigDecimal getHeight() {
-			return height;
-		}
+        @NotNull(message = "O peso da variante é obrigatório.")
+        @PositiveOrZero(message = "O peso da variante não pode ser negativo.")
+        private BigDecimal weight;
 
-		public BigDecimal getWidth() {
-			return width;
-		}
+        @NotNull(message = "A altura da variante é obrigatória.")
+        @PositiveOrZero(message = "A altura da variante não pode ser negativa.")
+        private BigDecimal height;
 
-		public BigDecimal getLength() {
-			return length;
-		}
+        @NotNull(message = "A largura da variante é obrigatória.")
+        @PositiveOrZero(message = "A largura da variante não pode ser negativa.")
+        private BigDecimal width;
 
-		public String getColor() {
-			return color;
-		}
+        @NotNull(message = "O comprimento da variante é obrigatório.")
+        @PositiveOrZero(message = "O comprimento da variante não pode ser negativo.")
+        private BigDecimal length;
 
-		public String getSize() {
-			return size;
-		}
+        private String color;
+        private String size;
+        private String imageUrl;
+        private List<MediaItem> media;
+        private Boolean isMain;
 
-		public String getImageUrl() {
-			return imageUrl;
-		}
-
-		public List<MediaItem> getMedia() {
-			return media;
-		}
-
-		public Boolean getIsMain() {
-			return isMain != null && isMain;
-		}
-	}
+        public UUID getId() {
+            return null;
+        }
+    }
 }

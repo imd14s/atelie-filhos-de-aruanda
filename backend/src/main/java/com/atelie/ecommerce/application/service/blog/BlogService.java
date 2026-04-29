@@ -58,7 +58,7 @@ public class BlogService {
 			}
 		}
 
-		BlogCategory category = BlogCategory.builder().name(name).parentId(parentId)
+		BlogCategory category = BlogCategory.builder().title(name).parentId(parentId)
 				.active(active != null ? active : true).build();
 
 		return blogRepository.saveCategory(category);
@@ -128,9 +128,9 @@ public class BlogService {
 	}
 
   private BlogCategory getOrCreateOthersCategory() {
-    return blogRepository.findAllCategories(true).stream().filter(category -> "Outros".equalsIgnoreCase(category.getName()))
+    return blogRepository.findAllCategories(true).stream().filter(category -> "Outros".equalsIgnoreCase(category.getTitle()))
         .findFirst().orElseGet(() -> {
-					BlogCategory others = BlogCategory.builder().name("Outros").active(true).build();
+					BlogCategory others = BlogCategory.builder().title("Outros").active(true).build();
 					return blogRepository.saveCategory(others);
 				});
 	}
@@ -237,7 +237,7 @@ public class BlogService {
 		try {
 			User author = userRepository.findById(userId).orElse(null);
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forBlogComment(
-					author != null ? author.getName() : "Anônimo", post.getTitle(), comment.getContent(), null, null);
+					author != null ? author.getTitle() : "Anônimo", post.getTitle(), comment.getContent(), null, null);
 			staffNotificationService.notifyStaff(StaffNotificationType.NEW_BLOG_COMMENT, emailContext);
 		} catch (Exception exception) {
 			log.error("Erro ao notificar staff sobre novo comentário: {}", exception.getMessage());
@@ -280,7 +280,7 @@ public class BlogService {
 
 			if ("APPROVED".equals(newStatus) || "REJECTED".equals(newStatus)) {
 				var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forCommentModeration(
-						user.getName(), postTitle, comment.getContent(), newStatus,
+						user.getTitle(), postTitle, comment.getContent(), newStatus,
 						newStatus.equals("APPROVED")
 								? "Seu comentário foi aprovado!"
 								: "Seu comentário não foi aprovado.");
@@ -335,7 +335,7 @@ public class BlogService {
 				String articleLink = frontendUrl + "/blog/" + post.getId();
 
 				java.util.Map<String, Object> context = new java.util.HashMap<>();
-				context.put("user_name", user.getName());
+				context.put("user_name", user.getTitle());
 				context.put("article_title", post.getTitle());
 				context.put("article_link", articleLink);
 				context.put("comment_content", comment.getContent());
@@ -359,19 +359,20 @@ public class BlogService {
 			// Better approach for Record detail:
 			String name = null, imageUrl = null;
 			java.math.BigDecimal price = null;
-      var prod = productRepository.findById(product.getProductId()).orElse(null);
-      if (prod != null) {
-        name = prod.getName();
-        price = prod.getPrice();
-        imageUrl = prod.getImageUrl();
-      } else {
-        var variant = variantRepository.findById(product.getProductId()).orElse(null);
-        if (variant != null) {
-          name = variant.getName();
-          price = variant.getPrice();
-          imageUrl = variant.getImageUrl();
-        }
-      }
+      	var prod = productRepository.findById(product.getProductId()).orElse(null);
+      	if (prod != null) {
+        	var mainVariant = prod.getMainVariant();
+        	name = mainVariant != null ? mainVariant.getTitle() : "Produto";
+        	price = mainVariant != null ? mainVariant.getPrice() : java.math.BigDecimal.ZERO;
+        	imageUrl = prod.getImageUrl();
+      	} else {
+        	var variant = variantRepository.findById(product.getProductId()).orElse(null);
+        	if (variant != null) {
+          	name = variant.getTitle();
+          	price = variant.getPrice();
+          	imageUrl = variant.getImageUrl();
+        	}
+      	}
       return new BlogPostDetail.BlogPostProductDetail(product.getProductId(), product.getPosition(), name, price, imageUrl);
 		}).collect(Collectors.toList());
 

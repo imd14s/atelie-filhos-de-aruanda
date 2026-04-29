@@ -78,7 +78,7 @@ public class Affiliate {
 
 
 	private UUID userId;
-	private String name;
+	private String title;
 	private String email;
 	private AffiliateStatus status;
 	private String code;

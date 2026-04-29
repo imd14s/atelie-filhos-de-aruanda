@@ -58,7 +58,7 @@ public class ProductEntity {
 	@Column(name = "last_notified_price")
 	private BigDecimal lastNotifiedPrice;
 
-	private String name;
+	private String title;
 
 	@Column(columnDefinition = "TEXT")
 	private String description;
@@ -156,6 +156,11 @@ public class ProductEntity {
 	public String getFirstImageUrl() {
 		return getMainImage();
 	}
+
+
+    public String getTitle() {
+        return getMainVariant() != null ? getMainVariant().getTitle() : null;
+    }
 
 }
 

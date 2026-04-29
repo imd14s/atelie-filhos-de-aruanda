@@ -22,14 +22,11 @@ public interface ProductPersistenceMapper {
 	@Mapping(target = "categoryId", source = "category.id")
 	@Mapping(target = "stock", expression = "java(entity.calculateTotalStock())")
 	@Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")
-	@Mapping(target = "discountPercentage", ignore = true)
-	@Mapping(target = "lastNotifiedPrice", source = "lastNotifiedPrice")
 	Product toDomain(ProductEntity entity);
 
 	@Mapping(target = "category", ignore = true)
 	@Mapping(target = "variants", ignore = true)
 	@Mapping(target = "media", ignore = true)
-	@Mapping(target = "lastNotifiedPrice", ignore = true)
 	ProductEntity toEntity(Product product);
 
 	@Mapping(target = "productId", source = "product.id")

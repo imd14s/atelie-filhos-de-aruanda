@@ -75,11 +75,11 @@ public class ProductService {
 				.orElseThrow(() -> new NotFoundException("Product not found with id: " + productId));
 	}
 
-	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
-	@CacheEvict(value = "products", allEntries = true)
-	@Transactional
-	public Product saveProduct(Product product, MultipartFile[] images) {
-		log.info("Iniciando criação de produto: {}", product.getName());
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @CacheEvict(value = "products", allEntries = true)
+    @Transactional
+    public Product saveProduct(Product product, MultipartFile[] images) {
+        log.info("Iniciando criação de produto ID: {}", product.getId());
 
 		ProductEntity entity = new ProductEntity();
 		entity.setId(UUID.randomUUID());
@@ -91,7 +91,7 @@ public class ProductService {
 			CategoryEntity category = categoryGateway.findById(product.getCategoryId()).map(categoryItem -> {
 				CategoryEntity categoryEntity = new CategoryEntity();
 				categoryEntity.setId(categoryItem.getId());
-				categoryEntity.setName(categoryItem.getName());
+				categoryEntity.setName(categoryItem.getTitle());
 				return categoryEntity;
 			}).orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getCategoryId()));
 			entity.setCategory(category);
@@ -139,7 +139,7 @@ public class ProductService {
 		}
 
 		List<ProductVariantEntity> finalVariants = new ArrayList<>(entity.getVariants());
-		prepareVariants(entity, finalVariants, true, product);
+		prepareVariants(entity, finalVariants, true);
 		validateVariantsSku(entity, finalVariants);
 		validateVariantsSkuAgainstDatabase();
 
@@ -241,20 +241,6 @@ public class ProductService {
 	}
 
 	private void mapToEntity(Product domain, ProductEntity entity) {
-		// Validações de segurança no produto
-		validateProductSecurity(domain);
-
-		// Dados da "Caixa" (ProductEntity)
-		entity.setName(domain.getName());
-		entity.setDescription(domain.getDescription());
-		entity.setPrice(domain.getPrice() != null ? domain.getPrice() : BigDecimal.ZERO);
-		entity.setOriginalPrice(domain.getOriginalPrice());
-		entity.setWeight(domain.getWeight());
-		entity.setHeight(domain.getHeight());
-		entity.setWidth(domain.getWidth());
-		entity.setLength(domain.getLength());
-		entity.setStock(domain.getStock() != null ? domain.getStock() : entity.calculateTotalStock());
-
 		entity.setActive(domain.getActive() != null ? domain.getActive() : entity.isActive());
 		entity.setAlertEnabled(domain.getAlertEnabled() != null ? domain.getAlertEnabled() : entity.isAlertEnabled());
 		entity.setParentVariantId(domain.getParentVariantId());
@@ -269,16 +255,18 @@ public class ProductService {
 
 		List<InventoryMovementRequest> movements = new ArrayList<>();
 
-    updates.forEach((propertyKey, value) -> {
-      switch (propertyKey) {
+updates.forEach((propertyKey, value) -> {
+      	ProductVariantEntity mainVariant = entity.ensureMainVariant();
+      	switch (propertyKey) {
+				case "title" :
 				case "name" :
-					securityValidator.validateField("Product Name", (String) value, true, true, false);
-					entity.setName((String) value);
+					securityValidator.validateField("Variant Title", (String) value, true, true, false);
+					mainVariant.setTitle((String) value);
 					break;
 				case "description" :
 					String sanitized = securityValidator.sanitizeHtml((String) value);
-					securityValidator.validateField("Product Description", sanitized, true, true, false);
-					entity.setDescription(sanitized);
+					securityValidator.validateField("Variant Description", sanitized, true, true, false);
+					mainVariant.setDescription(sanitized);
 					break;
 				case "active" :
 					entity.setActive((Boolean) value);
@@ -287,22 +275,22 @@ public class ProductService {
 					entity.setAlertEnabled((Boolean) value);
 					break;
 				case "price" :
-					entity.setPrice(new BigDecimal(value.toString()));
+					mainVariant.setPrice(new BigDecimal(value.toString()));
 					break;
 				case "originalPrice" :
-					entity.setOriginalPrice(value != null ? new BigDecimal(value.toString()) : null);
+					mainVariant.setOriginalPrice(value != null ? new BigDecimal(value.toString()) : null);
 					break;
 				case "weight" :
-					entity.setWeight(value != null ? new BigDecimal(value.toString()) : null);
+					mainVariant.setWeight(value != null ? new BigDecimal(value.toString()) : null);
 					break;
 				case "height" :
-					entity.setHeight(value != null ? new BigDecimal(value.toString()) : null);
+					mainVariant.setHeight(value != null ? new BigDecimal(value.toString()) : null);
 					break;
 				case "width" :
-					entity.setWidth(value != null ? new BigDecimal(value.toString()) : null);
+					mainVariant.setWidth(value != null ? new BigDecimal(value.toString()) : null);
 					break;
 				case "length" :
-					entity.setLength(value != null ? new BigDecimal(value.toString()) : null);
+					mainVariant.setLength(value != null ? new BigDecimal(value.toString()) : null);
 					break;
 				case "category" :
 					if (value != null) {
@@ -356,7 +344,7 @@ public class ProductService {
 					continue;
 
 				if (variantMap.get("title") != null)
-					variant.setName(variantMap.get("title").toString());
+					variant.setTitle(variantMap.get("title").toString());
 				if (variantMap.get("description") != null)
 					variant.setDescription(variantMap.get("description").toString());
 				if (variantMap.get("price") != null)
@@ -430,17 +418,16 @@ public class ProductService {
 		if (domain.getSku() != null && !domain.getSku().isBlank()) {
 			entity.setSku(domain.getSku());
 		} else if (entity.getSku() == null || entity.getSku().isBlank()) {
-			// Gera SKU automático se não fornecido
-			String namePart = entityParent != null && entityParent.getName() != null
-					? entityParent.getName().substring(0, Math.min(entityParent.getName().length(), 5)).toUpperCase()
-					: "PROD";
-			entity.setSku("SKU-" + namePart + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+			String idPart = entityParent != null && entityParent.getId() != null
+					? entityParent.getId().toString().substring(0, 8).toUpperCase()
+					: "TEMP";
+			entity.setSku("SKU-" + idPart + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
 		}
 		if (domain.getGtin() != null) {
 			entity.setGtin(domain.getGtin());
 		}
-		if (domain.getName() != null)
-			entity.setName(domain.getName());
+		if (domain.getTitle() != null)
+			entity.setTitle(domain.getTitle());
 		if (domain.getDescription() != null)
 			entity.setDescription(domain.getDescription());
 		if (domain.getPrice() != null)
@@ -477,24 +464,13 @@ public class ProductService {
 			return;
 
 		securityValidator.validateField("Variant SKU", variant.getSku(), true, true, true);
-		securityValidator.validateField("Variant Name", variant.getName(), true, true, false);
+		securityValidator.validateField("Variant Title", variant.getTitle(), true, true, false);
 		securityValidator.validateField("Variant GTIN", variant.getGtin(), false, true, false);
 		securityValidator.validateField("Variant Color", variant.getColor(), true, true, false);
 		securityValidator.validateField("Variant Size", variant.getSize(), true, true, false);
 	}
 
-	private void validateProductSecurity(Product product) {
-		if (product == null)
-			return;
-
-		securityValidator.validateField("Product Name", product.getName(), true, true, false);
-
-		if (product.getDescription() != null) {
-			String sanitized = securityValidator.sanitizeHtml(product.getDescription());
-			securityValidator.validateField("Product Description", sanitized, false, true, false);
-			product.setDescription(sanitized);
-		}
-	}
+	
 
 	private Map<String, String> uploadAndMapImages(MultipartFile[] images) {
 		Map<String, String> cidMap = new HashMap<>();
@@ -675,8 +651,7 @@ public class ProductService {
 		return urls;
 	}
 
-	private void prepareVariants(ProductEntity product, List<ProductVariantEntity> variants, boolean isNew,
-			Product productDto) {
+	private void prepareVariants(ProductEntity product, List<ProductVariantEntity> variants, boolean isNew) {
 		log.debug("PREPARE_VARIANTS: produtoId={}, isNew={}, variantes={}", product.getId(), isNew, variants.size());
 
 		if (variants == null || variants.isEmpty()) {
@@ -698,11 +673,8 @@ public class ProductService {
 						variantEntity.getSku());
 			}
 
-			if (variantEntity.getName() == null || variantEntity.getName().isBlank()) {
-				String fallback = (productDto != null && productDto.getName() != null)
-						? productDto.getName()
-						: product.getName();
-				variantEntity.setName(fallback != null ? fallback : "Variante sem título");
+			if (variantEntity.getTitle() == null || variantEntity.getTitle().isBlank()) {
+				variantEntity.setTitle("Produto");
 			}
 			if (variantEntity.getPrice() == null)
 				variantEntity.setPrice(BigDecimal.ZERO);
@@ -729,7 +701,7 @@ public class ProductService {
 		ProductVariantEntity variantEntity = new ProductVariantEntity();
 		variantEntity.setProduct(product);
 		variantEntity.setId(UUID.randomUUID());
-		variantEntity.setName(product.getName());
+		variantEntity.setTitle("Produto");
 		variantEntity.setSku(generateAutoSku(product, 1));
 		variantEntity.setPrice(BigDecimal.ZERO);
 		variantEntity.setStock(0);
