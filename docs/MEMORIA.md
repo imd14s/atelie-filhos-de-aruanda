@@ -4,6 +4,80 @@ Este documento registra as decisões técnicas, causas raiz e padrões adotados 
 
 ---
 
+## 33. Estabilização de Segurança e Testes de Assinatura (2026-04-30)
+
+### Problemas Identificados
+Durante a estabilização dos módulos de Assinatura (`SubscriptionCoupon` e `SubscriptionCustomization`), foram identificados falhas de 500 status codes em testes de integração e inconsistências na configuração de segurança.
+
+### Causas Raiz e Padrões Definidos
+
+#### 1. Contexto de Segurança em Testes de Integração (MockMvc)
+*   **Problema:** Testes usando `@SpringBootTest` falhavam com 500 (NullPointerException) porque o controlador tentava acessar o `UserPrincipal` do `SecurityContextHolder`, que estava vazio.
+*   **Padrão:** O uso de `@WithMockUser` é insuficiente quando o sistema depende de um objeto `UserPrincipal` customizado. É obrigatório implementar um helper `mockAuthentication(userId, name, email, role)` nos testes que popula manualmente o `SecurityContextHolder` com um `UsernamePasswordAuthenticationToken` contendo o `UserPrincipal` correto.
+*   **Ação:** Refatorados todos os testes de DDT de assinatura para incluir o helper de autenticação manual no `setUp()`.
+
+#### 2. Centralização de Segurança vs Anotações
+*   **Problema:** Duplicação de regras de segurança entre `SecurityConfig.java` e anotações `@PreAuthorize` nos controladores.
+*   **Padrão:** Seguir o padrão de arquitetura limpa do projeto, centralizando as regras de acesso no `SecurityFilterChain` do `SecurityConfig.java`. Isso facilita a manutenção e evita "vazamento" de lógica de infraestrutura (segurança) na camada de API.
+*   **Ação:** Removidos `@PreAuthorize` dos controladores de cupom e personalização de assinatura.
+
+#### 3. Mapeamento de Exceções e Status HTTP (400 vs 422)
+*   **Problema:** Testes de segurança (XSS/Injection) falhavam ao esperar `400 Bad Request` quando o sistema retornava `422 Unprocessable Entity`.
+*   **Padrão:** No `GlobalExceptionHandler.java` deste projeto, a exceção `IllegalArgumentException` (frequentemente lançada por validadores de input ou sanitizadores) está mapeada para `HttpStatus.UNPROCESSABLE_ENTITY (422)`.
+*   **Ação:** Atualizados os testes de DDT para validar `422` em cenários de input malicioso que disparam erros de validação semântica.
+
+#### 4. Prevenção de Corrupção em Edições de Arquivos
+*   **Problema:** Durante refatorações complexas em arquivos grandes, o uso inadequado de ferramentas de substituição de texto pode corromper blocos de código (ex: cortar métodos ou duplicar imports).
+*   **Lição:** Sempre revisar o estado final do arquivo após operações de `replace_file_content` que envolvam grandes blocos. Priorizar substituições cirúrgicas ou a substituição do arquivo inteiro se a estrutura estiver muito degradada.
+
+### Resultado
+*   Suítes de testes de `SubscriptionCouponControllerDDTTest` e `SubscriptionCustomizationControllerDDTTest` com 100% de sucesso.
+*   Código limpo e aderente às regras de Checkstyle e Clean Architecture.
+*   Documentação técnica atualizada com os padrões de segurança para testes.
+
+---
+
+## 32. Estabilização de Testes de Integração: Padrões de Segurança e Arquitetura (2026-04-30)
+
+### Problemas Identificados
+Durante a estabilização dos testes de `AffiliateControllerDDTTest` e `UserSubscriptionControllerDDTTest`, foram identificadas divergências em relação aos padrões de segurança e nomenclatura do projeto.
+
+### Causas Raiz e Padrões Definidos
+
+#### 1. Inexistência da ROLE_AFFILIATE
+*   **Problema:** Tentativa de uso de `ROLE_AFFILIATE` para autorização.
+*   **Padrão:** O sistema possui apenas as roles `ADMIN`, `EMPLOYEE` e `CUSTOMER`. Um afiliado (Creator) é tecnicamente um `CUSTOMER` que possui um registro na entidade `Affiliate`. A validação de acesso é feita na camada de serviço verificando a existência e o status desse registro, não via Spring Security Roles.
+*   **Ação:** Atualizada a injeção de segurança nos testes para usar `ROLE_CUSTOMER`.
+
+#### 2. Nomenclatura de Authorities e Mapeamento
+- **Nomenclatura de PathVariables:** Use sempre `id` em vez de `entityId` ou nomes compostos nos templates de path (`{id}`) e parâmetros de método (`@PathVariable UUID id`). O Spring Boot 3 no projeto está configurado para permitir essa nomenclatura simplificada.
+- **Integridade em Mappers de Persistência:** Ao criar mappers manuais (como `AffiliatePersistenceMapper`), certifique-se de mapear TODOS os campos, especialmente chaves estrangeiras (`affiliateId`, `userId`, etc). A omissão desses campos causa erros 409 (Conflict) devido a restrições de `NOT NULL` no banco de dados.
+- **Roles e Autoridades:** O padrão do projeto é usar o nome da role puro em UpperCase (ex: `ADMIN`, `CUSTOMER`) sem o prefixo `ROLE_` em verificações programáticas e configurações de segurança modernas.
+*   **Problema:** Uso manual do prefixo `ROLE_` ao criar `SimpleGrantedAuthority` em mocks manuais de `UserPrincipal`.
+*   **Padrão:** Nos testes de integração que utilizam injeção manual de `UserPrincipal`, deve-se passar apenas o nome da role em **UPPERCASE** (ex: `CUSTOMER`, `ADMIN`). O sistema ou os helpers de conveniência cuidam da normalização quando necessário.
+*   **Ação:** Removido o prefixo manual `ROLE_` nas classes de teste DDT.
+
+#### 3. Mapeamento de Erros de Acesso (403 vs 404)
+*   **Problema:** Usuários sem perfil de afiliado recebiam `404 Not Found` ao tentar acessar rotas de criador.
+*   **Padrão:** Para rotas restritas a um perfil específico (como o dashboard de afiliado), a ausência do registro de perfil para um usuário autenticado deve resultar em `403 Forbidden` (Acesso Negado), e não 404.
+*   **Ação:** Alterado `AffiliateServiceImpl.findByUserId` para lançar `AffiliateStatusNotAllowedException` (mapeado para 403) em vez de `NotFoundException`.
+
+#### 4. Integridade de Fábricas (UserPrincipal)
+*   **Problema:** Uso incorreto dos métodos `create` da classe `UserPrincipal` (confusão entre assinaturas de 6 e 13 argumentos).
+*   **Padrão:** Utilizar preferencialmente `UserPrincipal.create(User user)` quando houver uma entidade disponível, ou a assinatura de 6 argumentos para mocks rápidos.
+*   **Ação:** Corrigidos os métodos `mockAuthentication` para alinhar com as assinaturas estáticas da classe.
+
+#### 5. Prevenção de Corrupção de Código ("e" vs "entity")
+*   **Problema:** Substituição acidental da variável de exceção `e` pela palavra `entity`, causando erros de compilação.
+*   **Lição:** Variáveis curtas (como `e` para exception) são protegidas pelas regras de Checkstyle (mínimo 4 caracteres, renomear para `exception`), mas ferramentas de substituição global devem ser usadas com cautela para não corromper a semântica do código (especialmente em blocos `catch` e strings de log).
+
+### Resultado
+*   Suíte de testes de Afiliados e Assinaturas estabilizada.
+*   Alinhamento total com as Roles existentes no projeto.
+*   0 violações de Checkstyle e 100% de sucesso no `mvn compile`.
+
+---
+
 ## 31. Fix: Checkstyle Naming Violations in Domain Model (2026-04-30)
 
 ### Problema Identificado

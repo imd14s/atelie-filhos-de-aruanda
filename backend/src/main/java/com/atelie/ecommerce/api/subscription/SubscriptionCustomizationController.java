@@ -6,7 +6,6 @@ import java.util.UUID;
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,7 +21,6 @@ import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.J
 
 @RestController
 @RequestMapping("/api/subscription-customizations")
-@PreAuthorize("isAuthenticated()")
 public class SubscriptionCustomizationController {
 
 	private final SubscriptionCustomizationService customizationService;

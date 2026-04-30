@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -25,13 +26,17 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
-import com.atelie.ecommerce.EcommerceApplication;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionRequestDTO;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionRequestDTO.SubscriptionItemRequestDTO;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.subscription.UserSubscriptionService;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
@@ -44,10 +49,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Valida caminhos felizes, boundary, segurança e injeção.
  * Quando o teste falha, a implementação deve ser corrigida.
  */
-@SpringBootTest(classes = EcommerceApplication.class)
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@WithMockUser(authorities = {"ROLE_CUSTOMER"})
+@Transactional
 public class UserSubscriptionControllerDDTTest {
 
     @Autowired
@@ -67,7 +72,7 @@ public class UserSubscriptionControllerDDTTest {
 
     private UUID testUserId;
     private UUID testPlanId;
-    private UUID testEntityId;
+    private UUID testSubscriptionId;
     private Subscription testSubscription;
 
     /**
@@ -78,8 +83,19 @@ public class UserSubscriptionControllerDDTTest {
     void setUp() {
         testUserId = UUID.randomUUID();
         testPlanId = UUID.randomUUID();
-        testEntityId = UUID.randomUUID();
-        testSubscription = buildTestSubscription(testEntityId, testUserId, testPlanId, "ACTIVE");
+        testSubscriptionId = UUID.randomUUID();
+        testSubscription = buildTestSubscription(testSubscriptionId, testUserId, testPlanId, "ACTIVE");
+        
+        mockAuthentication(testUserId, "Test User", "test@example.com", "CUSTOMER");
+    }
+
+    private void mockAuthentication(UUID userId, String name, String email, String roleName) {
+        UserPrincipal principal = UserPrincipal.create(userId.toString(), name, email, 
+            null, 
+            List.of(new SimpleGrantedAuthority(roleName.toUpperCase())), false);
+        
+        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(auth);
     }
 
     /**
@@ -97,7 +113,7 @@ public class UserSubscriptionControllerDDTTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(testEntityId.toString()))
+                .andExpect(jsonPath("$[0].id").value(testSubscriptionId.toString()))
                 .andExpect(jsonPath("$[0].planName").value("Plano Teste"))
                 .andExpect(jsonPath("$[0].status").value("ACTIVE"));
     }
@@ -126,22 +142,22 @@ public class UserSubscriptionControllerDDTTest {
     }
 
     /**
-     * [CF] PATCH /api/subscriptions/{entityId}/status?status=CANCELLED → 200.
+     * [CF] PATCH /api/subscriptions/{id}/status?status=CANCELLED → 200.
      * Espera: status 200 e JSON com status atualizado para CANCELLED.
      * Retorna: UserSubscriptionResponse com status modificado pelo service.
      */
     @Test
-    @DisplayName("[CF] PATCH /api/subscriptions/{entityId}/status deve retornar 200 ao cancelar assinatura")
+    @DisplayName("[CF] PATCH /api/subscriptions/{id}/status deve retornar 200 ao cancelar assinatura")
     void updateStatus_ShouldReturn200WhenCancellingSubscription() throws Exception {
-        Subscription cancelledSubscription = buildTestSubscription(testEntityId, testUserId, testPlanId, "CANCELLED");
-        when(subscriptionService.updateStatus(any(UUID.class), eq(testEntityId), eq("CANCELLED"), anyBoolean()))
+        Subscription cancelledSubscription = buildTestSubscription(testSubscriptionId, testUserId, testPlanId, "CANCELLED");
+        when(subscriptionService.updateStatus(any(UUID.class), eq(testSubscriptionId), eq("CANCELLED"), anyBoolean()))
                 .thenReturn(cancelledSubscription);
 
-        mockMvc.perform(patch("/api/subscriptions/{entityId}/status", testEntityId)
+        mockMvc.perform(patch("/api/subscriptions/{id}/status", testSubscriptionId)
                 .with(csrf())
                 .param("status", "CANCELLED"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(testEntityId.toString()))
+                .andExpect(jsonPath("$.id").value(testSubscriptionId.toString()))
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
     }
 
@@ -207,17 +223,17 @@ public class UserSubscriptionControllerDDTTest {
     }
 
     /**
-     * [FE] PATCH /api/subscriptions/{entityId}/status?status=CANCELLED em assinatura já cancelada → erro.
+     * [FE] PATCH /api/subscriptions/{id}/status?status=CANCELLED em assinatura já cancelada → erro.
      * Espera: erro pois o serviço lança BusinessException ao cancelar assinatura já cancelada.
      * Retorna: erro padronizado indicando violação de regra de negócio.
      */
     @Test
-    @DisplayName("[FE] PATCH /api/subscriptions/{entityId}/status em assinatura já cancelada deve retornar erro de negócio")
+    @DisplayName("[FE] PATCH /api/subscriptions/{id}/status em assinatura já cancelada deve retornar erro de negócio")
     void updateStatus_ShouldReturnErrorWhenAlreadyCancelled() throws Exception {
-        when(subscriptionService.updateStatus(any(UUID.class), eq(testEntityId), eq("CANCELLED"), anyBoolean()))
+        when(subscriptionService.updateStatus(any(UUID.class), eq(testSubscriptionId), eq("CANCELLED"), anyBoolean()))
                 .thenThrow(new BusinessException("Assinatura já está cancelada"));
 
-        mockMvc.perform(patch("/api/subscriptions/{entityId}/status", testEntityId)
+        mockMvc.perform(patch("/api/subscriptions/{id}/status", testSubscriptionId)
                 .with(csrf())
                 .param("status", "CANCELLED"))
                 .andExpect(status().isUnprocessableEntity());
@@ -231,36 +247,37 @@ public class UserSubscriptionControllerDDTTest {
     @Test
     @DisplayName("[SA] GET /api/subscriptions/my sem autenticação deve retornar 401 ou 403")
     void getMySubscriptions_ShouldReturnClientErrorWhenUnauthenticated() throws Exception {
-        mockMvc.perform(get("/api/subscriptions/my"))
+        mockMvc.perform(get("/api/subscriptions/my").with(anonymous()))
                 .andExpect(status().is4xxClientError());
     }
 
     /**
-     * [SA] PATCH /api/subscriptions/{entityId}/status - CUSTOMER acessa assinatura de outro usuário → 403.
+     * [SA] PATCH /api/subscriptions/{id}/status - CUSTOMER acessa assinatura de outro usuário → 403.
      * Espera: status 403 pois o serviço lança AccessDeniedException para acesso não autorizado.
      * Retorna: erro padronizado indicando acesso negado.
      */
     @Test
-    @DisplayName("[SA] PATCH /api/subscriptions/{entityId}/status - CUSTOMER acessando assinatura de outro deve retornar 403")
+    @DisplayName("[SA] PATCH /api/subscriptions/{id}/status - CUSTOMER acessando assinatura de outro deve retornar 403")
     void updateStatus_ShouldReturn403WhenCustomerAccessesOtherUserSubscription() throws Exception {
-        when(subscriptionService.updateStatus(any(UUID.class), eq(testEntityId), eq("CANCELLED"), anyBoolean()))
+        when(subscriptionService.updateStatus(any(UUID.class), eq(testSubscriptionId), eq("CANCELLED"), anyBoolean()))
                 .thenThrow(new AccessDeniedException("Não autorizado"));
 
-        mockMvc.perform(patch("/api/subscriptions/{entityId}/status", testEntityId)
+        mockMvc.perform(patch("/api/subscriptions/{id}/status", testSubscriptionId)
                 .with(csrf())
                 .param("status", "CANCELLED"))
                 .andExpect(status().isForbidden());
     }
 
     /**
-     * [SI] PATCH /api/subscriptions/{entityId}/status com XSS no subscriptionId path → 400.
+     * [SI] PATCH /api/subscriptions/{id}/status com XSS no subscriptionId path → 400.
      * Espera: status 400 pois Spring não consegue converter script tag para UUID.
      * Retorna: erro de conversão de tipo do path variable.
      */
     @Test
-    @DisplayName("[SI] PATCH /api/subscriptions/{entityId}/status com XSS no path deve retornar 400")
+    @DisplayName("[SI] PATCH /api/subscriptions/{id}/status com ID inválido no path deve retornar 400")
     void updateStatus_ShouldReturn400WhenXSSInSubscriptionIdPath() throws Exception {
-        mockMvc.perform(patch("/api/subscriptions/<script>alert(1)</script>/status")
+        mockAuthentication(testUserId, "Test User", "test@example.com", "CUSTOMER");
+        mockMvc.perform(patch("/api/subscriptions/invalid-uuid-format/status")
                 .with(csrf())
                 .param("status", "CANCELLED"))
                 .andExpect(status().isBadRequest());

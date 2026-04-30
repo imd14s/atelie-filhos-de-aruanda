@@ -47,19 +47,19 @@ public class NewsletterController {
 		log.info("[NewsletterController] Iniciando assinatura para email: {}", email);
 		newsletterService.subscribe(email);
 		return ResponseEntity.status(HttpStatus.CREATED).body(NewsletterMessageResponse
-				.ofEntity("Assinatura realizada com sucesso! Você receberá nossas novidades por entity-mail.", email));
+				.ofEmail("Assinatura realizada com sucesso! Você receberá nossas novidades por e-mail.", email));
 	}
 
 	@PostMapping("/verifications")
 	public ResponseEntity<NewsletterMessageResponse> verify(@Valid @RequestBody NewsletterTokenRequest request) {
 		String message = newsletterService.verify(request.getToken());
-		return ResponseEntity.ok(NewsletterMessageResponse.ofEntity(message));
+		return ResponseEntity.ok(NewsletterMessageResponse.ofEmail(message));
 	}
 
 	@PostMapping("/unsubscriptions")
 	public ResponseEntity<NewsletterMessageResponse> unsubscribe(@Valid @RequestBody NewsletterTokenRequest request) {
 		String message = newsletterService.unsubscribe(request.getToken());
-		return ResponseEntity.ok(NewsletterMessageResponse.ofEntity(message));
+		return ResponseEntity.ok(NewsletterMessageResponse.ofEmail(message));
 	}
 
 	@GetMapping("/subscribers")

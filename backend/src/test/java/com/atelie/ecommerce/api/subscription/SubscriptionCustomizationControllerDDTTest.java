@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -30,7 +31,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.atelie.ecommerce.EcommerceApplication;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionCustomizationRequest;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionCustomizationResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
@@ -38,7 +38,6 @@ import com.atelie.ecommerce.application.service.subscription.SubscriptionCustomi
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionCustomizationEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionCustomizationRepository;
-import com.atelie.ecommerce.infrastructure.security.CustomUserDetailsService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
@@ -46,7 +45,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Tests cover happy paths (CF), boundary conditions (BC),
  * flow errors (FE), security access (SA), and security injection (SI).
  */
-@SpringBootTest(classes = EcommerceApplication.class)
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class SubscriptionCustomizationControllerDDTTest {
@@ -63,13 +62,9 @@ class SubscriptionCustomizationControllerDDTTest {
     @MockBean
     private JpaSubscriptionCustomizationRepository customizationRepository;
 
-    @MockBean
-    private CustomUserDetailsService customUserDetailsService;
 
     private static final UUID USER_ID = UUID.fromString("a1b2c3d4-e5f6-7890-abcd-ef1234567890");
     private static final UUID OTHER_USER_ID = UUID.fromString("b2c3d4e5-f6a7-8901-bcde-f12345678901");
-
-    private UserPrincipal userPrincipal;
 
     /**
      * Sets up authenticated UserPrincipal before each test.
@@ -77,16 +72,15 @@ class SubscriptionCustomizationControllerDDTTest {
      */
     @BeforeEach
     void setUp() {
-        userPrincipal = UserPrincipal.create(
-                USER_ID.toString(),
-                "Test User",
-                "test@example.com",
-                null,
-                List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")),
-                false);
+        mockAuthentication(USER_ID, "Test User", "user@test.com", "CUSTOMER");
+    }
 
-        Authentication auth = new UsernamePasswordAuthenticationToken(
-                userPrincipal, null, userPrincipal.getAuthorities());
+    private void mockAuthentication(UUID userId, String name, String email, String roleName) {
+        UserPrincipal principal = UserPrincipal.create(userId.toString(), name, email, 
+            null, 
+            List.of(new SimpleGrantedAuthority("ROLE_" + roleName.toUpperCase())), false);
+        
+        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(auth);
     }
 
@@ -276,7 +270,7 @@ class SubscriptionCustomizationControllerDDTTest {
         mockMvc.perform(post("/api/subscription-customizations/{entityId}/customize", entityId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     // ============== Security Access (SA) ==============
@@ -299,6 +293,13 @@ class SubscriptionCustomizationControllerDDTTest {
 
         mockMvc.perform(get("/api/subscription-customizations/customizations/{entityId}", entityId))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("[SA] GET /api/subscription-customizations/customizations/{entityId} sem autenticação deve retornar 4xx")
+    void getCustomization_Unauthenticated_Returns4xx() throws Exception {
+        mockMvc.perform(get("/api/subscription-customizations/customizations/{entityId}", UUID.randomUUID()).with(anonymous()))
+                .andExpect(status().is4xxClientError());
     }
 
     // ============== Security Injection (SI) ==============
@@ -327,6 +328,6 @@ class SubscriptionCustomizationControllerDDTTest {
         mockMvc.perform(post("/api/subscription-customizations/{entityId}/customize", entityId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 }

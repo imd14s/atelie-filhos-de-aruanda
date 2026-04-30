@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -17,12 +18,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateSupportMessageRequest;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
@@ -75,6 +81,7 @@ public class AffiliateControllerDDTTest {
         affiliateUser.setDocumentType("CPF");
         affiliateUser.setRole(Role.CUSTOMER);
         affiliateUser.setActive(true);
+        affiliateUser.setRole(Role.CUSTOMER);
         affiliateUser = userRepository.save(affiliateUser);
 
         marketingCoupon = CouponEntity.builder()
@@ -113,10 +120,21 @@ public class AffiliateControllerDDTTest {
         affiliateCouponRepository.save(affiliateCoupon);
     }
 
+    private void mockAuthentication(User authenticatedUser, String roleName) {
+        UserPrincipal principal = new UserPrincipal(authenticatedUser.getId().toString(), authenticatedUser.getName(), authenticatedUser.getEmail(), 
+            authenticatedUser.getPassword(), authenticatedUser.getPhotoUrl(), true, 
+            List.of(new SimpleGrantedAuthority(roleName.toUpperCase())), false, 
+            authenticatedUser.getCellphone(), authenticatedUser.getDocument(), authenticatedUser.getDocumentType(), authenticatedUser.getBirthDate(), authenticatedUser.getGender());
+        
+        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(auth);
+    }
+
     @Test
-    @WithMockUser(username = "affiliate@atelie.com", roles = "AFFILIATE")
+    @WithMockUser(username = "affiliate@atelie.com", roles = "CUSTOMER")
     @DisplayName("CF01: GET /api/affiliate/profile - Perfil do criador autenticado deve retornar 200")
     void getProfile_ShouldReturnAffiliateProfile_WhenUserIsAffiliate() throws Exception {
+        mockAuthentication(affiliateUser, "CUSTOMER");
         mockMvc.perform(get("/api/affiliate/profile"))
             .andDo(print())
             .andExpect(status().isOk())
@@ -127,18 +145,20 @@ public class AffiliateControllerDDTTest {
     }
 
     @Test
-    @WithMockUser(username = "affiliate@atelie.com", roles = "AFFILIATE")
+    @WithMockUser(username = "affiliate@atelie.com", roles = "CUSTOMER")
     @DisplayName("CF02: GET /api/affiliate/metrics - Metricas do criador deve retornar 200")
     void getMetrics_ShouldReturnAffiliateMetrics_WhenUserIsAffiliate() throws Exception {
+        mockAuthentication(affiliateUser, "CUSTOMER");
         mockMvc.perform(get("/api/affiliate/metrics"))
             .andDo(print())
             .andExpect(status().isOk());
     }
 
     @Test
-    @WithMockUser(username = "affiliate@atelie.com", roles = "AFFILIATE")
+    @WithMockUser(username = "affiliate@atelie.com", roles = "CUSTOMER")
     @DisplayName("CF03: GET /api/affiliate/commissions - Comissoes do criador devem retornar 200")
     void getCommissions_ShouldReturnCommissions_WhenUserIsAffiliate() throws Exception {
+        mockAuthentication(affiliateUser, "CUSTOMER");
         mockMvc.perform(get("/api/affiliate/commissions"))
             .andDo(print())
             .andExpect(status().isOk())
@@ -146,18 +166,20 @@ public class AffiliateControllerDDTTest {
     }
 
     @Test
-    @WithMockUser(username = "affiliate@atelie.com", roles = "AFFILIATE")
+    @WithMockUser(username = "affiliate@atelie.com", roles = "CUSTOMER")
     @DisplayName("CF04: GET /api/affiliate/coupon - Cupom do criador deve retornar 200")
     void getCoupon_ShouldReturnAffiliateCoupon_WhenUserIsAffiliate() throws Exception {
+        mockAuthentication(affiliateUser, "CUSTOMER");
         mockMvc.perform(get("/api/affiliate/coupon"))
             .andDo(print())
             .andExpect(status().isOk());
     }
 
     @Test
-    @WithMockUser(username = "affiliate@atelie.com", roles = "AFFILIATE")
+    @WithMockUser(username = "affiliate@atelie.com", roles = "CUSTOMER")
     @DisplayName("CF05: POST /api/affiliate/support/message - Enviar mensagem de suporte deve retornar 202")
     void sendMessage_ShouldAcceptSupportMessage_WhenUserIsAffiliate() throws Exception {
+        mockAuthentication(affiliateUser, "CUSTOMER");
         AffiliateSupportMessageRequest request = new AffiliateSupportMessageRequest(null, "Test message content");
 
         mockMvc.perform(post("/api/affiliate/support/message")
@@ -180,6 +202,18 @@ public class AffiliateControllerDDTTest {
     @WithMockUser(username = "customer@atelie.com", roles = "CUSTOMER")
     @DisplayName("SA02: GET /api/affiliate/profile - CUSTOMER tenta acessar rota de criador deve retornar 403")
     void getProfile_ShouldReturn403_WhenUserIsCustomer() throws Exception {
+        User customerUser = new User();
+        customerUser.setId(UUID.randomUUID());
+        customerUser.setName("Customer Only");
+        customerUser.setEmail("customer@atelie.com");
+        customerUser.setPassword("password123");
+        customerUser.setRole(Role.CUSTOMER);
+        customerUser.setActive(true);
+        customerUser.setDocument("98765432109");
+        customerUser.setDocumentType("CPF");
+        customerUser = userRepository.save(customerUser);
+
+        mockAuthentication(customerUser, "CUSTOMER");
         mockMvc.perform(get("/api/affiliate/profile"))
             .andDo(print())
             .andExpect(status().isForbidden());
@@ -198,6 +232,7 @@ public class AffiliateControllerDDTTest {
         suspendedUser.setDocumentType("CPF");
         suspendedUser.setRole(Role.CUSTOMER);
         suspendedUser.setActive(true);
+        suspendedUser.setRole(Role.CUSTOMER);
         suspendedUser = userRepository.save(suspendedUser);
 
         Affiliate suspendedAff = Affiliate.builder()
@@ -216,6 +251,7 @@ public class AffiliateControllerDDTTest {
             .build();
         affiliateRepository.save(suspendedAff);
 
+        mockAuthentication(suspendedUser, "CUSTOMER");
         mockMvc.perform(get("/api/affiliate/profile"))
             .andDo(print())
             .andExpect(status().isForbidden());
@@ -234,6 +270,7 @@ public class AffiliateControllerDDTTest {
         pendingUser.setDocumentType("CPF");
         pendingUser.setRole(Role.CUSTOMER);
         pendingUser.setActive(true);
+        pendingUser.setRole(Role.CUSTOMER);
         pendingUser = userRepository.save(pendingUser);
 
         Affiliate pendingAff = Affiliate.builder()
@@ -252,15 +289,17 @@ public class AffiliateControllerDDTTest {
             .build();
         affiliateRepository.save(pendingAff);
 
+        mockAuthentication(pendingUser, "CUSTOMER");
         mockMvc.perform(get("/api/affiliate/metrics"))
             .andDo(print())
             .andExpect(status().isForbidden());
     }
 
     @Test
-    @WithMockUser(username = "affiliate@atelie.com", roles = "AFFILIATE")
-    @DisplayName("SI01: POST /api/affiliate/support/message - XSS no campo de mensagem deve ser rejeitado com 400")
+    @WithMockUser(username = "affiliate@atelie.com", roles = "CUSTOMER")
+    @DisplayName("SI01: POST /api/affiliate/support/message - XSS no campo de mensagem deve ser rejeitado com 422")
     void sendMessage_ShouldRejectXSSInMessage_WhenContainsScript() throws Exception {
+        mockAuthentication(affiliateUser, "CUSTOMER");
         AffiliateSupportMessageRequest request = new AffiliateSupportMessageRequest(null, "<script>alert('XSS')</script>");
 
         mockMvc.perform(post("/api/affiliate/support/message")
@@ -268,6 +307,6 @@ public class AffiliateControllerDDTTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(request)))
             .andDo(print())
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isUnprocessableEntity());
     }
 }

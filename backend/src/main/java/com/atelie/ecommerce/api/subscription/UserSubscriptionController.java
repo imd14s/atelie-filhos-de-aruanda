@@ -7,7 +7,6 @@ import java.util.stream.Collectors;
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -25,12 +24,10 @@ import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.subscription.UserSubscriptionService;
 
 /**
- * Controller para gestão de assinaturas do usuário autenticado. Todos os
- * endpoints requerem autenticação via @PreAuthorize.
+ * Controller para gestão de assinaturas do usuário autenticado.
  */
 @RestController
 @RequestMapping("/api/subscriptions")
-@PreAuthorize("isAuthenticated()")
 public class UserSubscriptionController {
 
 	private final UserSubscriptionService subscriptionService;
@@ -73,10 +70,10 @@ public class UserSubscriptionController {
 
 	@PatchMapping("/{id}/status")
 	public ResponseEntity<UserSubscriptionResponse> updateStatus(@AuthenticationPrincipal UserPrincipal principal,
-			@PathVariable UUID entityId, @RequestParam String status) {
+			@PathVariable UUID id, @RequestParam String status) {
 		UUID userId = UUID.fromString(principal.getId());
-    boolean isAdmin = principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+		boolean isAdmin = principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ADMIN"));
 		return ResponseEntity
-				.ok(subscriptionMapper.toResponse(subscriptionService.updateStatus(userId, entityId, status, isAdmin)));
+				.ok(subscriptionMapper.toResponse(subscriptionService.updateStatus(userId, id, status, isAdmin)));
 	}
 }

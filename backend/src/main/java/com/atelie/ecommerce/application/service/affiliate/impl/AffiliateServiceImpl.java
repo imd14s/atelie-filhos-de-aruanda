@@ -42,7 +42,7 @@ public class AffiliateServiceImpl implements AffiliateService {
 	@Override
 	public Affiliate findByUserId(UUID userId) {
 		return affiliateRepository.findByUserId(userId)
-				.orElseThrow(() -> new AffiliateNotFoundException("Affiliate not found for user: " + userId));
+				.orElseThrow(() -> new AffiliateStatusNotAllowedException("User is not a creator"));
 	}
 
 	@Override
@@ -287,7 +287,9 @@ public class AffiliateServiceImpl implements AffiliateService {
 				}
 			}
 			case "profile", "support" -> {
-				// All statuses allowed
+				if (status == AffiliateStatus.SUSPENDED) {
+					throw new AffiliateStatusNotAllowedException("Suspended affiliates cannot access " + operation);
+				}
 			}
 			default -> {
 				// Allow by default

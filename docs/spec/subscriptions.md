@@ -71,9 +71,14 @@ sequenceDiagram
 | GET | `/api/subscriptions/my` | Listar minhas assinaturas |
 | POST | `/api/subscriptions` | Criar nova assinatura |
 | PATCH | `/api/subscriptions/{id}/status` | Pausar/Ativar/Cancelar |
-| GET | `/api/subscriptions/{id}/coupons` | Listar cupons |
-| POST | `/api/subscriptions/{id}/coupons/validate` | Validar cupom |
-| POST | `/api/subscriptions/{id}/coupons/{code}/use` | Usar cupom |
+
+### Subscription Coupons (`/api/subscription-coupons`) - RBAC: CUSTOMER
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/subscription-coupons/{subscriptionId}` | Listar cupons |
+| POST | `/api/subscription-coupons/{subscriptionId}/validate` | Validar cupom |
+| POST | `/api/subscription-coupons/{subscriptionId}/{code}/use` | Usar cupom |
 
 ### Subscription Plans (`/api/subscription-plans`) - RBAC: PUBLIC (read), ADMIN (write)
 
@@ -92,12 +97,12 @@ sequenceDiagram
 | GET | `/api/admin/subscriptions/{id}` | Detalhes da assinatura |
 | PATCH | `/api/admin/subscriptions/{id}` | Atualizar assinatura |
 
-### Subscription Customization (`/api/subscriptions/{id}/customize`) - RBAC: CUSTOMER
+### Subscription Customization (`/api/subscription-customizations`) - RBAC: CUSTOMER
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/subscriptions/{id}/customization` | Opções de personalização |
-| PUT | `/api/subscriptions/{id}/customization` | Personalizar produtos |
+| GET | `/api/subscription-customizations/{subscriptionId}/customization` | Opções de personalização |
+| POST | `/api/subscription-customizations/{subscriptionId}/customize` | Personalizar produtos |
 
 ## Services
 

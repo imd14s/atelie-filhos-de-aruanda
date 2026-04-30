@@ -7,11 +7,11 @@ import java.time.LocalDateTime;
  * Map genérico para garantir tipagem forte e consistência na API.
  */
 public record NewsletterMessageResponse(String message, String email, LocalDateTime timestamp) {
-	public static NewsletterMessageResponse ofEntity(String message, String email) {
+	public static NewsletterMessageResponse ofEmail(String message, String email) {
 		return new NewsletterMessageResponse(message, email, LocalDateTime.now());
 	}
 
-	public static NewsletterMessageResponse ofEntity(String message) {
+	public static NewsletterMessageResponse ofEmail(String message) {
 		return new NewsletterMessageResponse(message, null, LocalDateTime.now());
 	}
 }

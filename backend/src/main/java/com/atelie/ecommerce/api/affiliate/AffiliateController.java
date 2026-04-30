@@ -36,9 +36,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * Controller para operações do Affiliate. Responsável por fornecer dados entity
- * ações para o dashboard do próprio affiliate. Acesso restrito a usuários com
- * role AFFILIATE.
+ * Controller para operações do Affiliate. Responsável por fornecer dados e
+ * ações para o dashboard do próprio affiliate.
  */
 @RestController
 @RequestMapping("/api/affiliate")

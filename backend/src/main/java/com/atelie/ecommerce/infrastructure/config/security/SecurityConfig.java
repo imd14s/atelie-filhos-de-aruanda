@@ -136,6 +136,9 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						.requestMatchers("/api/affiliate/**").authenticated() // Granular RBAC via @PreAuthorize
 																				// ('AFFILIATE')
 
+						// Subscriptions
+						.requestMatchers("/api/subscriptions/**").authenticated()
+
 						// Admin: exige ADMIN ou EMPLOYEE
 						.requestMatchers("/api/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_EMPLOYEE")
 						.requestMatchers("/api/dashboard/**").hasRole("ADMIN")

@@ -2,6 +2,7 @@ package com.atelie.ecommerce.api.subscription;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -19,18 +20,21 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.atelie.ecommerce.EcommerceApplication;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.subscription.SubscriptionCouponService;
 import com.atelie.ecommerce.application.service.subscription.SubscriptionCouponService.CouponValidationResult;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionCouponEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
-import com.atelie.ecommerce.infrastructure.security.CustomUserDetailsService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
@@ -38,7 +42,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Covers happy path (CF), boundary conditions (BC), error flow (FE),
  * security access (SA), and security injection (SI).
  */
-@SpringBootTest(classes = EcommerceApplication.class)
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @DisplayName("SubscriptionCouponController - DDT Coverage Tests")
@@ -56,8 +60,6 @@ class SubscriptionCouponControllerDDTTest {
     @MockBean
     private JpaSubscriptionRepository subscriptionRepository;
 
-    @MockBean
-    private CustomUserDetailsService customUserDetailsService;
 
     private static final UUID USER_ID = UUID.randomUUID();
     private static final UUID OTHER_USER_ID = UUID.randomUUID();
@@ -79,6 +81,17 @@ class SubscriptionCouponControllerDDTTest {
         subscriptionEntity = mock(SubscriptionEntity.class);
         when(subscriptionEntity.getUser()).thenReturn(ownerUser);
         when(subscriptionRepository.findById(SUBSCRIPTION_ID)).thenReturn(Optional.of(subscriptionEntity));
+
+        mockAuthentication(USER_ID, "Test User", "user@test.com", "CUSTOMER");
+    }
+
+    private void mockAuthentication(UUID userId, String name, String email, String roleName) {
+        UserPrincipal principal = UserPrincipal.create(userId.toString(), name, email, 
+            null, 
+            List.of(new SimpleGrantedAuthority("ROLE_" + roleName.toUpperCase())), false);
+        
+        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(auth);
     }
 
     // ============== Caminho Feliz (CF) ==============
@@ -261,9 +274,9 @@ class SubscriptionCouponControllerDDTTest {
      * Returns 4xx client error (401 or 403).
      */
     @Test
-    @DisplayName("[SA] GET /api/subscriptions/{subscriptionId}/coupons - unauthenticated request returns 401 or 403")
+    @DisplayName("[SA] GET /api/subscriptions/{subscriptionId}/coupons - unauthenticated request returns 401 ou 403")
     void getCoupons_ShouldReturnClientError_WhenNotAuthenticated() throws Exception {
-        mockMvc.perform(get("/api/subscriptions/{subscriptionId}/coupons", SUBSCRIPTION_ID))
+        mockMvc.perform(get("/api/subscriptions/{subscriptionId}/coupons", SUBSCRIPTION_ID).with(anonymous()))
                 .andExpect(status().is4xxClientError());
     }
 

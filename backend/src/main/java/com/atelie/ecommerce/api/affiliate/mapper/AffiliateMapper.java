@@ -9,8 +9,8 @@ import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
 
 /**
- * Mapper para conversão entre Affiliate entity DTOs. Responsável por traduzir
- * entre camadas de domínio entity API.
+ * Mapper para conversão entre Affiliate e DTOs. Responsável por traduzir
+ * entre camadas de domínio e API.
  */
 @Component
 public class AffiliateMapper {
@@ -77,13 +77,13 @@ public class AffiliateMapper {
 			return null;
 		try {
 			return AffiliateStatus.valueOf(status.toUpperCase());
-		} catch (IllegalArgumentException entity) {
+		} catch (IllegalArgumentException exception) {
 			return null;
 		}
 	}
 
 	/**
-	 * Converte AffiliateCoupon entity detalhes do Cupom de Marketing para DTO.
+	 * Converte AffiliateCoupon e detalhes do Cupom de Marketing para DTO.
 	 *
 	 * @param affiliateCoupon
 	 *            vínculo do criador

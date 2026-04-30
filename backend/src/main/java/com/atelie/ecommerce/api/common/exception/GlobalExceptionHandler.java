@@ -35,7 +35,7 @@ import io.micrometer.core.instrument.MeterRegistry;
  * Handler global de exceções para a API.
  *
  * <p>
- * Captura todas as exceções entity retorna respostas padronizadas seguindo RFC
+ * Captura todas as exceções e retorna respostas padronizadas seguindo RFC
  * 7807.
  */
 @Slf4j
@@ -50,6 +50,16 @@ public class GlobalExceptionHandler {
 				.register(meterRegistry);
 		this.error5xxCounter = Counter.builder("api.errors.5xx").description("Total de erros 5xx")
 				.register(meterRegistry);
+	}
+
+	private ResponseEntity<ErrorResponse> buildErrorResponse(HttpStatus status, String code, String message, HttpServletRequest request) {
+		ErrorResponse response = new ErrorResponse("about:blank", code, status.value(), message, request.getRequestURI());
+		if (status.is4xxClientError()) {
+			error4xxCounter.increment();
+		} else {
+			error5xxCounter.increment();
+		}
+		return ResponseEntity.status(status).body(response);
 	}
 
 	/**
@@ -118,7 +128,7 @@ public class GlobalExceptionHandler {
 		log.warn("Erro de desserialização JSON (400 Bad Request): {}", exception.getMessage());
 
 		ErrorResponse response = new ErrorResponse("about:blank", "Requisição Inválida", HttpStatus.BAD_REQUEST.value(),
-				"O formato da requisição é inválido ou contém tipos de dados incompatíveis.", request.getRequestURI());
+				"O formato dos dados enviados na requisição é inválido ou não pode ser processado pelo servidor. Verifique o tipo de conteúdo (Content-Type) e a estrutura dos dados.", request.getRequestURI());
 
 		error4xxCounter.increment();
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
@@ -356,7 +366,7 @@ public class GlobalExceptionHandler {
 		String fullMessage = exception.getMostSpecificCause().getMessage();
 		log.warn("Violação de integridade de dados (409 Conflict): {}", fullMessage);
 
-		String message = "Erro de integridade de dados. Verifique os campos obrigatórios entity duplicados.";
+		String message = "Ocorreu um erro de integridade de dados no banco de dados. Verifique se as informações enviadas são válidas e não duplicam registros existentes.";
 		String lowerMsg = fullMessage != null ? fullMessage.toLowerCase() : "";
 
 		boolean isDuplicate = lowerMsg.contains("duplicate") || lowerMsg.contains("unique constraint")
@@ -368,7 +378,7 @@ public class GlobalExceptionHandler {
 				|| lowerMsg.contains("ux_product_variants_sku")) {
 			message = isDuplicate
 					? "Já existe um produto ou variante com este SKU."
-					: "O SKU é obrigatório entity não pôde ser gerado automaticamente.";
+					: "O SKU é obrigatório e não pôde ser gerado automaticamente.";
 		} else if (lowerMsg.contains("idx_product_media_cover")
 				|| lowerMsg.contains("idx_product_global_media_cover")) {
 			message = "Cada variante do produto deve ter exatamente uma imagem de capa.";
@@ -419,9 +429,9 @@ public class GlobalExceptionHandler {
 
 		log.error("Erro JPA (PersistenceException): {}", exception.getMessage());
 
-		String message = "Erro ao sincronizar dados com o banco. Pressione F5 entity tente novamente.";
+		String message = "Ocorreu um erro ao processar a requisição devido a dados inválidos ou malformados. Revise o corpo da requisição e tente novamente.";
 		if (exception.getMessage() != null && exception.getMessage().contains("detached entity")) {
-			message = "Conflito de estado: A imagem ou variante já existe entity não pôde ser atualizada de forma atômica.";
+			message = "Conflito de estado: A imagem ou variante já existe e não pôde ser atualizada de forma atômica.";
 		}
 
 		ErrorResponse response = new ErrorResponse("about:blank", "Erro de Sincronização JPA",
@@ -434,7 +444,7 @@ public class GlobalExceptionHandler {
 	/**
 	 * Trata erros de uso incorreto da API de persistência (ex: detached entity
 	 * passed to persist). Retorna 500 ou 400 dependendo da causa, mas com log
-	 * entity mensagem tratada.
+	 * e mensagem tratada.
 	 */
 	@ExceptionHandler(org.springframework.dao.InvalidDataAccessApiUsageException.class)
 	public ResponseEntity<ErrorResponse> handleInvalidDataAccessUsage(
@@ -442,7 +452,7 @@ public class GlobalExceptionHandler {
 
 		log.error("Erro de persistência (InvalidDataAccessApiUsageException): {}", exception.getMessage());
 
-		String message = "Erro ao processar persistência de dados. Verifique se há conflito de IDs ou referências circulares.";
+		String message = "O servidor não conseguiu ler ou interpretar os dados enviados. Certifique-se de que o formato (JSON/XML) está correto e sem caracteres inválidos.";
 		if (exception.getMessage() != null && exception.getMessage().contains("detached entity passed to persist")) {
 			message = "Falha de consistência: O sistema tentou salvar uma referência (mídia ou variante) que já existe ou está em estado inconsistente.";
 		}
@@ -471,6 +481,27 @@ public class GlobalExceptionHandler {
 	/**
 	 * Trata exceções genéricas não capturadas. Retorna 500 Internal Server Error.
 	 */
+	@ExceptionHandler(com.atelie.ecommerce.domain.affiliate.exception.AffiliateStatusNotAllowedException.class)
+	public ResponseEntity<ErrorResponse> handleAffiliateStatusNotAllowed(
+			com.atelie.ecommerce.domain.affiliate.exception.AffiliateStatusNotAllowedException exception,
+			HttpServletRequest request) {
+		return buildErrorResponse(HttpStatus.FORBIDDEN, "ACESSO_NEGADO_CRIADOR", exception.getMessage(), request);
+	}
+
+	@ExceptionHandler(com.atelie.ecommerce.domain.affiliate.exception.AffiliateAlreadyExistsException.class)
+	public ResponseEntity<ErrorResponse> handleAffiliateAlreadyExists(
+			com.atelie.ecommerce.domain.affiliate.exception.AffiliateAlreadyExistsException exception,
+			HttpServletRequest request) {
+		return buildErrorResponse(HttpStatus.UNPROCESSABLE_ENTITY, "CRIADOR_JA_EXISTE", exception.getMessage(), request);
+	}
+
+	@ExceptionHandler(com.atelie.ecommerce.domain.affiliate.exception.AffiliateInvalidStatusException.class)
+	public ResponseEntity<ErrorResponse> handleAffiliateInvalidStatus(
+			com.atelie.ecommerce.domain.affiliate.exception.AffiliateInvalidStatusException exception,
+			HttpServletRequest request) {
+		return buildErrorResponse(HttpStatus.BAD_REQUEST, "STATUS_CRIADOR_INVALIDO", exception.getMessage(), request);
+	}
+
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<ErrorResponse> handleGenericException(Exception exception, HttpServletRequest request) {
 
