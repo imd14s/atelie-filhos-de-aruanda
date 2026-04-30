@@ -26,8 +26,6 @@ public class ProductUpdateRequest {
 @Size(max = 255, message = "O título não pode exceder 255 caracteres.")
 private String title;
 
-public String getName() { return title; }
-public void setName(String name) { this.title = name; }
 
 private String description;
 
@@ -87,8 +85,6 @@ private String description;
 @Size(max = 255, message = "O título da variante não pode exceder 255 caracteres.")
 private String title;
 
-public String getName() { return title; }
-public void setName(String name) { this.title = name; }
 
 private String description;
 

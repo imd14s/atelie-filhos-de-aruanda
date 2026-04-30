@@ -95,7 +95,7 @@ public class SubscriptionPlanDDTTest {
 		// Mock data
 		UUID planId = UUID.randomUUID();
 		var plan = com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan.builder().id(planId)
-				.name("Test Plan").basePrice(new BigDecimal("50.00")).minProducts(2).maxProducts(15).build();
+				.title("Test Plan").basePrice(new BigDecimal("50.00")).minProducts(2).maxProducts(15).build();
 
 		when(planService.getById(planId)).thenReturn(plan);
 
@@ -156,7 +156,7 @@ public class SubscriptionPlanDDTTest {
 
 		if (exists) {
 			var plan = com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan.builder().id(planId)
-					.name("Test Plan").active(active).build();
+					.title("Test Plan").active(active).build();
 
 			when(planService.getById(planId)).thenReturn(plan);
 
@@ -204,7 +204,7 @@ public class SubscriptionPlanDDTTest {
 
 		for (int i = 0; i < totalPlans; i++) {
 			var plan = com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan.builder().id(UUID.randomUUID())
-					.name("Plan " + i).active(i < activePlans).build();
+					.title("Plan " + i).active(i < activePlans).build();
 			plans.add(plan);
 		}
 

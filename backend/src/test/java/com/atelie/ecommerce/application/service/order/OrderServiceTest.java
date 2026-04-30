@@ -101,7 +101,7 @@ class OrderServiceTest {
 		lenient().doNothing().when(securityValidator).validateField(anyString(), anyString(), anyBoolean(),
 				anyBoolean(), anyBoolean());
 
-		product = Product.builder().id(productId).name("Produto Teste").active(true).price(new BigDecimal("100.00"))
+		product = Product.builder().id(productId).title("Produto Teste").active(true).price(new BigDecimal("100.00"))
 				.build();
 
 		variant = ProductVariant.builder().id(variantId).sku("SKU-123").price(new BigDecimal("90.00")).stock(10)

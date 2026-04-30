@@ -114,7 +114,6 @@ public class ProductVariant {
         public ProductVariantBuilder sku(String sku) { this.sku = sku; return this; }
         public ProductVariantBuilder gtin(String gtin) { this.gtin = gtin; return this; }
         public ProductVariantBuilder title(String title) { this.title = title; return this; }
-        public ProductVariantBuilder name(String name) { this.title = name; return this; }
         public ProductVariantBuilder slug(String slug) { this.slug = slug; return this; }
         public ProductVariantBuilder description(String description) { this.description = description; return this; }
         public ProductVariantBuilder price(BigDecimal price) { this.price = price; return this; }
@@ -163,13 +162,6 @@ public class ProductVariant {
         }
     }
 
-    public String getName() {
-        return getTitle();
-    }
-
-    public void setName(String name) {
-        this.title = name;
-    }
 
     public List<String> getImages() {
         if (media == null)

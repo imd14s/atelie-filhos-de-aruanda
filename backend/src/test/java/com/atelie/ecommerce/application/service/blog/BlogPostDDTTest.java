@@ -108,7 +108,7 @@ class BlogPostDDTTest {
 
 	static Stream<PostScenario> postScenarios() {
 		UUID catId = UUID.randomUUID();
-		BlogCategory cat = BlogCategory.builder().id(catId).name("Tech").build();
+		BlogCategory cat = BlogCategory.builder().id(catId).title("Tech").build();
 
 		return Stream.of(
 			new PostScenario("Sucesso: Criar artigo completo",

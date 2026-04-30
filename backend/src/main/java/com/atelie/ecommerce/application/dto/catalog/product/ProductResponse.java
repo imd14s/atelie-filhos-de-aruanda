@@ -10,8 +10,8 @@ import org.springframework.hateoas.RepresentationModel;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class ProductResponse extends RepresentationModel<ProductResponse> {
-@JsonProperty("id")
-private UUID productId;
+	@JsonProperty("id")
+	private UUID productId;
 
 public UUID getProductId() { return productId; }
 public void setProductId(UUID productId) { this.productId = productId; }

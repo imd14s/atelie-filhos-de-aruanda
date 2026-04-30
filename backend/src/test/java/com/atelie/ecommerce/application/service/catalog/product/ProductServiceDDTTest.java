@@ -96,7 +96,7 @@ class ProductServiceDDTTest {
 				.thenAnswer(invocation -> invocation.getArgument(0));
 	}
 
-	record ServiceScenario(String id, String description, String name, String prodDescription, UUID categoryId,
+	record ServiceScenario(String id, String description, String title, String prodDescription, UUID categoryId,
 			boolean shouldFail, String expectedError, String searchField // query, category, marketplace, stock
 	) {
 	}
@@ -228,13 +228,13 @@ class ProductServiceDDTTest {
 	}
 
 	private void testCreation(ServiceScenario scenario) {
-		Category domCat = Category.builder().id(scenario.categoryId()).name("Cat Test").build();
+		Category domCat = Category.builder().id(scenario.categoryId()).title("Cat Test").build();
 
 		lenient().when(categoryGateway.findById(any())).thenReturn(Optional.of(domCat));
 
 		Product productRequest = Product.builder()
 				.categoryId(scenario.categoryId())
-				.variants(List.of(ProductVariant.builder().sku("SKU-1").title(scenario.name()).description(scenario.prodDescription()).price(BigDecimal.TEN).build())).build();
+				.variants(List.of(ProductVariant.builder().sku("SKU-1").title(scenario.title()).description(scenario.prodDescription()).price(BigDecimal.TEN).build())).build();
 
 		ProductEntity entity = new ProductEntity();
 		entity.setId(UUID.randomUUID());
@@ -271,7 +271,7 @@ class ProductServiceDDTTest {
 	}
 
 	private void testDefaultVariant(ServiceScenario scenario) {
-		Product productRequest = Product.builder().name(scenario.name()).variants(Collections.emptyList()) // Sem
+		Product productRequest = Product.builder().title(scenario.title()).variants(Collections.emptyList()) // Sem
 																											// variantes
 				.build();
 
@@ -283,7 +283,7 @@ class ProductServiceDDTTest {
 	}
 
 	private void testVariantSecurity(ServiceScenario scenario) {
-		Product productRequest = Product.builder().name(scenario.name())
+		Product productRequest = Product.builder().title(scenario.title())
 				.variants(List.of(ProductVariant.builder().sku("SKU-OK").gtin("'; DROP TABLE--") // Malicioso
 						.price(BigDecimal.TEN).build()))
 				.build();
@@ -292,7 +292,7 @@ class ProductServiceDDTTest {
 	}
 
 	private void testSecurity(ServiceScenario scenario) {
-		Product productRequest = Product.builder().name(scenario.name()).description(scenario.prodDescription())
+		Product productRequest = Product.builder().title(scenario.title()).description(scenario.prodDescription())
 				.build();
 
 		productService.saveProduct(productRequest, null);
@@ -329,7 +329,7 @@ class ProductServiceDDTTest {
 		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
 
 		Map<String, Object> updates = new HashMap<>();
-		updates.put("name", scenario.name());
+		updates.put("name", scenario.title());
 		updates.put("active", true);
 		updates.put("price", 99.99);
 		updates.put("weight", 1.5);
@@ -410,7 +410,7 @@ class ProductServiceDDTTest {
 	}
 
 	private void testImageSync(ServiceScenario scenario) {
-		Product productRequest = Product.builder().name("Prod Img")
+		Product productRequest = Product.builder().title("Prod Img")
 				.variants(List.of(ProductVariant.builder().sku("SKU-IMG")
 						.media(List.of(com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
 								.url("http://img.com/1.jpg").build()))
@@ -425,7 +425,7 @@ class ProductServiceDDTTest {
 	}
 
 	private void testSafeHtml(ServiceScenario scenario) {
-		Product productRequest = Product.builder().name("Safe HTML Product")
+		Product productRequest = Product.builder().title("Safe HTML Product")
 				.description("<p>This is <b>bold</b> and <i>italic</i>.</p>").build();
 		ProductEntity entity = new ProductEntity();
 		entity.setId(UUID.randomUUID());
@@ -436,7 +436,7 @@ class ProductServiceDDTTest {
 	}
 
 	private void testMaliciousHtml(ServiceScenario scenario) {
-		Product productRequest = Product.builder().name("Malicious HTML Product")
+		Product productRequest = Product.builder().title("Malicious HTML Product")
 				.description("<p>Safe</p><script>alert('xss')</script>").build();
 		ProductEntity entity = new ProductEntity();
 		entity.setId(UUID.randomUUID());
@@ -465,7 +465,7 @@ class ProductServiceDDTTest {
 	}
 
 	private void testNullDescSanitization(ServiceScenario scenario) {
-		Product productRequest = Product.builder().name("Null Desc").description(null).build();
+		Product productRequest = Product.builder().title("Null Desc").description(null).build();
 		ProductEntity entity = new ProductEntity();
 		entity.setId(UUID.randomUUID());
 		doReturn(entity).when(productGateway).save(any(ProductEntity.class));

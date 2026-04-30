@@ -55,7 +55,7 @@ public class ProductValidationDDTTest {
 		categoryRepository.deleteAll();
 		CategoryEntity category = new CategoryEntity();
 		category.setId(UUID.randomUUID());
-		category.setName("Validation Category");
+		category.setTitle("Validation Category");
 		category.setActive(true);
 		categoryRepository.save(category);
 		this.categoryId = category.getId();
@@ -155,7 +155,7 @@ public class ProductValidationDDTTest {
 
 		public ProductCreateRequest build() {
 			ProductCreateRequest req = new ProductCreateRequest();
-			req.setName(name);
+			req.setTitle(name);
 			req.setCategoryId(categoryId);
 			req.setPrice(price);
 			req.setOriginalPrice(originalPrice);
@@ -166,7 +166,7 @@ public class ProductValidationDDTTest {
 			req.setActive(true);
 
 			ProductCreateRequest.VariantRequest variant = new ProductCreateRequest.VariantRequest();
-			variant.setName(name + " Variant");
+			variant.setTitle(name + " Variant");
 			variant.setPrice(price);
 			variant.setStock(10);
 			variant.setIsMain(true);
@@ -188,7 +188,7 @@ public class ProductValidationDDTTest {
 
 	// Helper to allow method chaining inside Stream.of
 	private static ProductCreateRequest withName(ProductCreateRequest r, String n) {
-		r.setName(n);
+		r.setTitle(n);
 		return r;
 	}
 	// Actually the static class above is better. I'll use it.

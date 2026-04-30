@@ -125,7 +125,7 @@ class ProductCreationDDT {
 
 			List<ProductVariant> variants = entity.getVariants() != null
 					? entity.getVariants().stream()
-							.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getName())
+							.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).title(v.getTitle())
 									.price(v.getPrice()).stock(v.getStock()).isMain(v.getIsMain())
 									.imageUrl(v.getImageUrl()).build())
 							.toList()
@@ -137,7 +137,7 @@ class ProductCreationDDT {
 						.findFirst().orElse(variants.get(0).getPrice());
 			}
 
-			return Product.builder().id(entity.getId()).name(entity.getName()).price(price)
+			return Product.builder().id(entity.getId()).title(entity.getTitle()).price(price)
 					.stock(variants.stream().mapToInt(v -> v.getStock() != null ? v.getStock() : 0).sum())
 					.variants(variants).build();
 		});
@@ -147,16 +147,16 @@ class ProductCreationDDT {
 		return Stream.of(
 				// HAPPY_01: Produto Simples
 				Arguments.of(new ProductTestScenario("HAPPY_01", "Produto simples sem variantes cria default",
-						Product.builder().name("Simples").price(BigDecimal.TEN).build(), false, null, 1, p -> {
+						Product.builder().title("Simples").price(BigDecimal.TEN).build(), false, null, 1, p -> {
 							assertTrue(p.getVariants().get(0).getIsMain());
 						})),
 
 				// HAPPY_02: Múltiplas Variantes
 				Arguments
 						.of(new ProductTestScenario("HAPPY_02", "Múltiplas variantes mantêm independência",
-								Product.builder().name("Multi").categoryId(UUID.randomUUID()).variants(List.of(
-										ProductVariant.builder().sku("V1").name("Var 1").price(BigDecimal.ONE).build(),
-										ProductVariant.builder().sku("V2").name("Var 2").price(BigDecimal.TEN).build()))
+								Product.builder().title("Multi").categoryId(UUID.randomUUID()).variants(List.of(
+										ProductVariant.builder().sku("V1").title("Var 1").price(BigDecimal.ONE).build(),
+										ProductVariant.builder().sku("V2").title("Var 2").price(BigDecimal.TEN).build()))
 										.build(),
 								true, null, 2, p -> {
 									long mainCount = p.getVariants().stream()
@@ -166,7 +166,7 @@ class ProductCreationDDT {
 
 				// BND_02: Conflito de Main (Backend deve corrigir para apenas uma)
 				Arguments.of(new ProductTestScenario("BND_02", "Múltiplas variantes como main são corrigidas",
-						Product.builder().name("Main Conflict").categoryId(UUID.randomUUID())
+						Product.builder().title("Main Conflict").categoryId(UUID.randomUUID())
 								.variants(List.of(ProductVariant.builder().sku("V1").isMain(true).build(),
 										ProductVariant.builder().sku("V2").isMain(true).build()))
 								.build(),
@@ -179,7 +179,7 @@ class ProductCreationDDT {
 				// EDGE_01: ID Malicioso (Deve ser ignorado no Save)
 				Arguments.of(new ProductTestScenario("EDGE_01",
 						"IDs passados no DTO de criação são ignorados para evitar detached entity",
-						Product.builder().name("Safe ID")
+						Product.builder().title("Safe ID")
 								.variants(List.of(ProductVariant.builder().id(UUID.randomUUID()).sku("V1").build()))
 								.build(),
 						false, null, 1, p -> {
@@ -187,7 +187,7 @@ class ProductCreationDDT {
 
 				// ERR_01: Categoria Inválida
 				Arguments.of(new ProductTestScenario("ERR_01", "Categoria inexistente lança NotFoundException",
-						Product.builder().name("Erro Cat").categoryId(UUID.randomUUID()).build(), false,
+						Product.builder().title("Erro Cat").categoryId(UUID.randomUUID()).build(), false,
 						NotFoundException.class, null, null)));
 	}
 }

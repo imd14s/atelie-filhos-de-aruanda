@@ -78,12 +78,12 @@ class ProductServiceCoverUniquenessDDTTest {
 			if (entity == null)
 				return null;
 
-			return Product.builder().id(entity.getId()).name(entity.getTitle()).price(entity.getPrice())
+			return Product.builder().id(entity.getId()).title(entity.getTitle()).price(entity.getPrice())
 					.stock(entity.calculateTotalStock()).imageUrl(entity.getImageUrl())
 					.parentVariantId(entity.getParentVariantId())
 					.variants(entity.getVariants() != null
 							? entity.getVariants().stream().map(v -> ProductVariant.builder().id(v.getId())
-									.sku(v.getSku()).name(v.getTitle()).price(v.getPrice()).stock(v.getStock())
+									.sku(v.getSku()).title(v.getTitle()).price(v.getPrice()).stock(v.getStock())
 									.isMain(v.getIsMain()).imageUrl(v.getImageUrl())
 									.media(v.getMedia() != null
 											? v.getMedia().stream()
@@ -105,19 +105,19 @@ class ProductServiceCoverUniquenessDDTTest {
 		UUID var1Id = UUID.randomUUID();
 		UUID var2Id = UUID.randomUUID();
 
-		variants.add(ProductVariant.builder().id(var1Id).name("Variant Red").sku("SKU-RED")
+		variants.add(ProductVariant.builder().id(var1Id).title("Variant Red").sku("SKU-RED")
 				.price(new BigDecimal("100.00")).stock(10).imageUrl("red-image.jpg")
 				.media(List.of(ProductMedia.builder().url("red-1.jpg").type("IMAGE").isMain(true).build(),
 						ProductMedia.builder().url("red-2.jpg").type("IMAGE").isMain(false).build()))
 				.build());
 
-		variants.add(ProductVariant.builder().id(var2Id).name("Variant Blue").sku("SKU-BLUE")
+		variants.add(ProductVariant.builder().id(var2Id).title("Variant Blue").sku("SKU-BLUE")
 				.price(new BigDecimal("120.00")).stock(5).imageUrl("blue-image.jpg")
 				.media(List.of(ProductMedia.builder().url("blue-1.jpg").type("IMAGE").isMain(false).build(),
 						ProductMedia.builder().url("blue-2.jpg").type("IMAGE").isMain(true).build()))
 				.build());
 
-		Product productRequest = Product.builder().name("Test Product").parentVariantId(var1Id).variants(variants)
+		Product productRequest = Product.builder().title("Test Product").parentVariantId(var1Id).variants(variants)
 				.build();
 
 		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -146,7 +146,7 @@ class ProductServiceCoverUniquenessDDTTest {
 						ProductMedia.builder().url("img3.jpg").type("IMAGE").isMain(false).build()))
 				.build());
 
-		Product productRequest = Product.builder().name("No Cover Product").variants(variants).build();
+		Product productRequest = Product.builder().title("No Cover Product").variants(variants).build();
 
 		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -165,10 +165,10 @@ class ProductServiceCoverUniquenessDDTTest {
 	@Test
 	@DisplayName("UC03: Update product - changing cover should keep only one cover per variant")
 	void updateProduct_ChangingCover_ShouldMaintainOnlyOneCoverPerVariant() {
-		ProductEntity existingEntity = ProductEntity.builder().id(UUID.randomUUID()).name("Existing Product").build();
+		ProductEntity existingEntity = ProductEntity.builder().id(UUID.randomUUID()).title("Existing Product").build();
 
 		UUID variantId = UUID.randomUUID();
-		ProductVariantEntity variantEntity = ProductVariantEntity.builder().id(variantId).name("Test Variant")
+		ProductVariantEntity variantEntity = ProductVariantEntity.builder().id(variantId).title("Test Variant")
 				.sku("SKU-UPDATE").price(new BigDecimal("100.00")).build();
 
 		ProductMediaEntity media1 = ProductMediaEntity.builder().url("old-cover.jpg").type("IMAGE").isCover(true)
@@ -194,10 +194,10 @@ class ProductServiceCoverUniquenessDDTTest {
 		List<ProductVariant> newVariants = new ArrayList<>();
 		ProductMedia newMedia = ProductMedia.builder().url("new-cover.jpg").type("IMAGE").isMain(true).build();
 
-		newVariants.add(ProductVariant.builder().id(variantEntity.getId()).name("Updated Variant").sku("SKU-UPDATED")
+		newVariants.add(ProductVariant.builder().id(variantEntity.getId()).title("Updated Variant").sku("SKU-UPDATED")
 				.price(new BigDecimal("150.00")).media(List.of(newMedia)).build());
 
-		Product updateRequest = Product.builder().id(existingEntity.getId()).name("Updated Product")
+		Product updateRequest = Product.builder().id(existingEntity.getId()).title("Updated Product")
 				.parentVariantId(variantEntity.getId()).variants(newVariants).build();
 
 		Product result = productService.updateProduct(existingEntity.getId(), updateRequest, null);
@@ -221,7 +221,7 @@ class ProductServiceCoverUniquenessDDTTest {
 						ProductMedia.builder().url("image1.jpg").type("IMAGE").isMain(false).build()))
 				.build());
 
-		Product productRequest = Product.builder().name("Product With Video").variants(variants).build();
+		Product productRequest = Product.builder().title("Product With Video").variants(variants).build();
 
 		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -251,7 +251,7 @@ class ProductServiceCoverUniquenessDDTTest {
 						ProductMedia.builder().url("cover3.jpg").type("IMAGE").isMain(true).build()))
 				.build());
 
-		Product productRequest = Product.builder().name("Multi Cover Product").variants(variants).build();
+		Product productRequest = Product.builder().title("Multi Cover Product").variants(variants).build();
 
 		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 

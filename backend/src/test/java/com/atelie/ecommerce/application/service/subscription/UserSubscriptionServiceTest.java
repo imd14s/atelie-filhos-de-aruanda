@@ -103,7 +103,7 @@ class UserSubscriptionServiceTest {
 		if (testCase.userExists && testCase.planExists) {
 			SubscriptionPlanEntity plan = new SubscriptionPlanEntity();
 			plan.setId(planId);
-			plan.setName("Premium");
+			plan.setTitle("Premium");
 			plan.setBasePrice(BigDecimal.TEN);
 
 			SubscriptionFrequencyRuleEntity rule = new SubscriptionFrequencyRuleEntity();
@@ -122,7 +122,7 @@ class UserSubscriptionServiceTest {
 
 				ProductEntity product = new ProductEntity();
 				product.setId(productId);
-				product.setName("Produto Teste");
+				product.setTitle("Produto Teste");
 				product.setPrice(BigDecimal.valueOf(50.0));
 
 				when(productRepository.findById(productId)).thenReturn(Optional.of(product));
@@ -138,7 +138,7 @@ class UserSubscriptionServiceTest {
 			} else if (testCase.productFound) {
 				ProductEntity product = new ProductEntity();
 				product.setId(productId);
-				product.setName("Produto Teste");
+				product.setTitle("Produto Teste");
 				product.setPrice(BigDecimal.valueOf(50.0));
 
 				lenient().when(productRepository.findById(productId)).thenReturn(Optional.of(product));
@@ -166,7 +166,7 @@ class UserSubscriptionServiceTest {
 		entity.setUser(new UserEntity());
 		entity.getUser().setId(userId);
 		entity.setPlan(new SubscriptionPlanEntity());
-		entity.getPlan().setName("Teste");
+		entity.getPlan().setTitle("Teste");
 
 		when(subscriptionRepository.findById(subscriptionId)).thenReturn(Optional.of(entity));
 		when(subscriptionRepository.save(any())).thenReturn(entity);

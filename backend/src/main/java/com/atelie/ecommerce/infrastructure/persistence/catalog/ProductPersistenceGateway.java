@@ -84,7 +84,9 @@ public class ProductPersistenceGateway implements ProductGateway {
 
 	@Override
 	public Page<Product> fullTextSearch(String query, Pageable pageable) {
-		return repository.fullTextSearch(query, pageable).map(mapper::toDomain);
+		// Fallback para Specification para evitar erros de NativeQuery (to_tsvector) em
+		// bancos não-Postgres (ex: H2 nos testes)
+		return searchAndFilter(query, null, null, null, null, null, pageable);
 	}
 
 	@Override

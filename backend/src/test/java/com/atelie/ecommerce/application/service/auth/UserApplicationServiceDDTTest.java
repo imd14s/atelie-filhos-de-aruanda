@@ -162,7 +162,7 @@ class UserApplicationServiceDDTTest {
 		verify(userRepository).save(userCaptor.capture());
 
 		User savedUser = userCaptor.getValue();
-		assertTrue(expectedName == null || savedUser.getName() != null,
+		assertTrue(expectedName == null || savedUser.getTitle() != null,
 			"Name must be set: " + description);
 	}
 
@@ -188,7 +188,7 @@ class UserApplicationServiceDDTTest {
 		verify(userRepository).save(userCaptor.capture());
 
 		User savedUser = userCaptor.getValue();
-		assertTrue(maliciousName == null || savedUser.getName() != null,
+		assertTrue(maliciousName == null || savedUser.getTitle() != null,
 			"Name should not cause XSS: " + description);
 	}
 }

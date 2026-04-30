@@ -106,7 +106,7 @@ class CartServiceTest {
 			if (expectedException == null || expectedException == BusinessException.class) {
 				if (productExists && quantity >= 1 && quantity <= 99) {
 					when(productGateway.findById(productId)).thenReturn(
-							Optional.of(Product.builder().id(productId).name("P1").price(BigDecimal.TEN).build()));
+							Optional.of(Product.builder().id(productId).title("P1").price(BigDecimal.TEN).build()));
 					if (variantExists) {
 						when(variantGateway.findById(variantId)).thenReturn(Optional
 								.of(ProductVariant.builder().id(variantId).price(BigDecimal.valueOf(15)).build()));

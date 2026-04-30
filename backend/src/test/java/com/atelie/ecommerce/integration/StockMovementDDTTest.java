@@ -122,7 +122,7 @@ public class StockMovementDDTTest {
 		// 1. Criar e persistir um Usuário Real (necessário para o
 		// CheckoutService/UserProfileService)
 		UUID userId = UUID.randomUUID();
-		UserEntity testUser = UserEntity.builder().id(userId).name("Admin Teste").email("admin@atelie.com")
+		UserEntity testUser = UserEntity.builder().id(userId).title("Admin Teste").email("admin@atelie.com")
 				.password("encoded_pass").role("ADMIN").active(true).emailVerified(true)
 				.createdAt(java.time.LocalDateTime.now()).build();
 		userRepository.save(testUser);
@@ -131,7 +131,7 @@ public class StockMovementDDTTest {
 		adminPrincipal = UserPrincipal.create(userId.toString(), "Admin Teste", "admin@atelie.com", "pass",
 				List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
 
-		ProductEntity product = ProductEntity.builder().id(UUID.randomUUID()).name("Produto Teste Estoque")
+		ProductEntity product = ProductEntity.builder().id(UUID.randomUUID()).title("Produto Teste Estoque")
 				.price(new BigDecimal("100.00")).active(true).build();
 		product = productRepository.save(product);
 		productUuid = product.getId();

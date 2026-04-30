@@ -64,7 +64,7 @@ class UserDeletionServiceDDTTest {
 	@Test
 	void deleteUser_ExistingUser_DeletesAllData() {
 		UUID userId = UUID.randomUUID();
-		User user = User.builder().id(userId).name("Test User").email("test@example.com")
+		User user = User.builder().id(userId).title("Test User").email("test@example.com")
 				.photoUrl("/local-media/avatar.png").build();
 
 		when(userRepository.findById(userId)).thenReturn(Optional.of(user));
@@ -105,7 +105,7 @@ class UserDeletionServiceDDTTest {
 	@Test
 	void deleteUser_UserWithNoPhoto_SkipsMediaDeletion() {
 		UUID userId = UUID.randomUUID();
-		User user = User.builder().id(userId).name("Test User").email("test@example.com").photoUrl(null).build();
+		User user = User.builder().id(userId).title("Test User").email("test@example.com").photoUrl(null).build();
 
 		when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 		doNothing().when(addressGateway).deleteByUserId(userId);

@@ -209,7 +209,7 @@ class CheckoutValidationServiceDDTTest {
 			if (scenario.hasVariant()) {
 				lenient().when(inventoryService.getStock(variantId)).thenReturn(scenario.availableStock);
 			} else {
-				Product product = Product.builder().id(productId).name("Test Product").active(true).build();
+				Product product = Product.builder().id(productId).title("Test Product").active(true).build();
 				given(productGateway.findById(productId)).willReturn(Optional.of(product));
 			}
 
@@ -273,7 +273,7 @@ class CheckoutValidationServiceDDTTest {
 				}
 			} else {
 				if (scenario.productExists) {
-					Product product = Product.builder().id(productId).name("Test").active(scenario.productActive)
+					Product product = Product.builder().id(productId).title("Test").active(scenario.productActive)
 							.build();
 					given(productGateway.findById(productId)).willReturn(Optional.of(product));
 				} else {

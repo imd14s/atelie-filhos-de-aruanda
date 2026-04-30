@@ -73,10 +73,10 @@ class ProductInventoryDDTTest {
 			ProductEntity entity = inv.getArgument(0);
 			if (entity == null)
 				return null;
-			return Product.builder().id(entity.getId()).name(entity.getTitle())
+			return Product.builder().id(entity.getId()).title(entity.getTitle())
 					.variants(entity.getVariants() != null
 							? entity.getVariants().stream()
-									.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getTitle())
+									.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).title(v.getTitle())
 											.stock(v.getStock()).build())
 									.toList()
 							: List.of())
@@ -111,7 +111,7 @@ class ProductInventoryDDTTest {
 		existingProduct.setVariants(new ArrayList<>(scenario.existingVariantsInDb()));
 		existingProduct.getVariants().forEach(v -> v.setProduct(existingProduct));
 
-		Product updatePayload = Product.builder().name("Updated Product").variants(scenario.variantsInPayload())
+		Product updatePayload = Product.builder().title("Updated Product").variants(scenario.variantsInPayload())
 				.build();
 
 		when(productGateway.findByIdWithLock(scenario.productId())).thenReturn(Optional.of(existingProduct));

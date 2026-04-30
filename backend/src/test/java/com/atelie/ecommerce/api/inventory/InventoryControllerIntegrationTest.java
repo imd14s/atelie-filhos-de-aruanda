@@ -62,7 +62,7 @@ class InventoryControllerIntegrationTest {
 		product = new ProductEntity();
 		product.setId(UUID.randomUUID());
 		product.setActive(true);
-		product.setName("Inventory Test Product");
+		product.setTitle("Inventory Test Product");
 		product.setDescription("Desc");
 		product.setPrice(BigDecimal.TEN);
 		String dynamicSku = "INV-" + UUID.randomUUID().toString().substring(0, 8);

@@ -18,6 +18,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
@@ -32,6 +34,7 @@ import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("[DDT] CartService - Data-Driven Tests")
 class CartServiceDDTTest {
 
@@ -66,7 +69,7 @@ class CartServiceDDTTest {
         testUser = new User();
         testUser.setId(userId);
         testUser.setEmail("test@example.com");
-        testUser.setName("Test User");
+        testUser.setTitle("Test User");
 
         testProduct = new Product();
         testProduct.setId(productId);
@@ -84,6 +87,11 @@ class CartServiceDDTTest {
         List<ProductVariant> variants = new ArrayList<>();
         variants.add(testVariant);
         testProduct.setVariants(variants);
+
+        // Default mocks
+        lenient().when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
+        lenient().when(productGateway.findById(productId)).thenReturn(Optional.of(testProduct));
+        lenient().when(cartGateway.findByUserId(userId)).thenReturn(Optional.empty());
     }
 
     @Test

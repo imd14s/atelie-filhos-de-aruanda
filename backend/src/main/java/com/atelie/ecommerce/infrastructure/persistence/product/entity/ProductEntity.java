@@ -35,7 +35,7 @@ public class ProductEntity {
 	private UUID parentVariantId;
 
     @Transient
-    private String name;
+    private String title;
 
 	@OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 	@BatchSize(size = 20)
@@ -91,6 +91,9 @@ private Integer stock;
 			main.setId(UUID.randomUUID());
 			main.setIsMain(true);
 			main.setActive(true);
+			if (this.title != null) {
+				main.setTitle(this.title);
+			}
 			variants.add(main);
 		}
 		return main;
@@ -137,16 +140,19 @@ private Integer stock;
 
 
     public String getTitle() {
-        return getMainVariant() != null ? getMainVariant().getTitle() : null;
+        if (getMainVariant() != null && getMainVariant().getTitle() != null) {
+            return getMainVariant().getTitle();
+        }
+        return this.title;
     }
 
-	public String getName() {
-		return getTitle();
+	public void setTitle(String title) {
+		this.title = title;
+		if (getMainVariant() != null) {
+			getMainVariant().setTitle(title);
+		}
 	}
 
-	public void setName(String name) {
-		ensureMainVariant().setTitle(name);
-	}
 
 public void setPrice(BigDecimal price) {
 ensureMainVariant().setPrice(price);
@@ -159,6 +165,15 @@ ensureMainVariant().setDescription(description);
 public String getDescription() {
 return getMainVariant() != null ? getMainVariant().getDescription() : null;
 }
+
+public void setWeight(BigDecimal weight) {
+ensureMainVariant().setWeight(weight);
+}
+
+public void setHeight(BigDecimal height) {
+ensureMainVariant().setHeight(height);
+}
+
 
     public BigDecimal getPrice() {
         return getMainVariant() != null ? getMainVariant().getPrice() : BigDecimal.ZERO;
@@ -217,6 +232,7 @@ private CategoryEntity category;
 private UUID parentVariantId;
 private List<ProductVariantEntity> variants;
 private Set<ProductMediaEntity> media;
+private String title;
 
 public ProductEntityBuilder id(UUID id) { this.id = id; return this; }
 public ProductEntityBuilder active(boolean active) { this.active = active; return this; }
@@ -225,8 +241,7 @@ public ProductEntityBuilder category(CategoryEntity category) { this.category = 
 public ProductEntityBuilder parentVariantId(UUID parentVariantId) { this.parentVariantId = parentVariantId; return this; }
 public ProductEntityBuilder variants(List<ProductVariantEntity> variants) { this.variants = variants; return this; }
 public ProductEntityBuilder media(Set<ProductMediaEntity> media) { this.media = media; return this; }
-public ProductEntityBuilder name(String name) { return this; }
-public ProductEntityBuilder title(String title) { return this; }
+public ProductEntityBuilder title(String title) { this.title = title; return this; }
 public ProductEntityBuilder price(BigDecimal price) { return this; }
 
         public ProductEntity build() {
@@ -238,6 +253,7 @@ public ProductEntityBuilder price(BigDecimal price) { return this; }
             entity.setParentVariantId(parentVariantId);
             entity.setVariants(variants != null ? variants : new ArrayList<>());
             entity.setMedia(media != null ? media : new HashSet<>());
+            if (title != null) entity.setTitle(title);
             return entity;
         }
     }

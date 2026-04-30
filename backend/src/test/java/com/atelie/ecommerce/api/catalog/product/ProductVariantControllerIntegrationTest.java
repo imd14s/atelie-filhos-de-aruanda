@@ -77,7 +77,7 @@ class ProductVariantControllerIntegrationTest {
 
 		mockMvc.perform(post("/api/products/{productId}/variants", productId).contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(validRequest))).andExpect(status().isOk())
-				.andExpect(jsonPath("$.variantId").value(mockVariant.getId().toString()))
+				.andExpect(jsonPath("$.id").value(mockVariant.getId().toString()))
 				.andExpect(jsonPath("$.sku").value("SKU-TEST-001"));
 	}
 

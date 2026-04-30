@@ -121,11 +121,11 @@ public class CheckoutDDTTest {
 		when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
 
 		com.atelie.ecommerce.domain.catalog.model.Product mockProduct = com.atelie.ecommerce.domain.catalog.model.Product
-				.builder().id(productId).name("Test Product").active(true).price(new BigDecimal("100.00")).build();
+				.builder().id(productId).title("Test Product").active(true).price(new BigDecimal("100.00")).build();
 		when(productGateway.findById(any(UUID.class))).thenReturn(java.util.Optional.of(mockProduct));
 
 		com.atelie.ecommerce.domain.catalog.model.ProductVariant mockVariant = com.atelie.ecommerce.domain.catalog.model.ProductVariant
-				.builder().id(productId).name("Test Variant").active(true).price(new BigDecimal("100.00")).stock(100)
+				.builder().id(productId).title("Test Variant").active(true).price(new BigDecimal("100.00")).stock(100)
 				.build();
 		when(variantGateway.findById(any(UUID.class))).thenReturn(java.util.Optional.of(mockVariant));
 

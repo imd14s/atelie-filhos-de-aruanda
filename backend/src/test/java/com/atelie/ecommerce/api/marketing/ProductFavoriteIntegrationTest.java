@@ -83,7 +83,7 @@ public class ProductFavoriteIntegrationTest {
 	void toggleFavorite_ShouldWork() throws Exception {
 		ProductEntity product = new ProductEntity();
 		product.setId(UUID.randomUUID());
-		product.setName("Product 1");
+		product.setTitle("Product 1");
 		product.setPrice(BigDecimal.TEN);
 		product.setStock(100);
 		product.setActive(true);
@@ -92,7 +92,7 @@ public class ProductFavoriteIntegrationTest {
 		ProductVariantEntity variant = new ProductVariantEntity();
 		variant.setId(UUID.randomUUID());
 		variant.setProduct(product);
-		variant.setName("Main Variant");
+		variant.setTitle("Main Variant");
 		variant.setSku("SKU-MAIN-" + UUID.randomUUID().toString().substring(0, 8));
 		variant.setPrice(BigDecimal.TEN);
 		variant.setStock(100);

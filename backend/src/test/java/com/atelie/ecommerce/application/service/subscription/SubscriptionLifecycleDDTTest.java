@@ -111,7 +111,7 @@ class SubscriptionLifecycleDDTTest {
 				entity.getUser().setId(userId);
 				entity.setPlan(new SubscriptionPlanEntity());
 				entity.getPlan().setId(planId);
-				entity.getPlan().setName("Teste");
+				entity.getPlan().setTitle("Teste");
 				entity.setItems(Collections.emptyList());
 
 				when(subscriptionRepository.save(any())).thenReturn(entity);

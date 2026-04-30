@@ -101,7 +101,7 @@ public class OrderService {
 
 String orderId = UUID.randomUUID().toString();
 Order order = Order.builder().id(orderId).userId(userId).source(request.source())
-    .orderNumber(generateOrderNumber(orderId))
+    .orderNumber(request.orderNumber() != null ? request.orderNumber() : generateOrderNumber(orderId))
     .customerName(request.customerName()).customerEmail(request.customerEmail()).status(OrderStatus.PENDING)
 				.createdAt(OffsetDateTime.now()).updatedAt(OffsetDateTime.now()).utmSource(request.utmSource())
 				.utmMedium(request.utmMedium()).utmCampaign(request.utmCampaign())

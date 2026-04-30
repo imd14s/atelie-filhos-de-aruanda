@@ -27,8 +27,6 @@ public class ProductCreateRequest {
 @Size(max = 255, message = "O título não pode exceder 255 caracteres.")
 private String title;
 
-public String getName() { return title; }
-public void setName(String name) { this.title = name; }
 
 public static ProductCreateRequestBuilder builder() {
 return new ProductCreateRequestBuilder();
@@ -50,7 +48,6 @@ private UUID parentVariantId;
 private Boolean alertEnabled;
 
 public ProductCreateRequestBuilder title(String title) { this.title = title; return this; }
-public ProductCreateRequestBuilder name(String name) { this.title = name; return this; }
 public ProductCreateRequestBuilder description(String description) { this.description = description; return this; }
 public ProductCreateRequestBuilder price(BigDecimal price) { this.price = price; return this; }
 public ProductCreateRequestBuilder originalPrice(BigDecimal originalPrice) { this.originalPrice = originalPrice; return this; }
@@ -156,8 +153,6 @@ private String sku;
 @Size(max = 255, message = "O título da variante não pode exceder 255 caracteres.")
 private String title;
 
-public String getName() { return title; }
-public void setName(String name) { this.title = name; }
 
 public static VariantRequestBuilder builder() {
 return new VariantRequestBuilder();
@@ -182,7 +177,6 @@ private Boolean isMain;
 
 public VariantRequestBuilder sku(String sku) { this.sku = sku; return this; }
 public VariantRequestBuilder title(String title) { this.title = title; return this; }
-public VariantRequestBuilder name(String name) { this.title = name; return this; }
 public VariantRequestBuilder description(String description) { this.description = description; return this; }
 public VariantRequestBuilder price(BigDecimal price) { this.price = price; return this; }
 public VariantRequestBuilder originalPrice(BigDecimal originalPrice) { this.originalPrice = originalPrice; return this; }

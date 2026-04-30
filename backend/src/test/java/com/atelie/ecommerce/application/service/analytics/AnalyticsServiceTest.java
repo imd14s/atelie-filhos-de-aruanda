@@ -209,7 +209,7 @@ class AnalyticsServiceTest {
 		ProductEntity product = new ProductEntity();
 		UUID productId = UUID.randomUUID();
 		product.setId(productId);
-		product.setName("Produto Teste");
+		product.setTitle("Produto Teste");
 		product.setPrice(BigDecimal.TEN);
 
 		when(productRepository.findAll()).thenReturn(List.of(product));
@@ -234,7 +234,7 @@ class AnalyticsServiceTest {
 		if (scenario.userFound()) {
 			UserEntity user = new UserEntity();
 			user.setId(scenario.userId());
-			user.setName(scenario.name());
+			user.setTitle(scenario.title());
 			user.setEmail(scenario.email());
 			user.setCreatedAt(LocalDateTime.now().minusMonths(6));
 			when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(user));
@@ -255,7 +255,7 @@ class AnalyticsServiceTest {
 		// Assert
 		if (scenario.userFound()) {
 			assertNotNull(response);
-			assertEquals(scenario.name(), response.name());
+			assertEquals(scenario.title(), response.name());
 			assertEquals(scenario.email(), response.email());
 			assertNotNull(response.favoritedItems());
 			assertNotNull(response.currentCart());
@@ -273,7 +273,7 @@ class AnalyticsServiceTest {
 						"MEDIUM"));
 	}
 
-	record CustomerProfileScenario(boolean userFound, UUID userId, String name, String email, String description,
+	record CustomerProfileScenario(boolean userFound, UUID userId, String title, String email, String description,
 			String expectedErrorType, String securityLevel) {
 	}
 }

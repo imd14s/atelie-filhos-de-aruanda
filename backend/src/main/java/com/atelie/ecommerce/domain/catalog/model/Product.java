@@ -42,7 +42,16 @@ public class Product {
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
     public void setTitle(String title) { this.title = title; }
-    public void setName(String name) { this.title = name; }
+
+    public void setDescription(String description) {
+        ProductVariant main = ensureMainVariant();
+        main.setDescription(description);
+    }
+
+    public void setPrice(java.math.BigDecimal price) {
+        ProductVariant main = ensureMainVariant();
+        main.setPrice(price);
+    }
 
     public String getTitle() {
         if (this.title != null) return this.title;
@@ -50,7 +59,7 @@ public class Product {
         return main != null ? main.getTitle() : null;
     }
 
-    public String getName() { return getTitle(); }
+
 
     public List<String> getImages() {
         if (media == null)
@@ -84,6 +93,16 @@ public String getImageUrl() {
             .filter(variant -> variant != null && Boolean.TRUE.equals(variant.getIsMain()))
             .findFirst()
             .orElseGet(() -> variants.get(0));
+    }
+
+    public ProductVariant ensureMainVariant() {
+        ProductVariant main = getMainVariant();
+        if (main == null) {
+            main = ProductVariant.builder().isMain(true).active(true).build();
+            if (this.variants == null) this.variants = new java.util.ArrayList<>();
+            this.variants.add(main);
+        }
+        return main;
     }
 
     public String getDescription() {
@@ -132,10 +151,13 @@ public String getImageUrl() {
         private Integer stock;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
+        private BigDecimal price;
+        private String description;
+        private BigDecimal weight;
+        private BigDecimal height;
 
         public ProductBuilder id(UUID id) { this.id = id; return this; }
         public ProductBuilder title(String title) { this.title = title; return this; }
-        public ProductBuilder name(String name) { this.title = name; return this; }
         public ProductBuilder categoryId(UUID categoryId) { this.categoryId = categoryId; return this; }
         public ProductBuilder active(Boolean active) { this.active = active; return this; }
         public ProductBuilder alertEnabled(Boolean alertEnabled) { this.alertEnabled = alertEnabled; return this; }
@@ -144,27 +166,54 @@ public String getImageUrl() {
         public ProductBuilder parentVariantId(UUID parentVariantId) { this.parentVariantId = parentVariantId; return this; }
         public ProductBuilder stock(Integer stock) { this.stock = stock; return this; }
         public ProductBuilder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
-public ProductBuilder updatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; return this; }
-public ProductBuilder price(BigDecimal price) { if (this.variants != null && !this.variants.isEmpty()) { ProductVariant mainVariant = this.variants.stream().filter(variant -> variant != null && Boolean.TRUE.equals(variant.getIsMain())).findFirst().orElse(this.variants.get(0)); if (mainVariant != null) { mainVariant.setPrice(price); } } return this; }
-public ProductBuilder imageUrl(String imageUrl) { if (this.media == null) { this.media = new java.util.ArrayList<>(); } this.media.add(ProductMedia.builder().url(imageUrl).type("IMAGE").isMain(true).build()); return this; }
-public ProductBuilder description(String description) { if (this.variants != null && !this.variants.isEmpty()) { ProductVariant mainVariant = this.variants.stream().filter(variant -> variant != null && Boolean.TRUE.equals(variant.getIsMain())).findFirst().orElse(this.variants.get(0)); if (mainVariant != null) { mainVariant.setDescription(description); } } return this; }
-public ProductBuilder weight(BigDecimal weight) { if (this.variants != null && !this.variants.isEmpty()) { ProductVariant mainVariant = this.variants.stream().filter(variant -> variant != null && Boolean.TRUE.equals(variant.getIsMain())).findFirst().orElse(this.variants.get(0)); if (mainVariant != null) { mainVariant.setWeight(weight); } } return this; }
-public ProductBuilder height(BigDecimal height) { if (this.variants != null && !this.variants.isEmpty()) { ProductVariant mainVariant = this.variants.stream().filter(variant -> variant != null && Boolean.TRUE.equals(variant.getIsMain())).findFirst().orElse(this.variants.get(0)); if (mainVariant != null) { mainVariant.setHeight(height); } } return this; }
+        public ProductBuilder updatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; return this; }
+        public ProductBuilder price(BigDecimal price) { this.price = price; return this; }
+        public ProductBuilder imageUrl(String imageUrl) {
+            if (this.media == null) { this.media = new java.util.ArrayList<>(); }
+            this.media.add(ProductMedia.builder().url(imageUrl).type("IMAGE").isMain(true).build());
+            return this;
+        }
+        public ProductBuilder description(String description) { this.description = description; return this; }
+        public ProductBuilder weight(BigDecimal weight) { this.weight = weight; return this; }
+        public ProductBuilder height(BigDecimal height) { this.height = height; return this; }
 
-public Product build() {
-Product product = new Product();
-product.setId(id);
-product.setTitle(title);
-product.setCategoryId(categoryId);
-product.setActive(active);
-product.setAlertEnabled(alertEnabled);
-product.setMedia(media);
-product.setVariants(variants);
-product.setParentVariantId(parentVariantId);
-product.setStock(stock);
-product.setCreatedAt(createdAt);
-product.setUpdatedAt(updatedAt);
-return product;
-}
+        public Product build() {
+            Product product = new Product();
+            product.setId(id);
+            product.setTitle(title);
+            product.setCategoryId(categoryId);
+            product.setActive(active);
+            product.setAlertEnabled(alertEnabled);
+            product.setMedia(media);
+            product.setVariants(variants);
+            product.setParentVariantId(parentVariantId);
+            product.setStock(stock);
+            product.setCreatedAt(createdAt);
+            product.setUpdatedAt(updatedAt);
+
+            if (product.getVariants() == null || product.getVariants().isEmpty()) {
+                if (this.price != null || this.description != null || this.weight != null || this.height != null) {
+                    ProductVariant defaultVariant = ProductVariant.builder()
+                        .title(this.title)
+                        .price(this.price)
+                        .description(this.description)
+                        .weight(this.weight)
+                        .height(this.height)
+                        .isMain(true)
+                        .active(true)
+                        .build();
+                    product.setVariants(new java.util.ArrayList<>(java.util.List.of(defaultVariant)));
+                }
+            } else {
+                ProductVariant main = product.getMainVariant();
+                if (main != null) {
+                    if (this.price != null) main.setPrice(this.price);
+                    if (this.description != null) main.setDescription(this.description);
+                    if (this.weight != null) main.setWeight(this.weight);
+                    if (this.height != null) main.setHeight(this.height);
+                }
+            }
+            return product;
+        }
     }
 }

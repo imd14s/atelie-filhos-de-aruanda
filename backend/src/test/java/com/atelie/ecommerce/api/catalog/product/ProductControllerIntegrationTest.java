@@ -61,14 +61,14 @@ public class ProductControllerIntegrationTest {
 
 		category = new CategoryEntity();
 		category.setId(UUID.randomUUID());
-		category.setName("Integration Test Category");
+		category.setTitle("Integration Test Category");
 		category.setActive(true);
 		categoryRepository.save(category);
 	}
 
 	private ProductCreateRequest createBaseRequest(String name) {
 		ProductCreateRequest request = new ProductCreateRequest();
-		request.setName(name);
+		request.setTitle(name);
 		request.setDescription("Product Description");
 		request.setPrice(new BigDecimal("99.90"));
 		request.setOriginalPrice(new BigDecimal("120.00"));
@@ -80,7 +80,7 @@ public class ProductControllerIntegrationTest {
 		request.setActive(true);
 
 		ProductCreateRequest.VariantRequest variant = new ProductCreateRequest.VariantRequest();
-		variant.setName(name + " - Main");
+		variant.setTitle(name + " - Main");
 		variant.setDescription("Variant Description");
 		variant.setPrice(new BigDecimal("99.90"));
 		variant.setStock(10);
@@ -101,7 +101,7 @@ public class ProductControllerIntegrationTest {
 		UUID productId = UUID.randomUUID();
 
 		com.atelie.ecommerce.domain.catalog.model.Product mockDomain = com.atelie.ecommerce.domain.catalog.model.Product
-				.builder().id(productId).name("Test Product").build();
+				.builder().id(productId).title("Test Product").build();
 
 		given(productService.saveProduct(any(), any())).willReturn(mockDomain);
 
@@ -109,7 +109,7 @@ public class ProductControllerIntegrationTest {
 				"product", "", "application/json", objectMapper.writeValueAsString(request).getBytes());
 
 		mockMvc.perform(multipart("/api/products").file(productPart).contentType(MediaType.MULTIPART_FORM_DATA))
-				.andExpect(status().isCreated()).andExpect(jsonPath("$.productId").value(productId.toString()))
+				.andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(productId.toString()))
 				.andExpect(jsonPath("$.title").value("Test Product"));
 	}
 
@@ -133,7 +133,7 @@ public class ProductControllerIntegrationTest {
 	void searchProducts_ByCategory_ShouldReturnList() throws Exception {
 		UUID productId = UUID.randomUUID();
 		com.atelie.ecommerce.domain.catalog.model.Product domain = com.atelie.ecommerce.domain.catalog.model.Product
-				.builder().id(productId).name("Category Product").description("Description").price(BigDecimal.TEN)
+				.builder().id(productId).title("Category Product").description("Description").price(BigDecimal.TEN)
 				.stock(10).active(true).alertEnabled(true).categoryId(category.getId())
 				.media(new java.util.ArrayList<>()).variants(new java.util.ArrayList<>()).build();
 
@@ -156,12 +156,12 @@ public class ProductControllerIntegrationTest {
 		UUID productId = UUID.randomUUID();
 
 		com.atelie.ecommerce.domain.catalog.model.Product mockDomain = com.atelie.ecommerce.domain.catalog.model.Product
-				.builder().id(productId).name("Patched Name").description("Original Description").build();
+				.builder().id(productId).title("Patched Name").description("Original Description").build();
 
 		given(productService.patchProduct(any(), any())).willReturn(mockDomain);
 
 		java.util.Map<String, Object> updates = new java.util.HashMap<>();
-		updates.put("name", "Patched Name");
+		updates.put("title", "Patched Name");
 
 		mockMvc.perform(patch("/api/products/{id}", productId).content(objectMapper.writeValueAsString(updates))
 				.contentType(MediaType.APPLICATION_JSON)).andExpect(status().isOk())

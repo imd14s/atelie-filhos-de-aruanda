@@ -105,7 +105,7 @@ class SubscriptionPlanControllerDDTTest {
 	}
 
 	private SubscriptionPlan createTestPlan() {
-		return SubscriptionPlan.builder().id(UUID.randomUUID()).name("Test Plan").description("Test Description")
+		return SubscriptionPlan.builder().id(UUID.randomUUID()).title("Test Plan").description("Test Description")
 				.type("MONTHLY").basePrice(BigDecimal.valueOf(100)).minProducts(1).maxProducts(10).active(true).build();
 	}
 }

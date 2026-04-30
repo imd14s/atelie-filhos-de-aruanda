@@ -111,7 +111,7 @@ class JpaBlogRepositoryDDTTest {
 			BlogCategoryEntity entity = inv.getArgument(0);
 			if (entity == null)
 				return null;
-			return BlogCategory.builder().id(entity.getId()).name(entity.getTitle())
+			return BlogCategory.builder().id(entity.getId()).title(entity.getTitle())
 				.parentId(entity.getParentId()).active(entity.getActive())
 				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
 		});
@@ -121,7 +121,7 @@ class JpaBlogRepositoryDDTTest {
 				return null;
 			BlogCategoryEntity entity = new BlogCategoryEntity();
 			entity.setId(domain.getId());
-			entity.setName(domain.getTitle());
+			entity.setTitle(domain.getTitle());
 			entity.setParentId(domain.getParentId());
 			entity.setActive(domain.getActive());
 			return entity;
@@ -178,7 +178,7 @@ class JpaBlogRepositoryDDTTest {
 			List<BlogCategoryEntity> entities = inv.getArgument(0);
 			if (entities == null)
 				return Collections.emptyList();
-			return entities.stream().map(e -> BlogCategory.builder().id(e.getId()).name(e.getTitle())
+			return entities.stream().map(e -> BlogCategory.builder().id(e.getId()).title(e.getTitle())
 				.active(e.getActive()).build()).toList();
 		});
 		lenient().when(blogMapper.toDomainPostList(any())).thenAnswer(inv -> {
@@ -206,7 +206,7 @@ class JpaBlogRepositoryDDTTest {
 	private BlogCategoryEntity createCategoryEntity(String name, boolean active) {
 		BlogCategoryEntity entity = new BlogCategoryEntity();
 		entity.setId(categoryId);
-		entity.setName(name);
+		entity.setTitle(name);
 		entity.setParentId(null);
 		entity.setActive(active);
 		entity.setCreatedAt(LocalDateTime.now());
@@ -423,13 +423,13 @@ class JpaBlogRepositoryDDTTest {
 			@Test
 			@DisplayName("[CF] T12: Criar nova categoria")
 			void saveCategory_NewCategory() {
-				BlogCategory category = BlogCategory.builder().name("Nova Categoria").active(true).build();
+				BlogCategory category = BlogCategory.builder().title("Nova Categoria").active(true).build();
 
 				BlogCategoryEntity entity = createCategoryEntity("Nova Categoria", true);
 				when(entityManager.find(BlogCategoryEntity.class, category.getId())).thenReturn(null);
 				doNothing().when(entityManager).persist(any(BlogCategoryEntity.class));
 				when(blogMapper.toDomain(any(BlogCategoryEntity.class))).thenReturn(
-					BlogCategory.builder().id(categoryId).name("Nova Categoria").active(true).build());
+					BlogCategory.builder().id(categoryId).title("Nova Categoria").active(true).build());
 
 				BlogCategory result = repository.saveCategory(category);
 

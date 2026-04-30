@@ -57,10 +57,10 @@ class SubscriptionPlanMapperDDTTest {
 			when(planProduct.getProduct()).thenReturn(product);
 			when(planProduct.getQuantity()).thenReturn(2);
 
-			SubscriptionPlanEntity fullEntity = SubscriptionPlanEntity.builder().id(planId).name("Premium Plan")
+			SubscriptionPlanEntity fullEntity = SubscriptionPlanEntity.builder().id(planId).title("Premium Plan")
 					.type("FIXED").frequencyRules(List.of(rule)).products(List.of(planProduct)).build();
 
-			SubscriptionPlanEntity nullListsEntity = SubscriptionPlanEntity.builder().id(planId).name("Minimal Plan")
+			SubscriptionPlanEntity nullListsEntity = SubscriptionPlanEntity.builder().id(planId).title("Minimal Plan")
 					.type("FIXED").frequencyRules(null).products(null).build();
 
 			return Stream.of(new EntityScenario("T01: [CF] Mapeamento completo com coleções", fullEntity, 1, 1),

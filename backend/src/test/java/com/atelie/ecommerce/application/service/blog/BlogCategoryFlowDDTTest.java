@@ -59,11 +59,11 @@ public class BlogCategoryFlowDDTTest {
 		UUID idC = UUID.randomUUID();
 		UUID idOthers = UUID.randomUUID();
 
-		BlogCategory catA = BlogCategory.builder().id(idA).name("Categoria A").build();
-		BlogCategory subA = BlogCategory.builder().id(idSubA).name("Sub-categoria A").parentId(idA).build();
-		BlogCategory catB = BlogCategory.builder().id(idB).name("Categoria B").build();
-		BlogCategory catC = BlogCategory.builder().id(idC).name("Categoria C").build();
-		BlogCategory others = BlogCategory.builder().id(idOthers).name("Outros").build();
+		BlogCategory catA = BlogCategory.builder().id(idA).title("Categoria A").build();
+		BlogCategory subA = BlogCategory.builder().id(idSubA).title("Sub-categoria A").parentId(idA).build();
+		BlogCategory catB = BlogCategory.builder().id(idB).title("Categoria B").build();
+		BlogCategory catC = BlogCategory.builder().id(idC).title("Categoria C").build();
+		BlogCategory others = BlogCategory.builder().id(idOthers).title("Outros").build();
 
 		// Mocking repo behavior
 		when(blogRepository.findCategoryById(idA)).thenReturn(Optional.of(catA));

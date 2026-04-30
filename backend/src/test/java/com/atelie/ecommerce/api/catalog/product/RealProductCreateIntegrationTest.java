@@ -45,7 +45,7 @@ public class RealProductCreateIntegrationTest {
 
 		CategoryEntity category = new CategoryEntity();
 		category.setId(UUID.randomUUID());
-		category.setName("Frontend Category");
+		category.setTitle("Frontend Category");
 		category.setActive(true);
 		categoryRepository.save(category);
 		this.categoryId = category.getId();
@@ -58,7 +58,7 @@ public class RealProductCreateIntegrationTest {
 		// Note: Field names mismatch Backend DTO (name vs title, etc)
 		String frontendPayload = """
 				{
-				    "name": "Produto Teste Frontend",
+				    "title": "Produto Teste Frontend",
 				    "description": "Descrição do produto enviado pelo front",
 				    "price": 120.50,
 				    "stock": 50,

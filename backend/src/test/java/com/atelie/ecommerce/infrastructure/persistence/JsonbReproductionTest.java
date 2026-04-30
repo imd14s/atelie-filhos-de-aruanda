@@ -31,14 +31,14 @@ public class JsonbReproductionTest {
 	public void testSaveVariantWithJsonb() {
 		// Create dependency: Category
 		CategoryEntity category = new CategoryEntity();
-		category.setName("Cat");
+		category.setTitle("Cat");
 		category.setId(UUID.randomUUID());
 		categoryRepository.save(category);
 
 		// Create dependency: Product
 		ProductEntity product = new ProductEntity();
 		product.setId(UUID.randomUUID());
-		product.setName("Prod");
+		product.setTitle("Prod");
 		product.setCategory(category);
 		product.ensureMainVariant().setId(UUID.randomUUID());
 		productRepository.save(product);

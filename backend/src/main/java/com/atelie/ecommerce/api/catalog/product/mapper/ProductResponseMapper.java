@@ -24,7 +24,7 @@ public class ProductResponseMapper {
 				? mapDomainMediaToResponse(product.getMedia())
 				: buildMediaResponse(product.getImageUrl(), images);
 
-		return ProductResponse.builder().productId(product.getId()).title(product.getName())
+		return ProductResponse.builder().productId(product.getId()).title(product.getTitle())
 				.description(product.getDescription()).price(product.getPrice())
 				.originalPrice(product.getOriginalPrice()).stock(product.getStock()).weight(product.getWeight())
 				.height(product.getHeight()).width(product.getWidth()).length(product.getLength())

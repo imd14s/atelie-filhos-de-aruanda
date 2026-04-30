@@ -74,7 +74,7 @@ class AdminProviderServiceDDTTest {
 
 			when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
 
-			ServiceProviderRequest request = new ServiceProviderRequest(scenario.name(), scenario.serviceType(),
+			ServiceProviderRequest request = new ServiceProviderRequest(scenario.title(), scenario.serviceType(),
 					scenario.code(), scenario.priority(), scenario.driverKey(), scenario.healthEnabled(),
 					scenario.enabled());
 
@@ -82,7 +82,7 @@ class AdminProviderServiceDDTTest {
 
 			assertNotNull(result);
 			// Quando provider existente, retorna o existente (não o novo nome)
-			assertEquals(scenario.existingCode() != null ? "Existing" : scenario.name(), result.getTitle());
+			assertEquals(scenario.existingCode() != null ? "Existing" : scenario.title(), result.getTitle());
 			assertEquals(scenario.code(), result.getCode());
 
 			// Quando provider não existe, deve salvar. Quando existe, retorna o existente.
@@ -105,7 +105,7 @@ class AdminProviderServiceDDTTest {
 							"EXISTING", 1, "ExistingDriver", true, true, "EXISTING"));
 		}
 
-		record CreateScenario(String description, String name, ServiceType serviceType, String code, Integer priority,
+		record CreateScenario(String description, String title, ServiceType serviceType, String code, Integer priority,
 				String driverKey, boolean healthEnabled, boolean enabled, String existingCode) {
 		}
 	}

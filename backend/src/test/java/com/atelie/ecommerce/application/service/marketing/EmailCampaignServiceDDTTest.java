@@ -79,7 +79,7 @@ class EmailCampaignServiceDDTTest {
 		@DisplayName("[CF] {0}")
 		void createCampaign_Scenarios(CreateScenario scenario) {
 			EmailCampaign campaign = new EmailCampaign();
-			campaign.setName(scenario.name());
+			campaign.setTitle(scenario.title());
 			campaign.setSubject(scenario.subject());
 			campaign.setAudience(scenario.audience());
 			campaign.setContent(scenario.content());
@@ -94,7 +94,7 @@ class EmailCampaignServiceDDTTest {
 
 			assertNotNull(result);
 			assertEquals(scenario.expectedStatus(), result.getStatus());
-			assertEquals(scenario.name(), result.getTitle());
+			assertEquals(scenario.title(), result.getTitle());
 			verify(campaignGateway).save(any(EmailCampaign.class));
 		}
 
@@ -111,7 +111,7 @@ class EmailCampaignServiceDDTTest {
 							"NEWSLETTER_SUBSCRIBERS", "", EmailCampaign.CampaignStatus.PENDING));
 		}
 
-		record CreateScenario(String description, String name, String subject, String audience, String content,
+		record CreateScenario(String description, String title, String subject, String audience, String content,
 				EmailCampaign.CampaignStatus expectedStatus) {
 		}
 	}
@@ -130,7 +130,7 @@ class EmailCampaignServiceDDTTest {
 		void startCampaign_Scenarios(StartScenario scenario) {
 			EmailCampaign campaign = new EmailCampaign();
 			campaign.setId(campaignId);
-			campaign.setName("Teste");
+			campaign.setTitle("Teste");
 			campaign.setSubject("Assunto");
 			campaign.setAudience(scenario.audience());
 			campaign.setContent("Conteúdo");
@@ -266,7 +266,7 @@ class EmailCampaignServiceDDTTest {
 			} else {
 				EmailCampaign existing = new EmailCampaign();
 				existing.setId(campaignId);
-				existing.setName("Antigo");
+				existing.setTitle("Antigo");
 				existing.setSubject("Antigo");
 				existing.setAudience("NEWSLETTER_SUBSCRIBERS");
 				existing.setContent("Antigo");
@@ -276,7 +276,7 @@ class EmailCampaignServiceDDTTest {
 			}
 
 			EmailCampaign dto = new EmailCampaign();
-			dto.setName("Novo");
+			dto.setTitle("Novo");
 			dto.setSubject("Novo Assunto");
 			dto.setContent("Novo Conteúdo");
 

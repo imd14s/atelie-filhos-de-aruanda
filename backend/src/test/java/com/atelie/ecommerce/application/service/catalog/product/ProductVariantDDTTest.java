@@ -179,7 +179,7 @@ static Stream<VariantScenario> productVariantScenarios() {
 		// Mock da entity existente
 		ProductEntity existingEntity = new ProductEntity();
 		existingEntity.setId(UUID.randomUUID());
-		existingEntity.setName("Produto Base");
+		existingEntity.setTitle("Produto Base");
 		existingEntity.setActive(true);
 		existingEntity.setVariants(new ArrayList<>());
 

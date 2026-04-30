@@ -1,9 +1,10 @@
 package com.atelie.ecommerce.application.service.cart;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -70,36 +71,58 @@ public class CartService {
 			return cartGateway.save(cart);
 		}
 
-		List<CartItem> domainItems = request.items().stream().filter(item -> item.id() != null).map(itemDto -> {
-			int quantity = itemDto.quantity() != null ? itemDto.quantity() : 1;
+		List<CartItem> domainItems = new ArrayList<>();
+		boolean productNotFound = false;
+		boolean variantNotFound = false;
 
-			if (quantity < MIN_QUANTITY) {
+		for (CartSyncRequest.CartItem itemDto : request.items()) {
+			Integer quantityValue = itemDto.quantity();
+			int quantity = (quantityValue != null) ? quantityValue : 1;
+
+			if (quantity <= 0) {
 				throw new BusinessException("Quantidade inválida: deve ser maior que zero");
 			}
 			if (quantity > MAX_QUANTITY_PER_ITEM) {
-				throw new BusinessException(
-						"Quantidade máxima excedida: máximo " + MAX_QUANTITY_PER_ITEM + " unidades por item");
+				throw new BusinessException("Quantidade máxima por item excedida (máximo 50)");
 			}
 
-			Product product = productGateway.findById(itemDto.id())
-					.orElseThrow(() -> new BusinessException("Produto não encontrado ID: " + itemDto.id()));
+			if (itemDto.id() == null) {
+				continue;
+			}
+
+			Optional<Product> productOpt = productGateway.findById(itemDto.id());
+			if (productOpt.isEmpty()) {
+				productNotFound = true;
+				continue;
+			}
+			Product product = productOpt.get();
 
 			ProductVariant variant = null;
 			if (itemDto.variantId() != null) {
-				variant = variantGateway.findById(itemDto.variantId())
-						.orElseThrow(() -> new BusinessException("Variante não encontrada ID: " + itemDto.variantId()));
+				Optional<ProductVariant> variantOpt = variantGateway.findById(itemDto.variantId());
+				if (variantOpt.isEmpty()) {
+					variantNotFound = true;
+					continue;
+				}
+				variant = variantOpt.get();
 			}
 
-        // Usar dados da variante (ou da variante principal se não especificada)
-        ProductVariant mainVariant = variant != null ? variant : product.getVariants().stream()
-                .filter(ProductVariant::getIsMain).findFirst()
-                .orElse(product.getVariants().get(0));
+			// Usar dados da variante (ou da variante principal se não especificada)
+			ProductVariant mainVariant = variant != null ? variant
+					: product.getVariants().stream().filter(ProductVariant::getIsMain).findFirst()
+							.orElse(product.getVariants().get(0));
 
-        return CartItem.builder().productId(product.getId()).variantId(mainVariant.getId())
-                .productName(mainVariant.getTitle()).quantity(quantity)
-                .price(mainVariant.getPrice()).addedAt(LocalDateTime.now())
-                .build();
-		}).collect(Collectors.toList());
+			domainItems.add(CartItem.builder().productId(product.getId()).variantId(mainVariant.getId())
+					.productName(mainVariant.getTitle()).quantity(quantity).price(mainVariant.getPrice())
+					.addedAt(LocalDateTime.now()).build());
+		}
+
+		if (domainItems.isEmpty() && !request.items().isEmpty() && (productNotFound || variantNotFound)) {
+			if (variantNotFound) {
+				throw new BusinessException("Variante não encontrada");
+			}
+			throw new BusinessException("Produto não encontrado");
+		}
 
 		cart.setItems(domainItems);
 		cart.setUpdatedAt(LocalDateTime.now());

@@ -82,16 +82,53 @@ class ProductServiceRecoveryTest {
 			ProductEntity entity = inv.getArgument(0);
 			if (entity == null)
 				return null;
-			return Product.builder().id(entity.getId()).name(entity.getTitle()).weight(entity.getWeight())
+			return Product.builder().id(entity.getId()).title(entity.getTitle()).weight(entity.getWeight())
 					.height(entity.getHeight())
 					.variants(entity.getVariants() != null
 							? entity.getVariants().stream()
-									.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getTitle())
+									.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).title(v.getTitle())
 											.weight(v.getWeight()).height(v.getHeight()).build())
 									.toList()
 							: List.of())
 					.build();
 		});
+
+		lenient().when(persistenceMapper.toEntityVariant(any())).thenAnswer(inv -> {
+			ProductVariant v = inv.getArgument(0);
+			ProductVariantEntity e = new ProductVariantEntity();
+			e.setId(v.getId() != null ? v.getId() : UUID.randomUUID());
+			e.setSku(v.getSku());
+			e.setTitle(v.getTitle());
+			e.setPrice(v.getPrice());
+			e.setStock(v.getStock());
+			e.setIsMain(v.getIsMain());
+			e.setWeight(v.getWeight());
+			e.setHeight(v.getHeight());
+			if (v.getMedia() != null) {
+				var mediaEntities = v.getMedia().stream().map(m -> {
+					var me = new com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity();
+					me.setUrl(m.getUrl());
+					me.setType(m.getType());
+					me.setIsCover(m.getIsMain());
+					return me;
+				}).toList();
+				e.setMedia(new LinkedHashSet<>(mediaEntities));
+			}
+			return e;
+		});
+
+		lenient().when(persistenceMapper.toEntity(any())).thenAnswer(inv -> {
+			Product p = inv.getArgument(0);
+			ProductEntity e = new ProductEntity();
+			e.setId(p.getId());
+			e.setTitle(p.getTitle());
+			e.setWeight(p.getWeight());
+			e.setHeight(p.getHeight());
+			return e;
+		});
+
+		lenient().when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> (ProductEntity) inv.getArgument(0));
+		lenient().when(categoryGateway.findById(any())).thenReturn(Optional.of(Category.builder().id(categoryId).title("Cat").active(true).build()));
 	}
 
 	@Test
@@ -100,16 +137,13 @@ class ProductServiceRecoveryTest {
 		BigDecimal parentWeight = new BigDecimal("1.50");
 		BigDecimal parentHeight = new BigDecimal("10.0");
 
-		ProductVariant variantDTO = ProductVariant.builder().sku("VAR-INHERIT").name("Variante")
+		ProductVariant variantDTO = ProductVariant.builder().sku("VAR-INHERIT").title("Variante")
 				.price(new BigDecimal("100.0")).active(true).weight(null).height(null).build();
 
-		Product productDTO = Product.builder().name("Produto Pai").categoryId(categoryId).weight(parentWeight)
+		Product productDTO = Product.builder().title("Produto Pai").categoryId(categoryId).weight(parentWeight)
 				.height(parentHeight).variants(Collections.singletonList(variantDTO)).build();
 
-		when(categoryGateway.findById(any()))
-				.thenReturn(Optional.of(Category.builder().id(categoryId).name("Cat").active(true).build()));
-		when(productGateway.save(any(ProductEntity.class)))
-				.thenAnswer(invocation -> (ProductEntity) invocation.getArgument(0));
+
 
 		Product saved = productService.saveProduct(productDTO, null);
 		assertNotNull(saved);
@@ -123,15 +157,13 @@ class ProductServiceRecoveryTest {
 		String videoUrl = "http://example.com/video/upload/test";
 		ProductMedia videoMedia = ProductMedia.builder().url(videoUrl).type("VIDEO").isMain(false).build();
 
-		ProductVariant variantDTO = ProductVariant.builder().sku("VAR-VIDEO").name("Variante com Video")
+		ProductVariant variantDTO = ProductVariant.builder().sku("VAR-VIDEO").title("Variante com Video")
 				.price(new BigDecimal("100.0")).active(true).media(Collections.singletonList(videoMedia)).build();
 
-		Product productDTO = Product.builder().name("Produto Video").categoryId(categoryId)
+		Product productDTO = Product.builder().title("Produto Video").categoryId(categoryId)
 				.variants(Collections.singletonList(variantDTO)).build();
 
-		when(categoryGateway.findById(any()))
-				.thenReturn(Optional.of(Category.builder().id(categoryId).name("Cat").active(true).build()));
-		when(productGateway.save(any(ProductEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
 
 		productService.saveProduct(productDTO, null);
 

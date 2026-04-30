@@ -121,7 +121,7 @@ public class AffiliateControllerDDTTest {
     }
 
     private void mockAuthentication(User authenticatedUser, String roleName) {
-        UserPrincipal principal = new UserPrincipal(authenticatedUser.getId().toString(), authenticatedUser.getName(), authenticatedUser.getEmail(), 
+        UserPrincipal principal = new UserPrincipal(authenticatedUser.getId().toString(), authenticatedUser.getTitle(), authenticatedUser.getEmail(), 
             authenticatedUser.getPassword(), authenticatedUser.getPhotoUrl(), true, 
             List.of(new SimpleGrantedAuthority(roleName.toUpperCase())), false, 
             authenticatedUser.getCellphone(), authenticatedUser.getDocument(), authenticatedUser.getDocumentType(), authenticatedUser.getBirthDate(), authenticatedUser.getGender());

@@ -63,7 +63,7 @@ public class AnalyticsIntegrationTest {
 
 		testUser = new UserEntity();
 		testUser.setEmail("customer@test.com");
-		testUser.setName("Customer");
+		testUser.setTitle("Customer");
 		testUser.setPassword("pass");
 		testUser = userRepository.save(testUser);
 
@@ -100,7 +100,7 @@ public class AnalyticsIntegrationTest {
 
 	private void createTestData() {
 		CategoryEntity category = new CategoryEntity();
-		category.setName("Category 1");
+		category.setTitle("Category 1");
 		category.setId(UUID.randomUUID());
 		category = categoryRepository.save(category);
 
@@ -122,7 +122,7 @@ public class AnalyticsIntegrationTest {
 	private ProductEntity createProduct(String name, CategoryEntity category) {
 		ProductEntity p = new ProductEntity();
 		p.setId(UUID.randomUUID());
-		p.setName(name);
+		p.setTitle(name);
 		p.setStock(100);
 		p.setPrice(BigDecimal.TEN);
 		p.setCategory(category);

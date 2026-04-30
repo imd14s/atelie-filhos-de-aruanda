@@ -44,13 +44,13 @@ class ProductSpecificationTest {
 		p1.setId(UUID.randomUUID());
 		p1.setActive(true);
 		p1.setCategory(category);
-		p1.setName("Vela de 7 Dias");
+		p1.setTitle("Vela de 7 Dias");
 		p1.setDescription("Descrição da Vela");
 
 		ProductVariantEntity v1 = p1.ensureMainVariant();
 		v1.setId(UUID.randomUUID());
 		v1.setSku("VELA-7");
-		v1.setName("Vela de 7 Dias");
+		v1.setTitle("Vela de 7 Dias");
 		v1.setStock(5);
 
 		entityManager.persistAndFlush(p1);
@@ -59,13 +59,13 @@ class ProductSpecificationTest {
 		p2.setId(UUID.randomUUID());
 		p2.setActive(true);
 		p2.setCategory(category);
-		p2.setName("Tridente de Exú");
+		p2.setTitle("Tridente de Exú");
 		p2.setDescription("Descrição do Tridente");
 
 		ProductVariantEntity v2 = p2.ensureMainVariant();
 		v2.setId(UUID.randomUUID());
 		v2.setSku("TRIDENTE-01");
-		v2.setName("Tridente de Exú");
+		v2.setTitle("Tridente de Exú");
 		v2.setStock(0);
 
 		entityManager.persistAndFlush(p2);
@@ -74,12 +74,12 @@ class ProductSpecificationTest {
 		p3.setId(UUID.randomUUID());
 		p3.setActive(false);
 		p3.setCategory(category);
-		p3.setName("Incenso Inativo");
+		p3.setTitle("Incenso Inativo");
 
 		ProductVariantEntity v3 = p3.ensureMainVariant();
 		v3.setId(UUID.randomUUID());
 		v3.setSku("INC-01");
-		v3.setName("Incenso Inativo");
+		v3.setTitle("Incenso Inativo");
 		v3.setStock(100);
 
 		entityManager.persistAndFlush(p3);
@@ -88,7 +88,7 @@ class ProductSpecificationTest {
 		p4.setId(UUID.randomUUID());
 		p4.setActive(true);
 		p4.setCategory(category);
-		p4.setName("Produto com Variação Inativa");
+		p4.setTitle("Produto com Variação Inativa");
 
 		ProductVariantEntity v4 = p4.ensureMainVariant();
 		v4.setId(UUID.randomUUID());
@@ -143,7 +143,7 @@ class ProductSpecificationTest {
 
 		List<ProductEntity> results = repository.findAll(spec);
 
-		List<String> resultNames = results.stream().map(ProductEntity::getName).toList();
+		List<String> resultNames = results.stream().map(ProductEntity::getTitle).toList();
 
 		assertThat(resultNames).containsExactlyInAnyOrderElementsOf(testCase.expectedNames());
 	}
@@ -154,7 +154,7 @@ class ProductSpecificationTest {
         // V1: 5 (active), V2: 3 (active), V3: 20 (inactive) -> Sum Active: 8 (Low Stock)
         ProductEntity product = ProductEntity.builder()
                 .id(UUID.randomUUID())
-                .name("Produto Agregado")
+                .title("Produto Agregado")
                 .active(true)
                 .variants(new ArrayList<>())
                 .build();
@@ -178,7 +178,7 @@ product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).p
     void shouldFindProductByVariantSkuAndName() {
         ProductEntity product = ProductEntity.builder()
                 .id(UUID.randomUUID())
-                .name("Camiseta de Aruanda")
+                .title("Camiseta de Aruanda")
                 .active(true)
                 .variants(new ArrayList<>())
                 .build();
@@ -186,7 +186,7 @@ product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).p
         product.getVariants().add(ProductVariantEntity.builder()
                 .id(UUID.randomUUID())
                 .product(product)
-                .name("Branca G")
+                .title("Branca G")
                 .sku("CAM-BR-G")
                 .active(true)
                 .stock(50)

@@ -68,7 +68,7 @@ public class ProductCatalogIntegrationDDTTest {
 	private ProductEntity createProduct(String name, int totalStock) {
 		ProductEntity entity = new ProductEntity();
 		entity.setId(UUID.randomUUID());
-		entity.setName(name);
+		entity.setTitle(name);
 		entity.setStock(totalStock);
 		entity.setActive(true);
 		return productRepository.save(entity);
@@ -79,7 +79,7 @@ public class ProductCatalogIntegrationDDTTest {
 		variant.setId(UUID.randomUUID());
 		variant.setProduct(product);
 		variant.setSku(sku);
-		variant.setName(product.getTitle() + " " + sku);
+		variant.setTitle(product.getTitle() + " " + sku);
 		variant.setStock(stock);
 		variant.setPrice(BigDecimal.TEN);
 		variant.setIsMain(isMain);

@@ -88,7 +88,7 @@ class BlogCommentModerationDDTTest {
 		validComment = BlogComment.builder().id(commentId).postId(postId).userId(userId).content("Great article!")
 			.status("PENDING").createdAt(LocalDateTime.now()).build();
 
-		validUser = User.builder().id(userId).name("Test User").email("test@atelie.com")
+		validUser = User.builder().id(userId).title("Test User").email("test@atelie.com")
 			.role(Role.CUSTOMER).build();
 	}
 

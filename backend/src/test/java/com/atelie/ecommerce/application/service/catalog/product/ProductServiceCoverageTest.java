@@ -80,7 +80,7 @@ class ProductServiceCoverageTest {
 		productId = UUID.randomUUID();
 		productEntity = new ProductEntity();
 		productEntity.setId(productId);
-		productEntity.setName("Test Product");
+		productEntity.setTitle("Test Product");
 		productEntity.setVariants(new ArrayList<>());
 
 		lenient().doNothing().when(securityValidator).validateField(anyString(), anyString(), anyBoolean(),
@@ -91,8 +91,29 @@ class ProductServiceCoverageTest {
 			ProductEntity e = inv.getArgument(0);
 			if (e == null)
 				return null;
-			return Product.builder().id(e.getId()).name(e.getTitle()).parentVariantId(e.getParentVariantId())
+			return Product.builder().id(e.getId()).title(e.getTitle()).parentVariantId(e.getParentVariantId())
 					.variants(new ArrayList<>()).build();
+		});
+
+		lenient().when(persistenceMapper.toEntityVariant(any())).thenAnswer(inv -> {
+			ProductVariant v = inv.getArgument(0);
+			ProductVariantEntity e = new ProductVariantEntity();
+			e.setId(v.getId() != null ? v.getId() : UUID.randomUUID());
+			e.setSku(v.getSku());
+			e.setTitle(v.getTitle());
+			e.setPrice(v.getPrice());
+			e.setStock(v.getStock());
+			e.setIsMain(v.getIsMain());
+			return e;
+		});
+
+		lenient().when(persistenceMapper.toEntity(any())).thenAnswer(inv -> {
+			Product p = inv.getArgument(0);
+			ProductEntity e = new ProductEntity();
+			e.setId(p.getId());
+			e.setTitle(p.getTitle());
+			e.setHeight(p.getHeight());
+			return e;
 		});
 
 		lenient().when(productGateway.save(any(ProductEntity.class)))
@@ -111,10 +132,10 @@ class ProductServiceCoverageTest {
 	void saveProduct_WithVariants_Inheritance() {
 		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> (ProductEntity) inv.getArgument(0));
 		when(categoryGateway.findById(any()))
-				.thenReturn(Optional.of(Category.builder().id(UUID.randomUUID()).name("Cat").active(true).build()));
+				.thenReturn(Optional.of(Category.builder().id(UUID.randomUUID()).title("Cat").active(true).build()));
 
 		ProductVariant v1 = ProductVariant.builder().title("V1").sku("SKU-1").build();
-		Product domain = Product.builder().name("P").categoryId(productId).variants(Collections.singletonList(v1))
+		Product domain = Product.builder().title("P").categoryId(productId).variants(Collections.singletonList(v1))
 				.build();
 
 		Product result = productService.saveProduct(domain, null);
@@ -130,7 +151,7 @@ class ProductServiceCoverageTest {
 		when(file.getOriginalFilename()).thenReturn("test.jpg");
 		when(storageProvider.upload(any(MultipartFile.class))).thenReturn("http://url.com");
 
-		Product domain = Product.builder().name("P").build();
+		Product domain = Product.builder().title("P").build();
 		productService.saveProduct(domain, new MultipartFile[]{file});
 
 		verify(storageProvider).upload(file);
@@ -144,7 +165,7 @@ class ProductServiceCoverageTest {
 		v.setMedia(new LinkedHashSet<>(Collections.singletonList(ProductMediaEntity.builder().url("url").build())));
 		productEntity.getVariants().add(v);
 
-		Product domain = Product.builder().name("Test Product").variants(new ArrayList<>()).build();
+		Product domain = Product.builder().title("Test Product").variants(new ArrayList<>()).build();
 		productService.saveProduct(domain, null);
 
 		verify(productGateway).save(any(ProductEntity.class));
@@ -165,14 +186,14 @@ class ProductServiceCoverageTest {
 	@DisplayName("Fluxo SKU Duplicado")
 	void validateSku_Dupe() {
 		ProductVariant v = ProductVariant.builder().sku("DUPE").build();
-		Product domain = Product.builder().name("P").variants(Arrays.asList(v, v)).build();
+		Product domain = Product.builder().title("P").variants(Arrays.asList(v, v)).build();
 		assertThrows(DuplicateResourceException.class, () -> productService.saveProduct(domain, null));
 	}
 
 	@Test
 	@DisplayName("Deve criar variante default se nenhuma for enviada")
 	void saveProduct_NoVariants_ShouldCreateDefault() {
-		Product domain = Product.builder().name("Default Product").build();
+		Product domain = Product.builder().title("Default Product").build();
 		productService.saveProduct(domain, null);
 
 		verify(productGateway)
@@ -263,7 +284,7 @@ class ProductServiceCoverageTest {
 		when(productGateway.save(any(ProductEntity.class))).thenReturn(productEntity);
 		when(categoryGateway.findById(any())).thenAnswer(inv -> {
 			UUID id = inv.getArgument(0);
-			return Optional.of(Category.builder().id(id).name("Cat").active(true).build());
+			return Optional.of(Category.builder().id(id).title("Cat").active(true).build());
 		});
 
 		// Nula

@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -75,68 +74,39 @@ public class ProductService {
 				.orElseThrow(() -> new NotFoundException("Product not found with id: " + productId));
 	}
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
-    @CacheEvict(value = "products", allEntries = true)
-    @Transactional
-    public Product saveProduct(Product product, MultipartFile[] images) {
-        log.info("Iniciando criação de produto ID: {}", product.getId());
+	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+	@CacheEvict(value = "products", allEntries = true)
+	@Transactional
+	public Product saveProduct(Product product, MultipartFile[] images) {
+		sanitizeProduct(product);
+		log.info("Iniciando criação de produto: {}", product.getTitle());
 
-		ProductEntity entity = new ProductEntity();
-		entity.setId(UUID.randomUUID());
-		entity.setCreatedAt(LocalDateTime.now());
-
-		mapToEntity(product, entity);
-
-		if (product.getCategoryId() != null) {
-			CategoryEntity category = categoryGateway.findById(product.getCategoryId()).map(categoryItem -> {
-				CategoryEntity categoryEntity = new CategoryEntity();
-				categoryEntity.setId(categoryItem.getId());
-				categoryEntity.setName(categoryItem.getName());
-				return categoryEntity;
-			}).orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getCategoryId()));
-			entity.setCategory(category);
+		ProductEntity entity = persistenceMapper.toEntity(product);
+		if (entity == null) {
+			entity = new ProductEntity();
 		}
 
-		if (product.getVariants() != null && !product.getVariants().isEmpty()) {
-			entity.getVariants().clear();
-
-			Map<UUID, ProductVariantEntity> domainIdToEntityMap = new HashMap<>();
-			List<ProductVariantEntity> variantEntities = new ArrayList<>();
-
-			for (var variantDto : product.getVariants()) {
-				validateVariantSecurity(variantDto);
-
-				ProductVariantEntity variantEntity = new ProductVariantEntity();
-				mapVariantToEntity(variantDto, variantEntity, entity);
-				variantEntity.setProduct(entity);
-				if (variantDto.getId() != null)
-					domainIdToEntityMap.put(variantDto.getId(), variantEntity);
-				variantEntities.add(variantEntity);
-			}
-
-			UUID explicitParentId = product.getParentVariantId();
-			boolean foundMain = false;
-
-			if (explicitParentId != null && domainIdToEntityMap.containsKey(explicitParentId)) {
-				domainIdToEntityMap.get(explicitParentId).setIsMain(true);
-				foundMain = true;
-			}
-
-			if (!foundMain) {
-				for (var variantEntity : variantEntities) {
-					if (Boolean.TRUE.equals(variantEntity.getIsMain())) {
-						foundMain = true;
-						break;
-					}
+		List<ProductVariantEntity> variantEntities = new ArrayList<>();
+		boolean foundMain = false;
+		if (product.getVariants() != null) {
+			for (ProductVariant vDto : product.getVariants()) {
+				if (vDto == null) continue;
+				ProductVariantEntity vEntity = persistenceMapper.toEntityVariant(vDto);
+				if (vEntity != null) {
+					vEntity.setProduct(entity);
+					variantEntities.add(vEntity);
+				}
+				if (Boolean.TRUE.equals(vDto.getIsMain())) {
+					foundMain = true;
 				}
 			}
-
-			if (!foundMain && !variantEntities.isEmpty()) {
-				variantEntities.get(0).setIsMain(true);
-			}
-
-			entity.getVariants().addAll(variantEntities);
 		}
+
+		if (!foundMain && !variantEntities.isEmpty()) {
+			variantEntities.get(0).setIsMain(true);
+		}
+
+		entity.getVariants().addAll(variantEntities);
 
 		List<ProductVariantEntity> finalVariants = new ArrayList<>(entity.getVariants());
 		prepareVariants(entity, finalVariants, true);
@@ -168,6 +138,7 @@ public class ProductService {
 	@CacheEvict(value = "products", allEntries = true)
 	@Transactional
 	public Product updateProduct(UUID productId, Product product, MultipartFile[] images) {
+		sanitizeProduct(product);
 		ProductEntity existing = productGateway.findByIdWithLock(productId)
 				.orElseThrow(() -> new NotFoundException("Produto não encontrado: " + productId));
 
@@ -236,7 +207,7 @@ public class ProductService {
 
 	for (InventoryMovementRequest movementRequest : movements) {
 		inventoryService.addMovement(movementRequest.variantId(), movementRequest.type(),
-				movementRequest.quantity(), movementRequest.reason(), movementRequest.source());
+				movementRequest.quantity(), movementRequest.reason(), "ProductService");
 	}
 
 	return persistenceMapper.toDomain(saved);
@@ -261,7 +232,6 @@ updates.forEach((propertyKey, value) -> {
       	ProductVariantEntity mainVariant = entity.ensureMainVariant();
       	switch (propertyKey) {
 				case "title" :
-				case "name" :
 					securityValidator.validateField("Variant Title", (String) value, true, true, false);
 					mainVariant.setTitle((String) value);
 					break;
@@ -767,7 +737,7 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 				if (oldStock != newStock) {
 					movements.add(new InventoryMovementRequest(variantEntity.getId(),
 							newStock > oldStock ? MovementType.IN : MovementType.OUT, Math.abs(newStock - oldStock),
-							"Ajuste manual", "Dashboard"));
+							"Ajuste manual", "ProductService"));
 				}
 			} else {
 				log.debug("UPDATE_VARIANTS: CRIANDO NOVA variante - sku={}", variantItem.getSku());
@@ -781,7 +751,7 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 				}
 				toAdd.add(newVariant);
 				movements.add(new InventoryMovementRequest(newVariant.getId(), MovementType.IN, newVariant.getStock(),
-						"Nova variante", "Dashboard"));
+						"Nova variante", "ProductService"));
 }
 	}
 
@@ -911,6 +881,16 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 			Pageable pageable) {
 		log.debug("Searching and filtering products: query={}, categoryId={}, stockFilter={}", searchQuery,
 				categoryIdentifier, stockFilter);
+
+		if (searchQuery != null && !searchQuery.trim().isEmpty() && categoryIdentifier == null && stockFilter == null) {
+			return productGateway.fullTextSearch(searchQuery, pageable);
+		}
+
+		if (categoryIdentifier != null && (searchQuery == null || searchQuery.trim().isEmpty())
+				&& stockFilter == null) {
+			return productGateway.findByCategoryId(categoryIdentifier, pageable);
+		}
+
 		return productGateway.searchAndFilter(searchQuery, categoryIdentifier, null, null, null, stockFilter, pageable);
 	}
 
@@ -953,5 +933,26 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 	@Transactional(readOnly = true)
 	public Page<Product> findAll(Pageable pageable) {
 		return productGateway.findAll(pageable);
+	}
+
+	private void sanitizeProduct(Product product) {
+		if (product == null)
+			return;
+		if (product.getDescription() != null) {
+			product.setDescription(sanitizeHtml(product.getDescription()));
+		}
+		if (product.getVariants() != null) {
+			product.getVariants().forEach(variant -> {
+				if (variant.getDescription() != null) {
+					variant.setDescription(sanitizeHtml(variant.getDescription()));
+				}
+			});
+		}
+	}
+
+	private String sanitizeHtml(String html) {
+		if (html == null || html.isBlank())
+			return html;
+		return org.jsoup.Jsoup.clean(html, org.jsoup.safety.Safelist.basic());
 	}
 }

@@ -77,17 +77,36 @@ class ProductServiceIntegrityTest {
 			if (entity == null)
 				return null;
 
-			return Product.builder().id(entity.getId()).name(entity.getTitle()).price(entity.getPrice())
+			return Product.builder().id(entity.getId()).title(entity.getTitle()).price(entity.getPrice())
 					.stock(entity.calculateTotalStock()).imageUrl(entity.getImageUrl())
 					.parentVariantId(entity.getParentVariantId())
 					.variants(entity.getVariants() != null
 							? entity.getVariants().stream()
-									.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getTitle())
+									.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).title(v.getTitle())
 											.price(v.getPrice()).stock(v.getStock()).isMain(v.getIsMain())
 											.imageUrl(v.getImageUrl()).build())
 									.toList()
 							: List.of())
 					.build();
+		});
+		lenient().when(persistenceMapper.toEntityVariant(any())).thenAnswer(inv -> {
+			ProductVariant v = inv.getArgument(0);
+			var e = new com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity();
+			e.setId(v.getId() != null ? v.getId() : UUID.randomUUID());
+			e.setSku(v.getSku());
+			e.setTitle(v.getTitle());
+			e.setPrice(v.getPrice());
+			e.setStock(v.getStock());
+			e.setIsMain(v.getIsMain());
+			return e;
+		});
+
+		lenient().when(persistenceMapper.toEntity(any())).thenAnswer(inv -> {
+			Product p = inv.getArgument(0);
+			ProductEntity e = new ProductEntity();
+			e.setId(p.getId());
+			e.setTitle(p.getTitle());
+			return e;
 		});
 	}
 
@@ -100,12 +119,12 @@ class ProductServiceIntegrityTest {
 		for (int i = 0; i < 4; i++) {
 			variantIds[i] = UUID.randomUUID();
 			String imgUrl = "img" + (i + 1) + ".jpg";
-			variants.add(ProductVariant.builder().id(variantIds[i]).name("Variante " + (i + 1))
+			variants.add(ProductVariant.builder().id(variantIds[i]).title("Variante " + (i + 1))
 					.sku("SKU-INT-" + (i + 1)).price(new BigDecimal(100 + (i * 50))).stock(10).imageUrl(imgUrl)
 					.media(List.of(ProductMedia.builder().url(imgUrl).type("IMAGE").isMain(true).build())).build());
 		}
 
-		Product productRequest = Product.builder().name("Integrity Product").parentVariantId(variantIds[0])
+		Product productRequest = Product.builder().title("Integrity Product").parentVariantId(variantIds[0])
 				.variants(variants).build();
 
 		ArgumentCaptor<ProductEntity> saveCaptor = ArgumentCaptor.forClass(ProductEntity.class);
@@ -134,7 +153,7 @@ class ProductServiceIntegrityTest {
 		for (int i = 0; i < existingEntity.getVariants().size(); i++) {
 			var entityVar = existingEntity.getVariants().get(i);
 			ProductVariant.ProductVariantBuilder vb = ProductVariant.builder().id(entityVar.getId())
-					.name(entityVar.getTitle()).sku(entityVar.getSku()).price(entityVar.getPrice())
+					.title(entityVar.getTitle()).sku(entityVar.getSku()).price(entityVar.getPrice())
 					.stock(entityVar.getStock());
 			if (i == 2) {
 				vb.imageUrl("img3-nova.jpg");
@@ -143,7 +162,7 @@ class ProductServiceIntegrityTest {
 			updatedVariants.add(vb.build());
 		}
 
-		Product updateRequest = Product.builder().id(productId).name("Integrity Product Updated")
+		Product updateRequest = Product.builder().id(productId).title("Integrity Product Updated")
 				.parentVariantId(thirdVariantEntityId).variants(updatedVariants).build();
 
 		Product updated = productService.updateProduct(productId, updateRequest, null);

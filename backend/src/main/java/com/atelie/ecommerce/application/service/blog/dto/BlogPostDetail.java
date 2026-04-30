@@ -11,6 +11,6 @@ import com.atelie.ecommerce.domain.blog.model.BlogPost;
 @Builder
 public record BlogPostDetail(BlogPost post, List<BlogPostProductDetail> products) {
 	@Builder
-	public record BlogPostProductDetail(UUID productId, int position, String name, BigDecimal price, String imageUrl) {
+	public record BlogPostProductDetail(UUID productId, int position, String title, BigDecimal price, String imageUrl) {
 	}
 }

@@ -52,7 +52,6 @@ public class ProductVariantEntity {
 		public ProductVariantEntityBuilder originalPrice(BigDecimal originalPrice) { this.originalPrice = originalPrice; return this; }
 		public ProductVariantEntityBuilder stock(Integer stock) { this.stock = stock; return this; }
 		public ProductVariantEntityBuilder title(String title) { this.title = title; return this; }
-		public ProductVariantEntityBuilder name(String name) { this.title = name; return this; }
 		public ProductVariantEntityBuilder description(String description) { this.description = description; return this; }
 		public ProductVariantEntityBuilder weight(BigDecimal weight) { this.weight = weight; return this; }
 		public ProductVariantEntityBuilder height(BigDecimal height) { this.height = height; return this; }
@@ -78,13 +77,6 @@ public class ProductVariantEntity {
 		}
 	}
 
-	public String getName() {
-		return getTitle();
-	}
-
-	public void setName(String name) {
-		this.title = name;
-	}
 
 	@Id
 	@Column(name = "id")

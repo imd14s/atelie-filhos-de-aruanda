@@ -50,7 +50,7 @@ public class CategoryIntegrationTest {
 
 	private CreateCategoryRequest createRequest(String name, Boolean active) {
 		CreateCategoryRequest request = new CreateCategoryRequest();
-		request.setName(name);
+		request.setTitle(name);
 		request.setActive(active);
 		return request;
 	}
@@ -256,7 +256,7 @@ public class CategoryIntegrationTest {
 		// Criar produto vinculado
 		ProductEntity product = new ProductEntity();
 		product.setId(UUID.randomUUID());
-		product.setName("Produto Vinculado");
+		product.setTitle("Produto Vinculado");
 		product.setActive(true);
 		product.setCategory(categoryToDelete);
 		productRepository.save(product);
@@ -267,7 +267,7 @@ public class CategoryIntegrationTest {
 		// Assert: Produto deve estar vinculado a "Outros"
 		var updatedProduct = productRepository.findById(product.getId()).orElse(null);
 		assert updatedProduct != null;
-		assert "Outros".equals(updatedProduct.getCategory().getName());
+		assert "Outros".equals(updatedProduct.getCategory().getTitle());
 	}
 
 	@Test

@@ -75,7 +75,7 @@ class OrderControllerIntegrationTest {
 
 		product = new ProductEntity();
 		product.setId(UUID.randomUUID());
-		product.setName("Test Product");
+		product.setTitle("Test Product");
 		product.setPrice(new BigDecimal("100.00"));
 		product.setActive(true);
 		product.ensureMainVariant().setId(UUID.randomUUID());

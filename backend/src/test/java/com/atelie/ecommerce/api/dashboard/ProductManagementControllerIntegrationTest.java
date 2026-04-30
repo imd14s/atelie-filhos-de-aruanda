@@ -148,7 +148,7 @@ class ProductManagementControllerIntegrationTest {
 	@WithMockUser(roles = "ADMIN")
 	@DisplayName("[BC] List with pagination should work correctly")
 	void listAll_Pagination_ShouldWork() throws Exception {
-		ProductResponse response = ProductResponse.builder().productId(testProduct.getId()).name(testProduct.getTitle())
+		ProductResponse response = ProductResponse.builder().productId(testProduct.getId()).title(testProduct.getTitle())
 				.price(testProduct.getPrice()).build();
 
 		Page<Product> page = new PageImpl<>(List.of(testProduct), PageRequest.of(1, 5), 20);

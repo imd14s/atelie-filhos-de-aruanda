@@ -136,6 +136,8 @@ public class PaymentRequest {
 
         public String getId() { return id; }
         public String getName() { return name; }
+        public String getTitle() { return getName(); }
+        public String getProductTitle() { return getName(); }
         public String getDescription() { return description; }
         public String getCategoryId() { return categoryId; }
         public Integer getQuantity() { return quantity; }

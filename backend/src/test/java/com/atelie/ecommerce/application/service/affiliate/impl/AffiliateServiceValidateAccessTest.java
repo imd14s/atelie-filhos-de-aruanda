@@ -65,9 +65,9 @@ class AffiliateServiceValidateAccessTest {
 	}
 
 	@Test
-	@DisplayName("validateAccess: Should allow profile access for SUSPENDED status")
-	void validateAccess_WhenStatusIsSuspended_ShouldAllowProfileAccess() {
-		assertDoesNotThrow(() -> {
+	@DisplayName("validateAccess: Should deny profile access for SUSPENDED status")
+	void validateAccess_WhenStatusIsSuspended_ShouldDenyProfileAccess() {
+		assertThrows(AffiliateStatusNotAllowedException.class, () -> {
 			affiliateService.validateAccess(AffiliateStatus.SUSPENDED, "profile");
 		});
 	}

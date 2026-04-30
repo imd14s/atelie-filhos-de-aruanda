@@ -56,10 +56,10 @@ public class ProductControllerTest {
 	}
 
 	private ProductCreateRequest createBaseCreateRequest(String title) {
-		return ProductCreateRequest.builder().name(title).description(title + " Description")
+		return ProductCreateRequest.builder().title(title).description(title + " Description")
 				.price(BigDecimal.valueOf(100.0)).weight(BigDecimal.valueOf(0.5)).height(BigDecimal.valueOf(10.0))
 				.width(BigDecimal.valueOf(15.0)).length(BigDecimal.valueOf(20.0)).categoryId(categoryId).active(true)
-				.variants(List.of(ProductCreateRequest.VariantRequest.builder().name(title + " - Main")
+				.variants(List.of(ProductCreateRequest.VariantRequest.builder().title(title + " - Main")
 						.description(title + " Description").sku("SKU-" + UUID.randomUUID().toString().substring(0, 8))
 						.price(BigDecimal.valueOf(100.0)).stock(10).weight(BigDecimal.valueOf(0.5))
 						.height(BigDecimal.valueOf(10.0)).width(BigDecimal.valueOf(15.0))
@@ -72,7 +72,7 @@ public class ProductControllerTest {
 	@MethodSource("provideSearchFilters")
 	void getAllProducts_DDT(String scenario, String q, UUID catId, String mkt, String expectedTitle) throws Exception {
 		// Arrange
-		Product mockProduct = Product.builder().id(UUID.randomUUID()).name(expectedTitle)
+		Product mockProduct = Product.builder().id(UUID.randomUUID()).title(expectedTitle)
 				.price(BigDecimal.valueOf(100.0)).active(true).build();
 
 		org.springframework.data.domain.Page<Product> mockPage = new org.springframework.data.domain.PageImpl<>(
@@ -105,7 +105,7 @@ public class ProductControllerTest {
 	@MethodSource("provideGetByIdScenarios")
 	void getById_DDT(String scenario, UUID id, boolean exists, int expectedStatus) throws Exception {
 		if (exists) {
-			Product p = Product.builder().id(id).name("Found").build();
+			Product p = Product.builder().id(id).title("Found").build();
 			when(productService.findById(id)).thenReturn(p);
 		} else {
 			when(productService.findById(id))
@@ -125,7 +125,7 @@ public class ProductControllerTest {
 	@WithMockUser(roles = "ADMIN")
 	void createProduct_ValidPayload_ShouldReturn() throws Exception {
 		ProductCreateRequest request = createBaseCreateRequest("New Product");
-		Product savedProduct = Product.builder().id(UUID.randomUUID()).name("New Product").price(BigDecimal.TEN)
+		Product savedProduct = Product.builder().id(UUID.randomUUID()).title("New Product").price(BigDecimal.TEN)
 				.build();
 		when(productService.saveProduct(any(), any())).thenReturn(savedProduct);
 

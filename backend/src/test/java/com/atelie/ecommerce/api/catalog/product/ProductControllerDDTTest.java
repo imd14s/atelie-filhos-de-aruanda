@@ -61,7 +61,7 @@ public class ProductControllerDDTTest {
 					.thenThrow(new InvalidEntityException("Security Violation: SQL Injection detected"));
 		} else {
 			when(productService.saveProduct(any(), any())).thenReturn(Product.builder().id(UUID.randomUUID())
-					.name(request != null ? request.getTitle() : "Safe Product").build());
+					.title(request != null ? request.getTitle() : "Safe Product").build());
 		}
 
 		MockMultipartFile productPart = null;
@@ -108,7 +108,7 @@ public class ProductControllerDDTTest {
 
 	private static ProductCreateRequest createValidRequest(String name) {
 		ProductCreateRequest request = new ProductCreateRequest();
-		request.setName(name);
+		request.setTitle(name);
 		request.setDescription("Clean Description");
 		request.setPrice(BigDecimal.TEN);
 		request.setWeight(new BigDecimal("1.0"));
@@ -119,7 +119,7 @@ public class ProductControllerDDTTest {
 		request.setActive(true);
 
 		ProductCreateRequest.VariantRequest variant = new ProductCreateRequest.VariantRequest();
-		variant.setName(name + " v1");
+		variant.setTitle(name + " v1");
 		variant.setPrice(BigDecimal.TEN);
 		variant.setStock(10);
 		variant.setIsMain(true);

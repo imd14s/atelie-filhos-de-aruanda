@@ -92,7 +92,7 @@ class ProductFullDDTTest {
 		lenient().when(securityValidator.sanitizeHtml(anyString())).thenAnswer(inv -> inv.getArgument(0));
 
 		lenient().when(categoryGateway.findById(any()))
-				.thenReturn(Optional.of(Category.builder().id(categoryId).name("Test Category").active(true).build()));
+				.thenReturn(Optional.of(Category.builder().id(categoryId).title("Test Category").active(true).build()));
 
 		lenient().when(persistenceMapper.toDomain(any(ProductEntity.class))).thenAnswer(inv -> {
 			ProductEntity entity = inv.getArgument(0);
@@ -101,12 +101,12 @@ class ProductFullDDTTest {
 
 			List<ProductVariant> variants = entity.getVariants() != null
 					? entity.getVariants().stream()
-							.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getTitle())
+							.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).title(v.getTitle())
 									.price(v.getPrice()).stock(v.getStock()).isMain(v.getIsMain()).build())
 							.toList()
 					: List.of();
 
-			return Product.builder().id(entity.getId()).name(entity.getTitle()).active(entity.isActive())
+			return Product.builder().id(entity.getId()).title(entity.getTitle()).active(entity.isActive())
 					.variants(variants).build();
 		});
 	}
@@ -121,33 +121,33 @@ class ProductFullDDTTest {
 		return Stream.of(
 				// ==================== CAMINHOS FELIZES ====================
 				arguments("CF01", "Criar produto com 2 variantes válidas", Product.builder()
-						.name("Produto com 2 Variantes").categoryId(catId)
+						.title("Produto com 2 Variantes").categoryId(catId)
 						.variants(List.of(createVariant("SKU-001", "Variante 1", new BigDecimal("100.00"), 10, true),
 								createVariant("SKU-002", "Variante 2", new BigDecimal("150.00"), 5, false)))
 						.build(), false, null, null, "LOW"),
 
 				// ==================== VALIDAÇÕES OBRIGATÓRIAS ====================
 				arguments("VAL01", "Não pode criar produto sem título (nome nulo)",
-						Product.builder().name(null).categoryId(catId)
+						Product.builder().title(null).categoryId(catId)
 								.variants(List.of(createVariant("SKU-001", "V1", new BigDecimal("100.00"), 10, true)))
 								.build(),
 						true, ".*[Nn]ome.*|[Nn]ame.*|[Oo]brigat.*", null, "HIGH"),
 				arguments("VAL02", "Não pode criar produto sem título (nome vazio)",
-						Product.builder().name("").categoryId(catId)
+						Product.builder().title("").categoryId(catId)
 								.variants(List.of(createVariant("SKU-001", "V1", new BigDecimal("100.00"), 10, true)))
 								.build(),
 						true, ".*[Nn]ome.*|[Nn]ame.*|[Oo]brigat.*", null, "HIGH"),
 				arguments("VAL03", "Não pode salvar sem categoria",
-						Product.builder().name("Produto sem Categoria").categoryId(null)
+						Product.builder().title("Produto sem Categoria").categoryId(null)
 								.variants(List.of(createVariant("SKU-001", "V1", new BigDecimal("100.00"), 10, true)))
 								.build(),
 						true, ".*[Cc]ategoria.*|[Cc]ategory.*|[Oo]brigat.*", null, "HIGH"),
 				arguments("VAL04", "Não pode salvar sem preço de venda (preço nulo)",
-						Product.builder().name("Produto sem Preço").categoryId(catId)
+						Product.builder().title("Produto sem Preço").categoryId(catId)
 								.variants(List.of(createVariant("SKU-001", "V1", null, 10, true))).build(),
 						true, ".*[Pp]reço.*|[Pp]rice.*|[Oo]brigat.*", null, "CRITICAL"),
 				arguments("VAL05", "Não pode salvar sem dimensões (peso nulo)",
-						Product.builder().name("Produto sem Dimensão").categoryId(catId)
+						Product.builder().title("Produto sem Dimensão").categoryId(catId)
 								.variants(List.of(createVariantWithDimensions("SKU-001", "V1", new BigDecimal("100.00"),
 										10, true, null, null, null, null)))
 								.build(),
@@ -155,7 +155,7 @@ class ProductFullDDTTest {
 
 				// ==================== MODIFICAÇÃO DA VARIANTE PRINCIPAL ====================
 				arguments("MOD01", "Modificar variante principal - troca de isMain",
-						Product.builder().name("Produto Troca Principal").categoryId(catId)
+						Product.builder().title("Produto Troca Principal").categoryId(catId)
 								.variants(List.of(createVariant("SKU-001", "V1", new BigDecimal("100.00"), 10, false),
 										createVariant("SKU-002", "V2", new BigDecimal("150.00"), 5, true)))
 								.build(),
@@ -167,12 +167,12 @@ class ProductFullDDTTest {
 
 				// ==================== SEGURANÇA - INJEÇÃO ====================
 				arguments("SEC01", "XSS no nome do produto",
-						Product.builder().name("<script>alert('XSS')</script>").categoryId(catId)
+						Product.builder().title("<script>alert('XSS')</script>").categoryId(catId)
 								.variants(List.of(createVariant("SKU-001", "V1", new BigDecimal("100.00"), 10, true)))
 								.build(),
 						true, ".*[Xx]ss.*|[Ss]cript.*|[Ii]nválido.*", null, "CRITICAL"),
 				arguments("SEC02", "SQL Injection no SKU",
-						Product.builder().name("Produto SQL Injection").categoryId(catId)
+						Product.builder().title("Produto SQL Injection").categoryId(catId)
 								.variants(List.of(createVariant("SKU'; DROP TABLE products; --", "V1",
 										new BigDecimal("100.00"), 10, true)))
 								.build(),
@@ -180,7 +180,7 @@ class ProductFullDDTTest {
 
 				// ==================== DUPLICAÇÃO DE SKU ====================
 				arguments("DUP01", "SKU duplicado na lista de variantes",
-						Product.builder().name("Produto SKU Duplicado").categoryId(catId)
+						Product.builder().title("Produto SKU Duplicado").categoryId(catId)
 								.variants(List.of(createVariant("SKU-001", "V1", new BigDecimal("100.00"), 10, true),
 										createVariant("SKU-001", "V2", new BigDecimal("150.00"), 5, false)))
 								.build(),
@@ -193,7 +193,7 @@ class ProductFullDDTTest {
 	void createProduct_FullDDT(ProductScenario scenario) {
 		// Setup comum
 		lenient().when(categoryGateway.findById(any()))
-				.thenReturn(Optional.of(Category.builder().id(categoryId).name("Test").active(true).build()));
+				.thenReturn(Optional.of(Category.builder().id(categoryId).title("Test").active(true).build()));
 
 		if (scenario.shouldFail) {
 			lenient().when(productGateway.save(any(ProductEntity.class)))
@@ -237,13 +237,13 @@ class ProductFullDDTTest {
 	// ==================== MÉTODOS AUXILIARES ====================
 
 	private static ProductVariant createVariant(String sku, String name, BigDecimal price, int stock, boolean isMain) {
-		return ProductVariant.builder().sku(sku).name(name).price(price).stock(stock).isMain(isMain).active(true)
+		return ProductVariant.builder().sku(sku).title(name).price(price).stock(stock).isMain(isMain).active(true)
 				.build();
 	}
 
 	private static ProductVariant createVariantWithDimensions(String sku, String name, BigDecimal price, int stock,
 			boolean isMain, BigDecimal weight, BigDecimal height, BigDecimal width, BigDecimal length) {
-		return ProductVariant.builder().sku(sku).name(name).price(price).stock(stock).isMain(isMain).active(true)
+		return ProductVariant.builder().sku(sku).title(name).price(price).stock(stock).isMain(isMain).active(true)
 				.weight(weight).height(height).width(width).length(length).build();
 	}
 

@@ -78,22 +78,22 @@ class BlogServiceDDTTest {
 
 	static Stream<CategoryScenario> categoryCreationScenarios() {
 		UUID parentId = UUID.randomUUID();
-		BlogCategory parent = BlogCategory.builder().id(parentId).name("Parent").build();
-		BlogCategory parentIsChild = BlogCategory.builder().id(parentId).name("Child").parentId(UUID.randomUUID())
+		BlogCategory parent = BlogCategory.builder().id(parentId).title("Parent").build();
+		BlogCategory parentIsChild = BlogCategory.builder().id(parentId).title("Child").parentId(UUID.randomUUID())
 				.build();
 
 		return Stream.of(
 				new CategoryScenario("Sucesso: Categoria principal",
-						BlogCategoryRequest.builder().name("Tech").active(true).build(), Optional.empty(), null, null),
+						BlogCategoryRequest.builder().title("Tech").active(true).build(), Optional.empty(), null, null),
 				new CategoryScenario("Sucesso: Subcategoria nível 2",
-						BlogCategoryRequest.builder().name("Java").parentId(parentId).active(true).build(),
+						BlogCategoryRequest.builder().title("Java").parentId(parentId).active(true).build(),
 						Optional.of(parent), null, null),
 				new CategoryScenario("Falha: Pai não encontrado",
-						BlogCategoryRequest.builder().name("Java").parentId(UUID.randomUUID()).build(),
+						BlogCategoryRequest.builder().title("Java").parentId(UUID.randomUUID()).build(),
 						Optional.empty(), com.atelie.ecommerce.domain.exception.NotFoundException.class,
 						"Categoria pai não encontrada"),
 				new CategoryScenario("Falha: Hierarquia nível 3 (Pai já é filho)",
-						BlogCategoryRequest.builder().name("Spring").parentId(parentId).build(),
+						BlogCategoryRequest.builder().title("Spring").parentId(parentId).build(),
 						Optional.of(parentIsChild), BusinessException.class, "limitada a 2 níveis"));
 	}
 
@@ -107,7 +107,7 @@ class BlogServiceDDTTest {
 	@DisplayName("DDT: Exclusão de Categorias")
 	void deleteCategoryDDT(DeletionScenario scenario) {
 		// Arrange
-		BlogCategory category = BlogCategory.builder().id(scenario.categoryId).name("To Delete").build();
+		BlogCategory category = BlogCategory.builder().id(scenario.categoryId).title("To Delete").build();
 		when(blogRepository.findCategoryById(scenario.categoryId)).thenReturn(Optional.of(category));
 
 		when(blogRepository.findPostsByCategoryList(scenario.categoryId, false)).thenReturn(scenario.linkedPosts);
@@ -117,7 +117,7 @@ class BlogServiceDDTTest {
 		if (!scenario.linkedPosts.isEmpty()) {
 			if (scenario.othersCategoryExists) {
 				when(blogRepository.findAllCategories(true))
-						.thenReturn(List.of(BlogCategory.builder().id(othersId).name("Outros").build()));
+						.thenReturn(List.of(BlogCategory.builder().id(othersId).title("Outros").build()));
 			} else {
 				when(blogRepository.findAllCategories(true)).thenReturn(Collections.emptyList());
 				when(blogRepository.saveCategory(any())).thenAnswer(i -> {
@@ -144,7 +144,7 @@ class BlogServiceDDTTest {
 	static Stream<DeletionScenario> deletionScenarios() {
 		UUID catId = UUID.randomUUID();
 		BlogPost post = BlogPost.builder().id(UUID.randomUUID()).title("Post 1").categoryId(catId).build();
-		BlogCategory child = BlogCategory.builder().id(UUID.randomUUID()).name("Child").parentId(catId).build();
+		BlogCategory child = BlogCategory.builder().id(UUID.randomUUID()).title("Child").parentId(catId).build();
 
 		return Stream.of(
 				new DeletionScenario("Sucesso: Excluir categoria vazia", catId, Collections.emptyList(),

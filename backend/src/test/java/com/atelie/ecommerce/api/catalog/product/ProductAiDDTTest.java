@@ -69,7 +69,7 @@ public class ProductAiDDTTest {
 	@MethodSource("aiScenarios")
 	void productAi_DDT(AiScenario scenario) throws Exception {
 		// Setup Mocks
-		Product product = Product.builder().id(scenario.productId()).name(scenario.productName())
+		Product product = Product.builder().id(scenario.productId()).title(scenario.productName())
 				.imageUrl(scenario.imageUrl()).build();
 
 		when(productService.findById(scenario.productId())).thenReturn(product);

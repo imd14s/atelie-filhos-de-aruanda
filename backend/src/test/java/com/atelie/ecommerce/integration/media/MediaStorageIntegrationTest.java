@@ -63,7 +63,7 @@ public class MediaStorageIntegrationTest {
 
 		category = new CategoryEntity();
 		category.setId(UUID.randomUUID());
-		category.setName("Media Test Category");
+		category.setTitle("Media Test Category");
 		category.setActive(true);
 		categoryRepository.save(category);
 	}
@@ -77,8 +77,8 @@ public class MediaStorageIntegrationTest {
 				"fake video content".getBytes());
 
 		// 2. Create product request
-		Product domain = Product.builder().name("Media Test Product").categoryId(category.getId()).price(BigDecimal.TEN)
-				.variants(Collections.singletonList(ProductVariant.builder().name("Main Variant")
+		Product domain = Product.builder().title("Media Test Product").categoryId(category.getId()).price(BigDecimal.TEN)
+				.variants(Collections.singletonList(ProductVariant.builder().title("Main Variant")
 						.sku("MEDIA-TEST-SKU-" + UUID.randomUUID().toString().substring(0, 8)).isMain(true)
 						.media(Arrays.asList(ProductMedia.builder().url("cid:test-image.jpg").type("IMAGE").build(),
 								ProductMedia.builder().url("cid:test-video.mp4").type("VIDEO").build()))

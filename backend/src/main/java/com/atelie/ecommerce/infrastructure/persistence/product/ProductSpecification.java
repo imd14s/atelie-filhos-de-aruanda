@@ -73,4 +73,33 @@ String escapedToken = SearchNormalizer.escapeLikePattern(token);
 			return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
 		};
 	}
+	public static Specification<ProductEntity> fullTextFallback(String term, UUID categoryId) {
+		return (root, criteriaQuery, criteriaBuilder) -> {
+			criteriaQuery.distinct(true);
+			List<Predicate> predicates = new ArrayList<>();
+
+			if (term != null && !term.isBlank()) {
+				Join<ProductEntity, ProductVariantEntity> variantsJoin = root.join("variants", JoinType.LEFT);
+				String pattern = "%" + SearchNormalizer.normalize(term).toLowerCase() + "%";
+				
+				// Normalização de acentos no DB usando function translate se disponível, ou LIKE simples como fallback
+				Predicate titleMatch = criteriaBuilder.like(
+						criteriaBuilder.lower(root.get("title")), pattern);
+				
+				Predicate variantTitleMatch = criteriaBuilder.like(
+						criteriaBuilder.lower(variantsJoin.get("title")), pattern);
+				
+				Predicate skuMatch = criteriaBuilder.like(
+						criteriaBuilder.lower(variantsJoin.get("sku")), pattern);
+
+				predicates.add(criteriaBuilder.or(titleMatch, variantTitleMatch, skuMatch));
+			}
+
+			if (categoryId != null) {
+				predicates.add(criteriaBuilder.equal(root.get("category").get("id"), categoryId));
+			}
+
+			return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+		};
+	}
 }

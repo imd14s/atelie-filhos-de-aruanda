@@ -7,7 +7,7 @@ public class OrderItem {
 	private String id;
 	private String productId;
 	private String variantId;
-	private String productName;
+	private String productTitle;
 	private String productImage;
 	private String sku;
 	private Integer quantity;
@@ -19,8 +19,10 @@ public class OrderItem {
     public void setProductId(String productId) { this.productId = productId; }
     public String getVariantId() { return variantId; }
     public void setVariantId(String variantId) { this.variantId = variantId; }
-    public String getProductName() { return productName; }
-    public void setProductName(String productName) { this.productName = productName; }
+    public String getProductTitle() { return productTitle; }
+    public void setProductTitle(String productTitle) { this.productTitle = productTitle; }
+    public String getProductName() { return getProductTitle(); }
+    public void setProductName(String productName) { setProductTitle(productName); }
     public String getProductImage() { return productImage; }
     public void setProductImage(String productImage) { this.productImage = productImage; }
     public String getSku() { return sku; }
@@ -35,12 +37,13 @@ public class OrderItem {
     public static OrderItemBuilder builder() { return new OrderItemBuilder(); }
 
     public static class OrderItemBuilder {
-        private String id; private String productId; private String variantId; private String productName; private String productImage; private String sku; private Integer quantity; private BigDecimal price; private BigDecimal discount;
+        private String id; private String productId; private String variantId; private String productTitle; private String productImage; private String sku; private Integer quantity; private BigDecimal price; private BigDecimal discount;
 
         public OrderItemBuilder id(String id) { this.id = id; return this; }
         public OrderItemBuilder productId(String productId) { this.productId = productId; return this; }
         public OrderItemBuilder variantId(String variantId) { this.variantId = variantId; return this; }
-        public OrderItemBuilder productName(String productName) { this.productName = productName; return this; }
+        public OrderItemBuilder productTitle(String productTitle) { this.productTitle = productTitle; return this; }
+        public OrderItemBuilder productName(String productName) { return productTitle(productName); }
         public OrderItemBuilder productImage(String productImage) { this.productImage = productImage; return this; }
         public OrderItemBuilder sku(String sku) { this.sku = sku; return this; }
         public OrderItemBuilder quantity(Integer quantity) { this.quantity = quantity; return this; }
@@ -52,7 +55,7 @@ public class OrderItem {
             item.setId(id);
             item.setProductId(productId);
             item.setVariantId(variantId);
-            item.setProductName(productName);
+            item.setProductTitle(productTitle);
             item.setProductImage(productImage);
             item.setSku(sku);
             item.setQuantity(quantity);

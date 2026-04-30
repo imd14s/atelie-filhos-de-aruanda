@@ -114,7 +114,7 @@ class ProductVariantServiceDDTTest {
 
 		try {
 			if (scenario.productExists()) {
-				ProductEntity productEntity = ProductEntity.builder().id(existingProductId).name("Produto Teste")
+				ProductEntity productEntity = ProductEntity.builder().id(existingProductId).title("Produto Teste")
 						.price(new BigDecimal("100.00")).build();
 				lenient().when(productRepository.findById(existingProductId)).thenReturn(Optional.of(productEntity));
 			} else {
