@@ -4,6 +4,32 @@ Este documento registra as decisões técnicas, causas raiz e padrões adotados 
 
 ---
 
+## 31. Fix: Checkstyle Naming Violations in Domain Model (2026-04-30)
+
+### Problema Identificado
+O build do backend falhava devido a violações de Checkstyle na regra `ParameterName`.
+
+### Causa Raiz
+1. **Nomes de parâmetros curtos:** O parâmetro `o` no método `equals` das classes `AffiliateCoupon` e `AffiliateCommission` tinha apenas 1 caractere.
+2. **Padrão de Nomenclatura:** O projeto exige nomes com no mínimo 4 caracteres (exceções: `id`, `sku`, `cep`, `log`, `url`).
+
+### Solução Adotada
+- Renomeado o parâmetro `o` para `otherObject` em ambos os arquivos.
+- Validado com `mvn checkstyle:check` e `mvn clean compile`.
+
+**Arquivos alterados:**
+- `backend/src/main/java/com/atelie/ecommerce/domain/affiliate/model/AffiliateCoupon.java`
+- `backend/src/main/java/com/atelie/ecommerce/domain/affiliate/model/AffiliateCommission.java`
+
+### Resultado
+- Build do backend bem-sucedido.
+- 0 violações de Checkstyle reportadas.
+
+### Lição Aprendida
+- **Seguir regras de nomenclatura rigorosamente:** Mesmo em métodos padrão como `equals`, os nomes devem ser descritivos e atender ao limite mínimo de caracteres do projeto.
+
+---
+
 ## 30. TASK 4 - Catalog Core Services - Code Review e Tradução (2026-04-30)
 
 ### Problema Identificado no Code Review

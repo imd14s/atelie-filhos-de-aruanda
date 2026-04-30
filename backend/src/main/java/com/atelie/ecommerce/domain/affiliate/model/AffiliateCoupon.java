@@ -127,10 +127,10 @@ public class AffiliateCoupon {
 	}
 
 	@Override
-	public boolean equals(Object o) {
-		if (this == o) return true;
-		if (o == null || getClass() != o.getClass()) return false;
-		AffiliateCoupon that = (AffiliateCoupon) o;
+	public boolean equals(Object otherObject) {
+		if (this == otherObject) return true;
+		if (otherObject == null || getClass() != otherObject.getClass()) return false;
+		AffiliateCoupon that = (AffiliateCoupon) otherObject;
 		return Objects.equals(id, that.id);
 	}
 

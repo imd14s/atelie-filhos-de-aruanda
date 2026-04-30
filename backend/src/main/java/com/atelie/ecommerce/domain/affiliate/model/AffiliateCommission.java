@@ -147,10 +147,10 @@ public class AffiliateCommission {
 	}
 
 	@Override
-	public boolean equals(Object o) {
-		if (this == o) return true;
-		if (o == null || getClass() != o.getClass()) return false;
-		AffiliateCommission that = (AffiliateCommission) o;
+	public boolean equals(Object otherObject) {
+		if (this == otherObject) return true;
+		if (otherObject == null || getClass() != otherObject.getClass()) return false;
+		AffiliateCommission that = (AffiliateCommission) otherObject;
 		return Objects.equals(id, that.id);
 	}
 
