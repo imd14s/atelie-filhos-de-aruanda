@@ -58,7 +58,7 @@ public class ProductSubscriptionController {
 
 	@PatchMapping("/{id}/status")
 	@PreAuthorize("isAuthenticated()")
-	public ProductSubscriptionResponse updateStatus(@PathVariable UUID subscriptionId, @RequestParam String status,
+	public ProductSubscriptionResponse updateStatus(@PathVariable("id") UUID subscriptionId, @RequestParam String status,
 			Authentication authentication) {
 
 		UUID userId = getAuthenticatedUserId(authentication);

@@ -2,6 +2,7 @@ package com.atelie.ecommerce.domain.affiliate.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -123,5 +124,24 @@ public class AffiliateCoupon {
 	 */
 	public static BigDecimal defaultDiscountPercentage() {
 		return MAX_DISCOUNT_PERCENTAGE;
+	}
+
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (o == null || getClass() != o.getClass()) return false;
+		AffiliateCoupon that = (AffiliateCoupon) o;
+		return Objects.equals(id, that.id);
+	}
+
+	@Override
+	public int hashCode() {
+		return Objects.hash(id);
+	}
+
+	@Override
+	public String toString() {
+		return "AffiliateCoupon{id=" + id + ", affiliateId=" + affiliateId + ", couponId=" + couponId
+				+ ", discountPercentage=" + discountPercentage + "}";
 	}
 }

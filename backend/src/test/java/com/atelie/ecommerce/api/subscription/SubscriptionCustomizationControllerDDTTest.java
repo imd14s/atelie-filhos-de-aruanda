@@ -30,6 +30,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.atelie.ecommerce.EcommerceApplication;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionCustomizationRequest;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionCustomizationResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
@@ -45,7 +46,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Tests cover happy paths (CF), boundary conditions (BC),
  * flow errors (FE), security access (SA), and security injection (SI).
  */
-@SpringBootTest
+@SpringBootTest(classes = EcommerceApplication.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class SubscriptionCustomizationControllerDDTTest {

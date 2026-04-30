@@ -29,6 +29,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.atelie.ecommerce.EcommerceApplication;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionRequestDTO;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionRequestDTO.SubscriptionItemRequestDTO;
 import com.atelie.ecommerce.application.service.subscription.UserSubscriptionService;
@@ -43,7 +44,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Valida caminhos felizes, boundary, segurança e injeção.
  * Quando o teste falha, a implementação deve ser corrigida.
  */
-@SpringBootTest
+@SpringBootTest(classes = EcommerceApplication.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @WithMockUser(authorities = {"ROLE_CUSTOMER"})

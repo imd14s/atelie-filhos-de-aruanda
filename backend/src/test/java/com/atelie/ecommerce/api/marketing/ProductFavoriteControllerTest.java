@@ -32,6 +32,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.atelie.ecommerce.EcommerceApplication;
 import com.atelie.ecommerce.TestConstants;
 import com.atelie.ecommerce.api.common.exception.GlobalExceptionHandler;
 import com.atelie.ecommerce.application.security.UserPrincipal;
@@ -45,7 +46,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 /** DDT Tests for ProductFavoriteController - Product Favorites Management */
 @WebMvcTest(ProductFavoriteController.class)
 @ActiveProfiles("test")
-@Import(GlobalExceptionHandler.class)
+@Import({GlobalExceptionHandler.class, EcommerceApplication.class})
 class ProductFavoriteControllerTest {
 
 	@Autowired

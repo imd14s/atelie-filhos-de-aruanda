@@ -29,6 +29,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.atelie.ecommerce.EcommerceApplication;
 import com.atelie.ecommerce.TestConstants;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
@@ -37,7 +38,7 @@ import com.atelie.ecommerce.application.service.marketing.ProductViewHistoryServ
 /**
  * DDT Tests for ProductViewHistoryController - Product View History Management
  */
-@SpringBootTest
+@SpringBootTest(classes = EcommerceApplication.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ProductViewHistoryControllerTest {

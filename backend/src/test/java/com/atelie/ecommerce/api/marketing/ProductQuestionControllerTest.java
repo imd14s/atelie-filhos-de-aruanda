@@ -31,6 +31,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.atelie.ecommerce.EcommerceApplication;
 import com.atelie.ecommerce.TestConstants;
 import com.atelie.ecommerce.api.marketing.mapper.ProductQuestionMapper;
 import com.atelie.ecommerce.application.dto.marketing.ProductQuestionResponse;
@@ -39,7 +40,7 @@ import com.atelie.ecommerce.application.service.marketing.ProductQuestionService
 import com.atelie.ecommerce.domain.marketing.model.ProductQuestion;
 
 /** DDT Tests for ProductQuestionController - Product Questions Management */
-@SpringBootTest
+@SpringBootTest(classes = EcommerceApplication.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ProductQuestionControllerTest {

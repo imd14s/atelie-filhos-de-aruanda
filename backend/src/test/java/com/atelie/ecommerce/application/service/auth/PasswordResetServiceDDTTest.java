@@ -107,14 +107,14 @@ class PasswordResetServiceDDTTest {
 		}
 	}
 
-	private void setupRequestReset(String email) {
-		if ("test@example.com".equals(email)) {
-			when(userRepository.findByEmail(email)).thenReturn(Optional.of(validUser));
-			when(configService.requireString("app.frontend-url")).thenReturn("http://localhost:5173");
-		} else {
-			when(userRepository.findByEmail(email)).thenReturn(Optional.empty());
-		}
-	}
+private void setupRequestReset(String email) {
+    if ("test@example.com".equals(email)) {
+      lenient().when(userRepository.findByEmail(email)).thenReturn(Optional.of(validUser));
+      lenient().when(configService.requireString("app.frontend-url")).thenReturn("http://localhost:5173");
+    } else {
+      lenient().when(userRepository.findByEmail(email)).thenReturn(Optional.empty());
+    }
+  }
 
   static Stream<Arguments> resetPasswordScenarios() {
     return Stream.of(
@@ -151,22 +151,22 @@ class PasswordResetServiceDDTTest {
 		}
 	}
 
-	private void setupResetPassword(String token) {
-		if ("valid-token".equals(token)) {
-			validUser.setResetPasswordToken(token);
-			validUser.setResetPasswordExpiresAt(LocalDateTime.now().plusHours(1));
-			when(userRepository.findByResetPasswordToken(token)).thenReturn(Optional.of(validUser));
-			when(passwordEncoder.encode(anyString())).thenReturn("encodedNewPassword");
-		} else if ("expired-token".equals(token)) {
-			when(userRepository.findByResetPasswordToken(token)).thenReturn(Optional.of(userWithExpiredToken));
-		} else if ("invalid-token".equals(token)) {
-			when(userRepository.findByResetPasswordToken(token)).thenReturn(Optional.empty());
-		} else if ("used-token".equals(token)) {
-			userWithUsedToken.setResetPasswordToken(null);
-			userWithUsedToken.setResetPasswordExpiresAt(null);
-			when(userRepository.findByResetPasswordToken(token)).thenReturn(Optional.empty());
-		}
-	}
+private void setupResetPassword(String token) {
+    if ("valid-token".equals(token)) {
+      validUser.setResetPasswordToken(token);
+      validUser.setResetPasswordExpiresAt(LocalDateTime.now().plusHours(1));
+      lenient().when(userRepository.findByResetPasswordToken(token)).thenReturn(Optional.of(validUser));
+      lenient().when(passwordEncoder.encode(anyString())).thenReturn("encodedNewPassword");
+    } else if ("expired-token".equals(token)) {
+      lenient().when(userRepository.findByResetPasswordToken(token)).thenReturn(Optional.of(userWithExpiredToken));
+    } else if ("invalid-token".equals(token)) {
+      lenient().when(userRepository.findByResetPasswordToken(token)).thenReturn(Optional.empty());
+    } else if ("used-token".equals(token)) {
+      userWithUsedToken.setResetPasswordToken(null);
+      userWithUsedToken.setResetPasswordExpiresAt(null);
+      lenient().when(userRepository.findByResetPasswordToken(token)).thenReturn(Optional.empty());
+    }
+  }
 
   static Stream<Arguments> tokenExpirationScenarios() {
     return Stream.of(
@@ -191,13 +191,13 @@ class PasswordResetServiceDDTTest {
 	 */
 	@ParameterizedTest(name = "{0}: {1}")
 	@MethodSource("tokenExpirationScenarios")
-	void resetPassword_TokenExpiration_DDT(String scenarioId, String description, String token,
-		LocalDateTime expiresAt, Class<? extends Throwable> expectedException, String securityLevel) {
+void resetPassword_TokenExpiration_DDT(String scenarioId, String description, String token,
+    LocalDateTime expiresAt, Class<? extends Throwable> expectedException, String securityLevel) {
 
-		validUser.setResetPasswordToken(token);
-		validUser.setResetPasswordExpiresAt(expiresAt);
-		when(userRepository.findByResetPasswordToken(token)).thenReturn(Optional.of(validUser));
-		lenient().when(passwordEncoder.encode(anyString())).thenReturn("encodedNewPassword");
+    validUser.setResetPasswordToken(token);
+    validUser.setResetPasswordExpiresAt(expiresAt);
+    lenient().when(userRepository.findByResetPasswordToken(token)).thenReturn(Optional.of(validUser));
+    lenient().when(passwordEncoder.encode(anyString())).thenReturn("encodedNewPassword");
 
 		if (expectedException != null) {
 			assertThrows(expectedException, () -> passwordResetService.resetPassword(token, "newPass123"));
@@ -223,12 +223,12 @@ class PasswordResetServiceDDTTest {
 	 * @param email         email to test
 	 * @param securityLevel expected security level
 	 */
-	@ParameterizedTest(name = "{0}: {1}")
-	@MethodSource("securityScenarios")
-	void requestReset_Security_DDT(String scenarioId, String description, String email, String securityLevel) {
+@ParameterizedTest(name = "{0}: {1}")
+  @MethodSource("securityScenarios")
+  void requestReset_Security_DDT(String scenarioId, String description, String email, String securityLevel) {
 
-		when(userRepository.findByEmail(email)).thenReturn(Optional.empty());
+    lenient().when(userRepository.findByEmail(email)).thenReturn(Optional.empty());
 
-		assertThrows(NotFoundException.class, () -> passwordResetService.requestReset(email));
-	}
+    assertThrows(NotFoundException.class, () -> passwordResetService.requestReset(email));
+  }
 }

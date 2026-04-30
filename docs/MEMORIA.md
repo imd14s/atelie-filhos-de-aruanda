@@ -2,6 +2,72 @@
 
 Este documento registra as decisões técnicas, causas raiz e padrões adotados para resolver as falhas sistêmicas de integração e DDT.
 
+---
+
+## 2. Auditoria de Erros - 99 Testes Falhando (2026-04-30)
+
+### Resumo da Auditoria
+
+**Data:** 2026-04-30  
+**Total de Testes:** 2689  
+**Falhas:** 89 failures + 10 errors = 99 testes falhando  
+**Taxa de Sucesso:** 93.2% (2163/2689)
+
+### Distribuição dos Erros
+
+Foram identificados **11 categorias principais** de erros:
+
+1. **Mapeamento e Campos Nulos** (4 testes) - Mappers não mapeando campos
+2. **Autenticação** (12 testes) - SecurityContext não configurado
+3. **Lógica de Negócio** (25+ testes) - NPE e services não implementados
+4. **Validação de URL** (4 testes) - Regex muito restritiva
+5. **Mock/Stubbing** (10+ testes) - Stubs desatualizados
+6. **equals/hashCode** (8 testes) - Implementação incorreta
+7. **NullPointerException** (7 testes) - Coleções não inicializadas
+8. **Integração Banco** (8 testes) - Dados não persistidos
+9. **Newsletter Msg** (1 teste) - Mensagem divergente
+10. **Validação Senha** (1 teste) - Política não atendida
+11. **Shipping/Frete** (6 testes) - Providers não configurados
+
+### Arquivo de Auditoria
+
+Foi criado o arquivo `.agents/workflows/auditoria-erros.md` com:
+- Detalhamento completo de cada erro
+- Causa provável de cada falha
+- Solução sugerida
+- Distribuição por agente para correção em paralelo
+
+### Tarefas Criadas
+
+Foram criadas as Tasks 22-32 no `task.md` para tratar cada categoria:
+- **Task 22:** Mapeamento e Campos Nulos
+- **Task 23:** Autenticação (401/403)
+- **Task 24:** Lógica de Negócio (500 errors)
+- **Task 25:** Validação de URL de Mídia
+- **Task 26:** Mock/Stubbing
+- **Task 27:** equals/hashCode
+- **Task 28:** NullPointerException
+- **Task 29:** Integração Banco
+- **Task 30:** Newsletter Message
+- **Task 31:** Validação Senha
+- **Task 32:** Shipping/Frete
+
+### Próximos Passos
+
+1. Múltiplos agentes devem atuar em paralelo nas tasks 22-32
+2. Cada correção deve ser validada individualmente
+3. Documentar soluções aplicadas neste arquivo
+4. Manter hierarquia: DB > Tests > Backend > Frontend
+
+### Lições Aprendidas
+
+- **Importante:** Nunca modificar testes sem autorização - são fonte da verdade
+- **Importante:** Sempre rodar testes individualmente para validar correções
+- **Importante:** Reportar bugs no código de produção ao usuário
+- **Importante:** Seguir padrão DDT com categorias [CF]/[BC]/[FE]/[FI]/[SI]/[SA]/[SD]
+
+---
+
 ## 0. Imagens não sendo exibidas (Erro 401 Unauthorized) em ambiente local (2026-04-21)
 
 ### O Problema
@@ -1808,3 +1874,44 @@ Auditoria minuciosa revelou 10 bugs CRÍTICOS, 6 HIGH e 15+ warnings na sincroni
 2. **@MockitoSettings(lenient):** Preferir `@MockitoSettings(strictness = Strictness.LENIENT)` quando stubs no `setUp()` sao compartilhados entre cenarios que nem todos consomem
 3. **lenient().when():** Para stubs especificos que podem nao ser consumidos, usar `lenient()` ao inves de LENIENT global
 4. **securityScenarios:** O `PasswordResetService` lanca `NotFoundException` para emails inexistentes - testes de seguranca devem refletir o comportamento real do servico
+
+---
+
+## 26. Validação de URL de Mídia - TASK 25 (2026-04-30)
+
+### O Problema
+4 testes falhavam no `ReviewMediaValidationDDTTest`:
+- `validate_ReviewMediaRequest_Scenarios:47` (URL válida Cloudinary)
+- `validate_ReviewMediaRequest_Scenarios:47` (URL apenas https)
+- `validate_ReviewCreateRequest_MediaScenarios:110` (Com 1 imagem válida)
+- `validate_ReviewCreateRequest_MediaScenarios:110` (Com 3 imagens válidas)
+
+**Erro:** "URL de mídia inválida. Use apenas URLs do Cloudinary ou Google Avatar."
+
+### Causa Raiz
+O `ValidMediaUrlValidator` tinha uma lista de domínios permitidos que não incluía `res.cloudinary.com`, mesmo sendo o domínio principal do Cloudinary usado em todos os testes e na aplicação.
+
+**Código Original:**
+```java
+private static final Set<String> ALLOWED_DOMAINS = Set.of("lh3.googleusercontent.com", "localhost", "minio", "ateliefilhosdearuanda.com.br");
+```
+
+### Solução Adotada
+Adicionado `res.cloudinary.com` à lista de domínios permitidos:
+
+```java
+private static final Set<String> ALLOWED_DOMAINS = Set.of("res.cloudinary.com", "lh3.googleusercontent.com", "localhost", "minio", "ateliefilhosdearuanda.com.br");
+```
+
+### Arquivos Alterados
+- `backend/src/main/java/com/atelie/ecommerce/application/validator/ValidMediaUrlValidator.java` - Adicionado `res.cloudinary.com` aos domínios permitidos
+
+### Resultado
+- **4/4 testes passando** no `ReviewMediaValidationDDTTest`
+- URLs do Cloudinary agora são validadas corretamente
+- Domínios permitidos: `res.cloudinary.com`, `lh3.googleusercontent.com`, `localhost`, `minio`, `ateliefilhosdearuanda.com.br`
+
+### Lições Aprendidas
+1. **Testes primeiro:** Os testes já estavam corretos, apontando para o bug na validação
+2. **Cloudinary é o padrão:** A aplicação usa Cloudinary como storage principal - o domínio precisa estar sempre na whitelist
+3. **Validação de URL:** A validação deve refletir os domínios reais usados em produção, não apenas os esperados

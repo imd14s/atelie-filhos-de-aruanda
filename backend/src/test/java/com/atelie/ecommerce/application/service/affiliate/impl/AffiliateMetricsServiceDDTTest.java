@@ -26,44 +26,55 @@ import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 /** DDT Tests for AffiliateMetricsService. */
 class AffiliateMetricsServiceDDTTest {
 
-	@Mock
-	private AffiliateCommissionRepository commissionRepository;
+@Mock
+    private AffiliateCommissionRepository commissionRepository;
 
-	@Mock
-	private OrderRepository orderRepository;
+    @Mock
+    private OrderRepository orderRepository;
 
-	@InjectMocks
-	private AffiliateMetricsServiceImpl metricsService;
+    @Mock
+    private AffiliateRepository affiliateRepository;
 
-	@BeforeEach
-	void setUp() {
-		MockitoAnnotations.openMocks(this);
-	}
+    @InjectMocks
+    private AffiliateMetricsServiceImpl metricsService;
 
-	@Test
-	@DisplayName("[CF] T01: Consolidação de métricas do dashboard")
-	void getDashboardMetrics() {
-		// Arrange
-		UUID affiliateId = UUID.randomUUID();
+    @BeforeEach
+    void setUp() {
+        MockitoAnnotations.openMocks(this);
+    }
 
-		AffiliateCommission c1 = AffiliateCommission.builder().value(new BigDecimal("10.00"))
-				.status(CommissionStatus.PENDING).build();
-		AffiliateCommission c2 = AffiliateCommission.builder().value(new BigDecimal("20.00"))
-				.status(CommissionStatus.AVAILABLE).build();
-		AffiliateCommission c3 = AffiliateCommission.builder().value(new BigDecimal("30.00"))
-				.status(CommissionStatus.PAID).build();
+@Test
+    @DisplayName("[CF] T01: Consolidação de métricas do dashboard")
+    void getDashboardMetrics() {
+        // Arrange
+        UUID affiliateId = UUID.randomUUID();
 
-		when(commissionRepository.findByAffiliateId(affiliateId)).thenReturn(List.of(c1, c2, c3));
+        Affiliate affiliate = new Affiliate();
+        affiliate.setId(affiliateId);
+        affiliate.setName("Test Affiliate");
+        affiliate.setEmail("affiliate@test.com");
+        affiliate.setStatus(AffiliateStatus.APPROVED);
 
-		// Mock de vendas (Subtotal de pedidos que usaram o cupom do criador)
-		// Precisamos decidir como buscar isso. Por enquanto, assumiremos que o
-		// repositório de ordens
-		// tem um método para isso.
-		when(orderRepository.sumTotalSalesByAffiliate(affiliateId)).thenReturn(new BigDecimal("1000.00"));
-		when(orderRepository.countOrdersByAffiliate(affiliateId)).thenReturn(10);
+        when(affiliateRepository.findById(affiliateId)).thenReturn(java.util.Optional.of(affiliate));
 
-		// Act
-		AffiliateMetricsDTO metrics = metricsService.getDashboardMetrics(affiliateId);
+        AffiliateCommission c1 = AffiliateCommission.builder().value(new BigDecimal("10.00"))
+            .status(CommissionStatus.PENDING).build();
+        AffiliateCommission c2 = AffiliateCommission.builder().value(new BigDecimal("20.00"))
+            .status(CommissionStatus.AVAILABLE).build();
+        AffiliateCommission c3 = AffiliateCommission.builder().value(new BigDecimal("30.00"))
+            .status(CommissionStatus.PAID).build();
+
+        when(commissionRepository.findByAffiliateId(affiliateId)).thenReturn(List.of(c1, c2, c3));
+
+        // Mock de vendas (Subtotal de pedidos que usaram o cupom do criador)
+        // Precisamos decidir como buscar isso. Por enquanto, assumiremos que o
+        // repositório de ordens
+        // tem um método para isso.
+        when(orderRepository.sumTotalSalesByAffiliate(affiliateId)).thenReturn(new BigDecimal("1000.00"));
+        when(orderRepository.countOrdersByAffiliate(affiliateId)).thenReturn(10);
+
+        // Act
+        AffiliateMetricsDTO metrics = metricsService.getDashboardMetrics(affiliateId);
 
 		// Assert
 		assertNotNull(metrics);
@@ -73,14 +84,11 @@ class AffiliateMetricsServiceDDTTest {
 		assertEquals(new BigDecimal("20.00"), metrics.availableCommissions());
 		assertEquals(new BigDecimal("30.00"), metrics.paidCommissions());
 		assertEquals(10, metrics.totalOrders());
-	}
+}
 
-	@Mock
-	private AffiliateRepository affiliateRepository;
-
-	@Test
-	@DisplayName("[CF] T02: Consolidação de métricas de todos os afiliados")
-	void getAllDashboardMetrics() {
+    @Test
+    @DisplayName("[CF] T02: Consolidação de métricas de todos os afiliados")
+    void getAllDashboardMetrics() {
 		UUID affiliateId1 = UUID.randomUUID();
 		UUID affiliateId2 = UUID.randomUUID();
 		UUID orderId1 = UUID.randomUUID();
@@ -105,9 +113,11 @@ class AffiliateMetricsServiceDDTTest {
 		affiliate2.setCode("CODE2");
 		affiliate2.setCommissionRate(new BigDecimal("15"));
 
-		when(affiliateRepository.findAll()).thenReturn(List.of(affiliate1, affiliate2));
+when(affiliateRepository.findAll()).thenReturn(List.of(affiliate1, affiliate2));
+        when(affiliateRepository.findById(affiliateId1)).thenReturn(java.util.Optional.of(affiliate1));
+        when(affiliateRepository.findById(affiliateId2)).thenReturn(java.util.Optional.of(affiliate2));
 
-		AffiliateCommission c1 = new AffiliateCommission();
+        AffiliateCommission c1 = new AffiliateCommission();
 		c1.setId(UUID.randomUUID());
 		c1.setAffiliateId(affiliateId1);
 		c1.setOrderId(orderId1);

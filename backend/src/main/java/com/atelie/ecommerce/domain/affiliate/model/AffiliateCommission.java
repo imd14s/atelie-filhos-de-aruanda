@@ -3,6 +3,7 @@ package com.atelie.ecommerce.domain.affiliate.model;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -143,5 +144,24 @@ public class AffiliateCommission {
 	 */
 	public static boolean isValidValue(BigDecimal value) {
 		return value != null && value.compareTo(BigDecimal.ZERO) >= 0;
+	}
+
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (o == null || getClass() != o.getClass()) return false;
+		AffiliateCommission that = (AffiliateCommission) o;
+		return Objects.equals(id, that.id);
+	}
+
+	@Override
+	public int hashCode() {
+		return Objects.hash(id);
+	}
+
+	@Override
+	public String toString() {
+		return "AffiliateCommission{id=" + id + ", affiliateId=" + affiliateId + ", orderId=" + orderId
+				+ ", value=" + value + ", status=" + status + "}";
 	}
 }

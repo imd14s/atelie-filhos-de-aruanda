@@ -12,8 +12,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class ValidMediaUrlValidator implements ConstraintValidator<ValidMediaUrl, String> {
 
-	private static final Set<String> ALLOWED_DOMAINS = Set.of("lh3.googleusercontent.com", "localhost", "minio",
-			"ateliefilhosdearuanda.com.br");
+    private static final Set<String> ALLOWED_DOMAINS = Set.of("res.cloudinary.com", "lh3.googleusercontent.com",
+            "localhost", "minio", "ateliefilhosdearuanda.com.br");
 
 	private static final String GOOGLE_AVATAR_DOMAIN = "lh3.googleusercontent.com";
 

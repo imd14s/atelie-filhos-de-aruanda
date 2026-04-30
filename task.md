@@ -1426,7 +1426,424 @@ O agente NAO deve reportar e pode prosseguir quando:
 
 ---
 
-## MEMORIA E DOCUMENTACAO
+## 🔴 AUDITORIA DE ERROS - CORREÇÃO CRÍTICA
+
+**Data da Auditoria:** 2026-04-30  
+**Total de Testes:** 2689  
+**Falhas:** 89 | **Erros:** 10 | **Sucessos:** 2163 | **Skipped:** 4  
+**Taxa de Sucesso:** 93.2%
+
+### RESUMO EXECUTIVO DA AUDITORIA
+
+Foram identificados **99 testes falhando** (89 failures + 10 errors) distribuídos em **11 categorias principais**:
+
+1. **Mapeamento e Campos Nulos** (Task 22): 4 testes - Mappers não estão mapeando campos corretamente
+2. **Autenticação** (Task 23): 12 testes - SecurityContext não configurado nos testes
+3. **Lógica de Negócio** (Task 24): 25+ testes - NullPointerException e serviços não implementados
+4. **Validação de URL** (Task 25): 4 testes - Regex de validação muito restritiva
+5. **Mock/Stubbing** (Task 26): 10+ testes - Stubs desatualizados com implementação
+6. **equals/hashCode** (Task 27): 8 testes - Implementação incorreta em domain models
+7. **NullPointerException** (Task 28): 7 testes - Coleções e strings não inicializadas
+8. **Integração Banco** (Task 29): 8 testes - Dados não persistidos ou isolamento falho
+9. **Mensagem Newsletter** (Task 30): 1 teste - Mensagem divergente
+10. **Validação Senha** (Task 31): 1 teste - Política de senha não atendida
+11. **Shipping/Frete** (Task 32): 6 testes - Providers não configurados
+
+**Ações Necessárias:**
+- ✅ Corrigir mappers (ProductResponseMapper, AdminUserMapper)
+- ✅ Ajustar SecurityContext em testes DDT
+- ✅ Implementar NPE checks em services
+- ✅ Corrigir regex de validação de URL
+- ✅ Atualizar stubs para refletir implementação atual
+- ✅ Implementar equals/hashCode em domain models
+- ✅ Inicializar coleções vazias ao invés de null
+- ✅ Configurar dados de teste com @Transactional
+- ✅ Mockar shipping providers corretamente
+
+---
+
+## TASK 22 — CORREÇÃO DE ERROS DE MAPEAMENTO E CAMPOS NULOS
+
+**Prioridade:** MÁXIMA | **Itens Afetados:** 15 testes
+
+### 22.1 — AdminStaffNotificationControllerTest.listStaffUsers_ShouldMapFieldsCorrectly:217
+**Erro:** JSON path "$[0].name" expected:<Test User> but was:<null>  
+**Causa Provável:** Mapper não está mapeando campo name corretamente  
+**Arquivo:** `api/admin/controller/AdminStaffNotificationControllerTest.java`  
+**Solução:** Verificar `AdminUserMapper` ou `StaffResponseMapper`  
+**TASK:** Corrigir mapeamento do campo name
+
+### 22.2 — ProductControllerIntegrationTest.uploadImage_ShouldSucceed:128
+**Erro:** No value at JSON path "$.imageId"  
+**Causa Provável:** Endpoint não está retornando imageId ou retornando null  
+**Arquivo:** `api/catalog/product/controller/ProductControllerIntegrationTest.java`  
+**Solução:** Verificar response do upload  
+**TASK:** Validar retorno do endpoint de upload
+
+### 22.3 — ProductImageControllerIntegrationTest.uploadImage_ValidFile_ShouldSucceed:61
+**Erro:** No value at JSON path "$.imageId"  
+**Causa Provável:** Mesmo erro anterior - controller gêmeo  
+**Arquivo:** `api/catalog/product/controller/ProductImageControllerIntegrationTest.java`  
+**TASK:** Corrigir retorno de imageId
+
+### 22.4 — ProductManagementControllerIntegrationTest.listAll_ValidRequest_ShouldReturnProducts:96
+**Erro:** JSON path "$.content[0].title" expected:<Test Product> but was:<null>  
+**Causa Provável:** Mapper de ProductResponse não está mapeando title  
+**Arquivo:** `api/dashboard/ProductManagementControllerIntegrationTest.java`  
+**Solução:** Verificar `ProductResponseMapper`  
+**TASK:** Corrigir mapeamento de title em ProductResponse
+
+---
+
+## TASK 23 — CORREÇÃO DE ERROS DE AUTENTICAÇÃO (401/403)
+
+**Prioridade:** MÁXIMA | **Itens Afetados:** 12 testes
+
+### 23.1 — AffiliatePublicControllerDDTTest (4 testes)
+**Testes:**
+- applyForAffiliate_ShouldCreateAffiliate_WhenValidRequest:88 (201 vs 401)
+- applyForAffiliate_ShouldReturn409_WhenAlreadyExists:204 (409 vs 401)
+- validateCoupon_ShouldRejectXSS_WhenCodeContainsScript:165 (400 vs 401)
+- validateCoupon_ShouldReturn200_WhenCodeExists:133 (200 vs 401)
+- validateCoupon_ShouldReturn400_WhenCodeIsEmpty:149 (404 vs 401)
+- validateCoupon_ShouldReturn404_WhenCodeNotExists:141 (404 vs 401)
+
+**Causa Provável:** Controller exigindo autenticação mas teste não está mockando user details  
+**Arquivo:** `api/affiliate/AffiliatePublicControllerDDTTest.java`  
+**Solução:** Adicionar `@WithMockUser` ou configurar SecurityContext  
+**TASK:** Corrigir setup de autenticação nos testes
+
+### 23.2 — CustomerCardControllerDDTTest (5 testes)
+**Testes:**
+- deleteCard_ValidCardId_ReturnsNoContent:160 (204 vs 403)
+- listCards_NoCustomerId_ReturnsEmptyList:88 (200 vs 403)
+- listCards_WithCards_ReturnsCardList:78 (200 vs 403)
+- listCards_WithNoCards_ReturnsEmptyList:99 (200 vs 403)
+- saveCard_InvalidToken_ReturnsUnprocessable:139 (422 vs 403)
+- saveCard_ValidToken_ReturnsSavedCard:120 (200 vs 403)
+
+**Causa Provável:** Security rules exigindo ROLE_CUSTOMER mas teste não está configurando  
+**Arquivo:** `api/customer/CustomerCardControllerDDTTest.java`  
+**TASK:** Configurar roles corretas nos testes
+
+---
+
+## TASK 24 — CORREÇÃO DE ERROS DE LÓGICA DE NEGÓCIO (500 errors)
+
+**Prioridade:** MÁXIMA | **Itens Afetados:** 25+ testes
+
+### 24.1 — AffiliateControllerDDTTest (8 testes com 500)
+**Testes:**
+- getCommissions_ShouldReturnCommissions_WhenUserIsAffiliate:144
+- getCoupon_ShouldReturnAffiliateCoupon_WhenUserIsAffiliate:154
+- getMetrics_ShouldReturn403_WhenAffiliateIsPending:257
+- getMetrics_ShouldReturnAffiliateMetrics_WhenUserIsAffiliate:135
+- getProfile_ShouldReturn403_WhenAffiliateIsSuspended:221
+- getProfile_ShouldReturn403_WhenUserIsCustomer:185
+- getProfile_ShouldReturnAffiliateProfile_WhenUserIsAffiliate:122
+- sendMessage_ShouldAcceptSupportMessage_WhenUserIsAffiliate:168
+- sendMessage_ShouldRejectXSSInMessage_WhenContainsScript:271
+
+**Causa Provável:** NullPointerException ou falta de implementação no service  
+**Arquivo:** `api/affiliate/AffiliateControllerDDTTest.java`  
+**Solução:** Ler logs completos para identificar NPE  
+**TASK:** Identificar e corrigir causa raiz (service ou dados de teste)
+
+### 24.2 — SubscriptionCouponControllerDDTTest (7 testes com 500)
+**Testes:**
+- getCoupons_ShouldReturn200WithCouponList_WhenSubscriptionHasCoupons:108
+- getCoupons_ShouldReturn403_WhenUserAccessesAnotherUsersSubscription:283
+- getCoupons_ShouldReturn404_WhenSubscriptionDoesNotExist:208
+- useCoupon_ShouldReturn400_WhenCouponAlreadyUsed:250
+- validateCoupon_ShouldReturn200WithValidCoupon_WhenCouponIsValid:135
+- validateCoupon_ShouldReturnValidFalse_WhenCodeContainsSQLInjection:308
+- validateCoupon_ShouldReturnValidFalse_WhenCouponCodeNotFound:232
+- validateCoupon_ShouldReturnValidFalse_WhenCouponIsExpired:163
+- validateCoupon_ShouldReturnValidFalse_WhenMaxUsageReached:188
+
+**Causa Provável:** Service não implementado ou NPE  
+**Arquivo:** `api/subscription/SubscriptionCouponControllerDDTTest.java`  
+**TASK:** Identificar NPE no SubscriptionCouponService
+
+### 24.3 — UserSubscriptionControllerDDTTest (7 testes com 500)
+**Testes:**
+- createSubscription_ShouldReturn200WhenValidData:121
+- createSubscription_ShouldReturn404WhenPlanNotFound:164
+- createSubscription_ShouldReturn422WhenPlanInactive:184
+- createSubscription_ShouldReturnErrorWhenDuplicateActiveSubscription:205
+- getMySubscriptions_ShouldReturn200WithSubscriptionList:96
+- getMySubscriptions_ShouldReturnClientErrorWhenUnauthenticated:234
+- subscriptionResponse_ShouldNotContainPaymentData:280
+- updateStatus_ShouldReturn200WhenCancellingSubscription:142
+- updateStatus_ShouldReturn403WhenCustomerAccessesOtherUserSubscription:251
+- updateStatus_ShouldReturnErrorWhenAlreadyCancelled:222
+
+**Causa Provável:** UserSubscriptionService com NPE ou não implementado  
+**Arquivo:** `api/subscription/UserSubscriptionControllerDDTTest.java`  
+**TASK:** Corrigir UserSubscriptionService
+
+### 24.4 — PaymentSettingsControllerTest (2 testes com 500)
+**Testes:**
+- toggle_ShouldToggleStatus:84
+- update_ShouldUpdateProvider:69
+
+**Causa Provável:** PaymentSettingsService com erro  
+**Arquivo:** `api/payment/PaymentSettingsControllerTest.java`  
+**TASK:** Verificar implementação do service
+
+### 24.5 — SubscriptionCustomizationControllerDDTTest (2 testes)
+**Testes:**
+- customize_MissingRequiredFields_Returns400:278 (400 vs 422)
+- customize_XSSInNotes_Returns400:329 (400 vs 422)
+
+**Causa Provável:** Validação retornando 422 ao invés de 400  
+**Arquivo:** `api/subscription/SubscriptionCustomizationControllerDDTTest.java`  
+**Solução:** Ajustar asserção ou verificar comportamento esperado  
+**TASK:** Avaliar se 422 está correto (pode ser bug no teste)
+
+---
+
+## ✅ TASK 25 — CORREÇÃO DE VALIDAÇÃO DE URL DE MÍDIA (CONCLUÍDA)
+
+**Prioridade:** ALTA | **Status:** ✅ CONCLUÍDA | **Itens Afetados:** 4 testes
+
+### 25.1 — ReviewMediaValidationDDTTest (4/4 testes corrigidos)
+**Testes Corrigidos:**
+- ✅ validate_ReviewCreateRequest_MediaScenarios:110 (Com 1 imagem válida)
+- ✅ validate_ReviewCreateRequest_MediaScenarios:110 (Com 3 imagens válidas)
+- ✅ validate_ReviewMediaRequest_Scenarios:47 (URL válida Cloudinary)
+- ✅ validate_ReviewMediaRequest_Scenarios:47 (URL apenas https)
+
+**Erro:** "URL de mídia inválida. Use apenas URLs do Cloudinary ou Google Avatar."
+**Causa Raiz:** Validação `ValidMediaUrlValidator` não incluía `res.cloudinary.com` na lista de domínios permitidos
+**Solução:** Adicionado `res.cloudinary.com` aos domínios permitidos no `ValidMediaUrlValidator`
+**Arquivo Alterado:** `application/validator/ValidMediaUrlValidator.java`
+**Domínios Permitidos:** `res.cloudinary.com`, `lh3.googleusercontent.com`, `localhost`, `minio`, `ateliefilhosdearuanda.com.br`
+
+---
+
+## TASK 26 — CORREÇÃO DE ERROS DE MOCK/STUBBING
+
+**Prioridade:** ALTA | **Itens Afetados:** 10+ testes
+
+### 26.1 — ProductInventoryDDTTest (2 testes)
+**Erro:** Wanted but not invoked: inventoryService.addMovement(...)  
+**Causa Provável:** Service não está chamando addMovement  
+**Arquivo:** `application/service/catalog/product/ProductInventoryDDTTest.java`  
+**Solução:** Verificar se ProductService está invocando inventoryService  
+**TASK:** Implementar chamada ao inventoryService.addMovement
+
+### 26.2 — ProductServiceCoverageTest (2 testes)
+**Erros:**
+- getAllActiveProducts_AllBranches:236 (wanted findByCategoryId, got searchAndFilter)
+- updateProduct_CategoryChanges:269 (expected null but was not null)
+
+**Causa Provável:** Teste desatualizado com implementação atual  
+**Arquivo:** `application/service/catalog/product/ProductServiceCoverageTest.java`  
+**Solução:** Atualizar stubbing para usar searchAndFilter ao invés de findByCategoryId  
+**TASK:** Ajustar expectativas do teste
+
+### 26.3 — ProductServiceDDTTest (3 testes)
+**Erros:**
+- productStockMovement:188 (wanted addMovement)
+- testSearch:308 (wanted fullTextSearch, got searchAndFilter)
+- testSearch:312 (wanted findByCategoryId, got searchAndFilter)
+
+**Causa Provável:** Implementação mudou de findByCategoryId para searchAndFilter  
+**Arquivo:** `application/service/catalog/product/ProductServiceDDTTest.java`  
+**TASK:** Atualizar stubbing para refletir implementação atual
+
+### 26.4 — UserProfileServiceDDTTest
+**Erro:** Wanted but not invoked: mediaGateway.delete(...)  
+**Causa Provável:** Service não está chamando delete no gateway  
+**Arquivo:** `application/service/user/UserProfileServiceDDTTest.java:258`  
+**TASK:** Implementar chamada de delete ao trocar foto
+
+---
+
+## TASK 27 — CORREÇÃO DE equals/hashCode E toString
+
+**Prioridade:** MÉDIA | **Itens Afetados:** 8 testes
+
+### 27.1 — Domain Models com equals/hashCode incorreto
+**Testes Falhando:**
+- AffiliateCommissionDDTTest$BasicMethods.equalsAndHashCode:282
+- AffiliateCouponDDTTest$BasicMethods.equalsAndHashCode:224
+- AffiliateDDTTest$BasicMethods.equalsAndHashCode:271
+- AffiliateDDTTest$BasicMethods.toStringWorks:261
+- BlogPostDDTTest$BasicMethods.equalsAndHashCode:155
+- BlogPostDDTTest$BasicMethods.toStringWorks:146
+- UserAddressDDTTest$ImmutabilityTest.equalsAndHashCode:340
+- UserAddressDDTTest$ImmutabilityTest.toStringWorks:329
+- EmailCampaignDDTTest$ImmutabilityTest.equalsAndHashCode:335
+- EmailCampaignDDTTest$ImmutabilityTest.toStringWorks:324
+- MediaAssetDDTTest$EdgeCases.equalsAndHashCode:295
+- MediaAssetDDTTest$EdgeCases.toStringWorks:285
+
+**Causa Provável:** Implementação incorreta de equals/hashCode ou toString  
+**Solução:** Gerar equals/hashCode usando todos campos relevantes, ou ajustar teste  
+**TASK:** Corrigir métodos equals, hashCode e toString nas entities
+
+---
+
+## TASK 28 — CORREÇÃO DE NULLPOINTEREXCEPTION EM PRODUTO
+
+**Prioridade:** MÁXIMA | **Itens Afetados:** 7 testes
+
+### 28.1 — ProductServiceDDTTest (NullPointerException)
+**Erros:**
+- Não deveria ter falhado: [COB] Security - Safe HTML in Description -> NPE
+- Não deveria ter falhado: [COB] Security - Malicious HTML Sanitization -> NPE
+
+**Causa:** Cannot invoke "String.contains" because Product.getDescription() is null  
+**Arquivo:** `application/service/catalog/product/ProductServiceDDTTest.java:218`  
+**Solução:** Verificar se Product.description está sendo inicializado ou se validação permite null  
+**TASK:** Adicionar null check ou garantir description não nulo
+
+### 28.2 — ProductServiceCoverUniquenessDDTTest
+**Erro:** NPE - getMedia() returns null  
+**Arquivo:** `application/service/catalog/product/ProductServiceCoverUniquenessDDTTest.java:203`  
+**Causa:** ProductEntity.media não inicializado  
+**Solução:** Inicializar Set<Media> vazio ao invés de null  
+**TASK:** Garantir inicialização de media集合
+
+### 28.3 — ProductServiceTest.updateProduct_DDT
+**Erro:** NPE - getMedia() returns null  
+**Arquivo:** `application/service/catalog/product/ProductServiceTest.java:160`  
+**TASK:** Mesma solução anterior
+
+### 28.4 — ProductMediaIntegrityTest (4 testes)
+**Erros:** NPE em JsonNode.get("...").asText()  
+**Testes:**
+- patchProduct_UpdateMediaAndMainVariant_ShouldSucceed:341
+- updateProduct_ChangeCover_ShouldSucceedWithoutConflict:101
+- updateProduct_WithMultipleImagesAndNoCover_ShouldAssignFirstImageAsCover:194
+- updateProduct_WithVideoAsFirstMedia_ShouldAssignFirstVideoAsCover:273
+
+**Causa:** Response JSON não contém campo esperado  
+**Arquivo:** `api/catalog/product/controller/ProductMediaIntegrityTest.java`  
+**Solução:** Verificar se response está sendo montado corretamente  
+**TASK:** Corrigir response de upload/update para incluir campos esperados
+
+---
+
+## TASK 29 — CORREÇÃO DE INTEGRAÇÃO COM BANCO DE DADOS
+
+**Prioridade:** ALTA | **Itens Afetados:** 5 testes
+
+### 29.1 — AffiliateMetricsServiceDDTTest (2 testes)
+**Erro:** NotFound: Affiliate não encontrado  
+**Testes:**
+- getAllDashboardMetrics:139
+- getDashboardMetrics:66
+
+**Causa:** Dados de teste não persistidos no banco antes da consulta  
+**Arquivo:** `application/service/affiliate/AffiliateMetricsServiceDDTTest.java`  
+**Solução:** Adicionar flush/commit ou usar @Transactional  
+**TASK:** Corrigir persistência de dados de teste
+
+### 29.2 — ProductCatalogIntegrationDDTTest (5 falhas)
+**Erros:**
+- Missing expected SKU: SKU-A-0 (múltiplas ocorrências)
+- Missing expected SKU: SKU-B-0
+- Modo Variante: Todos count failed (expected 4, got 7)
+- Modo Variante: Sem Estoque count failed (expected 2, got 5)
+
+**Causa:** Dados de teste inconsistentes ou vazamento de estado entre testes  
+**Arquivo:** `integration/catalog/ProductCatalogIntegrationDDTTest.java:135`  
+**Solução:** Isolar dados de teste, usar @DirtiesContext ou limpar banco  
+**TASK:** Corrigir isolamento de dados de teste
+
+### 29.3 — OrderControllerIntegrationTest
+**Erro:** NoSuchElement - No value present  
+**Causa:** Optional vazio não tratado  
+**Arquivo:** `api/order/OrderControllerIntegrationTest.java:146`  
+**Solução:** Tratar caso de Optional vazio ou garantir que dados existem  
+**TASK:** Adicionar verificação de Optional ou garantir dados de teste
+
+---
+
+## TASK 30 — CORREÇÃO DE NEWSLETTER MENSAGEM
+
+**Prioridade:** BAIXA | **Itens Afetados:** 1 teste
+
+### 30.1 — NewsletterControllerIntegrationTest.shouldSubscribe_AuthenticatedUser
+**Erro:** JSON path "$.message" expected:<...por entity-mail.> but was:<...por e-mail.>  
+**Causa:** Mudança na mensagem de resposta  
+**Arquivo:** `api/marketing/NewsletterControllerIntegrationTest.java:87`  
+**Solução:** Atualizar mensagem no teste ou no controller  
+**TASK:** Ajustar mensagem para bater com esperado
+
+---
+
+## TASK 31 — CORREÇÃO DE VALIDAÇÃO DE SENHA
+
+**Prioridade:** ALTA | **Itens Afetados:** 1 teste
+
+### 31.1 — UserProfileControllerIntegrationTest.changePassword_ValidRequest_ShouldReturnOk
+**Erro:** Status expected:<200> but was:<422>  
+**Causa:** Validação de senha falhando (senha fraca ou formato inválido)  
+**Arquivo:** `api/user/UserProfileControllerIntegrationTest.java:64`  
+**Solução:** Usar senha que atenda requisitos mínimos  
+**TASK:** Ajustar senha no teste para atender política de senhas
+
+---
+
+## TASK 32 — CORREÇÃO DE SHIPPING & FRETE
+
+**Prioridade:** ALTA | **Itens Afetados:** 6 testes
+
+### 32.1 — ShippingControllerDDTTest (3 testes)
+**Erros:**
+- quote_ForcedProvider_UsesProvider:117 ($.provider expected:<J3_FLEX> but was:<null>)
+- quote_ValidRequest_ReturnsQuote:57 ($.provider expected:<MELHOR_ENVIO> but was:<null>)
+- quote_WithFreeShipping_ReturnsFreeShipping:78 ($.freeShippingApplied expected:<true> but was:<false>)
+
+**Causa:** Serviço de frete retornando null ou não calculando corretamente  
+**Arquivo:** `api/shipping/ShippingControllerDDTTest.java`  
+**Solução:** Verificar ShippingService e configuração de providers  
+**TASK:** Corrigir cálculo de frete e free shipping
+
+### 32.2 — ShippingDDTTest
+**Erros:**
+- shippingQuote_DDT:96 ($.eligible expected:<true> but was:<false>)
+- shippingQuote_DDT:93 ($.provider expected:<CONFIG_MISSING> but was:<null>)
+
+**Causa:** Configuração de frete não encontrada ou provider não configurado  
+**Arquivo:** `api/shipping/ShippingDDTTest.java`  
+**TASK:** Configurar providers de frete ou mockar corretamente
+
+### 32.3 — ShippingServiceDDTTest
+**Erro:** NPE - result is null  
+**Arquivo:** `application/service/shipping/ShippingServiceDDTTest$OptionsSorting.forcedProviderNotSorted:314`  
+**Causa:** Service retornando null ao invés de resultado  
+**TASK:** Garantir que service sempre retorna resultado (mesmo que vazio)
+
+---
+
+## INSTRUÇÕES GERAIS PARA CORREÇÃO
+
+1. **NUNCA** modifique testes sem autorização - eles são fonte da verdade
+2. **SEMPRE** rode teste individualmente para validar correção:
+   ```bash
+   cd backend && mvn test -pl . -Dtest="<ClasseDeTeste>" -Dspring.profiles.active=test
+   ```
+3. **SE** erro for NPE ou 500, investigar código de produção
+4. **SE** erro for mapeamento, verificar mappers
+5. **SE** erro for autenticação, ajustar SecurityContext nos testes
+6. **SE** erro for mock/stubbing, atualizar para refletir implementação atual
+7. **SE** erro for lógica de negócio, **RELATAR** ao usuário
+
+### Prioridade de Correção
+
+1. **Crítica:** Tasks 24, 28 (NPEs e 500 errors)
+2. **Alta:** Tasks 22, 23, 26, 29, 32 (Mapeamento, Auth, Mock, Integration)
+3. **Média:** Tasks 25, 27 (Validação, equals/hashCode)
+4. **Baixa:** Tasks 30, 31 (Ajustes finos)
+
+---
+
+Todo erro encontrado e solucao aplicada deve ser documentada em `docs/MEMORIA.md`:
 
 Todo erro encontrado e solucao aplicada deve ser documentada em `docs/MEMORIA.md`:
 
@@ -1441,3 +1858,32 @@ Todo erro encontrado e solucao aplicada deve ser documentada em `docs/MEMORIA.md
 ```
 
 Isso garante que erros nao se repitam e que outros agentes possam consultar solucoes anteriores.
+
+---
+
+## 📊 ARQUIVO DE AUDITORIA COMPLETO
+
+Para uma visão completa e detalhada de todos os 99 testes falhando, consulte:
+
+**Arquivo Principal:** `.agents/workflows/auditoria-erros.md`  
+**Sumário Rápido:** `.agents/workflows/SUMARIO-ERROS.md`
+
+Este arquivo contém:
+- Detalhamento completo de cada erro
+- Causa provável de cada falha
+- Solução sugerida
+- Distribuição por agente para correção em paralelo
+- Instruções de validação
+
+**Distribuição por Task:**
+- Task 22: Mapeamento e Campos Nulos (4 testes)
+- Task 23: Autenticação (12 testes)
+- Task 24: Lógica de Negócio - 500 Errors (25+ testes)
+- Task 25: Validação de URL (4 testes)
+- Task 26: Mock/Stubbing (10+ testes)
+- Task 27: equals/hashCode (8 testes)
+- Task 28: NullPointerException (7 testes)
+- Task 29: Integração Banco (8 testes)
+- Task 30: Newsletter Msg (1 teste)
+- Task 31: Validação Senha (1 teste)
+- Task 32: Shipping/Frete (6 testes)

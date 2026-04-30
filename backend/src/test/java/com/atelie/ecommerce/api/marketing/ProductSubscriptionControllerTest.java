@@ -29,6 +29,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.atelie.ecommerce.EcommerceApplication;
 import com.atelie.ecommerce.TestConstants;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.ProductSubscriptionService;
@@ -37,7 +38,7 @@ import com.atelie.ecommerce.domain.marketing.model.ProductSubscription;
 /**
  * DDT Tests for ProductSubscriptionController - Product Subscription Management
  */
-@SpringBootTest
+@SpringBootTest(classes = EcommerceApplication.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ProductSubscriptionControllerTest {

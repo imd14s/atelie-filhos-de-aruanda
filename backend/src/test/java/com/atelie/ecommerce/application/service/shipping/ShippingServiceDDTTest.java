@@ -299,23 +299,21 @@ class ShippingServiceDDTTest {
 			assertEquals(0, new BigDecimal("50.00").compareTo(result.options().get(2).price()));
 		}
 
-		@Test
-		@DisplayName("T20: [BC] Provider forçado ignora ordenação")
-		void forcedProviderNotSorted() {
-			when(providerGateway.findEnabledByTypeOrdered(ServiceType.SHIPPING))
-					.thenReturn(List.of(correios(), j3Flex()));
+@Test
+    @DisplayName("T20: [BC] Provider forçado ignora ordenação")
+    void forcedProviderNotSorted() {
+        setupProviders(List.of(correios(), j3Flex()));
 
-			when(orchestrator.executeWithProvider(eq(correios()), any(), eq("PRODUCTION")))
-					.thenReturn(correiosResult(true, new BigDecimal("30.00"), 7));
+        Map<String, ServiceResult> results = new HashMap<>();
+        results.put("CORREIOS", correiosResult(true, new BigDecimal("30.00"), 7));
+        results.put("J3FLEX", j3FlexResult(true, new BigDecimal("15.00"), 3));
+        setupOrchestrator(results);
 
-			when(orchestrator.executeWithProvider(eq(j3Flex()), any(), eq("PRODUCTION")))
-					.thenReturn(j3FlexResult(true, new BigDecimal("15.00"), 3));
+        ShippingQuoteVO result = service.quote("01001000", new BigDecimal("100.00"), "CORREIOS", List.of());
 
-			ShippingQuoteVO result = service.quote("01001000", new BigDecimal("100.00"), "CORREIOS", List.of());
-
-			assertEquals("Correios", result.provider());
-			assertEquals(new BigDecimal("30.00"), result.shippingCost());
-		}
+        assertEquals("Correios", result.provider());
+        assertEquals(new BigDecimal("30.00"), result.shippingCost());
+    }
 	}
 
 	// ========================================================================

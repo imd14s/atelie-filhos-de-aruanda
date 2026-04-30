@@ -135,34 +135,32 @@ class AuthServiceCoverageTest {
 						unverifiedCustomer, true, false, BusinessException.class)));
 	}
 
-	@ParameterizedTest(name = "{index} - {0}")
-	@MethodSource("provideLoginScenarios")
-	@DisplayName("DDT: Login em diferentes aplicações e roles")
-	void login_Ddt(LoginScenario scenario) {
-		if (scenario.userObject() == null) {
-			when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
-		} else {
-			when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(scenario.userObject()));
+@ParameterizedTest(name = "{index} - {0}")
+  @MethodSource("provideLoginScenarios")
+  @DisplayName("DDT: Login em diferentes aplicações e roles")
+  void login_Ddt(LoginScenario scenario) {
+    if (scenario.userObject() == null) {
+      lenient().when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
+    } else {
+      lenient().when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(scenario.userObject()));
 
-			if (scenario.expectedException() == null || !scenario.expectedException().equals(NotFoundException.class)) {
-				Authentication auth = mock(Authentication.class);
-				when(authenticationManager.authenticate(any())).thenReturn(auth);
-				when(auth.getPrincipal()).thenReturn(UserPrincipal.create(scenario.userObject()));
-				when(tokenProvider.generateToken(auth)).thenReturn("jwt-token");
-			}
-		}
+      if (scenario.expectedException() == null || !scenario.expectedException().equals(NotFoundException.class)) {
+        lenient().when(authenticationManager.authenticate(any())).thenReturn(mock(Authentication.class));
+        lenient().when(tokenProvider.generateToken(any())).thenReturn("jwt-token");
+      }
+    }
 
-		if (scenario.expectedException() != null) {
-			assertThrows(scenario.expectedException(),
-					() -> authService.login(scenario.email(), scenario.password(), scenario.appId()));
-		} else {
-			LoginResponse response = authService.login(scenario.email(), scenario.password(), scenario.appId());
-			assertNotNull(response);
-			assertEquals("jwt-token", response.getToken());
-			verify(auditService).log(eq(AuditAction.LOGIN), eq(AuditResource.USER), eq(scenario.email()), anyString(),
-					any());
-		}
-	}
+    if (scenario.expectedException() != null) {
+      assertThrows(scenario.expectedException(),
+          () -> authService.login(scenario.email(), scenario.password(), scenario.appId()));
+    } else {
+      LoginResponse response = authService.login(scenario.email(), scenario.password(), scenario.appId());
+      assertNotNull(response);
+      assertEquals("jwt-token", response.getToken());
+      verify(auditService).log(eq(AuditAction.LOGIN), eq(AuditResource.USER), eq(scenario.email()), anyString(),
+          any());
+    }
+  }
 
 	// --- GOOGLE LOGIN TESTS ---
 
@@ -200,27 +198,27 @@ class AuthServiceCoverageTest {
 						IllegalArgumentException.class, null, false)));
 	}
 
-	@ParameterizedTest(name = "{index} - {0}")
-	@MethodSource("provideGoogleLoginScenarios")
-	@DisplayName("DDT: Google Login (Novo vs Existente, Roles e Apps)")
-	void googleLogin_Ddt(GoogleLoginScenario scenario) {
-		if (scenario.existingUser() == null) {
-			when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
-		} else {
-			when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(scenario.existingUser()));
-		}
+@ParameterizedTest(name = "{index} - {0}")
+  @MethodSource("provideGoogleLoginScenarios")
+  @DisplayName("DDT: Google Login (Novo vs Existente, Roles e Apps)")
+  void googleLogin_Ddt(GoogleLoginScenario scenario) {
+    if (scenario.existingUser() == null) {
+      lenient().when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
+    } else {
+      lenient().when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(scenario.existingUser()));
+    }
 
-		when(passwordEncoder.encode(anyString())).thenReturn("encoded");
+    lenient().when(passwordEncoder.encode(anyString())).thenReturn("encoded");
 
-		if (scenario.email() != null && !scenario.email().isBlank()) {
-			GoogleUserInfo googleInfo = new GoogleUserInfo("google-id-123", scenario.email(), scenario.name(),
-					scenario.picture(), true);
-			when(googleAuthService.validateIdToken(anyString())).thenReturn(googleInfo);
-		} else {
-			when(googleAuthService.validateIdToken(any())).thenThrow(new IllegalArgumentException("Invalid token"));
-		}
+    if (scenario.email() != null && !scenario.email().isBlank()) {
+      GoogleUserInfo googleInfo = new GoogleUserInfo("google-id-123", scenario.email(), scenario.name(),
+          scenario.picture(), true);
+      lenient().when(googleAuthService.validateIdToken(anyString())).thenReturn(googleInfo);
+    } else {
+      lenient().when(googleAuthService.validateIdToken(any())).thenThrow(new IllegalArgumentException("Invalid token"));
+    }
 
-		lenient().when(tokenProvider.generateToken(any())).thenReturn("google-jwt");
+    lenient().when(tokenProvider.generateToken(any())).thenReturn("google-jwt");
 
 		if (scenario.expectedException() != null) {
 			assertThrows(scenario.expectedException(),
@@ -280,24 +278,24 @@ class AuthServiceCoverageTest {
 						"Name", null, true, false, null, Role.CUSTOMER, "Name")));
 	}
 
-	@ParameterizedTest(name = "{index} - {0}")
-	@MethodSource("provideRegisterScenarios")
-	@DisplayName("DDT: Registro de usuários (Admin vs Cliente, Conflitos)")
-	void register_Ddt(RegisterScenario scenario) {
-		if (scenario.userExists()) {
-			User existing = User.builder().id(UUID.randomUUID()).email(scenario.email()).name(scenario.name())
-					.role(Role.CUSTOMER).emailVerified(scenario.isVerified())
-					.verificationSentAt(LocalDateTime.now().minusMinutes(5)).build();
-			when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(existing));
-			if (scenario.isVerified()) {
-				// Para conflito de verificado
-			} else {
-				when(userRepository.existsByEmail(scenario.email())).thenReturn(true);
-			}
-		} else {
-			when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
-			when(userRepository.existsByEmail(scenario.email())).thenReturn(false);
-		}
+@ParameterizedTest(name = "{index} - {0}")
+  @MethodSource("provideRegisterScenarios")
+  @DisplayName("DDT: Registro de usuários (Admin vs Cliente, Conflitos)")
+  void register_Ddt(RegisterScenario scenario) {
+    if (scenario.userExists()) {
+      User existing = User.builder().id(UUID.randomUUID()).email(scenario.email()).name(scenario.name())
+          .role(Role.CUSTOMER).emailVerified(scenario.isVerified())
+          .verificationSentAt(LocalDateTime.now().minusMinutes(5)).build();
+      lenient().when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(existing));
+      if (scenario.isVerified()) {
+        // Para conflito de verificado
+      } else {
+        lenient().when(userRepository.existsByEmail(scenario.email())).thenReturn(true);
+      }
+    } else {
+      lenient().when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
+      lenient().when(userRepository.existsByEmail(scenario.email())).thenReturn(false);
+    }
 
 		if (scenario.expectedException() != null) {
 			assertThrows(scenario.expectedException(), () -> authService.register(scenario.email(), "S3cur3P@ss!",
@@ -341,15 +339,15 @@ class AuthServiceCoverageTest {
 						IllegalArgumentException.class, null)));
 	}
 
-	@ParameterizedTest(name = "{index} - {0}")
-	@MethodSource("provideVerifyScenarios")
-	@DisplayName("DDT: Verificação de conta")
-	void verifyCustomer_Ddt(VerifyScenario scenario) {
-		if (scenario.userOnRepo() == null) {
-			when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
-		} else {
-			when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(scenario.userOnRepo()));
-		}
+@ParameterizedTest(name = "{index} - {0}")
+  @MethodSource("provideVerifyScenarios")
+  @DisplayName("DDT: Verificação de conta")
+  void verifyCustomer_Ddt(VerifyScenario scenario) {
+    if (scenario.userOnRepo() == null) {
+      lenient().when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
+    } else {
+      lenient().when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(scenario.userOnRepo()));
+    }
 
 		if (scenario.expectedException() != null) {
 			assertThrows(scenario.expectedException(),
@@ -386,15 +384,15 @@ class AuthServiceCoverageTest {
 						"EMPLOYEE", adminUser, ConflictException.class, null)));
 	}
 
-	@ParameterizedTest(name = "{index} - {0}")
-	@MethodSource("provideCreateEmployeeScenarios")
-	@DisplayName("DDT: Criação de funcionários/admins")
-	void createEmployee_Ddt(CreateEmployeeScenario scenario) {
-		if (scenario.existingUser() == null) {
-			when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
-		} else {
-			when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(scenario.existingUser()));
-		}
+@ParameterizedTest(name = "{index} - {0}")
+  @MethodSource("provideCreateEmployeeScenarios")
+  @DisplayName("DDT: Criação de funcionários/admins")
+  void createEmployee_Ddt(CreateEmployeeScenario scenario) {
+    if (scenario.existingUser() == null) {
+      lenient().when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
+    } else {
+      lenient().when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(scenario.existingUser()));
+    }
 
 		if (scenario.expectedException() != null) {
 			assertThrows(scenario.expectedException(), () -> authService.createEmployee("Name", scenario.email(), "S3cur3P@ss!",

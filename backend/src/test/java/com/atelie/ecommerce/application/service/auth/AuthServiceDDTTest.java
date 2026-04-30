@@ -129,13 +129,12 @@ class AuthServiceDDTTest {
 
 		setupUserForLogin(userSetup);
 
-		if (expectedException == null) {
-			Authentication auth = mock(Authentication.class);
-			when(authenticationManager.authenticate(any())).thenReturn(auth);
-			when(tokenProvider.generateToken(any())).thenReturn("jwt-token-" + UUID.randomUUID());
-		} else if (expectedException == BadCredentialsException.class) {
-			when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("Invalid credentials"));
-		}
+    if (expectedException == null) {
+      lenient().when(authenticationManager.authenticate(any())).thenReturn(mock(Authentication.class));
+      lenient().when(tokenProvider.generateToken(any())).thenReturn("jwt-token-" + UUID.randomUUID());
+    } else if (expectedException == BadCredentialsException.class) {
+      lenient().when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("Invalid credentials"));
+    }
 
 		if (expectedException != null) {
 			Throwable exception = assertThrows(expectedException, () -> authService.login(email, password, appId));
@@ -148,13 +147,13 @@ class AuthServiceDDTTest {
 		}
 	}
 
-	private void setupUserForLogin(String userSetup) {
-		switch (userSetup) {
-			case "customerUser" -> when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customerUser));
-			case "adminUser" -> when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(adminUser));
-			case "blockedUser" -> when(userRepository.findByEmail("blocked@test.com")).thenReturn(Optional.of(blockedUser));
-		}
-	}
+  private void setupUserForLogin(String userSetup) {
+    switch (userSetup) {
+      case "customerUser" -> lenient().when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customerUser));
+      case "adminUser" -> lenient().when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(adminUser));
+      case "blockedUser" -> lenient().when(userRepository.findByEmail("blocked@test.com")).thenReturn(Optional.of(blockedUser));
+    }
+  }
 
 	static Stream<Arguments> googleLoginScenarios() {
 		return Stream.of(
@@ -182,28 +181,28 @@ class AuthServiceDDTTest {
 		}
 	}
 
-	private void setupGoogleLogin(String userSetup) {
-		if ("newGoogleUser".equals(userSetup)) {
-			GoogleUserInfo googleUser = new GoogleUserInfo("google-123", "newuser@gmail.com", "New User", "https://photo.url", true);
-			when(googleAuthService.validateIdToken("valid-google-id-token")).thenReturn(googleUser);
-			when(userRepository.findByEmail("newuser@gmail.com")).thenReturn(Optional.empty());
-			when(passwordEncoder.encode(anyString())).thenReturn("encoded");
-			when(userRepository.save(any(User.class))).thenAnswer(inv -> {
-				User u = inv.getArgument(0);
-				if (u.getId() == null) u.setId(UUID.randomUUID());
-				return u;
-			});
-			when(tokenProvider.generateToken(any())).thenReturn("jwt-token");
-		} else if ("existingAdmin".equals(userSetup)) {
-			GoogleUserInfo googleUser = new GoogleUserInfo("google-456", "admin@gmail.com", "Admin User", "https://photo.url", true);
-			when(googleAuthService.validateIdToken("valid-google-id-token")).thenReturn(googleUser);
-			when(userRepository.findByEmail("admin@gmail.com")).thenReturn(Optional.of(adminUser));
-			when(tokenProvider.generateToken(any())).thenReturn("jwt-token");
-		} else if ("none".equals(userSetup)) {
-			when(googleAuthService.validateIdToken("invalid-google-token"))
-				.thenThrow(new IllegalArgumentException("Invalid Google ID token."));
-		}
-	}
+  private void setupGoogleLogin(String userSetup) {
+    if ("newGoogleUser".equals(userSetup)) {
+      GoogleUserInfo googleUser = new GoogleUserInfo("google-123", "newuser@gmail.com", "New User", "https://photo.url", true);
+      lenient().when(googleAuthService.validateIdToken("valid-google-id-token")).thenReturn(googleUser);
+      lenient().when(userRepository.findByEmail("newuser@gmail.com")).thenReturn(Optional.empty());
+      lenient().when(passwordEncoder.encode(anyString())).thenReturn("encoded");
+      lenient().when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+        User u = inv.getArgument(0);
+        if (u.getId() == null) u.setId(UUID.randomUUID());
+        return u;
+      });
+      lenient().when(tokenProvider.generateToken(any())).thenReturn("jwt-token");
+    } else if ("existingAdmin".equals(userSetup)) {
+      GoogleUserInfo googleUser = new GoogleUserInfo("google-456", "admin@gmail.com", "Admin User", "https://photo.url", true);
+      lenient().when(googleAuthService.validateIdToken("valid-google-id-token")).thenReturn(googleUser);
+      lenient().when(userRepository.findByEmail("admin@gmail.com")).thenReturn(Optional.of(adminUser));
+      lenient().when(tokenProvider.generateToken(any())).thenReturn("jwt-token");
+    } else if ("none".equals(userSetup)) {
+      lenient().when(googleAuthService.validateIdToken("invalid-google-token"))
+          .thenThrow(new IllegalArgumentException("Invalid Google ID token."));
+    }
+  }
 
 	static Stream<Arguments> passwordLengthScenarios() {
 		return Stream.of(
@@ -239,22 +238,21 @@ class AuthServiceDDTTest {
 				"none", NotFoundException.class, "MEDIUM"));
 	}
 
-	@ParameterizedTest(name = "{0}: {1}")
-	@MethodSource("dataExposureScenarios")
-	void login_DataExposure_DDT(String scenarioId, String description, String email, String password, String appId,
-			String userSetup, Class<? extends Throwable> expectedException, String securityLevel) {
+@ParameterizedTest(name = "{0}: {1}")
+  @MethodSource("dataExposureScenarios")
+  void login_DataExposure_DDT(String scenarioId, String description, String email, String password, String appId,
+      String userSetup, Class<? extends Throwable> expectedException, String securityLevel) {
 
-		setupUserForLogin(userSetup);
+    setupUserForLogin(userSetup);
 
-		if (expectedException == null) {
-			Authentication auth = mock(Authentication.class);
-			when(authenticationManager.authenticate(any())).thenReturn(auth);
-			when(tokenProvider.generateToken(any())).thenReturn("jwt-token");
+    if (expectedException == null) {
+      lenient().when(authenticationManager.authenticate(any())).thenReturn(mock(Authentication.class));
+      lenient().when(tokenProvider.generateToken(any())).thenReturn("jwt-token");
 
-			LoginResponse response = authService.login(email, password, appId);
+      LoginResponse response = authService.login(email, password, appId);
 
-			assertNotNull(response, "Response must not be null");
-			assertNotNull(response.getToken(), "Token must be present");
-		}
-	}
+      assertNotNull(response, "Response must not be null");
+      assertNotNull(response.getToken(), "Token must be present");
+    }
+  }
 }

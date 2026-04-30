@@ -23,6 +23,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.atelie.ecommerce.EcommerceApplication;
 import com.atelie.ecommerce.application.service.subscription.SubscriptionCouponService;
 import com.atelie.ecommerce.application.service.subscription.SubscriptionCouponService.CouponValidationResult;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
@@ -37,7 +38,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Covers happy path (CF), boundary conditions (BC), error flow (FE),
  * security access (SA), and security injection (SI).
  */
-@SpringBootTest
+@SpringBootTest(classes = EcommerceApplication.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @DisplayName("SubscriptionCouponController - DDT Coverage Tests")
