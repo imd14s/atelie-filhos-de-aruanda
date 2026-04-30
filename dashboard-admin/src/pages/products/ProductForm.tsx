@@ -86,13 +86,13 @@ export function ProductForm() {
   const [isSaving, setIsSaving] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
 
-  const { register, handleSubmit, reset, setValue, watch, control, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(schema) as unknown as Resolver<FormData>,
-    defaultValues: {
-      tenantId: '1',
-      category: '',
-    }
-  });
+const { register, handleSubmit, reset, setValue, watch, control, formState: { errors } } = useForm<FormData>({
+  resolver: zodResolver(schema) as unknown as Resolver<FormData>,
+  defaultValues: {
+    tenantId: '1',
+    category: '',
+  }
+});
 
   const prevId = useRef<string | undefined | null>(null);
 
@@ -100,10 +100,14 @@ export function ProductForm() {
 
   const loadCategories = useCallback(async () => {
     try {
+      console.log('DEBUG loadCategories - fetching categories');
       const data = await CategoryService.getAll();
+      console.log('DEBUG loadCategories - got categories:', data.length, data.map(c => ({id: c.id, name: c.name})));
       setCategories(data);
+      return data; // Retorna as categorias para quem chamou
     } catch (error) {
       console.error('Erro ao carregar categorias:', error);
+      return [];
     }
   }, []);
 
@@ -111,10 +115,10 @@ export function ProductForm() {
     if (!id) return;
     try {
       const product = await ProductService.getById(id);
-      reset({
-        category: product.category,
-        tenantId: product.tenantId || '1',
-      });
+      if (product) {
+        setValue('category', product.category || '');
+        setValue('tenantId', product.tenantId || '1');
+      }
       if (product.variants && product.variants.length > 0) {
         setVariants(product.variants);
         // Coleta todas as mídias das variantes para manter o estado allMedia consistente
@@ -140,9 +144,13 @@ export function ProductForm() {
 
   useEffect(() => {
     const init = async () => {
-      // Carrega categorias apenas se ainda não tiver
+      // Carrega categorias PRIMEIRO antes de carregar o produto
       if (categories.length === 0) {
-        await loadCategories();
+        console.log('DEBUG: Carregando categorias antes do produto');
+        const cats = await loadCategories();
+        console.log('DEBUG: Categorias carregadas:', cats?.length || 0);
+        // Pequeno delay para garantir que o React atualizou o estado
+        await new Promise(resolve => setTimeout(resolve, 100));
       }
 
       // Se o ID mudou (incluindo o primeiro mount onde prevId é null)
@@ -151,6 +159,7 @@ export function ProductForm() {
         prevId.current = id; // Trava imediatamente para evitar race conditions
 
         if (currentId) {
+          console.log('DEBUG: Carregando produto, categories.length:', categories.length);
           await loadProduct();
         } else if (prevId.current !== null && prevId.current !== undefined) {
           // Apenas reseta se NÃO for o primeiro mount e estivermos indo para um novo (transição)

@@ -62,11 +62,20 @@ public class ProductMediaEntity {
         if (this.type == null)
             this.type = "IMAGE";
     }
-
-    // Compatibility getters/setters
-
-
-
-
-
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
+    public ProductEntity getProduct() { return product; }
+    public void setProduct(ProductEntity product) { this.product = product; }
+    public ProductVariantEntity getVariant() { return variant; }
+    public void setVariant(ProductVariantEntity variant) { this.variant = variant; }
+    public String getUrl() { return url; }
+    public void setUrl(String url) { this.url = url; }
+    public String getType() { return type; }
+    public void setType(String type) { this.type = type; }
+    public Boolean getIsCover() { return isCover; }
+    public void setIsCover(Boolean isCover) { this.isCover = isCover; }
+    public Integer getSortOrder() { return sortOrder; }
+    public void setSortOrder(Integer sortOrder) { this.sortOrder = sortOrder; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

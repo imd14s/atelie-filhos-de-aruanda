@@ -18,7 +18,7 @@ public class BlogCategoryResponse {
 
 @JsonProperty("id")
 private UUID id;
-	private String title;
+	private String name;
 	private UUID parentId;
 	private Boolean active;
 	private LocalDateTime createdAt;

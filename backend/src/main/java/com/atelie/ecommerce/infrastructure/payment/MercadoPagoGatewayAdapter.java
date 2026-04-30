@@ -90,7 +90,7 @@ public class MercadoPagoGatewayAdapter implements PaymentGatewayPort {
 			List<Map<String, Object>> items = request.getItems().stream().map(item -> {
 Map<String, Object> itemMap = new HashMap<>();
       itemMap.put("id", item.getId());
-      itemMap.put("title", item.getTitle());
+      itemMap.put("title", item.getName());
       itemMap.put("description", item.getDescription());
       itemMap.put("category_id", item.getCategoryId() != null ? item.getCategoryId() : "others");
       itemMap.put("quantity", item.getQuantity());

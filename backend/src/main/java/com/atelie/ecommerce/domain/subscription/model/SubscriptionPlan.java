@@ -15,8 +15,23 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SubscriptionPlan {
+	
+	public static class SubscriptionPlanBuilder {
+		public SubscriptionPlanBuilder title(String title) {
+			this.name = title;
+			return this;
+		}
+	}
+
+	public String getTitle() {
+		return getName();
+	}
+
+	public void setTitle(String title) {
+		setName(title);
+	}
  private UUID id;
-	private String title;
+	private String name;
 	private String type;
 	private String description;
 	private String detailedDescription;

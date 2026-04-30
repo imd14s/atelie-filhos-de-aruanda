@@ -35,8 +35,8 @@ public class EmailTemplateEntity {
     @Column(name = "id")
     private UUID id;
 
-	@Column(nullable = false)
-	private String title;
+	@Column(name = "name", nullable = false)
+	private String name;
 
 	@Column(nullable = false)
 	private String subject;
@@ -74,6 +74,26 @@ public class EmailTemplateEntity {
 		updatedAt = LocalDateTime.now();
 	}
 
-    
-
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
+public String getName() { return name; }
+public void setName(String name) { this.name = name; }
+public String getTitle() { return getName(); }
+public void setTitle(String title) { setName(title); }
+public String getSubject() { return subject; }
+    public void setSubject(String subject) { this.subject = subject; }
+    public String getContent() { return content; }
+    public void setContent(String content) { this.content = content; }
+    public UUID getSignatureId() { return signatureId; }
+    public void setSignatureId(UUID signatureId) { this.signatureId = signatureId; }
+    public AutomationType getAutomationType() { return automationType; }
+    public void setAutomationType(AutomationType automationType) { this.automationType = automationType; }
+    public String getAutomationDescription() { return automationDescription; }
+    public void setAutomationDescription(String automationDescription) { this.automationDescription = automationDescription; }
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }

@@ -18,7 +18,7 @@ public class CategoryEntity {
 	@Column(name = "id")
 	private UUID id;
 
-	private String title;
+	private String name;
 
 	private Boolean active;
 
@@ -50,11 +50,19 @@ public class CategoryEntity {
 	}
 
 	public String getName() {
-		return title;
+		return name;
 	}
 
 	public void setName(String name) {
-		this.title = name;
+		this.name = name;
+	}
+
+	public String getTitle() {
+		return getName();
+	}
+
+	public void setTitle(String title) {
+		setName(title);
 	}
 
 	@PrePersist

@@ -5,18 +5,9 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 /**
  * AffiliateCommission entity representing a commission earned by a Affiliate.
  */
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class AffiliateCommission {
 
 	private UUID id;
@@ -30,6 +21,74 @@ public class AffiliateCommission {
 	private String cancellationReason;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
+
+	public AffiliateCommission() {}
+
+	public AffiliateCommission(UUID id, UUID affiliateId, UUID orderId, BigDecimal value,
+			CommissionStatus status, LocalDateTime availableAt, LocalDateTime paidAt,
+			LocalDateTime cancelledAt, String cancellationReason,
+			LocalDateTime createdAt, LocalDateTime updatedAt) {
+		this.id = id; this.affiliateId = affiliateId; this.orderId = orderId;
+		this.value = value; this.status = status; this.availableAt = availableAt;
+		this.paidAt = paidAt; this.cancelledAt = cancelledAt;
+		this.cancellationReason = cancellationReason;
+		this.createdAt = createdAt; this.updatedAt = updatedAt;
+	}
+
+	public static AffiliateCommissionBuilder builder() { return new AffiliateCommissionBuilder(); }
+
+	public static class AffiliateCommissionBuilder {
+		private UUID id;
+		private UUID affiliateId;
+		private UUID orderId;
+		private BigDecimal value;
+		private CommissionStatus status;
+		private LocalDateTime availableAt;
+		private LocalDateTime paidAt;
+		private LocalDateTime cancelledAt;
+		private String cancellationReason;
+		private LocalDateTime createdAt;
+		private LocalDateTime updatedAt;
+
+		public AffiliateCommissionBuilder id(UUID id) { this.id = id; return this; }
+		public AffiliateCommissionBuilder affiliateId(UUID affiliateId) { this.affiliateId = affiliateId; return this; }
+		public AffiliateCommissionBuilder orderId(UUID orderId) { this.orderId = orderId; return this; }
+		public AffiliateCommissionBuilder value(BigDecimal value) { this.value = value; return this; }
+		public AffiliateCommissionBuilder status(CommissionStatus status) { this.status = status; return this; }
+		public AffiliateCommissionBuilder availableAt(LocalDateTime availableAt) { this.availableAt = availableAt; return this; }
+		public AffiliateCommissionBuilder paidAt(LocalDateTime paidAt) { this.paidAt = paidAt; return this; }
+		public AffiliateCommissionBuilder cancelledAt(LocalDateTime cancelledAt) { this.cancelledAt = cancelledAt; return this; }
+		public AffiliateCommissionBuilder cancellationReason(String cancellationReason) { this.cancellationReason = cancellationReason; return this; }
+		public AffiliateCommissionBuilder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
+		public AffiliateCommissionBuilder updatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; return this; }
+
+		public AffiliateCommission build() {
+			return new AffiliateCommission(id, affiliateId, orderId, value, status, availableAt, paidAt, cancelledAt, cancellationReason, createdAt, updatedAt);
+		}
+	}
+
+	public UUID getId() { return id; }
+	public void setId(UUID id) { this.id = id; }
+	public UUID getAffiliateId() { return affiliateId; }
+	public void setAffiliateId(UUID affiliateId) { this.affiliateId = affiliateId; }
+	public UUID getOrderId() { return orderId; }
+	public void setOrderId(UUID orderId) { this.orderId = orderId; }
+	public BigDecimal getValue() { return value; }
+	public void setValue(BigDecimal value) { this.value = value; }
+	public CommissionStatus getStatus() { return status; }
+	public void setStatus(CommissionStatus status) { this.status = status; }
+	public LocalDateTime getAvailableAt() { return availableAt; }
+	public void setAvailableAt(LocalDateTime availableAt) { this.availableAt = availableAt; }
+	public LocalDateTime getPaidAt() { return paidAt; }
+	public void setPaidAt(LocalDateTime paidAt) { this.paidAt = paidAt; }
+	public LocalDateTime getCancelledAt() { return cancelledAt; }
+	public void setCancelledAt(LocalDateTime cancelledAt) { this.cancelledAt = cancelledAt; }
+	public String getCancellationReason() { return cancellationReason; }
+	public void setCancellationReason(String cancellationReason) { this.cancellationReason = cancellationReason; }
+	public LocalDateTime getCreatedAt() { return createdAt; }
+	public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+	public LocalDateTime getUpdatedAt() { return updatedAt; }
+	public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
 	/** Default waiting period in days before commission becomes available. */
 	public static final int WAITING_PERIOD_DAYS = 7;

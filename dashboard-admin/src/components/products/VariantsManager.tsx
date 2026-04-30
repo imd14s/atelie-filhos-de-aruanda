@@ -11,8 +11,7 @@ interface VariantsManagerProps {
 }
 
 export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetParent, parentVariantId }: VariantsManagerProps) {
-    console.log('DEBUG: VariantsManager len =', variants.length);
-    const removeVariant = (id: string) => {
+  const removeVariant = (id: string) => {
         onChange(variants.filter(variant => variant.id !== id));
     };
 

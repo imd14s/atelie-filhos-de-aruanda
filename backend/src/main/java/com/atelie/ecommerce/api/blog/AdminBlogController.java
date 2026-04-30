@@ -54,7 +54,7 @@ public class AdminBlogController {
 	@Operation(summary = "Criar nova categoria")
 	public ResponseEntity<BlogCategoryResponse> createCategory(@Valid @RequestBody BlogCategoryRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(blogMapper
-				.toResponse(blogService.createCategory(request.getTitle(), request.getParentId(), request.getActive())));
+				.toResponse(blogService.createCategory(request.getName(), request.getParentId(), request.getActive())));
 	}
 
 	@PutMapping("/categories/{id}")
@@ -62,7 +62,7 @@ public class AdminBlogController {
 	public ResponseEntity<BlogCategoryResponse> updateCategory(@PathVariable UUID id,
 			@Valid @RequestBody BlogCategoryRequest request) {
 		return ResponseEntity.ok(blogMapper.toResponse(
-				blogService.updateCategory(id, request.getTitle(), request.getParentId(), request.getActive())));
+				blogService.updateCategory(id, request.getName(), request.getParentId(), request.getActive())));
 	}
 
 	@DeleteMapping("/categories/{id}")
@@ -87,7 +87,7 @@ public class AdminBlogController {
 	@PostMapping("/posts")
 	@Operation(summary = "Criar novo artigo")
 	public ResponseEntity<BlogPostResponse> createPost(@Valid @RequestBody BlogPostRequest request) {
-		BlogPost post = BlogPost.builder().title(request.getTitle()).content(request.getContent())
+		BlogPost post = BlogPost.builder().name(request.getName()).content(request.getContent())
 				.coverImageUrl(request.getCoverImageUrl()).videoUrl(request.getVideoUrl())
 				.categoryId(request.getCategoryId()).productId(request.getProductId()).active(request.getActive())
 				.build();
@@ -111,7 +111,7 @@ public class AdminBlogController {
 	@Operation(summary = "Atualizar artigo")
 	public ResponseEntity<BlogPostResponse> updatePost(@PathVariable UUID id,
 			@Valid @RequestBody BlogPostRequest request) {
-		BlogPost post = BlogPost.builder().title(request.getTitle()).content(request.getContent())
+		BlogPost post = BlogPost.builder().name(request.getName()).content(request.getContent())
 				.coverImageUrl(request.getCoverImageUrl()).videoUrl(request.getVideoUrl())
 				.categoryId(request.getCategoryId()).productId(request.getProductId()).active(request.getActive())
 				.build();

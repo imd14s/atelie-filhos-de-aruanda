@@ -243,7 +243,7 @@ entity.setUtmSource(order.getUtmSource());
 		// Priorizar dados persistidos na própria tabela para garantir auto-suficiência
 		String name = entity.getProductName() != null
 				? entity.getProductName()
-				: (entity.getProduct() != null ? entity.getProduct().getName() : "Unknown");
+				: (entity.getProduct() != null ? entity.getProduct().getTitle() : "Unknown");
 		String itemSku = entity.getSku() != null
 				? entity.getSku()
 				: (entity.getVariant() != null ? entity.getVariant().getSku() : null);

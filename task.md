@@ -1,191 +1,1167 @@
-# Refatoração: Estrutura Produto/Variante - Ateliê Filhos de Aruanda
+# TASK LIST — Cobertura 100% Backend (Java / Spring Boot)
 
-## 📋 Visão Geral
-Refatoração completa da estrutura de produtos para alinhar com a realidade do negócio:
-- **Produto** = Agrupador/Container (apenas informações genéricas)
-- **Variante** = Produto Real (nome, preço, descrição, estoque, etc.)
+> **Objetivo:** Atingir 100% de cobertura de testes no projeto backend.
+> **Referencias:** `.agents/skills/ddt.md` | `docs/MAP_SPEC.md` | `docs/MAP_BACKEND.md`
+> **Metricas Atuais:** Linha 48.7% | Branch 22.1% | Testes 2476/2476 passando
+> **Meta:** Linha 100% | Branch 100%
+> **Total de Arquivos Producao:** 820 | **Total de Arquivos Teste:** 262
 
-## ✅ Concluído
+---
 
-### 1. Banco de Dados
-- [x] Migration V55 criada
-- [x] Colunas removidas de `products`: name, description, price, weight, height, width, length, last_notified_price, slug
-- [x] Colunas adicionadas em `product_variants`: slug, last_notified_price
-- [x] Colunas renomeadas: variant_name→title, variant_description→description, stock_quantity→stock, variant_color→color, variant_size→size
+## INSTRUCOES PARA O AGENTE
 
-### 2. Backend - Entidades
-- [x] `ProductEntity.java` - Campos removidos, apenas container
-- [x] `ProductVariantEntity.java` - Campos renomeados e adicionados
-- [x] `Product.java` (Domain) - Campos removidos
-- [x] `ProductVariant.java` (Domain) - Campos renomeados
+Cada task abaixo deve ser executada seguindo este fluxo obrigatorio:
 
-### 3. Backend - DTOs
-- [x] `ProductResponse.java` - Campos removidos
-- [x] `ProductVariantResponse.java` - Campos renomeados/adicionados
+1. **LER** a skill `.agents/skills/ddt.md` antes de comecar
+2. **LER** os arquivos de producao (Controller/Service/Mapper) que serao testados
+3. **LER** os testes existentes no dominio (se houver) para nao duplicar
+4. **CRIAR** os testes DDT seguindo a metodologia da skill (analise de fronteiras, vetores de ataque, matriz de dados, categorias [CF]/[BC]/[FE]/[FI]/[SI]/[SA]/[SD])
+5. **RODAR** os testes criados: `cd backend && mvn test -pl . -Dtest="<ClasseDeTeste>" -Dspring.profiles.active=test`
+6. **SE FALHAR**: investigar o motivo
+   - Se **erro no projeto** (bug, falta de implementacao, configuracao): **RELATAR ao usuario** e parar
+   - Se **falta de implementacao** (endpoint/service nao implementado): **RELATAR ao usuario** e parar
+   - Se **falha no teste** (logica/assercao incorreta): **CORRIGIR o teste** e rodar novamente
+7. **REPETIR** passo 5-6 ate que todos os testes passem
+8. **RETORNAR** relatorio com: total de testes criados, total passando, total falhando, problemas encontrados, arquivos criados
 
-### 4. Backend - Mappers
-- [x] `ProductResponseMapper.java` - Ajustado mapeamento
-- [x] `ProductPersistenceMapper.java` - Removido discountPercentage
-- [x] `ProductFavoriteMapper.java` - Usando dados da variante
-- [x] `CartPersistenceMapper.java` - Usando dados da variante
+### Regras Obrigatorias
+- NUNCA modifique codigo de producao (Controllers, Services, Mappers, Entities) sem autorizacao
+- NUNCA modifique testes existentes — eles sao fonte da verdade
+- Todo codigo em ingles, camelCase, nomes descritivos (min 4 chars, excecoes: sku, url, cep, api, cpf, cnpj, gtin)
+- Comentar cada funcao explicando o que faz, o que espera e o que retorna
+- Matrizes DDT devem ser `static final` com campos `expectedErrorType` e `securityLevel`
+- Seguir categorias: [CF] Caminho Feliz, [BC] Boundary, [FE] Falha Dominio, [FI] Falha Infra, [SI] Seguranca Injecao, [SA] Seguranca Access, [SD] Seguranca Data
 
-### 5. Frontend
-- [x] `product.ts` - Types atualizados (Product sem title/price, Variant com title obrigatório)
-- [x] `ProductService.ts` - Mapeamento atualizado
-- [x] `ProductsPage.tsx` - Renderização usando dados da variante principal
-- [x] `ProductsPage.test.tsx` - Testes refeitos com mocks corretos
+---
 
-### 6. Checkstyle/PMD
-- [x] Imports não utilizados removidos
-- [x] Variáveis renomeadas (v→variant)
+## TASK 1 — Subscription Controllers (CRITICA)
 
-## ⏳ Em Progresso
+**Dominio:** `api/subscription/`
+**Prioridade:** CRITICA — 3 controllers sem NENHUM teste
 
-### Backend - Services (Corrigir usos de product.getName() e product.getPrice())
-- [ ] `ProductService.java` - ~5 ocorrências
-- [ ] `ProductSubscriptionService.java` - 1 ocorrência (preço)
-- [ ] `ProductVariantService.java` - Ajustar lógica
-- [ ] `OrderService.java` - ~3 ocorrências
-- [ ] `CheckoutValidationService.java` - ~2 ocorrências
-- [ ] `AnalyticsService.java` - ~2 ocorrências
-- [ ] `PriceDropNotificationService.java` - ~5 ocorrências
-- [ ] `PriceDropListener.java` - ~1 ocorrência
+### Subtask 1.1 — UserSubscriptionControllerDDTTest
+- **Alvo:** `UserSubscriptionController` (`api/subscription/UserSubscriptionController.java`)
+- **Service:** `UserSubscriptionService` (`application/service/subscription/UserSubscriptionService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/subscription/UserSubscriptionControllerDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar assinatura de usuario autenticado -> 201
+  - [CF] Listar assinaturas do usuario logado -> 200
+  - [CF] Detalhes de assinatura propria -> 200
+  - [CF] Cancelar assinatura propria -> 200
+  - [BC] Criar assinatura com plano inexistente -> 404
+  - [BC] Criar assinatura para plano inativo -> 400
+  - [FE] Criar assinatura duplicada (mesmo plano ativo) -> 409
+  - [FE] Cancelar assinatura ja cancelada -> 400
+  - [SA] Usuario nao autenticado tenta criar assinatura -> 401
+  - [SA] Usuario tenta acessar assinatura de outro usuario -> 403
+  - [SI] XSS no subscriptionId -> 400
+  - [SD] Dados de pagamento nao expostos na resposta -> verify
 
-## 📊 Estrutura Final
+### Subtask 1.2 — SubscriptionCouponControllerDDTTest
+- **Alvo:** `SubscriptionCouponController` (`api/subscription/SubscriptionCouponController.java`)
+- **Service:** `SubscriptionCouponService` (`application/service/subscription/SubscriptionCouponService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/subscription/SubscriptionCouponControllerDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Listar cupons de assinatura -> 200
+  - [CF] Validar cupom valido -> 200
+  - [BC] Cupom expirado -> 400
+  - [BC] Cupom com uso maximo atingido -> 400
+  - [FE] Cupom inexistente -> 404
+  - [FE] Cupom ja utilizado pelo usuario -> 409
+  - [SA] Usuario nao autenticado tenta validar cupom -> 401
+  - [SI] SQL Injection no codigo do cupom -> 400
 
-### Tabela: products
-| Campo | Tipo | Descrição |
-|-------|------|-----------|
-| id | UUID | Identificador do agrupador |
-| category_id | UUID | Categoria genérica |
-| active | BOOLEAN | Status do agrupador |
-| alert_enabled | BOOLEAN | Alerta de estoque |
-| parent_variant_id | UUID | Variante principal (FK) |
-| created_at, updated_at | TIMESTAMP | Datas |
+### Subtask 1.3 — SubscriptionCustomizationControllerDDTTest
+- **Alvo:** `SubscriptionCustomizationController` (`api/subscription/SubscriptionCustomizationController.java`)
+- **Service:** `SubscriptionCustomizationService` (`application/service/subscription/SubscriptionCustomizationService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/subscription/SubscriptionCustomizationControllerDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar customizacao para assinatura -> 201
+  - [CF] Atualizar customizacao -> 200
+  - [CF] Buscar customizacao existente -> 200
+  - [BC] Customizacao com campos no limite maximo -> 201
+  - [FE] Customizacao para assinatura inexistente -> 404
+  - [FE] Customizacao invalida (dados obrigatorio faltando) -> 400
+  - [SA] Usuario tenta customizar assinatura de outro -> 403
+  - [SI] XSS em campos de customizacao -> 400
 
-### Tabela: product_variants
-| Campo | Tipo | Descrição |
-|-------|------|-----------|
-| id | UUID | Identificador da variante |
-| product_id | UUID | Produto pai (FK) |
-| sku | VARCHAR(255) | Código único comercial |
-| gtin | VARCHAR(255) | Código de barras |
-| title | VARCHAR(255) | Nome da variante (ex: "P", "M", "Azul") |
-| slug | VARCHAR(255) | SEO |
-| description | TEXT | Descrição completa |
-| price | DECIMAL(19,2) | Preço de venda |
-| original_price | DECIMAL(19,2) | Preço original |
-| last_notified_price | DECIMAL(19,2) | Último preço notificado |
-| stock | INTEGER | Quantidade em estoque |
-| weight, height, width, length | DECIMAL(19,2) | Dimensões |
-| color | VARCHAR(255) | Cor |
-| size | VARCHAR(255) | Tamanho |
-| is_main | BOOLEAN | É a variante principal? |
-| active | BOOLEAN | Status |
-| created_at, updated_at | TIMESTAMP | Datas |
+---
 
-### Frontend: Product Type
-```typescript
-interface Product {
-  id: string;
-  active: boolean;
-  alertEnabled?: boolean;
-  category: string;
-  parentVariantId?: string;
-  stock: number; // Soma das variantes ativas
-  variants: ProductVariant[];
-  media?: ProductMedia[];
-  tenantId: string;
-  createdAt: string;
-  updatedAt: string;
-}
+## TASK 2 — Affiliate Controllers (CRITICA)
 
-interface ProductVariant {
-  id?: string;
-  sku: string;
-  gtin?: string;
-  title: string; // Nome da variante (ex: "P", "Azul")
-  slug?: string;
-  description?: string;
-  price: number;
-  originalPrice?: number;
-  lastNotifiedPrice?: number;
-  stock: number;
-  weight?: number;
-  height?: number;
-  width?: number;
-  length?: number;
-  color?: string;
-  size?: string;
-  imageUrl?: string;
-  isMain?: boolean;
-  active?: boolean;
-  media?: ProductMedia[];
-  createdAt?: string;
-  updatedAt?: string;
-}
-```
+**Dominio:** `api/affiliate/`
+**Prioridade:** CRITICA — 2 controllers sem NENHUM teste
 
-## 🔧 Regra de Acesso
+### Subtask 2.1 — AffiliateControllerDDTTest
+- **Alvo:** `AffiliateController` (`api/affiliate/AffiliateController.java`)
+- **Services:** `AffiliateService`, `AffiliateMetricsService`, `AffiliateCommissionService`, `AffiliateCouponService` (`application/service/affiliate/`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/affiliate/AffiliateControllerDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Candidatura a criador (apply) -> 201
+  - [CF] Perfil do criador autenticado -> 200
+  - [CF] Metricas do criador -> 200
+  - [CF] Comissoes do criador -> 200
+  - [BC] Comissoes com saldo zero -> 200 (lista vazia)
+  - [FE] Criador ja existente tenta apply novamente -> 409
+  - [FE] Criador com status SUSPENDED tenta acessar dashboard -> 403
+  - [FE] Criador com status PENDING tenta acessar metricas -> 403
+  - [SA] Usuario nao autenticado tenta apply -> 401
+  - [SA] CUSTOMER tenta acessar rota de criador -> 403
+  - [SI] XSS no campo de candidatura -> 400
 
-### Para obter dados do produto (nome, preço, descrição, etc.):
-```java
-// JAVA
-ProductVariant mainVariant = product.getVariants().stream()
-    .filter(v -> v.getIsMain())
-    .findFirst()
-    .orElse(product.getVariants().get(0));
+### Subtask 2.2 — AffiliatePublicControllerDDTTest
+- **Alvo:** `AffiliatePublicController` (`api/affiliate/AffiliatePublicController.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/affiliate/AffiliatePublicControllerDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Validar codigo de afiliado valido -> 200
+  - [FE] Codigo de afiliado inexistente -> 404
+  - [BC] Codigo vazio -> 400
+  - [SI] SQL Injection no codigo de afiliado -> 400
+  - [SI] XSS no codigo de afiliado -> 400
 
-String title = mainVariant.getTitle();
-BigDecimal price = mainVariant.getPrice();
-String description = mainVariant.getDescription();
-```
+---
 
-```typescript
-// TypeScript
-const mainVariant = product.variants.find(v => v.id === product.parentVariantId || v.isMain) 
-    || product.variants[0];
+## TASK 3 — Auth Services (CRITICA)
 
-const title = mainVariant?.title;
-const price = mainVariant?.price;
-const description = mainVariant?.description;
-```
+**Dominio:** `application/service/auth/`
+**Prioridade:** CRITICA — Services centrais de seguranca
 
-## 📁 Arquivos Modificados
+### Subtask 3.1 — AuthServiceDDTTest
+- **Alvo:** `AuthService` (`application/service/auth/AuthService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/auth/AuthServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Login com credenciais validas -> retorna JWT
+  - [CF] Login com Google OAuth -> retorna JWT
+  - [FE] Login com senha incorreta -> 401
+  - [FE] Login com email nao cadastrado -> 401
+  - [FE] Login com conta bloqueada -> 403
+  - [BC] Senha no limite minimo (6 chars) -> sucesso
+  - [BC] Senha no limite maximo (128 chars) -> sucesso
+  - [SI] SQL Injection no campo email -> rejeitado
+  - [SI] XSS no campo email -> rejeitado
+  - [SA] Tentativa de login com role invalida -> erro
+  - [SD] Senha nao deve ser retornada na resposta
 
-### Backend
-- `backend/src/main/resources/db/migration/V55__refactor_product_variant_structure.sql`
-- `backend/src/main/java/com/atelie/ecommerce/infrastructure/persistence/product/entity/ProductEntity.java`
-- `backend/src/main/java/com/atelie/ecommerce/infrastructure/persistence/product/ProductVariantEntity.java`
-- `backend/src/main/java/com/atelie/ecommerce/domain/catalog/model/Product.java`
-- `backend/src/main/java/com/atelie/ecommerce/domain/catalog/model/ProductVariant.java`
-- `backend/src/main/java/com/atelie/ecommerce/application/dto/catalog/product/ProductResponse.java`
-- `backend/src/main/java/com/atelie/ecommerce/application/dto/catalog/product/ProductVariantResponse.java`
-- `backend/src/main/java/com/atelie/ecommerce/api/catalog/product/mapper/ProductResponseMapper.java`
-- `backend/src/main/java/com/atelie/ecommerce/infrastructure/persistence/product/mapper/ProductPersistenceMapper.java`
-- `backend/src/main/java/com/atelie/ecommerce/api/marketing/mapper/ProductFavoriteMapper.java`
-- `backend/src/main/java/com/atelie/ecommerce/infrastructure/persistence/cart/mapper/CartPersistenceMapper.java`
+### Subtask 3.2 — PasswordResetServiceDDTTest
+- **Alvo:** `PasswordResetService` (`application/service/auth/PasswordResetService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/auth/PasswordResetServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Solicitar reset com email valido -> email enviado
+  - [CF] Resetar senha com codigo valido -> sucesso
+  - [FE] Solicitar reset com email inexistente -> nao vaza info (200 silencioso)
+  - [FE] Codigo de reset expirado -> 400
+  - [FE] Codigo de reset invalido -> 400
+  - [BC] Nova senha no limite minimo -> sucesso
+  - [SA] Reutilizar codigo de reset ja usado -> 400
+  - [SI] XSS no campo de email de reset -> rejeitado
 
-### Frontend
-- `dashboard-admin/src/types/product.ts`
-- `dashboard-admin/src/services/ProductService.ts`
-- `dashboard-admin/src/pages/products/ProductsPage.tsx`
-- `dashboard-admin/src/pages/products/ProductsPage.test.tsx`
+### Subtask 3.3 — UserApplicationServiceDDTTest
+- **Alvo:** `UserApplicationService` (`application/service/auth/UserApplicationService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/auth/UserApplicationServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Registrar novo usuario -> 201
+  - [CF] Verificar codigo de confirmacao -> usuario ativo
+  - [FE] Registro com email duplicado -> 409
+  - [FE] Codigo de verificacao invalido -> 400
+  - [BC] Senha no limite minimo -> sucesso
+  - [SI] XSS no campo nome -> rejeitado
+  - [SD] Senha hasheada (nao armazenada em texto puro)
 
-### Pendentes (Services)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/catalog/product/ProductService.java`
-- `backend/src/main/java/com/atelie/ecommerce/application/service/marketing/ProductSubscriptionService.java`
-- `backend/src/main/java/com/atelie/ecommerce/application/service/catalog/product/ProductVariantService.java`
-- `backend/src/main/java/com/atelie/ecommerce/application/service/order/OrderService.java`
-- `backend/src/main/java/com/atelie/ecommerce/application/service/checkout/CheckoutValidationService.java`
-- `backend/src/main/java/com/atelie/ecommerce/application/service/analytics/AnalyticsService.java`
-- `backend/src/main/java/com/atelie/ecommerce/application/service/marketing/PriceDropNotificationService.java`
-- `backend/src/main/java/com/atelie/ecommerce/application/service/marketing/PriceDropListener.java`
+---
 
-## 🎯 Próximos Passos
+## TASK 4 — Catalog Core Services (CRITICA)
 
-1. Corrigir Services Backend (substituir product.getName() por variant.getTitle(), etc.)
-2. Compilar backend (`mvn clean compile -DskipTests`)
-3. Executar testes backend (`mvn test`)
-4. Executar testes frontend (`npm test`)
-5. Validar integração
+**Dominio:** `application/service/catalog/`
+**Prioridade:** CRITICA — Logica central de negocio
+
+### Subtask 4.1 — ProductServiceDDTTest
+- **Alvo:** `ProductService` (`application/service/catalog/product/ProductService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/catalog/product/ProductServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar produto completo -> produto salvo
+  - [CF] Atualizar produto -> produto atualizado
+  - [CF] Desativar produto -> produto inativo
+  - [CF] Buscar produto por ID -> produto encontrado
+  - [CF] Listar produtos com filtros -> pagina retornada
+  - [BC] Preco no valor minimo (0.01) -> sucesso
+  - [BC] Preco zero ou negativo -> 400 INVALID_PRICE
+  - [FE] SKU duplicado -> 409
+  - [FE] Produto inexistente -> 404
+  - [FE] Categoria inexistente ao criar produto -> 400
+  - [FI] Erro ao salvar no banco -> excecao propagada
+  - [SI] Path traversal em nome de imagem -> 400
+  - [SI] XSS no nome do produto -> sanitizado
+
+### Subtask 4.2 — ProductVariantServiceDDTTest
+- **Alvo:** `ProductVariantService` (`application/service/catalog/product/ProductVariantService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/catalog/product/ProductVariantServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar variante -> variante salva
+  - [CF] Atualizar estoque da variante -> estoque atualizado
+  - [BC] Estoque zero -> variante salva
+  - [FE] Estoque negativo -> 400
+  - [FE] SKU de variante duplicado -> 409
+  - [FE] Produto inexistente ao criar variante -> 404
+  - [SI] XSS no SKU -> rejeitado
+
+### Subtask 4.3 — CategoryServiceDDTTest
+- **Alvo:** `CategoryService` (`application/service/catalog/category/CategoryService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/catalog/category/CategoryServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar categoria -> categoria salva
+  - [CF] Atualizar categoria -> categoria atualizada
+  - [CF] Deletar categoria -> categoria removida
+  - [FE] Criar categoria com nome duplicado -> 409
+  - [FE] Deletar categoria com produtos -> 409 (ou cascade)
+  - [FE] Categoria inexistente -> 404
+  - [SI] XSS no nome da categoria -> rejeitado
+
+### Subtask 4.4 — ReviewServiceDDTTest
+- **Alvo:** `ReviewService` (`application/service/review/ReviewService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/review/ReviewServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar review -> review salva
+  - [CF] Listar reviews de produto -> lista retornada
+  - [BC] Rating no limite (1 e 5) -> sucesso
+  - [BC] Rating fora do limite (0 e 6) -> 400
+  - [FE] Review duplicada do mesmo usuario para mesmo produto -> 409
+  - [FE] Produto inexistente para review -> 404
+  - [SA] Usuario nao autenticado tenta criar review -> 401
+  - [SI] XSS no comentario da review -> sanitizado
+  - [SD] Email do autor nao exposto para usuarios nao admin
+
+---
+
+## TASK 5 — Checkout & Order Services (CRITICA)
+
+**Dominio:** `application/service/checkout/` + `application/service/order/`
+**Prioridade:** CRITICA — Fluxo financeiro
+
+### Subtask 5.1 — CheckoutServiceDDTTest
+- **Alvo:** `CheckoutService` (`application/service/checkout/CheckoutService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/checkout/CheckoutServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Checkout PIX gerando QR Code -> pedido criado
+  - [CF] Checkout cartao de credito -> pedido criado
+  - [CF] Checkout com cupom valido -> desconto aplicado
+  - [BC] Checkout com valor minimo -> sucesso
+  - [FE] Estoque insuficiente durante checkout -> 409
+  - [FE] Cupom invalido durante checkout -> 400
+  - [FE] Produto inativo no checkout -> 400
+  - [FI] Gateway de pagamento fora do ar -> tratamento graceful
+  - [SA] Manipulacao de preco via payload -> 400 FRAUD_DETECTED
+  - [SA] Checkout com ID de outro usuario -> 403
+  - [SI] Injecao de script no campo de cupom -> 400
+
+### Subtask 5.2 — CheckoutValidationServiceDDTTest
+- **Alvo:** `CheckoutValidationService` (`application/service/checkout/CheckoutValidationService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/checkout/CheckoutValidationServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Validar checkout valido -> sem erros
+  - [FE] Item com quantidade zero ou negativa -> erro
+  - [FE] Item com variantId inexistente -> erro
+  - [FE] Preco no payload diverge do banco -> FRAUD_DETECTED
+  - [BC] Quantidade maxima (99) por SKU -> sucesso
+  - [BC] Quantidade acima do limite (100) -> erro
+  - [FE] Carrinho vazio no checkout -> erro
+
+### Subtask 5.3 — OrderServiceDDTTest
+- **Alvo:** `OrderService` (`application/service/order/OrderService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/order/OrderServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar pedido -> pedido salvo
+  - [CF] Listar pedidos do usuario -> lista retornada
+  - [CF] Atualizar status do pedido -> status atualizado
+  - [BC] Pedido com muitos itens -> sucesso
+  - [FE] Pedido inexistente -> 404
+  - [FE] Transicao de status invalida -> 400
+  - [SA] Usuario tenta acessar pedido de outro -> 403
+  - [SA] CUSTOMER tenta atualizar status (apenas ADMIN) -> 403
+  - [SD] Dados de pagamento sensivel nao expostos
+
+### Subtask 5.4 — OrderControllerDDTTest (complementar)
+- **Alvo:** `OrderController` (`api/order/OrderController.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/order/OrderControllerDDTTest.java`
+- **Nota:** Ja existe `OrderControllerIntegrationTest.java` — criar DDT complementar focando em seguranca e boundary
+- **Cenarios Minimos:**
+  - [CF] GET /api/orders/me -> 200
+  - [CF] GET /api/orders/{id} -> 200
+  - [CF] PATCH /api/orders/{id}/status -> 200
+  - [BC] Paginacao com size=0 -> 400
+  - [BC] Paginacao com size=1000 -> 200 (limitado)
+  - [FE] Order com UUID invalido -> 400
+  - [SA] CUSTOMER tenta GET /api/orders (todos) -> 403
+  - [SA] Reverse logistics sem ADMIN -> 403
+  - [SI] XSS no orderId -> 400
+
+### Subtask 5.5 — ShippingAutomationServiceDDTTest
+- **Alvo:** `ShippingAutomationService` (`application/service/order/ShippingAutomationService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/order/ShippingAutomationServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Gerar etiqueta para pedido pago -> etiqueta gerada
+  - [FE] Gerar etiqueta para pedido nao pago -> 400
+  - [FE] Pedido inexistente -> 404
+  - [FI] API de frete fora do ar -> tratamento graceful
+
+### Subtask 5.6 — ReverseLogisticsServiceDDTTest
+- **Alvo:** `ReverseLogisticsService` (`application/service/order/ReverseLogisticsService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/order/ReverseLogisticsServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar etiqueta de devolucao -> etiqueta gerada
+  - [FE] Pedido nao elegivel para devolucao -> 400
+  - [SA] Non-ADMIN tenta criar etiqueta -> 403
+
+---
+
+## TASK 6 — Payment Services (CRITICA)
+
+**Dominio:** `application/service/payment/`
+**Prioridade:** CRITICA — Fluxo financeiro
+
+### Subtask 6.1 — PaymentServiceDDTTest
+- **Alvo:** `PaymentService` (`application/service/payment/PaymentService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/payment/PaymentServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Processar pagamento PIX -> pagamento aprovado
+  - [CF] Processar pagamento cartao -> pagamento aprovado
+  - [FE] Pagamento com valor invalido (negativo) -> 400
+  - [FE] Pagamento com metodo nao suportado -> 400
+  - [FI] Gateway de pagamento timeout -> fallback
+  - [FI] Gateway de pagamento retorna erro -> tratamento
+  - [SA] Acessar pagamento de outro usuario -> 403
+  - [SD] Dados de cartao nao persistidos em texto puro
+
+### Subtask 6.2 — MercadoPagoSecurityServiceDDTTest
+- **Alvo:** `MercadoPagoSecurityService` (`application/service/payment/MercadoPagoSecurityService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/payment/MercadoPagoSecurityServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Webhook com X-Signature valida -> 200
+  - [SA] Webhook SEM X-Signature -> 403
+  - [SA] Webhook com X-Signature de outro ambiente -> 403
+  - [BC] Resource ID nulo ou vazio no HMAC -> 403
+  - [FI] Falha na delegacao para Gateway (MP Down) -> log + 200 (resiliencia)
+  - [SI] Payload de webhook com script injection -> 403
+
+---
+
+## TASK 7 — Cart & User Services (ALTA)
+
+**Dominio:** `application/service/cart/` + `application/service/user/`
+**Prioridade:** ALTA
+
+### Subtask 7.1 — CartServiceDDTTest
+- **Alvo:** `CartService` (`application/service/cart/CartService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/cart/CartServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Sincronizar carrinho -> carrinho sincronizado
+  - [CF] Limpar carrinho -> carrinho vazio
+  - [BC] Carrinho com 50 itens (maximo) -> sucesso
+  - [BC] Carrinho com 51 itens -> erro/limitado
+  - [BC] Quantidade unitaria maxima 99 -> sucesso
+  - [BC] Quantidade unitaria 100 -> erro
+  - [FE] VariantId inexistente no item -> 404
+  - [SA] Sincronizar carrinho de outro usuario -> 403
+  - [SI] XSS em variantId do carrinho -> 400
+
+### Subtask 7.2 — UserServiceDDTTest
+- **Alvo:** `UserService` (`application/service/user/UserService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/user/UserServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Buscar usuario por ID -> usuario encontrado
+  - [CF] Atualizar perfil -> perfil atualizado
+  - [FE] Usuario inexistente -> 404
+  - [SA] Usuario tenta acessar dados de outro -> 403
+  - [SD] Senha nao retornada na consulta
+
+### Subtask 7.3 — UserProfileServiceDDTTest
+- **Alvo:** `UserProfileService` (`application/service/user/UserProfileService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/user/UserProfileServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Buscar perfil -> perfil retornado
+  - [CF] Atualizar perfil -> atualizado
+  - [FE] Perfil inexistente -> 404
+  - [SD] Dados sensiveis nao expostos
+
+### Subtask 7.4 — UserDeletionServiceDDTTest
+- **Alvo:** `UserDeletionService` (`application/service/user/UserDeletionService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/user/UserDeletionServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Deletar proprio usuario -> conta desativada
+  - [FE] Deletar usuario inexistente -> 404
+  - [SA] Deletar conta de outro usuario -> 403
+  - [SD] Dados sensiveis anonimizados apos delecao
+
+### Subtask 7.5 — UserPromotionServiceDDTTest
+- **Alvo:** `UserPromotionService` (`application/service/user/UserPromotionService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/user/UserPromotionServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Promover usuario para EMPLOYEE -> sucesso
+  - [CF] Rebaixar usuario -> sucesso
+  - [FE] Promover usuario inexistente -> 404
+  - [SA] Non-ADMIN tenta promover -> 403
+  - [SA] Promover a si mesmo -> 403
+
+---
+
+## TASK 8 — Subscription Services (CRITICA)
+
+**Dominio:** `application/service/subscription/`
+**Prioridade:** CRITICA
+
+### Subtask 8.1 — UserSubscriptionServiceDDTTest
+- **Alvo:** `UserSubscriptionService` (`application/service/subscription/UserSubscriptionService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/subscription/UserSubscriptionServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar assinatura -> assinatura ativa
+  - [CF] Cancelar assinatura -> assinatura cancelada
+  - [CF] Listar assinaturas ativas -> lista retornada
+  - [BC] Assinatura no limite de ciclo -> renovacao
+  - [FE] Assinatura inexistente -> 404
+  - [FE] Assinatura ja cancelada -> 400 ao cancelar
+  - [SA] Acessar assinatura de outro usuario -> 403
+  - [SD] Dados de pagamento nao expostos
+
+### Subtask 8.2 — SubscriptionCouponServiceDDTTest
+- **Alvo:** `SubscriptionCouponService` (`application/service/subscription/SubscriptionCouponService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/subscription/SubscriptionCouponServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Validar cupom de assinatura -> cupom valido
+  - [FE] Cupom expirado -> 400
+  - [FE] Cupom com uso maximo -> 400
+  - [BC] Cupom no limite de uso (1 restante) -> sucesso
+  - [SA] Cupom de outro tenant -> 403
+
+### Subtask 8.3 — SubscriptionCustomizationServiceDDTTest
+- **Alvo:** `SubscriptionCustomizationService` (`application/service/subscription/SubscriptionCustomizationService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/subscription/SubscriptionCustomizationServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar customizacao -> customizacao salva
+  - [CF] Atualizar customizacao -> atualizada
+  - [FE] Customizacao para assinatura inexistente -> 404
+  - [SA] Customizar assinatura de outro usuario -> 403
+
+### Subtask 8.4 — SubscriptionRenewalServiceDDTTest
+- **Alvo:** `SubscriptionRenewalService` (`application/service/subscription/SubscriptionRenewalService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/subscription/SubscriptionRenewalServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Renovar assinatura ativa -> renovacao processada
+  - [FE] Renovar assinatura cancelada -> 400
+  - [FI] Falha no pagamento da renovacao -> assinatura pendente
+  - [BC] Renovacao no limite exato da data -> sucesso
+
+### Subtask 8.5 — SubscriptionValidationServiceDDTTest
+- **Alvo:** `SubscriptionValidationService` (`domain/subscription/service/SubscriptionValidationService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/domain/subscription/service/SubscriptionValidationServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Validar assinatura valida -> sem erros
+  - [FE] Validar assinatura expirada -> erro
+  - [FE] Validar assinatura com plano inativo -> erro
+  - [BC] Assinatura no limite de expiracao -> validar corretamente
+
+---
+
+## TASK 9 — Affiliate Services (CRITICA)
+
+**Dominio:** `application/service/affiliate/`
+**Prioridade:** CRITICA
+
+### Subtask 9.1 — AffiliateServiceDDTTest
+- **Alvo:** `AffiliateService` (`application/service/affiliate/AffiliateService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/affiliate/AffiliateServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Candidatura a criador -> status PENDING
+  - [CF] Aprovacao de criador -> status APPROVED + cupom gerado
+  - [CF] Suspensao de criador -> status SUSPENDED
+  - [FE] Aprovar criador ja aprovado -> 409
+  - [FE] Aprovar criador inexistente -> 404
+  - [SA] Non-ADMIN aprova criador -> 403
+  - [SA] Auto-compra (criador usando proprio cupom) -> bloqueado
+  - [SD] Dados bancarios do criador nao expostos
+
+### Subtask 9.2 — AffiliateCommissionServiceDDTTest
+- **Alvo:** `AffiliateCommissionService` (`application/service/affiliate/AffiliateCommissionService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/affiliate/AffiliateCommissionServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Calcular comissao pos-pagamento aprovado -> comissao registrada
+  - [CF] Liberacao quinzenal de comissoes -> processado
+  - [BC] Comissao maxima 5% -> validar limite
+  - [BC] Saldo exato na liberacao -> processado
+  - [FE] Comissao com taxa manipulada -> rejeitado
+  - [SA] Acessar comissoes de outro criador -> 403
+
+### Subtask 9.3 — AffiliateCouponServiceDDTTest
+- **Alvo:** `AffiliateCouponService` (`application/service/affiliate/AffiliateCouponService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/affiliate/AffiliateCouponServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Cupom gerado automaticamente ao aprovar -> cupom unico
+  - [CF] Validar cupom de afiliado -> desconto aplicado
+  - [FE] Cupom de afiliado suspenso -> cupom invalido
+  - [BC] Desconto maximo do cupom -> limite respeitado
+  - [FE] CouponMaxDiscountExceededException -> desconto acima do limite
+
+---
+
+## TASK 10 — Marketing Services (ALTA)
+
+**Dominio:** `application/service/marketing/`
+**Prioridade:** ALTA
+
+### Subtask 10.1 — CouponServiceDDTTest
+- **Alvo:** `CouponService` (`application/service/marketing/CouponService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/marketing/CouponServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar cupom -> cupom salvo
+  - [CF] Validar cupom valido -> desconto calculado
+  - [BC] Cupom no limite de uso -> sucesso
+  - [FE] Cupom expirado -> 400
+  - [FE] Cupom com uso maximo atingido -> 400
+  - [FE] Cupom inexistente -> 404
+  - [SA] Non-ADMIN cria cupom -> 403
+  - [SI] XSS no codigo do cupom -> rejeitado
+
+### Subtask 10.2 — EmailCampaignServiceDDTTest
+- **Alvo:** `EmailCampaignService` (`application/service/marketing/EmailCampaignService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/marketing/EmailCampaignServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar campanha -> campanha salva
+  - [CF] Disparar campanha -> emails enfileirados
+  - [FE] Campanha inexistente -> 404
+  - [SA] Non-ADMIN cria campanha -> 403
+  - [SD] Lista de emails nao exposta em endpoint publico
+
+### Subtask 10.3 — NewsletterServiceDDTTest
+- **Alvo:** `NewsletterService` (`application/service/marketing/NewsletterService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/marketing/NewsletterServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Inscrever na newsletter -> inscrito
+  - [CF] Desinscrever da newsletter -> removido
+  - [FE] Email ja inscrito -> 409 ou idempotente
+  - [FE] Email invalido -> 400
+  - [SI] XSS no email -> rejeitado
+  - [SD] Lista de inscritos nao exposta
+
+### Subtask 10.4 — AbandonedCartServiceDDTTest
+- **Alvo:** `AbandonedCartService` (`application/service/marketing/AbandonedCartService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/marketing/AbandonedCartServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Recuperar carrinho abandonado -> email enviado
+  - [CF] Listar carrinhos abandonados -> lista retornada
+  - [BC] Carrinho abandonado ha muito tempo -> ainda recuperavel
+  - [FI] Falha no envio de email de recuperacao -> retry agendado
+
+### Subtask 10.5 — EmailQueueServiceDDTTest
+- **Alvo:** `EmailQueueService` (`application/service/marketing/EmailQueueService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/marketing/EmailQueueServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Enfileirar email -> email na fila
+  - [CF] Processar fila -> emails enviados
+  - [FI] Falha no envio -> retry agendado
+  - [FI] Max retries excedido -> email marcado como FAILED
+  - [BC] Fila vazia -> nenhum processamento
+
+### Subtask 10.6 — EmailServiceDDTTest
+- **Alvo:** `EmailService` (`application/service/marketing/EmailService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/marketing/EmailServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Enviar email -> email enviado
+  - [FI] SMTP fora do ar -> excecao tratada
+  - [SD] Dados sensiveis no email -> headers corretos
+
+---
+
+## TASK 11 — Blog & AdminBlog Controllers (ALTA)
+
+**Dominio:** `api/blog/` + `application/service/blog/`
+**Prioridade:** ALTA — AdminBlogController sem teste
+
+### Subtask 11.1 — AdminBlogControllerDDTTest
+- **Alvo:** `AdminBlogController` (`api/blog/AdminBlogController.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/blog/AdminBlogControllerDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar post -> 201
+  - [CF] Atualizar post -> 200
+  - [CF] Deletar post -> 204
+  - [CF] Criar categoria de blog -> 201
+  - [CF] Moderar comentario (aprovar/rejeitar) -> 200
+  - [FE] Post sem titulo -> 400
+  - [FE] Post sem conteudo -> 400
+  - [BC] Titulo no limite maximo -> sucesso
+  - [SA] Non-ADMIN cria post -> 403
+  - [SA] Non-ADMIN deleta post -> 403
+  - [SI] XSS no titulo do post -> rejeitado
+  - [SI] Iframe malicioso no conteudo -> sanitizado
+  - [SD] Email do autor nao exposto em endpoint publico
+
+### Subtask 11.2 — BlogServiceDDTTest
+- **Alvo:** `BlogService` (`application/service/blog/BlogService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/blog/BlogServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar post -> post salvo
+  - [CF] Buscar post por slug -> post encontrado
+  - [CF] Adicionar comentario -> comentario salvo
+  - [FE] Slug duplicado -> 409
+  - [FE] Post inexistente -> 404
+  - [BC] Profundidade de categorias (max 5) -> validar
+  - [SI] HTML injection no conteudo -> sanitizado
+
+### Subtask 11.3 — BlogControllerDDTTest (complementar)
+- **Alvo:** `BlogController` (`api/blog/BlogController.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/blog/BlogControllerDDTTest.java`
+- **Nota:** Ja existe `BlogControllerIntegrationTest.java` — criar DDT complementar com foco em seguranca
+- **Cenarios Minimos:**
+  - [CF] GET /api/blog/posts -> 200
+  - [CF] GET /api/blog/posts/slug/{slug} -> 200
+  - [BC] Paginacao com size grande -> limitado
+  - [SI] XSS no slug -> 400
+  - [SA] POST comentario sem autenticacao -> 401
+
+---
+
+## TASK 12 — Inventory Services & Controllers (ALTA)
+
+**Dominio:** `application/service/inventory/` + `api/inventory/`
+**Prioridade:** ALTA
+
+### Subtask 12.1 — InventoryServiceDDTTest
+- **Alvo:** `InventoryService` (`application/service/inventory/InventoryService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/inventory/InventoryServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Consultar saldo de variante -> saldo retornado
+  - [CF] Ajustar estoque (entrada) -> estoque incrementado
+  - [CF] Ajustar estoque (saida) -> estoque decrementado
+  - [BC] Ajuste de estoque para zero -> sucesso
+  - [FE] Ajuste de estoque resultando em negativo -> 400
+  - [FE] Variante inexistente -> 404
+  - [SA] Non-ADMIN ajusta estoque -> 403
+  - [FI] Erro de concorrencia em ajuste simultaneo -> retry ou lock
+
+### Subtask 12.2 — StockAlertServiceDDTTest
+- **Alvo:** `StockAlertService` (`application/service/inventory/StockAlertService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/inventory/StockAlertServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Verificar alerta de estoque baixo -> alerta disparado
+  - [CF] Configurar limite de alerta -> configuracao salva
+  - [BC] Estoque no limite exato do alerta -> alerta disparado
+  - [FE] Variante sem configuracao de alerta -> sem alerta
+
+### Subtask 12.3 — StockAlertControllerDDTTest
+- **Alvo:** `StockAlertController` (`api/inventory/StockAlertController.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/inventory/StockAlertControllerDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] GET /api/admin/stock-alerts/config -> 200
+  - [CF] PUT /api/admin/stock-alerts/config -> 200
+  - [SA] Non-ADMIN acessa config -> 403
+  - [FE] Config invalida -> 400
+
+### Subtask 12.4 — InventoryControllerDDTTest (complementar)
+- **Alvo:** `InventoryController` (`api/inventory/InventoryController.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/inventory/InventoryControllerDDTTest.java`
+- **Nota:** Ja existe `InventoryControllerIntegrationTest.java` — criar DDT complementar
+- **Cenarios Minimos:**
+  - [CF] GET /api/inventory/{variantId} -> 200
+  - [CF] POST /api/inventory/{variantId} -> 200
+  - [SA] Non-ADMIN consulta estoque -> 403
+  - [SA] Non-ADMIN ajusta estoque -> 403
+  - [SI] XSS no variantId -> 400
+  - [FE] Tipo de movimento invalido -> 400
+
+---
+
+## TASK 13 — Fiscal & Invoice Services (ALTA)
+
+**Dominio:** `application/service/fiscal/`
+**Prioridade:** ALTA
+
+### Subtask 13.1 — FiscalIntegrationServiceDDTTest
+- **Alvo:** `FiscalIntegrationService` (`application/service/fiscal/FiscalIntegrationService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/fiscal/FiscalIntegrationServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Emitir nota fiscal -> nota emitida
+  - [CF] Consultar nota fiscal -> dados retornados
+  - [CF] Cancelar nota fiscal -> nota cancelada
+  - [FE] Pedido sem nota -> 404
+  - [FE] Cancelar nota ja cancelada -> 400
+  - [FI] Integracao fiscal fora do ar -> tratamento graceful
+  - [SA] Non-ADMIN cancela nota -> 403
+  - [SD] Dados fiscais sensiveis protegidos
+
+### Subtask 13.2 — InvoiceServiceDDTTest
+- **Alvo:** `InvoiceService` (`application/service/fiscal/InvoiceService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/fiscal/InvoiceServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Gerar invoice -> invoice gerada
+  - [FE] Invoice para pedido inexistente -> 404
+  - [FI] Gateway fiscal timeout -> tratamento
+
+---
+
+## TASK 14 — Shipping & Config Services (ALTA)
+
+**Dominio:** `application/service/shipping/` + `application/service/config/`
+**Prioridade:** ALTA
+
+### Subtask 14.1 — ShippingServiceDDTTest
+- **Alvo:** `ShippingService` (`application/service/shipping/ShippingService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/shipping/ShippingServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Calcular frete por CEP -> opcoes retornadas
+  - [BC] CEP no formato invalido -> 400
+  - [BC] CEP inexistente -> erro ou vazio
+  - [FE] Subtotal zero ou negativo -> 400
+  - [FI] API de frete fora do ar -> tratamento graceful
+  - [SI] CEP com caracteres especiais -> 400
+
+### Subtask 14.2 — J3FlexCepServiceDDTTest
+- **Alvo:** `J3FlexCepService` (`application/service/shipping/J3FlexCepService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/shipping/J3FlexCepServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Buscar CEP valido -> endereco retornado
+  - [FE] CEP inexistente -> erro
+  - [FI] Timeout na API de CEP -> fallback
+  - [BC] CEP com formato incompleto -> 400
+
+### Subtask 14.3 — MelhorEnvioAuthServiceDDTTest
+- **Alvo:** `MelhorEnvioAuthService` (`application/service/shipping/MelhorEnvioAuthService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/shipping/MelhorEnvioAuthServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Autenticar no Melhor Envio -> token obtido
+  - [FI] API Melhor Envio fora do ar -> tratamento
+  - [BC] Token expirado -> renovacao automatica
+
+### Subtask 14.4 — DynamicConfigServiceDDTTest
+- **Alvo:** `DynamicConfigService` (`application/service/config/DynamicConfigService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/config/DynamicConfigServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Buscar config por chave -> valor retornado
+  - [CF] Atualizar config -> config atualizada
+  - [FE] Chave inexistente -> valor default ou 404
+  - [SA] Non-ADMIN atualiza config -> 403
+
+### Subtask 14.5 — PublicConfigServiceDDTTest
+- **Alvo:** `PublicConfigService` (`application/service/config/PublicConfigService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/config/PublicConfigServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Buscar config publicas -> config retornada
+  - [SD] Config sensiveis nao expostas em endpoint publico
+  - [BC] Config vazia -> lista vazia ou default
+
+### Subtask 14.6 — AiConfigServiceDDTTest
+- **Alvo:** `AiConfigService` (`application/service/config/AiConfigService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/config/AiConfigServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Listar IAs configuradas -> lista retornada
+  - [CF] Criar config de IA -> config salva
+  - [SA] Non-ADMIN acessa config de IA -> 403
+  - [SD] API keys nao expostas na resposta
+
+---
+
+## TASK 15 — Admin & Dashboard Services (ALTA)
+
+**Dominio:** `application/service/admin/` + `application/service/dashboard/`
+**Prioridade:** ALTA
+
+### Subtask 15.1 — AdminUserServiceDDTTest
+- **Alvo:** `AdminUserService` (`application/service/admin/AdminUserService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/admin/AdminUserServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar usuario admin -> usuario criado
+  - [CF] Atualizar usuario admin -> usuario atualizado
+  - [CF] Deletar usuario admin -> usuario removido
+  - [FE] Criar usuario com email duplicado -> 409
+  - [FE] Usuario inexistente -> 404
+  - [SA] Non-ADMIN gerencia usuarios -> 403
+  - [SD] Senha nao retornada na listagem
+
+### Subtask 15.2 — AdminProviderServiceDDTTest
+- **Alvo:** `AdminProviderService` (`application/service/admin/AdminProviderService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/admin/AdminProviderServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Listar providers -> lista retornada
+  - [CF] Criar provider -> provider salvo
+  - [FE] Provider inexistente -> 404
+  - [SA] Non-ADMIN gerencia providers -> 403
+
+### Subtask 15.3 — AdminDashboardServiceDDTTest
+- **Alvo:** `AdminDashboardService` (`application/service/admin/AdminDashboardService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/admin/AdminDashboardServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Buscar metricas do dashboard -> metricas retornadas
+  - [SA] Non-ADMIN acessa dashboard -> 403
+
+### Subtask 15.4 — DashboardServiceDDTTest
+- **Alvo:** `DashboardService` (`application/service/dashboard/DashboardService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/dashboard/DashboardServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Buscar resumo do dashboard -> resumo retornado
+  - [SA] Non-ADMIN acessa resumo -> 403
+
+### Subtask 15.5 — AuditServiceDDTTest
+- **Alvo:** `AuditService` (`application/service/audit/AuditService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/audit/AuditServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Registrar log de auditoria -> log salvo
+  - [CF] Buscar logs por recurso -> lista retornada
+  - [BC] Paginacao de logs -> paginacao correta
+  - [SA] Non-ADMIN consulta logs -> 403
+
+### Subtask 15.6 — AdminActiveSubscriptionsServiceDDTTest
+- **Alvo:** `AdminActiveSubscriptionsService` (`application/service/subscription/AdminActiveSubscriptionsService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/subscription/AdminActiveSubscriptionsServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Listar assinaturas ativas -> lista retornada
+  - [BC] Paginacao de assinaturas -> correta
+  - [SA] Non-ADMIN lista assinaturas -> 403
+
+---
+
+## TASK 16 — CRM, Media & Analytics Services (MEDIA)
+
+**Dominio:** `application/service/crm/` + `application/service/media/` + `application/service/analytics/`
+**Prioridade:** MEDIA
+
+### Subtask 16.1 — CustomerMessageServiceDDTTest
+- **Alvo:** `CustomerMessageService` (`application/service/crm/CustomerMessageService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/crm/CustomerMessageServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar mensagem de contato -> mensagem salva
+  - [CF] Listar mensagens -> lista retornada
+  - [FE] Mensagem com campos obrigatorios faltando -> 400
+  - [SI] XSS no corpo da mensagem -> rejeitado
+  - [SD] Dados sensiveis do cliente protegidos
+
+### Subtask 16.2 — MediaApplicationServiceDDTTest
+- **Alvo:** `MediaApplicationService` (`application/service/media/MediaApplicationService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/media/MediaApplicationServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Upload de imagem -> imagem salva
+  - [CF] Deletar imagem -> imagem removida
+  - [FE] Formato de arquivo nao suportado -> 400
+  - [BC] Tamanho maximo de arquivo -> limite respeitado
+  - [SI] Path traversal no nome do arquivo -> 400
+  - [SA] Non-ADMIN faz upload -> 403
+
+### Subtask 16.3 — AnalyticsServiceDDTTest
+- **Alvo:** `AnalyticsService` (`application/service/analytics/AnalyticsService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/analytics/AnalyticsServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Registrar evento -> evento salvo
+  - [CF] Buscar metricas -> metricas retornadas
+  - [BC] Periodo sem eventos -> lista vazia
+  - [SA] Non-ADMIN acessa metricas completas -> 403
+  - [SD] PII nao exposto nas metricas
+
+### Subtask 16.4 — FileStorageServiceDDTTest
+- **Alvo:** `FileStorageService` (`application/service/file/FileStorageService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/file/FileStorageServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Salvar arquivo -> arquivo persistido
+  - [CF] Recuperar arquivo -> conteudo retornado
+  - [FE] Arquivo inexistente -> 404
+  - [FI] Disco cheio -> tratamento graceful
+
+### Subtask 16.5 — HealthServiceDDTTest
+- **Alvo:** `HealthService` (`application/service/health/HealthService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/health/HealthServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Healthcheck com tudo OK -> status UP
+  - [FI] Banco de dados fora do ar -> status DOWN
+
+### Subtask 16.6 — GtinGeneratorServiceDDTTest
+- **Alvo:** `GtinGeneratorService` (`application/service/catalog/product/GtinGeneratorService.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/service/catalog/product/GtinGeneratorServiceDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Gerar GTIN valido -> GTIN gerado
+  - [BC] Gerar GTIN verificando digito verificador -> valido
+  - [BC] Unicidade de GTINs gerados -> sempre unicos
+
+---
+
+## TASK 17 — API Mappers (ALTA)
+
+**Dominio:** `api/*/mapper/`
+**Prioridade:** ALTA — 21 mappers API sem teste dedicado
+
+### Subtask 17.1 — ProductResponseMapperDDTTest
+- **Alvo:** `ProductResponseMapper` (`api/catalog/product/mapper/ProductResponseMapper.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/catalog/product/mapper/ProductResponseMapperDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Mapear Product para ProductResponse -> campos corretos
+  - [BC] Product com lista de midia vazia -> lista vazia na resposta
+  - [BC] Product com variantes nulas -> nao estoura NPE
+  - [SD] Preco e dados sensiveis mapeados corretamente
+
+### Subtask 17.2 — ProductRequestMapperDDTTest
+- **Alvo:** `ProductRequestMapper` (`api/catalog/product/mapper/ProductRequestMapper.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/catalog/product/mapper/ProductRequestMapperDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Mapear CreateProductRequest para domain -> campos corretos
+  - [FE] Request com campos nulos -> tratamento correto
+  - [BC] Request com limite maximo de campos -> sucesso
+
+### Subtask 17.3 — OrderMapperDDTTest
+- **Alvo:** `OrderMapper` (`api/order/mapper/OrderMapper.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/order/mapper/OrderMapperDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Mapear Order para OrderResponse -> campos corretos
+  - [BC] Order com itens vazios -> lista vazia
+  - [SD] Dados de pagamento nao mapeados para resposta publica
+
+### Subtask 17.4 — CartMapperDDTTest
+- **Alvo:** `CartMapper` (`api/cart/mapper/CartMapper.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/cart/mapper/CartMapperDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Mapear Cart para CartResponse -> campos corretos
+  - [BC] Carrinho vazio -> total zero, lista vazia
+
+### Subtask 17.5 — AffiliateMapperDDTTest
+- **Alvo:** `AffiliateMapper` (`api/affiliate/mapper/AffiliateMapper.java`) + `AffiliateCommissionMapper`
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/affiliate/mapper/AffiliateMapperDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Mapear Affiliate para AffiliateResponse -> campos corretos
+  - [SD] Dados bancarios nao mapeados para resposta publica
+
+### Subtask 17.6 — BlogMapperDDTTest
+- **Alvo:** `BlogMapper` (`api/blog/mapper/BlogMapper.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/blog/mapper/BlogMapperDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Mapear BlogPost para BlogPostResponse -> campos corretos
+  - [BC] Post sem comentarios -> lista vazia
+  - [SD] Email do autor nao exposto em resposta publica
+
+### Subtask 17.7 — UserAddressMapperDDTTest
+- **Alvo:** `UserAddressMapper` (`api/customer/mapper/UserAddressMapper.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/customer/mapper/UserAddressMapperDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Mapear UserAddress para AddressResponse -> campos corretos
+  - [BC] Endereco com complemento vazio -> campo nulo ou vazio
+
+### Subtask 17.8 — AdminMappersDDTTest
+- **Alvo:** `AdminUserResponseMapper`, `AdminOrderMapper`, `AuditMapper`, `ServiceProviderMapper` (`api/admin/mapper/`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/admin/mapper/AdminMappersDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Mapear User para AdminUserResponse -> campos corretos
+  - [CF] Mapear Order para AdminOrderResponse -> campos corretos
+  - [CF] Mapear AuditLog para AuditResponse -> campos corretos
+  - [CF] Mapear ServiceProvider para ServiceProviderResponse -> campos corretos
+  - [SD] Senha nao incluida em AdminUserResponse
+
+### Subtask 17.9 — MarketingMappersDDTTest
+- **Alvo:** `CouponMapper`, `NewsletterMapper`, `ProductFavoriteMapper`, `ProductQuestionMapper`, `ProductViewHistoryMapper` (`api/marketing/mapper/`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/marketing/mapper/MarketingMappersDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Mapear Coupon para CouponResponse -> campos corretos
+  - [CF] Mapear ProductFavorite para FavoriteResponse -> campos corretos
+  - [BC] Cupom sem uso -> usageCount = 0
+
+### Subtask 17.10 — UserSubscriptionMapperDDTTest
+- **Alvo:** `UserSubscriptionMapper` (`api/subscription/mapper/UserSubscriptionMapper.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/subscription/mapper/UserSubscriptionMapperDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Mapear Subscription para SubscriptionResponse -> campos corretos
+  - [SD] Dados de pagamento nao mapeados
+
+---
+
+## TASK 18 — Infrastructure Mappers (MEDIA)
+
+**Dominio:** `infrastructure/persistence/*/mapper/`
+**Prioridade:** MEDIA — 19 persistence mappers sem teste
+
+### Subtask 18.1 — PersistenceMappersBatch1DDTTest
+- **Alvo:** `ProductPersistenceMapper`, `CategoryPersistenceMapper`, `UserPersistenceMapper`, `CartPersistenceMapper`
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/infrastructure/persistence/mapper/PersistenceMappersBatch1DDTTest.java`
+- **Cenarios Minimos (por mapper):**
+  - [CF] Domain -> Entity -> Domain (round-trip) -> dados preservados
+  - [BC] Entidade com campos nulos -> nao estoura NPE
+  - [CF] Entity -> Domain -> campos mapeados corretamente
+
+### Subtask 18.2 — PersistenceMappersBatch2DDTTest
+- **Alvo:** `AffiliatePersistenceMapper`, `BlogPersistenceMapper`, `ReviewPersistenceMapper`, `NewsletterPersistenceMapper`
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/infrastructure/persistence/mapper/PersistenceMappersBatch2DDTTest.java`
+- **Cenarios Minimos (por mapper):**
+  - [CF] Domain -> Entity -> Domain (round-trip) -> dados preservados
+  - [BC] Entidade com campos nulos -> nao estoura NPE
+
+### Subtask 18.3 — PersistenceMappersBatch3DDTTest
+- **Alvo:** `EmailCampaignPersistenceMapper`, `EmailQueuePersistenceMapper`, `AbandonedCartPersistenceMapper`, `EmailSignaturePersistenceMapper`, `EmailTemplatePersistenceMapper`, `CouponPersistenceMapper`
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/infrastructure/persistence/mapper/PersistenceMappersBatch3DDTTest.java`
+- **Cenarios Minimos (por mapper):**
+  - [CF] Domain -> Entity -> Domain (round-trip) -> dados preservados
+  - [BC] Entidade com campos nulos -> nao estoura NPE
+
+### Subtask 18.4 — PersistenceMappersBatch4DDTTest
+- **Alvo:** `MediaPersistenceMapper`, `ServiceProviderPersistenceMapper`, `AiConfigPersistenceMapper`
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/infrastructure/persistence/mapper/PersistenceMappersBatch4DDTTest.java`
+- **Cenarios Minimos (por mapper):**
+  - [CF] Domain -> Entity -> Domain (round-trip) -> dados preservados
+
+---
+
+## TASK 19 — Controllers Parciais — DDT de Seguranca (ALTA)
+
+**Dominio:** Controllers com teste de integracao mas SEM DDT de seguranca
+**Prioridade:** ALTA — Preencher gaps de [SI]/[SA]/[SD]
+
+### Subtask 19.1 — DashboardControllerDDTTest
+- **Alvo:** `DashboardController` (`api/dashboard/DashboardController.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/dashboard/DashboardControllerDDTTest.java`
+- **Nota:** Ja existe `DashboardControllerIntegrationTest.java`
+- **Cenarios Minimos:**
+  - [CF] GET /api/dashboard/metrics -> 200
+  - [SA] Non-ADMIN acessa metrics -> 403
+  - [BC] Periodo sem dados -> lista vazia
+
+### Subtask 19.2 — ProductManagementControllerDDTTest
+- **Alvo:** `ProductManagementController` (`api/dashboard/ProductManagementController.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/dashboard/ProductManagementControllerDDTTest.java`
+- **Nota:** Ja existe `ProductManagementControllerIntegrationTest.java`
+- **Cenarios Minimos:**
+  - [CF] GET /api/dashboard/products -> 200
+  - [SA] Non-ADMIN acessa gestao de produtos -> 403
+  - [BC] Filtro de produto sem estoque -> lista filtrada
+
+### Subtask 19.3 — MediaControllerDDTTest
+- **Alvo:** `MediaController` (`api/media/MediaController.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/media/MediaControllerDDTTest.java`
+- **Nota:** Ja existe `MediaControllerIntegrationTest.java`
+- **Cenarios Minimos:**
+  - [CF] Upload de midia -> 201
+  - [SA] Non-ADMIN faz upload -> 403
+  - [FE] Formato nao suportado -> 400
+  - [SI] Path traversal no nome do arquivo -> 400
+
+### Subtask 19.4 — AnalyticsControllerDDTTest
+- **Alvo:** `AnalyticsController` (`api/analytics/AnalyticsController.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/analytics/AnalyticsControllerDDTTest.java`
+- **Nota:** Ja existe `AnalyticsIntegrationTest.java`
+- **Cenarios Minimos:**
+  - [CF] GET /api/analytics/events -> 200
+  - [SA] Non-ADMIN acessa analytics completo -> 403
+  - [SD] PII nao exposto nos eventos
+
+### Subtask 19.5 — AnalyticsSettingsControllerDDTTest
+- **Alvo:** `AnalyticsSettingsController` (`api/settings/AnalyticsSettingsController.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/settings/AnalyticsSettingsControllerDDTTest.java`
+- **Nota:** SEM NENHUM TESTE existente
+- **Cenarios Minimos:**
+  - [CF] GET /api/settings/analytics -> 200
+  - [CF] PUT /api/settings/analytics -> 200
+  - [SA] Non-ADMIN altera settings -> 403
+  - [FE] Settings invalidos -> 400
+
+### Subtask 19.6 — LocalMediaControllerDDTTest
+- **Alvo:** `LocalMediaController` (`api/common/controller/LocalMediaController.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/common/controller/LocalMediaControllerDDTTest.java`
+- **Nota:** SEM NENHUM TESTE existente
+- **Cenarios Minimos:**
+  - [CF] Servir arquivo de midia local -> 200
+  - [FE] Arquivo inexistente -> 404
+  - [SI] Path traversal no caminho do arquivo -> 403
+  - [SA] Acesso a diretorio restrito -> 403
+
+---
+
+## TASK 20 — Domain Models & Exceptions (MEDIA)
+
+**Dominio:** `domain/` + `domain/exception/`
+**Prioridade:** MEDIA — Modelos e excecoes sem teste
+
+### Subtask 20.1 — DomainExceptionsDDTTest
+- **Alvo:** Todas as excecoes de dominio (`domain/exception/`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/domain/exception/DomainExceptionsDDTTest.java`
+- **Cenarios Minimos (por excecao):**
+  - [CF] Construtor com mensagem -> mensagem correta
+  - [CF] Construtor com causa -> causa preservada
+  - [BC] Mensagem vazia -> nao estoura NPE
+
+### Subtask 20.2 — DomainModelsDDTTest
+- **Alvo:** Models com logica de negocio embutida (ex: `SubscriptionValidationService`, `RuleMatcher`, `SecurityValidator`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/domain/model/DomainModelsDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Validacao de regra de negocio -> resultado correto
+  - [FE] Entrada invalida -> excecao esperada
+  - [BC] Valores no limite -> comportamento correto
+
+### Subtask 20.3 — SubscriptionPlanMapperDDTTest
+- **Alvo:** `SubscriptionPlanMapper` (`application/mapper/SubscriptionPlanMapper.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/application/mapper/SubscriptionPlanMapperDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Mapear SubscriptionPlan para DTO -> campos corretos
+  - [CF] Mapear DTO para SubscriptionPlan -> campos corretos
+  - [BC] Plano com campos nulos -> tratamento correto
+
+---
+
+## TASK 21 — API Utilities & Common (MEDIA)
+
+**Dominio:** `api/common/` + `api/config/`
+**Prioridade:** MEDIA
+
+### Subtask 21.1 — PaginationUtilDDTTest
+- **Alvo:** `PaginationUtil` (`api/common/util/PaginationUtil.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/common/util/PaginationUtilDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar paginacao valida -> pageable criado
+  - [BC] Paginacao com size=0 -> size minimo aplicado
+  - [BC] Paginacao com size=1000 -> size maximo aplicado
+  - [FE] Paginacao com page negativo -> page=0
+
+### Subtask 21.2 — AuthCookieHelperDDTTest
+- **Alvo:** `AuthCookieHelper` (`api/auth/util/AuthCookieHelper.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/auth/util/AuthCookieHelperDDTTest.java`
+- **Cenarios Minimos:**
+  - [CF] Criar cookie de auth -> cookie com flags corretos
+  - [SD] Cookie com HttpOnly e Secure flags -> true
+  - [BC] Cookie com token longo -> criado corretamente
+
+### Subtask 21.3 — GlobalExceptionHandlerDDTTest (complementar)
+- **Alvo:** `GlobalExceptionHandler` (`api/common/exception/GlobalExceptionHandler.java`)
+- **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/common/exception/GlobalExceptionHandlerDDTTest.java`
+- **Nota:** Ja existe `ExceptionHandlerSecurityDDTTest.java` — criar complementar para exceptions nao cobertas
+- **Cenarios Minimos:**
+  - [CF] Handler para BusinessException -> 400
+  - [CF] Handler para NotFoundException -> 404
+  - [CF] Handler para ForbiddenException -> 403
+  - [CF] Handler para ConflictException -> 409
+  - [FE] Handler para excecao generica -> 500
+  - [SD] Stack trace nao exposto em producao
+
+---
+
+## RESUMO DE DISTRIBUICAO
+
+| Task | Dominio | Subtasks | Prioridade | Cenarios Estimados |
+|------|---------|----------|------------|-------------------|
+| 1 | Subscription Controllers | 3 | CRITICA | ~40 |
+| 2 | Affiliate Controllers | 2 | CRITICA | ~20 |
+| 3 | Auth Services | 3 | CRITICA | ~30 |
+| 4 | Catalog Services | 4 | CRITICA | ~45 |
+| 5 | Checkout & Order Services | 6 | CRITICA | ~55 |
+| 6 | Payment Services | 2 | CRITICA | ~20 |
+| 7 | Cart & User Services | 5 | ALTA | ~40 |
+| 8 | Subscription Services | 5 | CRITICA | ~35 |
+| 9 | Affiliate Services | 3 | CRITICA | ~25 |
+| 10 | Marketing Services | 6 | ALTA | ~35 |
+| 11 | Blog Controllers | 3 | ALTA | ~30 |
+| 12 | Inventory | 4 | ALTA | ~30 |
+| 13 | Fiscal Services | 2 | ALTA | ~15 |
+| 14 | Shipping & Config | 6 | ALTA | ~35 |
+| 15 | Admin & Dashboard | 6 | ALTA | ~30 |
+| 16 | CRM, Media & Analytics | 6 | MEDIA | ~30 |
+| 17 | API Mappers | 10 | ALTA | ~50 |
+| 18 | Infrastructure Mappers | 4 | MEDIA | ~30 |
+| 19 | Controllers Parciais DDT | 6 | ALTA | ~30 |
+| 20 | Domain Models | 3 | MEDIA | ~15 |
+| 21 | API Utilities | 3 | MEDIA | ~15 |
+| **TOTAL** | | **76 subtasks** | | **~625 cenarios** |
+
+---
+
+## ORDEM DE EXECUCAO RECOMENDADA
+
+1. **Fase 1 (CRITICA):** Tasks 1, 2, 3, 4, 5, 6, 8, 9 — Services e Controllers sem nenhum teste
+2. **Fase 2 (ALTA):** Tasks 7, 10, 11, 12, 13, 14, 15, 17, 19 — Services sem teste + Mappers + Controllers parciais
+3. **Fase 3 (MEDIA):** Tasks 16, 18, 20, 21 — Services auxiliares + Infrastructure mappers + Utilities
+
+> Cada agente pode pegar uma Task completa por vez. As subtasks dentro de uma Task devem ser executadas em sequencia, e os testes de cada subtask devem ser validados antes de avancar para a proxima.

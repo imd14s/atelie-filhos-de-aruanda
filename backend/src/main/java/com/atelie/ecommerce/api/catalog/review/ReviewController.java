@@ -63,7 +63,7 @@ public class ReviewController {
 				: List.of();
 
 		Review review = reviewService.createReview(UUID.fromString(userPrincipal.getId()), request.productId(),
-				request.orderId(), request.rating(), request.comment(), mediaUrls, userPrincipal.getTitle(),
+				request.orderId(), request.rating(), request.comment(), mediaUrls, userPrincipal.getName(),
 				userPrincipal.getPhotoUrl());
 
 		return ResponseEntity.status(HttpStatus.CREATED).body(mapToResponse(review));

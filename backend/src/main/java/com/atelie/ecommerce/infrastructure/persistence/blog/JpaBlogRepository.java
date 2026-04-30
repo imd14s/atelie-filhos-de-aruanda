@@ -51,7 +51,7 @@ public class JpaBlogRepository implements BlogRepository {
 			entity = new BlogPostEntity();
 		}
 
-		entity.setTitle(post.getTitle());
+		entity.setName(post.getName());
 		entity.setSlug(post.getSlug());
 		entity.setContent(post.getContent());
 		entity.setCoverImageUrl(post.getCoverImageUrl());
@@ -119,7 +119,7 @@ public class JpaBlogRepository implements BlogRepository {
 			entity = new BlogCategoryEntity();
 		}
 
-		entity.setName(category.getTitle());
+		entity.setName(category.getName());
 		entity.setParentId(category.getParentId());
 		entity.setActive(category.getActive());
 

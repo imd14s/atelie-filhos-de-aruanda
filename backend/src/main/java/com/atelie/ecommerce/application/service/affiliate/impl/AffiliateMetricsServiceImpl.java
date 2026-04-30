@@ -70,7 +70,7 @@ public class AffiliateMetricsServiceImpl implements AffiliateMetricsService {
 
 		BigDecimal conversionRate = totalOrders > 0 ? new BigDecimal("100.00") : BigDecimal.ZERO;
 
-		return new AffiliateMetricsDTO(affiliateId.toString(), affiliate.getTitle(), affiliate.getEmail(),
+		return new AffiliateMetricsDTO(affiliateId.toString(), affiliate.getName(), affiliate.getEmail(),
 				affiliate.getStatus().name(), null, totalSales, totalCommissions, pending, available, paid, totalOrders,
 				totalOrders, conversionRate);
 	}

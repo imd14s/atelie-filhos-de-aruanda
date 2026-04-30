@@ -18,8 +18,7 @@ public class LoginResponse {
 	@JsonProperty("id")
 	private UUID id;
 
-	@JsonProperty("name")
-	private String title;
+	private String name;
 	private String email;
 	private String role;
 	private boolean emailVerified;
@@ -42,9 +41,12 @@ public class LoginResponse {
 		return token;
 	}
 
-	public String getToken() {
-		return token;
-	}
+public String getToken() {
+return token;
+}
+
+public String getTitle() { return name; }
+public void setTitle(String title) { this.name = title; }
 
     
 

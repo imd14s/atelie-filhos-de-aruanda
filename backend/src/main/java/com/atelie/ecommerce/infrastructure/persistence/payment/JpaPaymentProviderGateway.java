@@ -35,8 +35,8 @@ public class JpaPaymentProviderGateway implements PaymentProviderGateway {
 	public PaymentProvider save(PaymentProvider provider) {
 		PaymentProviderEntity entity = repository.findById(provider.getId()).orElseGet(PaymentProviderEntity::new);
 
-		if (provider.getTitle() != null)
-			entity.setName(provider.getTitle());
+		if (provider.getName() != null)
+			entity.setName(provider.getName());
 		entity.setEnabled(provider.isEnabled());
 
 		if (provider.getInstallments() != null) {
@@ -63,7 +63,7 @@ public class JpaPaymentProviderGateway implements PaymentProviderGateway {
 					mapToBigDecimal(instMap.get("minInstallmentAmount")), mapToBigDecimal(instMap.get("interestRate")));
 		}
 
-		return PaymentProvider.builder().id(entity.getId()).title(entity.getTitle())
+		return PaymentProvider.builder().id(entity.getId()).name(entity.getName())
 				.enabled(entity.getEnabled() != null && entity.getEnabled()).installments(installments)
 				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
 	}

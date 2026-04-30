@@ -91,7 +91,7 @@ public class ProductService {
 			CategoryEntity category = categoryGateway.findById(product.getCategoryId()).map(categoryItem -> {
 				CategoryEntity categoryEntity = new CategoryEntity();
 				categoryEntity.setId(categoryItem.getId());
-				categoryEntity.setName(categoryItem.getTitle());
+				categoryEntity.setName(categoryItem.getName());
 				return categoryEntity;
 			}).orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getCategoryId()));
 			entity.setCategory(category);
@@ -163,6 +163,7 @@ public class ProductService {
 		return persistenceMapper.toDomain(saved);
 	}
 
+	@SuppressWarnings("PMD.UnusedLocalVariable")
 	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
 	@CacheEvict(value = "products", allEntries = true)
 	@Transactional
@@ -214,33 +215,25 @@ public class ProductService {
 				log.debug("APOS_UPDATE: variante id={}, sku={}", variantEntity.getId(), variantEntity.getSku());
 			}
 
-			// Valida apenas as variantes do payload
-			validateVariantsSku(existing, variantsFromPayload);
-		}
-
-		sanitizeAndMapEntityImages(existing,
-				existing.getVariants() != null ? new ArrayList<>(existing.getVariants()) : null, product, cidMap);
-		syncImagesFromVariants(existing);
-
-		Set<String> newUrls = collectAllImageUrls(existing);
-		oldUrls.stream().filter(url -> !newUrls.contains(url)).forEach(this::deleteImageFromCloudinary);
-
-		existing.setUpdatedAt(LocalDateTime.now());
-		ProductEntity saved = productGateway.save(existing);
-
-		for (InventoryMovementRequest movementRequest : movements) {
-			inventoryService.addMovement(movementRequest.variantId(), movementRequest.type(),
-					movementRequest.quantity(), movementRequest.reason(), "ProductService");
-		}
-
-		// Não publica evento no update para evitar disparar listeners
-		// desnecessariamente
-		// O listener de price drop só deve ser acionado via trigger de preço, não via
-		// update genérico
-		return persistenceMapper.toDomain(saved);
+// Valida apenas as variantes do payload
+		validateVariantsSku(existing, variantsFromPayload);
 	}
 
-	private void mapToEntity(Product domain, ProductEntity entity) {
+// Se nenhuma variante foi marcada como principal explicitamente, sincroniza
+	if (existing.getParentVariantId() == null) {
+		syncImagesFromVariants(existing);
+	}
+
+	ProductEntity saved = productGateway.save(existing);
+
+	// Não publica evento no update para evitar disparar listeners
+	// desnecessariamente
+	// O listener de price drop só deve ser acionado via trigger de preço, não via
+	// update genérico
+	return persistenceMapper.toDomain(saved);
+}
+
+private void mapToEntity(Product domain, ProductEntity entity) {
 		entity.setActive(domain.getActive() != null ? domain.getActive() : entity.isActive());
 		entity.setAlertEnabled(domain.getAlertEnabled() != null ? domain.getAlertEnabled() : entity.isAlertEnabled());
 		entity.setParentVariantId(domain.getParentVariantId());
@@ -299,13 +292,13 @@ updates.forEach((propertyKey, value) -> {
 						entity.setCategory(categoryItem);
 					}
 					break;
-				case "parentVariantId" :
-					if (value != null) {
-						entity.setParentVariantId(UUID.fromString(value.toString()));
-					} else {
-						entity.setParentVariantId(null);
-					}
-					break;
+		case "parentVariantId" :
+			if (value != null && !value.toString().isEmpty()) {
+				entity.setParentVariantId(UUID.fromString(value.toString()));
+			} else {
+				entity.setParentVariantId(null);
+			}
+			break;
 				case "variants" :
 					if (value instanceof List<?> variantsList) {
 						movements.addAll(patchVariants(entity, variantsList));
@@ -743,13 +736,17 @@ updates.forEach((propertyKey, value) -> {
 						variantEntity != null);
 			}
 
-			if (variantEntity != null) {
+	if (variantEntity != null) {
 				log.debug("UPDATE_VARIANTS: atualizando variante existente - id={}, sku={}", variantEntity.getId(),
 						variantEntity.getSku());
 				int oldStock = variantEntity.getStock() != null ? variantEntity.getStock() : 0;
 				int newStock = variantItem.getStock() != null ? variantItem.getStock() : 0;
 				mapVariantToEntity(variantItem, variantEntity, existing);
 				toKeep.add(variantEntity);
+				// Sincroniza parentVariantId se esta variante é a principal
+				if (Boolean.TRUE.equals(variantItem.getIsMain())) {
+					existing.setParentVariantId(variantEntity.getId());
+				}
 				if (oldStock != newStock) {
 					movements.add(new InventoryMovementRequest(variantEntity.getId(),
 							newStock > oldStock ? MovementType.IN : MovementType.OUT, Math.abs(newStock - oldStock),
@@ -761,13 +758,17 @@ updates.forEach((propertyKey, value) -> {
 				newVariant.setProduct(existing);
 				newVariant.setId(UUID.randomUUID());
 				mapVariantToEntity(variantItem, newVariant, existing);
+				// Sincroniza parentVariantId se esta variante é a principal
+				if (Boolean.TRUE.equals(variantItem.getIsMain())) {
+					existing.setParentVariantId(newVariant.getId());
+				}
 				toAdd.add(newVariant);
 				movements.add(new InventoryMovementRequest(newVariant.getId(), MovementType.IN, newVariant.getStock(),
 						"Nova variante", "Dashboard"));
-			}
-		}
+}
+	}
 
-		log.debug("UPDATE_VARIANTS: toKeep={}, toAdd={}", toKeep.size(), toAdd.size());
+	log.debug("UPDATE_VARIANTS: toKeep={}, toAdd={}", toKeep.size(), toAdd.size());
 		log.debug("UPDATE_VARIANTS: existing antes do addAll={}", existing.getVariants().size());
 
 		// Adiciona as novas variantes na lista do produto
@@ -896,6 +897,7 @@ updates.forEach((propertyKey, value) -> {
 		return productGateway.searchAndFilter(searchQuery, categoryIdentifier, null, null, null, stockFilter, pageable);
 	}
 
+	@SuppressWarnings("PMD.UnusedPrivateMethod")
 	private void deleteImageFromCloudinary(String imageUrlValue) {
 		if (imageUrlValue == null)
 			return;

@@ -4,11 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 /**
  * Affiliate entity representing a content affiliate in the affiliate program.
  *
@@ -68,17 +63,13 @@ import lombok.NoArgsConstructor;
  * @param updatedAt
  *            Record last update timestamp
  */
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class Affiliate {
 
 	private UUID id;
 
 
 	private UUID userId;
-	private String title;
+	private String name;
 	private String email;
 	private AffiliateStatus status;
 	private String code;
@@ -96,6 +87,114 @@ public class Affiliate {
 	private String pixKey;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
+
+	public Affiliate() {}
+
+	public Affiliate(UUID id, UUID userId, String name, String email, AffiliateStatus status, String code,
+			BigDecimal commissionRate, LocalDateTime appliedAt, LocalDateTime approvedAt, LocalDateTime rejectedAt,
+			LocalDateTime suspendedAt, String rejectionReason, String suspensionReason, String bankCode,
+			String bankAgency, String bankAccount, String bankAccountType, String pixKey,
+			LocalDateTime createdAt, LocalDateTime updatedAt) {
+		this.id = id; this.userId = userId; this.name = name; this.email = email;
+		this.status = status; this.code = code; this.commissionRate = commissionRate;
+		this.appliedAt = appliedAt; this.approvedAt = approvedAt; this.rejectedAt = rejectedAt;
+		this.suspendedAt = suspendedAt; this.rejectionReason = rejectionReason;
+		this.suspensionReason = suspensionReason; this.bankCode = bankCode;
+		this.bankAgency = bankAgency; this.bankAccount = bankAccount;
+		this.bankAccountType = bankAccountType; this.pixKey = pixKey;
+		this.createdAt = createdAt; this.updatedAt = updatedAt;
+	}
+
+	public static AffiliateBuilder builder() { return new AffiliateBuilder(); }
+
+	public static class AffiliateBuilder {
+		private UUID id;
+		private UUID userId;
+		private String name;
+		private String email;
+		private AffiliateStatus status;
+		private String code;
+		private BigDecimal commissionRate;
+		private LocalDateTime appliedAt;
+		private LocalDateTime approvedAt;
+		private LocalDateTime rejectedAt;
+		private LocalDateTime suspendedAt;
+		private String rejectionReason;
+		private String suspensionReason;
+		private String bankCode;
+		private String bankAgency;
+		private String bankAccount;
+		private String bankAccountType;
+		private String pixKey;
+		private LocalDateTime createdAt;
+		private LocalDateTime updatedAt;
+
+		public AffiliateBuilder id(UUID id) { this.id = id; return this; }
+		public AffiliateBuilder userId(UUID userId) { this.userId = userId; return this; }
+		public AffiliateBuilder name(String name) { this.name = name; return this; }
+		public AffiliateBuilder email(String email) { this.email = email; return this; }
+		public AffiliateBuilder status(AffiliateStatus status) { this.status = status; return this; }
+		public AffiliateBuilder code(String code) { this.code = code; return this; }
+		public AffiliateBuilder commissionRate(BigDecimal commissionRate) { this.commissionRate = commissionRate; return this; }
+		public AffiliateBuilder appliedAt(LocalDateTime appliedAt) { this.appliedAt = appliedAt; return this; }
+		public AffiliateBuilder approvedAt(LocalDateTime approvedAt) { this.approvedAt = approvedAt; return this; }
+		public AffiliateBuilder rejectedAt(LocalDateTime rejectedAt) { this.rejectedAt = rejectedAt; return this; }
+		public AffiliateBuilder suspendedAt(LocalDateTime suspendedAt) { this.suspendedAt = suspendedAt; return this; }
+		public AffiliateBuilder rejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; return this; }
+		public AffiliateBuilder suspensionReason(String suspensionReason) { this.suspensionReason = suspensionReason; return this; }
+		public AffiliateBuilder bankCode(String bankCode) { this.bankCode = bankCode; return this; }
+		public AffiliateBuilder bankAgency(String bankAgency) { this.bankAgency = bankAgency; return this; }
+		public AffiliateBuilder bankAccount(String bankAccount) { this.bankAccount = bankAccount; return this; }
+		public AffiliateBuilder bankAccountType(String bankAccountType) { this.bankAccountType = bankAccountType; return this; }
+		public AffiliateBuilder pixKey(String pixKey) { this.pixKey = pixKey; return this; }
+		public AffiliateBuilder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
+		public AffiliateBuilder updatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; return this; }
+
+		public Affiliate build() {
+			return new Affiliate(id, userId, name, email, status, code, commissionRate, appliedAt, approvedAt, rejectedAt, suspendedAt, rejectionReason, suspensionReason, bankCode, bankAgency, bankAccount, bankAccountType, pixKey, createdAt, updatedAt);
+		}
+	}
+
+	public UUID getId() { return id; }
+	public void setId(UUID id) { this.id = id; }
+	public UUID getUserId() { return userId; }
+	public void setUserId(UUID userId) { this.userId = userId; }
+	public String getName() { return name; }
+	public void setName(String name) { this.name = name; }
+	public String getEmail() { return email; }
+	public void setEmail(String email) { this.email = email; }
+	public AffiliateStatus getStatus() { return status; }
+	public void setStatus(AffiliateStatus status) { this.status = status; }
+	public String getCode() { return code; }
+	public void setCode(String code) { this.code = code; }
+	public BigDecimal getCommissionRate() { return commissionRate; }
+	public void setCommissionRate(BigDecimal commissionRate) { this.commissionRate = commissionRate; }
+	public LocalDateTime getAppliedAt() { return appliedAt; }
+	public void setAppliedAt(LocalDateTime appliedAt) { this.appliedAt = appliedAt; }
+	public LocalDateTime getApprovedAt() { return approvedAt; }
+	public void setApprovedAt(LocalDateTime approvedAt) { this.approvedAt = approvedAt; }
+	public LocalDateTime getRejectedAt() { return rejectedAt; }
+	public void setRejectedAt(LocalDateTime rejectedAt) { this.rejectedAt = rejectedAt; }
+	public LocalDateTime getSuspendedAt() { return suspendedAt; }
+	public void setSuspendedAt(LocalDateTime suspendedAt) { this.suspendedAt = suspendedAt; }
+	public String getRejectionReason() { return rejectionReason; }
+	public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
+	public String getSuspensionReason() { return suspensionReason; }
+	public void setSuspensionReason(String suspensionReason) { this.suspensionReason = suspensionReason; }
+	public String getBankCode() { return bankCode; }
+	public void setBankCode(String bankCode) { this.bankCode = bankCode; }
+	public String getBankAgency() { return bankAgency; }
+	public void setBankAgency(String bankAgency) { this.bankAgency = bankAgency; }
+	public String getBankAccount() { return bankAccount; }
+	public void setBankAccount(String bankAccount) { this.bankAccount = bankAccount; }
+	public String getBankAccountType() { return bankAccountType; }
+	public void setBankAccountType(String bankAccountType) { this.bankAccountType = bankAccountType; }
+	public String getPixKey() { return pixKey; }
+	public void setPixKey(String pixKey) { this.pixKey = pixKey; }
+	public LocalDateTime getCreatedAt() { return createdAt; }
+	public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+	public LocalDateTime getUpdatedAt() { return updatedAt; }
+	public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
 	/**
 	 * Checks if the affiliate is currently active and can generate commissions.

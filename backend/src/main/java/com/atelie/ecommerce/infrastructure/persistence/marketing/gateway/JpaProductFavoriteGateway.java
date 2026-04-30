@@ -76,7 +76,7 @@ public class JpaProductFavoriteGateway implements ProductFavoriteGateway {
  		}
 
  		return ProductFavorite.builder().userId(entity.getUser().getId()).productId(entity.getProduct().getId())
- 				.variantId(entity.getFavoriteId().getVariantId()).productName(entity.getProduct().getName())
+ 				.variantId(entity.getFavoriteId().getVariantId()).productName(entity.getProduct().getTitle())
  				.productImage(productImage).productPrice(entity.getProduct().getPrice())
  				.createdAt(entity.getCreatedAt()).build();
  	}

@@ -56,7 +56,7 @@ public class JpaProductVariantRepositoryAdapter implements ProductVariantReposit
 		}
 
 		entity.setSku(variant.getSku());
-		entity.setName(variant.getTitle());
+		entity.setTitle(variant.getTitle());
 		entity.setDescription(variant.getDescription());
 		entity.setPrice(variant.getPrice());
 		entity.setStock(variant.getStock());

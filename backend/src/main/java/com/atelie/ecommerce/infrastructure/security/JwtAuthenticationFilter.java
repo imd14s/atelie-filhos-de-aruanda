@@ -47,7 +47,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			jakarta.servlet.http.Cookie genericCookie = null;
 
 			for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
-				String name = cookie.getTitle();
+				String name = cookie.getName();
 				if ("auth_token_customer".equals(name))
 					customerCookie = cookie;
 				else if ("auth_token_admin".equals(name))

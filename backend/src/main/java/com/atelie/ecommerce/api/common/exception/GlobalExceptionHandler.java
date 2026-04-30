@@ -132,7 +132,7 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException exception,
 			HttpServletRequest request) {
 
-		String message = String.format("O parâmetro '%s' possui um formato inválido: '%s'", exception.getTitle(),
+		String message = String.format("O parâmetro '%s' possui um formato inválido: '%s'", exception.getName(),
 				exception.getValue());
 
 		log.warn("Erro de conversão de parâmetro (400 Bad Request): {}", message);

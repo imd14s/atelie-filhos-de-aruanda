@@ -163,19 +163,19 @@ class ProductVariantServiceDDTTest {
 				verify(inventoryService, never()).addMovement(any(), any(), anyInt(), any(), any());
 			}
 
-		} catch (Exception e) {
-			if (!scenario.shouldFail()) {
-				fail("Não deveria ter falhado: " + scenario.description() + " -> " + e.getMessage());
-			}
-			if (scenario.expectedException() != null) {
-				assertTrue(scenario.expectedException().isInstance(e),
-						"Esperado: " + scenario.expectedException().getTitle() + ", obtido: " + e.getClass().getTitle());
-			}
-			if (scenario.expectedMessage() != null) {
-				assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLowerCase()),
-						"Mensagem não contém '" + scenario.expectedMessage() + "': " + e.getMessage());
-			}
-		}
+} catch (Exception e) {
+if (!scenario.shouldFail()) {
+fail("Não deveria ter falhado: " + scenario.description() + " -> " + e.getMessage());
+}
+if (scenario.expectedException() != null) {
+assertTrue(scenario.expectedException().isInstance(e),
+"Esperado: " + scenario.expectedException().getSimpleName() + ", obtido: " + e.getClass().getSimpleName());
+}
+if (scenario.expectedMessage() != null) {
+assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLowerCase()),
+"Mensagem não contém '" + scenario.expectedMessage() + "': " + e.getMessage());
+}
+}
 	}
 
 	@DisplayName("[CF] VS14: Listar variantes por produto")

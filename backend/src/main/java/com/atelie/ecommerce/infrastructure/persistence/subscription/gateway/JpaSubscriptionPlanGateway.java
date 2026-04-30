@@ -55,7 +55,7 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
 		if (entity == null)
 			return null;
 
-		return SubscriptionPlan.builder().id(entity.getId()).title(entity.getTitle()).type(entity.getType())
+		return SubscriptionPlan.builder().id(entity.getId()).name(entity.getName()).type(entity.getType())
 				.description(entity.getDescription()).detailedDescription(entity.getDetailedDescription())
 				.imageUrl(entity.getImageUrl()).basePrice(entity.getBasePrice()).minProducts(entity.getMinProducts())
 				.maxProducts(entity.getMaxProducts()).isCouponPack(entity.getIsCouponPack())
@@ -73,10 +73,10 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
         .products(entity.getProducts() != null
             ? entity.getProducts().stream()
                 .map(subscriptionPlan -> SubscriptionPlan.SubscriptionPlanProduct.builder()
-                    .productId(subscriptionPlan.getProduct().getId()).productName(subscriptionPlan.getProduct().getName())
+                    .productId(subscriptionPlan.getProduct().getId()).productName(subscriptionPlan.getProduct().getTitle())
                     .quantity(subscriptionPlan.getQuantity()).build())
             .collect(Collectors.toList())
-						: new ArrayList<>())
+						: new ArrayList<SubscriptionPlan.SubscriptionPlanProduct>())
 				.build();
 	}
 
@@ -84,7 +84,7 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
 		if (plan == null)
 			return null;
 
-		SubscriptionPlanEntity entity = SubscriptionPlanEntity.builder().id(plan.getId()).title(plan.getTitle())
+		SubscriptionPlanEntity entity = SubscriptionPlanEntity.builder().id(plan.getId()).name(plan.getName())
 				.type(plan.getType()).description(plan.getDescription())
 				.detailedDescription(plan.getDetailedDescription()).imageUrl(plan.getImageUrl())
 				.basePrice(plan.getBasePrice()).minProducts(plan.getMinProducts()).maxProducts(plan.getMaxProducts())

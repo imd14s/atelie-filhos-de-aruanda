@@ -132,7 +132,7 @@ public class CheckoutService {
 				.addressZipCode(order.getShippingZipCode()).addressState(order.getShippingState())
 				.items(order.getItems() == null ? List.of() : order.getItems().stream()
 						.map(item -> PaymentRequest.PaymentItem.builder().id(item.getProductId())
-								.title(item.getProductName()).quantity(item.getQuantity())
+								.name(item.getProductName()).quantity(item.getQuantity())
 								.unitPrice(item.getPrice()).build())
 						.collect(Collectors.toList()))
 				.build();

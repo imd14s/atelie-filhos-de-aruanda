@@ -61,4 +61,27 @@ public class ReviewEntity {
 		if (status == null)
 			status = "PENDING";
 	}
+
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
+    public UserEntity getUser() { return user; }
+    public void setUser(UserEntity user) { this.user = user; }
+    public ProductEntity getProduct() { return product; }
+    public void setProduct(ProductEntity product) { this.product = product; }
+    public UUID getOrderId() { return orderId; }
+    public void setOrderId(UUID orderId) { this.orderId = orderId; }
+    public Integer getRating() { return rating; }
+    public void setRating(Integer rating) { this.rating = rating; }
+    public String getComment() { return comment; }
+    public void setComment(String comment) { this.comment = comment; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public BigDecimal getAiModerationScore() { return aiModerationScore; }
+    public void setAiModerationScore(BigDecimal aiModerationScore) { this.aiModerationScore = aiModerationScore; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public String getReply() { return reply; }
+    public void setReply(String reply) { this.reply = reply; }
+    public List<ReviewMediaEntity> getMedia() { return media; }
+    public void setMedia(List<ReviewMediaEntity> media) { this.media = media; }
 }

@@ -11,17 +11,23 @@ interface CreatableCategorySelectProps {
 }
 
 export function CreatableCategorySelect({ categories, value, onChange, error, testId }: CreatableCategorySelectProps) {
-    // Map our categories to react-select options format
-    const options = categories.map((_category) => ({
-        value: _category.id,
-        label: _category.name,
-        isNew: false
-    }));
+  // Map our categories to react-select options format
+  const categoryOptions = categories.map((_category) => ({
+    value: _category.id,
+    label: _category.name
+  }));
 
-    // Find the selected option. If it's a new category (starts with NEW_), construct a temporary option
-    const selectedOption = value?.startsWith('NEW_')
-        ? { value, label: value.replace('NEW_', ''), isNew: true }
-        : options.find((_option) => _option.value === value) || (value ? { value, label: 'Carregando categoria...', isNew: false } : null);
+  // Find the selected option - use null for no selection to show placeholder
+  const valueStr = value || '';
+  let selectedOption;
+  
+  if (valueStr && valueStr.length > 0) {
+    // Has value - find matching category
+    selectedOption = categoryOptions.find((_option) => String(_option.value) === valueStr) || null;
+  } else {
+    // No value - set to null to show placeholder
+    selectedOption = null;
+  }
 
     const handleChange = (newValue: unknown) => {
         if (!newValue) {
@@ -52,26 +58,17 @@ export function CreatableCategorySelect({ categories, value, onChange, error, te
         return !exactMatch;
     };
 
-    return (
-        <div className="w-full">
-            <input 
-                type="text" 
-                style={{ opacity: 0, position: 'absolute', pointerEvents: 'none' }}
-                data-testid={testId} 
-                value={value} 
-                onChange={(event) => {
-                    onChange(event.target.value);
-                }} 
-            />
-            <CreatableSelect
-                inputId="category"
-                isClearable
-                options={options}
-                value={selectedOption}
-                onChange={handleChange as (newValue: unknown) => void}
-                isValidNewOption={isValidNewOption}
-                formatCreateLabel={(inputValue) => `Adicionar "${inputValue}"`}
-                placeholder="Selecione ou digite para adicionar uma categoria..."
+return (
+    <div className="w-full">
+      <CreatableSelect
+  inputId="category"
+  isClearable
+  options={categoryOptions}
+  value={value && value.length > 0 ? selectedOption : undefined}
+  onChange={handleChange as (newValue: unknown) => void}
+  isValidNewOption={isValidNewOption}
+  formatCreateLabel={(inputValue) => `Adicionar "${inputValue}"`}
+  placeholder="Selecione ou digite para adicionar uma categoria..."
                 noOptionsMessage={({ inputValue }) =>
                     inputValue.length < 3
                         ? "Digite 3 ou mais letras para ver opções ou criar"

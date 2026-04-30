@@ -13,7 +13,7 @@ public class SubscriptionPlanMapper {
 			return null;
 
 		SubscriptionPlan.SubscriptionPlanBuilder builder = SubscriptionPlan.builder().id(entity.getId())
-				.title(entity.getTitle()).type(entity.getType()).description(entity.getDescription())
+				.name(entity.getName()).type(entity.getType()).description(entity.getDescription())
 				.detailedDescription(entity.getDetailedDescription()).imageUrl(entity.getImageUrl())
 				.basePrice(entity.getBasePrice()).minProducts(entity.getMinProducts())
 				.maxProducts(entity.getMaxProducts()).isCouponPack(entity.getIsCouponPack())
@@ -35,7 +35,7 @@ public class SubscriptionPlanMapper {
 			builder.products(entity.getProducts().stream()
 					.map(product -> SubscriptionPlan.SubscriptionPlanProduct.builder()
 							.productId(product.getProduct() != null ? product.getProduct().getId() : null)
-							.productName(product.getProduct() != null ? product.getProduct().getName() : null).price(product.getPrice())
+							.productName(product.getProduct() != null ? product.getProduct().getTitle() : null).price(product.getPrice())
 							.quantity(product.getQuantity()).build())
 					.collect(Collectors.toList()));
 		} else {

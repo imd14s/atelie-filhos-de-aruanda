@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,8 +18,9 @@ import com.atelie.ecommerce.domain.notification.repository.StaffNotificationRepo
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class StaffNotificationService {
+
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(StaffNotificationService.class);
 
 	private final StaffNotificationRepository repository;
 	private final UserRepository userRepository;

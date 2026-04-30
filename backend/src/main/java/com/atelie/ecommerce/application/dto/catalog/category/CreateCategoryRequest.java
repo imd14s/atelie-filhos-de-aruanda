@@ -7,19 +7,31 @@ public class CreateCategoryRequest {
 
 	@NotBlank(message = "O nome da categoria é obrigatório")
 	@Size(min = 3, max = 100, message = "O nome deve ter entre 3 e 100 caracteres")
-	private String title;
+	private String name;
 
 	private Boolean active;
 
 	public CreateCategoryRequest() {
 	}
 
+	public String name() {
+		return name;
+	}
+
 	public String getName() {
-		return title;
+		return name;
 	}
 
 	public void setName(String name) {
-		this.title = name;
+		this.name = name;
+	}
+
+	public String getTitle() {
+		return name;
+	}
+
+	public void setTitle(String title) {
+		this.name = title;
 	}
 
 	public Boolean getActive() {

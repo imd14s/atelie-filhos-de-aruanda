@@ -13,8 +13,12 @@ public record EmailCampaignRequest(@NotBlank(message = "O nome da campanha é ob
 @NotBlank(message = "O conteúdo do e-mail é obrigatório") String content, String audience,
 @JsonProperty("signatureId") UUID signatureIdentifier,
 LocalDateTime scheduledAt) {
+public String getTitle() {
+    return name();
+}
+
 public EmailCampaign toDomain(UUID identifier) {
-return EmailCampaign.builder().id(identifier).title(name).subject(subject).content(content).audience(audience)
+return EmailCampaign.builder().id(identifier).name(name).subject(subject).content(content).audience(audience)
 .signatureId(signatureIdentifier).scheduledAt(scheduledAt).build();
 }
 }

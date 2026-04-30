@@ -58,7 +58,7 @@ public class JpaSubscriptionGateway implements SubscriptionGateway {
                 .items(entity.getItems() != null
                         ? entity.getItems().stream()
                                 .map(item -> Subscription.SubscriptionItem.builder()
-                                        .productId(item.getProduct().getId()).productName(item.getProduct().getName())
+                                        .productId(item.getProduct().getId()).productName(item.getProduct().getTitle())
                                         .quantity(item.getQuantity()).unitPrice(item.getUnitPrice()).build())
                                 .collect(Collectors.toList())
                         : List.of())

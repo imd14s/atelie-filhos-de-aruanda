@@ -10,7 +10,7 @@ public record EmailTemplateResponse(UUID id, String name, String subject, String
 		AutomationType automationType, String automationDescription, boolean active, LocalDateTime createdAt,
 		LocalDateTime updatedAt) {
 	public static EmailTemplateResponse fromDomain(EmailTemplate domain) {
-		return new EmailTemplateResponse(domain.getId(), domain.getTitle(), domain.getSubject(), domain.getContent(),
+		return new EmailTemplateResponse(domain.getId(), domain.getName(), domain.getSubject(), domain.getContent(),
 				domain.getSignatureId(), domain.getAutomationType(), domain.getAutomationDescription(),
 				domain.isActive(), domain.getCreatedAt(), domain.getUpdatedAt());
 	}

@@ -286,7 +286,7 @@ List<CustomerFavoriteItem> favoritedItems = favoriteRepository
 				productView.getProduct().getFirstImageUrl());
 		}).collect(Collectors.toList());
 
-		return new CustomerProfileResponse(user.getId().toString(), user.getTitle(), user.getEmail(), memberSince,
+		return new CustomerProfileResponse(user.getId().toString(), user.getName(), user.getEmail(), memberSince,
 				totalSpent, validOrderCount, avgTicket, recentOrders, favoritedItems, currentCart, recentViews);
 	}
 

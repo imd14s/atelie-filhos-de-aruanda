@@ -79,29 +79,29 @@ public class ProductVariantDDTTest {
 				anyBoolean(), anyBoolean());
 		lenient().when(securityValidator.sanitizeHtml(anyString())).thenAnswer(inv -> inv.getArgument(0));
 
-		lenient().doNothing().when(variantRepository).resetMainVariant(any());
+lenient().doNothing().when(variantRepository).resetMainVariant(any());
 
-		lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
-			ProductEntity entity = inv.getArgument(0);
-			if (entity == null)
-				return null;
+lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
+ProductEntity entity = inv.getArgument(0);
+if (entity == null)
+return null;
 
-			ProductVariant mainVariant = entity.getMainVariant();
-			Product product = Product.builder().id(entity.getId()).active(entity.isActive())
-					.build();
+ProductVariantEntity mainVariantEntity = entity.getMainVariant();
+Product product = Product.builder().id(entity.getId()).active(entity.isActive())
+.build();
 
-			if (entity.getVariants() != null) {
-				List<ProductVariant> variants = new ArrayList<>();
-				for (ProductVariantEntity ve : entity.getVariants()) {
-					ProductVariant variant = ProductVariant.builder().id(ve.getId()).sku(ve.getSku()).title(ve.getTitle())
-							.isMain(ve.getIsMain()).price(ve.getPrice()).stock(ve.getStock()).build();
-					variants.add(variant);
-				}
-				product.setVariants(variants);
-			} else if (mainVariant != null) {
-				product.setVariants(List.of(ProductVariant.builder()
-					.id(mainVariant.getId()).title(mainVariant.getTitle()).sku(mainVariant.getSku())
-					.price(mainVariant.getPrice()).stock(mainVariant.getStock()).build()));
+if (entity.getVariants() != null) {
+List<ProductVariant> variants = new ArrayList<>();
+for (ProductVariantEntity ve : entity.getVariants()) {
+ProductVariant variant = ProductVariant.builder().id(ve.getId()).sku(ve.getSku()).title(ve.getTitle())
+.isMain(ve.getIsMain()).price(ve.getPrice()).stock(ve.getStock()).build();
+variants.add(variant);
+}
+product.setVariants(variants);
+} else if (mainVariantEntity != null) {
+product.setVariants(List.of(ProductVariant.builder()
+.id(mainVariantEntity.getId()).title(mainVariantEntity.getTitle()).sku(mainVariantEntity.getSku())
+.price(mainVariantEntity.getPrice()).stock(mainVariantEntity.getStock()).build()));
 			}
 			return product;
 		});
@@ -257,20 +257,20 @@ static Stream<VariantScenario> productVariantScenarios() {
 		}
 	}
 
-	private Product createProductRequest(List<VariantData> variantDatas, UUID productId) {
-		// Criar variantes
-		List<ProductVariant> variants = new ArrayList<>();
-		for (VariantData data : variantDatas) {
-			ProductVariant variant = ProductVariant.builder().id(UUID.randomUUID()).name(data.name()).sku(data.sku())
-					.price(data.price()).stock(data.stock()).isMain(data.isMain()).gtin(data.gtin()).color(data.color())
-					.size(data.size()).active(true).build();
-			variants.add(variant);
-		}
+private Product createProductRequest(List<VariantData> variantDatas, UUID productId) {
+// Criar variantes
+List<ProductVariant> variants = new ArrayList<>();
+for (VariantData data : variantDatas) {
+ProductVariant variant = ProductVariant.builder().id(UUID.randomUUID()).title(data.title()).sku(data.sku())
+.price(data.price()).stock(data.stock()).isMain(data.isMain()).gtin(data.gtin()).color(data.color())
+.size(data.size()).active(true).build();
+variants.add(variant);
+}
 
-		// Criar Product usando builder
-		return Product.builder().id(productId).name("Produto Test - " + UUID.randomUUID().toString().substring(0, 8))
-				.categoryId(categoryId).variants(variants).active(true).build();
-	}
+// Criar Product usando builder
+return Product.builder().id(productId).title("Produto Test - " + UUID.randomUUID().toString().substring(0, 8))
+.categoryId(categoryId).variants(variants).active(true).build();
+}
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("productVariantScenarios")

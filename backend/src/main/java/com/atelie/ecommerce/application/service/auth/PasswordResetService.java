@@ -49,7 +49,7 @@ public class PasswordResetService {
 
 		try {
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext
-					.forPasswordReset(user.getTitle() != null ? user.getTitle() : "Usuário", resetLink);
+					.forPasswordReset(user.getName() != null ? user.getName() : "Usuário", resetLink);
 			communicationService.sendAutomation(AutomationType.PASSWORD_RESET, email, emailContext);
         } catch (Exception exception) {
             log.warn("Falha ao enfileirar e-mail de recuperação para {}: {}. O token foi salvo.", email,
@@ -72,7 +72,7 @@ public class PasswordResetService {
 
 		try {
 			Map<String, Object> context = new java.util.HashMap<>();
-			context.put("name", user.getTitle() != null ? user.getTitle() : "Parceiro");
+			context.put("name", user.getName() != null ? user.getName() : "Parceiro");
 			context.put("reset_link", resetLink);
 			context.put("code", affiliateCode);
 

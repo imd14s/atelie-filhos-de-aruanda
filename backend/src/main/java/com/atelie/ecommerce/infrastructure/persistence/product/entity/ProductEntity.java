@@ -5,8 +5,6 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import lombok.*;
-
 import jakarta.persistence.*;
 
 import org.hibernate.annotations.BatchSize;
@@ -16,13 +14,10 @@ import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEnt
 
 @Entity
 @Table(name = "products")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class ProductEntity {
 
+	public ProductEntity() {}
+    
 	@Id
 	@Column(name = "id")
 	private UUID id;
@@ -39,12 +34,13 @@ public class ProductEntity {
 	@Column(name = "parent_variant_id")
 	private UUID parentVariantId;
 
-	@Builder.Default
+    @Transient
+    private String name;
+
 	@OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 	@BatchSize(size = 20)
 	private List<ProductVariantEntity> variants = new ArrayList<>();
 
-	@Builder.Default
 	@OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 	@BatchSize(size = 20)
 	private Set<ProductMediaEntity> media = new HashSet<>();
@@ -58,24 +54,8 @@ public class ProductEntity {
 	@Column(name = "last_notified_price")
 	private BigDecimal lastNotifiedPrice;
 
-	private String title;
-
-	@Column(columnDefinition = "TEXT")
-	private String description;
-
-	@Builder.Default
-	private BigDecimal price = BigDecimal.ZERO;
-
-	@Column(name = "original_price")
-	private BigDecimal originalPrice;
-
-	private BigDecimal weight;
-	private BigDecimal height;
-	private BigDecimal width;
-	private BigDecimal length;
-
-	@org.hibernate.annotations.Formula("(SELECT COALESCE(SUM(v.stock_quantity), 0) FROM product_variants v WHERE v.product_id = id AND v.active = true)")
-	private Integer stock;
+@org.hibernate.annotations.Formula("(SELECT COALESCE(SUM(v.stock), 0) FROM product_variants v WHERE v.product_id = id AND v.active = true)")
+private Integer stock;
 
 	@PrePersist
 	protected void onCreate() {
@@ -85,8 +65,6 @@ public class ProductEntity {
 			createdAt = LocalDateTime.now();
 		if (updatedAt == null)
 			updatedAt = LocalDateTime.now();
-		if (price == null)
-			price = BigDecimal.ZERO;
 		if (stock == null)
 			stock = 0;
 	}
@@ -162,5 +140,106 @@ public class ProductEntity {
         return getMainVariant() != null ? getMainVariant().getTitle() : null;
     }
 
+	public String getName() {
+		return getTitle();
+	}
+
+	public void setName(String name) {
+		ensureMainVariant().setTitle(name);
+	}
+
+public void setPrice(BigDecimal price) {
+ensureMainVariant().setPrice(price);
+}
+
+public void setDescription(String description) {
+ensureMainVariant().setDescription(description);
+}
+
+public String getDescription() {
+return getMainVariant() != null ? getMainVariant().getDescription() : null;
+}
+
+    public BigDecimal getPrice() {
+        return getMainVariant() != null ? getMainVariant().getPrice() : BigDecimal.ZERO;
+    }
+
+    public BigDecimal getOriginalPrice() {
+        return getMainVariant() != null ? getMainVariant().getOriginalPrice() : null;
+    }
+
+    public BigDecimal getWeight() {
+        return getMainVariant() != null ? getMainVariant().getWeight() : null;
+    }
+
+    public BigDecimal getHeight() {
+        return getMainVariant() != null ? getMainVariant().getHeight() : null;
+    }
+
+    public BigDecimal getWidth() {
+        return getMainVariant() != null ? getMainVariant().getWidth() : null;
+    }
+
+    public BigDecimal getLength() {
+        return getMainVariant() != null ? getMainVariant().getLength() : null;
+    }
+
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
+    public boolean isAlertEnabled() { return alertEnabled; }
+    public void setAlertEnabled(boolean alertEnabled) { this.alertEnabled = alertEnabled; }
+    public CategoryEntity getCategory() { return category; }
+    public void setCategory(CategoryEntity category) { this.category = category; }
+    public UUID getParentVariantId() { return parentVariantId; }
+    public void setParentVariantId(UUID parentVariantId) { this.parentVariantId = parentVariantId; }
+    public List<ProductVariantEntity> getVariants() { return variants; }
+    public void setVariants(List<ProductVariantEntity> variants) { this.variants = variants; }
+    public Set<ProductMediaEntity> getMedia() { return media; }
+    public void setMedia(Set<ProductMediaEntity> media) { this.media = media; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    public BigDecimal getLastNotifiedPrice() { return lastNotifiedPrice; }
+    public void setLastNotifiedPrice(BigDecimal lastNotifiedPrice) { this.lastNotifiedPrice = lastNotifiedPrice; }
+    public Integer getStock() { return stock; }
+    public void setStock(Integer stock) { this.stock = stock; }
+
+    public static ProductEntityBuilder builder() { return new ProductEntityBuilder(); }
+
+public static class ProductEntityBuilder {
+private UUID id;
+private boolean active;
+private boolean alertEnabled;
+private CategoryEntity category;
+private UUID parentVariantId;
+private List<ProductVariantEntity> variants;
+private Set<ProductMediaEntity> media;
+
+public ProductEntityBuilder id(UUID id) { this.id = id; return this; }
+public ProductEntityBuilder active(boolean active) { this.active = active; return this; }
+public ProductEntityBuilder alertEnabled(boolean alertEnabled) { this.alertEnabled = alertEnabled; return this; }
+public ProductEntityBuilder category(CategoryEntity category) { this.category = category; return this; }
+public ProductEntityBuilder parentVariantId(UUID parentVariantId) { this.parentVariantId = parentVariantId; return this; }
+public ProductEntityBuilder variants(List<ProductVariantEntity> variants) { this.variants = variants; return this; }
+public ProductEntityBuilder media(Set<ProductMediaEntity> media) { this.media = media; return this; }
+public ProductEntityBuilder name(String name) { return this; }
+public ProductEntityBuilder title(String title) { return this; }
+public ProductEntityBuilder price(BigDecimal price) { return this; }
+
+        public ProductEntity build() {
+            ProductEntity entity = new ProductEntity();
+            entity.setId(id);
+            entity.setActive(active);
+            entity.setAlertEnabled(alertEnabled);
+            entity.setCategory(category);
+            entity.setParentVariantId(parentVariantId);
+            entity.setVariants(variants);
+            entity.setMedia(media);
+            return entity;
+        }
+    }
 }
 

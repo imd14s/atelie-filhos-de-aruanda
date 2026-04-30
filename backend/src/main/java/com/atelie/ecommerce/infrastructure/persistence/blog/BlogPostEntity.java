@@ -24,13 +24,28 @@ import jakarta.persistence.Table;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BlogPostEntity {
+	
+	public static class BlogPostEntityBuilder {
+		public BlogPostEntityBuilder title(String title) {
+			this.name = title;
+			return this;
+		}
+	}
+
+	public String getTitle() {
+		return getName();
+	}
+
+	public void setTitle(String title) {
+		setName(title);
+	}
 
 	@Id
 	@Column(name = "id")
 	private UUID id;
 
 	@Column(nullable = false)
-	private String title;
+	private String name;
 
 	@Column(unique = true, length = 200)
 	private String slug;

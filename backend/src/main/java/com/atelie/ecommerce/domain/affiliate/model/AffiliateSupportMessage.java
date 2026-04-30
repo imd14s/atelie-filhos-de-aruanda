@@ -3,11 +3,6 @@ package com.atelie.ecommerce.domain.affiliate.model;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 /**
  * AffiliateSupportMessage entity representing a support message from a
  * Affiliate.
@@ -43,10 +38,6 @@ import lombok.NoArgsConstructor;
  * @param updatedAt
  *            Record last update timestamp
  */
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class AffiliateSupportMessage {
 
  private UUID id;
@@ -57,6 +48,59 @@ public class AffiliateSupportMessage {
 	private LocalDateTime respondedAt;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
+
+	public AffiliateSupportMessage() {}
+
+	public AffiliateSupportMessage(UUID id, UUID affiliateId, String message, String response,
+			SupportMessageStatus status, LocalDateTime respondedAt,
+			LocalDateTime createdAt, LocalDateTime updatedAt) {
+		this.id = id; this.affiliateId = affiliateId; this.message = message;
+		this.response = response; this.status = status; this.respondedAt = respondedAt;
+		this.createdAt = createdAt; this.updatedAt = updatedAt;
+	}
+
+	public static AffiliateSupportMessageBuilder builder() { return new AffiliateSupportMessageBuilder(); }
+
+	public static class AffiliateSupportMessageBuilder {
+		private UUID id;
+		private UUID affiliateId;
+		private String message;
+		private String response;
+		private SupportMessageStatus status;
+		private LocalDateTime respondedAt;
+		private LocalDateTime createdAt;
+		private LocalDateTime updatedAt;
+
+		public AffiliateSupportMessageBuilder id(UUID id) { this.id = id; return this; }
+		public AffiliateSupportMessageBuilder affiliateId(UUID affiliateId) { this.affiliateId = affiliateId; return this; }
+		public AffiliateSupportMessageBuilder message(String message) { this.message = message; return this; }
+		public AffiliateSupportMessageBuilder response(String response) { this.response = response; return this; }
+		public AffiliateSupportMessageBuilder status(SupportMessageStatus status) { this.status = status; return this; }
+		public AffiliateSupportMessageBuilder respondedAt(LocalDateTime respondedAt) { this.respondedAt = respondedAt; return this; }
+		public AffiliateSupportMessageBuilder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
+		public AffiliateSupportMessageBuilder updatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; return this; }
+
+		public AffiliateSupportMessage build() {
+			return new AffiliateSupportMessage(id, affiliateId, message, response, status, respondedAt, createdAt, updatedAt);
+		}
+	}
+
+	public UUID getId() { return id; }
+	public void setId(UUID id) { this.id = id; }
+	public UUID getAffiliateId() { return affiliateId; }
+	public void setAffiliateId(UUID affiliateId) { this.affiliateId = affiliateId; }
+	public String getMessage() { return message; }
+	public void setMessage(String message) { this.message = message; }
+	public String getResponse() { return response; }
+	public void setResponse(String response) { this.response = response; }
+	public SupportMessageStatus getStatus() { return status; }
+	public void setStatus(SupportMessageStatus status) { this.status = status; }
+	public LocalDateTime getRespondedAt() { return respondedAt; }
+	public void setRespondedAt(LocalDateTime respondedAt) { this.respondedAt = respondedAt; }
+	public LocalDateTime getCreatedAt() { return createdAt; }
+	public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+	public LocalDateTime getUpdatedAt() { return updatedAt; }
+	public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
 	/** Enum representing the possible statuses of a support message. */
 	public enum SupportMessageStatus {

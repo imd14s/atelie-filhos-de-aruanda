@@ -38,7 +38,7 @@ public class AdminUserController {
 	public ResponseEntity<AdminUserResponse> createEmployee(@Valid @RequestBody CreateUserDTO request,
 			@AuthenticationPrincipal UserPrincipal principal) {
 		com.atelie.ecommerce.domain.admin.dto.CreateUserRequest domain = new com.atelie.ecommerce.domain.admin.dto.CreateUserRequest(
-				request.getTitle(), request.getEmail(), request.getPassword(), request.getRole(), request.getCellphone(),
+				request.getName(), request.getEmail(), request.getPassword(), request.getRole(), request.getCellphone(),
 				request.getBirthDate(), request.getGender());
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.body(userMapper.toResponse(adminUserService.createEmployee(domain, principal)));
@@ -55,7 +55,7 @@ public class AdminUserController {
 	public ResponseEntity<AdminUserResponse> updateEmployee(@PathVariable UUID id,
 			@Valid @RequestBody AdminUserUpdateRequest details, @AuthenticationPrincipal UserPrincipal principal) {
 		com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest domain = new com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest(
-				details.getTitle(), details.getEmail(), details.getRole(), details.getActive(), details.getBirthDate(),
+				details.getName(), details.getEmail(), details.getRole(), details.getActive(), details.getBirthDate(),
 				details.getGender(), details.getCellphone());
 		return ResponseEntity.ok(userMapper.toResponse(adminUserService.update(id, domain, principal)));
 	}

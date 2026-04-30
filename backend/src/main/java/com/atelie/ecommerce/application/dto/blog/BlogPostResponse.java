@@ -19,7 +19,7 @@ public class BlogPostResponse {
 
 @JsonProperty("id")
 private UUID id;
-	private String title;
+	private String name;
 	private String slug;
 	private String content; // Rich Text
 	private String coverImageUrl; // Cover image URL

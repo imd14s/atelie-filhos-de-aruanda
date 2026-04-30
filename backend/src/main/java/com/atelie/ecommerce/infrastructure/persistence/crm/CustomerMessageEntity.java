@@ -17,7 +17,7 @@ public class CustomerMessageEntity {
 private UUID messageId;
 
 	@Column(nullable = false)
-	private String title;
+	private String name;
 
 	@Column(nullable = false)
 	private String email;

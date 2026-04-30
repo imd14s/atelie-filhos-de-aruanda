@@ -299,7 +299,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
 						log.info(
 								"[DEBUG] Item: {}, Peso (g): {}, Dimensões (cm): {}x{}x{}, Qtd: {}, Volume Acumulado: {}",
-								product.getTitle(), weight, height, width, length, quantity, totalVolume);
+								product.getName(), weight, height, width, length, quantity, totalVolume);
 					} else {
 						log.warn("[DEBUG] Produto ID {} não encontrado para cálculo de frete.", productId);
 					}

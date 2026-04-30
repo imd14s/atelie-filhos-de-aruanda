@@ -48,7 +48,7 @@ public class EmailCampaignService {
 			throw new IllegalStateException("Não é possível editar uma campanha em envio ou concluída.");
 		}
 
-		existing.setName(campaignData.getTitle());
+		existing.setName(campaignData.getName());
 		existing.setSubject(campaignData.getSubject());
 		existing.setAudience(campaignData.getAudience());
 		existing.setContent(campaignData.getContent());

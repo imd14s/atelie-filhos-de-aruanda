@@ -5,7 +5,7 @@ import java.util.UUID;
 public class CategoryResponse {
 
 	private UUID categoryId;
-	private String title;
+	private String name;
 	private Boolean active;
 
 	public CategoryResponse(UUID categoryId, String name, Boolean active) {
@@ -19,7 +19,7 @@ public class CategoryResponse {
 	}
 
 	public String getName() {
-		return title;
+		return name;
 	}
 
 	public Boolean getActive() {

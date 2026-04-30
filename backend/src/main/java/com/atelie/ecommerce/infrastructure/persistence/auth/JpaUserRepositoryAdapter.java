@@ -101,7 +101,7 @@ public class JpaUserRepositoryAdapter implements UserRepository {
 	private User toDomain(UserEntity entity) {
 		if (entity == null)
 			return null;
-		return User.builder().id(entity.getId()).title(entity.getTitle()).email(entity.getEmail())
+		return User.builder().id(entity.getId()).name(entity.getName()).email(entity.getEmail())
 				.password(entity.getPassword()).role(entity.getRole() != null ? Role.valueOf(entity.getRole()) : null)
 				.emailVerified(entity.getEmailVerified()).verificationCode(entity.getVerificationCode())
 				.resetPasswordToken(entity.getResetPasswordToken())
@@ -118,7 +118,7 @@ public class JpaUserRepositoryAdapter implements UserRepository {
 			return null;
 		UserEntity entity = new UserEntity();
 		entity.setId(user.getId());
-		entity.setName(user.getTitle());
+		entity.setName(user.getName());
 		entity.setEmail(user.getEmail());
 		entity.setPassword(user.getPassword());
 		entity.setRole(user.getRole() != null ? user.getRole().name() : null);

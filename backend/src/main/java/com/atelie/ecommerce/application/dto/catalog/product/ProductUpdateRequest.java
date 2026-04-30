@@ -22,11 +22,14 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @AllArgsConstructor
 public class ProductUpdateRequest {
 
-    @NotBlank(message = "O título do produto é obrigatório.")
-    @Size(max = 255, message = "O título não pode exceder 255 caracteres.")
-    private String title;
+@NotBlank(message = "O título do produto é obrigatório.")
+@Size(max = 255, message = "O título não pode exceder 255 caracteres.")
+private String title;
 
-    private String description;
+public String getName() { return title; }
+public void setName(String name) { this.title = name; }
+
+private String description;
 
     @PositiveOrZero(message = "O preço não pode ser negativo.")
     private BigDecimal price;
@@ -80,11 +83,14 @@ public class ProductUpdateRequest {
         @JsonProperty("sku")
         private String sku;
 
-        @NotBlank(message = "O título da variante é obrigatório.")
-        @Size(max = 255, message = "O título da variante não pode exceder 255 caracteres.")
-        private String title;
+@NotBlank(message = "O título da variante é obrigatório.")
+@Size(max = 255, message = "O título da variante não pode exceder 255 caracteres.")
+private String title;
 
-        private String description;
+public String getName() { return title; }
+public void setName(String name) { this.title = name; }
+
+private String description;
 
         @PositiveOrZero(message = "O preço da variante não pode ser negativo.")
         private BigDecimal price;

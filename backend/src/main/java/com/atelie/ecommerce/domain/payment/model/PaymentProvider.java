@@ -13,12 +13,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PaymentProvider {
-	private UUID id;
-	private String title;
-	private boolean enabled;
-	private InstallmentConfig installments;
-	private LocalDateTime createdAt;
-	private LocalDateTime updatedAt;
+private UUID id;
+private String name;
+private boolean enabled;
+private InstallmentConfig installments;
+private LocalDateTime createdAt;
+private LocalDateTime updatedAt;
+
+public String getTitle() { return name; }
+public void setTitle(String title) { this.name = title; }
 
     
 

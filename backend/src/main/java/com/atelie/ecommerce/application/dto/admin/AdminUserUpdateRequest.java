@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AdminUserUpdateRequest {
-	private String title;
+	private String name;
 	private String email;
 	private String role;
 	private Boolean active;

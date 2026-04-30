@@ -51,7 +51,7 @@ public class DashboardMessageController {
 	}
 
 	private MessageResponse toResponse(CustomerMessage domain) {
-		return MessageResponse.builder().id(UUID.fromString(domain.getId())).title(domain.getTitle()).email(domain.getEmail())
+		return MessageResponse.builder().id(UUID.fromString(domain.getId())).title(domain.getName()).email(domain.getEmail())
 				.subject(domain.getSubject()).message(domain.getMessage()).reply(domain.getReply())
 				.replied(domain.isReplied()).createdAt(domain.getCreatedAt()).repliedAt(domain.getRepliedAt()).build();
 	}

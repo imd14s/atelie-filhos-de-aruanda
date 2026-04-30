@@ -18,9 +18,24 @@ import com.atelie.ecommerce.application.validator.NoMaliciousContent;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BlogPostRequest {
+	
+	public static class BlogPostRequestBuilder {
+		public BlogPostRequestBuilder title(String title) {
+			this.name = title;
+			return this;
+		}
+	}
+
+	public String getTitle() {
+		return getName();
+	}
+
+	public void setTitle(String title) {
+		setName(title);
+	}
 	@NotBlank(message = "O título do artigo é obrigatório.")
 	@NoMaliciousContent(message = "O título contém caracteres ou padrões não permitidos")
-	private String title;
+	private String name;
 
 	private String content; // Rich Text
 

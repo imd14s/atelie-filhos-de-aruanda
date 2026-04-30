@@ -53,7 +53,7 @@ public class AdminProviderService {
 	@Transactional
 	public ServiceProvider create(ServiceProviderRequest request) {
 		return gateway.findByCode(request.code()).orElseGet(() -> {
-			ServiceProvider domain = ServiceProvider.builder().providerId(UUID.randomUUID()).title(request.name())
+			ServiceProvider domain = ServiceProvider.builder().providerId(UUID.randomUUID()).name(request.name())
 					.serviceType(request.serviceType()).code(request.code()).priority(request.priority())
 					.driverKey(request.driverKey()).healthEnabled(request.healthEnabled()).enabled(request.enabled())
 					.createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now()).build();
@@ -67,7 +67,7 @@ public class AdminProviderService {
 	public ServiceProvider update(UUID providerId, ServiceProviderRequest request) {
 		ServiceProvider existing = findById(providerId);
 
-		ServiceProvider updated = ServiceProvider.builder().providerId(existing.getProviderId()).title(request.name())
+		ServiceProvider updated = ServiceProvider.builder().providerId(existing.getProviderId()).name(request.name())
 				.serviceType(request.serviceType()).code(request.code()).priority(request.priority())
 				.driverKey(request.driverKey()).healthEnabled(request.healthEnabled()).enabled(request.enabled())
 				.createdAt(existing.getCreatedAt()).updatedAt(LocalDateTime.now()).build();
@@ -80,7 +80,7 @@ public class AdminProviderService {
 	public ServiceProvider toggle(UUID providerId, boolean enabled) {
 		ServiceProvider provider = findById(providerId);
 
-		ServiceProvider toggled = ServiceProvider.builder().providerId(provider.getProviderId()).title(provider.getTitle())
+		ServiceProvider toggled = ServiceProvider.builder().providerId(provider.getProviderId()).name(provider.getName())
 				.serviceType(provider.getServiceType()).code(provider.getCode()).priority(provider.getPriority())
 				.driverKey(provider.getDriverKey()).healthEnabled(provider.isHealthEnabled()).enabled(enabled)
 				.createdAt(provider.getCreatedAt()).updatedAt(LocalDateTime.now()).build();

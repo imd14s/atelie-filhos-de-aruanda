@@ -47,7 +47,7 @@ public class UserDeletionService {
 	public void deleteUser(UUID userId) {
 		User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
-		log.info("Iniciando processo de exclusão para o usuário: {} ({})", user.getTitle(), userId);
+		log.info("Iniciando processo de exclusão para o usuário: {} ({})", user.getName(), userId);
 
 		// 1. Limpar endereços
 		addressGateway.deleteByUserId(userId);

@@ -45,4 +45,27 @@ public class CouponRequestDTO {
 	private Boolean requiresSubscription;
 
 	private List<UUID> validProductIds;
+
+    public String getCode() { return code; }
+    public void setCode(String code) { this.code = code; }
+    public Coupon.CouponType getType() { return type; }
+    public void setType(Coupon.CouponType type) { this.type = type; }
+    public BigDecimal getValue() { return value; }
+    public void setValue(BigDecimal value) { this.value = value; }
+    public BigDecimal getMinPurchaseValue() { return minPurchaseValue; }
+    public void setMinPurchaseValue(BigDecimal minPurchaseValue) { this.minPurchaseValue = minPurchaseValue; }
+    public Integer getMaxUsage() { return maxUsage; }
+    public void setMaxUsage(Integer maxUsage) { this.maxUsage = maxUsage; }
+    public Integer getUsageLimitPerUser() { return usageLimitPerUser; }
+    public void setUsageLimitPerUser(Integer usageLimitPerUser) { this.usageLimitPerUser = usageLimitPerUser; }
+    public LocalDateTime getExpiresAt() { return expiresAt; }
+    public void setExpiresAt(LocalDateTime expiresAt) { this.expiresAt = expiresAt; }
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
+    public Boolean getIsPublic() { return isPublic; }
+    public void setIsPublic(Boolean isPublic) { this.isPublic = isPublic; }
+    public Boolean getRequiresSubscription() { return requiresSubscription; }
+    public void setRequiresSubscription(Boolean requiresSubscription) { this.requiresSubscription = requiresSubscription; }
+    public List<UUID> getValidProductIds() { return validProductIds; }
+    public void setValidProductIds(List<UUID> validProductIds) { this.validProductIds = validProductIds; }
 }

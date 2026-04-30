@@ -19,13 +19,28 @@ import jakarta.persistence.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BlogCategoryEntity {
+	
+	public static class BlogCategoryEntityBuilder {
+		public BlogCategoryEntityBuilder title(String title) {
+			this.name = title;
+			return this;
+		}
+	}
+
+	public String getTitle() {
+		return getName();
+	}
+
+	public void setTitle(String title) {
+		setName(title);
+	}
 
 	@Id
 	@Column(name = "id")
 	private UUID id;
 
 	@Column(nullable = false)
-	private String title;
+	private String name;
 
 	@Column(name = "parent_id")
 	private UUID parentId;

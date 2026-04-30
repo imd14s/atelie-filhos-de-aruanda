@@ -35,7 +35,7 @@ public class UserApplicationService {
 			userRepository.save(existingUser);
 			log.info("🔒 Usuário Admin ('{}') sincronizado via UserApplicationService.", email);
 		}, () -> {
-			User firstAdmin = User.builder().title("Administrator").email(email)
+			User firstAdmin = User.builder().name("Administrator").email(email)
 					.password(passwordEncoder.encode(password)).role(Role.ADMIN).emailVerified(true).active(true)
 					.build();
 

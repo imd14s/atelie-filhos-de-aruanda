@@ -52,7 +52,7 @@ public class UserProfileService {
 		user.setPassword(passwordEncoder.encode(request.getNewPassword()));
 		userRepository.save(user);
 
-		var emailContext = new EmailContext(user.getTitle() != null ? user.getTitle() : "Usuário", null, null, null, null,
+		var emailContext = new EmailContext(user.getName() != null ? user.getName() : "Usuário", null, null, null, null,
 				null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 		communicationService.sendAutomation(AutomationType.PASSWORD_CHANGE, user.getEmail(), emailContext);
 	}
@@ -62,8 +62,8 @@ public class UserProfileService {
 			com.atelie.ecommerce.application.dto.user.UpdateProfileRequest request) {
 		User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
-		if (request.getTitle() != null)
-			user.setName(request.getTitle());
+		if (request.getName() != null)
+				user.setName(request.getName());
 		if (request.getCellphone() != null)
 			user.setCellphone(request.getCellphone());
 		if (request.getDocument() != null)

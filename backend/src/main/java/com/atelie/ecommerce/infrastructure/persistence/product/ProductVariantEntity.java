@@ -6,8 +6,6 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
-import lombok.*;
-
 import jakarta.persistence.*;
 
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
@@ -19,12 +17,74 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Table(name = "product_variants", indexes = {
 		@Index(name = "idx_variants_product", columnList = "product_id"),
 		@Index(name = "idx_variants_active", columnList = "active")})
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class ProductVariantEntity {
+
+	public ProductVariantEntity() {}
+
+	public static ProductVariantEntityBuilder builder() { return new ProductVariantEntityBuilder(); }
+
+	public static class ProductVariantEntityBuilder {
+		private UUID id;
+		private ProductEntity product;
+		private String sku;
+		private String gtin;
+		private BigDecimal price;
+		private BigDecimal originalPrice;
+		private Integer stock;
+		private String title;
+		private String description;
+		private BigDecimal weight;
+		private BigDecimal height;
+		private BigDecimal width;
+		private BigDecimal length;
+		private BigDecimal lastNotifiedPrice;
+		private String color;
+		private String size;
+		private Boolean isMain = false;
+		private Boolean active = true;
+		private Set<ProductMediaEntity> media = new LinkedHashSet<>();
+
+		public ProductVariantEntityBuilder id(UUID id) { this.id = id; return this; }
+		public ProductVariantEntityBuilder product(ProductEntity product) { this.product = product; return this; }
+		public ProductVariantEntityBuilder sku(String sku) { this.sku = sku; return this; }
+		public ProductVariantEntityBuilder gtin(String gtin) { this.gtin = gtin; return this; }
+		public ProductVariantEntityBuilder price(BigDecimal price) { this.price = price; return this; }
+		public ProductVariantEntityBuilder originalPrice(BigDecimal originalPrice) { this.originalPrice = originalPrice; return this; }
+		public ProductVariantEntityBuilder stock(Integer stock) { this.stock = stock; return this; }
+		public ProductVariantEntityBuilder title(String title) { this.title = title; return this; }
+		public ProductVariantEntityBuilder name(String name) { this.title = name; return this; }
+		public ProductVariantEntityBuilder description(String description) { this.description = description; return this; }
+		public ProductVariantEntityBuilder weight(BigDecimal weight) { this.weight = weight; return this; }
+		public ProductVariantEntityBuilder height(BigDecimal height) { this.height = height; return this; }
+		public ProductVariantEntityBuilder width(BigDecimal width) { this.width = width; return this; }
+		public ProductVariantEntityBuilder length(BigDecimal length) { this.length = length; return this; }
+		public ProductVariantEntityBuilder lastNotifiedPrice(BigDecimal lastNotifiedPrice) { this.lastNotifiedPrice = lastNotifiedPrice; return this; }
+		public ProductVariantEntityBuilder color(String color) { this.color = color; return this; }
+		public ProductVariantEntityBuilder size(String size) { this.size = size; return this; }
+		public ProductVariantEntityBuilder isMain(Boolean isMain) { this.isMain = isMain; return this; }
+		public ProductVariantEntityBuilder active(Boolean active) { this.active = active; return this; }
+		public ProductVariantEntityBuilder media(Set<ProductMediaEntity> media) { this.media = media; return this; }
+
+		public ProductVariantEntity build() {
+			ProductVariantEntity entity = new ProductVariantEntity();
+			entity.setId(id); entity.setProduct(product); entity.setSku(sku);
+			entity.setGtin(gtin); entity.setPrice(price); entity.setOriginalPrice(originalPrice);
+			entity.setStock(stock); entity.setTitle(title); entity.setDescription(description);
+			entity.setWeight(weight); entity.setHeight(height); entity.setWidth(width);
+			entity.setLength(length); entity.setLastNotifiedPrice(lastNotifiedPrice);
+			entity.setColor(color); entity.setSize(size); entity.setIsMain(isMain);
+			entity.setActive(active); entity.setMedia(media);
+			return entity;
+		}
+	}
+
+	public String getName() {
+		return getTitle();
+	}
+
+	public void setName(String name) {
+		this.title = name;
+	}
 
 	@Id
 	@Column(name = "id")
@@ -46,15 +106,15 @@ public class ProductVariantEntity {
 	@Column(name = "original_price")
 	private BigDecimal originalPrice;
 
-	@Column(name = "stock_quantity", nullable = false)
-	private Integer stock;
+@Column(name = "stock", nullable = false)
+private Integer stock;
 
-	@JsonProperty("title")
-	@Column(name = "variant_name")
-	private String title;
+@JsonProperty("title")
+@Column(name = "title")
+private String title;
 
-	@Column(name = "variant_description", columnDefinition = "TEXT")
-	private String description;
+@Column(name = "description", columnDefinition = "TEXT")
+private String description;
 
 	private BigDecimal weight;
 	private BigDecimal height;
@@ -62,21 +122,18 @@ public class ProductVariantEntity {
 	private BigDecimal length;
 	private BigDecimal lastNotifiedPrice;
 
-	@Column(name = "variant_color")
-	private String color;
+@Column(name = "color")
+private String color;
 
-	@Column(name = "variant_size")
-	private String size;
+@Column(name = "size")
+private String size;
 
 	@Column(name = "is_main", nullable = false)
-	@Builder.Default
 	private Boolean isMain = false;
 
 	@Column(nullable = false)
-	@Builder.Default
 	private Boolean active = true;
 
-	@Builder.Default
 	@OneToMany(mappedBy = "variant", cascade = CascadeType.ALL, orphanRemoval = true)
 	@OrderBy("sortOrder ASC")
 	private Set<ProductMediaEntity> media = new LinkedHashSet<>();
@@ -152,4 +209,43 @@ public class ProductVariantEntity {
 		this.createdAt = LocalDateTime.now();
 		this.updatedAt = LocalDateTime.now();
 	}
+
+	public UUID getId() { return id; }
+	public void setId(UUID id) { this.id = id; }
+	public ProductEntity getProduct() { return product; }
+	public void setProduct(ProductEntity product) { this.product = product; }
+	public String getSku() { return sku; }
+	public void setSku(String sku) { this.sku = sku; }
+	public String getGtin() { return gtin; }
+	public void setGtin(String gtin) { this.gtin = gtin; }
+	public BigDecimal getPrice() { return price; }
+	public void setPrice(BigDecimal price) { this.price = price; }
+	public BigDecimal getOriginalPrice() { return originalPrice; }
+	public void setOriginalPrice(BigDecimal originalPrice) { this.originalPrice = originalPrice; }
+	public Integer getStock() { return stock; }
+	public void setStock(Integer stock) { this.stock = stock; }
+	public String getDescription() { return description; }
+	public void setDescription(String description) { this.description = description; }
+	public BigDecimal getWeight() { return weight; }
+	public void setWeight(BigDecimal weight) { this.weight = weight; }
+	public BigDecimal getHeight() { return height; }
+	public void setHeight(BigDecimal height) { this.height = height; }
+	public BigDecimal getWidth() { return width; }
+	public void setWidth(BigDecimal width) { this.width = width; }
+	public BigDecimal getLength() { return length; }
+	public void setLength(BigDecimal length) { this.length = length; }
+	public Boolean getIsMain() { return isMain; }
+	public void setIsMain(Boolean isMain) { this.isMain = isMain; }
+public Boolean getActive() { return active; }
+public void setActive(Boolean active) { this.active = active; }
+public Set<ProductMediaEntity> getMedia() { return media; }
+public void setMedia(Set<ProductMediaEntity> media) { this.media = media; }
+public LocalDateTime getCreatedAt() { return createdAt; }
+public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+public LocalDateTime getUpdatedAt() { return updatedAt; }
+public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+public String getColor() { return color; }
+public void setColor(String color) { this.color = color; }
+public String getSize() { return size; }
+public void setSize(String size) { this.size = size; }
 }

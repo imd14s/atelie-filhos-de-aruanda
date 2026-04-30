@@ -24,7 +24,7 @@ public class PaymentProviderEntity {
     @Column(name = "id")
     private UUID providerId;
 
-	private String title;
+	private String name;
 
 	private Boolean enabled;
 
@@ -47,11 +47,11 @@ public class PaymentProviderEntity {
     }
 
 	public String getName() {
-		return title;
+		return name;
 	}
 
 	public void setName(String name) {
-		this.title = name;
+		this.name = name;
 	}
 
 	public Boolean getEnabled() {

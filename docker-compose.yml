@@ -40,37 +40,37 @@ services:
       - "traefik.http.routers.minio.tls.certresolver=myresolver"
       - "traefik.http.services.minio.loadbalancer.server.port=9000"
 
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    image: atelie-backend:latest
-    container_name: atelie_backend
-    ports:
-      - "8000:8000"
-    env_file: .env
-    environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
-      - STORAGE_PROVIDER=${STORAGE_PROVIDER}
-      - STORAGE_LOCAL_PATH=${STORAGE_LOCAL_PATH}
-      - STORAGE_LOCAL_BASE_URL=${STORAGE_LOCAL_BASE_URL}
-      - S3_ENDPOINT=http://minio:9000
-    depends_on:
-      db:
-        condition: service_healthy
-      minio:
-        condition: service_started
-    volumes:
-      - ./backend/uploads:/app/uploads
-    networks:
-      - atelie-network
-      - traefik-public
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.atelie-api.rule=Host(`${API_HOST:-api.ateliefilhosdearuanda.com.br}`)"
-      - "traefik.http.routers.atelie-api.entrypoints=websecure"
-      - "traefik.http.routers.atelie-api.tls.certresolver=myresolver"
-      - "traefik.http.services.atelie-api.loadbalancer.server.port=8000"
+  # backend:
+  #   build:
+  #     context: ./backend
+  #     dockerfile: Dockerfile
+  #   image: atelie-backend:latest
+  #   container_name: atelie_backend
+  #   ports:
+  #     - "8000:8000"
+  #   env_file: .env
+  #   environment:
+  #     - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
+  #     - STORAGE_PROVIDER=${STORAGE_PROVIDER}
+  #     - STORAGE_LOCAL_PATH=${STORAGE_LOCAL_PATH}
+  #     - STORAGE_LOCAL_BASE_URL=${STORAGE_LOCAL_BASE_URL}
+  #     - S3_ENDPOINT=http://minio:9000
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #     minio:
+  #       condition: service_started
+  #   volumes:
+  #     - ./backend/uploads:/app/uploads
+  #   networks:
+  #     - atelie-network
+  #     - traefik-public
+  #   labels:
+  #     - "traefik.enable=true"
+  #     - "traefik.http.routers.atelie-api.rule=Host(`${API_HOST:-api.ateliefilhosdearuanda.com.br}`)"
+  #     - "traefik.http.routers.atelie-api.entrypoints=websecure"
+  #     - "traefik.http.routers.atelie-api.tls.certresolver=myresolver"
+  #     - "traefik.http.services.atelie-api.loadbalancer.server.port=8000"
 
 networks:
   atelie-network:

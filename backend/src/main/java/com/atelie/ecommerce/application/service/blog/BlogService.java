@@ -6,7 +6,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,10 +31,11 @@ import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BlogService {
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BlogService.class);
 
 	private final BlogRepository blogRepository;
 	private final ProductRepository productRepository;
@@ -58,7 +58,7 @@ public class BlogService {
 			}
 		}
 
-		BlogCategory category = BlogCategory.builder().title(name).parentId(parentId)
+		BlogCategory category = BlogCategory.builder().name(name).parentId(parentId)
 				.active(active != null ? active : true).build();
 
 		return blogRepository.saveCategory(category);
@@ -128,9 +128,9 @@ public class BlogService {
 	}
 
   private BlogCategory getOrCreateOthersCategory() {
-    return blogRepository.findAllCategories(true).stream().filter(category -> "Outros".equalsIgnoreCase(category.getTitle()))
+    return blogRepository.findAllCategories(true).stream().filter(category -> "Outros".equalsIgnoreCase(category.getName()))
         .findFirst().orElseGet(() -> {
-					BlogCategory others = BlogCategory.builder().title("Outros").active(true).build();
+					BlogCategory others = BlogCategory.builder().name("Outros").active(true).build();
 					return blogRepository.saveCategory(others);
 				});
 	}
@@ -141,9 +141,9 @@ public class BlogService {
 		blogRepository.findCategoryById(postDetails.getCategoryId())
 			.orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
 
-		String slug = toSlug(postDetails.getTitle());
+		String slug = toSlug(postDetails.getName());
 
-		BlogPost post = BlogPost.builder().title(postDetails.getTitle()).slug(slug).content(postDetails.getContent())
+		BlogPost post = BlogPost.builder().name(postDetails.getName()).slug(slug).content(postDetails.getContent())
 				.coverImageUrl(postDetails.getCoverImageUrl()).videoUrl(postDetails.getVideoUrl())
 				.categoryId(postDetails.getId()).productId(postDetails.getProductId())
 				.active(postDetails.getActive() != null ? postDetails.getActive() : true).build();
@@ -168,7 +168,7 @@ public class BlogService {
 				.orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
 		}
 
-		post.setTitle(details.getTitle());
+		post.setName(details.getName());
 		post.setContent(details.getContent());
 		post.setCoverImageUrl(details.getCoverImageUrl());
 		post.setVideoUrl(details.getVideoUrl());
@@ -237,7 +237,7 @@ public class BlogService {
 		try {
 			User author = userRepository.findById(userId).orElse(null);
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forBlogComment(
-					author != null ? author.getTitle() : "Anônimo", post.getTitle(), comment.getContent(), null, null);
+					author != null ? author.getName() : "Anônimo", post.getName(), comment.getContent(), null, null);
 			staffNotificationService.notifyStaff(StaffNotificationType.NEW_BLOG_COMMENT, emailContext);
 		} catch (Exception exception) {
 			log.error("Erro ao notificar staff sobre novo comentário: {}", exception.getMessage());
@@ -276,11 +276,11 @@ public class BlogService {
 				return;
 			}
 
-			String postTitle = postOpt.get().getTitle();
+			String postTitle = postOpt.get().getName();
 
 			if ("APPROVED".equals(newStatus) || "REJECTED".equals(newStatus)) {
 				var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forCommentModeration(
-						user.getTitle(), postTitle, comment.getContent(), newStatus,
+						user.getName(), postTitle, comment.getContent(), newStatus,
 						newStatus.equals("APPROVED")
 								? "Seu comentário foi aprovado!"
 								: "Seu comentário não foi aprovado.");
@@ -335,8 +335,8 @@ public class BlogService {
 				String articleLink = frontendUrl + "/blog/" + post.getId();
 
 				java.util.Map<String, Object> context = new java.util.HashMap<>();
-				context.put("user_name", user.getTitle());
-				context.put("article_title", post.getTitle());
+				context.put("user_name", user.getName());
+				context.put("article_title", post.getName());
 				context.put("article_link", articleLink);
 				context.put("comment_content", comment.getContent());
 				context.put("reply_content", reply);
@@ -385,7 +385,7 @@ public class BlogService {
 		String userPhotoUrl = userOpt.map(User::getPhotoUrl).orElse(null);
 
 		var postOpt = blogRepository.findPostById(comment.getPostId());
-		String postTitle = postOpt.map(BlogPost::getTitle).orElse("Artigo não encontrado");
+		String postTitle = postOpt.map(BlogPost::getName).orElse("Artigo não encontrado");
 
 		return BlogCommentDetail.builder().comment(comment).userName(userName).userPhotoUrl(userPhotoUrl)
 				.postTitle(postTitle).build();

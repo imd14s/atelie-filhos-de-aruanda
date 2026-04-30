@@ -4,11 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 /**
  * AffiliateCoupon entity representing the relationship between a Affiliate and
  * a Coupon.
@@ -40,18 +35,58 @@ import lombok.NoArgsConstructor;
  * @param updatedAt
  *            Record last update timestamp
  */
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class AffiliateCoupon {
 
- private UUID id;
-	private UUID affiliateId;
-	private UUID couponId;
-	private BigDecimal discountPercentage;
-	private LocalDateTime createdAt;
-	private LocalDateTime updatedAt;
+    private UUID id;
+    private UUID affiliateId;
+    private UUID couponId;
+    private BigDecimal discountPercentage;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    public AffiliateCoupon() {}
+
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
+    public UUID getAffiliateId() { return affiliateId; }
+    public void setAffiliateId(UUID affiliateId) { this.affiliateId = affiliateId; }
+    public UUID getCouponId() { return couponId; }
+    public void setCouponId(UUID couponId) { this.couponId = couponId; }
+    public BigDecimal getDiscountPercentage() { return discountPercentage; }
+    public void setDiscountPercentage(BigDecimal discountPercentage) { this.discountPercentage = discountPercentage; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    public static AffiliateCouponBuilder builder() { return new AffiliateCouponBuilder(); }
+
+    public static class AffiliateCouponBuilder {
+        private UUID id;
+        private UUID affiliateId;
+        private UUID couponId;
+        private BigDecimal discountPercentage;
+        private LocalDateTime createdAt;
+        private LocalDateTime updatedAt;
+
+        public AffiliateCouponBuilder id(UUID id) { this.id = id; return this; }
+        public AffiliateCouponBuilder affiliateId(UUID affiliateId) { this.affiliateId = affiliateId; return this; }
+        public AffiliateCouponBuilder couponId(UUID couponId) { this.couponId = couponId; return this; }
+        public AffiliateCouponBuilder discountPercentage(BigDecimal discountPercentage) { this.discountPercentage = discountPercentage; return this; }
+        public AffiliateCouponBuilder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
+        public AffiliateCouponBuilder updatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; return this; }
+
+        public AffiliateCoupon build() {
+            AffiliateCoupon coupon = new AffiliateCoupon();
+            coupon.setId(id);
+            coupon.setAffiliateId(affiliateId);
+            coupon.setCouponId(couponId);
+            coupon.setDiscountPercentage(discountPercentage);
+            coupon.setCreatedAt(createdAt);
+            coupon.setUpdatedAt(updatedAt);
+            return coupon;
+        }
+    }
 
 	/** Maximum allowed discount percentage for affiliate coupons. */
 	public static final BigDecimal MAX_DISCOUNT_PERCENTAGE = new BigDecimal("5.00");

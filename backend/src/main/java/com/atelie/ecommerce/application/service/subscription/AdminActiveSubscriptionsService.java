@@ -66,7 +66,7 @@ public class AdminActiveSubscriptionsService {
 					address.getState(), address.getZipCode());
 		}
 
-		return new ActiveSubscriptionUserResponse(subscription.getId(), user.getTitle(), user.getEmail(),
+		return new ActiveSubscriptionUserResponse(subscription.getId(), user.getName(), user.getEmail(),
 				user.getDocument(), user.getCellphone(), subscription.getPlanName(), subscription.getFrequency(),
 				subscription.getStatus(), addressResponse);
 	}
