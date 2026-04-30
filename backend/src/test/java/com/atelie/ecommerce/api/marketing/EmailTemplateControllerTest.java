@@ -47,6 +47,9 @@ class EmailTemplateControllerTest {
 	@MockBean
 	private EmailTemplateService templateService;
 
+	@MockBean
+	private com.atelie.ecommerce.application.service.marketing.CouponService couponService;
+
 	private UserPrincipal adminPrincipal;
 	private UserPrincipal employeePrincipal;
 	private UserPrincipal customerPrincipal;

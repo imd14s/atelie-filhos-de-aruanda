@@ -8,7 +8,166 @@
 
 ---
 
-## INSTRUCOES PARA O AGENTE
+## 🔴 CORREÇÃO DE TESTS FALHANDO (PRIORIDADE MÁXIMA)
+
+> **Status:** 60 falhas | 97 erros | 2163 aprovados | 4 ignorados | Total: 2324 testes
+> **Taxa de Sucesso Atual:** 93.2%
+> **Objetivo:** 100% dos testes passando
+
+### FLUXO OBRIGATÓRIO PARA CORREÇÃO
+
+Cada correção de teste falhando deve seguir este fluxo:
+
+1. **IDENTIFICAR** o teste falhando no relatório abaixo
+2. **LER** o teste para entender a falha
+3. **ANALISAR** o motivo (erro de configuração, lógica, stubbing, etc.)
+4. **CORRIGIR** o teste ou relatar ao usuário
+5. **VALIDAR** rodando o teste individualmente:
+   ```bash
+   cd backend && mvn test -pl . -Dtest="<ClasseDeTeste>" -Dspring.profiles.active=test
+   ```
+6. **REPORTAR** ao usuário:
+   - Se o teste passar: continuar para o próximo
+   - Se falhar: investigar e corrigir ou **relatar ao usuário** se for bug no código
+7. **NUNCA** modificar código de produção sem autorização explícita
+
+### REGES OBRIGATÓRIAS
+
+- **NUNCA** modifique testes existentes sem autorização — eles são fonte da verdade
+- **SEMPRE** rode testes individualmente para validar correções
+- **SEMPRE** reporte ao usuário se encontrar bugs no código de produção
+- **MANTENHA** o padrão DDT com categorias [CF]/[BC]/[FE]/[FI]/[SI]/[SA]/[SD]
+- **NUNCA** remova testes falhando — corrija ou adicione comentários explicativos
+
+---
+
+## 📋 LISTA DE TESTES FALHANDO
+
+### 1. Erros de Configuração Spring Boot (~20 testes)
+
+**Problema:** `IllegalStateException: Unable to find a @SpringBootConfiguration`
+
+**Testes Afetados:**
+- `CouponControllerTest`
+- `EmailCampaignControllerIntegrationTest`
+- `EmailConfigControllerTest`
+- `EmailQueueControllerIntegrationTest`
+- `EmailSignatureControllerDDTTest`
+- `EmailTemplateControllerTest`
+- `MarketingMetricsControllerTest`
+- `NewsletterControllerIntegrationTest`
+- `ProductFavoriteControllerTest`
+- `ProductFavoriteIntegrationTest`
+- `ProductQuestionControllerTest`
+- `ProductSubscriptionControllerTest`
+- `ProductViewHistoryControllerTest`
+- `SubscriptionCouponControllerDDTTest`
+- `SubscriptionCustomizationControllerDDTTest`
+- `SubscriptionPlanControllerDDTTest`
+- `SubscriptionPlanDDTTest`
+- `SubscriptionPlanIntegrationTest`
+- `UserSubscriptionControllerDDTTest`
+- `StockMovementDDTTest`
+- `MediaStorageIntegrationTest`
+- `ProductCatalogIntegrationDDTTest`
+
+**Solução:** Adicionar `@SpringBootTest(classes=Application.class)` ou `@ContextConfiguration`
+
+**TASK:** Corrigir configuração Spring Boot nestes testes
+
+---
+
+### 2. UnnecessaryStubbingException (~12 testes)
+
+**Problema:** Stubs configurados no `setUp()` não são usados em todos os testes
+
+**Testes Afetados:**
+- `AuthServiceDDTTest` (múltiplos cenários)
+- `AuthServiceCoverageTest`
+- `ProductQuestionServiceTest`
+- `PasswordResetServiceDDTTest`
+
+**Solução:** Usar `@MockitoSettings(strictness = Strictness.LENIENT)` ou remover stubs desnecessários
+
+**TASK:** Ajustar strictness de Mockito ou remover stubs
+
+---
+
+### 3. Erros de Lógica de Negócio
+
+| Teste | Erro | Causa Provável | TASK |
+|-------|------|----------------|------|
+| `AffiliateMetricsServiceDDTTest` | `NotFound: Affiliate não encontrado` | Dados de teste não persistidos | Corrigir setup de dados |
+| `AuthServiceCoverageTest` | `Business: Senha comprometida` | Validação de senha em testes | Ajustar dados de teste |
+| `ShippingServiceDDTTest` | `NullPointerException: result is null` | Serviço retornando null | Verificar lógica do serviço |
+| `ProductServiceCoverUniquenessDDTTest` | `NullPointerException: getMedia()` | Media set não inicializada | Inicializar coleção de mídia |
+| `ProductSpecificationTest` (13 testes) | `Could not resolve attribute 'name'` | Query JPQL com campo inexistente | Corrigir queries JPQL |
+| `OrderControllerIntegrationTest` | `NoSuchElement: No value present` | Optional vazio | Tratar caso de ausência |
+
+---
+
+### 4. Erros de Conversão de Parâmetro
+
+**Teste:** `PasswordResetServiceDDTTest`
+**Erro:** `Failed to convert String "newPass123" to type java.lang.Class`
+**Solução:** Corrigir assinatura do método de teste
+
+**TASK:** Corrigir conversão de parâmetros em testes DDT
+
+---
+
+## INSTRUÇÕES ESPECÍFICAS POR CATEGORIA DE ERRO
+
+### Para Erros de Configuração Spring Boot:
+
+1. Identificar o pacote do teste
+2. Localizar a classe `Application.java` ou equivalente
+3. Adicionar `@SpringBootTest(classes=Application.class)` ou `@ContextConfiguration(classes=Application.class)`
+4. Rodar teste individualmente para validar
+5. Reportar progresso
+
+### Para UnnecessaryStubbingException:
+
+1. Identificar stubs desnecessários no `setUp()`
+2. Mover para métodos específicos ou usar `LENIENT`
+3. Adicionar `@MockitoSettings(strictness = Strictness.LENIENT)` se necessário
+4. Rodar teste para validar
+5. Reportar progresso
+
+### Para Erros de Lógica:
+
+1. **NUNCA** modifique código de produção sem autorização
+2. Analisar se o teste está correto
+3. Se o teste expõe bug: **REPORTAR AO USUÁRIO**
+4. Se é erro no teste: corrigir e validar
+5. Documentar no MEMORIA.md
+
+---
+
+## INSTRUÇÕES GERAIS PARA O AGENTE
+
+Cada task abaixo deve ser executada seguindo este fluxo obrigatório:
+
+1. **LER** a skill `.agents/skills/ddt.md` antes de comecar
+2. **LER** os arquivos de producao (Controller/Service/Mapper) que serao testados
+3. **LER** os testes existentes no dominio (se houver) para nao duplicar
+4. **CRIAR** os testes DDT seguindo a metodologia da skill (analise de fronteiras, vetores de ataque, matriz de dados, categorias [CF]/[BC]/[FE]/[FI]/[SI]/[SA]/[SD])
+5. **RODAR** os testes criados: `cd backend && mvn test -pl . -Dtest="<ClasseDeTeste>" -Dspring.profiles.active=test`
+6. **SE FALHAR**: investigar o motivo
+   - Se **erro no projeto** (bug, falta de implementacao, configuracao): **RELATAR ao usuario** e parar
+   - Se **falta de implementacao** (endpoint/service nao implementado): **RELATAR ao usuario** e parar
+   - Se **falha no teste** (logica/assercao incorreta): **CORRIGIR o teste** e rodar novamente
+7. **REPETIR** passo 5-6 ate que todos os testes passem
+8. **RETORNAR** relatorio com: total de testes criados, total passando, total falhando, problemas encontrados, arquivos criados
+
+### Regras Obrigatorias
+
+- NUNCA modifique codigo de producao (Controllers, Services, Mappers, Entities) sem autorizacao
+- NUNCA modifique testes existentes — eles sao fonte da verdade
+- Todo codigo em ingles, camelCase, nomes descritivos (min 4 chars, excecoes: sku, url, cep, api, cpf, cnpj, gtin)
+- Comentar cada funcao explicando o que faz, o que espera e o que retorna
+- Matrizes DDT devem ser `static final` com campos `expectedErrorType` e `securityLevel`
+- Seguir categorias: [CF] Caminho Feliz, [BC] Boundary, [FE] Falha Dominio, [FI] Falha Infra, [SI] Seguranca Injecao, [SA] Seguranca Access, [SD] Seguranca Data
 
 Cada task abaixo deve ser executada seguindo este fluxo obrigatorio:
 
@@ -1165,3 +1324,120 @@ Cada task abaixo deve ser executada seguindo este fluxo obrigatorio:
 3. **Fase 3 (MEDIA):** Tasks 16, 18, 20, 21 — Services auxiliares + Infrastructure mappers + Utilities
 
 > Cada agente pode pegar uma Task completa por vez. As subtasks dentro de uma Task devem ser executadas em sequencia, e os testes de cada subtask devem ser validados antes de avancar para a proxima.
+
+---
+
+## SISTEMA DE VALIDAÇÃO E REPORTE
+
+### Validação de Testes Individuais
+
+Sempre que um agente criar ou corrigir um teste, deve validar individualmente:
+
+```bash
+# Para testes de servico
+cd backend && mvn test -pl . -Dtest="<NomeDaClasseDeTeste>" -Dspring.profiles.active=test
+
+# Para testes de controller com Spring Boot
+cd backend && mvn test -pl . -Dtest="<NomeDaClasseDeTeste>" -Dspring.profiles.active=test
+
+# Para validar apenas um método específico
+cd backend && mvn test -pl . -Dtest="<NomeDaClasseDeTeste>#<nomeDoMetodo>" -Dspring.profiles.active=test
+```
+
+### Exemplo de Comando de Validação
+
+Se o agente criou `UserSubscriptionControllerDDTTest`:
+
+```bash
+cd backend && mvn test -pl . -Dtest="UserSubscriptionControllerDDTTest" -Dspring.profiles.active=test
+```
+
+### Formato de Relatorio ao Usuario
+
+Apos validar, o agente deve reportar:
+
+```markdown
+## Relatorio de Execucao
+
+### Teste: `<NomeDaClasseDeTeste>`
+
+**Status:** ✅ APROVADO | ❌ REPROVADO
+
+**Resultado:**
+- Total: X testes
+- Sucesso: Y
+- Falhas: Z
+- Tempo: Ws
+
+**Problemas Encontrados:**
+- [Se houve falha] Descrever o erro
+- [Se houve bug no codigo] Descrever o bug e onde ocorre
+
+**Acoes Tomadas:**
+- [ ] Teste criado
+- [ ] Teste corrigido
+- [ ] Bug relatado ao usuario
+- [ ] necessario intervencao do usuario
+
+**Proximo Passo:**
+- Descrever o que sera feito em seguida
+```
+
+### Quando Reportar ao Usuario
+
+O agente DEVE reportar ao usuario e parar quando:
+
+1. **Bug no Codigo de Producao:**
+   - O teste expoe um bug real (ex: NullPointerException, logica incorreta)
+   - Endpoint retorna erro 500 inesperado
+   - Validações de seguranca estao falhando
+
+2. **Falta de Implementacao:**
+   - Service ou Controller nao existe
+   - Endpoint nao implementado
+   - Funcionalidade critical faltando
+
+3. **Problemas de Configuracao:**
+   - Spring Boot nao encontra configuracao
+   - Banco de dados nao conecta
+   - Dependencias externas falham
+
+4. **Decisoes de Negocio:**
+   - Comportamento esperado nao esta claro
+   - Conflito entre testes existentes
+   - Mudanca de comportamento necessario
+
+### Quando NAO Reportar
+
+O agente NAO deve reportar e pode prosseguir quando:
+
+1. **Erros de Teste:**
+   - Assercao incorreta
+   - Mock mal configurado
+   - Dados de teste incompletos
+
+2. **Ajustes de Codigo de Teste:**
+   - Mover stubs para `LENIENT`
+   - Corrigir imports
+   - Ajustar cenario de teste
+
+3. **Problemas Resolutiveis:**
+   - O proprio agente consegue corrigir sem alterar codigo de producao
+
+---
+
+## MEMORIA E DOCUMENTACAO
+
+Todo erro encontrado e solucao aplicada deve ser documentada em `docs/MEMORIA.md`:
+
+```markdown
+## [Data] - Correcao de Testes Falhando
+
+**Problema:** Descricao do erro
+**Causa:** O que causou o erro
+**Solucao:** Como foi resolvido
+**Arquivos Afetados:** lista de arquivos
+**Licao:** O que aprendeu para evitar no futuro
+```
+
+Isso garante que erros nao se repitam e que outros agentes possam consultar solucoes anteriores.

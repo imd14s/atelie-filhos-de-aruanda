@@ -53,6 +53,9 @@ class ProductQuestionControllerTest {
 	@MockBean
 	private ProductQuestionMapper mapper;
 
+	@MockBean
+	private com.atelie.ecommerce.application.service.marketing.CouponService couponService;
+
 	private UserPrincipal customerPrincipal;
 
 	@BeforeEach

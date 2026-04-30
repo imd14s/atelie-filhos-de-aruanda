@@ -51,6 +51,9 @@ class ProductViewHistoryControllerTest {
 	@MockBean
 	private ProductResponseMapper productMapper;
 
+	@MockBean
+	private com.atelie.ecommerce.application.service.marketing.CouponService couponService;
+
 	private UserPrincipal customerPrincipal;
 	private UserPrincipal adminPrincipal;
 

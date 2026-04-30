@@ -300,11 +300,11 @@ class AuthServiceCoverageTest {
 		}
 
 		if (scenario.expectedException() != null) {
-			assertThrows(scenario.expectedException(), () -> authService.register(scenario.email(), "password",
-					scenario.name(), scenario.role(), null, null, null, scenario.principal()));
+			assertThrows(scenario.expectedException(), () -> authService.register(scenario.email(), "S3cur3P@ss!",
+				scenario.name(), scenario.role(), null, null, null, scenario.principal()));
 		} else {
-			authService.register(scenario.email(), "password", scenario.name(), scenario.role(), null, null, null,
-					scenario.principal());
+			authService.register(scenario.email(), "S3cur3P@ss!", scenario.name(), scenario.role(), null, null, null,
+				scenario.principal());
 
 			if (scenario.expectedRoleSaved() != null) {
 				verify(userRepository, atLeastOnce()).save(argThat(
@@ -397,11 +397,11 @@ class AuthServiceCoverageTest {
 		}
 
 		if (scenario.expectedException() != null) {
-			assertThrows(scenario.expectedException(), () -> authService.createEmployee("Name", scenario.email(), "ps",
-					scenario.roleStr(), null, null, null, scenario.principal()));
+			assertThrows(scenario.expectedException(), () -> authService.createEmployee("Name", scenario.email(), "S3cur3P@ss!",
+				scenario.roleStr(), null, null, null, scenario.principal()));
 		} else {
-			authService.createEmployee("Name", scenario.email(), "ps", scenario.roleStr(), null, null, null,
-					scenario.principal());
+			authService.createEmployee("Name", scenario.email(), "S3cur3P@ss!", scenario.roleStr(), null, null, null,
+				scenario.principal());
 			verify(userRepository).save(argThat(u -> u.getRole() == scenario.expectedRoleSaved()));
 		}
 	}

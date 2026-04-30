@@ -133,6 +133,20 @@
       <scope>test</scope>
     </dependency>
 
+    <!-- Mockito 5.x - Java 21 compatible -->
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-core</artifactId>
+      <version>5.7.0</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-subclass</artifactId>
+      <version>5.7.0</version>
+      <scope>test</scope>
+    </dependency>
+
     <!-- Testcontainers -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

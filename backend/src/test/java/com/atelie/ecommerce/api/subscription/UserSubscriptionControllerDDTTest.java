@@ -61,6 +61,9 @@ public class UserSubscriptionControllerDDTTest {
     @MockBean
     private CustomUserDetailsService customUserDetailsService;
 
+    @MockBean
+    private com.atelie.ecommerce.application.service.marketing.CouponService couponService;
+
     private UUID testUserId;
     private UUID testPlanId;
     private UUID testEntityId;

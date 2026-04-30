@@ -159,9 +159,9 @@ class ProductSpecificationTest {
                 .variants(new ArrayList<>())
                 .build();
         
-        product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).product(product).stock(5).active(true).build());
-        product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).product(product).stock(3).active(true).build());
-        product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).product(product).stock(20).active(false).build());
+product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).product(product).title("Produto Agregado").stock(5).active(true).build());
+		product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).product(product).title("Produto Agregado").stock(3).active(true).build());
+		product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).product(product).title("Produto Agregado").stock(20).active(false).build());
         
         entityManager.persist(product);
         entityManager.flush();

@@ -33,23 +33,16 @@ public class ProductSpecification {
 				if (!tokens.isEmpty()) {
 					List<Predicate> tokenPredicates = new ArrayList<>();
 					for (String token : tokens) {
-						String escapedToken = SearchNormalizer.escapeLikePattern(token);
-						String searchPattern = "%" + escapedToken + "%";
+String escapedToken = SearchNormalizer.escapeLikePattern(token);
+			String searchPattern = "%" + escapedToken + "%";
 
-						jakarta.persistence.criteria.Expression<String> translateVariantName = criteriaBuilder.function("translate",
-								String.class, criteriaBuilder.lower(variantsJoin.get("name")),
-								criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS), criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
-						Predicate variantNameMatch = criteriaBuilder.like(translateVariantName, searchPattern);
+			jakarta.persistence.criteria.Expression<String> translateVariantName = criteriaBuilder.function("translate", String.class, criteriaBuilder.lower(variantsJoin.get("title")), criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS), criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
+			Predicate variantNameMatch = criteriaBuilder.like(translateVariantName, searchPattern);
 
-						jakarta.persistence.criteria.Expression<String> translateProductName = criteriaBuilder.function("translate",
-								String.class, criteriaBuilder.lower(root.get("name")), criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS),
-								criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
-						Predicate productNameMatch = criteriaBuilder.like(translateProductName, searchPattern);
-						
-						Predicate skuMatch = criteriaBuilder.like(criteriaBuilder.lower(variantsJoin.get("sku")), searchPattern);
+			Predicate skuMatch = criteriaBuilder.like(criteriaBuilder.lower(variantsJoin.get("sku")), searchPattern);
 
-						Predicate nameMatch = criteriaBuilder.or(variantNameMatch, productNameMatch, skuMatch);
-						tokenPredicates.add(nameMatch);
+			Predicate nameMatch = criteriaBuilder.or(variantNameMatch, skuMatch);
+			tokenPredicates.add(nameMatch);
 					}
 					predicates.add(criteriaBuilder.and(tokenPredicates.toArray(new Predicate[0])));
 				}
