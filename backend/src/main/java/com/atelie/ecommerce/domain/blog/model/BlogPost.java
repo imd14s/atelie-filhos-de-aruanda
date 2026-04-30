@@ -89,4 +89,41 @@ public class BlogPost {
             return post;
         }
     }
+	@Override
+	public boolean equals(Object other) {
+		if (this == other) return true;
+		if (other == null || getClass() != other.getClass()) return false;
+		BlogPost blogPost = (BlogPost) other;
+		return java.util.Objects.equals(id, blogPost.id) &&
+				java.util.Objects.equals(name, blogPost.name) &&
+				java.util.Objects.equals(slug, blogPost.slug) &&
+				java.util.Objects.equals(content, blogPost.content) &&
+				java.util.Objects.equals(coverImageUrl, blogPost.coverImageUrl) &&
+				java.util.Objects.equals(videoUrl, blogPost.videoUrl) &&
+				java.util.Objects.equals(categoryId, blogPost.categoryId) &&
+				java.util.Objects.equals(productId, blogPost.productId) &&
+				java.util.Objects.equals(active, blogPost.active);
+	}
+
+	@Override
+	public int hashCode() {
+		return java.util.Objects.hash(id, name, slug, content, coverImageUrl, videoUrl, categoryId, productId, active);
+	}
+
+	@Override
+	public String toString() {
+		return "BlogPost{" +
+				"id=" + id +
+				", name='" + name + '\'' +
+				", slug='" + slug + '\'' +
+				", content='" + content + '\'' +
+				", coverImageUrl='" + coverImageUrl + '\'' +
+				", videoUrl='" + videoUrl + '\'' +
+				", categoryId=" + categoryId +
+				", productId=" + productId +
+				", active=" + active +
+				", createdAt=" + createdAt +
+				", updatedAt=" + updatedAt +
+				'}';
+	}
 }

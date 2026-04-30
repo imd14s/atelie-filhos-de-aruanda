@@ -105,4 +105,43 @@ public class EmailCampaign {
                     scheduledAt, createdAt, updatedAt);
         }
     }
+	@Override
+	public boolean equals(Object other) {
+		if (this == other) return true;
+		if (other == null || getClass() != other.getClass()) return false;
+		EmailCampaign that = (EmailCampaign) other;
+		return java.util.Objects.equals(id, that.id) &&
+				java.util.Objects.equals(name, that.name) &&
+				java.util.Objects.equals(subject, that.subject) &&
+				java.util.Objects.equals(content, that.content) &&
+				status == that.status &&
+				java.util.Objects.equals(totalRecipients, that.totalRecipients) &&
+				java.util.Objects.equals(sentCount, that.sentCount) &&
+				java.util.Objects.equals(audience, that.audience) &&
+				java.util.Objects.equals(signatureId, that.signatureId) &&
+				java.util.Objects.equals(scheduledAt, that.scheduledAt);
+	}
+
+	@Override
+	public int hashCode() {
+		return java.util.Objects.hash(id, name, subject, content, status, totalRecipients, sentCount, audience, signatureId, scheduledAt);
+	}
+
+	@Override
+	public String toString() {
+		return "EmailCampaign{" +
+				"id=" + id +
+				", name='" + name + '\'' +
+				", subject='" + subject + '\'' +
+				", content='" + content + '\'' +
+				", status=" + status +
+				", totalRecipients=" + totalRecipients +
+				", sentCount=" + sentCount +
+				", audience='" + audience + '\'' +
+				", signatureId=" + signatureId +
+				", scheduledAt=" + scheduledAt +
+				", createdAt=" + createdAt +
+				", updatedAt=" + updatedAt +
+				'}';
+	}
 }

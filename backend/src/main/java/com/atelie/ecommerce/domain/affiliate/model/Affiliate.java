@@ -264,4 +264,60 @@ public class Affiliate {
 		String suffix = UUID.randomUUID().toString().substring(0, 4).toUpperCase();
 		return sanitized.substring(0, Math.min(sanitized.length(), 10)) + suffix;
 	}
+
+	@Override
+	public boolean equals(Object other) {
+		if (this == other) return true;
+		if (other == null || getClass() != other.getClass()) return false;
+		Affiliate affiliate = (Affiliate) other;
+		return java.util.Objects.equals(id, affiliate.id) &&
+				java.util.Objects.equals(userId, affiliate.userId) &&
+				java.util.Objects.equals(name, affiliate.name) &&
+				java.util.Objects.equals(email, affiliate.email) &&
+				status == affiliate.status &&
+				java.util.Objects.equals(code, affiliate.code) &&
+				java.util.Objects.equals(commissionRate, affiliate.commissionRate) &&
+				java.util.Objects.equals(appliedAt, affiliate.appliedAt) &&
+				java.util.Objects.equals(approvedAt, affiliate.approvedAt) &&
+				java.util.Objects.equals(rejectedAt, affiliate.rejectedAt) &&
+				java.util.Objects.equals(suspendedAt, affiliate.suspendedAt) &&
+				java.util.Objects.equals(rejectionReason, affiliate.rejectionReason) &&
+				java.util.Objects.equals(suspensionReason, affiliate.suspensionReason) &&
+				java.util.Objects.equals(bankCode, affiliate.bankCode) &&
+				java.util.Objects.equals(bankAgency, affiliate.bankAgency) &&
+				java.util.Objects.equals(bankAccount, affiliate.bankAccount) &&
+				java.util.Objects.equals(bankAccountType, affiliate.bankAccountType) &&
+				java.util.Objects.equals(pixKey, affiliate.pixKey);
+	}
+
+	@Override
+	public int hashCode() {
+		return java.util.Objects.hash(id, userId, name, email, status, code, commissionRate, appliedAt, approvedAt, rejectedAt, suspendedAt, rejectionReason, suspensionReason, bankCode, bankAgency, bankAccount, bankAccountType, pixKey);
+	}
+
+	@Override
+	public String toString() {
+		return "Affiliate{" +
+				"id=" + id +
+				", userId=" + userId +
+				", name='" + name + '\'' +
+				", email='" + email + '\'' +
+				", status=" + status +
+				", code='" + code + '\'' +
+				", commissionRate=" + commissionRate +
+				", appliedAt=" + appliedAt +
+				", approvedAt=" + approvedAt +
+				", rejectedAt=" + rejectedAt +
+				", suspendedAt=" + suspendedAt +
+				", rejectionReason='" + rejectionReason + '\'' +
+				", suspensionReason='" + suspensionReason + '\'' +
+				", bankCode='" + bankCode + '\'' +
+				", bankAgency='" + bankAgency + '\'' +
+				", bankAccount='" + bankAccount + '\'' +
+				", bankAccountType='" + bankAccountType + '\'' +
+				", pixKey='" + pixKey + '\'' +
+				", createdAt=" + createdAt +
+				", updatedAt=" + updatedAt +
+				'}';
+	}
 }

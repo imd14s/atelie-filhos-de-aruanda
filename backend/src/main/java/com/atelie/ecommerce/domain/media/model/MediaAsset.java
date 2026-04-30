@@ -72,4 +72,36 @@ public class MediaAsset {
             return asset;
         }
     }
+	@Override
+	public boolean equals(Object other) {
+		if (this == other) return true;
+		if (other == null || getClass() != other.getClass()) return false;
+		MediaAsset that = (MediaAsset) other;
+		return isPublic == that.isPublic &&
+				java.util.Objects.equals(assetId, that.assetId) &&
+				java.util.Objects.equals(storageKey, that.storageKey) &&
+				java.util.Objects.equals(originalFilename, that.originalFilename) &&
+				java.util.Objects.equals(mimeType, that.mimeType) &&
+				java.util.Objects.equals(sizeBytes, that.sizeBytes) &&
+				java.util.Objects.equals(type, that.type);
+	}
+
+	@Override
+	public int hashCode() {
+		return java.util.Objects.hash(assetId, storageKey, originalFilename, mimeType, sizeBytes, isPublic, type);
+	}
+
+	@Override
+	public String toString() {
+		return "MediaAsset{" +
+				"assetId=" + assetId +
+				", storageKey='" + storageKey + '\'' +
+				", originalFilename='" + originalFilename + '\'' +
+				", mimeType='" + mimeType + '\'' +
+				", sizeBytes=" + sizeBytes +
+				", isPublic=" + isPublic +
+				", type='" + type + '\'' +
+				", createdAt=" + createdAt +
+				'}';
+	}
 }

@@ -44,6 +44,7 @@ public class ServiceProviderConfigEntity {
 	@Column(name = "updated_at")
 	private LocalDateTime updatedAt;
 
+	@Builder.Default
 	@Column(name = "active", nullable = false)
 	private boolean active = true;
 

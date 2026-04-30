@@ -1,19 +1,20 @@
 package com.atelie.ecommerce.application.dto.auth;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import jakarta.validation.constraints.NotBlank;
 
 import com.atelie.ecommerce.application.validator.PasswordMatches;
 import com.atelie.ecommerce.application.validator.ValidPassword;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-@PasswordMatches(message = "As senhas não coincidem")
+@PasswordMatches(passwordField = "newPassword", confirmPasswordField = "confirmPassword", message = "As senhas não coincidem")
 public class ChangePasswordRequest {
+
+	public ChangePasswordRequest() {}
+
+	public ChangePasswordRequest(String currentPassword, String newPassword, String confirmPassword) {
+		this.currentPassword = currentPassword;
+		this.newPassword = newPassword;
+		this.confirmPassword = confirmPassword;
+	}
 
 	@NotBlank(message = "{auth.password.current.required}")
 	private String currentPassword;

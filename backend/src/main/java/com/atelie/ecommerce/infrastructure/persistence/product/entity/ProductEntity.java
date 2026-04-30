@@ -236,8 +236,8 @@ public ProductEntityBuilder price(BigDecimal price) { return this; }
             entity.setAlertEnabled(alertEnabled);
             entity.setCategory(category);
             entity.setParentVariantId(parentVariantId);
-            entity.setVariants(variants);
-            entity.setMedia(media);
+            entity.setVariants(variants != null ? variants : new ArrayList<>());
+            entity.setMedia(media != null ? media : new HashSet<>());
             return entity;
         }
     }

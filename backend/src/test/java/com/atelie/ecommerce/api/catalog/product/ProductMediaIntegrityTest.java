@@ -222,7 +222,7 @@ public class ProductMediaIntegrityTest {
 					return req;
 				}).contentType(MediaType.MULTIPART_FORM_DATA)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.imageUrl").value("http://img1.jpg"))
-				.andExpect(jsonPath("$.variants[0].media[?(@.main==true)].url").value("http://img1.jpg"));
+				.andExpect(jsonPath("$.variants[0].media[?(@.isMain==true)].url").value("http://img1.jpg"));
 	}
 
 	@Test
@@ -301,8 +301,8 @@ public class ProductMediaIntegrityTest {
 					return req;
 				}).contentType(MediaType.MULTIPART_FORM_DATA)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.imageUrl").value("http://real-image.jpg"))
-				.andExpect(jsonPath("$.variants[0].media[?(@.url=='http://real-image.jpg')].main").value(true))
-				.andExpect(jsonPath("$.variants[0].media[?(@.url=='http://video.mp4')].main").value(false));
+				.andExpect(jsonPath("$.variants[0].media[?(@.url=='http://real-image.jpg')].isMain").value(true))
+				.andExpect(jsonPath("$.variants[0].media[?(@.url=='http://video.mp4')].isMain").value(false));
 	}
 
 	@Test
@@ -360,7 +360,7 @@ public class ProductMediaIntegrityTest {
 
 		mockMvc.perform(patch("/api/products/" + productId).contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(patchReq))).andExpect(status().isOk())
-				.andExpect(jsonPath("$.name").value("Patch Test Product Updated"))
+				.andExpect(jsonPath("$.title").value("Patch Test Variant Updated"))
 				.andExpect(jsonPath("$.imageUrl").value("http://patch-image.jpg"))
 				.andExpect(jsonPath("$.variants[0].title").value("Patch Test Variant Updated"));
 

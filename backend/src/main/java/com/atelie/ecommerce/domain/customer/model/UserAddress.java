@@ -97,4 +97,43 @@ public class UserAddress {
         }
         this.zipCode = zipCode;
     }
+	@Override
+	public boolean equals(Object other) {
+		if (this == other) return true;
+		if (other == null || getClass() != other.getClass()) return false;
+		UserAddress that = (UserAddress) other;
+		return java.util.Objects.equals(id, that.id) &&
+				java.util.Objects.equals(userId, that.userId) &&
+				java.util.Objects.equals(label, that.label) &&
+				java.util.Objects.equals(street, that.street) &&
+				java.util.Objects.equals(number, that.number) &&
+				java.util.Objects.equals(complement, that.complement) &&
+				java.util.Objects.equals(neighborhood, that.neighborhood) &&
+				java.util.Objects.equals(city, that.city) &&
+				java.util.Objects.equals(state, that.state) &&
+				java.util.Objects.equals(zipCode, that.zipCode) &&
+				java.util.Objects.equals(isDefault, that.isDefault);
+	}
+
+	@Override
+	public int hashCode() {
+		return java.util.Objects.hash(id, userId, label, street, number, complement, neighborhood, city, state, zipCode, isDefault);
+	}
+
+	@Override
+	public String toString() {
+		return "UserAddress{" +
+				"id=" + id +
+				", userId=" + userId +
+				", label='" + label + '\'' +
+				", street='" + street + '\'' +
+				", number='" + number + '\'' +
+				", complement='" + complement + '\'' +
+				", neighborhood='" + neighborhood + '\'' +
+				", city='" + city + '\'' +
+				", state='" + state + '\'' +
+				", zipCode='" + zipCode + '\'' +
+				", isDefault=" + isDefault +
+				'}';
+	}
 }

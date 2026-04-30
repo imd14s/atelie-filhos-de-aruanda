@@ -5,26 +5,16 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import lombok.Getter;
-import lombok.Setter;
-
 import org.springframework.hateoas.RepresentationModel;
-import org.springframework.hateoas.server.core.Relation;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-@Getter
-@Setter
-@Relation(collectionRelation = "items")
 public class ProductResponse extends RepresentationModel<ProductResponse> {
+@JsonProperty("id")
 private UUID productId;
 
-public UUID getId() {
-return productId;
-}
-
-public String getName() { return title; }
-public void setName(String name) { this.title = name; }
+public UUID getProductId() { return productId; }
+public void setProductId(UUID productId) { this.productId = productId; }
 
 @JsonProperty("title")
 private String title;
@@ -57,6 +47,49 @@ private String title;
  	private LocalDateTime createdAt;
  	private LocalDateTime updatedAt;
 private UUID parentVariantId;
+
+public String getTitle() { return title; }
+public void setTitle(String title) { this.title = title; }
+public String getDescription() { return description; }
+public void setDescription(String description) { this.description = description; }
+public BigDecimal getPrice() { return price; }
+public void setPrice(BigDecimal price) { this.price = price; }
+public BigDecimal getOriginalPrice() { return originalPrice; }
+public void setOriginalPrice(BigDecimal originalPrice) { this.originalPrice = originalPrice; }
+public BigDecimal getLastNotifiedPrice() { return lastNotifiedPrice; }
+public void setLastNotifiedPrice(BigDecimal lastNotifiedPrice) { this.lastNotifiedPrice = lastNotifiedPrice; }
+public Integer getStock() { return stock; }
+public void setStock(Integer stock) { this.stock = stock; }
+public BigDecimal getWeight() { return weight; }
+public void setWeight(BigDecimal weight) { this.weight = weight; }
+public BigDecimal getHeight() { return height; }
+public void setHeight(BigDecimal height) { this.height = height; }
+public BigDecimal getWidth() { return width; }
+public void setWidth(BigDecimal width) { this.width = width; }
+public BigDecimal getLength() { return length; }
+public void setLength(BigDecimal length) { this.length = length; }
+public String getImageUrl() { return imageUrl; }
+public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+public Integer getDiscountPercentage() { return discountPercentage; }
+public void setDiscountPercentage(Integer discountPercentage) { this.discountPercentage = discountPercentage; }
+public UUID getCategoryId() { return categoryId; }
+public void setCategoryId(UUID categoryId) { this.categoryId = categoryId; }
+public List<String> getImages() { return images; }
+public void setImages(List<String> images) { this.images = images; }
+public List<ProductMediaResponse> getMedia() { return media; }
+public void setMedia(List<ProductMediaResponse> media) { this.media = media; }
+public List<ProductVariantResponse> getVariants() { return variants; }
+public void setVariants(List<ProductVariantResponse> variants) { this.variants = variants; }
+public Boolean getActive() { return active; }
+public void setActive(Boolean active) { this.active = active; }
+public Boolean getAlertEnabled() { return alertEnabled; }
+public void setAlertEnabled(Boolean alertEnabled) { this.alertEnabled = alertEnabled; }
+public LocalDateTime getCreatedAt() { return createdAt; }
+public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+public LocalDateTime getUpdatedAt() { return updatedAt; }
+public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+public UUID getParentVariantId() { return parentVariantId; }
+public void setParentVariantId(UUID parentVariantId) { this.parentVariantId = parentVariantId; }
 
 public static ProductResponseBuilder builder() {
 return new ProductResponseBuilder();

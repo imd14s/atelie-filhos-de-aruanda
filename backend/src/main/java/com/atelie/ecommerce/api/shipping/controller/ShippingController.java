@@ -48,8 +48,11 @@ public class ShippingController {
 	}
 
 	private ShippingQuoteResponse toResponse(ShippingQuoteVO quote) {
-		return ShippingQuoteResponse.builder().shippingCost(quote.shippingCost())
-            .options(quote.options().stream().map(option -> toOptionResponse(option)).collect(Collectors.toList())).build();
+		return ShippingQuoteResponse.builder().provider(quote.provider()).eligible(quote.eligible())
+				.freeShippingApplied(quote.freeShippingApplied()).shippingCost(quote.shippingCost())
+				.freeShippingThreshold(quote.freeShippingThreshold())
+				.options(quote.options().stream().map(option -> toOptionResponse(option)).collect(Collectors.toList()))
+				.build();
 	}
 
 	private ShippingOptionResponse toOptionResponse(ShippingOptionVO optionValue) {

@@ -45,7 +45,7 @@ public class CartService {
 	@Transactional
 	public Cart getCartByUserId(UUID userId) {
 		log.info("Buscando carrinho para o usuário: {}", userId);
-		return cartGateway.findByUserId(userId).orElseGet(() -> createNewCart(userId));
+		return cartGateway.findByUserId(userId).orElseGet(() -> cartGateway.save(buildNewCart(userId)));
 	}
 
 	private static final int MAX_QUANTITY_PER_ITEM = 99;
@@ -59,10 +59,16 @@ public class CartService {
 	 */
 	@Transactional
 	public Cart syncCart(CartSyncRequest request) {
-		log.info("Sincronizando carrinho para usuário: {}. Itens recebidos: {}", request.userId(),
-				request.items().size());
+		int itemsCount = request.items() != null ? request.items().size() : 0;
+		log.info("Sincronizando carrinho para usuário: {}. Itens recebidos: {}", request.userId(), itemsCount);
 
-		Cart cart = cartGateway.findByUserId(request.userId()).orElseGet(() -> createNewCart(request.userId()));
+		Cart cart = cartGateway.findByUserId(request.userId()).orElseGet(() -> buildNewCart(request.userId()));
+
+		if (request.items() == null) {
+			cart.setItems(new java.util.ArrayList<>());
+			cart.setUpdatedAt(LocalDateTime.now());
+			return cartGateway.save(cart);
+		}
 
 		List<CartItem> domainItems = request.items().stream().filter(item -> item.id() != null).map(itemDto -> {
 			int quantity = itemDto.quantity() != null ? itemDto.quantity() : 1;
@@ -101,14 +107,13 @@ public class CartService {
 		return cartGateway.save(cart);
 	}
 
-	private Cart createNewCart(UUID userId) {
-		log.info("Iniciando criação de novo carrinho para usuário: {}", userId);
+	private Cart buildNewCart(UUID userId) {
+		log.info("Iniciando criação de novo objeto de carrinho para usuário: {}", userId);
 		User user = userRepository.findById(userId)
 				.orElseThrow(() -> new BusinessException("Usuário inexistente para criação de carrinho: " + userId));
 
-		Cart newCart = Cart.builder().userId(user.getId()).createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now())
+		return Cart.builder().userId(user.getId()).createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now())
 				.build();
-		return cartGateway.save(newCart);
 	}
 
 	/** Remove todos os itens do carrinho. */

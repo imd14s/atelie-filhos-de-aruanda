@@ -82,6 +82,7 @@ class ProductManagementControllerIntegrationTest {
 						.price(BigDecimal.valueOf(99.90))
 						.build()
 				))
+				.title("Test Product")
 				.build();
 
 		Page<Product> page = new PageImpl<>(List.of(testProduct), PageRequest.of(0, 10), 1);
@@ -112,6 +113,7 @@ class ProductManagementControllerIntegrationTest {
 						.price(BigDecimal.valueOf(99.90))
 						.build()
 				))
+				.title("Test Product")
 				.build();
 
 		when(productService.toggleAlert(testProduct.getId())).thenReturn(toggledProduct);

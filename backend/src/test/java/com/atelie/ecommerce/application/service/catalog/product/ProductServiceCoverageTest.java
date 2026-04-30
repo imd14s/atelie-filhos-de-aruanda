@@ -227,14 +227,12 @@ class ProductServiceCoverageTest {
 		Pageable p = PageRequest.of(0, 10);
 		UUID catId = UUID.randomUUID();
 
-		lenient().when(productGateway.findByCategoryId(any(UUID.class), any(Pageable.class))).thenReturn(Page.empty());
-		lenient().when(productGateway.findByActiveTrue(any())).thenReturn(Page.empty());
+		lenient().when(productGateway.searchAndFilter(any(), any(), any(), any(), any(), any(), any())).thenReturn(Page.empty());
 
 		productService.searchAndFilterProducts(null, catId, null, p);
 		productService.searchAndFilterProducts(null, null, null, p);
 
-		verify(productGateway, atLeastOnce()).findByCategoryId(any(UUID.class), any(Pageable.class));
-		verify(productGateway, atLeastOnce()).findByActiveTrue(eq(p));
+		verify(productGateway, atLeastOnce()).searchAndFilter(any(), any(), any(), any(), any(), any(), any());
 	}
 
 	@Test
@@ -263,6 +261,10 @@ class ProductServiceCoverageTest {
 	void updateProduct_CategoryChanges() {
 		when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(productEntity));
 		when(productGateway.save(any(ProductEntity.class))).thenReturn(productEntity);
+		when(categoryGateway.findById(any())).thenAnswer(inv -> {
+			UUID id = inv.getArgument(0);
+			return Optional.of(Category.builder().id(id).name("Cat").active(true).build());
+		});
 
 		// Nula
 		productService.updateProduct(productId, Product.builder().id(productId).categoryId(null).build(), null);

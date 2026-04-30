@@ -188,10 +188,16 @@ public class ProductService {
 		existing.setParentVariantId(product.getParentVariantId());
 		mapToEntity(product, existing);
 
-		if (product.getId() != null) {
-			CategoryEntity category = new CategoryEntity();
-			category.setId(product.getId());
+		if (product.getCategoryId() != null) {
+			CategoryEntity category = categoryGateway.findById(product.getCategoryId()).map(categoryItem -> {
+				CategoryEntity categoryEntity = new CategoryEntity();
+				categoryEntity.setId(categoryItem.getId());
+				categoryEntity.setName(categoryItem.getName());
+				return categoryEntity;
+			}).orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getCategoryId()));
 			existing.setCategory(category);
+		} else {
+			existing.setCategory(null);
 		}
 
 		List<InventoryMovementRequest> movements = new ArrayList<>();
@@ -228,10 +234,11 @@ public class ProductService {
 
 	ProductEntity saved = productGateway.save(existing);
 
-	// Não publica evento no update para evitar disparar listeners
-	// desnecessariamente
-	// O listener de price drop só deve ser acionado via trigger de preço, não via
-	// update genérico
+	for (InventoryMovementRequest movementRequest : movements) {
+		inventoryService.addMovement(movementRequest.variantId(), movementRequest.type(),
+				movementRequest.quantity(), movementRequest.reason(), movementRequest.source());
+	}
+
 	return persistenceMapper.toDomain(saved);
 }
 

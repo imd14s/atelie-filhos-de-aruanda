@@ -287,9 +287,8 @@ public class AffiliateServiceImpl implements AffiliateService {
 				}
 			}
 			case "profile", "support" -> {
-				if (status == AffiliateStatus.SUSPENDED) {
-					throw new AffiliateStatusNotAllowedException("Suspended affiliates cannot access " + operation);
-				}
+				// PENDING, APPROVED e SUSPENDED podem acessar perfil e suporte
+				// Apenas REJECTED é bloqueado globalmente acima
 			}
 			default -> {
 				// Allow by default

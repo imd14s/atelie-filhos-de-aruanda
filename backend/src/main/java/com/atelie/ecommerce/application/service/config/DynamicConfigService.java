@@ -12,8 +12,6 @@ import com.atelie.ecommerce.domain.config.SystemConfigGateway;
 @Slf4j
 public class DynamicConfigService {
 
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DynamicConfigService.class);
-
 	public static final String CACHE_TTL_SECONDS_KEY = "CACHE_TTL_SECONDS";
 
 	private final SystemConfigGateway gateway;

@@ -44,7 +44,7 @@ public class PaymentSettingsController {
 
 	/** Atualiza um provedor de pagamento usando DTO profissional. */
 	@PutMapping("/{id}")
-	public ResponseEntity<PaymentProviderResponse> update(@PathVariable UUID entityId,
+	public ResponseEntity<PaymentProviderResponse> update(@PathVariable UUID id,
 			@Valid @RequestBody PaymentProviderRequest request) {
 
 		PaymentProvider domain = PaymentProvider.builder().name(request.name())
@@ -53,15 +53,15 @@ public class PaymentSettingsController {
 						request.installments().minInstallmentAmount(), request.installments().interestRate()))
 				.build();
 
-            return paymentService.update(entityId, domain).map(provider -> toResponse(provider)).map(ResponseEntity::ok)
+            return paymentService.update(id, domain).map(provider -> toResponse(provider)).map(ResponseEntity::ok)
 				.orElse(ResponseEntity.notFound().build());
 	}
 
 	/** Alterna o estado de ativação de um provedor de pagamento (toggle). */
 	@PatchMapping("/{id}/status")
-	public ResponseEntity<PaymentProviderResponse> toggle(@PathVariable UUID entityId,
+	public ResponseEntity<PaymentProviderResponse> toggle(@PathVariable UUID id,
 			@Valid @RequestBody StatusUpdateRequest payload) {
-            return paymentService.toggle(entityId, payload.status()).map(provider -> toResponse(provider)).map(ResponseEntity::ok)
+            return paymentService.toggle(id, payload.status()).map(provider -> toResponse(provider)).map(ResponseEntity::ok)
 				.orElse(ResponseEntity.notFound().build());
 	}
 

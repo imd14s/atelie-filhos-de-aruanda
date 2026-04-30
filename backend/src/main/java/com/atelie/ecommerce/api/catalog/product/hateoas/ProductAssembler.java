@@ -11,12 +11,12 @@ public class ProductAssembler implements RepresentationModelAssembler<ProductRes
 
 	@Override
 	public ProductResponse toModel(ProductResponse entity) {
-		entity.add(Link.of("/api/products/" + entity.getId()).withSelfRel());
+		entity.add(Link.of("/api/products/" + entity.getProductId()).withSelfRel());
 		entity.add(Link.of("/api/products").withRel("products"));
 		entity.add(Link.of("/api/products/images").withRel("upload-image"));
 
 		if (entity.getVariants() != null && !entity.getVariants().isEmpty()) {
-			entity.add(Link.of("/api/products/" + entity.getId() + "/variants").withRel("variants"));
+			entity.add(Link.of("/api/products/" + entity.getProductId() + "/variants").withRel("variants"));
 		}
 
 		return entity;
