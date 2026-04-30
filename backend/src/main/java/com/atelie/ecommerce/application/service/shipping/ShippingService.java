@@ -98,10 +98,15 @@ public class ShippingService {
 			}
 		}
 
-		if (allOptions.isEmpty() && providers.isEmpty()) {
-			return new ShippingQuoteVO("CONFIG_MISSING", false, false, BigDecimal.ZERO, BigDecimal.ZERO,
-					new ArrayList<>());
-		}
+if (allOptions.isEmpty() && providers.isEmpty()) {
+        return new ShippingQuoteVO("CONFIG_MISSING", false, false, BigDecimal.ZERO, BigDecimal.ZERO,
+            new ArrayList<>());
+    }
+
+    if (allOptions.isEmpty() && !providers.isEmpty()) {
+        return new ShippingQuoteVO(mainProviderName, false, false, BigDecimal.ZERO, BigDecimal.ZERO,
+            new ArrayList<>());
+    }
 
     if (!allOptions.isEmpty()) {
       // Ordenar por preço
@@ -112,7 +117,7 @@ public class ShippingService {
 			bestCost = first.price();
 		}
 
-		return new ShippingQuoteVO(mainProviderName, anyEligible, false, bestCost, null, allOptions);
+		return new ShippingQuoteVO(mainProviderName, anyEligible, false, bestCost != null ? bestCost : BigDecimal.ZERO, null, allOptions);
 	}
 
 	private BigDecimal toBigDecimal(Object value) {

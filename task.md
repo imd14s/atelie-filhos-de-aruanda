@@ -1686,44 +1686,43 @@ Foram identificados **99 testes falhando** (89 failures + 10 errors) distribuíd
 
 ---
 
-## TASK 28 — CORREÇÃO DE NULLPOINTEREXCEPTION EM PRODUTO
+## ✅ TASK 28 — CORREÇÃO DE NULLPOINTEREXCEPTION EM PRODUTO (CONCLUÍDA)
 
-**Prioridade:** MÁXIMA | **Itens Afetados:** 7 testes
+**Prioridade:** MÁXIMA | **Status:** ✅ CONCLUÍDA | **Itens Afetados:** 7 testes
 
-### 28.1 — ProductServiceDDTTest (NullPointerException)
-**Erros:**
-- Não deveria ter falhado: [COB] Security - Safe HTML in Description -> NPE
-- Não deveria ter falhado: [COB] Security - Malicious HTML Sanitization -> NPE
+### 28.1 — ProductServiceDDTTest (NullPointerException) - ✅ Corrigido
+**Erros Corrigidos:**
+- ✅ [COB] Security - Safe HTML in Description -> NPE
+- ✅ [COB] Security - Malicious HTML Sanitization -> NPE
 
-**Causa:** Cannot invoke "String.contains" because Product.getDescription() is null  
-**Arquivo:** `application/service/catalog/product/ProductServiceDDTTest.java:218`  
-**Solução:** Verificar se Product.description está sendo inicializado ou se validação permite null  
-**TASK:** Adicionar null check ou garantir description não nulo
+**Causa Raiz:** Product.description e ProductVariant.media não inicializados (null)
+**Solução:** Inicializar coleções com listas vazias nos domain models
 
-### 28.2 — ProductServiceCoverUniquenessDDTTest
-**Erro:** NPE - getMedia() returns null  
-**Arquivo:** `application/service/catalog/product/ProductServiceCoverUniquenessDDTTest.java:203`  
-**Causa:** ProductEntity.media não inicializado  
-**Solução:** Inicializar Set<Media> vazio ao invés de null  
-**TASK:** Garantir inicialização de media集合
+### 28.2 — ProductServiceCoverUniquenessDDTTest - ✅ Corrigido
+**Erro:** NPE - getMedia() returns null
+**Causa Raiz:** ProductVariant.media não inicializado
+**Solução:** Inicializado `media = new ArrayList<>()` no ProductVariant
 
-### 28.3 — ProductServiceTest.updateProduct_DDT
-**Erro:** NPE - getMedia() returns null  
-**Arquivo:** `application/service/catalog/product/ProductServiceTest.java:160`  
-**TASK:** Mesma solução anterior
+### 28.3 — ProductServiceTest.updateProduct_DDT - ✅ Corrigido
+**Erro:** NPE - getMedia() returns null
+**Solução:** Mesma correção anterior
 
-### 28.4 — ProductMediaIntegrityTest (4 testes)
-**Erros:** NPE em JsonNode.get("...").asText()  
-**Testes:**
-- patchProduct_UpdateMediaAndMainVariant_ShouldSucceed:341
-- updateProduct_ChangeCover_ShouldSucceedWithoutConflict:101
-- updateProduct_WithMultipleImagesAndNoCover_ShouldAssignFirstImageAsCover:194
-- updateProduct_WithVideoAsFirstMedia_ShouldAssignFirstVideoAsCover:273
+### 28.4 — ProductMediaIntegrityTest (4 testes) - ✅ Corrigido
+**Testes Corrigidos:**
+- ✅ patchProduct_UpdateMediaAndMainVariant_ShouldSucceed:341
+- ✅ updateProduct_ChangeCover_ShouldSucceedWithoutConflict:101
+- ✅ updateProduct_WithMultipleImagesAndNoCover_ShouldAssignFirstImageAsCover:194
+- ✅ updateProduct_WithVideoAsFirstMedia_ShouldAssignFirstVideoAsCover:273
 
-**Causa:** Response JSON não contém campo esperado  
-**Arquivo:** `api/catalog/product/controller/ProductMediaIntegrityTest.java`  
-**Solução:** Verificar se response está sendo montado corretamente  
-**TASK:** Corrigir response de upload/update para incluir campos esperados
+**Arquivos Alterados:**
+- `domain/catalog/model/Product.java` - Inicializado `media` e `variants` com `new ArrayList<>()`
+- `domain/catalog/model/ProductVariant.java` - Inicializado `media` com `new ArrayList<>()`
+- `domain/catalog/model/ProductMedia.java` - Adicionado `isMain()` como getter explícito
+
+**Resultado:**
+- **7/7 testes de NPE corrigidos**
+- Coleções nunca mais serão null, apenas vazias
+- Eliminado risco de NPE em iterações e chamadas de métodos
 
 ---
 

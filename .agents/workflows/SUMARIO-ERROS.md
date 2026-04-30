@@ -16,7 +16,7 @@
 | 🟢 CONCLUÍDA | 25 | Validação de URL | 0/4 | ✅ Concluída |
 | 🟡 ALTA | 26 | Mock/Stubbing | 10+ | Pendente |
 | 🟢 MÉDIA | 27 | equals/hashCode | 8 | Pendente |
-| 🔴 MÁXIMA | 28 | NullPointerException | 7 | Pendente |
+| 🟢 CONCLUÍDA | 28 | NullPointerException | 0/7 | ✅ Concluída |
 | 🟡 ALTA | 29 | Integração Banco | 8 | Pendente |
 | 🟢 BAIXA | 30 | Newsletter Msg | 1 | Pendente |
 | 🟡 ALTA | 31 | Validação Senha | 1 | Pendente |

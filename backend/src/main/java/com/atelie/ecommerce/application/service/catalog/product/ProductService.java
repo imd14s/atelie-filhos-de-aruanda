@@ -216,10 +216,12 @@ public class ProductService {
 			}
 
 // Valida apenas as variantes do payload
-		validateVariantsSku(existing, variantsFromPayload);
-	}
+        validateVariantsSku(existing, variantsFromPayload);
 
-// Se nenhuma variante foi marcada como principal explicitamente, sincroniza
+        sanitizeAndMapEntityImages(existing, new ArrayList<>(existing.getVariants()), product, cidMap);
+    }
+
+    // Se nenhuma variante foi marcada como principal explicitamente, sincroniza
 	if (existing.getParentVariantId() == null) {
 		syncImagesFromVariants(existing);
 	}
@@ -637,12 +639,20 @@ updates.forEach((propertyKey, value) -> {
 		return imageUrlValue;
 	}
 
-	private Set<String> collectAllImageUrls(ProductEntity productEntity) {
-		Set<String> urls = new HashSet<>();
-		productEntity.getMedia().forEach(media -> urls.add(media.getUrl()));
-		productEntity.getVariants().forEach(variant -> variant.getMedia().forEach(media -> urls.add(media.getUrl())));
-		return urls;
-	}
+private Set<String> collectAllImageUrls(ProductEntity productEntity) {
+    Set<String> urls = new HashSet<>();
+    if (productEntity.getMedia() != null) {
+        productEntity.getMedia().forEach(media -> urls.add(media.getUrl()));
+    }
+    if (productEntity.getVariants() != null) {
+        productEntity.getVariants().forEach(variant -> {
+            if (variant.getMedia() != null) {
+                variant.getMedia().forEach(media -> urls.add(media.getUrl()));
+            }
+        });
+    }
+    return urls;
+  }
 
 	private void prepareVariants(ProductEntity product, List<ProductVariantEntity> variants, boolean isNew) {
 		log.debug("PREPARE_VARIANTS: produtoId={}, isNew={}, variantes={}", product.getId(), isNew, variants.size());
