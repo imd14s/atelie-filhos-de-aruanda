@@ -79,6 +79,7 @@ public class BlogController {
 	@GetMapping("/posts/{postId}/comments")
 	@Operation(summary = "Listar comentários aprovados de um artigo")
 	public ResponseEntity<Page<BlogCommentResponse>> listComments(@PathVariable UUID postId, Pageable pageable) {
+		blogService.getPostById(postId); // Lança NotFoundException se não existir
 		return ResponseEntity.ok(blogService.listCommentsByPost(postId, true, pageable)
 				.map(commentDetail -> blogMapper.toResponse(commentDetail.comment(), commentDetail.userName(), commentDetail.userPhotoUrl(), commentDetail.postTitle())));
 	}
@@ -87,7 +88,7 @@ public class BlogController {
 	@Operation(summary = "Adicionar um comentário a um artigo (Requer autenticação)")
 	@org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
 	public ResponseEntity<BlogCommentResponse> addComment(@PathVariable UUID postId,
-			@RequestBody BlogCommentRequest request, @AuthenticationPrincipal UserPrincipal principal) {
+			@jakarta.validation.Valid @RequestBody BlogCommentRequest request, @AuthenticationPrincipal UserPrincipal principal) {
 
 		UUID userId = UUID.fromString(principal.getId());
 		var detail = blogService.addComment(userId, postId, request.getContent());

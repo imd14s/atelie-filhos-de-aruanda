@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -154,9 +155,12 @@ class AnalyticsControllerDDTTest {
     @WithMockUser
     @DisplayName("[CF] Record analytics event should succeed")
     void recordEvent_ValidRequest_ShouldSucceed() throws Exception {
+        String json = String.format("{\"userId\":\"%s\",\"eventType\":\"page_view\",\"metadata\":{\"pagePath\":\"/home\"}}",
+                UUID.randomUUID());
+        
         mockMvc.perform(post("/api/analytics/events")
                 .contentType("application/json")
-                .content("{\"userId\":\"user123\",\"eventType\":\"page_view\",\"data\":\"{}\"}"))
+                .content(json))
                 .andExpect(status().isCreated());
     }
 

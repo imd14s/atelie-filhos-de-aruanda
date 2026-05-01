@@ -3,18 +3,106 @@ package com.atelie.ecommerce.application.dto.config;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import lombok.Builder;
-import lombok.Data;
-
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-@Data
-@Builder
 public class AiConfigResponse {
-@JsonProperty("id")
-private UUID id;
-private String nomeIa;
+	@JsonProperty("id")
+	private UUID id;
+	private String nomeIa;
 	private String prePrompt;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
+
+	public AiConfigResponse() {
+	}
+
+	public AiConfigResponse(UUID id, String nomeIa, String prePrompt, LocalDateTime createdAt,
+			LocalDateTime updatedAt) {
+		this.id = id;
+		this.nomeIa = nomeIa;
+		this.prePrompt = prePrompt;
+		this.createdAt = createdAt;
+		this.updatedAt = updatedAt;
+	}
+
+	public UUID getId() {
+		return id;
+	}
+
+	public void setId(UUID id) {
+		this.id = id;
+	}
+
+	public String getNomeIa() {
+		return nomeIa;
+	}
+
+	public void setNomeIa(String nomeIa) {
+		this.nomeIa = nomeIa;
+	}
+
+	public String getPrePrompt() {
+		return prePrompt;
+	}
+
+	public void setPrePrompt(String prePrompt) {
+		this.prePrompt = prePrompt;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	public LocalDateTime getUpdatedAt() {
+		return updatedAt;
+	}
+
+	public void setUpdatedAt(LocalDateTime updatedAt) {
+		this.updatedAt = updatedAt;
+	}
+
+	public static AiConfigResponseBuilder builder() {
+		return new AiConfigResponseBuilder();
+	}
+
+	public static class AiConfigResponseBuilder {
+		private UUID id;
+		private String nomeIa;
+		private String prePrompt;
+		private LocalDateTime createdAt;
+		private LocalDateTime updatedAt;
+
+		public AiConfigResponseBuilder id(UUID id) {
+			this.id = id;
+			return this;
+		}
+
+		public AiConfigResponseBuilder nomeIa(String nomeIa) {
+			this.nomeIa = nomeIa;
+			return this;
+		}
+
+		public AiConfigResponseBuilder prePrompt(String prePrompt) {
+			this.prePrompt = prePrompt;
+			return this;
+		}
+
+		public AiConfigResponseBuilder createdAt(LocalDateTime createdAt) {
+			this.createdAt = createdAt;
+			return this;
+		}
+
+		public AiConfigResponseBuilder updatedAt(LocalDateTime updatedAt) {
+			this.updatedAt = updatedAt;
+			return this;
+		}
+
+		public AiConfigResponse build() {
+			return new AiConfigResponse(id, nomeIa, prePrompt, createdAt, updatedAt);
+		}
+	}
 }

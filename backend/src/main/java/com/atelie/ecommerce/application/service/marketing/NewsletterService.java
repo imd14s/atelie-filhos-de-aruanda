@@ -4,7 +4,6 @@ import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,10 +24,10 @@ import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
  * Service for managing newsletter subscriptions. Decoupled from infrastructure
  * using Gateways.
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class NewsletterService {
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(NewsletterService.class);
 
 	private final NewsletterGateway newsletterGateway;
 	private final CommunicationService communicationService;

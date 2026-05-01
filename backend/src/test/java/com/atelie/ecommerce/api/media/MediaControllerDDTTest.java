@@ -261,8 +261,8 @@ class MediaControllerDDTTest {
         when(mediaService.upload(any(), any(), anyBoolean())).thenReturn(mockAsset);
 
         mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.storageKey").exists())
-                .andExpect(jsonPath("$.storageKey").value("media/test.jpg"))
+                .andExpect(jsonPath("$.url").exists())
+                .andExpect(jsonPath("$.url").value("media/test.jpg"))
                 .andExpect(jsonPath("$.internalPath").doesNotExist())
                 .andExpect(jsonPath("$.serverPath").doesNotExist())
                 .andExpect(jsonPath("$.absolutePath").doesNotExist());

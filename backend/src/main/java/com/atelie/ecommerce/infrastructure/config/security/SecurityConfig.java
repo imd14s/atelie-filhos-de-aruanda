@@ -77,9 +77,8 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						.requestMatchers(HttpMethod.GET, "/api/catalog/reviews/product/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/reviews/product/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
-						.requestMatchers(HttpMethod.GET, "/api/media/public/**").permitAll()
-						.requestMatchers(HttpMethod.GET, "/local-media/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+						.requestMatchers(HttpMethod.GET, "/local-media/**").permitAll()
 
 						// Documentos: validação pública de CPF/CNPJ
 						.requestMatchers("/api/documents/**").permitAll()
@@ -128,7 +127,7 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						.requestMatchers(HttpMethod.POST, "/api/analytics/events").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/analytics/**").hasAnyRole("ADMIN", "EMPLOYEE")
 						.requestMatchers("/api/marketing/**").authenticated()
-						.requestMatchers("/api/analytics-settings/**").authenticated()
+						.requestMatchers("/api/settings/**").authenticated()
 						.requestMatchers("/api/abandoned-carts/**").authenticated()
 
 						// Affiliate Program

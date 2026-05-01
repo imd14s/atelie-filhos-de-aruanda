@@ -145,7 +145,7 @@ public class BlogService {
 
 		BlogPost post = BlogPost.builder().name(postDetails.getName()).slug(slug).content(postDetails.getContent())
 				.coverImageUrl(postDetails.getCoverImageUrl()).videoUrl(postDetails.getVideoUrl())
-				.categoryId(postDetails.getId()).productId(postDetails.getProductId())
+				.categoryId(postDetails.getCategoryId()).productId(postDetails.getProductId())
 				.active(postDetails.getActive() != null ? postDetails.getActive() : true).build();
 
 		BlogPost savedPost = blogRepository.savePost(post);

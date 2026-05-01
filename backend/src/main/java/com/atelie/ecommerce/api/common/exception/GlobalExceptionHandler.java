@@ -88,11 +88,11 @@ public class GlobalExceptionHandler {
 		});
 
 		ErrorResponse response = new ErrorResponse("about:blank", "Validação Falhou",
-				HttpStatus.UNPROCESSABLE_ENTITY.value(), "Um ou mais campos possuem valores inválidos",
+				HttpStatus.BAD_REQUEST.value(), "Um ou mais campos possuem valores inválidos",
 				request.getRequestURI(), errors);
 
 		error4xxCounter.increment();
-		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	/**
@@ -138,6 +138,13 @@ public class GlobalExceptionHandler {
 	 * Trata erros de conversão de parâmetros (ex: String inválida para UUID).
 	 * Retorna 400 Bad Request em vez de 500.
 	 */
+	@ExceptionHandler(IllegalArgumentException.class)
+	public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException exception, HttpServletRequest request) {
+		ErrorResponse response = new ErrorResponse("about:blank", "Argumento Inválido", HttpStatus.BAD_REQUEST.value(),
+				exception.getMessage(), request.getRequestURI());
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+	}
+
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException exception,
 			HttpServletRequest request) {

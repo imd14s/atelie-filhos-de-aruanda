@@ -2,8 +2,14 @@ package com.atelie.ecommerce.application.dto.blog;
 
 import java.util.UUID;
 
+import jakarta.validation.constraints.NotBlank;
+
+import com.atelie.ecommerce.application.validator.NoMaliciousContent;
+
 public class BlogCommentRequest {
     private UUID postId;
+    @NotBlank(message = "O conteúdo do comentário é obrigatório.")
+    @NoMaliciousContent(message = "O comentário contém conteúdo não permitido.")
     private String content;
 
     public BlogCommentRequest() {}

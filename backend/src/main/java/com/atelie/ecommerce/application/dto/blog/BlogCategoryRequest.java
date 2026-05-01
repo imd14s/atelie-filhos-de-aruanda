@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import com.atelie.ecommerce.application.validator.NoMaliciousContent;
 
@@ -32,6 +33,7 @@ public class BlogCategoryRequest {
 		setTitle(name);
 	}
 	@NotBlank(message = "O nome da categoria é obrigatório.")
+	@Size(max = 255, message = "O nome da categoria não pode exceder 255 caracteres.")
 	@NoMaliciousContent(message = "O nome da categoria contém caracteres ou padrões não permitidos")
 	private String title;
 

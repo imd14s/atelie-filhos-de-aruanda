@@ -42,6 +42,8 @@ import com.atelie.ecommerce.domain.blog.model.BlogCategory;
 import com.atelie.ecommerce.domain.blog.model.BlogComment;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;
 import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
+import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 @SpringBootTest(classes = com.atelie.ecommerce.EcommerceApplication.class)
@@ -62,11 +64,15 @@ public class AdminBlogControllerDDTTest {
 
     @Autowired
     private UserRepository userRepository;
+    
+    @Autowired
+    private ProductRepository productRepository;
 
     private User adminUser;
     private BlogCategory activeCategory;
     private BlogPost activePost;
     private BlogComment existingComment;
+    private Product testProduct;
 
     @BeforeEach
     void setUp() {
@@ -107,6 +113,15 @@ public class AdminBlogControllerDDTTest {
                 .status("PENDING")
                 .build();
         existingComment = blogRepository.saveComment(existingComment);
+        
+        testProduct = Product.builder()
+                .id(UUID.randomUUID())
+                .title("Test Product")
+                .description("Description")
+                .price(new java.math.BigDecimal("100.00"))
+                .active(true)
+                .build();
+        testProduct = productRepository.save(testProduct);
     }
 
     private void mockAdminAuthentication() {
@@ -272,7 +287,7 @@ public class AdminBlogControllerDDTTest {
                 .categoryId(activeCategory.getId())
                 .active(true)
                 .products(List.of(BlogPostProductDto.builder()
-                        .productId(UUID.randomUUID())
+                        .productId(testProduct.getId())
                         .position(1)
                         .build()))
                 .build();
@@ -506,6 +521,7 @@ public class AdminBlogControllerDDTTest {
 
     @Test
     @DisplayName("[SA] Usuário não admin acessando endpoints retorna 403")
+    @WithMockUser(roles = "CUSTOMER")
     void accessWithNonAdminRole_Forbidden() throws Exception {
         mockMvc.perform(get("/api/admin/blog/categories"))
                 .andDo(print())

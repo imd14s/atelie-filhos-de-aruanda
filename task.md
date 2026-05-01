@@ -199,11 +199,14 @@ Cada agente DEVE seguir este fluxo para CADA task:
 - `AuthServiceDDTTest` (múltiplos cenários)
 - `AuthServiceCoverageTest`
 - `ProductQuestionServiceTest`
-- `PasswordResetServiceDDTTest`
-
-- [ ] `AnalyticsSettingsControllerDDTTest` - Contrato/Segurança
-- [ ] NPEs em Mappers (Audit, Blog, Coupon, UserAddress, Cart, Affiliate)
-- [ ] `GtinGeneratorServiceDDTTest` - MethodSource não encontrado
+- [x] Estabilizar testes de Blog e Mídia
+    - [x] Corrigir conflitos de FK em AdminBlogControllerDDTTest (uso de Product real)
+    - [x] Adicionar validação de existência de post em BlogController
+    - [x] Implementar proteção contra path traversal em MediaApplicationService
+    - [x] Corrigir segurança (401 vs 403) em MediaController e SecurityConfig
+- [x] Corrigir mapeamento de URLs em AnalyticsSettingsControllerDDTTest
+- [x] Padronizar erros de validação para 400 Bad Request
+[/] Resolver falhas de compilação por instabilidade do Lombok (Remediação manual iniciada)
 - [ ] `OrderMapperDDTTest` - Erro de escala BigDecimal
 - [ ] `AdminDashboardServiceDDTTest` - UnnecessaryStubbing
 - [ ] `PaymentServiceDDTTest` - Divergência de valores

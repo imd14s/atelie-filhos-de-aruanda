@@ -4,15 +4,13 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
-import lombok.extern.slf4j.Slf4j;
-
 import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
 
-@Slf4j
 @Service
 public class SubscriptionPriceCalculator {
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SubscriptionPriceCalculator.class);
 
 	private static final BigDecimal WEEKLY_DISCOUNT = new BigDecimal("0.05"); // 5%
 	private static final BigDecimal BIWEEKLY_DISCOUNT = new BigDecimal("0.10"); // 10%
@@ -105,10 +103,6 @@ public class SubscriptionPriceCalculator {
 				.finalPrice(finalPrice.setScale(2, RoundingMode.HALF_UP)).frequency(frequency).build();
 	}
 
-	@lombok.Data
-	@lombok.Builder
-	@lombok.NoArgsConstructor
-	@lombok.AllArgsConstructor
 	public static class PriceBreakdown {
 		private BigDecimal basePrice;
 		private BigDecimal productsPrice;
@@ -118,5 +112,145 @@ public class SubscriptionPriceCalculator {
 		private BigDecimal shippingCost;
 		private BigDecimal finalPrice;
 		private String frequency;
+
+		public PriceBreakdown() {
+		}
+
+		public PriceBreakdown(BigDecimal basePrice, BigDecimal productsPrice, BigDecimal subtotal,
+				BigDecimal frequencyDiscount, BigDecimal subtotalWithDiscount, BigDecimal shippingCost,
+				BigDecimal finalPrice, String frequency) {
+			this.basePrice = basePrice;
+			this.productsPrice = productsPrice;
+			this.subtotal = subtotal;
+			this.frequencyDiscount = frequencyDiscount;
+			this.subtotalWithDiscount = subtotalWithDiscount;
+			this.shippingCost = shippingCost;
+			this.finalPrice = finalPrice;
+			this.frequency = frequency;
+		}
+
+		public BigDecimal getBasePrice() {
+			return basePrice;
+		}
+
+		public void setBasePrice(BigDecimal basePrice) {
+			this.basePrice = basePrice;
+		}
+
+		public BigDecimal getProductsPrice() {
+			return productsPrice;
+		}
+
+		public void setProductsPrice(BigDecimal productsPrice) {
+			this.productsPrice = productsPrice;
+		}
+
+		public BigDecimal getSubtotal() {
+			return subtotal;
+		}
+
+		public void setSubtotal(BigDecimal subtotal) {
+			this.subtotal = subtotal;
+		}
+
+		public BigDecimal getFrequencyDiscount() {
+			return frequencyDiscount;
+		}
+
+		public void setFrequencyDiscount(BigDecimal frequencyDiscount) {
+			this.frequencyDiscount = frequencyDiscount;
+		}
+
+		public BigDecimal getSubtotalWithDiscount() {
+			return subtotalWithDiscount;
+		}
+
+		public void setSubtotalWithDiscount(BigDecimal subtotalWithDiscount) {
+			this.subtotalWithDiscount = subtotalWithDiscount;
+		}
+
+		public BigDecimal getShippingCost() {
+			return shippingCost;
+		}
+
+		public void setShippingCost(BigDecimal shippingCost) {
+			this.shippingCost = shippingCost;
+		}
+
+		public BigDecimal getFinalPrice() {
+			return finalPrice;
+		}
+
+		public void setFinalPrice(BigDecimal finalPrice) {
+			this.finalPrice = finalPrice;
+		}
+
+		public String getFrequency() {
+			return frequency;
+		}
+
+		public void setFrequency(String frequency) {
+			this.frequency = frequency;
+		}
+
+		public static PriceBreakdownBuilder builder() {
+			return new PriceBreakdownBuilder();
+		}
+
+		public static class PriceBreakdownBuilder {
+			private BigDecimal basePrice;
+			private BigDecimal productsPrice;
+			private BigDecimal subtotal;
+			private BigDecimal frequencyDiscount;
+			private BigDecimal subtotalWithDiscount;
+			private BigDecimal shippingCost;
+			private BigDecimal finalPrice;
+			private String frequency;
+
+			public PriceBreakdownBuilder basePrice(BigDecimal basePrice) {
+				this.basePrice = basePrice;
+				return this;
+			}
+
+			public PriceBreakdownBuilder productsPrice(BigDecimal productsPrice) {
+				this.productsPrice = productsPrice;
+				return this;
+			}
+
+			public PriceBreakdownBuilder subtotal(BigDecimal subtotal) {
+				this.subtotal = subtotal;
+				return this;
+			}
+
+			public PriceBreakdownBuilder frequencyDiscount(BigDecimal frequencyDiscount) {
+				this.frequencyDiscount = frequencyDiscount;
+				return this;
+			}
+
+			public PriceBreakdownBuilder subtotalWithDiscount(BigDecimal subtotalWithDiscount) {
+				this.subtotalWithDiscount = subtotalWithDiscount;
+				return this;
+			}
+
+			public PriceBreakdownBuilder shippingCost(BigDecimal shippingCost) {
+				this.shippingCost = shippingCost;
+				return this;
+			}
+
+			public PriceBreakdownBuilder finalPrice(BigDecimal finalPrice) {
+				this.finalPrice = finalPrice;
+				return this;
+			}
+
+			public PriceBreakdownBuilder frequency(String frequency) {
+				this.frequency = frequency;
+				return this;
+			}
+
+			public PriceBreakdown build() {
+				return new PriceBreakdown(basePrice, productsPrice, subtotal, frequencyDiscount, subtotalWithDiscount,
+						shippingCost, finalPrice, frequency);
+			}
+		}
 	}
 }
