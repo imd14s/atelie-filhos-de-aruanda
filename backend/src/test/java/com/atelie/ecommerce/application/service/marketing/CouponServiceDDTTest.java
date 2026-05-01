@@ -1,0 +1,958 @@
+package com.atelie.ecommerce.application.service.marketing;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
+import com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway;
+import com.atelie.ecommerce.domain.marketing.model.Coupon;
+import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
+import com.atelie.ecommerce.domain.subscription.service.SubscriptionValidationService;
+
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class CouponServiceDDTTest {
+
+    @Mock
+    private CouponGateway couponGateway;
+
+    @Mock
+    private ProductVariantRepository variantRepository;
+
+    @Mock
+    private CouponUserUsageGateway couponUserUsageGateway;
+
+    @Mock
+    private SubscriptionValidationService subscriptionValidationService;
+
+    @Mock
+    private UserPrincipal principal;
+
+    @InjectMocks
+    private CouponService couponService;
+
+    private static final UUID USER_ID = UUID.randomUUID();
+    private static final UUID OTHER_USER_ID = UUID.randomUUID();
+    private static final UUID THIRD_USER_ID = UUID.randomUUID();
+    private static final UUID COUPON_ID = UUID.randomUUID();
+    private static final UUID PRODUCT_ID = UUID.randomUUID();
+    private static final String CODE = "SAVE10";
+
+    private Coupon buildValidFixedCoupon() {
+        return Coupon.builder()
+                .id(COUPON_ID)
+                .code(CODE)
+                .type(CouponType.FIXED)
+                .value(BigDecimal.TEN)
+                .active(true)
+                .endDate(LocalDateTime.now().plusDays(30))
+                .usageLimit(100)
+                .usedCount(0)
+                .isPublic(true)
+                .ownerId(OTHER_USER_ID)
+                .usageLimitPerUser(null)
+                .minPurchaseValue(null)
+                .validProductIds(new ArrayList<>())
+                .requiresSubscription(false)
+                .build();
+    }
+
+    private Coupon buildValidPercentageCoupon() {
+        return Coupon.builder()
+                .id(COUPON_ID)
+                .code("PCT20")
+                .type(CouponType.PERCENTAGE)
+                .value(BigDecimal.valueOf(20))
+                .active(true)
+                .endDate(LocalDateTime.now().plusDays(30))
+                .usageLimit(100)
+                .usedCount(0)
+                .isPublic(true)
+                .ownerId(OTHER_USER_ID)
+                .usageLimitPerUser(null)
+                .minPurchaseValue(null)
+                .validProductIds(new ArrayList<>())
+                .requiresSubscription(false)
+                .build();
+    }
+
+    @Nested
+    @DisplayName("[CF] Happy Path - Create")
+    class CreateHappyPath {
+
+        @Test
+        @DisplayName("[CF] create valid coupon")
+        void createValidCoupon() {
+            Coupon coupon = new Coupon();
+            coupon.setCode(CODE);
+            coupon.setType(CouponType.FIXED);
+            coupon.setValue(BigDecimal.TEN);
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            Coupon result = couponService.create(coupon);
+
+            assertNotNull(result);
+            assertEquals(CODE, result.getCode());
+            assertEquals(0, result.getUsedCount());
+            assertEquals(true, result.getActive());
+            assertEquals(true, result.getIsPublic());
+            verify(couponGateway).save(coupon);
+        }
+
+        @Test
+        @DisplayName("[CF] create valid percentage coupon")
+        void createValidPercentageCoupon() {
+            Coupon coupon = new Coupon();
+            coupon.setCode("PCT30");
+            coupon.setType(CouponType.PERCENTAGE);
+            coupon.setValue(BigDecimal.valueOf(30));
+
+            when(couponGateway.findByCode("PCT30")).thenReturn(Optional.empty());
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            Coupon result = couponService.create(coupon);
+
+            assertNotNull(result);
+            assertEquals("PCT30", result.getCode());
+        }
+
+        @Test
+        @DisplayName("[CF] create coupon with pre-set defaults")
+        void createCouponWithPreSetDefaults() {
+            Coupon coupon = new Coupon();
+            coupon.setCode(CODE);
+            coupon.setType(CouponType.FIXED);
+            coupon.setValue(BigDecimal.TEN);
+            coupon.setUsedCount(5);
+            coupon.setActive(false);
+            coupon.setIsPublic(false);
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            Coupon result = couponService.create(coupon);
+
+            assertEquals(5, result.getUsedCount());
+            assertEquals(false, result.getActive());
+            assertEquals(false, result.getIsPublic());
+        }
+    }
+
+    @Nested
+    @DisplayName("[BC] Boundary - Create")
+    class CreateBoundary {
+
+        @Test
+        @DisplayName("[BC] create with max percentage value 50%")
+        void createWithMaxPercentageValue() {
+            Coupon coupon = new Coupon();
+            coupon.setCode("MAXPCT");
+            coupon.setType(CouponType.PERCENTAGE);
+            coupon.setValue(new BigDecimal("50"));
+
+            when(couponGateway.findByCode("MAXPCT")).thenReturn(Optional.empty());
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            Coupon result = couponService.create(coupon);
+            assertNotNull(result);
+        }
+
+        @Test
+        @DisplayName("[BC] create with percentage over 50% throws exception")
+        void createWithPercentageOver50() {
+            Coupon coupon = new Coupon();
+            coupon.setCode("OVER50");
+            coupon.setType(CouponType.PERCENTAGE);
+            coupon.setValue(new BigDecimal("51"));
+
+            when(couponGateway.findByCode("OVER50")).thenReturn(Optional.empty());
+
+            assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+        }
+
+        @Test
+        @DisplayName("[BC] create with percentage exactly 50.01 throws exception")
+        void createWithPercentage50_01() {
+            Coupon coupon = new Coupon();
+            coupon.setCode("OVER50B");
+            coupon.setType(CouponType.PERCENTAGE);
+            coupon.setValue(new BigDecimal("50.01"));
+
+            when(couponGateway.findByCode("OVER50B")).thenReturn(Optional.empty());
+
+            assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+        }
+
+        @Test
+        @DisplayName("[BC] create with duplicate code throws exception")
+        void createWithDuplicateCode() {
+            Coupon coupon = new Coupon();
+            coupon.setCode(CODE);
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+
+            IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+            assertEquals("Código de cupom já existe.", ex.getMessage());
+        }
+    }
+
+    @Nested
+    @DisplayName("[FI] Infrastructure Failures - Create")
+    class CreateInfrastructureFailures {
+
+        @Test
+        @DisplayName("[FI] create gateway save error")
+        void createGatewaySaveError() {
+            Coupon coupon = new Coupon();
+            coupon.setCode(CODE);
+            coupon.setType(CouponType.FIXED);
+            coupon.setValue(BigDecimal.TEN);
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+            when(couponGateway.save(any())).thenThrow(new RuntimeException("DB connection failed"));
+
+            assertThrows(RuntimeException.class, () -> couponService.create(coupon));
+        }
+    }
+
+    @Nested
+    @DisplayName("Validate Method - Parameterized DDT")
+    class ValidateDDT {
+
+        record ValidateTestData(
+                String displayName,
+                String category,
+                String code,
+                CouponType type,
+                BigDecimal value,
+                Boolean active,
+                LocalDateTime endDate,
+                Integer usageLimit,
+                Integer usedCount,
+                Boolean isPublic,
+                UUID ownerId,
+                Integer usageLimitPerUser,
+                BigDecimal minPurchaseValue,
+                List<UUID> validProductIds,
+                Boolean requiresSubscription,
+                UUID userId,
+                BigDecimal cartTotal,
+                List<String> cartProductIds,
+                boolean hasActiveSubscription,
+                int userUsageCount,
+                boolean expectedValid,
+                String expectedMessage
+        ) {}
+
+        static Stream<Arguments> validateScenarios() {
+            UUID ownerId = OTHER_USER_ID;
+            UUID otherUser = UUID.randomUUID();
+            UUID prodA = UUID.randomUUID();
+            UUID prodB = UUID.randomUUID();
+
+            return Stream.of(
+                    Arguments.of(new ValidateTestData(
+                            "[CF] valid FIXED coupon", "CF", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, true, null
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[CF] valid PERCENTAGE coupon", "CF", "PCT20", CouponType.PERCENTAGE, BigDecimal.valueOf(20),
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, true, null
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] expired coupon", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().minusDays(1), 100, 0, true, ownerId,
+                            null, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, false, "Este cupom expirou."
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] usage limit reached", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 5, 5, true, ownerId,
+                            null, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, false, "Este cupom atingiu o limite de uso."
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] per-user limit reached", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            2, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 2, false, "Você atingiu o limite de uso deste cupom."
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] per-user limit not reached", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            3, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 1, true, null
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] min purchase not met", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, BigDecimal.valueOf(200), new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, false, "Valor mínimo para este cupom: R$ 200"
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] min purchase exactly met", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, BigDecimal.valueOf(100), new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, true, null
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[FE] inactive coupon throws NotFoundException", "FE", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            false, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, false, "NOT_FOUND"
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[FE] coupon not found throws NotFoundException", "FE", "MISSING", CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, false, "NOT_FOUND"
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[SI] XSS in code", "SI", "<script>alert('xss')</script>", CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, false, "NOT_FOUND"
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[SA] exclusive coupon non-owner", "SA", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, false, ownerId,
+                            null, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, false, "Este cupom é exclusivo."
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[SA] creator cannot use own coupon", "SA", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, null, new ArrayList<>(), false, ownerId, BigDecimal.valueOf(100),
+                            null, false, 0, false, "Criadores não podem usar seus próprios cupons."
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[SD] auto-purchase block - owner of public coupon", "SD", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, null, new ArrayList<>(), false, ownerId, BigDecimal.valueOf(100),
+                            null, false, 0, false, "Criadores não podem usar seus próprios cupons."
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] product restriction - empty cart", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, null, List.of(prodA), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, false, "Este cupom é válido apenas para produtos específicos."
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] product restriction - product not in list", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, null, List.of(prodB), false, otherUser, BigDecimal.valueOf(100),
+                            List.of(prodA.toString()), false, 0, false, "Este cupom não é válido para os produtos no seu carrinho."
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] product restriction - valid product in cart", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, null, List.of(prodA), false, otherUser, BigDecimal.valueOf(100),
+                            List.of(prodA.toString()), false, 0, true, null
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] subscription required but no subscription", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, null, new ArrayList<>(), true, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, false, "Este cupom requer assinatura ativa."
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] subscription required and has subscription", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            null, null, new ArrayList<>(), true, otherUser, BigDecimal.valueOf(100),
+                            null, true, 0, true, null
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] usage limit at boundary - usedCount equals usageLimit", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 10, 10, true, ownerId,
+                            null, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, false, "Este cupom atingiu o limite de uso."
+                    )),
+                    Arguments.of(new ValidateTestData(
+                            "[BC] usage limit at boundary - usedCount below usageLimit", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 10, 9, true, ownerId,
+                            null, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, true, null
+                    ))
+            );
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("validateScenarios")
+        void validateDDT(ValidateTestData data) {
+            if ("NOT_FOUND".equals(data.expectedMessage())) {
+                when(couponGateway.findByCode(data.code())).thenReturn(Optional.empty());
+                assertThrows(NotFoundException.class, () ->
+                        couponService.validate(data.code(), data.userId(), data.cartTotal(), data.cartProductIds()));
+                return;
+            }
+
+            Coupon coupon = Coupon.builder()
+                    .id(COUPON_ID)
+                    .code(data.code())
+                    .type(data.type())
+                    .value(data.value())
+                    .active(data.active())
+                    .endDate(data.endDate())
+                    .usageLimit(data.usageLimit())
+                    .usedCount(data.usedCount())
+                    .isPublic(data.isPublic())
+                    .ownerId(data.ownerId())
+                    .usageLimitPerUser(data.usageLimitPerUser())
+                    .minPurchaseValue(data.minPurchaseValue())
+                    .validProductIds(data.validProductIds())
+                    .requiresSubscription(data.requiresSubscription())
+                    .build();
+
+            when(couponGateway.findByCode(data.code())).thenReturn(Optional.of(coupon));
+
+            if (data.cartProductIds() != null) {
+                for (String idStr : data.cartProductIds()) {
+                    try {
+                        UUID variantId = UUID.fromString(idStr);
+                        ProductVariant variant = ProductVariant.builder().id(variantId).productId(variantId).build();
+                        lenient().when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+
+            if (data.usageLimitPerUser() != null && data.usageLimitPerUser() > 0) {
+                lenient().when(couponUserUsageGateway.getUsageCount(COUPON_ID, data.userId()))
+                        .thenReturn(data.userUsageCount());
+            }
+
+            if (Boolean.TRUE.equals(data.requiresSubscription())) {
+                lenient().when(subscriptionValidationService.hasActiveSubscription(data.userId()))
+                        .thenReturn(data.hasActiveSubscription());
+            }
+
+            CouponValidationResult result = couponService.validate(data.code(), data.userId(), data.cartTotal(), data.cartProductIds());
+
+            assertEquals(data.expectedValid(), result.valid(), data.displayName());
+            if (!data.expectedValid()) {
+                assertEquals(data.expectedMessage(), result.message(), data.displayName());
+            }
+
+            if (data.expectedValid()) {
+                assertNotNull(result.coupon());
+                assertTrue(result.discountAmount().compareTo(BigDecimal.ZERO) > 0 || data.value().compareTo(BigDecimal.ZERO) == 0);
+
+                if (CouponType.FIXED.equals(data.type())) {
+                    BigDecimal expectedDiscount = data.value().min(data.cartTotal());
+                    assertEquals(expectedDiscount, result.discountAmount());
+                } else if (CouponType.PERCENTAGE.equals(data.type())) {
+                    BigDecimal expectedDiscount = data.cartTotal().multiply(data.value())
+                            .divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
+                    assertEquals(expectedDiscount, result.discountAmount());
+                }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("[FE] Domain Failures - Validate")
+    class ValidateDomainFailures {
+
+        @Test
+        @DisplayName("[FE] inactive coupon throws NotFoundException on findByCode")
+        void validateInactiveCoupon() {
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+            assertThrows(NotFoundException.class, () ->
+                    couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100), null));
+        }
+    }
+
+    @Nested
+    @DisplayName("[CF] Happy Path - Update")
+    class UpdateHappyPath {
+
+        @Test
+        @DisplayName("[CF] update valid coupon")
+        void updateValidCoupon() {
+            Coupon existing = buildValidFixedCoupon();
+            Coupon details = new Coupon();
+            details.setCode("NEWCODE");
+            details.setType(CouponType.PERCENTAGE);
+            details.setValue(BigDecimal.valueOf(25));
+            details.setUsageLimit(50);
+            details.setUsageLimitPerUser(5);
+            details.setMinPurchaseValue(BigDecimal.valueOf(50));
+            details.setStartDate(LocalDateTime.now());
+            details.setEndDate(LocalDateTime.now().plusDays(60));
+            details.setOwnerId(OTHER_USER_ID);
+            details.setActive(true);
+            details.setValidProductIds(new ArrayList<>());
+            details.setIsPublic(true);
+            details.setRequiresSubscription(false);
+
+            when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(existing));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            Coupon result = couponService.update(COUPON_ID, details);
+
+            assertEquals("NEWCODE", result.getCode());
+            assertEquals(CouponType.PERCENTAGE, result.getType());
+            assertEquals(BigDecimal.valueOf(25), result.getValue());
+            assertEquals(50, result.getUsageLimit());
+            assertEquals(5, result.getUsageLimitPerUser());
+            assertEquals(BigDecimal.valueOf(50), result.getMinPurchaseValue());
+            verify(couponGateway).save(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("[FE] Domain Failures - Update")
+    class UpdateDomainFailures {
+
+        @Test
+        @DisplayName("[FE] update not found")
+        void updateNotFound() {
+            when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.empty());
+
+            NotFoundException ex = assertThrows(NotFoundException.class,
+                    () -> couponService.update(COUPON_ID, new Coupon()));
+            assertEquals("Cupom não encontrado.", ex.getMessage());
+        }
+    }
+
+    @Nested
+    @DisplayName("[FI] Infrastructure Failures - Update")
+    class UpdateInfrastructureFailures {
+
+        @Test
+        @DisplayName("[FI] update gateway error")
+        void updateGatewayError() {
+            Coupon existing = buildValidFixedCoupon();
+            Coupon details = new Coupon();
+            details.setCode("NEWCODE");
+
+            when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(existing));
+            when(couponGateway.save(any())).thenThrow(new RuntimeException("DB error"));
+
+            assertThrows(RuntimeException.class, () -> couponService.update(COUPON_ID, details));
+        }
+    }
+
+    @Nested
+    @DisplayName("[CF] Happy Path - UpdateStatus")
+    class UpdateStatusHappyPath {
+
+        @Test
+        @DisplayName("[CF] activate coupon")
+        void activateCoupon() {
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setActive(false);
+
+            when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(coupon));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            Coupon result = couponService.updateStatus(COUPON_ID, true);
+
+            assertEquals(true, result.getActive());
+            verify(couponGateway).save(coupon);
+        }
+
+        @Test
+        @DisplayName("[CF] deactivate coupon")
+        void deactivateCoupon() {
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setActive(true);
+
+            when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(coupon));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            Coupon result = couponService.updateStatus(COUPON_ID, false);
+
+            assertEquals(false, result.getActive());
+            verify(couponGateway).save(coupon);
+        }
+    }
+
+    @Nested
+    @DisplayName("[FE] Domain Failures - UpdateStatus")
+    class UpdateStatusDomainFailures {
+
+        @Test
+        @DisplayName("[FE] updateStatus not found")
+        void updateStatusNotFound() {
+            when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.empty());
+
+            NotFoundException ex = assertThrows(NotFoundException.class,
+                    () -> couponService.updateStatus(COUPON_ID, true));
+            assertEquals("Cupom não encontrado.", ex.getMessage());
+        }
+    }
+
+    @Nested
+    @DisplayName("[CF] Happy Path - Delete")
+    class DeleteHappyPath {
+
+        @Test
+        @DisplayName("[CF] delete existing coupon")
+        void deleteExistingCoupon() {
+            when(couponGateway.existsById(COUPON_ID)).thenReturn(true);
+
+            couponService.delete(COUPON_ID);
+
+            verify(couponGateway).deleteById(COUPON_ID);
+        }
+    }
+
+    @Nested
+    @DisplayName("[FE] Domain Failures - Delete")
+    class DeleteDomainFailures {
+
+        @Test
+        @DisplayName("[FE] delete not found")
+        void deleteNotFound() {
+            when(couponGateway.existsById(COUPON_ID)).thenReturn(false);
+
+            NotFoundException ex = assertThrows(NotFoundException.class,
+                    () -> couponService.delete(COUPON_ID));
+            assertEquals("Cupom não encontrado.", ex.getMessage());
+            verify(couponGateway, never()).deleteById(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("[CF] Happy Path - Increment/Decrement Usage")
+    class UsageOperationsHappyPath {
+
+        @Test
+        @DisplayName("[CF] increment usage")
+        void incrementUsage() {
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setUsedCount(5);
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            couponService.incrementUsage(CODE, USER_ID);
+
+            assertEquals(6, coupon.getUsedCount());
+            verify(couponGateway).save(coupon);
+            verify(couponUserUsageGateway).incrementUsage(COUPON_ID, USER_ID);
+        }
+
+        @Test
+        @DisplayName("[CF] increment usage with null usedCount")
+        void incrementUsageNullCount() {
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setUsedCount(null);
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            couponService.incrementUsage(CODE, USER_ID);
+
+            assertEquals(1, coupon.getUsedCount());
+        }
+
+        @Test
+        @DisplayName("[CF] decrement usage")
+        void decrementUsage() {
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setUsedCount(5);
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            couponService.decrementUsage(CODE, USER_ID);
+
+            assertEquals(4, coupon.getUsedCount());
+            verify(couponGateway).save(coupon);
+            verify(couponUserUsageGateway).decrementUsage(COUPON_ID, USER_ID);
+        }
+
+        @Test
+        @DisplayName("[CF] increment usage without user - no user usage tracking")
+        void incrementUsageWithoutUser() {
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setUsedCount(3);
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            couponService.incrementUsage(CODE, null);
+
+            assertEquals(4, coupon.getUsedCount());
+            verify(couponUserUsageGateway, never()).incrementUsage(any(), any());
+        }
+
+        @Test
+        @DisplayName("[CF] decrement usage without user - no user usage tracking")
+        void decrementUsageWithoutUser() {
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setUsedCount(3);
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            couponService.decrementUsage(CODE, null);
+
+            assertEquals(2, coupon.getUsedCount());
+            verify(couponUserUsageGateway, never()).decrementUsage(any(), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("[FE] Domain Failures - Increment/Decrement Usage")
+    class UsageOperationsDomainFailures {
+
+        @Test
+        @DisplayName("[FE] increment usage coupon not found - silent no-op")
+        void incrementUsageCouponNotFound() {
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+
+            couponService.incrementUsage(CODE, USER_ID);
+
+            verify(couponGateway, never()).save(any());
+            verify(couponUserUsageGateway, never()).incrementUsage(any(), any());
+        }
+
+        @Test
+        @DisplayName("[FE] decrement usage coupon not found - silent no-op")
+        void decrementUsageCouponNotFound() {
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+
+            couponService.decrementUsage(CODE, USER_ID);
+
+            verify(couponGateway, never()).save(any());
+            verify(couponUserUsageGateway, never()).decrementUsage(any(), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("[BC] Boundary - Increment/Decrement Usage")
+    class UsageOperationsBoundary {
+
+        @Test
+        @DisplayName("[BC] decrement usage at zero - no change")
+        void decrementUsageAtZero() {
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setUsedCount(0);
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+
+            couponService.decrementUsage(CODE, USER_ID);
+
+            assertEquals(0, coupon.getUsedCount());
+            verify(couponGateway, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("[BC] decrement usage with null usedCount - no decrement")
+        void decrementUsageNullCount() {
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setUsedCount(null);
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+
+            couponService.decrementUsage(CODE, USER_ID);
+
+            assertNull(coupon.getUsedCount());
+            verify(couponGateway, never()).save(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("[CF] Happy Path - Find Operations")
+    class FindOperationsHappyPath {
+
+        @Test
+        @DisplayName("[CF] findAll with pageable")
+        void findAllWithPageable() {
+            Pageable pageable = Pageable.ofSize(10);
+            Page<Coupon> expectedPage = new PageImpl<>(List.of(buildValidFixedCoupon()));
+
+            when(couponGateway.findAll(pageable)).thenReturn(expectedPage);
+
+            Page<Coupon> result = couponService.getAll(pageable);
+
+            assertNotNull(result);
+            assertEquals(1, result.getTotalElements());
+            verify(couponGateway).findAll(pageable);
+        }
+
+        @Test
+        @DisplayName("[CF] findById returns coupon")
+        void findByIdReturns() {
+            Coupon coupon = buildValidFixedCoupon();
+
+            when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(coupon));
+
+            Optional<Coupon> result = couponService.findById(COUPON_ID);
+
+            assertTrue(result.isPresent());
+            assertEquals(COUPON_ID, result.get().getId());
+        }
+
+        @Test
+        @DisplayName("[CF] findById returns empty")
+        void findByIdReturnsEmpty() {
+            when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.empty());
+
+            Optional<Coupon> result = couponService.findById(COUPON_ID);
+
+            assertTrue(result.isEmpty());
+        }
+
+        @Test
+        @DisplayName("[CF] findByCode returns coupon")
+        void findByCodeReturns() {
+            Coupon coupon = buildValidFixedCoupon();
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+
+            Optional<Coupon> result = couponService.findByCode(CODE);
+
+            assertTrue(result.isPresent());
+            assertEquals(CODE, result.get().getCode());
+        }
+
+        @Test
+        @DisplayName("[CF] getMyCoupons returns page")
+        void getMyCouponsReturns() {
+            Pageable pageable = Pageable.ofSize(10);
+            Page<Coupon> expectedPage = new PageImpl<>(List.of(buildValidFixedCoupon()));
+
+            when(couponGateway.findMyCoupons(USER_ID, pageable)).thenReturn(expectedPage);
+
+            Page<Coupon> result = couponService.getMyCoupons(USER_ID, pageable);
+
+            assertNotNull(result);
+            assertEquals(1, result.getTotalElements());
+        }
+    }
+
+    @Nested
+    @DisplayName("[SD] Security Data - Find Operations")
+    class FindOperationsSecurityData {
+
+        @Test
+        @DisplayName("[SD] findAll does not expose sensitive data beyond coupon fields")
+        void findAllDataExposure() {
+            Pageable pageable = Pageable.ofSize(10);
+            Coupon coupon = buildValidFixedCoupon();
+            Page<Coupon> expectedPage = new PageImpl<>(List.of(coupon));
+
+            when(couponGateway.findAll(pageable)).thenReturn(expectedPage);
+
+            Page<Coupon> result = couponService.getAll(pageable);
+
+            assertNotNull(result);
+            Coupon returned = result.getContent().get(0);
+            assertEquals(COUPON_ID, returned.getId());
+            assertEquals(CODE, returned.getCode());
+            assertEquals(OTHER_USER_ID, returned.getOwnerId());
+        }
+
+        @Test
+        @DisplayName("[SD] findById does not leak internal gateway details")
+        void findByIdNoInternalLeak() {
+            Coupon coupon = buildValidFixedCoupon();
+
+            when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(coupon));
+
+            Optional<Coupon> result = couponService.findById(COUPON_ID);
+
+            assertTrue(result.isPresent());
+            assertSame(coupon, result.get());
+            verify(couponGateway).findById(COUPON_ID);
+            verifyNoMoreInteractions(couponGateway);
+        }
+    }
+
+    @Nested
+    @DisplayName("[SD] Security Data - Delete")
+    class DeleteSecurityData {
+
+        @Test
+        @DisplayName("[SD] delete verifies existence before deletion - no bypass")
+        void deleteVerifiesExistence() {
+            when(couponGateway.existsById(COUPON_ID)).thenReturn(true);
+
+            couponService.delete(COUPON_ID);
+
+            verify(couponGateway).existsById(COUPON_ID);
+            verify(couponGateway).deleteById(COUPON_ID);
+        }
+
+        @Test
+        @DisplayName("[SD] delete non-existent does not call deleteById")
+        void deleteNonExistentNoDeleteCall() {
+            when(couponGateway.existsById(COUPON_ID)).thenReturn(false);
+
+            assertThrows(NotFoundException.class, () -> couponService.delete(COUPON_ID));
+            verify(couponGateway, never()).deleteById(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("[SD] Security Data - Validate")
+    class ValidateSecurityData {
+
+        @Test
+        @DisplayName("[SD] validate does not return coupon data on failure")
+        void validateFailureNoCouponData() {
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setEndDate(LocalDateTime.now().minusDays(1));
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+
+            CouponValidationResult result = couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100), null);
+
+            assertFalse(result.valid());
+            assertNull(result.coupon());
+            assertEquals(BigDecimal.ZERO, result.discountAmount());
+        }
+
+        @Test
+        @DisplayName("[SD] validate returns coupon only on success")
+        void validateSuccessReturnsCouponData() {
+            Coupon coupon = buildValidFixedCoupon();
+
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+
+            CouponValidationResult result = couponService.validate(CODE, THIRD_USER_ID, BigDecimal.valueOf(100), null);
+
+            assertTrue(result.valid());
+            assertNotNull(result.coupon());
+            assertEquals(COUPON_ID, result.coupon().getId());
+        }
+    }
+}

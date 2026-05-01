@@ -51,7 +51,7 @@ public class JpaBlogRepository implements BlogRepository {
 			entity = new BlogPostEntity();
 		}
 
-		entity.setName(post.getName());
+		entity.setTitle(post.getName());
 		entity.setSlug(post.getSlug());
 		entity.setContent(post.getContent());
 		entity.setCoverImageUrl(post.getCoverImageUrl());

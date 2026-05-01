@@ -26,26 +26,21 @@ import jakarta.persistence.Table;
 public class BlogPostEntity {
 	
 	public static class BlogPostEntityBuilder {
-		public BlogPostEntityBuilder title(String title) {
-			this.name = title;
+		public BlogPostEntityBuilder name(String name) {
+			this.title = name;
 			return this;
 		}
 	}
 
-	public String getTitle() {
-		return getName();
-	}
-
-	public void setTitle(String title) {
-		setName(title);
-	}
+	public String getName() { return getTitle(); }
+	public void setName(String name) { setTitle(name); }
 
 	@Id
 	@Column(name = "id")
 	private UUID id;
 
 	@Column(nullable = false)
-	private String name;
+	private String title;
 
 	@Column(unique = true, length = 200)
 	private String slug;

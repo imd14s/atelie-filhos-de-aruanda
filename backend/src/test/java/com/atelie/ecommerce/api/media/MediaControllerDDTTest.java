@@ -1,0 +1,270 @@
+package com.atelie.ecommerce.api.media;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.atelie.ecommerce.application.service.media.MediaApplicationService;
+import com.atelie.ecommerce.domain.media.model.MediaAsset;
+
+/**
+ * DDT Test for MediaController - Security and Boundary focused.
+ * 
+ * [CF] Caminho Feliz: Normal upload and download scenarios
+ * [BC] Boundary: Edge cases with file sizes and formats
+ * [FE] Falha Dominio: Invalid file scenarios
+ * [SA] Security Access: Authorization tests
+ * [SI] Security Injection: Path traversal and XSS attempts
+ * [SD] Security Data: Data exposure prevention
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@DisplayName("[DDT] MediaController - Data Driven Tests")
+class MediaControllerDDTTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
+    private MediaApplicationService mediaService;
+
+    @Test
+    @WithMockUser
+    @DisplayName("[CF] Upload valid JPEG image should succeed")
+    void upload_JpegImage_ShouldSucceed() throws Exception {
+        byte[] content = "valid-image-data".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "image.jpg", "image/jpeg", content);
+
+        MediaAsset mockAsset = mock(MediaAsset.class);
+        when(mockAsset.getId()).thenReturn(1L);
+        when(mockAsset.getStorageKey()).thenReturn("media/image.jpg");
+        when(mockAsset.getType()).thenReturn("image/jpeg");
+        when(mockAsset.getOriginalFilename()).thenReturn("image.jpg");
+
+        when(mediaService.upload(any(), any(), anyBoolean())).thenReturn(mockAsset);
+
+        mockMvc.perform(multipart("/api/media").file(file).param("category", "images").param("public", "false"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[CF] Upload valid PNG image should succeed")
+    void upload_PngImage_ShouldSucceed() throws Exception {
+        byte[] content = "valid-png-data".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "image.png", "image/png", content);
+
+        MediaAsset mockAsset = mock(MediaAsset.class);
+        when(mockAsset.getId()).thenReturn(1L);
+        when(mockAsset.getStorageKey()).thenReturn("media/image.png");
+        when(mockAsset.getType()).thenReturn("image/png");
+        when(mockAsset.getOriginalFilename()).thenReturn("image.png");
+
+        when(mediaService.upload(any(), any(), anyBoolean())).thenReturn(mockAsset);
+
+        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[CF] Download public media should redirect to CDN")
+    void downloadPublic_MediaExists_ShouldRedirect() throws Exception {
+        when(mediaService.getUrl(1L)).thenReturn(Optional.of("https://cdn.example.com/media/1.jpg"));
+
+        mockMvc.perform(get("/api/media/public/1.jpg")).andExpect(status().isFound())
+                .andExpect(redirectedUrl("https://cdn.example.com/media/1.jpg"));
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[BC] Upload with null category should use default")
+    void upload_NullCategory_ShouldUseDefault() throws Exception {
+        byte[] content = "image-data".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "test.jpg", "image/jpeg", content);
+
+        MediaAsset mockAsset = mock(MediaAsset.class);
+        when(mockAsset.getId()).thenReturn(1L);
+        when(mockAsset.getStorageKey()).thenReturn("media/test.jpg");
+        when(mockAsset.getType()).thenReturn("image/jpeg");
+        when(mockAsset.getOriginalFilename()).thenReturn("test.jpg");
+
+        when(mediaService.upload(any(), any(), anyBoolean())).thenReturn(mockAsset);
+
+        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[BC] Upload with empty filename should handle correctly")
+    void upload_EmptyFilename_ShouldHandle() throws Exception {
+        byte[] content = "image-data".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "", "image/jpeg", content);
+
+        MediaAsset mockAsset = mock(MediaAsset.class);
+        when(mockAsset.getId()).thenReturn(1L);
+        when(mockAsset.getStorageKey()).thenReturn("media/1");
+        when(mockAsset.getType()).thenReturn("image/jpeg");
+        when(mockAsset.getOriginalFilename()).thenReturn("");
+
+        when(mediaService.upload(any(), any(), anyBoolean())).thenReturn(mockAsset);
+
+        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[FE] Upload invalid file type should fail")
+    void upload_InvalidFileType_ShouldFail() throws Exception {
+        byte[] content = "invalid-data".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "bad.exe", "application/octet-stream", content);
+
+        when(mediaService.upload(any(), any(), anyBoolean()))
+                .thenThrow(new IllegalArgumentException("Tipo nao permitido"));
+
+        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[FE] Download non-existent media should return 404")
+    void downloadPublic_MediaNotFound_ShouldReturn404() throws Exception {
+        when(mediaService.getUrl(999L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/media/public/999.jpg")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[FE] Download with invalid ID format should return 404")
+    void downloadPublic_InvalidIdFormat_ShouldReturn404() throws Exception {
+        mockMvc.perform(get("/api/media/public/invalid.jpg")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("[SA] Upload without authentication should fail")
+    void upload_Unauthenticated_ShouldFail() throws Exception {
+        byte[] content = "image-data".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "test.jpg", "image/jpeg", content);
+
+        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[SA] Upload with valid auth should succeed")
+    void upload_AuthenticatedUser_ShouldSucceed() throws Exception {
+        byte[] content = "image-data".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "test.jpg", "image/jpeg", content);
+
+        MediaAsset mockAsset = mock(MediaAsset.class);
+        when(mockAsset.getId()).thenReturn(1L);
+        when(mockAsset.getStorageKey()).thenReturn("media/test.jpg");
+        when(mockAsset.getType()).thenReturn("image/jpeg");
+        when(mockAsset.getOriginalFilename()).thenReturn("test.jpg");
+
+        when(mediaService.upload(any(), any(), anyBoolean())).thenReturn(mockAsset);
+
+        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("[SA] Download public media without auth should fail (requires auth)")
+    void downloadPublic_Unauthenticated_ShouldFail() throws Exception {
+        mockMvc.perform(get("/api/media/public/1.jpg")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[SI] Path traversal in filename should be rejected")
+    void upload_PathTraversalInFilename_ShouldBeRejected() throws Exception {
+        byte[] content = "malicious-data".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "../../../etc/passwd", "text/plain", content);
+
+        when(mediaService.upload(any(), any(), anyBoolean()))
+                .thenThrow(new SecurityException("Invalid filename"));
+
+        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[SI] XSS attempt in filename should be handled safely")
+    void upload_XSSInFilename_ShouldBeHandled() throws Exception {
+        byte[] content = "image-data".getBytes();
+        String maliciousFilename = "<script>alert('xss')</script>.jpg";
+        MockMultipartFile file = new MockMultipartFile("file", maliciousFilename, "image/jpeg", content);
+
+        MediaAsset mockAsset = mock(MediaAsset.class);
+        when(mockAsset.getId()).thenReturn(1L);
+        when(mockAsset.getStorageKey()).thenReturn("media/" + maliciousFilename);
+        when(mockAsset.getType()).thenReturn("image/jpeg");
+        when(mockAsset.getOriginalFilename()).thenReturn(maliciousFilename);
+
+        when(mediaService.upload(any(), any(), anyBoolean())).thenReturn(mockAsset);
+
+        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[SI] Path traversal in download URL should be rejected")
+    void downloadPublic_PathTraversal_ShouldBeRejected() throws Exception {
+        String maliciousPath = "..%2F..%2F..%2Fetc%2Fpasswd";
+        mockMvc.perform(get("/api/media/public/" + maliciousPath)).andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[SI] Null byte injection in filename should be handled")
+    void upload_NullByteInFilename_ShouldBeHandled() throws Exception {
+        byte[] content = "image-data".getBytes();
+        String maliciousFilename = "image%00.jpg";
+        MockMultipartFile file = new MockMultipartFile("file", maliciousFilename, "image/jpeg", content);
+
+        when(mediaService.upload(any(), any(), anyBoolean()))
+                .thenThrow(new IllegalArgumentException("Invalid filename"));
+
+        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("[SD] Upload response should not expose internal paths")
+    void upload_ShouldNotExposeInternalPaths() throws Exception {
+        byte[] content = "image-data".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "test.jpg", "image/jpeg", content);
+
+        MediaAsset mockAsset = mock(MediaAsset.class);
+        when(mockAsset.getId()).thenReturn(1L);
+        when(mockAsset.getStorageKey()).thenReturn("media/test.jpg");
+        when(mockAsset.getType()).thenReturn("image/jpeg");
+        when(mockAsset.getOriginalFilename()).thenReturn("test.jpg");
+
+        when(mediaService.upload(any(), any(), anyBoolean())).thenReturn(mockAsset);
+
+        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.storageKey").exists())
+                .andExpect(jsonPath("$.storageKey").value("media/test.jpg"))
+                .andExpect(jsonPath("$.internalPath").doesNotExist())
+                .andExpect(jsonPath("$.serverPath").doesNotExist())
+                .andExpect(jsonPath("$.absolutePath").doesNotExist());
+    }
+}

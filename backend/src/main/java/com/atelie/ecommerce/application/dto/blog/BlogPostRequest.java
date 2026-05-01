@@ -20,22 +20,22 @@ import com.atelie.ecommerce.application.validator.NoMaliciousContent;
 public class BlogPostRequest {
 	
 	public static class BlogPostRequestBuilder {
-		public BlogPostRequestBuilder title(String title) {
-			this.name = title;
+		public BlogPostRequestBuilder name(String name) {
+			this.title = name;
 			return this;
 		}
 	}
 
-	public String getTitle() {
-		return getName();
+	public String getName() {
+		return getTitle();
 	}
 
-	public void setTitle(String title) {
-		setName(title);
+	public void setName(String name) {
+		setTitle(name);
 	}
 	@NotBlank(message = "O título do artigo é obrigatório.")
 	@NoMaliciousContent(message = "O título contém caracteres ou padrões não permitidos")
-	private String name;
+	private String title;
 
 	private String content; // Rich Text
 

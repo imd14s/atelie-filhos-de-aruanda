@@ -1252,32 +1252,32 @@ Cada task abaixo deve ser executada seguindo este fluxo obrigatorio:
 
 ---
 
-## TASK 21 — API Utilities & Common (MEDIA)
+## TASK 21 — API Utilities & Common (MEDIA) [x]
 
 **Dominio:** `api/common/` + `api/config/`
 **Prioridade:** MEDIA
 
-### Subtask 21.1 — PaginationUtilDDTTest
+### Subtask 21.1 — PaginationUtilDDTTest [x]
 - **Alvo:** `PaginationUtil` (`api/common/util/PaginationUtil.java`)
 - **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/common/util/PaginationUtilDDTTest.java`
 - **Cenarios Minimos:**
-  - [CF] Criar paginacao valida -> pageable criado
-  - [BC] Paginacao com size=0 -> size minimo aplicado
-  - [BC] Paginacao com size=1000 -> size maximo aplicado
-  - [FE] Paginacao com page negativo -> page=0
+  - [CF] Criar paginacao valida -> pageable criado [x]
+  - [BC] Paginacao com size=0 -> size minimo aplicado [x]
+  - [BC] Paginacao com size=1000 -> size maximo aplicado [x]
+  - [FE] Paginacao com page negativo -> page=0 [x]
 
-### Subtask 21.2 — AuthCookieHelperDDTTest
+### Subtask 21.2 — AuthCookieHelperDDTTest [x]
 - **Alvo:** `AuthCookieHelper` (`api/auth/util/AuthCookieHelper.java`)
 - **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/auth/util/AuthCookieHelperDDTTest.java`
 - **Cenarios Minimos:**
-  - [CF] Criar cookie de auth -> cookie com flags corretos
-  - [SD] Cookie com HttpOnly e Secure flags -> true
-  - [BC] Cookie com token longo -> criado corretamente
+  - [CF] Criar cookie de auth -> cookie com flags corretos [x]
+  - [SD] Cookie com HttpOnly e Secure flags -> true [x]
+  - [BC] Cookie com token longo -> criado corretamente [x]
 
-### Subtask 21.3 — GlobalExceptionHandlerDDTTest (complementar)
+### Subtask 21.3 — GlobalExceptionHandlerDDTTest (complementar) [x]
 - **Alvo:** `GlobalExceptionHandler` (`api/common/exception/GlobalExceptionHandler.java`)
 - **Arquivo de Teste:** `backend/src/test/java/com/atelie/ecommerce/api/common/exception/GlobalExceptionHandlerDDTTest.java`
-- **Nota:** Ja existe `ExceptionHandlerSecurityDDTTest.java` — criar complementar para exceptions nao cobertas
+- **Nota:** Ja existe `ExceptionHandlerSecurityDDTTest.java` — criar complementar para exceptions nao cobertas [x]
 - **Cenarios Minimos:**
   - [CF] Handler para BusinessException -> 400
   - [CF] Handler para NotFoundException -> 404

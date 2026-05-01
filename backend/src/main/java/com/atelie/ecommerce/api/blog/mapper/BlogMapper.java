@@ -14,7 +14,7 @@ public class BlogMapper {
 	public BlogCategoryResponse toResponse(BlogCategory category) {
 		if (category == null)
 			return null;
-		return BlogCategoryResponse.builder().id(category.getId()).name(category.getName())
+		return BlogCategoryResponse.builder().id(category.getId()).title(category.getTitle())
 				.parentId(category.getParentId()).active(category.getActive()).createdAt(category.getCreatedAt())
 				.updatedAt(category.getUpdatedAt()).build();
 	}
@@ -26,7 +26,7 @@ public class BlogMapper {
 	public BlogPostResponse toResponse(BlogPost post, List<BlogPostProductDto> products) {
 		if (post == null)
 			return null;
-		return BlogPostResponse.builder().id(post.getId()).name(post.getName()).slug(post.getSlug())
+		return BlogPostResponse.builder().id(post.getId()).title(post.getTitle()).slug(post.getSlug())
 				.content(post.getContent()).coverImageUrl(post.getCoverImageUrl()).videoUrl(post.getVideoUrl())
 				.categoryId(post.getCategoryId()).productId(post.getProductId()).active(post.getActive())
 				.createdAt(post.getCreatedAt()).updatedAt(post.getUpdatedAt()).products(products).build();

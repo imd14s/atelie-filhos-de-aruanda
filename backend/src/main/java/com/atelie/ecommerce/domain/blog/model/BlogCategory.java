@@ -9,7 +9,7 @@ import java.util.UUID;
  */
 public class BlogCategory {
     private UUID id;
-    private String name;
+    private String title;
     private UUID parentId;
     private Boolean active;
     private LocalDateTime createdAt;
@@ -19,8 +19,10 @@ public class BlogCategory {
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
+    public String getName() { return getTitle(); }
+    public void setName(String name) { setTitle(name); }
     public UUID getParentId() { return parentId; }
     public void setParentId(UUID parentId) { this.parentId = parentId; }
     public Boolean getActive() { return active; }
@@ -30,22 +32,19 @@ public class BlogCategory {
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
-    public String getTitle() { return getName(); }
-    public void setTitle(String title) { setName(title); }
-
     public static BlogCategoryBuilder builder() { return new BlogCategoryBuilder(); }
 
     public static class BlogCategoryBuilder {
         private UUID id;
-        private String name;
+        private String title;
         private UUID parentId;
         private Boolean active;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
 
         public BlogCategoryBuilder id(UUID id) { this.id = id; return this; }
-        public BlogCategoryBuilder name(String name) { this.name = name; return this; }
-        public BlogCategoryBuilder title(String title) { this.name = title; return this; }
+        public BlogCategoryBuilder title(String title) { this.title = title; return this; }
+        public BlogCategoryBuilder name(String name) { this.title = name; return this; }
         public BlogCategoryBuilder parentId(UUID parentId) { this.parentId = parentId; return this; }
         public BlogCategoryBuilder active(Boolean active) { this.active = active; return this; }
         public BlogCategoryBuilder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
@@ -54,7 +53,7 @@ public class BlogCategory {
         public BlogCategory build() {
             BlogCategory category = new BlogCategory();
             category.setId(id);
-            category.setName(name);
+            category.setTitle(title);
             category.setParentId(parentId);
             category.setActive(active);
             category.setCreatedAt(createdAt);

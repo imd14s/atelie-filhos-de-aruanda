@@ -6,7 +6,7 @@ import java.util.UUID;
 /** Entidade de domínio para Artigos do Blog. */
 public class BlogPost {
     private UUID id;
-    private String name;
+    private String title;
     private String slug; // URL-friendly identifier
     private String content; // Rich Text
     private String coverImageUrl; // Cover image URL (uploaded)
@@ -21,8 +21,11 @@ public class BlogPost {
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
+
+    public String getName() { return getTitle(); }
+    public void setName(String name) { setTitle(name); }
     public String getSlug() { return slug; }
     public void setSlug(String slug) { this.slug = slug; }
     public String getContent() { return content; }
@@ -42,14 +45,11 @@ public class BlogPost {
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
-    public String getTitle() { return getName(); }
-    public void setTitle(String title) { setName(title); }
-
     public static BlogPostBuilder builder() { return new BlogPostBuilder(); }
 
     public static class BlogPostBuilder {
         private UUID id;
-        private String name;
+        private String title;
         private String slug;
         private String content;
         private String coverImageUrl;
@@ -61,8 +61,8 @@ public class BlogPost {
         private LocalDateTime updatedAt;
 
         public BlogPostBuilder id(UUID id) { this.id = id; return this; }
-        public BlogPostBuilder name(String name) { this.name = name; return this; }
-        public BlogPostBuilder title(String title) { this.name = title; return this; }
+        public BlogPostBuilder title(String title) { this.title = title; return this; }
+        public BlogPostBuilder name(String name) { this.title = name; return this; }
         public BlogPostBuilder slug(String slug) { this.slug = slug; return this; }
         public BlogPostBuilder content(String content) { this.content = content; return this; }
         public BlogPostBuilder coverImageUrl(String coverImageUrl) { this.coverImageUrl = coverImageUrl; return this; }
@@ -76,7 +76,7 @@ public class BlogPost {
         public BlogPost build() {
             BlogPost post = new BlogPost();
             post.setId(id);
-            post.setName(name);
+            post.setTitle(title);
             post.setSlug(slug);
             post.setContent(content);
             post.setCoverImageUrl(coverImageUrl);
@@ -94,8 +94,8 @@ public class BlogPost {
 		if (this == other) return true;
 		if (other == null || getClass() != other.getClass()) return false;
 		BlogPost blogPost = (BlogPost) other;
-		return java.util.Objects.equals(id, blogPost.id) &&
-				java.util.Objects.equals(name, blogPost.name) &&
+return java.util.Objects.equals(id, blogPost.id) &&
+                            java.util.Objects.equals(title, blogPost.title) &&
 				java.util.Objects.equals(slug, blogPost.slug) &&
 				java.util.Objects.equals(content, blogPost.content) &&
 				java.util.Objects.equals(coverImageUrl, blogPost.coverImageUrl) &&
@@ -106,15 +106,15 @@ public class BlogPost {
 	}
 
 	@Override
-	public int hashCode() {
-		return java.util.Objects.hash(id, name, slug, content, coverImageUrl, videoUrl, categoryId, productId, active);
-	}
+public int hashCode() {
+        return java.util.Objects.hash(id, title, slug, content, coverImageUrl, videoUrl, categoryId, productId, active);
+    }
 
 	@Override
 	public String toString() {
-		return "BlogPost{" +
-				"id=" + id +
-				", name='" + name + '\'' +
+return "BlogPost{" +
+                "id=" + id +
+                ", title='" + title + '\'' +
 				", slug='" + slug + '\'' +
 				", content='" + content + '\'' +
 				", coverImageUrl='" + coverImageUrl + '\'' +

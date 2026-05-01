@@ -18,26 +18,24 @@ import com.atelie.ecommerce.application.validator.NoMaliciousContent;
 public class BlogCategoryRequest {
 	
 	public static class BlogCategoryRequestBuilder {
-		public BlogCategoryRequestBuilder title(String title) {
-			this.name = title;
+		public BlogCategoryRequestBuilder name(String name) {
+			this.title = name;
 			return this;
 		}
 	}
 
-	public String getTitle() {
-		return getName();
+	public String getName() {
+		return getTitle();
 	}
 
-	public void setTitle(String title) {
-		setName(title);
+	public void setName(String name) {
+		setTitle(name);
 	}
 	@NotBlank(message = "O nome da categoria é obrigatório.")
 	@NoMaliciousContent(message = "O nome da categoria contém caracteres ou padrões não permitidos")
-	private String name;
+	private String title;
 
 	private UUID parentId;
 	private Boolean active;
-
-    
 
 }

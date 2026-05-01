@@ -37,12 +37,21 @@ import com.atelie.ecommerce.domain.affiliate.repository.AffiliateRepository;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
+import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaCouponRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-@SpringBootTest
+/**
+ * DDT Coverage Tests for AffiliateController (Dashboard).
+ *
+ * <p>
+ * Tests the affiliate dashboard endpoints: profile, metrics, commissions,
+ * coupon, and support message. Categories: [CF] Caminho Feliz, [BC] Boundary,
+ * [FE] Falha Dominio, [SA] Seguranca Access, [SI] Seguranca Injecao,
+ * [SD] Seguranca Data.
+ */
+@SpringBootTest(classes = com.atelie.ecommerce.EcommerceApplication.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
@@ -65,11 +74,15 @@ public class AffiliateControllerDDTTest {
     private AffiliateCouponRepository affiliateCouponRepository;
 
     @Autowired
-    private JpaCouponRepository couponRepository;
+    private CouponGateway couponGateway;
 
     private User affiliateUser;
-    private CouponEntity marketingCoupon;
+    private Affiliate approvedAffiliate;
 
+    /**
+     * Sets up test data: a user with an APPROVED affiliate and coupon for
+     * dashboard access tests.
+     */
     @BeforeEach
     void setUp() {
         affiliateUser = new User();
@@ -81,54 +94,74 @@ public class AffiliateControllerDDTTest {
         affiliateUser.setDocumentType("CPF");
         affiliateUser.setRole(Role.CUSTOMER);
         affiliateUser.setActive(true);
-        affiliateUser.setRole(Role.CUSTOMER);
         affiliateUser = userRepository.save(affiliateUser);
 
-        marketingCoupon = CouponEntity.builder()
-            .id(UUID.randomUUID())
-            .code("AFF_COUPON_TEST")
-            .type(CouponType.PERCENTAGE)
-            .value(new BigDecimal("5.00"))
-            .active(true)
-            .usageLimit(100)
-            .usedCount(0)
-            .build();
-        marketingCoupon = couponRepository.save(marketingCoupon);
+        approvedAffiliate = Affiliate.builder()
+                .id(UUID.randomUUID())
+                .userId(affiliateUser.getId())
+                .name(affiliateUser.getName())
+                .email(affiliateUser.getEmail())
+                .status(AffiliateStatus.APPROVED)
+                .code("APPROVED_CODE")
+                .commissionRate(new BigDecimal("10.00"))
+                .bankCode("001")
+                .bankAgency("1234")
+                .bankAccount("56789")
+                .bankAccountType("CHECKING")
+                .pixKey("affiliate@atelie.com")
+                .build();
+        approvedAffiliate = affiliateRepository.save(approvedAffiliate);
 
-        Affiliate affiliate = Affiliate.builder()
-            .id(UUID.randomUUID())
-            .userId(affiliateUser.getId())
-            .name(affiliateUser.getTitle())
-            .email(affiliateUser.getEmail())
-            .status(AffiliateStatus.APPROVED)
-            .code("APPROVED_CODE")
-            .commissionRate(new BigDecimal("10.00"))
-            .bankCode("001")
-            .bankAgency("1234")
-            .bankAccount("56789")
-            .bankAccountType("CHECKING")
-            .pixKey("affiliate@atelie.com")
-            .build();
-        affiliate = affiliateRepository.save(affiliate);
+        Coupon marketingCoupon = Coupon.builder()
+                .code("AFF_COUPON_TEST")
+                .type(CouponType.PERCENTAGE)
+                .value(new BigDecimal("5.00"))
+                .active(true)
+                .usageLimit(100)
+                .usedCount(0)
+                .build();
+        marketingCoupon = couponGateway.save(marketingCoupon);
 
         AffiliateCoupon affiliateCoupon = AffiliateCoupon.builder()
-            .id(UUID.randomUUID())
-            .affiliateId(affiliate.getId())
-            .couponId(marketingCoupon.getId())
-            .discountPercentage(new BigDecimal("10.00"))
-            .build();
+                .id(UUID.randomUUID())
+                .affiliateId(approvedAffiliate.getId())
+                .couponId(marketingCoupon.getId())
+                .discountPercentage(new BigDecimal("10.00"))
+                .build();
         affiliateCouponRepository.save(affiliateCoupon);
     }
 
+    /**
+     * Creates a UserPrincipal and sets it in the SecurityContext for
+     * authentication during tests.
+     *
+     * @param authenticatedUser the user to authenticate
+     * @param roleName the role name to assign
+     */
     private void mockAuthentication(User authenticatedUser, String roleName) {
-        UserPrincipal principal = new UserPrincipal(authenticatedUser.getId().toString(), authenticatedUser.getTitle(), authenticatedUser.getEmail(), 
-            authenticatedUser.getPassword(), authenticatedUser.getPhotoUrl(), true, 
-            List.of(new SimpleGrantedAuthority(roleName.toUpperCase())), false, 
-            authenticatedUser.getCellphone(), authenticatedUser.getDocument(), authenticatedUser.getDocumentType(), authenticatedUser.getBirthDate(), authenticatedUser.getGender());
-        
-        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+        UserPrincipal principal = new UserPrincipal(
+                authenticatedUser.getId().toString(),
+                authenticatedUser.getName(),
+                authenticatedUser.getEmail(),
+                authenticatedUser.getPassword(),
+                authenticatedUser.getPhotoUrl(),
+                true,
+                List.of(new SimpleGrantedAuthority(roleName.toUpperCase())),
+                false,
+                authenticatedUser.getCellphone(),
+                authenticatedUser.getDocument(),
+                authenticatedUser.getDocumentType(),
+                authenticatedUser.getBirthDate(),
+                authenticatedUser.getGender());
+
+        Authentication auth = new UsernamePasswordAuthenticationToken(
+                principal, null, principal.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(auth);
     }
+
+    // ================================================================
+    // [CF] Caminho Feliz - Happy Path Tests
+    // ================================================================
 
     @Test
     @WithMockUser(username = "affiliate@atelie.com", roles = "CUSTOMER")
@@ -136,12 +169,12 @@ public class AffiliateControllerDDTTest {
     void getProfile_ShouldReturnAffiliateProfile_WhenUserIsAffiliate() throws Exception {
         mockAuthentication(affiliateUser, "CUSTOMER");
         mockMvc.perform(get("/api/affiliate/profile"))
-            .andDo(print())
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.name").value(affiliateUser.getTitle()))
-            .andExpect(jsonPath("$.email").value(affiliateUser.getEmail()))
-            .andExpect(jsonPath("$.status").value("APPROVED"))
-            .andExpect(jsonPath("$.code").value("APPROVED_CODE"));
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value(affiliateUser.getName()))
+                .andExpect(jsonPath("$.email").value(affiliateUser.getEmail()))
+                .andExpect(jsonPath("$.status").value("APPROVED"))
+                .andExpect(jsonPath("$.code").value("APPROVED_CODE"));
     }
 
     @Test
@@ -150,8 +183,8 @@ public class AffiliateControllerDDTTest {
     void getMetrics_ShouldReturnAffiliateMetrics_WhenUserIsAffiliate() throws Exception {
         mockAuthentication(affiliateUser, "CUSTOMER");
         mockMvc.perform(get("/api/affiliate/metrics"))
-            .andDo(print())
-            .andExpect(status().isOk());
+                .andDo(print())
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -160,9 +193,9 @@ public class AffiliateControllerDDTTest {
     void getCommissions_ShouldReturnCommissions_WhenUserIsAffiliate() throws Exception {
         mockAuthentication(affiliateUser, "CUSTOMER");
         mockMvc.perform(get("/api/affiliate/commissions"))
-            .andDo(print())
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$").isArray());
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
     }
 
     @Test
@@ -171,8 +204,8 @@ public class AffiliateControllerDDTTest {
     void getCoupon_ShouldReturnAffiliateCoupon_WhenUserIsAffiliate() throws Exception {
         mockAuthentication(affiliateUser, "CUSTOMER");
         mockMvc.perform(get("/api/affiliate/coupon"))
-            .andDo(print())
-            .andExpect(status().isOk());
+                .andDo(print())
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -183,24 +216,233 @@ public class AffiliateControllerDDTTest {
         AffiliateSupportMessageRequest request = new AffiliateSupportMessageRequest(null, "Test message content");
 
         mockMvc.perform(post("/api/affiliate/support/message")
-            .with(csrf())
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andDo(print())
-            .andExpect(status().isAccepted());
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isAccepted());
+    }
+
+    // ================================================================
+    // [BC] Boundary Tests
+    // ================================================================
+
+    @Test
+    @WithMockUser(username = "affiliate@atelie.com", roles = "CUSTOMER")
+    @DisplayName("BC01: GET /api/affiliate/commissions - Comissoes com saldo zero deve retornar 200 lista vazia")
+    void getCommissions_ShouldReturnEmptyList_WhenNoCommissionsExist() throws Exception {
+        mockAuthentication(affiliateUser, "CUSTOMER");
+        mockMvc.perform(get("/api/affiliate/commissions"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    // ================================================================
+    // [FE] Falha Dominio Tests
+    // ================================================================
+
+    @Test
+    @WithMockUser(username = "suspended@atelie.com", roles = "CUSTOMER")
+    @DisplayName("FE01: GET /api/affiliate/profile - Criador SUSPENDED tenta acessar deve retornar 403")
+    void getProfile_ShouldReturn403_WhenAffiliateIsSuspended() throws Exception {
+        User suspendedUser = new User();
+        suspendedUser.setId(UUID.randomUUID());
+        suspendedUser.setName("Suspended User");
+        suspendedUser.setEmail("suspended@atelie.com");
+        suspendedUser.setPassword("password123");
+        suspendedUser.setDocument("11122233344");
+        suspendedUser.setDocumentType("CPF");
+        suspendedUser.setRole(Role.CUSTOMER);
+        suspendedUser.setActive(true);
+        suspendedUser = userRepository.save(suspendedUser);
+
+        Affiliate suspendedAff = Affiliate.builder()
+                .id(UUID.randomUUID())
+                .userId(suspendedUser.getId())
+                .name("Suspended Affiliate")
+                .email("suspended@atelie.com")
+                .status(AffiliateStatus.SUSPENDED)
+                .code("SUSPENDED_AFF")
+                .commissionRate(new BigDecimal("5.00"))
+                .bankCode("001")
+                .bankAgency("1234")
+                .bankAccount("99999")
+                .bankAccountType("CHECKING")
+                .pixKey("suspended@atelie.com")
+                .build();
+        affiliateRepository.save(suspendedAff);
+
+        mockAuthentication(suspendedUser, "CUSTOMER");
+        mockMvc.perform(get("/api/affiliate/profile"))
+                .andDo(print())
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    @DisplayName("SA01: GET /api/affiliate/profile - Usuario nao autenticado deve retorna 401 ou 403")
+    @WithMockUser(username = "pending@atelie.com", roles = "CUSTOMER")
+    @DisplayName("FE02: GET /api/affiliate/metrics - Criador PENDING tenta acessar metricas deve retornar 403")
+    void getMetrics_ShouldReturn403_WhenAffiliateIsPending() throws Exception {
+        User pendingUser = new User();
+        pendingUser.setId(UUID.randomUUID());
+        pendingUser.setName("Pending User");
+        pendingUser.setEmail("pending@atelie.com");
+        pendingUser.setPassword("password123");
+        pendingUser.setDocument("44455566677");
+        pendingUser.setDocumentType("CPF");
+        pendingUser.setRole(Role.CUSTOMER);
+        pendingUser.setActive(true);
+        pendingUser = userRepository.save(pendingUser);
+
+        Affiliate pendingAff = Affiliate.builder()
+                .id(UUID.randomUUID())
+                .userId(pendingUser.getId())
+                .name("Pending Affiliate User")
+                .email("pending@atelie.com")
+                .status(AffiliateStatus.PENDING)
+                .code("PENDING_USER_CODE")
+                .commissionRate(new BigDecimal("5.00"))
+                .bankCode("001")
+                .bankAgency("1234")
+                .bankAccount("88888")
+                .bankAccountType("CHECKING")
+                .pixKey("pending@atelie.com")
+                .build();
+        affiliateRepository.save(pendingAff);
+
+        mockAuthentication(pendingUser, "CUSTOMER");
+        mockMvc.perform(get("/api/affiliate/metrics"))
+                .andDo(print())
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "suspended2@atelie.com", roles = "CUSTOMER")
+    @DisplayName("FE03: GET /api/affiliate/commissions - Criador SUSPENDED tenta acessar comissoes deve retornar 403")
+    void getCommissions_ShouldReturn403_WhenAffiliateIsSuspended() throws Exception {
+        User suspendedUser2 = new User();
+        suspendedUser2.setId(UUID.randomUUID());
+        suspendedUser2.setName("Suspended User Two");
+        suspendedUser2.setEmail("suspended2@atelie.com");
+        suspendedUser2.setPassword("password123");
+        suspendedUser2.setDocument("77788899900");
+        suspendedUser2.setDocumentType("CPF");
+        suspendedUser2.setRole(Role.CUSTOMER);
+        suspendedUser2.setActive(true);
+        suspendedUser2 = userRepository.save(suspendedUser2);
+
+        Affiliate suspendedAff2 = Affiliate.builder()
+                .id(UUID.randomUUID())
+                .userId(suspendedUser2.getId())
+                .name("Suspended Affiliate Two")
+                .email("suspended2@atelie.com")
+                .status(AffiliateStatus.SUSPENDED)
+                .code("SUSPENDED_AFF2")
+                .commissionRate(new BigDecimal("5.00"))
+                .bankCode("001")
+                .bankAgency("1234")
+                .bankAccount("11111")
+                .bankAccountType("CHECKING")
+                .pixKey("suspended2@atelie.com")
+                .build();
+        affiliateRepository.save(suspendedAff2);
+
+        mockAuthentication(suspendedUser2, "CUSTOMER");
+        mockMvc.perform(get("/api/affiliate/commissions"))
+                .andDo(print())
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "pending2@atelie.com", roles = "CUSTOMER")
+    @DisplayName("FE04: GET /api/affiliate/coupon - Criador PENDING tenta acessar cupom deve retornar 403")
+    void getCoupon_ShouldReturn403_WhenAffiliateIsPending() throws Exception {
+        User pendingUser2 = new User();
+        pendingUser2.setId(UUID.randomUUID());
+        pendingUser2.setName("Pending User Two");
+        pendingUser2.setEmail("pending2@atelie.com");
+        pendingUser2.setPassword("password123");
+        pendingUser2.setDocument("55566677788");
+        pendingUser2.setDocumentType("CPF");
+        pendingUser2.setRole(Role.CUSTOMER);
+        pendingUser2.setActive(true);
+        pendingUser2 = userRepository.save(pendingUser2);
+
+        Affiliate pendingAff2 = Affiliate.builder()
+                .id(UUID.randomUUID())
+                .userId(pendingUser2.getId())
+                .name("Pending Affiliate Two")
+                .email("pending2@atelie.com")
+                .status(AffiliateStatus.PENDING)
+                .code("PENDING_AFF2")
+                .commissionRate(new BigDecimal("5.00"))
+                .bankCode("001")
+                .bankAgency("1234")
+                .bankAccount("22222")
+                .bankAccountType("CHECKING")
+                .pixKey("pending2@atelie.com")
+                .build();
+        affiliateRepository.save(pendingAff2);
+
+        mockAuthentication(pendingUser2, "CUSTOMER");
+        mockMvc.perform(get("/api/affiliate/coupon"))
+                .andDo(print())
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "rejected@atelie.com", roles = "CUSTOMER")
+    @DisplayName("FE05: GET /api/affiliate/profile - Criador REJECTED tenta acessar profile deve retornar 403")
+    void getProfile_ShouldReturn403_WhenAffiliateIsRejected() throws Exception {
+        User rejectedUser = new User();
+        rejectedUser.setId(UUID.randomUUID());
+        rejectedUser.setName("Rejected User");
+        rejectedUser.setEmail("rejected@atelie.com");
+        rejectedUser.setPassword("password123");
+        rejectedUser.setDocument("33344455566");
+        rejectedUser.setDocumentType("CPF");
+        rejectedUser.setRole(Role.CUSTOMER);
+        rejectedUser.setActive(true);
+        rejectedUser = userRepository.save(rejectedUser);
+
+        Affiliate rejectedAff = Affiliate.builder()
+                .id(UUID.randomUUID())
+                .userId(rejectedUser.getId())
+                .name("Rejected Affiliate")
+                .email("rejected@atelie.com")
+                .status(AffiliateStatus.REJECTED)
+                .code("REJECTED_AFF")
+                .commissionRate(new BigDecimal("5.00"))
+                .bankCode("001")
+                .bankAgency("1234")
+                .bankAccount("33333")
+                .bankAccountType("CHECKING")
+                .pixKey("rejected@atelie.com")
+                .build();
+        affiliateRepository.save(rejectedAff);
+
+        mockAuthentication(rejectedUser, "CUSTOMER");
+        mockMvc.perform(get("/api/affiliate/profile"))
+                .andDo(print())
+                .andExpect(status().isForbidden());
+    }
+
+    // ================================================================
+    // [SA] Seguranca Access Tests
+    // ================================================================
+
+    @Test
+    @DisplayName("SA01: GET /api/affiliate/profile - Usuario nao autenticado deve retornar 401 ou 403")
     void getProfile_ShouldReturn401_WhenUserNotAuthenticated() throws Exception {
         mockMvc.perform(get("/api/affiliate/profile"))
-            .andDo(print())
-            .andExpect(status().is4xxClientError());
+                .andDo(print())
+                .andExpect(status().is4xxClientError());
     }
 
     @Test
     @WithMockUser(username = "customer@atelie.com", roles = "CUSTOMER")
-    @DisplayName("SA02: GET /api/affiliate/profile - CUSTOMER tenta acessar rota de criador deve retornar 403")
+    @DisplayName("SA02: GET /api/affiliate/profile - CUSTOMER sem affiliate tenta acessar rota de criador deve retornar 403")
     void getProfile_ShouldReturn403_WhenUserIsCustomer() throws Exception {
         User customerUser = new User();
         customerUser.setId(UUID.randomUUID());
@@ -215,85 +457,29 @@ public class AffiliateControllerDDTTest {
 
         mockAuthentication(customerUser, "CUSTOMER");
         mockMvc.perform(get("/api/affiliate/profile"))
-            .andDo(print())
-            .andExpect(status().isForbidden());
+                .andDo(print())
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    @WithMockUser(username = "suspended@atelie.com", roles = "AFFILIATE")
-    @DisplayName("FE01: GET /api/affiliate/profile - Criador com status SUSPENDED tenta acessar deve retornar 403")
-    void getProfile_ShouldReturn403_WhenAffiliateIsSuspended() throws Exception {
-        User suspendedUser = new User();
-        suspendedUser.setId(UUID.randomUUID());
-        suspendedUser.setName("Suspended User");
-        suspendedUser.setEmail("suspended@atelie.com");
-        suspendedUser.setPassword("password123");
-        suspendedUser.setDocument("11122233344");
-        suspendedUser.setDocumentType("CPF");
-        suspendedUser.setRole(Role.CUSTOMER);
-        suspendedUser.setActive(true);
-        suspendedUser.setRole(Role.CUSTOMER);
-        suspendedUser = userRepository.save(suspendedUser);
-
-        Affiliate suspendedAff = Affiliate.builder()
-            .id(UUID.randomUUID())
-            .userId(suspendedUser.getId())
-            .name("Suspended Affiliate")
-            .email("suspended@atelie.com")
-            .status(AffiliateStatus.SUSPENDED)
-            .code("SUSPENDED_AFF")
-            .commissionRate(new BigDecimal("5.00"))
-            .bankCode("001")
-            .bankAgency("1234")
-            .bankAccount("99999")
-            .bankAccountType("CHECKING")
-            .pixKey("suspended@atelie.com")
-            .build();
-        affiliateRepository.save(suspendedAff);
-
-        mockAuthentication(suspendedUser, "CUSTOMER");
-        mockMvc.perform(get("/api/affiliate/profile"))
-            .andDo(print())
-            .andExpect(status().isForbidden());
-    }
-
-    @Test
-    @WithMockUser(username = "pending@atelie.com", roles = "AFFILIATE")
-    @DisplayName("FE02: GET /api/affiliate/metrics - Criador com status PENDING tenta acessar metricas deve retornar 403")
-    void getMetrics_ShouldReturn403_WhenAffiliateIsPending() throws Exception {
-        User pendingUser = new User();
-        pendingUser.setId(UUID.randomUUID());
-        pendingUser.setName("Pending User");
-        pendingUser.setEmail("pending@atelie.com");
-        pendingUser.setPassword("password123");
-        pendingUser.setDocument("44455566677");
-        pendingUser.setDocumentType("CPF");
-        pendingUser.setRole(Role.CUSTOMER);
-        pendingUser.setActive(true);
-        pendingUser.setRole(Role.CUSTOMER);
-        pendingUser = userRepository.save(pendingUser);
-
-        Affiliate pendingAff = Affiliate.builder()
-            .id(UUID.randomUUID())
-            .userId(pendingUser.getId())
-            .name("Pending Affiliate User")
-            .email("pending@atelie.com")
-            .status(AffiliateStatus.PENDING)
-            .code("PENDING_USER_CODE")
-            .commissionRate(new BigDecimal("5.00"))
-            .bankCode("001")
-            .bankAgency("1234")
-            .bankAccount("88888")
-            .bankAccountType("CHECKING")
-            .pixKey("pending@atelie.com")
-            .build();
-        affiliateRepository.save(pendingAff);
-
-        mockAuthentication(pendingUser, "CUSTOMER");
+    @DisplayName("SA03: GET /api/affiliate/metrics - Usuario nao autenticado deve retornar 401 ou 403")
+    void getMetrics_ShouldReturn401_WhenUserNotAuthenticated() throws Exception {
         mockMvc.perform(get("/api/affiliate/metrics"))
-            .andDo(print())
-            .andExpect(status().isForbidden());
+                .andDo(print())
+                .andExpect(status().is4xxClientError());
     }
+
+    @Test
+    @DisplayName("SA04: GET /api/affiliate/commissions - Usuario nao autenticado deve retornar 401 ou 403")
+    void getCommissions_ShouldReturn401_WhenUserNotAuthenticated() throws Exception {
+        mockMvc.perform(get("/api/affiliate/commissions"))
+                .andDo(print())
+                .andExpect(status().is4xxClientError());
+    }
+
+    // ================================================================
+    // [SI] Seguranca Injecao Tests
+    // ================================================================
 
     @Test
     @WithMockUser(username = "affiliate@atelie.com", roles = "CUSTOMER")
@@ -303,10 +489,57 @@ public class AffiliateControllerDDTTest {
         AffiliateSupportMessageRequest request = new AffiliateSupportMessageRequest(null, "<script>alert('XSS')</script>");
 
         mockMvc.perform(post("/api/affiliate/support/message")
-            .with(csrf())
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andDo(print())
-            .andExpect(status().isUnprocessableEntity());
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    @WithMockUser(username = "affiliate@atelie.com", roles = "CUSTOMER")
+    @DisplayName("SI02: POST /api/affiliate/support/message - SQL Injection no campo de mensagem deve ser rejeitado com 422")
+    void sendMessage_ShouldRejectSQLInjectionInMessage_WhenContainsMaliciousSQL() throws Exception {
+        mockAuthentication(affiliateUser, "CUSTOMER");
+        AffiliateSupportMessageRequest request = new AffiliateSupportMessageRequest(null,
+                "'; DROP TABLE affiliates; --");
+
+        mockMvc.perform(post("/api/affiliate/support/message")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    @WithMockUser(username = "affiliate@atelie.com", roles = "CUSTOMER")
+    @DisplayName("SI03: POST /api/affiliate/support/message - Iframe malicioso deve ser rejeitado com 422")
+    void sendMessage_ShouldRejectIframeInMessage_WhenContainsMaliciousIframe() throws Exception {
+        mockAuthentication(affiliateUser, "CUSTOMER");
+        AffiliateSupportMessageRequest request = new AffiliateSupportMessageRequest(null,
+                "<iframe src=\"https://evil.com\"></iframe>");
+
+        mockMvc.perform(post("/api/affiliate/support/message")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    // ================================================================
+    // [SD] Seguranca Data Tests
+    // ================================================================
+
+    @Test
+    @WithMockUser(username = "affiliate@atelie.com", roles = "CUSTOMER")
+    @DisplayName("SD01: GET /api/affiliate/profile - Senha do usuario nao deve ser exposta na resposta")
+    void getProfile_ShouldNotExposeSensitivePasswordData_WhenAffiliateIsApproved() throws Exception {
+        mockAuthentication(affiliateUser, "CUSTOMER");
+        mockMvc.perform(get("/api/affiliate/profile"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.password").doesNotExist());
     }
 }

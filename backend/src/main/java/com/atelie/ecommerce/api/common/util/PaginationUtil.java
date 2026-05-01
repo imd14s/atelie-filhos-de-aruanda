@@ -7,7 +7,9 @@ import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 public final class PaginationUtil {
 
@@ -69,5 +71,38 @@ public final class PaginationUtil {
 	 */
 	public static <D, R> Page<R> toPage(Page<D> domainPage, Function<D, R> mapper) {
 		return domainPage.map(mapper);
+	}
+
+	/**
+	 * Creates a Pageable object with safety limits.
+	 *
+	 * @param page
+	 *            The page number (0-indexed).
+	 * @param size
+	 *            The page size.
+	 * @param sort
+	 *            The sort string in format "field,direction".
+	 * @return A valid Pageable object.
+	 */
+	public static Pageable createPageable(int page, int size, String sort) {
+		int validatedPage = Math.max(page, 0);
+		int validatedSize = size <= 0 ? 10 : Math.min(size, 50);
+
+		Sort sortOrder = Sort.unsorted();
+		if (sort != null && sort.contains(",")) {
+			String[] parts = sort.split(",");
+			if (parts.length == 2) {
+				String field = parts[0].trim();
+				String direction = parts[1].trim();
+				try {
+					sortOrder = Sort.by(Sort.Direction.fromString(direction), field);
+				} catch (IllegalArgumentException exception) {
+					// Fallback to unsorted if direction is invalid
+					sortOrder = Sort.unsorted();
+				}
+			}
+		}
+
+		return PageRequest.of(validatedPage, validatedSize, sortOrder);
 	}
 }

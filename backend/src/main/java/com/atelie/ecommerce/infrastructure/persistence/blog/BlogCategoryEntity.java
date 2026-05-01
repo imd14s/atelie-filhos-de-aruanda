@@ -21,18 +21,10 @@ import jakarta.persistence.*;
 public class BlogCategoryEntity {
 	
 	public static class BlogCategoryEntityBuilder {
-		public BlogCategoryEntityBuilder title(String title) {
-			this.name = title;
+		public BlogCategoryEntityBuilder name(String name) {
+			this.title = name;
 			return this;
 		}
-	}
-
-	public String getTitle() {
-		return getName();
-	}
-
-	public void setTitle(String title) {
-		setName(title);
 	}
 
 	@Id
@@ -40,7 +32,13 @@ public class BlogCategoryEntity {
 	private UUID id;
 
 	@Column(nullable = false)
-	private String name;
+	private String title;
+
+	public String getName() { return getTitle(); }
+	public void setName(String name) { setTitle(name); }
+	
+	public String getTitle() { return title; }
+	public void setTitle(String title) { this.title = title; }
 
 	@Column(name = "parent_id")
 	private UUID parentId;
