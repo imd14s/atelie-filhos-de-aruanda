@@ -11,7 +11,6 @@ ChevronDown, ChevronRight, Plus, Tag, Plug, Repeat, Menu, X, Bell,
 TrendingUp, BookOpen, MessageSquare, Users2
 } = Icons;
 
-console.log('Icons loaded:', { Bell: !!Bell });
 
 
 interface NavItem {

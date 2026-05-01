@@ -100,9 +100,7 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
 
   const loadCategories = useCallback(async () => {
     try {
-      console.log('DEBUG loadCategories - fetching categories');
       const data = await CategoryService.getAll();
-      console.log('DEBUG loadCategories - got categories:', data.length, data.map(c => ({id: c.id, name: c.name})));
       setCategories(data);
       return data; // Retorna as categorias para quem chamou
     } catch (error) {
@@ -146,9 +144,7 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
     const init = async () => {
       // Carrega categorias PRIMEIRO antes de carregar o produto
       if (categories.length === 0) {
-        console.log('DEBUG: Carregando categorias antes do produto');
         const cats = await loadCategories();
-        console.log('DEBUG: Categorias carregadas:', cats?.length || 0);
         // Pequeno delay para garantir que o React atualizou o estado
         await new Promise(resolve => setTimeout(resolve, 100));
       }
@@ -158,8 +154,7 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
         const currentId = id;
         prevId.current = id; // Trava imediatamente para evitar race conditions
 
-        if (currentId) {
-          console.log('DEBUG: Carregando produto, categories.length:', categories.length);
+        if (currentId && currentId !== 'new') {
           await loadProduct();
         } else if (prevId.current !== null && prevId.current !== undefined) {
           // Apenas reseta se NÃO for o primeiro mount e estivermos indo para um novo (transição)
@@ -190,7 +185,7 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
       }
     };
     init();
-  }, [id, loadCategories, loadProduct, reset, categories.length]);
+  }, [id, loadCategories, loadProduct, reset, categories.length, watch]);
 
   // Sincronização Raiz -> Variantes (Herança) removida em favor de independência total de títulos/descrições
   // conforme solicitado. O formulário principal agora atua como o editor da variante selecionada.
@@ -380,14 +375,11 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
     });
 
     if (editingVariantId) {
-      console.log(`DEBUG: Atualizando variante ID=${editingVariantId} com novo título="${variant.title}"`);
       setVariants(prev => {
         const next = prev.map(vItem => {
           const match = vItem.id === editingVariantId;
-          if (match) console.log(`DEBUG: Match encontrado para ID=${vItem.id}`);
           return match ? { ...vItem, ...variant } : vItem;
         });
-        console.log('DEBUG: Nova lista de títulos:', next.map(varItem => varItem.title));
         return next;
       });
       setEditingVariantId(null);
@@ -448,7 +440,6 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
 
 
   const onSubmit: SubmitHandler<FormData> = async (data) => {
-    console.log('DEBUG: onSubmit data =', data);
     setIsSaving(true);
     try {
       let finalCategoryId = data.category;
@@ -477,7 +468,6 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
               return;
             }
           } else {
-            console.error("Falha ao criar nova categoria", exception);
             addToast('Erro ao criar a nova categoria. Tente novamente.', 'error');
             setIsSaving(false);
             return;
@@ -525,7 +515,6 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
       const urlMapping = new Map<string, string>();
       
       if (mediaWithFiles.length > 0) {
-        console.log(`DEBUG: Iniciando upload sequencial de ${mediaWithFiles.length} imagens.`);
         let count = 1;
         for (const media of mediaWithFiles) {
           if (!media.file) continue;
@@ -534,7 +523,6 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
           try {
             const result = await ProductService.uploadImage(media.file);
             urlMapping.set(media.url, result.url);
-            console.log(`DEBUG: Upload concluído para ${media.url} -> ${result.url}`);
           } catch (uploadError) {
             console.error('Erro no upload sequencial:', uploadError);
             throw new Error(`Falha ao enviar a imagem ${count}. Verifique sua internet e tente novamente.`);
@@ -700,7 +688,7 @@ const errorObj = error as Error;
         </div>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit, (error) => console.log('REACT_HOOK_FORM_FAILS', error))} className="space-y-4 md:space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 md:space-y-6">
 
         {/* Seção 1 - Mídia & Imagens */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mx-4 md:mx-0">
@@ -765,22 +753,25 @@ const errorObj = error as Error;
                 <Controller
                   name="category"
                   control={control}
-                  render={({ field }) => (
-                    <CreatableCategorySelect
-                      categories={categories}
-                      value={field.value}
-                      onChange={(val, newName) => {
-                        field.onChange(val || '');
-                        if (val && val.startsWith('NEW_') && newName) {
-                          setNewCategoryName(newName);
-                        } else if (!val || !val.startsWith('NEW_')) {
-                          setNewCategoryName(null);
-                        }
-                      }}
-                      error={errors.category?.message}
-                      testId="category-select"
-                    />
-                  )}
+                  render={({ field }) => {
+                    return (
+                      <CreatableCategorySelect
+                        key={id || 'new'}
+                        categories={categories}
+                        value={field.value}
+                        onChange={(val, newName) => {
+                          field.onChange(val || '');
+                          if (val && val.startsWith('NEW_') && newName) {
+                            setNewCategoryName(newName);
+                          } else if (!val || !val.startsWith('NEW_')) {
+                            setNewCategoryName(null);
+                          }
+                        }}
+                        error={errors.category?.message}
+                        testId="category-select"
+                      />
+                    );
+                  }}
                 />
               </div>
 

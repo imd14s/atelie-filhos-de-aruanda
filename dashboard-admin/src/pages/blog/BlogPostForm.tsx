@@ -264,17 +264,10 @@ export function BlogPostForm() {
         coverImageUrl: finalCoverUrl,
         categoryId: finalCategoryId,
         products: uniqueProducts.map((product, index) => ({
-          productId: p.id,
+          productId: product.id,
           position: index
         }))
       };
-
-      // Log de Auditoria Solicitado: Monitoramento da trajetória do dado antes da persistência
-      console.log('Investigação 409 - Trajetória do Dado:', {
-        postId: isEditing ? id : 'NEW',
-        productIds: postPayload.products?.map(_product => p.productId) || [],
-        hasDuplicatesRemoved: uniqueProducts.length < selectedProducts.length
-      });
 
       if (isEditing) {
         if (!id) throw new Error('ID do artigo não encontrado para atualização.');
@@ -591,7 +584,6 @@ export function BlogPostForm() {
           <button
             type="button"
             onClick={() => {
-              console.log('[DEBUG] Preview Content:', formData.content);
               setPreviewOpen(true);
             }}
             className="inline-flex items-center px-4 py-2 border border-indigo-600 rounded-lg shadow-sm text-sm font-medium text-indigo-600 bg-white hover:bg-indigo-50 transition"

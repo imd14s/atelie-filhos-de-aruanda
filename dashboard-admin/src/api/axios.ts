@@ -2,7 +2,6 @@ import axios from 'axios';
 import { loadingControl } from '../context/LoadingContext';
 
 const API_URL = import.meta.env.VITE_API_URL;
-console.log("vindo do import.meta.env.VITE_API_URL", API_URL);
 
 export const api = axios.create({
   baseURL: `${API_URL}/api`,

@@ -345,7 +345,6 @@ const productToUpdate = {
       })
     };
 
-    console.log('DEBUG: Sending update payload:', productToUpdate);
     formData.append('product', new Blob([JSON.stringify(productToUpdate)], { type: 'application/json' }));
     filesMapping.forEach((file, id) => {
       formData.append('images', file, id);

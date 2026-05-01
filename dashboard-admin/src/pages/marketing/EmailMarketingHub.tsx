@@ -708,7 +708,6 @@ const loadCampaigns = useCallback(async () => {
     const handleSaveSignature = async (event: React.FormEvent) => {
         event.preventDefault();
         setIsSavingSignature(true);
-        console.log('DEBUG: Saving signature payload:', JSON.stringify(signatureForm));
         try {
             await api.post('/marketing/signatures', signatureForm);
             loadDesignData();
