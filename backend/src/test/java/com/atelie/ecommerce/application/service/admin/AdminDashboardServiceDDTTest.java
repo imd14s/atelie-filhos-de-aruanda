@@ -82,6 +82,8 @@ class AdminDashboardServiceDDTTest {
 	@DisplayName("getSummary() - Security scenarios")
 	void getSummary_ShouldBeSecure(SummaryScenario scenario) {
 		mockFullData();
+		AdminSummaryData result = adminDashboardService.getSummary();
+		assertNotNull(result);
 	}
 
 	static Stream<SummaryScenario> provideSecurityScenarios() {

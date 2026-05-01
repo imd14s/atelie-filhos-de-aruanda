@@ -20,6 +20,8 @@ public class BlogMapper {
 	}
 
 	public List<BlogCategoryResponse> toCategoryResponseList(List<BlogCategory> categories) {
+		if (categories == null)
+			return List.of();
 		return categories.stream().map(this::toResponse).collect(Collectors.toList());
 	}
 

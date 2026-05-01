@@ -48,11 +48,11 @@ class AuditServiceDDTTest {
 
 	private AuditLog createMockAuditLog(UUID id, AuditAction action, AuditResource resource, String resourceId) {
 		AuditLog log = mock(AuditLog.class);
-		when(log.getId()).thenReturn(id);
-		when(log.getAction()).thenReturn(action);
-		when(log.getResource()).thenReturn(resource);
-		when(log.getResourceId()).thenReturn(resourceId);
-		when(log.getTimestamp()).thenReturn(LocalDateTime.now());
+		lenient().when(log.getId()).thenReturn(id);
+		lenient().when(log.getAction()).thenReturn(action);
+		lenient().when(log.getResource()).thenReturn(resource);
+		lenient().when(log.getResourceId()).thenReturn(resourceId);
+		lenient().when(log.getTimestamp()).thenReturn(LocalDateTime.now());
 		return log;
 	}
 

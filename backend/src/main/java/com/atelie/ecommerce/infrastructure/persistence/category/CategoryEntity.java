@@ -67,6 +67,8 @@ public class CategoryEntity {
 
 	@PrePersist
 	protected void onPrePersist() {
+		if (id == null)
+			id = UUID.randomUUID();
 		if (createdAt == null)
 			createdAt = LocalDateTime.now();
 		if (updatedAt == null)

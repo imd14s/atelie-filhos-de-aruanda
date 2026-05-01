@@ -201,10 +201,14 @@ Cada agente DEVE seguir este fluxo para CADA task:
 - `ProductQuestionServiceTest`
 - `PasswordResetServiceDDTTest`
 
-### 3. Erros de Conversão
-**Teste:** `PasswordResetServiceDDTTest`
-**Erro:** `Failed to convert String "newPass123" to type java.lang.Class`
-**Solução:** Corrigir assinatura do método de teste
+- [ ] `AnalyticsSettingsControllerDDTTest` - Contrato/Segurança
+- [ ] NPEs em Mappers (Audit, Blog, Coupon, UserAddress, Cart, Affiliate)
+- [ ] `GtinGeneratorServiceDDTTest` - MethodSource não encontrado
+- [ ] `OrderMapperDDTTest` - Erro de escala BigDecimal
+- [ ] `AdminDashboardServiceDDTTest` - UnnecessaryStubbing
+- [ ] `PaymentServiceDDTTest` - Divergência de valores
+- [ ] `S3StorageServiceDDTTest` - Erro de conexão Localstack/Minio
+- [ ] `CategoryIntegrationTest` - Falhas 500 e NPE
 
 ---
 

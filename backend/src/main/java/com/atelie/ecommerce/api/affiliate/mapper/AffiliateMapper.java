@@ -26,8 +26,8 @@ public class AffiliateMapper {
 		if (request == null)
 			return null;
 
-		return Affiliate.builder().userId(request.userId()).name(request.name()).email(request.email())
-				.status(AffiliateStatus.PENDING).appliedAt(java.time.LocalDateTime.now()).build();
+		return Affiliate.builder().id(java.util.UUID.randomUUID()).userId(request.userId()).name(request.name())
+				.email(request.email()).status(AffiliateStatus.PENDING).appliedAt(java.time.LocalDateTime.now()).build();
 	}
 
 	/**

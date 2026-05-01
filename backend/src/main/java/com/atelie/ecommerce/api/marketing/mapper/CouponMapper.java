@@ -36,6 +36,8 @@ public class CouponMapper {
 	}
 
 	public CouponValidationResponse toValidationResponse(CouponValidationResult result, BigDecimal finalTotal) {
+		if (result == null)
+			return new CouponValidationResponse(false, "Erro interno na validação", null, BigDecimal.ZERO, finalTotal);
 		return new CouponValidationResponse(result.valid(), result.message(),
 				result.coupon() != null ? toResponse(result.coupon()) : null, result.discountAmount(), finalTotal);
 	}

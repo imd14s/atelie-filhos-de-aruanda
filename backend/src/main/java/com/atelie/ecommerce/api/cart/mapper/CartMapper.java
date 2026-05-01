@@ -20,6 +20,7 @@ import com.atelie.ecommerce.domain.cart.model.CartItem;
 @Mapper(componentModel = "spring")
 public interface CartMapper {
 
+	@Mapping(target = "id", source = "cartId")
 	CartResponseDTO toResponse(Cart domain);
 
 	@Mapping(target = "id", source = "productId")

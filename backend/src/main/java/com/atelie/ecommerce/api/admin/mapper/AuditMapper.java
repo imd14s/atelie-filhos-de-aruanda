@@ -22,7 +22,7 @@ public class AuditMapper {
                 model.getPerformedByUserName(), 
                 model.getPerformedByUserEmail()
             ),
-            model.getTimestamp().toString(), 
+            model.getTimestamp() != null ? model.getTimestamp().toString() : null, 
             model.getTenantId()
         );
     }

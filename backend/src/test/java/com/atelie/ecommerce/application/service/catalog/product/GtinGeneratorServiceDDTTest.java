@@ -46,6 +46,10 @@ class GtinGeneratorServiceDDTTest {
         new GtinScenario("T03: [CF] EAN-13 contains only digits",
             '2', 13, "LOW")
     };
+    
+    static Stream<GtinScenario> provideFormatScenarios() {
+        return Stream.of(GTIN_FORMAT_MATRIX);
+    }
 
     @BeforeEach
     void setUp() {
@@ -79,9 +83,6 @@ class GtinGeneratorServiceDDTTest {
                 "EAN-13 must contain only digits");
         }
 
-        static Stream<GtinScenario> provideFormatScenarios() {
-            return Stream.of(GTIN_FORMAT_MATRIX);
-        }
 
         /**
          * [CF] Tests that generated EAN-13 has valid check digit.

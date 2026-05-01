@@ -251,7 +251,7 @@ class OrderMapperDDTTest {
             OrderItemResponse result = mapper.toItemResponse(item);
 
             assertNotNull(result);
-            assertEquals(BigDecimal.ZERO, result.totalPrice());
+            assertEquals(0, result.totalPrice().compareTo(BigDecimal.ZERO));
         }
 
         @Test
@@ -267,7 +267,7 @@ class OrderMapperDDTTest {
             OrderItemResponse result = mapper.toItemResponse(item);
 
             assertNotNull(result);
-            assertEquals(BigDecimal.ZERO, result.totalPrice());
+            assertEquals(0, result.totalPrice().compareTo(BigDecimal.ZERO));
         }
 
         @Test
@@ -418,7 +418,7 @@ class OrderMapperDDTTest {
 
             OrderItemResponse result = mapper.toItemResponse(item);
 
-            assertEquals(BigDecimal.ZERO, result.totalPrice());
+            assertEquals(0, result.totalPrice().compareTo(BigDecimal.ZERO));
         }
 
         @Test
@@ -430,7 +430,7 @@ class OrderMapperDDTTest {
 
             OrderItemResponse result = mapper.toItemResponse(item);
 
-            assertEquals(BigDecimal.ZERO, result.totalPrice());
+            assertEquals(0, result.totalPrice().compareTo(BigDecimal.ZERO));
         }
 
         @Test
@@ -442,7 +442,7 @@ class OrderMapperDDTTest {
 
             OrderItemResponse result = mapper.toItemResponse(item);
 
-            assertEquals(BigDecimal.ZERO, result.totalPrice());
+            assertEquals(0, result.totalPrice().compareTo(BigDecimal.ZERO));
         }
     }
 }

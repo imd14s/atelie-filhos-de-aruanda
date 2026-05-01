@@ -26,7 +26,7 @@ public class UserAddress {
         this.id = id; this.userId = userId; this.label = label;
         this.street = street; this.number = number; this.complement = complement;
         this.neighborhood = neighborhood; this.city = city; this.state = state;
-        this.zipCode = zipCode; this.isDefault = isDefault;
+        this.zipCode = zipCode; this.isDefault = isDefault != null ? isDefault : false;
     }
 
     public UUID getId() { return id; }
@@ -79,6 +79,7 @@ public class UserAddress {
         public UserAddressBuilder isDefault(Boolean isDefault) { this.isDefault = isDefault; return this; }
 
         public UserAddress build() {
+            if (isDefault == null) isDefault = false;
             return new UserAddress(id, userId, label, street, number, complement, neighborhood, city, state, zipCode, isDefault);
         }
     }
