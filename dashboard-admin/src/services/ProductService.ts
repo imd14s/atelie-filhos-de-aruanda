@@ -10,6 +10,7 @@ interface BackendMedia {
 }
 
 interface BackendVariant {
+  id?: string;
   variantId: string;
   productId?: string;
   sku: string;
@@ -37,7 +38,8 @@ interface BackendVariant {
 }
 
 interface BackendProduct {
-  productId: string;
+  id?: string; // Mapped from productId in backend
+  productId?: string;
   active: boolean;
   alertEnabled?: boolean;
   category: string | { id: string };
@@ -91,7 +93,7 @@ export const ProductService = {
       if (displayMode === 'variant') {
         // Mapeamento de VARIANTE INDIVIDUAL para formato de PRODUTO
         return {
-          id: item.variantId,
+          id: item.variantId || item.id,
           productId: item.productId,
           title: item.title,
           price: item.price,
@@ -102,7 +104,7 @@ export const ProductService = {
           sku: item.sku,
           imageUrl: item.imageUrl,
           variants: [{
-            id: item.variantId,
+            id: item.variantId || item.id,
             sku: item.sku,
             title: item.title,
             price: item.price,
@@ -117,18 +119,17 @@ export const ProductService = {
         } as unknown as Product;
       }
 
-    // Mapeamento de PRODUTO AGRUPADO
+      // Mapeamento de PRODUTO AGRUPADO
+      const productId = item.productId || item.id;
       const parentVariantId = item.parentVariantId;
       const variants = (item.variants || []).map((_v: any) => ({
         ..._v,
-        id: _v.variantId, // Normalize
+        id: _v.variantId || _v.id, // Normalize
         stock: _v.stock ?? 0
       }));
 
-      const parentVariant = variants.find((_v: any) => _v.id === parentVariantId) || variants[0];
-
       return {
-        id: item.productId,
+        id: productId,
         active: item.active,
         alertEnabled: item.alertEnabled,
         category: (typeof item.category === 'string' ? item.category : item.category?.id || '') as string,
@@ -136,7 +137,7 @@ export const ProductService = {
         stock: item.stock ?? 0,
         variants: variants.map((v: any) => ({
           ...v,
-          id: v.id || v.variantId,
+          id: v.id,
           sku: v.sku,
           title: v.title,
           description: v.description,
@@ -201,7 +202,7 @@ export const ProductService = {
 
     // Adapter: Transform Backend Entity to Frontend Interface
     const product: Product = {
-      id: data.productId,
+      id: (data.productId || data.id) as string,
       active: data.active !== false,
       alertEnabled: data.alertEnabled,
       category: (typeof data.category === 'string' ? data.category : data.category?.id || '') as string,

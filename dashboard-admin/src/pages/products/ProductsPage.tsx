@@ -281,9 +281,9 @@ export function ProductsPage() {
                         Nenhum produto encontrado.
                       </td>
                     </tr>
-            ) : (
-              safeProducts.map((item: any) => (
-                <tr key={`${item.id}-${displayMode}`} className={clsx("hover:bg-gray-50 transition", displayMode === 'variant' && "bg-indigo-50/20")}>
+              ) : (
+                safeProducts.map((item: any, index: number) => (
+                  <tr key={`${item.id || index}-${displayMode}`} className={clsx("hover:bg-gray-50 transition", displayMode === 'variant' && "bg-indigo-50/20")}>
                   <td className="p-4">
                     <div className="flex items-center gap-3">
                       {(() => {
