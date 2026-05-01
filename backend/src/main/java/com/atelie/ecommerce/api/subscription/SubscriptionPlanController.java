@@ -32,27 +32,58 @@ public class SubscriptionPlanController {
 		this.planService = planService;
 	}
 
+	/**
+	 * Lista todos os planos de assinatura cadastrados.
+	 *
+	 * @return ResponseEntity contendo uma lista de {@link SubscriptionPlanResponse}.
+	 */
 	@GetMapping
 	public ResponseEntity<List<SubscriptionPlanResponse>> getAll() {
 		return ResponseEntity.ok(planService.listAll().stream().map(this::toResponse).collect(Collectors.toList()));
 	}
 
+	/**
+	 * Lista apenas os planos de assinatura ativos.
+	 *
+	 * @return ResponseEntity contendo uma lista de planos ativos.
+	 */
 	@GetMapping("/active")
 	public ResponseEntity<List<SubscriptionPlanResponse>> getActive() {
 		return ResponseEntity.ok(planService.listActive().stream().map(this::toResponse).collect(Collectors.toList()));
 	}
 
+	/**
+	 * Busca os detalhes de um plano de assinatura específico pelo seu UUID.
+	 *
+	 * @param entityId O UUID do plano.
+	 * @return ResponseEntity contendo o plano encontrado.
+	 */
 	@GetMapping("/{entityId}")
 	public ResponseEntity<SubscriptionPlanResponse> getById(@PathVariable UUID entityId) {
 		return ResponseEntity.ok(toResponse(planService.getById(entityId)));
 	}
 
+	/**
+	 * Cria um novo plano de assinatura com suporte a upload de imagem.
+	 *
+	 * @param request DTO contendo os dados do plano.
+	 * @param image   Arquivo de imagem opcional para o plano.
+	 * @return ResponseEntity contendo o plano criado.
+	 */
 	@PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
 	public ResponseEntity<SubscriptionPlanResponse> create(@RequestPart("plan") SubscriptionPlanRequest request,
 			@RequestPart(value = "image", required = false) MultipartFile image) {
 		return ResponseEntity.ok(toResponse(planService.savePlan(toDomain(request), image)));
 	}
 
+	/**
+	 * Atualiza um plano de assinatura existente.
+	 *
+	 * @param entityId O UUID do plano a ser atualizado.
+	 * @param request  DTO contendo os novos dados do plano.
+	 * @param image    Nova imagem opcional para o plano.
+	 * @return ResponseEntity contendo o plano atualizado.
+	 */
 	@PutMapping(value = "/{entityId}", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
 	public ResponseEntity<SubscriptionPlanResponse> update(@PathVariable UUID entityId,
 			@RequestPart("plan") SubscriptionPlanRequest request,
@@ -63,12 +94,25 @@ public class SubscriptionPlanController {
 		return ResponseEntity.ok(toResponse(planService.savePlan(domain, image)));
 	}
 
+	/**
+	 * Remove um plano de assinatura do sistema.
+	 *
+	 * @param entityId O UUID do plano a ser removido.
+	 * @return ResponseEntity sem conteúdo (204).
+	 */
 	@DeleteMapping("/{entityId}")
 	public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
 		planService.delete(entityId);
 		return ResponseEntity.noContent().build();
 	}
 
+	/**
+	 * Calcula o valor detalhado de uma assinatura com base no plano, frequência e produtos selecionados.
+	 *
+	 * @param entityId O UUID do plano.
+	 * @param request  DTO contendo as configurações de cálculo.
+	 * @return ResponseEntity contendo o detalhamento de preços {@link SubscriptionPriceCalculateResponse}.
+	 */
 	@PostMapping("/{entityId}/calculate")
 	public ResponseEntity<SubscriptionPriceCalculateResponse> calculate(@PathVariable UUID entityId,
 			@RequestBody SubscriptionPriceCalculateRequest request) {
@@ -168,28 +212,60 @@ public class SubscriptionPlanController {
 				.createdAt(domain.getCreatedAt()).updatedAt(domain.getUpdatedAt()).build();
 	}
 
+	/**
+	 * Recupera os templates de personalização vinculados a um plano.
+	 *
+	 * @param entityId O UUID do plano.
+	 * @return ResponseEntity contendo a lista de templates.
+	 */
 	@GetMapping("/{entityId}/templates")
 	public ResponseEntity<List<SubscriptionPlanTemplateEntity>> getTemplates(@PathVariable UUID entityId) {
 		return ResponseEntity.ok(planService.getTemplatesByPlanId(entityId));
 	}
 
+	/**
+	 * Adiciona um novo template de personalização a um plano.
+	 *
+	 * @param entityId O UUID do plano.
+	 * @param template Objeto contendo os dados do template.
+	 * @return ResponseEntity contendo o template criado.
+	 */
 	@PostMapping("/{entityId}/templates")
 	public ResponseEntity<SubscriptionPlanTemplateEntity> createTemplate(@PathVariable UUID entityId,
 			@RequestBody SubscriptionPlanTemplateEntity template) {
 		return ResponseEntity.ok(planService.createTemplate(entityId, template));
 	}
 
+	/**
+	 * Busca um template de personalização específico.
+	 *
+	 * @param templateId O UUID do template.
+	 * @return ResponseEntity contendo o template encontrado.
+	 */
 	@GetMapping("/templates/{templateId}")
 	public ResponseEntity<SubscriptionPlanTemplateEntity> getTemplate(@PathVariable UUID templateId) {
 		return ResponseEntity.ok(planService.getTemplateById(templateId));
 	}
 
+	/**
+	 * Atualiza um template de personalização existente.
+	 *
+	 * @param templateId O UUID do template a ser atualizado.
+	 * @param template   Objeto com os novos dados do template.
+	 * @return ResponseEntity contendo o template atualizado.
+	 */
 	@PutMapping("/templates/{templateId}")
 	public ResponseEntity<SubscriptionPlanTemplateEntity> updateTemplate(@PathVariable UUID templateId,
 			@RequestBody SubscriptionPlanTemplateEntity template) {
 		return ResponseEntity.ok(planService.updateTemplate(templateId, template));
 	}
 
+	/**
+	 * Remove um template de personalização.
+	 *
+	 * @param templateId O UUID do template a ser removido.
+	 * @return ResponseEntity sem conteúdo (204).
+	 */
 	@DeleteMapping("/templates/{templateId}")
 	public ResponseEntity<Void> deleteTemplate(@PathVariable UUID templateId) {
 		planService.deleteTemplate(templateId);

@@ -14,7 +14,7 @@ public class Subscription {
 	private UUID userId;
 	private String planName;
 	private SubscriptionStatus status;
-	private SubscriptionFrequency frequency;
+	private MarketingSubscriptionFrequency frequency;
 	private LocalDateTime nextBillingAt;
 	private LocalDateTime createdAt;
 
@@ -22,7 +22,7 @@ public class Subscription {
 		ACTIVE, PAUSED, CANCELLED, EXPIRED
 	}
 
-	public enum SubscriptionFrequency {
+	public enum MarketingSubscriptionFrequency {
 		WEEKLY, MONTHLY
 	}
 }

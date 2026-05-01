@@ -42,4 +42,6 @@ public interface AffiliateService {
 	void validateAccess(AffiliateStatus status, String operation);
 
 	boolean hasAffiliateByUserId(UUID userId);
+
+	Affiliate findByCode(String code);
 }

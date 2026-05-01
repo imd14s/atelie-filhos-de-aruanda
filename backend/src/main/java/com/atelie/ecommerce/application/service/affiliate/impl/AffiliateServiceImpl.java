@@ -301,4 +301,10 @@ public class AffiliateServiceImpl implements AffiliateService {
 	public boolean hasAffiliateByUserId(UUID userId) {
 		return affiliateRepository.findByUserId(userId).isPresent();
 	}
+
+	@Override
+	public Affiliate findByCode(String code) {
+		return affiliateRepository.findByCode(code)
+				.orElseThrow(() -> new AffiliateNotFoundException("Affiliate not found with code: " + code));
+	}
 }

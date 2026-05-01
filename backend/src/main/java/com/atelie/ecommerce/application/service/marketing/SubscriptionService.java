@@ -109,7 +109,7 @@ public class SubscriptionService {
 	}
 
 	private LocalDateTime calculateNextBilling(Subscription subscription) {
-		if (subscription.getFrequency() == Subscription.SubscriptionFrequency.WEEKLY) {
+		if (subscription.getFrequency() == Subscription.MarketingSubscriptionFrequency.WEEKLY) {
 			return subscription.getNextBillingAt().plusWeeks(1);
 		} else {
 			return subscription.getNextBillingAt().plusMonths(1);
@@ -122,7 +122,7 @@ public class SubscriptionService {
 		return Subscription.builder().id(entity.getId())
 				.userId(entity.getUser() != null ? entity.getUser().getId() : null).planName(entity.getPlanName())
 				.status(Subscription.SubscriptionStatus.valueOf(entity.getStatus()))
-				.frequency(Subscription.SubscriptionFrequency.valueOf(entity.getFrequency()))
+				.frequency(Subscription.MarketingSubscriptionFrequency.valueOf(entity.getFrequency()))
 				.nextBillingAt(entity.getNextBillingAt()).createdAt(entity.getCreatedAt()).build();
 	}
 }

@@ -28,6 +28,13 @@ public class SubscriptionCouponController {
 		this.subscriptionRepository = subscriptionRepository;
 	}
 
+	/**
+	 * Lista todos os cupons disponíveis ou associados a uma assinatura específica.
+	 *
+	 * @param principal      O usuário autenticado extraído do contexto de segurança.
+	 * @param subscriptionId O UUID da assinatura alvo.
+	 * @return ResponseEntity contendo uma lista de objetos {@link SubscriptionCouponResponse}.
+	 */
 	@GetMapping("/{subscriptionId}/coupons")
 	public ResponseEntity<List<SubscriptionCouponResponse>> getCoupons(@AuthenticationPrincipal UserPrincipal principal,
 			@PathVariable UUID subscriptionId) {
@@ -45,6 +52,14 @@ public class SubscriptionCouponController {
 		return ResponseEntity.ok(response);
 	}
 
+	/**
+	 * Valida a aplicabilidade de um cupom de desconto a uma assinatura.
+	 *
+	 * @param principal      O usuário autenticado extraído do contexto de segurança.
+	 * @param subscriptionId O UUID da assinatura.
+	 * @param request        DTO contendo o código do cupom a ser validado.
+	 * @return ResponseEntity contendo o resultado da validação {@link CouponValidationResponse}.
+	 */
 	@PostMapping("/{subscriptionId}/coupons/validate")
 	public ResponseEntity<CouponValidationResponse> validateCoupon(@AuthenticationPrincipal UserPrincipal principal,
 			@PathVariable UUID subscriptionId, @RequestBody ValidateCouponRequest request) {
@@ -58,6 +73,14 @@ public class SubscriptionCouponController {
 				result.discountPercentage(), result.discountFixed()));
 	}
 
+	/**
+	 * Aplica e consome um cupom de desconto em uma assinatura específica.
+	 *
+	 * @param principal      O usuário autenticado extraído do contexto de segurança.
+	 * @param subscriptionId O UUID da assinatura.
+	 * @param code           O código do cupom a ser utilizado.
+	 * @return ResponseEntity contendo o status da operação {@link UseCouponResponse}.
+	 */
 	@PostMapping("/{subscriptionId}/coupons/{code}/use")
 	public ResponseEntity<UseCouponResponse> useCoupon(@AuthenticationPrincipal UserPrincipal principal,
 			@PathVariable UUID subscriptionId, @PathVariable String code) {

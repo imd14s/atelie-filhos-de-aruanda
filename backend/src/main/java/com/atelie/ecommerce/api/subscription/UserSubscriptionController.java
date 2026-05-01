@@ -39,6 +39,12 @@ public class UserSubscriptionController {
 		this.subscriptionMapper = subscriptionMapper;
 	}
 
+	/**
+	 * Recupera todas as assinaturas associadas ao usuário autenticado.
+	 *
+	 * @param principal O usuário autenticado extraído do contexto de segurança.
+	 * @return ResponseEntity contendo uma lista de objetos {@link UserSubscriptionResponse}.
+	 */
 	@GetMapping("/my")
 	public ResponseEntity<List<UserSubscriptionResponse>> getMySubscriptions(
 			@AuthenticationPrincipal UserPrincipal principal) {
@@ -47,6 +53,13 @@ public class UserSubscriptionController {
 				.map(subscriptionMapper::toResponse).collect(Collectors.toList()));
 	}
 
+	/**
+	 * Cria uma nova assinatura para o usuário autenticado.
+	 *
+	 * @param principal O usuário autenticado extraído do contexto de segurança.
+	 * @param request   DTO contendo os dados necessários para a criação da assinatura (plano, frequência, itens, etc).
+	 * @return ResponseEntity contendo o objeto {@link UserSubscriptionResponse} da assinatura criada.
+	 */
 	@PostMapping
 	public ResponseEntity<UserSubscriptionResponse> create(@AuthenticationPrincipal UserPrincipal principal,
 			@Valid @RequestBody SubscriptionRequestDTO request) {
@@ -68,6 +81,14 @@ public class UserSubscriptionController {
 				.ok(subscriptionMapper.toResponse(subscriptionService.createSubscription(userId, domainRequest)));
 	}
 
+	/**
+	 * Atualiza o status de uma assinatura específica.
+	 *
+	 * @param principal O usuário autenticado extraído do contexto de segurança.
+	 * @param id        O UUID da assinatura a ser atualizada.
+	 * @param status    O novo status desejado.
+	 * @return ResponseEntity contendo o objeto {@link UserSubscriptionResponse} com o status atualizado.
+	 */
 	@PatchMapping("/{id}/status")
 	public ResponseEntity<UserSubscriptionResponse> updateStatus(@AuthenticationPrincipal UserPrincipal principal,
 			@PathVariable UUID id, @RequestParam String status) {

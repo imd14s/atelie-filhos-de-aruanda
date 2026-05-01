@@ -132,9 +132,10 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						.requestMatchers("/api/abandoned-carts/**").authenticated()
 
 						// Affiliate Program
+						.requestMatchers(HttpMethod.GET, "/api/affiliate/*/validate").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/affiliate/apply").authenticated()
 						.requestMatchers("/api/affiliate/**").authenticated() // Granular RBAC via @PreAuthorize
-																				// ('AFFILIATE')
+																			// ('AFFILIATE')
 
 						// Subscriptions
 						.requestMatchers("/api/subscriptions/**").authenticated()

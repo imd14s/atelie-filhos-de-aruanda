@@ -55,6 +55,13 @@ public class AdminAffiliateController {
 	private final AffiliateMapper affiliateMapper;
 	private final AffiliateCommissionMapper commissionMapper;
 
+	/**
+	 * Lista todos os criadores cadastrados com suporte a paginação e filtro por status.
+	 *
+	 * @param status   Filtro opcional por status (PENDING, APPROVED, etc).
+	 * @param pageable Configurações de paginação.
+	 * @return ResponseEntity contendo uma página de {@link AffiliateDTO}.
+	 */
 	@GetMapping
 	@Operation(summary = "Listar todos os criadores com paginação entity filtro de status")
 	public ResponseEntity<Page<AffiliateDTO>> getAll(@RequestParam(required = false) String status, Pageable pageable) {
@@ -64,6 +71,12 @@ public class AdminAffiliateController {
 						affiliateService.getCellphoneByUserId(affiliate.getUserId()))));
 	}
 
+	/**
+	 * Recupera os detalhes completos de um criador específico pelo seu UUID.
+	 *
+	 * @param affiliateId O UUID do criador.
+	 * @return ResponseEntity contendo o {@link AffiliateDTO}.
+	 */
 	@GetMapping("/{id}")
 	@Operation(summary = "Buscar criador por ID")
 	public ResponseEntity<AffiliateDTO> getById(@PathVariable("id") UUID affiliateId) {
@@ -73,6 +86,13 @@ public class AdminAffiliateController {
 		return ResponseEntity.ok(affiliateMapper.toDTO(affiliate, document, cellphone));
 	}
 
+	/**
+	 * Aprova uma solicitação de criador, definindo sua taxa de comissão e gerando cupom.
+	 *
+	 * @param affiliateId O UUID do criador a ser aprovado.
+	 * @param request     DTO contendo a taxa de comissão e configurações do cupom.
+	 * @return ResponseEntity contendo os dados do criador aprovado.
+	 */
 	@PostMapping("/{id}/approve")
 	@Operation(summary = "Aprovar solicitação de criador entity configurar taxas/cupom")
 	@Transactional
@@ -92,6 +112,13 @@ public class AdminAffiliateController {
 		return ResponseEntity.ok(affiliateMapper.toDTO(affiliate, document, cellphone));
 	}
 
+	/**
+	 * Rejeita uma solicitação de adesão ao programa.
+	 *
+	 * @param affiliateId O UUID do criador.
+	 * @param body        Mapa contendo o motivo da rejeição ("reason").
+	 * @return ResponseEntity contendo os dados do criador com status REJECTED.
+	 */
 	@PostMapping("/{id}/reject")
 	@Operation(summary = "Rejeitar solicitação de criador")
 	public ResponseEntity<AffiliateDTO> reject(@PathVariable("id") UUID affiliateId, @RequestBody Map<String, String> body) {
@@ -102,6 +129,13 @@ public class AdminAffiliateController {
 		return ResponseEntity.ok(affiliateMapper.toDTO(affiliate, document, cellphone));
 	}
 
+	/**
+	 * Suspende temporariamente as operações de um criador ativo.
+	 *
+	 * @param affiliateId O UUID do criador.
+	 * @param body        Mapa contendo o motivo da suspensão ("reason").
+	 * @return ResponseEntity contendo os dados do criador com status SUSPENDED.
+	 */
 	@PostMapping("/{id}/suspend")
 	@Operation(summary = "Suspender um criador ativo")
 	public ResponseEntity<AffiliateDTO> suspend(@PathVariable("id") UUID affiliateId, @RequestBody Map<String, String> body) {
@@ -112,6 +146,12 @@ public class AdminAffiliateController {
 		return ResponseEntity.ok(affiliateMapper.toDTO(affiliate, document, cellphone));
 	}
 
+	/**
+	 * Reativa um criador que estava previamente suspenso.
+	 *
+	 * @param affiliateId O UUID do criador.
+	 * @return ResponseEntity contendo os dados do criador com status APPROVED.
+	 */
 	@PostMapping("/{id}/reinstate")
 	@Operation(summary = "Reativar um criador suspenso")
 	public ResponseEntity<AffiliateDTO> reinstate(@PathVariable("id") UUID affiliateId) {
@@ -121,6 +161,12 @@ public class AdminAffiliateController {
 		return ResponseEntity.ok(affiliateMapper.toDTO(affiliate, document, cellphone));
 	}
 
+	/**
+	 * Cria simultaneamente um novo usuário e um perfil de criador já aprovado.
+	 *
+	 * @param request DTO com dados do usuário e configurações de afiliado.
+	 * @return ResponseEntity contendo o {@link AffiliateDTO} do criador criado.
+	 */
 	@PostMapping
 	@Operation(summary = "Criar novo usuário entity criador aprovado simultaneamente")
 	public ResponseEntity<AffiliateDTO> create(@RequestBody @Valid AffiliateCreateRequest request) {
@@ -130,6 +176,13 @@ public class AdminAffiliateController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(affiliateMapper.toDTO(affiliate, document, cellphone));
 	}
 
+	/**
+	 * Atualiza dados cadastrais e configurações de um criador existente.
+	 *
+	 * @param affiliateId O UUID do criador.
+	 * @param request     DTO com os novos dados.
+	 * @return ResponseEntity contendo o criador atualizado.
+	 */
 	@PatchMapping("/{id}")
 	@Operation(summary = "Atualização completa de dados do criador entity usuário")
 	public ResponseEntity<AffiliateDTO> update(@PathVariable("id") UUID affiliateId,
@@ -140,6 +193,13 @@ public class AdminAffiliateController {
 		return ResponseEntity.ok(affiliateMapper.toDTO(affiliate, document, cellphone));
 	}
 
+	/**
+	 * Atualiza apenas a taxa de comissão de um criador específico.
+	 *
+	 * @param affiliateId O UUID do criador.
+	 * @param body        Mapa contendo a nova "commissionRate".
+	 * @return ResponseEntity sem conteúdo (204).
+	 */
 	@PatchMapping("/{id}/commission")
 	@Operation(summary = "Atualizar taxa de comissão de um criador")
 	public ResponseEntity<Void> updateCommission(@PathVariable("id") UUID affiliateId,
@@ -149,6 +209,13 @@ public class AdminAffiliateController {
 		return ResponseEntity.noContent().build();
 	}
 
+	/**
+	 * Atualiza a porcentagem de desconto vinculada ao cupom de um criador.
+	 *
+	 * @param affiliateId O UUID do criador.
+	 * @param body        Mapa contendo a nova "discountPercentage".
+	 * @return ResponseEntity contendo os detalhes atualizados do cupom.
+	 */
 	@PatchMapping("/{id}/coupon")
 	@Operation(summary = "Atualizar porcentagem de desconto do cupom do criador")
 	public ResponseEntity<AffiliateCouponDTO> updateCoupon(@PathVariable("id") UUID affiliateId,
@@ -163,6 +230,12 @@ public class AdminAffiliateController {
 		return ResponseEntity.ok(affiliateMapper.toAffiliateCouponDTO(affiliateCoupon, coupon));
 	}
 
+	/**
+	 * Recupera o histórico de comissões de um criador específico para fins administrativos.
+	 *
+	 * @param affiliateId O UUID do criador.
+	 * @return ResponseEntity contendo o extrato consolidado.
+	 */
 	@GetMapping("/{id}/commissions")
 	@Operation(summary = "Listar extrato de comissões de um criador")
 	public ResponseEntity<AffiliateCommissionStatementDTO> getCommissions(@PathVariable("id") UUID affiliateId) {
@@ -174,6 +247,12 @@ public class AdminAffiliateController {
 		return ResponseEntity.ok(commissionMapper.toStatementDTO(commissions));
 	}
 
+	/**
+	 * Obtém métricas de desempenho detalhadas de um criador específico.
+	 *
+	 * @param affiliateId O UUID do criador.
+	 * @return ResponseEntity contendo as métricas do criador.
+	 */
 	@GetMapping("/{id}/metrics")
 	@Operation(summary = "Obter métricas consolidadas de um criador")
 	public ResponseEntity<AffiliateMetricsDTO> getMetrics(@PathVariable("id") UUID affiliateId) {
@@ -183,6 +262,11 @@ public class AdminAffiliateController {
 		return ResponseEntity.ok(metricsService.getDashboardMetrics(affiliateId));
 	}
 
+	/**
+	 * Obtém um resumo das métricas de todos os criadores participantes do programa.
+	 *
+	 * @return ResponseEntity contendo uma lista de métricas por criador.
+	 */
 	@GetMapping("/metrics")
 	@Operation(summary = "Obter métricas consolidadas de todos os criadores")
 	public ResponseEntity<List<AffiliateMetricsDTO>> getAllMetrics() {
