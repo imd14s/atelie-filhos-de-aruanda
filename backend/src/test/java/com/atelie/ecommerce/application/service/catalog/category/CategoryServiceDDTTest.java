@@ -22,45 +22,44 @@ import org.springframework.data.domain.PageRequest;
 
 import com.atelie.ecommerce.domain.catalog.category.dto.CreateCategoryRequest;
 import com.atelie.ecommerce.domain.catalog.model.Category;
-import com.atelie.ecommerce.domain.exception.BusinessException;
-import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.domain.catalog.repository.CategoryRepository;
+import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("[DDT] CategoryService - Data-Driven Tests")
 class CategoryServiceDDTTest {
 
 	@Mock
-	private JpaCategoryRepository repository;
+	private CategoryRepository repository;
 
 	@Mock
-	private JpaProductRepository productRepository;
+	private ProductRepository productRepository;
 
 	@InjectMocks
 	private CategoryService categoryService;
 
 	private CreateCategoryRequest validRequest;
-	private CategoryEntity existingCategory;
+	private Category existingCategory;
 
 	@BeforeEach
 	void setUp() {
 		validRequest = new CreateCategoryRequest("Roupas", true);
-		existingCategory = new CategoryEntity("Roupas", true);
-		existingCategory.setId(UUID.randomUUID());
+		existingCategory = Category.builder()
+				.id(UUID.randomUUID())
+				.name("Roupas")
+				.active(true)
+				.build();
 	}
 
 	@Test
 	@DisplayName("[CF] Create valid category should succeed")
 	void create_ValidRequest_ShouldSucceed() {
 		when(repository.existsByNameIgnoreCase("Roupas")).thenReturn(false);
-		when(repository.save(any(CategoryEntity.class))).thenAnswer(invocation -> {
-			CategoryEntity entity = invocation.getArgument(0);
-			entity.setId(UUID.randomUUID());
-			entity.setCreatedAt(LocalDateTime.now());
-			return entity;
+		when(repository.save(any(Category.class))).thenAnswer(invocation -> {
+			Category domain = invocation.getArgument(0);
+			domain.setId(UUID.randomUUID());
+			return domain;
 		});
 
 		Category result = categoryService.create(validRequest);
@@ -68,7 +67,7 @@ class CategoryServiceDDTTest {
 		assertNotNull(result);
 		assertEquals("Roupas", result.getTitle());
 		assertTrue(result.getActive());
-		verify(repository).save(any(CategoryEntity.class));
+		verify(repository).save(any(Category.class));
 	}
 
 	@Test
@@ -76,11 +75,11 @@ class CategoryServiceDDTTest {
 	void create_NullActive_ShouldDefaultToTrue() {
 		CreateCategoryRequest request = new CreateCategoryRequest("Teste", null);
 		when(repository.existsByNameIgnoreCase("Teste")).thenReturn(false);
-		when(repository.save(any(CategoryEntity.class))).thenAnswer(invocation -> {
-			CategoryEntity entity = invocation.getArgument(0);
-			entity.setId(UUID.randomUUID());
-			entity.setCreatedAt(LocalDateTime.now());
-			return entity;
+		when(repository.save(any(Category.class))).thenAnswer(invocation -> {
+			Category domain = invocation.getArgument(0);
+			domain.setId(UUID.randomUUID());
+			domain.setCreatedAt(LocalDateTime.now());
+			return domain;
 		});
 
 		Category result = categoryService.create(request);
@@ -93,7 +92,7 @@ class CategoryServiceDDTTest {
 	void create_DuplicateName_ShouldThrowException() {
 		when(repository.existsByNameIgnoreCase("Roupas")).thenReturn(true);
 
-		assertThrows(DuplicateResourceException.class, () -> {
+		assertThrows(com.atelie.ecommerce.domain.exception.DuplicateResourceException.class, () -> {
 			categoryService.create(validRequest);
 		});
 	}
@@ -141,10 +140,8 @@ class CategoryServiceDDTTest {
 	@Test
 	@DisplayName("[CF] List all categories should return all active and inactive")
 	void list_AllCategories_ShouldReturnList() {
-		CategoryEntity cat1 = new CategoryEntity("Cat1", true);
-		cat1.setId(UUID.randomUUID());
-		CategoryEntity cat2 = new CategoryEntity("Cat2", false);
-		cat2.setId(UUID.randomUUID());
+		Category cat1 = Category.builder().id(UUID.randomUUID()).name("Cat1").active(true).build();
+		Category cat2 = Category.builder().id(UUID.randomUUID()).name("Cat2").active(false).build();
 
 		when(repository.findAll()).thenReturn(List.of(cat1, cat2));
 
@@ -170,16 +167,15 @@ class CategoryServiceDDTTest {
 		UUID randomId = UUID.randomUUID();
 		when(repository.findById(randomId)).thenReturn(Optional.empty());
 
-		assertThrows(NotFoundException.class, () -> {
+		assertThrows(com.atelie.ecommerce.domain.exception.NotFoundException.class, () -> {
 			categoryService.findById(randomId);
 		});
 	}
 
-@Test
+    @Test
     @DisplayName("[CF] Delete non-protected category should succeed")
     void delete_NonProtectedCategory_ShouldSucceed() {
-        CategoryEntity category = new CategoryEntity("Teste", true);
-        category.setId(UUID.randomUUID());
+        Category category = Category.builder().id(UUID.randomUUID()).name("Teste").active(true).build();
         when(repository.findById(category.getId())).thenReturn(Optional.of(category));
         when(productRepository.findByCategoryId(category.getId())).thenReturn(List.of());
 
@@ -190,22 +186,20 @@ class CategoryServiceDDTTest {
     @Test
     @DisplayName("[FE] Delete category with products should move products to Others and succeed")
     void delete_CategoryWithProducts_ShouldMoveToOthersAndSucceed() {
-        CategoryEntity category = new CategoryEntity("Roupas", true);
-        category.setId(UUID.randomUUID());
+        Category category = Category.builder().id(UUID.randomUUID()).name("Roupas").active(true).build();
         
-        CategoryEntity othersCategory = new CategoryEntity("Outros", true);
-        othersCategory.setId(UUID.randomUUID());
+        Category othersCategory = Category.builder().id(UUID.randomUUID()).name("Outros").active(true).build();
         
-        com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity product = 
-            new com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity();
-        product.setId(UUID.randomUUID());
-        product.setTitle("Produto Teste");
-        product.setCategory(category);
+        Product product = Product.builder()
+            .id(UUID.randomUUID())
+            .title("Produto Teste")
+            .categoryId(category.getId())
+            .build();
 
         when(repository.findById(category.getId())).thenReturn(Optional.of(category));
         when(productRepository.findByCategoryId(category.getId())).thenReturn(List.of(product));
         when(repository.findByNameIgnoreCase("Outros")).thenReturn(Optional.of(othersCategory));
-        when(productRepository.saveAll(any())).thenReturn(List.of(product));
+        doNothing().when(productRepository).saveAll(any());
 
         assertDoesNotThrow(() -> categoryService.delete(category.getId()));
         verify(productRepository).saveAll(any());
@@ -215,11 +209,10 @@ class CategoryServiceDDTTest {
 	@Test
 	@DisplayName("[FE] Delete 'Outros' category should throw BusinessException")
 	void delete_OthersCategory_ShouldThrowException() {
-		CategoryEntity others = new CategoryEntity("Outros", true);
-		others.setId(UUID.randomUUID());
+		Category others = Category.builder().id(UUID.randomUUID()).name("Outros").active(true).build();
 		when(repository.findById(others.getId())).thenReturn(Optional.of(others));
 
-		assertThrows(BusinessException.class, () -> {
+		assertThrows(com.atelie.ecommerce.domain.exception.BusinessException.class, () -> {
 			categoryService.delete(others.getId());
 		});
 	}
@@ -230,7 +223,7 @@ class CategoryServiceDDTTest {
 		UUID randomId = UUID.randomUUID();
 		when(repository.findById(randomId)).thenReturn(Optional.empty());
 
-		assertThrows(NotFoundException.class, () -> {
+		assertThrows(com.atelie.ecommerce.domain.exception.NotFoundException.class, () -> {
 			categoryService.delete(randomId);
 		});
 	}
@@ -238,11 +231,10 @@ class CategoryServiceDDTTest {
 	@Test
 	@DisplayName("[CF] Update category should succeed")
 	void update_ValidRequest_ShouldSucceed() {
-		CategoryEntity category = new CategoryEntity("Old Name", true);
-		category.setId(UUID.randomUUID());
+		Category category = Category.builder().id(UUID.randomUUID()).name("Old Name").active(true).build();
 		when(repository.findById(category.getId())).thenReturn(Optional.of(category));
 		when(repository.existsByNameIgnoreCase("New Name")).thenReturn(false);
-		when(repository.save(any(CategoryEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(repository.save(any(Category.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
 		CreateCategoryRequest request = new CreateCategoryRequest("New Name", false);
 		Category result = categoryService.update(category.getId(), request);
@@ -254,17 +246,15 @@ class CategoryServiceDDTTest {
 	@Test
 	@DisplayName("[FE] Update to duplicate name should throw DuplicateResourceException")
 	void update_DuplicateName_ShouldThrowException() {
-		CategoryEntity category = new CategoryEntity("Cat1", true);
-		category.setId(UUID.randomUUID());
-		CategoryEntity otherCategory = new CategoryEntity("Cat2", true);
-		otherCategory.setId(UUID.randomUUID());
+		Category category = Category.builder().id(UUID.randomUUID()).name("Cat1").active(true).build();
+		Category otherCategory = Category.builder().id(UUID.randomUUID()).name("Cat2").active(true).build();
 
 		when(repository.findById(category.getId())).thenReturn(Optional.of(category));
 		when(repository.existsByNameIgnoreCase("Cat2")).thenReturn(true);
 
 		CreateCategoryRequest request = new CreateCategoryRequest("Cat2", true);
 
-		assertThrows(DuplicateResourceException.class, () -> {
+		assertThrows(com.atelie.ecommerce.domain.exception.DuplicateResourceException.class, () -> {
 			categoryService.update(category.getId(), request);
 		});
 	}
@@ -273,7 +263,7 @@ class CategoryServiceDDTTest {
 	@DisplayName("[BC] List with pagination should return paged results")
 	void list_Pageable_ShouldReturnPagedResults() {
 		PageRequest pageable = PageRequest.of(0, 10);
-		Page<CategoryEntity> page = new PageImpl<>(List.of(existingCategory));
+		Page<Category> page = new PageImpl<>(List.of(existingCategory));
 		when(repository.findAll(pageable)).thenReturn(page);
 
 		Page<Category> result = categoryService.list(pageable);

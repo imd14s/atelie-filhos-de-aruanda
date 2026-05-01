@@ -7,7 +7,8 @@
 set -o pipefail
 set -e
 
-ROOT_DIR=$(pwd)
+SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
+ROOT_DIR=$(dirname "$SCRIPT_DIR")
 LOG_FILE="$ROOT_DIR/store-validation-error.log"
 STORE_DIR="$ROOT_DIR/store"
 

@@ -10,7 +10,8 @@
 set -o pipefail
 set -e
 
-ROOT_DIR=$(pwd)
+SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
+ROOT_DIR=$(dirname "$SCRIPT_DIR")
 LOG_FILE="$ROOT_DIR/guardian-error.log"
 
 # Limpa o arquivo de log a cada nova execução
@@ -22,25 +23,25 @@ echo "--------------------------------------------------" | tee -a "$LOG_FILE"
 
 # 0. Limpeza
 echo "🧹 Passo 0: Limpando arquivos temporários..." | tee -a "$LOG_FILE"
-bash scripts/cleanup.sh | tee -a "$LOG_FILE"
+bash "$SCRIPT_DIR/cleanup.sh" | tee -a "$LOG_FILE"
 
 # 1. Backend Validation
 echo -e "\n☕ Passo 1: Validando Backend (Java)..." | tee -a "$LOG_FILE"
-if ! bash scripts/backend.sh; then
+if ! bash "$SCRIPT_DIR/backend.sh"; then
     echo "❌ Falha crítica no Backend! Abortando push." | tee -a "$LOG_FILE"
     exit 1
 fi
 
 # 2. Store Validation
 echo -e "\n🛍️  Passo 2: Validando Store..." | tee -a "$LOG_FILE"
-if ! bash scripts/store.sh; then
+if ! bash "$SCRIPT_DIR/store.sh"; then
     echo "❌ Falha crítica na Store! Abortando push." | tee -a "$LOG_FILE"
     exit 1
 fi
 
 # 3. Dashboard Validation
 echo -e "\n📊 Passo 3: Validando Dashboard..." | tee -a "$LOG_FILE"
-if ! bash scripts/dashboard.sh; then
+if ! bash "$SCRIPT_DIR/dashboard.sh"; then
     echo "❌ Falha crítica no Dashboard! Abortando push." | tee -a "$LOG_FILE"
     exit 1
 fi

@@ -7,7 +7,8 @@
 set -o pipefail
 set -e
 
-ROOT_DIR=$(pwd)
+SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
+ROOT_DIR=$(dirname "$SCRIPT_DIR")
 LOG_FILE="$ROOT_DIR/dashboard-validation-error.log"
 DASHBOARD_DIR="$ROOT_DIR/dashboard"
 

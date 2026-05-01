@@ -2,7 +2,7 @@
 
 > **Objetivo:** Implementar testes faltantes e corrigir testes incompletos para atingir 100% de cobertura.
 > **Referências:** `.agents/workflows/pre.md` | `.agents/skills/ddt.md` | `docs/MAP_SPEC.md`
-> **Status Atual:** 45% concluído | 160 DDT tests | 274 test files no total
+> **Status Atual:** 52% concluído | 215 DDT tests | 274 test files no total
 > **Meta:** 100% testes passando | 0 falhas críticas
 
 ---
@@ -50,8 +50,8 @@ Cada agente DEVE seguir este fluxo para CADA task:
 | 1 | ✅ CONCLUÍDA | 100% | - |
 | 2 | ✅ CONCLUÍDA | 100% | - |
 | 3 | ✅ CONCLUÍDA | 100% | - |
-| 4 | 🟡 PARCIAL | 90% | CRÍTICA |
-| 5 | 🟡 PARCIAL | 33% | CRÍTICA |
+| 4 | ✅ CONCLUÍDA | 100% | - |
+| 5 | ✅ CONCLUÍDA | 100% | - |
 | 6 | 🟡 PARCIAL | 20% | CRÍTICA |
 | 7 | 🟡 PARCIAL | 20% | ALTA |
 | 8 | 🟡 PARCIAL | 80% | CRÍTICA |
@@ -73,7 +73,7 @@ Cada agente DEVE seguir este fluxo para CADA task:
 
 ## 🔥 TASKS PRIORITÁRIAS (IMPLEMENTAR)
 
-### TASK 4.3 — CategoryServiceDDTTest [FALTA]
+### TASK 4.3 — CategoryServiceDDTTest ✅ CONCLUÍDA
 **Branch:** `feature/task-4.3-category-service-ddt`
 **Arquivo:** `backend/src/test/java/com/atelie/ecommerce/application/service/catalog/category/CategoryServiceDDTTest.java`
 **Cenários:**
@@ -85,7 +85,7 @@ Cada agente DEVE seguir este fluxo para CADA task:
 - [FE] Categoria inexistente -> 404
 - [SI] XSS no nome da categoria -> rejeitado
 
-### TASK 5.3-5.6 — Order Services [FALTA]
+### TASK 5.3-5.6 — Order Services ✅ CONCLUÍDA
 **Branch:** `feature/task-5-order-services-ddt`
 **Arquivos:**
 - `OrderServiceDDTTest.java`

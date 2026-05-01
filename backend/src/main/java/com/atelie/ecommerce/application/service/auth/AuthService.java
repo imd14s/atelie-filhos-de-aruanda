@@ -25,7 +25,6 @@ import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import com.atelie.ecommerce.infrastructure.security.TokenProvider;
 import com.atelie.ecommerce.infrastructure.service.GoogleAuthService;
 
@@ -37,7 +36,6 @@ public class AuthService {
 	private final TokenProvider tokenProvider;
 	private final PasswordEncoder passwordEncoder;
 	private final UserRepository userRepository;
-	private final JpaEmailQueueRepository emailQueueRepository;
 	private final CommunicationService communicationService;
 	private final com.atelie.ecommerce.application.service.audit.AuditService auditService;
 	private final GoogleAuthService googleAuthService;
@@ -49,17 +47,15 @@ public class AuthService {
 			"master", "soccer", "baseball", "tennis", "football", "chelsea", "arsenal",
 			"liverpool", "manchester", "charlie", "andrew", "thomas", "robert", "daniel"
 	));
-
+ 
 	public AuthService(AuthenticationManager authenticationManager, TokenProvider tokenProvider,
 			PasswordEncoder passwordEncoder, UserRepository userRepository,
-			JpaEmailQueueRepository emailQueueRepository,
 			com.atelie.ecommerce.application.service.audit.AuditService auditService,
 			CommunicationService communicationService, GoogleAuthService googleAuthService) {
 		this.authenticationManager = authenticationManager;
 		this.tokenProvider = tokenProvider;
 		this.passwordEncoder = passwordEncoder;
 		this.userRepository = userRepository;
-		this.emailQueueRepository = emailQueueRepository;
 		this.auditService = auditService;
 		this.communicationService = communicationService;
 		this.googleAuthService = googleAuthService;
