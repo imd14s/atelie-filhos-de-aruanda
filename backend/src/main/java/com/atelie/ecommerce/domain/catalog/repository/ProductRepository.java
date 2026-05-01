@@ -14,4 +14,10 @@ public interface ProductRepository {
 	Product save(Product product);
 
 	void deleteById(UUID productId);
+
+	List<Product> findByCategoryId(UUID categoryId);
+
+	void saveAll(List<Product> products);
+
+	void flush();
 }

@@ -12,11 +12,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.domain.catalog.category.dto.CreateCategoryRequest;
+import com.atelie.ecommerce.domain.catalog.model.Category;
+import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.domain.catalog.repository.CategoryRepository;
+import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 
 @Service
 @lombok.RequiredArgsConstructor
@@ -29,11 +29,11 @@ public class CategoryService {
 			"(\\b(SELECT|INSERT|UPDATE|DELETE|DROP|UNION|ALTER|CREATE|TRUNCATE)\\b|;|--|\\bxp_\\b)",
 			Pattern.CASE_INSENSITIVE);
 
-	private final JpaCategoryRepository repository;
-	private final JpaProductRepository productRepository;
+	private final CategoryRepository repository;
+	private final ProductRepository productRepository;
 
 	@CacheEvict(value = "categories", allEntries = true)
-	public com.atelie.ecommerce.domain.catalog.model.Category create(CreateCategoryRequest request) {
+	public Category create(CreateCategoryRequest request) {
 		// Validar entrada para segurança
 		validateCategoryName(request.name());
 
@@ -41,11 +41,12 @@ public class CategoryService {
 			throw new DuplicateResourceException("Já existe uma categoria com o nome '" + request.name() + "'");
 		}
 
-		CategoryEntity entity = new CategoryEntity(request.name(), request.active() != null ? request.active() : true);
+		Category category = Category.builder()
+				.name(request.name())
+				.active(request.active() != null ? request.active() : true)
+				.build();
 
-		entity = repository.save(entity);
-
-		return mapToDomain(entity);
+		return repository.save(category);
 	}
 
 	private void validateCategoryName(String name) {
@@ -68,33 +69,32 @@ public class CategoryService {
 		}
 	}
 
-@Cacheable("categories")
- 	public List<com.atelie.ecommerce.domain.catalog.model.Category> listAll() {
- 		return repository.findAll().stream().map(this::mapToDomain).collect(java.util.stream.Collectors.toList());
- 	}
-
- 	public List<com.atelie.ecommerce.domain.catalog.model.Category> list() {
- 		return listAll();
- 	}
-
- 	public Page<com.atelie.ecommerce.domain.catalog.model.Category> list(Pageable pageable) {
- 		return listAll(pageable);
- 	}
-
- 	public Page<com.atelie.ecommerce.domain.catalog.model.Category> listAll(Pageable pageable) {
-		return repository.findAll(pageable).map(this::mapToDomain);
+	@Cacheable("categories")
+	public List<Category> listAll() {
+		return repository.findAll();
 	}
 
-	public com.atelie.ecommerce.domain.catalog.model.Category findById(UUID categoryId) {
-		CategoryEntity entity = repository.findById(categoryId).orElseThrow(
+	public List<Category> list() {
+		return listAll();
+	}
+
+	public Page<Category> list(Pageable pageable) {
+		return listAll(pageable);
+	}
+
+	public Page<Category> listAll(Pageable pageable) {
+		return repository.findAll(pageable);
+	}
+
+	public Category findById(UUID categoryId) {
+		return repository.findById(categoryId).orElseThrow(
 				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
-		return mapToDomain(entity);
 	}
 
 	@CacheEvict(value = "categories", allEntries = true)
 	@Transactional
 	public void delete(UUID categoryId) {
-		CategoryEntity category = repository.findById(categoryId).orElseThrow(
+		Category category = repository.findById(categoryId).orElseThrow(
 				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
 
 		// Se for a própria categoria 'Outros', não permite deletar para manter a
@@ -105,14 +105,14 @@ public class CategoryService {
 		}
 
 		// Se houver produtos vinculados (ativos ou deletados), move para 'Outros'
-		List<ProductEntity> allProducts = productRepository.findByCategoryId(categoryId);
+		List<Product> allProducts = productRepository.findByCategoryId(categoryId);
 		if (!allProducts.isEmpty()) {
-			CategoryEntity othersCategory = repository.findByNameIgnoreCase("Outros").orElseGet(() -> {
-				CategoryEntity newCategory = new CategoryEntity("Outros", true);
+			Category othersCategory = repository.findByNameIgnoreCase("Outros").orElseGet(() -> {
+				Category newCategory = Category.builder().name("Outros").active(true).build();
 				return repository.save(newCategory);
 			});
 
-			allProducts.forEach(product -> product.setCategory(othersCategory));
+			allProducts.forEach(product -> product.setCategoryId(othersCategory.getId()));
 			productRepository.saveAll(allProducts);
 			productRepository.flush(); // Garante a atualização antes da deleção da categoria
 		}
@@ -120,7 +120,7 @@ public class CategoryService {
 		try {
 			repository.delete(category);
 			repository.flush();
-		} catch (org.springframework.dao.DataIntegrityViolationException exception) {
+		} catch (Exception exception) {
 			throw new com.atelie.ecommerce.domain.exception.BusinessException(
 					"Não foi possível excluir a categoria: existem restrições de integridade pendentes.");
 		}
@@ -128,27 +128,21 @@ public class CategoryService {
 
 	@CacheEvict(value = "categories", allEntries = true)
 	@Transactional
-	public com.atelie.ecommerce.domain.catalog.model.Category update(UUID categoryId, CreateCategoryRequest request) {
-		CategoryEntity entity = repository.findById(categoryId).orElseThrow(
+	public Category update(UUID categoryId, CreateCategoryRequest request) {
+		Category category = repository.findById(categoryId).orElseThrow(
 				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
 
 		// Validar nome duplicado (se mudou o nome)
-		if (!entity.getName().equalsIgnoreCase(request.name()) && repository.existsByNameIgnoreCase(request.name())) {
+		if (!category.getName().equalsIgnoreCase(request.name()) && repository.existsByNameIgnoreCase(request.name())) {
 			throw new DuplicateResourceException("Já existe uma categoria com o nome '" + request.name() + "'");
 		}
 
-		entity.setName(request.name());
+		category.setName(request.name());
 		if (request.active() != null) {
-			entity.setActive(request.active());
+			category.setActive(request.active());
 		}
-		entity.setUpdatedAt(java.time.LocalDateTime.now());
+		category.setUpdatedAt(java.time.LocalDateTime.now());
 
-		entity = repository.save(entity);
-		return mapToDomain(entity);
-	}
-
-	private com.atelie.ecommerce.domain.catalog.model.Category mapToDomain(CategoryEntity entity) {
-		return com.atelie.ecommerce.domain.catalog.model.Category.builder().id(entity.getId()).name(entity.getName())
-				.active(entity.getActive()).createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
+		return repository.save(category);
 	}
 }

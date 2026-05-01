@@ -154,7 +154,7 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 ---
 
-# 2. 📊 DASHBOARD ADMIN (React / Vite)
+# 2. 📊 DASHBOARD (React / Vite)
 
 **Foco:** Interface administrativa, gestão de conteúdo, auditoria e RBAC visual.
 
@@ -171,8 +171,8 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 ## 2.1 BLOG GESTÃO (Content Management)
 
-**Artefato:** `dashboard-admin/src/pages/blog/__tests__/BlogCategoryFlow.test.tsx`
-**E2E:** `dashboard-admin/tests-e2e/blog.spec.ts` (NOVO - 26 cenários)
+**Artefato:** `dashboard/src/pages/blog/__tests__/BlogCategoryFlow.test.tsx`
+**E2E:** `dashboard/tests-e2e/blog.spec.ts` (NOVO - 26 cenários)
 
 ### 🕵️ Análise de Fronteiras e Mutações
 - Limites: Profundidade de categorias (max 5), tamanho do título do post.
@@ -220,7 +220,7 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 ## 2.2 CATÁLOGO E2E (Product Management)
 
-**E2E:** `dashboard-admin/tests-e2e/catalog.spec.ts` (ATUALIZADO - 49 cenários)
+**E2E:** `dashboard/tests-e2e/catalog.spec.ts` (ATUALIZADO - 49 cenários)
 
 ### 🗺️ Mapa de Cenários E2E (catalog.spec.ts)
 **Product Creation:**
@@ -266,7 +266,7 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 ## 2.3 AUTH DASHBOARD (Security UI)
 
-**Artefato:** `dashboard-admin/src/components/Auth/AdminLoginForm.test.tsx`
+**Artefato:** `dashboard/src/components/Auth/AdminLoginForm.test.tsx`
 
 ### 🕵️ Análise de Vetores de Ataque
 - Access Control: Usuário "CUSTOMER" logado não deve ver o menu lateral do Dashboard.
@@ -279,7 +279,7 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 ---
 
-# 3. 🛍️ LOJA / STOREFRONT (React / Vite)
+# 3. 🛍️ STORE / STOREFRONT (React / Vite)
 
 **Foco:** Experiência do usuário (UX), fluxo de compra, performance percebida e SEO.
 
@@ -296,7 +296,7 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 ## 3.1 FLUXO DE COMPRA (E-commerce Flow)
 
-**Artefatos:** `frontend/src/pages/CheckoutPage.test.tsx`, `frontend/src/services/cartService.test.ts`
+**Artefatos:** `store/src/pages/CheckoutPage.test.tsx`, `store/src/services/cartService.test.ts`
 
 ### 🕵️ Análise de Fronteiras
 - Limites: Quantidade unitária 1-99.
@@ -312,7 +312,7 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 ## 3.2 AUTENTICAÇÃO CLIENTE (Customer Identity)
 
-**Artefatos:** `frontend/src/components/AuthModal.test.tsx`, `frontend/src/services/authService.test.ts`
+**Artefatos:** `store/src/components/AuthModal.test.tsx`, `store/src/services/authService.test.ts`
 
 ### 🕵️ Análise de UX e Segurança
 - UX: Modal de login deve fechar automaticamente após sucesso.
@@ -348,15 +348,15 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 |---------|----------------|---------------|----------------|--------|
 | **Backend** | 2476 | 100% | ✅ | **ESTÁVEL** |
 | **Dashboard E2E** | 111 | 100% | ✅ | **ESTÁVEL** |
-| **Loja E2E** | 293 | 100% | ✅ | **ESTÁVEL** |
+| **Store E2E** | 293 | 100% | ✅ | **ESTÁVEL** |
 
 ---
 
-*Este documento é a Fonte da Verdade de QA. Última atualização: 2026-04-11 (Sprint 14 - Creator & E2E Finalization).*
+*Este documento é a Fonte da Verdade de QA. Última atualização: 2026-05-01 (Padronização).*
 
 **Notas da Sprint 14 (Atual):**
 - ✅ **Creator Program**: Backend 100% implementado com suporte a comissões e cupons dinâmicos.
-- ✅ **Expansão E2E**: Total de 404 cenários cobertos (293 Loja + 111 Dashboard).
+- ✅ **Expansão E2E**: Total de 404 cenários cobertos (293 Store + 111 Dashboard).
 - ✅ **Segurança**: Auditoria de RBAC concluída para novos endpoints administrativos.
 - ✅ **Monetização**: Especificação do Google AdSense integrada ao mapa de testes.
 - 📊 **Métricas**: Salto de ~1300 para 2476 testes no backend (+90% crescimento).
@@ -380,7 +380,7 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 **Responsável:** Agente 4 (Assinaturas, Blog & Utilitários)
 **Status:** ✅ Tarefa 4.1 Concluída
-**Arquivo:** `frontend/tests-e2e/subscriptions-list.spec.ts`
+**Arquivo:** `store/tests-e2e/subscriptions-list.spec.ts`
 
 ### Testes Implementados (11 testes)
 
@@ -419,7 +419,7 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 **Responsável:** Agente 2 (Catálogo & Descoberta)
 **Status:** ✅ Tarefa 2.1 Concluída
-**Arquivo:** `frontend/tests-e2e/home-page.spec.ts`
+**Arquivo:** `store/tests-e2e/home-page.spec.ts`
 
 ### Testes Implementados (15 testes)
 
@@ -459,7 +459,7 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 **Responsável:** Agente 1 (Autenticação & Perfil)  
 **Status:** ✅ Tarefa 1.1 Concluída  
-**Arquivo:** `frontend/tests-e2e/auth-authentication.spec.ts`
+**Arquivo:** `store/tests-e2e/auth-authentication.spec.ts`
 
 ### Testes Implementados (16 testes)
 

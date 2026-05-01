@@ -68,4 +68,28 @@ public class CouponRequestDTO {
     public void setRequiresSubscription(Boolean requiresSubscription) { this.requiresSubscription = requiresSubscription; }
     public List<UUID> getValidProductIds() { return validProductIds; }
     public void setValidProductIds(List<UUID> validProductIds) { this.validProductIds = validProductIds; }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static class Builder {
+        private CouponRequestDTO request = new CouponRequestDTO();
+
+        public Builder code(String code) { request.setCode(code); return this; }
+        public Builder type(Coupon.CouponType type) { request.setType(type); return this; }
+        public Builder value(BigDecimal value) { request.setValue(value); return this; }
+        public Builder minPurchaseValue(BigDecimal minPurchaseValue) { request.setMinPurchaseValue(minPurchaseValue); return this; }
+        public Builder maxUsage(Integer maxUsage) { request.setMaxUsage(maxUsage); return this; }
+        public Builder usageLimitPerUser(Integer usageLimitPerUser) { request.setUsageLimitPerUser(usageLimitPerUser); return this; }
+        public Builder expiresAt(LocalDateTime expiresAt) { request.setExpiresAt(expiresAt); return this; }
+        public Builder active(boolean active) { request.setActive(active); return this; }
+        public Builder isPublic(Boolean isPublic) { request.setIsPublic(isPublic); return this; }
+        public Builder requiresSubscription(Boolean requiresSubscription) { request.setRequiresSubscription(requiresSubscription); return this; }
+        public Builder validProductIds(List<UUID> validProductIds) { request.setValidProductIds(validProductIds); return this; }
+
+        public CouponRequestDTO build() {
+            return request;
+        }
+    }
 }

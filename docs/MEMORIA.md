@@ -4,6 +4,29 @@ Este documento registra as decisões técnicas, causas raiz e padrões adotados 
 
 ---
 
+## 34. Correção de Testes DDT: User Entity Password Requirement (2026-05-01)
+
+### Problema Identificado
+Durante a execução dos testes do `AffiliatePublicControllerDDTTest`, os testes falhavam com erro `DataIntegrityViolationException: NULL not allowed for column "PASSWORD"`.
+
+### Causa Raiz
+A entidade `User` (domínio `com.atelie.ecommerce.domain.auth.model.User`) possui o campo `password` como obrigatório no banco de dados. Os testes estavam criando instâncias de `User` sem definir este campo, resultando em violação de restrição `NOT NULL`.
+
+### Solução Aplicada
+Adicionado `setPassword("password123")` em todas as criações de objetos `User` nos testes:
+1. No método `setUp()` do `@BeforeEach`
+2. No teste `validate_ShouldReturn200_WhenCodeExists()` ao criar novo usuário
+
+### Padrão Estabelecido
+* **Regra:** Sempre definir o campo `password` ao criar instâncias da entidade `User` em testes, mesmo que a lógica de negócio não valide senhas.
+* **Motivo:** Restrição de integridade do banco de dados (campo NOT NULL).
+
+### Resultado
+* ✅ Todos 7 testes do `AffiliatePublicControllerDDTTest` passando.
+* ✅ Testes cobrem: Core Functionality, Boundary, Functional Error, Security Injection, e Security Access.
+
+---
+
 ## 33. Estabilização de Segurança e Testes de Assinatura (2026-04-30)
 
 ### Problemas Identificados

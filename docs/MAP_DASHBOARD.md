@@ -1,7 +1,7 @@
-# 📊 MAPA DE CONTEXTO: Dashboard Admin (React / Vite)
+# 📊 MAPA DE CONTEXTO: Dashboard (React / Vite)
 
 ## 📖 1. Visão Geral
-O **Dashboard Admin** é a central de comando do Ateliê Filhos de Aruanda. Ele permite a gestão completa de produtos, pedidos, clientes, marketing, blog e configurações críticas do sistema.
+O **Dashboard** é a central de comando do Ateliê Filhos de Aruanda. Ele permite a gestão completa de produtos, pedidos, clientes, marketing, blog e configurações críticas do sistema.
 
 ### 🛠️ Tech Stack
 - **Framework**: React 18 + Vite (TypeScript).
@@ -96,4 +96,4 @@ export function MyComponent() {
 
 ---
 
-*Este documento será atualizado conforme a evolução do Dashboard Admin. Última atualização: 2026-04-05 (Sprint 12).*
+*Este documento será atualizado conforme a evolução do Dashboard. Última atualização: 2026-05-01 (Padronização).*

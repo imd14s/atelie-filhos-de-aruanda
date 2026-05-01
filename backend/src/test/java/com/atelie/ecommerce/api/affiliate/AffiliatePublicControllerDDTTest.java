@@ -58,6 +58,7 @@ class AffiliatePublicControllerDDTTest {
         customerUser.setId(UUID.randomUUID());
         customerUser.setName("Public Customer");
         customerUser.setEmail("public" + UUID.randomUUID() + "@customer.com");
+        customerUser.setPassword("password123");
         customerUser.setRole(Role.CUSTOMER);
         customerUser = userRepository.save(customerUser);
     }
@@ -93,27 +94,28 @@ class AffiliatePublicControllerDDTTest {
         newUser.setId(UUID.randomUUID());
         newUser.setName("Validator User");
         newUser.setEmail("validator" + UUID.randomUUID() + "@test.com");
+        newUser.setPassword("password123");
         newUser.setRole(Role.CUSTOMER);
         newUser = userRepository.save(newUser);
 
         String uniqueCode = "VALID_" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         Affiliate affiliate = Affiliate.builder()
-                .id(UUID.randomUUID())
-                .userId(newUser.getId())
-                .name(newUser.getName())
-                .email(newUser.getEmail())
-                .code(uniqueCode)
-                .status(AffiliateStatus.APPROVED)
-                .commissionRate(java.math.BigDecimal.valueOf(10.0))
-                .appliedAt(java.time.LocalDateTime.now())
-                .createdAt(java.time.LocalDateTime.now())
-                .updatedAt(java.time.LocalDateTime.now())
-                .build();
+            .id(UUID.randomUUID())
+            .userId(newUser.getId())
+            .name(newUser.getName())
+            .email(newUser.getEmail())
+            .code(uniqueCode)
+            .status(AffiliateStatus.APPROVED)
+            .commissionRate(java.math.BigDecimal.valueOf(10.0))
+            .appliedAt(java.time.LocalDateTime.now())
+            .createdAt(java.time.LocalDateTime.now())
+            .updatedAt(java.time.LocalDateTime.now())
+            .build();
         affiliateRepository.save(affiliate);
 
         mockMvc.perform(get("/api/affiliate/" + uniqueCode + "/validate"))
-                .andDo(print())
-                .andExpect(status().isOk());
+            .andDo(print())
+            .andExpect(status().isOk());
     }
 
     // ================================================================

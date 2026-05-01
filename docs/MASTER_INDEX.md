@@ -19,9 +19,9 @@ Identifique a área de atuação e leia o respective mapa:
 
 - [⚙️ Backend (Java / Spring Boot)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MAP_BACKEND.md)
   - Lógica central, Clean Architecture, APIs e Banco de Dados.
-- [🎨 Frontend Loja (React / Vite)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MAP_FRONTEND.md)
+- [🎨 Store (React / Vite)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MAP_STORE.md)
   - E-commerce do cliente, UI/UX e validações de interface.
-- [📊 Dashboard Admin (React / Vite)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MAP_DASHBOARD.md)
+- [📊 Dashboard (React / Vite)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MAP_DASHBOARD.md)
   - Painel de gestão, RBAC e métricas.
 - [🗄️ Database Schema](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MAP_SCHEMA.md)
   - Dicionário de dados e relacionamentos.
@@ -38,8 +38,9 @@ Identifique a área de atuação e leia o respective mapa:
   - Usando o padrão camelCase para renomear variáveis e funções.
   - Nunca deve usar apenas uma letra para renomear, sempre um use nomes descritivos.
    - Sempre comentar cada função explicando o que ela faz oque ela espera e oque ele retorna.
-   - Sempre que for criar um novo elemento nos projetos Frontend Loja e Dashboard Admin leia ./agents/skills/ui-ux.md e siga as regras de ui-ux.
+   - Sempre que for criar um novo elemento nos projetos Store e Dashboard leia ./agents/skills/ui-ux.md e siga as regras de ui-ux.
    - **FLUXO TDD - Testes Primeiro:** Antes de implementar qualquer funcionalidade, leia ./agents/skills/ddt.md. Os testes são escritos ANTES da implementação e IRÃO FALHAR até que a lógica seja implementada:
+
      1. Escrever teste conforme especificação (MAP_SPEC.md)
      2. Executar o teste → DEVE FALHAR (lógica não implementada)
      3. Implementar a lógica de negócio

@@ -28,11 +28,11 @@ Este documento define a hierarquia de dependência e fontes de verdade do projet
 │  4º TESTES DOS PROJETOS FRONTEND (frontend tests)                         │
 │     └─> Testes de componentes, integração, E2E                          │
 │     └─> Validam UI/UX e interações                                        │
-│     └─> Local: frontend/src/, dashboard-admin/src/ (testes)               │
+│     └─> Local: store/src/, dashboard/src/ (testes)                        │
 │                                                                             │
 │  5º PROJETOS FRONTEND (React / TypeScript)                                │
-│     └─> Dashboard Admin (dashboard-admin/)                                │
-│     └─> Frontend Loja (frontend/)                                        │
+│     └─> Dashboard (dashboard/)                                              │
+│     └─> Store (store/)                                                      │
 │     └─> Devem refletir comportamento do backend                          │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -71,12 +71,12 @@ mvn test                    # Executa todos os testes
 mvn test -Dtest=ClassName  # Executa classe específica
 ```
 
-### Frontend
+### Store
 ```bash
-cd frontend
+cd store
 npm test                    # Executa testes
 
-cd dashboard-admin
+cd dashboard
 npm test                    # Executa testes
 ```
 
@@ -85,8 +85,8 @@ npm test                    # Executa testes
 O script `pre-push.sh` garante a ordem de validação:
 
 1. ✅ Backend (compile) - Garante que Java compila
-2. ✅ Frontend (typecheck + lint + build)
-3. ✅ Dashboard Admin (typecheck + lint + build)
+2. ✅ Store (typecheck + lint + build)
+3. ✅ Dashboard (typecheck + lint + build)
 
 > ⚠️ **IMPORTANTE**: O pre-push.sh NUNCA deve ser modificado sem autorização explícita do proprietário do projeto.
 
@@ -98,7 +98,7 @@ AtelieFilhosDeAruanda-/
 ├── docs/                       # Documentação do projeto
 │   ├── MAP_BACKEND.md         # Mapa do backend
 │   ├── MAP_DASHBOARD.md       # Mapa do dashboard
-│   ├── MAP_FRONTEND.md        # Mapa do frontend
+│   ├── MAP_STORE.md           # Mapa da store
 │   ├── MAP_SCHEMA.md          # Schema do banco
 │   └── MASTER_INDEX.md        # Índice principal
 ├── backend/                    # Projeto Backend (Java 21)
@@ -108,15 +108,16 @@ AtelieFilhosDeAruanda-/
 │       │   └── resources/     # application.yml, db/migration
 │       └── test/              # Testes (fonte de verdade)
 │           └── java/          # Testes DDT, integração
-├── dashboard-admin/           # Dashboard Admin (React)
+├── dashboard/                  # Dashboard (React)
 │   └── src/
 │       ├── pages/            # Páginas
 │       ├── components/       # Componentes
 │       └── services/         # Serviços API
-├── frontend/                 # Frontend Loja (React)
+├── store/                      # Store (React)
 │   └── src/
-├── pre-push.sh              # Pipeline de validação
-└── README.md                # Ponto de entrada
+├── scripts/                    # Scripts de automação
+│   └── pre-push.sh            # Pipeline de validação
+└── README.md                  # Ponto de entrada
 ```
 
 ## Padrões de Código

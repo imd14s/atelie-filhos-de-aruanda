@@ -50,7 +50,7 @@ Cada agente DEVE seguir este fluxo para CADA task:
 | 1 | ✅ CONCLUÍDA | 100% | - |
 | 2 | ✅ CONCLUÍDA | 100% | - |
 | 3 | ✅ CONCLUÍDA | 100% | - |
-| 4 | 🟡 PARCIAL | 80% | CRÍTICA |
+| 4 | 🟡 PARCIAL | 90% | CRÍTICA |
 | 5 | 🟡 PARCIAL | 33% | CRÍTICA |
 | 6 | 🟡 PARCIAL | 20% | CRÍTICA |
 | 7 | 🟡 PARCIAL | 20% | ALTA |
@@ -63,9 +63,9 @@ Cada agente DEVE seguir este fluxo para CADA task:
 | 14 | 🟡 PARCIAL | 75% | ALTA |
 | 15 | 🟡 PARCIAL | 33% | ALTA |
 | 16 | 🟡 PARCIAL | 66% | MÉDIA |
-| 17 | ❌ NÃO INICIADA | 0% | ALTA |
-| 18 | ❌ NÃO INICIADA | 0% | MÉDIA |
-| 19 | 🟡 PARCIAL | 66% | ALTA |
+| 17 | ✅ CONCLUÍDA | 100% | - |
+| 18 | ✅ CONCLUÍDA | 100% | - |
+| 19 | [/] EM PROGRESSO | 66% | ALTA |
 | 20 | ✅ CONCLUÍDA | 100% | - |
 | 21 | ✅ CONCLUÍDA | 100% | - |
 
@@ -133,7 +133,7 @@ Cada agente DEVE seguir este fluxo para CADA task:
 - `FiscalIntegrationServiceDDTTest.java`
 - `InvoiceServiceDDTTest.java`
 
-### TASK 17 — API Mappers [NÃO INICIADA]
+### TASK 17 — API Mappers [CONCLUÍDA]
 **Branch:** `feature/task-17-api-mappers-ddt`
 **Arquivos:**
 - `ProductResponseMapperDDTTest.java`
@@ -147,7 +147,7 @@ Cada agente DEVE seguir este fluxo para CADA task:
 - `MarketingMappersDDTTest.java`
 - `UserSubscriptionMapperDDTTest.java`
 
-### TASK 18 — Infrastructure Mappers [NÃO INICIADA]
+### TASK 18 — Infrastructure Mappers [CONCLUÍDA]
 **Branch:** `feature/task-18-infra-mappers-ddt`
 **Arquivos:**
 - `PersistenceMappersBatch1DDTTest.java`
@@ -262,7 +262,6 @@ Cada agente DEVE seguir este fluxo para CADA task:
 ---
 
 ## ⚠️ IMPORTANTE
-
 - A branch `dev` deve SEMPRE estar estável
 - Tasks são independentes — cada agente pega uma task
 - Validação individual é obrigatória antes do merge

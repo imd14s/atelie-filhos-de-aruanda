@@ -9,11 +9,19 @@ description:
 - Nunca deve usar apenas uma letra para renomear, sempre um use nomes descritivos.
 - Sempre comentar cada função explicando o que ela faz oque ela espera e oque ele retorna.
 
+# workflow de imprementação e correções.
+- sempre crie um branch a partir da branch `dev`.
+- As branch criadas devem conter o nome da task ou nome descritivo da ação.
+- as branch so podem ser mergiadas com a brach `dev`quando autorizado pelo usuario.
+- nunca modifique ou trabalhe na branch `main`ou mergie outra branch com ela sem autorização do usuario.
+- sempre trabalhamos na branch `dev`e ramificações dela.
+- Para Validar as Task voce deve execulta o script referente do projeto, ex: `backend.sh` quando estiver no projeto backend.
+
 # workflow de contexto 
  - sempre Leia ./docs/MASTER_INDEX.md
  - Antes de imprementar uma funcionalidade leia ./agents/skills/data-driven-testing.md/ddt.md.
  - Sempre que for criar um novo elemento nos projetos Frontend Loja e Dashboard Admin leia .agents/skills/ui-ux.md.
- - mantenha atualizado as docs referente as tasks
+ - mantenha atualizado as docs referente.
 
 # debugs
 - ao se deparar com erro, leia ./docs/MEMORIA.md.

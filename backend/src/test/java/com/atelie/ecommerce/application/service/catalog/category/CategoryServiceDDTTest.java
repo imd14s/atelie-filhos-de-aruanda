@@ -175,17 +175,42 @@ class CategoryServiceDDTTest {
 		});
 	}
 
-	@Test
-	@DisplayName("[CF] Delete non-protected category should succeed")
-	void delete_NonProtectedCategory_ShouldSucceed() {
-		CategoryEntity category = new CategoryEntity("Teste", true);
-		category.setId(UUID.randomUUID());
-		when(repository.findById(category.getId())).thenReturn(Optional.of(category));
-		when(productRepository.findByCategoryId(category.getId())).thenReturn(List.of());
+@Test
+    @DisplayName("[CF] Delete non-protected category should succeed")
+    void delete_NonProtectedCategory_ShouldSucceed() {
+        CategoryEntity category = new CategoryEntity("Teste", true);
+        category.setId(UUID.randomUUID());
+        when(repository.findById(category.getId())).thenReturn(Optional.of(category));
+        when(productRepository.findByCategoryId(category.getId())).thenReturn(List.of());
 
-		assertDoesNotThrow(() -> categoryService.delete(category.getId()));
-		verify(repository).delete(category);
-	}
+        assertDoesNotThrow(() -> categoryService.delete(category.getId()));
+        verify(repository).delete(category);
+    }
+
+    @Test
+    @DisplayName("[FE] Delete category with products should move products to Others and succeed")
+    void delete_CategoryWithProducts_ShouldMoveToOthersAndSucceed() {
+        CategoryEntity category = new CategoryEntity("Roupas", true);
+        category.setId(UUID.randomUUID());
+        
+        CategoryEntity othersCategory = new CategoryEntity("Outros", true);
+        othersCategory.setId(UUID.randomUUID());
+        
+        com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity product = 
+            new com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity();
+        product.setId(UUID.randomUUID());
+        product.setTitle("Produto Teste");
+        product.setCategory(category);
+
+        when(repository.findById(category.getId())).thenReturn(Optional.of(category));
+        when(productRepository.findByCategoryId(category.getId())).thenReturn(List.of(product));
+        when(repository.findByNameIgnoreCase("Outros")).thenReturn(Optional.of(othersCategory));
+        when(productRepository.saveAll(any())).thenReturn(List.of(product));
+
+        assertDoesNotThrow(() -> categoryService.delete(category.getId()));
+        verify(productRepository).saveAll(any());
+        verify(repository).delete(category);
+    }
 
 	@Test
 	@DisplayName("[FE] Delete 'Outros' category should throw BusinessException")

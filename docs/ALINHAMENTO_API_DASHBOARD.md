@@ -1,6 +1,7 @@
-# Alinhamento de APIs: Dashboard Admin vs Backend
+# Alinhamento de APIs: Dashboard vs Backend
 
-Este documento mapeia as chamadas de API realizadas pelo projeto `dashboard-admin` para os respectivos Controllers no `backend`, seguindo a hierarquia definida em [HIERARQUIA_PROJETO.md](./HIERARQUIA_PROJETO.md).
+Este documento mapeia as chamadas de API realizadas pelo projeto `dashboard` para os respectivos Controllers no `backend`, seguindo a hierarquia definida em [HIERARQUIA_PROJETO.md](./HIERARQUIA_PROJETO.md).
+
 
 ## Configuração Base
 - **Frontend Base URL**: `${VITE_API_URL}/api` (configurado em `axios.ts`)

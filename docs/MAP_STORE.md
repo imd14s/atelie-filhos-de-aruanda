@@ -1,4 +1,4 @@
-# 🎨 MAPA DE CONTEXTO: FRONTEND (E-commerce do Cliente)
+# 🎨 MAPA DE CONTEXTO: STORE (E-commerce do Cliente)
 
 ## 📌 Stack Tecnológica
 - React (Vite)
@@ -9,7 +9,7 @@
 ## 🏗️ Estrutura de Diretórios e Regras de Isolamento
 
 ### 1. `src/types/` (Contratos de Dados)
-- **O que faz:** Define todas as interfaces e tipagens do sistema (Frontend).
+- **O que faz:** Define todas as interfaces e tipagens do sistema (Store).
 - **Regras Estritas:**
   - Espelha os DTOs do Backend Java.
   - É **expressamente proibido** o uso do tipo `any`. Use `unknown` se estritamente necessário e faça a validação (type narrowing).
@@ -40,9 +40,9 @@
 
 ### 6. Isolamento de Testes (TDD & E2E)
 - **Testes Unitários/Componente:** Arquivos `.test.tsx` devem residir dentro de uma pasta `__tests__` localizada no mesmo nível do arquivo que está sendo testado (ex: `src/components/__tests__/ProductCard.test.tsx`).
-- **Testes E2E (Playwright):** Devem residir em uma pasta isolada `/e2e` na raiz do projeto Frontend, separados do código fonte da aplicação.
+- **Testes E2E (Playwright):** Devem residir em uma pasta isolada `/e2e` na raiz do projeto Store, separados do código fonte da aplicação.
 
-## 🧠 Regras de Negócio do Frontend (Loja)
+## 🧠 Regras de Negócio da Store
 
 ### 1. Experiência do Usuário (UX) e Design
 - **Aparência Premium:** Seguir a estética de alto padrão com a paleta oficial:
