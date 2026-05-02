@@ -16,6 +16,7 @@ description:
 - nunca modifique ou trabalhe na branch `main`ou mergie outra branch com ela sem autorização do usuario.
 - sempre trabalhamos na branch `dev`e ramificações dela.
 - Para Validar as Task voce deve execulta os tests individualmente da task, apois todos os Testes das Task passarem voce ira roda o script referente ao projeto, ex: `./scripts/backend.sh` para o projeto backend, para garantir que as mudanças não quebraram outra parte do codigo.
+- Ao final do merger com a branch dev a branch criada para imprementar a task deve ser deletada.
 
 # workflow de contexto 
  - sempre Leia ./docs/MASTER_INDEX.md
