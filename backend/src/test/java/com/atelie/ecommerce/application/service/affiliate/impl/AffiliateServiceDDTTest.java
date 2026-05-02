@@ -410,6 +410,11 @@ class AffiliateServiceDDTTest {
 
             when(affiliateRepository.findById(affiliateId)).thenReturn(Optional.of(affiliate));
             when(affiliateRepository.save(any(Affiliate.class))).thenReturn(affiliate);
+            
+            User user = new User();
+            user.setId(affiliate.getUserId());
+            user.setName("Old Name");
+            when(userRepository.findById(affiliate.getUserId())).thenReturn(Optional.of(user));
 
             AffiliateUpdateRequest request = new AffiliateUpdateRequest(
                     "New Name", null, null, null,

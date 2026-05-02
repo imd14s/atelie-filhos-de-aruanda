@@ -2,8 +2,8 @@ package com.atelie.ecommerce.api.common.controller;
 
 import java.util.Optional;
 
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.Resource;
@@ -31,9 +31,10 @@ import com.atelie.ecommerce.infrastructure.service.media.LocalStorageService;
  */
 @RestController
 @RequestMapping("/local-media")
-@Slf4j
 @ConditionalOnProperty(name = "app.storage.provider", havingValue = "local", matchIfMissing = false)
 public class LocalMediaController {
+
+	private static final Logger log = LoggerFactory.getLogger(LocalMediaController.class);
 
 	private final LocalStorageService localStorageService;
 	private final JpaMediaAssetRepository mediaRepository;
@@ -70,7 +71,7 @@ public class LocalMediaController {
 	 * contains the filename directly.
 	 *
 	 * @param filename
-	 *            The filename (entity.g., "1234567890_abc12345.jpg")
+	 *            The filename (e.g., "1234567890_abc12345.jpg")
 	 * @return The file content with appropriate Content-Type
 	 */
 	@GetMapping("/{filename:.+}")
@@ -107,7 +108,7 @@ public class LocalMediaController {
 		}
 		try {
 			return MediaType.parseMediaType(contentType);
-		} catch (Exception entity) {
+		} catch (Exception exception) {
 			return MediaType.APPLICATION_OCTET_STREAM;
 		}
 	}

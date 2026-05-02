@@ -1,19 +1,13 @@
 package com.atelie.ecommerce.application.dto.auth;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import jakarta.validation.constraints.NotBlank;
 
 import com.atelie.ecommerce.application.validator.PasswordMatches;
 import com.atelie.ecommerce.application.validator.ValidPassword;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 @PasswordMatches(message = "As senhas não coincidem", passwordField = "newPassword", confirmPasswordField = "confirmPassword")
 public class ResetPasswordCommitRequest {
+
 	@NotBlank(message = "Token é obrigatório.")
 	private String token;
 
@@ -23,4 +17,37 @@ public class ResetPasswordCommitRequest {
 
 	@NotBlank(message = "{auth.password.confirm.required}")
 	private String confirmPassword;
+
+	public ResetPasswordCommitRequest() {
+	}
+
+	public ResetPasswordCommitRequest(String token, String newPassword, String confirmPassword) {
+		this.token = token;
+		this.newPassword = newPassword;
+		this.confirmPassword = confirmPassword;
+	}
+
+	public String getToken() {
+		return token;
+	}
+
+	public void setToken(String token) {
+		this.token = token;
+	}
+
+	public String getNewPassword() {
+		return newPassword;
+	}
+
+	public void setNewPassword(String newPassword) {
+		this.newPassword = newPassword;
+	}
+
+	public String getConfirmPassword() {
+		return confirmPassword;
+	}
+
+	public void setConfirmPassword(String confirmPassword) {
+		this.confirmPassword = confirmPassword;
+	}
 }

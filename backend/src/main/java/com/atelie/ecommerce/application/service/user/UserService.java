@@ -3,9 +3,8 @@ package com.atelie.ecommerce.application.service.user;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,12 +17,16 @@ import com.atelie.ecommerce.domain.exception.NotFoundException;
  * General application service for user management. Provides shared retrieval
  * logic across different administrative and customer-facing components.
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class UserService {
 
+	private static final Logger log = LoggerFactory.getLogger(UserService.class);
+
 	private final UserRepository userRepository;
+
+	public UserService(UserRepository userRepository) {
+		this.userRepository = userRepository;
+	}
 
 	/**
 	 * Finds a user by email, strictly for application layer usage.
@@ -60,8 +63,9 @@ public class UserService {
 	@Transactional(readOnly = true)
 	public List<User> findStaffUsers() {
 		log.debug("Fetching list of all staff users (ADMIN/EMPLOYEE)");
-    return userRepository.findAll().stream()
-        .filter(staffUser -> staffUser.getRole() != null && (staffUser.getRole() == Role.ADMIN || staffUser.getRole() == Role.EMPLOYEE))
+		return userRepository.findAll().stream()
+				.filter(staffUser -> staffUser.getRole() != null
+						&& (staffUser.getRole() == Role.ADMIN || staffUser.getRole() == Role.EMPLOYEE))
 				.collect(Collectors.toList());
 	}
 }

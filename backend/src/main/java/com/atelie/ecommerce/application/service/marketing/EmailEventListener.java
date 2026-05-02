@@ -2,10 +2,10 @@ package com.atelie.ecommerce.application.service.marketing;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -25,14 +25,22 @@ import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
  * attempting delivery in an async thread.
  */
 @Component
-@RequiredArgsConstructor
-@Slf4j
 public class EmailEventListener {
+
+	private static final Logger log = LoggerFactory.getLogger(EmailEventListener.class);
 
 	private final EmailQueueGateway emailQueueGateway;
 	private final EmailService emailService;
 	private final EmailCampaignService campaignService;
 	private final TaskScheduler taskScheduler;
+
+	public EmailEventListener(EmailQueueGateway emailQueueGateway, EmailService emailService,
+			EmailCampaignService campaignService, TaskScheduler taskScheduler) {
+		this.emailQueueGateway = emailQueueGateway;
+		this.emailService = emailService;
+		this.campaignService = campaignService;
+		this.taskScheduler = taskScheduler;
+	}
 
 	@Async
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -44,12 +52,11 @@ public class EmailEventListener {
 	 * Internal method to handle the delivery logic. Can be called by the event
 	 * listener or scheduled retries.
 	 */
-	public void processDelivery(java.util.UUID emailId) {
+	public void processDelivery(UUID emailId) {
 		log.debug("Processing delivery for email: {}", emailId);
 
 		emailQueueGateway.findById(emailId).ifPresent(email -> {
-			if (email.getStatus() == EmailQueue.EmailStatus.SENT
-					|| email.getStatus() == EmailQueue.EmailStatus.FAILED) {
+			if (email.getStatus() == EmailQueue.EmailStatus.SENT || email.getStatus() == EmailQueue.EmailStatus.FAILED) {
 				return;
 			}
 

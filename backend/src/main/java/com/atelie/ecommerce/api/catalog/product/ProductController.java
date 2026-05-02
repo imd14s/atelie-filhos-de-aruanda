@@ -3,11 +3,10 @@ package com.atelie.ecommerce.api.catalog.product;
 import java.util.Map;
 import java.util.UUID;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
 import jakarta.validation.Valid;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -41,16 +40,24 @@ import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
  * Main controller for product catalog management. Handles CRUD operations,
  * advanced search, and media management.
  */
-@Slf4j
 @RestController
-@RequiredArgsConstructor
 @RequestMapping("/api/products")
 public class ProductController {
+
+	private static final Logger log = LoggerFactory.getLogger(ProductController.class);
 
 	private final ProductService productService;
 	private final ProductResponseMapper responseMapper;
 	private final ProductRequestMapper requestMapper;
 	private final ProductAssembler productAssembler;
+
+	public ProductController(ProductService productService, ProductResponseMapper responseMapper,
+			ProductRequestMapper requestMapper, ProductAssembler productAssembler) {
+		this.productService = productService;
+		this.responseMapper = responseMapper;
+		this.requestMapper = requestMapper;
+		this.productAssembler = productAssembler;
+	}
 
 	/**
 	 * Lists products with filters for search query, category, and stock.
@@ -122,7 +129,7 @@ public class ProductController {
 	@PutMapping(value = "/{id}", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
 	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
 	public ResponseEntity<ProductResponse> update(@PathVariable("id") UUID entityId,
-			@RequestPart(value = "product") @Valid ProductUpdateRequest request,
+			@RequestPart(value = "/product") @Valid ProductUpdateRequest request,
 			@RequestPart(value = "images", required = false) MultipartFile[] images) {
 
 		Product product = requestMapper.toDomain(request);

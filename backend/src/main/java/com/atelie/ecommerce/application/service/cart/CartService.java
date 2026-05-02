@@ -6,9 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,15 +27,23 @@ import com.atelie.ecommerce.domain.exception.BusinessException;
  * Serviço responsável pela gestão do carrinho de compras. Segue os princípios
  * de Clean Architecture, operando com modelos de Domínio e Gateways.
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class CartService {
+
+	private static final Logger log = LoggerFactory.getLogger(CartService.class);
 
 	private final CartGateway cartGateway;
 	private final ProductGateway productGateway;
 	private final ProductVariantGateway variantGateway;
 	private final UserRepository userRepository;
+
+	public CartService(CartGateway cartGateway, ProductGateway productGateway, ProductVariantGateway variantGateway,
+			UserRepository userRepository) {
+		this.cartGateway = cartGateway;
+		this.productGateway = productGateway;
+		this.variantGateway = variantGateway;
+		this.userRepository = userRepository;
+	}
 
 	/**
 	 * Obtém o carrinho do usuário. Se não existir, cria um novo.
@@ -50,7 +57,6 @@ public class CartService {
 	}
 
 	private static final int MAX_QUANTITY_PER_ITEM = 99;
-	private static final int MIN_QUANTITY = 1;
 
 	/**
 	 * Sincroniza os itens do carrinho com a lista fornecida. Valida limites de
@@ -66,7 +72,7 @@ public class CartService {
 		Cart cart = cartGateway.findByUserId(request.userId()).orElseGet(() -> buildNewCart(request.userId()));
 
 		if (request.items() == null) {
-			cart.setItems(new java.util.ArrayList<>());
+			cart.setItems(new ArrayList<>());
 			cart.setUpdatedAt(LocalDateTime.now());
 			return cartGateway.save(cart);
 		}

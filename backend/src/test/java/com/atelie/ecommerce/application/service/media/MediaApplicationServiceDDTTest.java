@@ -180,35 +180,18 @@ class MediaApplicationServiceDDTTest {
 
         /**
          * [SI] Tests upload with path traversal filename.
-         * Expects: filename passed to gateway as-is
-         * (gateway is responsible for sanitization).
+         * Expects: IllegalArgumentException thrown by service validation.
          */
         @Test
-        @DisplayName("T09: [SI] Path traversal filename accepted")
-        void upload_PathTraversalFilename_PassesToGateway() {
-            MediaAsset asset = MediaAsset.builder()
-                .id(2L).build();
-            when(multipartFile.getContentType())
-                .thenReturn("image/png");
+        @DisplayName("T09: [SI] Path traversal filename rejected")
+        void upload_PathTraversalFilename_IsRejected() {
             when(multipartFile.getOriginalFilename())
                 .thenReturn("../../etc/passwd");
-            try {
-                when(multipartFile.getBytes())
-                    .thenReturn(new byte[]{1});
-            } catch (IOException exception) {
-                fail("Setup failed");
-            }
-            when(mediaGateway.upload(any(), anyString(),
-                anyString(), anyBoolean()))
-                .thenReturn(asset);
-
-            MediaAsset result = service.upload(
-                multipartFile, "products", true);
-
-            assertNotNull(result);
-            verify(mediaGateway).upload(any(),
-                eq("../../etc/passwd"),
-                eq("image/png"), eq(true));
+            
+            assertThrows(IllegalArgumentException.class,
+                () -> service.upload(multipartFile, "products", true));
+            
+            verify(mediaGateway, never()).upload(any(), anyString(), anyString(), anyBoolean());
         }
     }
 

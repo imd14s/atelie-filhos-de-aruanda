@@ -1,19 +1,19 @@
 package com.atelie.ecommerce.infrastructure.persistence.config;
 
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
-import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Entity
 @Table(name = "system_config")
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class SystemConfigEntity {
+
 	@Id
 	@Column(name = "config_key")
-	@com.fasterxml.jackson.annotation.JsonProperty("configKey")
+	@JsonProperty("configKey")
 	private String configKey;
 
 	@Column(name = "config_value")
@@ -21,6 +21,15 @@ public class SystemConfigEntity {
 
 	@Column(name = "config_json")
 	private String configJson;
+
+	public SystemConfigEntity() {
+	}
+
+	public SystemConfigEntity(String configKey, String configValue, String configJson) {
+		this.configKey = configKey;
+		this.configValue = configValue;
+		this.configJson = configJson;
+	}
 
 	public String getConfigKey() {
 		return configKey;
@@ -44,5 +53,34 @@ public class SystemConfigEntity {
 
 	public void setConfigJson(String configJson) {
 		this.configJson = configJson;
+	}
+
+	public static SystemConfigEntityBuilder builder() {
+		return new SystemConfigEntityBuilder();
+	}
+
+	public static class SystemConfigEntityBuilder {
+		private String configKey;
+		private String configValue;
+		private String configJson;
+
+		public SystemConfigEntityBuilder configKey(String configKey) {
+			this.configKey = configKey;
+			return this;
+		}
+
+		public SystemConfigEntityBuilder configValue(String configValue) {
+			this.configValue = configValue;
+			return this;
+		}
+
+		public SystemConfigEntityBuilder configJson(String configJson) {
+			this.configJson = configJson;
+			return this;
+		}
+
+		public SystemConfigEntity build() {
+			return new SystemConfigEntity(configKey, configValue, configJson);
+		}
 	}
 }

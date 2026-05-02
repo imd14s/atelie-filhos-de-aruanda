@@ -4,9 +4,8 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
@@ -15,15 +14,23 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavor
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class PriceDropNotificationService {
+
+	private static final Logger log = LoggerFactory.getLogger(PriceDropNotificationService.class);
 
 	private final JpaProductFavoriteRepository favoriteRepository;
 	private final EmailCampaignService campaignService;
 	private final EmailTemplateService templateService;
-
 	private final DynamicConfigService configService;
+
+	public PriceDropNotificationService(JpaProductFavoriteRepository favoriteRepository,
+			EmailCampaignService campaignService, EmailTemplateService templateService,
+			DynamicConfigService configService) {
+		this.favoriteRepository = favoriteRepository;
+		this.campaignService = campaignService;
+		this.templateService = templateService;
+		this.configService = configService;
+	}
 
 	public void notifyPriceDrop(ProductEntity product) {
 		com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity mainVariant = product.getMainVariant();

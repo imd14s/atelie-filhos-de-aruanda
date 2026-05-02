@@ -45,10 +45,9 @@ public class MediaController {
 				saved.getStorageKey(), saved.getType(), saved.getOriginalFilename()));
 	}
 
-	/** Recupera entity redireciona para a URL pública da mídia. */
+	/** Recupera e redireciona para a URL pública da mídia. */
 	@GetMapping("/public/{filename:.+}")
 	@Operation(summary = "Redireciona para a URL pública da mídia")
-	@org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> downloadPublic(@PathVariable("filename") String filename) {
 long mediaId;
     try {

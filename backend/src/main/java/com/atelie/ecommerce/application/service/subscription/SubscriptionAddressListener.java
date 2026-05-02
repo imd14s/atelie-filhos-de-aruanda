@@ -4,9 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -20,12 +19,18 @@ import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.Subsc
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
 
 @Component
-@RequiredArgsConstructor
-@Slf4j
 public class SubscriptionAddressListener {
+
+	private static final Logger log = LoggerFactory.getLogger(SubscriptionAddressListener.class);
 
 	private final JpaSubscriptionRepository subscriptionRepository;
 	private final JpaUserAddressRepository addressRepository;
+
+	public SubscriptionAddressListener(JpaSubscriptionRepository subscriptionRepository,
+			JpaUserAddressRepository addressRepository) {
+		this.subscriptionRepository = subscriptionRepository;
+		this.addressRepository = addressRepository;
+	}
 
 	@Async
 	@EventListener

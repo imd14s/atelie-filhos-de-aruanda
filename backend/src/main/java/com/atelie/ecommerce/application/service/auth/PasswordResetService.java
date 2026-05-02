@@ -4,8 +4,8 @@ import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
 
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,9 +17,10 @@ import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 
-@Slf4j
 @Service
 public class PasswordResetService {
+
+	private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
 
 	private final UserRepository userRepository;
 	private final CommunicationService communicationService;
@@ -51,10 +52,10 @@ public class PasswordResetService {
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext
 					.forPasswordReset(user.getName() != null ? user.getName() : "Usuário", resetLink);
 			communicationService.sendAutomation(AutomationType.PASSWORD_RESET, email, emailContext);
-        } catch (Exception exception) {
-            log.warn("Falha ao enfileirar e-mail de recuperação para {}: {}. O token foi salvo.", email,
-                exception.getMessage());
-        }
+		} catch (Exception exception) {
+			log.warn("Falha ao enfileirar e-mail de recuperação para {}: {}. O token foi salvo.", email,
+					exception.getMessage());
+		}
 	}
 
 	@Transactional
@@ -77,9 +78,9 @@ public class PasswordResetService {
 			context.put("code", affiliateCode);
 
 			communicationService.sendAutomation(AutomationType.AFFILIATE_INVITE, email, context);
-        } catch (Exception exception) {
-            log.warn("Falha ao enfileirar e-mail de convite para {}: {}. O token foi salvo.", email, exception.getMessage());
-        }
+		} catch (Exception exception) {
+			log.warn("Falha ao enfileirar e-mail de convite para {}: {}. O token foi salvo.", email, exception.getMessage());
+		}
 	}
 
 	@Transactional

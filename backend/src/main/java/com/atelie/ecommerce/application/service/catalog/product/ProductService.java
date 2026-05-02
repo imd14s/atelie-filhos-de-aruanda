@@ -13,11 +13,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
 import jakarta.persistence.EntityManager;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -48,11 +47,10 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 
-@Slf4j
 @Service
-@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ProductService {
+	private static final Logger log = LoggerFactory.getLogger(ProductService.class);
 
 	private final ProductGateway productGateway;
 	private final CategoryGateway categoryGateway;
@@ -64,6 +62,23 @@ public class ProductService {
 	private final AiContentService aiService;
 	private final SecurityValidator securityValidator;
 	private final JpaProductVariantRepository variantRepository;
+
+	public ProductService(ProductGateway productGateway, CategoryGateway categoryGateway,
+			MediaStorageProvider storageProvider, ApplicationEventPublisher eventPublisher,
+			InventoryService inventoryService, ProductPersistenceMapper persistenceMapper, EntityManager entityManager,
+			AiContentService aiService, SecurityValidator securityValidator,
+			JpaProductVariantRepository variantRepository) {
+		this.productGateway = productGateway;
+		this.categoryGateway = categoryGateway;
+		this.storageProvider = storageProvider;
+		this.eventPublisher = eventPublisher;
+		this.inventoryService = inventoryService;
+		this.persistenceMapper = persistenceMapper;
+		this.entityManager = entityManager;
+		this.aiService = aiService;
+		this.securityValidator = securityValidator;
+		this.variantRepository = variantRepository;
+	}
 
 	private record InventoryMovementRequest(UUID variantId, MovementType type, Integer quantity, String reason,
 			String source) {

@@ -1,12 +1,14 @@
 package com.atelie.ecommerce.api.common.exception;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-
-import lombok.extern.slf4j.Slf4j;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -38,9 +40,10 @@ import io.micrometer.core.instrument.MeterRegistry;
  * Captura todas as exceções e retorna respostas padronizadas seguindo RFC
  * 7807.
  */
-@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
 	private final Counter error4xxCounter;
 	private final Counter error5xxCounter;
@@ -52,8 +55,10 @@ public class GlobalExceptionHandler {
 				.register(meterRegistry);
 	}
 
-	private ResponseEntity<ErrorResponse> buildErrorResponse(HttpStatus status, String code, String message, HttpServletRequest request) {
-		ErrorResponse response = new ErrorResponse("about:blank", code, status.value(), message, request.getRequestURI());
+	private ResponseEntity<ErrorResponse> buildErrorResponse(HttpStatus status, String code, String message,
+			HttpServletRequest request) {
+		ErrorResponse response = new ErrorResponse("about:blank", code, status.value(), message,
+				request.getRequestURI());
 		if (status.is4xxClientError()) {
 			error4xxCounter.increment();
 		} else {
@@ -62,43 +67,50 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.status(status).body(response);
 	}
 
-	/**
-	 * Trata erros de validação (@Valid em DTOs). Retorna 400 Bad Request com
-	 * detalhes dos campos inválidos.
-	 */
-	@ExceptionHandler(MethodArgumentNotValidException.class)
+@ExceptionHandler(MethodArgumentNotValidException.class)
 	public ResponseEntity<ErrorResponse> handleValidationErrors(MethodArgumentNotValidException exception,
 			HttpServletRequest request) {
 
 		Map<String, String> errors = new HashMap<>();
+		final List<Boolean> securityFlags = new ArrayList<>();
+
 		exception.getBindingResult().getAllErrors().forEach(error -> {
 			String fieldName = error.getObjectName();
 			String errorMessage = error.getDefaultMessage();
 
-			if (error instanceof FieldError) {
-				fieldName = ((FieldError) error).getField();
-				String rejectedValue = String.valueOf(((FieldError) error).getRejectedValue());
-				log.warn("Erro de validação no campo '{}': {} (Valor rejeitado: {})", fieldName, errorMessage,
+			if (error instanceof FieldError fieldError) {
+				fieldName = fieldError.getField();
+				String rejectedValue = String.valueOf(fieldError.getRejectedValue());
+				log.warn("Validation error on field '{}': {} (Rejected value: {})", fieldName, errorMessage,
 						rejectedValue);
 			} else {
-				log.warn("Erro de validação global no objeto '{}': {}", fieldName, errorMessage);
+				log.warn("Global validation error on object '{}': {}", fieldName, errorMessage);
+			}
+
+			boolean isSecurityError = errorMessage != null && (errorMessage.toLowerCase().contains("xss") 
+					|| errorMessage.toLowerCase().contains("sql")
+					|| errorMessage.toLowerCase().contains("malicious")
+					|| errorMessage.toLowerCase().contains("path traversal")
+					|| errorMessage.toLowerCase().contains("html não permitido"));
+			if (isSecurityError) {
+				securityFlags.add(true);
 			}
 
 			errors.put(fieldName, errorMessage);
 		});
 
-		ErrorResponse response = new ErrorResponse("about:blank", "Validação Falhou",
-				HttpStatus.BAD_REQUEST.value(), "Um ou mais campos possuem valores inválidos",
-				request.getRequestURI(), errors);
+		boolean isSecurityValidation = !securityFlags.isEmpty();
+		HttpStatus status = HttpStatus.UNPROCESSABLE_ENTITY;
+		String code = isSecurityValidation ? "Security Validation Failed" : "Validation Failed";
+
+		ErrorResponse response = new ErrorResponse("about:blank", code, status.value(),
+				isSecurityValidation ? "Security validation failed. Input contains prohibited patterns." 
+						: "One or more fields have invalid values", request.getRequestURI(), errors);
 
 		error4xxCounter.increment();
-		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+		return ResponseEntity.status(status).body(response);
 	}
 
-	/**
-	 * Trata ConstraintViolationException do Bean Validation (parâmetros de
-	 * método @RequestParam/@PathVariable). Retorna 400 Bad Request.
-	 */
 	@ExceptionHandler(jakarta.validation.ConstraintViolationException.class)
 	public ResponseEntity<ErrorResponse> handleConstraintViolation(
 			jakarta.validation.ConstraintViolationException exception, HttpServletRequest request) {
@@ -110,11 +122,11 @@ public class GlobalExceptionHandler {
 			errors.put(propertyPath, message);
 		});
 
-		ErrorResponse response = new ErrorResponse("about:blank", "Requisição Inválida", HttpStatus.BAD_REQUEST.value(),
-				"Parâmetros da requisição inválidos: " + errors, request.getRequestURI(), errors);
+		ErrorResponse response = new ErrorResponse("about:blank", "Validation Failed", HttpStatus.UNPROCESSABLE_ENTITY.value(),
+				"Invalid request parameters: " + errors, request.getRequestURI(), errors);
 
 		error4xxCounter.increment();
-		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
 	}
 
 	/**
@@ -128,7 +140,8 @@ public class GlobalExceptionHandler {
 		log.warn("Erro de desserialização JSON (400 Bad Request): {}", exception.getMessage());
 
 		ErrorResponse response = new ErrorResponse("about:blank", "Requisição Inválida", HttpStatus.BAD_REQUEST.value(),
-				"O formato dos dados enviados na requisição é inválido ou não pode ser processado pelo servidor. Verifique o tipo de conteúdo (Content-Type) e a estrutura dos dados.", request.getRequestURI());
+				"O formato dos dados enviados na requisição é inválido ou não pode ser processado pelo servidor. Verifique o tipo de conteúdo (Content-Type) e a estrutura dos dados.",
+				request.getRequestURI());
 
 		error4xxCounter.increment();
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
@@ -138,13 +151,6 @@ public class GlobalExceptionHandler {
 	 * Trata erros de conversão de parâmetros (ex: String inválida para UUID).
 	 * Retorna 400 Bad Request em vez de 500.
 	 */
-	@ExceptionHandler(IllegalArgumentException.class)
-	public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException exception, HttpServletRequest request) {
-		ErrorResponse response = new ErrorResponse("about:blank", "Argumento Inválido", HttpStatus.BAD_REQUEST.value(),
-				exception.getMessage(), request.getRequestURI());
-		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-	}
-
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException exception,
 			HttpServletRequest request) {
@@ -169,9 +175,8 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ErrorResponse> handleNoHandlerFound(NoHandlerFoundException exception,
 			HttpServletRequest request) {
 
-		ErrorResponse response = new ErrorResponse("about:blank", "Recurso Não Encontrado",
-				HttpStatus.NOT_FOUND.value(), "A rota solicitada não existe: " + exception.getRequestURL(),
-				request.getRequestURI());
+		ErrorResponse response = new ErrorResponse("about:blank", "Recurso Não Encontrado", HttpStatus.NOT_FOUND.value(),
+				"A rota solicitada não existe: " + exception.getRequestURL(), request.getRequestURI());
 
 		error4xxCounter.increment();
 		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
@@ -181,8 +186,8 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(NotFoundException.class)
 	public ResponseEntity<ErrorResponse> handleNotFound(NotFoundException exception, HttpServletRequest request) {
 
-		ErrorResponse response = new ErrorResponse("about:blank", "Recurso Não Encontrado",
-				HttpStatus.NOT_FOUND.value(), exception.getMessage(), request.getRequestURI());
+		ErrorResponse response = new ErrorResponse("about:blank", "Recurso Não Encontrado", HttpStatus.NOT_FOUND.value(),
+				exception.getMessage(), request.getRequestURI());
 
 		error4xxCounter.increment();
 		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
@@ -310,22 +315,22 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(BusinessException.class)
 	public ResponseEntity<ErrorResponse> handleBusinessException(BusinessException exception,
 			HttpServletRequest request) {
- 
+
 		ErrorResponse response = new ErrorResponse("about:blank", "Regra de Negócio",
 				HttpStatus.UNPROCESSABLE_ENTITY.value(), exception.getMessage(), request.getRequestURI());
- 
+
 		error4xxCounter.increment();
 		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
 	}
- 
+
 	/** Trata falta de estoque. Retorna 422 Unprocessable Entity. */
 	@ExceptionHandler(InsufficientStockException.class)
 	public ResponseEntity<ErrorResponse> handleInsufficientStock(InsufficientStockException exception,
 			HttpServletRequest request) {
- 
+
 		ErrorResponse response = new ErrorResponse("about:blank", "Estoque Insuficiente",
 				HttpStatus.UNPROCESSABLE_ENTITY.value(), exception.getMessage(), request.getRequestURI());
- 
+
 		error4xxCounter.increment();
 		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
 	}
@@ -383,21 +388,19 @@ public class GlobalExceptionHandler {
 
 		if (lowerMsg.contains("sku") || lowerMsg.contains("product_variants_sku")
 				|| lowerMsg.contains("ux_product_variants_sku")) {
-			message = isDuplicate
-					? "Já existe um produto ou variante com este SKU."
+			message = isDuplicate ? "Já existe um produto ou variante com este SKU."
 					: "O SKU é obrigatório e não pôde ser gerado automaticamente.";
-		} else if (lowerMsg.contains("idx_product_media_cover")
-				|| lowerMsg.contains("idx_product_global_media_cover")) {
+		} else if (lowerMsg.contains("idx_product_media_cover") || lowerMsg.contains("idx_product_global_media_cover")) {
 			message = "Cada variante do produto deve ter exatamente uma imagem de capa.";
 		} else if (lowerMsg.contains("idx_product_variant_main")) {
 			message = "O produto deve ter exatamente uma variante marcada como principal.";
 		} else if (isDuplicate) {
 			// Tentar extrair o valor/campo da mensagem se possível (PostgreSQL style)
 			if (fullMessage != null && lowerMsg.contains("key (")) {
-                int start = lowerMsg.indexOf("key (") + 5;
-                int endIndex = lowerMsg.indexOf(")", start);
-                if (start > 4 && endIndex > start) {
-                    message = "Conflito: Já existe um registro com o valor '" + fullMessage.substring(start, endIndex)
+				int start = lowerMsg.indexOf("key (") + 5;
+				int endIndex = lowerMsg.indexOf(")", start);
+				if (start > 4 && endIndex > start) {
+					message = "Conflito: Já existe um registro com o valor '" + fullMessage.substring(start, endIndex)
 							+ "' duplicado.";
 				} else {
 					message = "Conflito: Já existe um registro com estes dados únicos no sistema.";
@@ -409,11 +412,11 @@ public class GlobalExceptionHandler {
 			// Tentar extrair a coluna da mensagem (ex: "column "sku" of relation
 			// "product_variants"")
 			String columnInfo = "";
-            if (fullMessage != null && lowerMsg.contains("column \"")) {
-                int start = lowerMsg.indexOf("column \"") + 8;
-                int endIndex = lowerMsg.indexOf("\"", start);
-                if (start > 7 && endIndex > start) {
-                    columnInfo = " (Campo: " + fullMessage.substring(start, endIndex) + ")";
+			if (fullMessage != null && lowerMsg.contains("column \"")) {
+				int start = lowerMsg.indexOf("column \"") + 8;
+				int endIndex = lowerMsg.indexOf("\"", start);
+				if (start > 7 && endIndex > start) {
+					columnInfo = " (Campo: " + fullMessage.substring(start, endIndex) + ")";
 				}
 			}
 			message = "Erro: Um campo obrigatório não foi preenchido corretamente." + columnInfo;

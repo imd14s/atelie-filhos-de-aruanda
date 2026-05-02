@@ -5,9 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,14 +21,21 @@ import com.atelie.ecommerce.domain.affiliate.repository.AffiliateRepository;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class AffiliateMetricsServiceImpl implements AffiliateMetricsService {
+
+	private static final Logger log = LoggerFactory.getLogger(AffiliateMetricsServiceImpl.class);
 
 	private final AffiliateCommissionRepository commissionRepository;
 	private final AffiliateRepository affiliateRepository;
 	private final OrderRepository orderRepository;
+
+	public AffiliateMetricsServiceImpl(AffiliateCommissionRepository commissionRepository,
+			AffiliateRepository affiliateRepository, OrderRepository orderRepository) {
+		this.commissionRepository = commissionRepository;
+		this.affiliateRepository = affiliateRepository;
+		this.orderRepository = orderRepository;
+	}
 
 	@Override
 	@Transactional(readOnly = true)
@@ -102,15 +108,15 @@ public class AffiliateMetricsServiceImpl implements AffiliateMetricsService {
 	@Transactional(readOnly = true)
 	public BigDecimal getPendingCommissions(UUID affiliateId) {
 		return commissionRepository.findByAffiliateIdAndStatus(affiliateId, CommissionStatus.PENDING).stream()
-        .map(commission -> commission.getValue() != null ? commission.getValue() : BigDecimal.ZERO)
-        .reduce(BigDecimal.ZERO, BigDecimal::add);
-  }
+				.map(commission -> commission.getValue() != null ? commission.getValue() : BigDecimal.ZERO)
+				.reduce(BigDecimal.ZERO, BigDecimal::add);
+	}
 
-  @Override
-  @Transactional(readOnly = true)
-  public BigDecimal getAvailableCommissions(UUID affiliateId) {
-    return commissionRepository.findByAffiliateIdAndStatus(affiliateId, CommissionStatus.AVAILABLE).stream()
-        .map(commission -> commission.getValue() != null ? commission.getValue() : BigDecimal.ZERO)
+	@Override
+	@Transactional(readOnly = true)
+	public BigDecimal getAvailableCommissions(UUID affiliateId) {
+		return commissionRepository.findByAffiliateIdAndStatus(affiliateId, CommissionStatus.AVAILABLE).stream()
+				.map(commission -> commission.getValue() != null ? commission.getValue() : BigDecimal.ZERO)
 				.reduce(BigDecimal.ZERO, BigDecimal::add);
 	}
 }

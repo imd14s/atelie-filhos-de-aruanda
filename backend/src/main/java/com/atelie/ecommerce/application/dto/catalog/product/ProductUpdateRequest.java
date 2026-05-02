@@ -4,11 +4,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -16,103 +11,625 @@ import jakarta.validation.constraints.Size;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class ProductUpdateRequest {
 
-@NotBlank(message = "O título do produto é obrigatório.")
-@Size(max = 255, message = "O título não pode exceder 255 caracteres.")
-private String title;
+	@NotBlank(message = "O título do produto é obrigatório.")
+	@Size(max = 255, message = "O título não pode exceder 255 caracteres.")
+	private String title;
 
+	private String description;
 
-private String description;
+	@PositiveOrZero(message = "O preço não pode ser negativo.")
+	private BigDecimal price;
 
-    @PositiveOrZero(message = "O preço não pode ser negativo.")
-    private BigDecimal price;
+	@PositiveOrZero(message = "O preço original não pode ser negativo.")
+	private BigDecimal originalPrice;
 
-    @PositiveOrZero(message = "O preço original não pode ser negativo.")
-    private BigDecimal originalPrice;
+	@JsonProperty("category")
+	private UUID categoryId;
 
-    @JsonProperty("category")
-    private UUID categoryId;
+	@PositiveOrZero(message = "O peso não pode ser negativo.")
+	private BigDecimal weight;
 
-    @PositiveOrZero(message = "O peso não pode ser negativo.")
-    private BigDecimal weight;
+	@PositiveOrZero(message = "A altura não pode ser negativa.")
+	private BigDecimal height;
 
-    @PositiveOrZero(message = "A altura não pode ser negativa.")
-    private BigDecimal height;
+	@PositiveOrZero(message = "A largura não pode ser negativa.")
+	private BigDecimal width;
 
-    @PositiveOrZero(message = "A largura não pode ser negativa.")
-    private BigDecimal width;
+	@PositiveOrZero(message = "O comprimento não pode ser negativo.")
+	private BigDecimal length;
 
-    @PositiveOrZero(message = "O comprimento não pode ser negativo.")
-    private BigDecimal length;
+	private Boolean active;
 
-    private Boolean active;
+	@Valid
+	private List<VariantRequest> variants;
 
-    @Valid
-    private List<VariantRequest> variants;
+	private UUID parentVariantId;
+	private Boolean alertEnabled;
 
-    private UUID parentVariantId;
-    private Boolean alertEnabled;
+	public ProductUpdateRequest() {
+	}
 
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class MediaItem {
-        @JsonProperty("url")
-        private String url;
+	public ProductUpdateRequest(String title, String description, BigDecimal price, BigDecimal originalPrice,
+			UUID categoryId, BigDecimal weight, BigDecimal height, BigDecimal width, BigDecimal length, Boolean active,
+			List<VariantRequest> variants, UUID parentVariantId, Boolean alertEnabled) {
+		this.title = title;
+		this.description = description;
+		this.price = price;
+		this.originalPrice = originalPrice;
+		this.categoryId = categoryId;
+		this.weight = weight;
+		this.height = height;
+		this.width = width;
+		this.length = length;
+		this.active = active;
+		this.variants = variants;
+		this.parentVariantId = parentVariantId;
+		this.alertEnabled = alertEnabled;
+	}
 
-        private String type;
-        private Boolean isMain;
-    }
+	public String getTitle() {
+		return title;
+	}
 
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class VariantRequest {
-        @JsonProperty("id")
-        private UUID id;
+	public void setTitle(String title) {
+		this.title = title;
+	}
 
-        @JsonProperty("sku")
-        private String sku;
+	public String getDescription() {
+		return description;
+	}
 
-@NotBlank(message = "O título da variante é obrigatório.")
-@Size(max = 255, message = "O título da variante não pode exceder 255 caracteres.")
-private String title;
+	public void setDescription(String description) {
+		this.description = description;
+	}
 
+	public BigDecimal getPrice() {
+		return price;
+	}
 
-private String description;
+	public void setPrice(BigDecimal price) {
+		this.price = price;
+	}
 
-        @PositiveOrZero(message = "O preço da variante não pode ser negativo.")
-        private BigDecimal price;
+	public BigDecimal getOriginalPrice() {
+		return originalPrice;
+	}
 
-        @PositiveOrZero(message = "O preço original da variante não pode ser negativo.")
-        private BigDecimal originalPrice;
+	public void setOriginalPrice(BigDecimal originalPrice) {
+		this.originalPrice = originalPrice;
+	}
 
-        @PositiveOrZero(message = "O estoque não pode ser negativo.")
-        private Integer stock;
+	public UUID getCategoryId() {
+		return categoryId;
+	}
 
-        @PositiveOrZero(message = "O peso da variante não pode ser negativo.")
-        private BigDecimal weight;
+	public void setCategoryId(UUID categoryId) {
+		this.categoryId = categoryId;
+	}
 
-        @PositiveOrZero(message = "A altura da variante não pode ser negativa.")
-        private BigDecimal height;
+	public BigDecimal getWeight() {
+		return weight;
+	}
 
-        @PositiveOrZero(message = "A largura da variante não pode ser negativa.")
-        private BigDecimal width;
+	public void setWeight(BigDecimal weight) {
+		this.weight = weight;
+	}
 
-        @PositiveOrZero(message = "O comprimento da variante não pode ser negativo.")
-        private BigDecimal length;
+	public BigDecimal getHeight() {
+		return height;
+	}
 
-        private String color;
-        private String size;
-        private String imageUrl;
-        private List<MediaItem> media;
-        private Boolean isMain;
-    }
+	public void setHeight(BigDecimal height) {
+		this.height = height;
+	}
+
+	public BigDecimal getWidth() {
+		return width;
+	}
+
+	public void setWidth(BigDecimal width) {
+		this.width = width;
+	}
+
+	public BigDecimal getLength() {
+		return length;
+	}
+
+	public void setLength(BigDecimal length) {
+		this.length = length;
+	}
+
+	public Boolean getActive() {
+		return active;
+	}
+
+	public void setActive(Boolean active) {
+		this.active = active;
+	}
+
+	public List<VariantRequest> getVariants() {
+		return variants;
+	}
+
+	public void setVariants(List<VariantRequest> variants) {
+		this.variants = variants;
+	}
+
+	public UUID getParentVariantId() {
+		return parentVariantId;
+	}
+
+	public void setParentVariantId(UUID parentVariantId) {
+		this.parentVariantId = parentVariantId;
+	}
+
+	public Boolean getAlertEnabled() {
+		return alertEnabled;
+	}
+
+	public void setAlertEnabled(Boolean alertEnabled) {
+		this.alertEnabled = alertEnabled;
+	}
+
+	public static ProductUpdateRequestBuilder builder() {
+		return new ProductUpdateRequestBuilder();
+	}
+
+	public static class ProductUpdateRequestBuilder {
+		private String title;
+		private String description;
+		private BigDecimal price;
+		private BigDecimal originalPrice;
+		private UUID categoryId;
+		private BigDecimal weight;
+		private BigDecimal height;
+		private BigDecimal width;
+		private BigDecimal length;
+		private Boolean active;
+		private List<VariantRequest> variants;
+		private UUID parentVariantId;
+		private Boolean alertEnabled;
+
+		public ProductUpdateRequestBuilder title(String title) {
+			this.title = title;
+			return this;
+		}
+
+		public ProductUpdateRequestBuilder description(String description) {
+			this.description = description;
+			return this;
+		}
+
+		public ProductUpdateRequestBuilder price(BigDecimal price) {
+			this.price = price;
+			return this;
+		}
+
+		public ProductUpdateRequestBuilder originalPrice(BigDecimal originalPrice) {
+			this.originalPrice = originalPrice;
+			return this;
+		}
+
+		public ProductUpdateRequestBuilder categoryId(UUID categoryId) {
+			this.categoryId = categoryId;
+			return this;
+		}
+
+		public ProductUpdateRequestBuilder weight(BigDecimal weight) {
+			this.weight = weight;
+			return this;
+		}
+
+		public ProductUpdateRequestBuilder height(BigDecimal height) {
+			this.height = height;
+			return this;
+		}
+
+		public ProductUpdateRequestBuilder width(BigDecimal width) {
+			this.width = width;
+			return this;
+		}
+
+		public ProductUpdateRequestBuilder length(BigDecimal length) {
+			this.length = length;
+			return this;
+		}
+
+		public ProductUpdateRequestBuilder active(Boolean active) {
+			this.active = active;
+			return this;
+		}
+
+		public ProductUpdateRequestBuilder variants(List<VariantRequest> variants) {
+			this.variants = variants;
+			return this;
+		}
+
+		public ProductUpdateRequestBuilder parentVariantId(UUID parentVariantId) {
+			this.parentVariantId = parentVariantId;
+			return this;
+		}
+
+		public ProductUpdateRequestBuilder alertEnabled(Boolean alertEnabled) {
+			this.alertEnabled = alertEnabled;
+			return this;
+		}
+
+		public ProductUpdateRequest build() {
+			return new ProductUpdateRequest(title, description, price, originalPrice, categoryId, weight, height,
+					width, length, active, variants, parentVariantId, alertEnabled);
+		}
+	}
+
+	public static class MediaItem {
+		@JsonProperty("url")
+		private String url;
+		private String type;
+		private Boolean isMain;
+
+		public MediaItem() {
+		}
+
+		public MediaItem(String url, String type, Boolean isMain) {
+			this.url = url;
+			this.type = type;
+			this.isMain = isMain;
+		}
+
+		public String getUrl() {
+			return url;
+		}
+
+		public void setUrl(String url) {
+			this.url = url;
+		}
+
+		public String getType() {
+			return type;
+		}
+
+		public void setType(String type) {
+			this.type = type;
+		}
+
+		public Boolean getIsMain() {
+			return isMain != null && isMain;
+		}
+
+		public void setIsMain(Boolean isMain) {
+			this.isMain = isMain;
+		}
+
+		public static MediaItemBuilder builder() {
+			return new MediaItemBuilder();
+		}
+
+		public static class MediaItemBuilder {
+			private String url;
+			private String type;
+			private Boolean isMain;
+
+			public MediaItemBuilder url(String url) {
+				this.url = url;
+				return this;
+			}
+
+			public MediaItemBuilder type(String type) {
+				this.type = type;
+				return this;
+			}
+
+			public MediaItemBuilder isMain(Boolean isMain) {
+				this.isMain = isMain;
+				return this;
+			}
+
+			public MediaItem build() {
+				return new MediaItem(url, type, isMain);
+			}
+		}
+	}
+
+	public static class VariantRequest {
+		@JsonProperty("id")
+		private UUID id;
+
+		@JsonProperty("sku")
+		private String sku;
+
+		@NotBlank(message = "O título da variante é obrigatório.")
+		@Size(max = 255, message = "O título da variante não pode exceder 255 caracteres.")
+		private String title;
+
+		private String description;
+
+		@PositiveOrZero(message = "O preço da variante não pode ser negativo.")
+		private BigDecimal price;
+
+		@PositiveOrZero(message = "O preço original da variante não pode ser negativo.")
+		private BigDecimal originalPrice;
+
+		@PositiveOrZero(message = "O estoque não pode ser negativo.")
+		private Integer stock;
+
+		@PositiveOrZero(message = "O peso da variante não pode ser negativo.")
+		private BigDecimal weight;
+
+		@PositiveOrZero(message = "A altura da variante não pode ser negativa.")
+		private BigDecimal height;
+
+		@PositiveOrZero(message = "A largura da variante não pode ser negativa.")
+		private BigDecimal width;
+
+		@PositiveOrZero(message = "O comprimento da variante não pode ser negativo.")
+		private BigDecimal length;
+
+		private String color;
+		private String size;
+		private String imageUrl;
+		private List<MediaItem> media;
+		private Boolean isMain;
+
+		public VariantRequest() {
+		}
+
+		public VariantRequest(UUID id, String sku, String title, String description, BigDecimal price,
+				BigDecimal originalPrice, Integer stock, BigDecimal weight, BigDecimal height, BigDecimal width,
+				BigDecimal length, String color, String size, String imageUrl, List<MediaItem> media, Boolean isMain) {
+			this.id = id;
+			this.sku = sku;
+			this.title = title;
+			this.description = description;
+			this.price = price;
+			this.originalPrice = originalPrice;
+			this.stock = stock;
+			this.weight = weight;
+			this.height = height;
+			this.width = width;
+			this.length = length;
+			this.color = color;
+			this.size = size;
+			this.imageUrl = imageUrl;
+			this.media = media;
+			this.isMain = isMain;
+		}
+
+		public UUID getId() {
+			return id;
+		}
+
+		public void setId(UUID id) {
+			this.id = id;
+		}
+
+		public String getSku() {
+			return sku;
+		}
+
+		public void setSku(String sku) {
+			this.sku = sku;
+		}
+
+		public String getTitle() {
+			return title;
+		}
+
+		public void setTitle(String title) {
+			this.title = title;
+		}
+
+		public String getDescription() {
+			return description;
+		}
+
+		public void setDescription(String description) {
+			this.description = description;
+		}
+
+		public BigDecimal getPrice() {
+			return price;
+		}
+
+		public void setPrice(BigDecimal price) {
+			this.price = price;
+		}
+
+		public BigDecimal getOriginalPrice() {
+			return originalPrice;
+		}
+
+		public void setOriginalPrice(BigDecimal originalPrice) {
+			this.originalPrice = originalPrice;
+		}
+
+		public Integer getStock() {
+			return stock;
+		}
+
+		public void setStock(Integer stock) {
+			this.stock = stock;
+		}
+
+		public BigDecimal getWeight() {
+			return weight;
+		}
+
+		public void setWeight(BigDecimal weight) {
+			this.weight = weight;
+		}
+
+		public BigDecimal getHeight() {
+			return height;
+		}
+
+		public void setHeight(BigDecimal height) {
+			this.height = height;
+		}
+
+		public BigDecimal getWidth() {
+			return width;
+		}
+
+		public void setWidth(BigDecimal width) {
+			this.width = width;
+		}
+
+		public BigDecimal getLength() {
+			return length;
+		}
+
+		public void setLength(BigDecimal length) {
+			this.length = length;
+		}
+
+		public String getColor() {
+			return color;
+		}
+
+		public void setColor(String color) {
+			this.color = color;
+		}
+
+		public String getSize() {
+			return size;
+		}
+
+		public void setSize(String size) {
+			this.size = size;
+		}
+
+		public String getImageUrl() {
+			return imageUrl;
+		}
+
+		public void setImageUrl(String imageUrl) {
+			this.imageUrl = imageUrl;
+		}
+
+		public List<MediaItem> getMedia() {
+			return media;
+		}
+
+		public void setMedia(List<MediaItem> media) {
+			this.media = media;
+		}
+
+		public Boolean getIsMain() {
+			return isMain;
+		}
+
+		public void setIsMain(Boolean isMain) {
+			this.isMain = isMain;
+		}
+
+		public static VariantRequestBuilder builder() {
+			return new VariantRequestBuilder();
+		}
+
+		public static class VariantRequestBuilder {
+			private UUID id;
+			private String sku;
+			private String title;
+			private String description;
+			private BigDecimal price;
+			private BigDecimal originalPrice;
+			private Integer stock;
+			private BigDecimal weight;
+			private BigDecimal height;
+			private BigDecimal width;
+			private BigDecimal length;
+			private String color;
+			private String size;
+			private String imageUrl;
+			private List<MediaItem> media;
+			private Boolean isMain;
+
+			public VariantRequestBuilder id(UUID id) {
+				this.id = id;
+				return this;
+			}
+
+			public VariantRequestBuilder sku(String sku) {
+				this.sku = sku;
+				return this;
+			}
+
+			public VariantRequestBuilder title(String title) {
+				this.title = title;
+				return this;
+			}
+
+			public VariantRequestBuilder description(String description) {
+				this.description = description;
+				return this;
+			}
+
+			public VariantRequestBuilder price(BigDecimal price) {
+				this.price = price;
+				return this;
+			}
+
+			public VariantRequestBuilder originalPrice(BigDecimal originalPrice) {
+				this.originalPrice = originalPrice;
+				return this;
+			}
+
+			public VariantRequestBuilder stock(Integer stock) {
+				this.stock = stock;
+				return this;
+			}
+
+			public VariantRequestBuilder weight(BigDecimal weight) {
+				this.weight = weight;
+				return this;
+			}
+
+			public VariantRequestBuilder height(BigDecimal height) {
+				this.height = height;
+				return this;
+			}
+
+			public VariantRequestBuilder width(BigDecimal width) {
+				this.width = width;
+				return this;
+			}
+
+			public VariantRequestBuilder length(BigDecimal length) {
+				this.length = length;
+				return this;
+			}
+
+			public VariantRequestBuilder color(String color) {
+				this.color = color;
+				return this;
+			}
+
+			public VariantRequestBuilder size(String size) {
+				this.size = size;
+				return this;
+			}
+
+			public VariantRequestBuilder imageUrl(String imageUrl) {
+				this.imageUrl = imageUrl;
+				return this;
+			}
+
+			public VariantRequestBuilder media(List<MediaItem> media) {
+				this.media = media;
+				return this;
+			}
+
+			public VariantRequestBuilder isMain(Boolean isMain) {
+				this.isMain = isMain;
+				return this;
+			}
+
+			public VariantRequest build() {
+				return new VariantRequest(id, sku, title, description, price, originalPrice, stock, weight, height,
+						width, length, color, size, imageUrl, media, isMain);
+			}
+		}
+	}
 }

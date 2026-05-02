@@ -6,9 +6,8 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,14 +29,22 @@ import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
  * processamento efetivo do pagamento e atualização do perfil do usuário.
  */
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class CheckoutService {
+
+	private static final Logger log = LoggerFactory.getLogger(CheckoutService.class);
 
 	private final OrderService orderService;
 	private final PaymentService paymentService;
 	private final UserProfileService userProfileService;
 	private final CheckoutValidationService validationService;
+
+	public CheckoutService(OrderService orderService, PaymentService paymentService,
+			UserProfileService userProfileService, CheckoutValidationService validationService) {
+		this.orderService = orderService;
+		this.paymentService = paymentService;
+		this.userProfileService = userProfileService;
+		this.validationService = validationService;
+	}
 
 	/**
 	 * Processa um checkout completo para um usuário autenticado. Realiza a criação

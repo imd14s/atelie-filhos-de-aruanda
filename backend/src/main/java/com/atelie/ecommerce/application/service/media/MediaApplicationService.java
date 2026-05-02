@@ -2,8 +2,6 @@ package com.atelie.ecommerce.application.service.media;
 
 import java.util.Optional;
 
-import lombok.RequiredArgsConstructor;
-
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -17,10 +15,13 @@ import com.atelie.ecommerce.domain.media.model.MediaAsset;
  * Depende da porta (Gateway) e não da implementação.
  */
 @Service
-@RequiredArgsConstructor
 public class MediaApplicationService {
 
 	private final MediaGateway mediaGateway;
+
+	public MediaApplicationService(MediaGateway mediaGateway) {
+		this.mediaGateway = mediaGateway;
+	}
 
 	/** Realiza o upload de um arquivo para o provedor de armazenamento. */
 	public MediaAsset upload(MultipartFile file, String category, boolean isPublic) {

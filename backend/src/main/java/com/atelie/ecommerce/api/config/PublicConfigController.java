@@ -9,9 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,14 +30,19 @@ import com.atelie.ecommerce.domain.payment.model.TransactionResult;
  * application. Follows Clean Architecture by delegating processing and
  * retrieval logic to services.
  */
-@Slf4j
 @RestController
-@RequiredArgsConstructor
 @RequestMapping("/api/config/public")
 public class PublicConfigController {
 
+	private static final Logger log = LoggerFactory.getLogger(PublicConfigController.class);
+
 	private final PublicConfigService publicConfigService;
 	private final PaymentService paymentService;
+
+	public PublicConfigController(PublicConfigService publicConfigService, PaymentService paymentService) {
+		this.publicConfigService = publicConfigService;
+		this.paymentService = paymentService;
+	}
 
 	/**
 	 * Retrieves the public key and basic configuration for Mercado Pago
@@ -66,7 +70,8 @@ public class PublicConfigController {
 	 */
 	@GetMapping("/mercado-pago/installments")
 	public ResponseEntity<InstallmentsResponse> getInstallments(@RequestParam BigDecimal amount,
-			@RequestParam(value = "bin", required = false) String cardBin, @RequestParam(required = false) String paymentMethodId) {
+			@RequestParam(value = "bin", required = false) String cardBin,
+			@RequestParam(required = false) String paymentMethodId) {
 		log.debug("Fetching dynamic installments for amount: {} (BIN: {}, PM: {})", amount, cardBin, paymentMethodId);
 		TransactionResult result = paymentService.getInstallments(amount, cardBin, paymentMethodId);
 
@@ -104,8 +109,10 @@ public class PublicConfigController {
 		if (payerCostsList != null) {
 			payerCosts = payerCostsList.stream()
 					.map(payerCost -> new InstallmentsResponse.PayerCost((Integer) payerCost.get("installments"),
-							mapToBigDecimal(payerCost.get("installment_rate")), mapToBigDecimal(payerCost.get("discount_rate")),
-							mapToBigDecimal(payerCost.get("installment_amount")), mapToBigDecimal(payerCost.get("total_amount")),
+							mapToBigDecimal(payerCost.get("installment_rate")),
+							mapToBigDecimal(payerCost.get("discount_rate")),
+							mapToBigDecimal(payerCost.get("installment_amount")),
+							mapToBigDecimal(payerCost.get("total_amount")),
 							(String) payerCost.get("recommended_message")))
 					.collect(Collectors.toList());
 		}

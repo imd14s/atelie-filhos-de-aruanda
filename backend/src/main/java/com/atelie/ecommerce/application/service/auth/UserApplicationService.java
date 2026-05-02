@@ -1,8 +1,7 @@
 package com.atelie.ecommerce.application.service.auth;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,12 +15,17 @@ import com.atelie.ecommerce.domain.auth.model.User;
  * de usuários da infraestrutura e da API (CP-1.4).
  */
 @Service
-@Slf4j
-@RequiredArgsConstructor
 public class UserApplicationService {
+
+	private static final Logger log = LoggerFactory.getLogger(UserApplicationService.class);
 
 	private final UserRepository userRepository;
 	private final PasswordEncoder passwordEncoder;
+
+	public UserApplicationService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+		this.userRepository = userRepository;
+		this.passwordEncoder = passwordEncoder;
+	}
 
 	/**
 	 * Sincroniza ou cria o usuário administrador inicial do sistema. Utilizado

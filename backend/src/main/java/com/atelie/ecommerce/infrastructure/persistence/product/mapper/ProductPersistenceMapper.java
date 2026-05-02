@@ -2,6 +2,7 @@ package com.atelie.ecommerce.infrastructure.persistence.product.mapper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.mapstruct.Mapper;
@@ -25,10 +26,18 @@ public interface ProductPersistenceMapper {
 	@Mapping(target = "variants", expression = "java(toDomainVariants(entity.getVariants()))")
 	Product toDomain(ProductEntity entity);
 
-	@Mapping(target = "category", ignore = true)
+	@Mapping(target = "category", source = "categoryId", qualifiedByName = "mapCategoryIdToEntity")
 	@Mapping(target = "variants", ignore = true)
 	@Mapping(target = "media", ignore = true)
 	ProductEntity toEntity(Product product);
+
+	@Named("mapCategoryIdToEntity")
+	default com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity mapCategoryIdToEntity(UUID categoryId) {
+		if (categoryId == null) return null;
+		com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity entity = new com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity();
+		entity.setId(categoryId);
+		return entity;
+	}
 
 	@Mapping(target = "productId", source = "product.id")
 	@Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")

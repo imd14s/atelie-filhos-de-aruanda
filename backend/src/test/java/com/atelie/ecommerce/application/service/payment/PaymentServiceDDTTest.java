@@ -815,7 +815,7 @@ class PaymentServiceDDTTest {
 						false, "000201...", "base64qr...", "pending_waiting_transfer", null, true, null,
 						"LOW"),
 				new PixHappyPathScenario("CF03: PIX payment with shipping cost and discount",
-						new BigDecimal("125.00"), new BigDecimal("15.00"), new BigDecimal("10.00"), "approved",
+						new BigDecimal("120.00"), new BigDecimal("15.00"), new BigDecimal("10.00"), "approved",
 						"MP-PIX-003", false, "pix-qr-003", "base64-003", "accredited", "device-003", true,
 						null, "MEDIUM"));
 	}

@@ -20,15 +20,39 @@ public class ProductResponseMapper {
 			return null;
 		List<String> images = product.getImages() != null ? new ArrayList<>(product.getImages()) : new ArrayList<>();
 
+		Integer stock = product.getStock();
+		if (stock == null && product.getVariants() != null && !product.getVariants().isEmpty()) {
+			stock = product.getVariants().stream()
+					.filter(variant -> variant.getStock() != null)
+					.mapToInt(ProductVariant::getStock)
+					.sum();
+		}
+
+		String effectiveImageUrl = null;
+		if (product.getVariants() != null && !product.getVariants().isEmpty()) {
+			effectiveImageUrl = product.getVariants().stream()
+					.filter(variant -> variant.getImageUrl() != null && !variant.getImageUrl().isEmpty())
+					.findFirst()
+					.map(ProductVariant::getImageUrl)
+					.orElse(null);
+		}
+		if (effectiveImageUrl == null && product.getMedia() != null && !product.getMedia().isEmpty()) {
+			effectiveImageUrl = product.getMedia().stream()
+					.filter(mediaItem -> mediaItem.isMain())
+					.findFirst()
+					.map(com.atelie.ecommerce.domain.catalog.model.ProductMedia::getUrl)
+					.orElse(null);
+		}
+
 		List<ProductMediaResponse> mediaResponses = product.getMedia() != null && !product.getMedia().isEmpty()
 				? mapDomainMediaToResponse(product.getMedia())
 				: buildMediaResponse(product.getImageUrl(), images);
 
 		return ProductResponse.builder().productId(product.getId()).title(product.getTitle())
 				.description(product.getDescription()).price(product.getPrice())
-				.originalPrice(product.getOriginalPrice()).stock(product.getStock()).weight(product.getWeight())
+				.originalPrice(product.getOriginalPrice()).stock(stock).weight(product.getWeight())
 				.height(product.getHeight()).width(product.getWidth()).length(product.getLength())
-				.imageUrl(product.getImageUrl()).discountPercentage(product.getDiscountPercentage())
+				.imageUrl(effectiveImageUrl).discountPercentage(product.getDiscountPercentage())
 				.categoryId(product.getCategoryId()).images(images).media(mediaResponses)
 				.variants(product.getVariants() != null
 						? product.getVariants().stream().map(this::toVariantResponse).collect(Collectors.toList())

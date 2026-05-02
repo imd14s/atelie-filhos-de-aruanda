@@ -38,7 +38,7 @@ public class CouponRequestDTO {
 
 	private LocalDateTime expiresAt;
 
-	private boolean active = true;
+	private Boolean active;
 
 	private Boolean isPublic;
 
@@ -60,8 +60,8 @@ public class CouponRequestDTO {
     public void setUsageLimitPerUser(Integer usageLimitPerUser) { this.usageLimitPerUser = usageLimitPerUser; }
     public LocalDateTime getExpiresAt() { return expiresAt; }
     public void setExpiresAt(LocalDateTime expiresAt) { this.expiresAt = expiresAt; }
-    public boolean isActive() { return active; }
-    public void setActive(boolean active) { this.active = active; }
+    public Boolean isActive() { return active; }
+    public void setActive(Boolean active) { this.active = active; }
     public Boolean getIsPublic() { return isPublic; }
     public void setIsPublic(Boolean isPublic) { this.isPublic = isPublic; }
     public Boolean getRequiresSubscription() { return requiresSubscription; }

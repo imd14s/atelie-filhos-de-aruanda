@@ -13,10 +13,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import lombok.extern.slf4j.Slf4j;
-
 import jakarta.annotation.PostConstruct;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.Resource;
@@ -34,9 +34,10 @@ import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetType;
 import com.atelie.ecommerce.infrastructure.persistence.media.mapper.MediaPersistenceMapper;
 
 @Service
-@Slf4j
 @ConditionalOnProperty(name = "app.storage.provider", havingValue = "local", matchIfMissing = false)
 public class LocalStorageService implements MediaGateway, MediaStorageProvider {
+
+	private static final Logger log = LoggerFactory.getLogger(LocalStorageService.class);
 
 	private final JpaMediaAssetRepository repo;
 	private final MediaPersistenceMapper mapper;
@@ -63,8 +64,8 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 		try {
 			Files.createDirectories(uploadDir);
 			log.info("LocalStorageService initialized - uploadDir: {}, baseUrl: {}", uploadDir, baseUrl);
-        } catch (IOException exception) {
-            throw new MediaStorageException("Failed to create upload directory: " + uploadDir, exception);
+		} catch (IOException exception) {
+			throw new MediaStorageException("Failed to create upload directory: " + uploadDir, exception);
 		}
 	}
 
@@ -75,8 +76,8 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 		Path targetPath = uploadDir.resolve(filename);
 		try {
 			Files.write(targetPath, content);
-        } catch (IOException exception) {
-            throw new MediaStorageException("Failed to write file: " + filename, exception);
+		} catch (IOException exception) {
+			throw new MediaStorageException("Failed to write file: " + filename, exception);
 		}
 		return saveAsset(filename, originalFilename, contentType, (long) content.length, isPublic);
 	}
@@ -114,9 +115,9 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 				if (resource.exists() && resource.isReadable()) {
 					return resource;
 				}
-            } catch (Exception exception) {
-                log.warn("Failed to load media file: {}", filename);
-            }
+			} catch (Exception exception) {
+				log.warn("Failed to load media file: {}", filename);
+			}
 			return null;
 		});
 	}
@@ -133,8 +134,8 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 			Path path = uploadDir.resolve(filename);
 			try {
 				return Files.readAllBytes(path);
-        } catch (IOException exception) {
-            throw new MediaStorageException("Failed to read content from: " + filename, exception);
+			} catch (IOException exception) {
+				throw new MediaStorageException("Failed to read content from: " + filename, exception);
 			}
 		}).orElseThrow(() -> new IllegalArgumentException("Media not found for ID: " + assetId));
 	}
@@ -160,9 +161,9 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 			String filename = extractFilename(assetUrl);
 			Path path = uploadDir.resolve(filename);
 			Files.deleteIfExists(path);
-        } catch (Exception exception) {
-            log.warn("Failed to delete file from disk: {}", assetUrl);
-        }
+		} catch (Exception exception) {
+			log.warn("Failed to delete file from disk: {}", assetUrl);
+		}
 	}
 
 	private String extractFilename(String assetUrl) {
@@ -177,8 +178,8 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 		try {
 			MediaAsset asset = upload(file.getBytes(), file.getOriginalFilename(), file.getContentType(), true);
 			return asset.getStorageKey();
-        } catch (IOException exception) {
-            throw new MediaStorageException("Failed to read multipart file", exception);
+		} catch (IOException exception) {
+			throw new MediaStorageException("Failed to read multipart file", exception);
 		}
 	}
 
@@ -255,7 +256,7 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 			MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
 			byte[] digest = messageDigest.digest(data.getBytes());
 			return String.format("%032x", new BigInteger(1, digest));
-        } catch (NoSuchAlgorithmException exception) {
+		} catch (NoSuchAlgorithmException exception) {
 			return null;
 		}
 	}

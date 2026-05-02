@@ -15,7 +15,7 @@ description:
 - as branch so podem ser mergiadas com a brach `dev`quando autorizado pelo usuario.
 - nunca modifique ou trabalhe na branch `main`ou mergie outra branch com ela sem autorização do usuario.
 - sempre trabalhamos na branch `dev`e ramificações dela.
-- Para Validar as Task voce deve execulta o script referente do projeto, ex: `backend.sh` quando estiver no projeto backend.
+- Para Validar as Task voce deve execulta os tests individualmente da task, apois todos os Testes das Task passarem voce ira roda o script referente ao projeto, ex: `./scripts/backend.sh` para o projeto backend, para garantir que as mudanças não quebraram outra parte do codigo.
 
 # workflow de contexto 
  - sempre Leia ./docs/MASTER_INDEX.md

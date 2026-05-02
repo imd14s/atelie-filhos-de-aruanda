@@ -7,8 +7,8 @@ import java.security.NoSuchAlgorithmException;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -18,9 +18,10 @@ import com.atelie.ecommerce.domain.exception.BusinessException;
  * Service dedicated to Mercado Pago security operations, primarily signature
  * validation.
  */
-@Slf4j
 @Service
 public class MercadoPagoSecurityService {
+
+	private static final Logger log = LoggerFactory.getLogger(MercadoPagoSecurityService.class);
 
 	@Value("${app.mercadopago.webhook-secret:}")
 	private String webhookSecret;

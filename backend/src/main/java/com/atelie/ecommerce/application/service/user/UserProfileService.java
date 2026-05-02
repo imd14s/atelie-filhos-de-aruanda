@@ -2,9 +2,8 @@ package com.atelie.ecommerce.application.service.user;
 
 import java.util.UUID;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,15 +19,23 @@ import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.user.dto.UserProfile;
 
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class UserProfileService {
+
+	private static final Logger log = LoggerFactory.getLogger(UserProfileService.class);
 
 	private final UserRepository userRepository;
 	private final PasswordEncoder passwordEncoder;
 	private final CommunicationService communicationService;
 	private final MediaGateway mediaGateway;
+
+	public UserProfileService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+			CommunicationService communicationService, MediaGateway mediaGateway) {
+		this.userRepository = userRepository;
+		this.passwordEncoder = passwordEncoder;
+		this.communicationService = communicationService;
+		this.mediaGateway = mediaGateway;
+	}
 
 	@Transactional(readOnly = true)
 	public UserProfile getProfile(UUID userId) {
@@ -63,7 +70,7 @@ public class UserProfileService {
 		User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
 		if (request.getName() != null)
-				user.setName(request.getName());
+			user.setName(request.getName());
 		if (request.getCellphone() != null)
 			user.setCellphone(request.getCellphone());
 		if (request.getDocument() != null)

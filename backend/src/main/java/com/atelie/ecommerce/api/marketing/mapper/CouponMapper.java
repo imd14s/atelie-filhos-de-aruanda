@@ -19,7 +19,7 @@ public class CouponMapper {
 		return Coupon.builder().code(request.getCode()).type(request.getType()).value(request.getValue())
 				.minPurchaseValue(request.getMinPurchaseValue()).usageLimit(request.getMaxUsage())
 				.usageLimitPerUser(request.getUsageLimitPerUser()).endDate(request.getExpiresAt())
-				.active(request.isActive()).isPublic(request.getIsPublic())
+				.active(request.getActive()).isPublic(request.getIsPublic() != null ? request.getIsPublic() : false)
 				.requiresSubscription(request.getRequiresSubscription()).validProductIds(request.getValidProductIds())
 				.build();
 	}

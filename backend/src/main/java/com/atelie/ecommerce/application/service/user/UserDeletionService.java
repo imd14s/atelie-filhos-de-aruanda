@@ -2,9 +2,8 @@ package com.atelie.ecommerce.application.service.user;
 
 import java.util.UUID;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,9 +21,9 @@ import com.atelie.ecommerce.domain.order.gateway.OrderGateway;
 import com.atelie.ecommerce.domain.review.gateway.ReviewGateway;
 
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class UserDeletionService {
+
+	private static final Logger log = LoggerFactory.getLogger(UserDeletionService.class);
 
 	private final UserRepository userRepository;
 	private final AddressGateway addressGateway;
@@ -36,6 +35,23 @@ public class UserDeletionService {
 	private final ProductSubscriptionGateway subscriptionGateway;
 	private final ProductViewHistoryGateway viewHistoryGateway;
 	private final MediaGateway mediaGateway;
+
+	public UserDeletionService(UserRepository userRepository, AddressGateway addressGateway,
+			ProductFavoriteGateway favoriteGateway, CartGateway cartGateway, OrderGateway orderGateway,
+			ReviewGateway reviewGateway, ProductQuestionGateway questionGateway,
+			ProductSubscriptionGateway subscriptionGateway, ProductViewHistoryGateway viewHistoryGateway,
+			MediaGateway mediaGateway) {
+		this.userRepository = userRepository;
+		this.addressGateway = addressGateway;
+		this.favoriteGateway = favoriteGateway;
+		this.cartGateway = cartGateway;
+		this.orderGateway = orderGateway;
+		this.reviewGateway = reviewGateway;
+		this.questionGateway = questionGateway;
+		this.subscriptionGateway = subscriptionGateway;
+		this.viewHistoryGateway = viewHistoryGateway;
+		this.mediaGateway = mediaGateway;
+	}
 
 	/**
 	 * Exclui um usuário e limpa seus dados relacionados.

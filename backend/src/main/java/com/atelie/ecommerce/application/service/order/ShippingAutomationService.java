@@ -4,8 +4,8 @@ import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
@@ -14,8 +14,9 @@ import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.domain.shipping.gateway.ShippingGateway;
 
 @Service
-@Slf4j
 public class ShippingAutomationService {
+
+	private static final Logger log = LoggerFactory.getLogger(ShippingAutomationService.class);
 
 	private final ShippingGateway shippingGateway;
 	private final DynamicConfigService configService;
@@ -86,8 +87,7 @@ public class ShippingAutomationService {
 					log.info("Etiqueta comprada para o pedido {}", order.getId());
 
 					// 2. Gerar Impressão / PDF
-					shippingGateway.generateLabelUrl(order.getShippingIdExternal())
-							.ifPresent(order::setLabelUrlMe);
+					shippingGateway.generateLabelUrl(order.getShippingIdExternal()).ifPresent(order::setLabelUrlMe);
 				}
 			}
 
