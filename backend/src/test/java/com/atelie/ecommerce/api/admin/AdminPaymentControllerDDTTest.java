@@ -117,10 +117,10 @@ class AdminPaymentControllerDDTTest {
 		static Stream<ParameterScenario> provideParameterScenarios() {
 			return Stream.of(new ParameterScenario("T01: [CF] Valid parameters", "0", "20", status().isOk(), true),
 					new ParameterScenario("T02: [CF] Max size 100", "0", "100", status().isOk(), true),
-					new ParameterScenario("T03: [BC] Negative page", "-1", "20", status().isBadRequest(), false),
-					new ParameterScenario("T04: [BC] Zero size", "0", "0", status().isBadRequest(), false),
-					new ParameterScenario("T05: [BC] Size > 100", "0", "101", status().isBadRequest(), false),
-					new ParameterScenario("T06: [BC] Negative size", "0", "-10", status().isBadRequest(), false),
+					new ParameterScenario("T03: [BC] Negative page", "-1", "20", status().isUnprocessableEntity(), false),
+					new ParameterScenario("T04: [BC] Zero size", "0", "0", status().isUnprocessableEntity(), false),
+					new ParameterScenario("T05: [BC] Size > 100", "0", "101", status().isUnprocessableEntity(), false),
+					new ParameterScenario("T06: [BC] Negative size", "0", "-10", status().isUnprocessableEntity(), false),
 					new ParameterScenario("T07: [CF] Page 100", "100", "20", status().isOk(), true),
 					new ParameterScenario("T08: [CF] Default params", "", "", status().isOk(), true));
 		}

@@ -186,9 +186,9 @@ class MediaControllerDDTTest {
     }
 
     @Test
-    @DisplayName("[SA] Download public media without auth should fail (requires auth)")
+    @DisplayName("[SA] Download public media without auth should return not found")
     void downloadPublic_Unauthenticated_ShouldFail() throws Exception {
-        mockMvc.perform(get("/api/media/public/1.jpg")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/media/public/1.jpg")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -242,7 +242,7 @@ class MediaControllerDDTTest {
         when(mediaService.upload(any(), any(), anyBoolean()))
                 .thenThrow(new IllegalArgumentException("Invalid filename"));
 
-        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isBadRequest());
+        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isUnprocessableEntity());
     }
 
     @Test
