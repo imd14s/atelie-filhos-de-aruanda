@@ -3,7 +3,7 @@
 ## Status Atual
 
 ### Branches Criadas
-- [x] `test-fix-mapper-tests` - Em andamento (UserAddressMapper corrigido)
+- [x] `test-fix-mapper-tests` - CONCLUÍDO
 - [ ] `test-fix-product-creation` - Pendente
 - [ ] `test-implement-placeholders` - Pendente
 - [ ] `test-fix-service-engine` - Pendente
@@ -139,11 +139,11 @@
 
 ### Task 1: Corrigir Testes de Mapper (Priority: HIGH)
 **Branch:** `test-fix-mapper-tests`
-- [ ] UserAddressMapperDDTTest - Converter para teste unitário puro
-- [ ] MarketingMappersDDTTest - Converter para teste unitário puro
-- [ ] Remover `@SpringBootTest` de testes de mapeamento
-- [ ] Adicionar mocks do MapStruct se necessário
-- [ ] Validar 100% de cobertura dos mappers
+- [x] UserAddressMapperDDTTest - Converter para teste unitário puro
+- [x] MarketingMappersDDTTest - Converter para teste unitário puro
+- [x] Remover `@SpringBootTest` de testes de mapeamento
+- [x] Adicionar mocks do MapStruct se necessário
+- [x] Validar 100% de cobertura dos mappers
 
 ### Task 2: Corrigir ProductCreationDDTTest (Priority: HIGH)
 **Branch:** `test-fix-product-creation`
@@ -268,7 +268,7 @@ class ServiceDDTTest {
 **Branch:** `test-fix-mapper-tests`
 **Arquivos:**
 - `src/test/java/com/atelie/ecommerce/api/customer/mapper/UserAddressMapperDDTTest.java` (CONCLUÍDO)
-- `src/test/java/com/atelie/ecommerce/api/marketing/mapper/MarketingMappersDDTTest.java` (PENDENTE)
+- `src/test/java/com/atelie/ecommerce/api/marketing/mapper/MarketingMappersDDTTest.java` (CONCLUÍDO)
 
 **Comandos:**
 ```bash
