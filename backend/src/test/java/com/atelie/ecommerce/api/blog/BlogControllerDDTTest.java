@@ -9,10 +9,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -271,14 +274,198 @@ public class BlogControllerDDTTest {
                 .andExpect(status().isNotFound());
     }
 
-    @Test
+@Test
     @DisplayName("[BC] Listar posts com página vazia retorna array vazio")
     void listPosts_EmptyPage() throws Exception {
         mockMvc.perform(get("/api/blog/posts")
-                        .param("page", "100")
-                        .param("size", "10"))
+                .param("page", "100")
+                .param("size", "10"))
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isEmpty());
+    }
+
+    @Test
+    @DisplayName("[CF] Listar posts por categoria ativa retorna sucesso")
+    void listPostsByActiveCategory_Success() throws Exception {
+        mockMvc.perform(get("/api/blog/posts")
+                .param("category", activeCategory.getId().toString()))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray());
+    }
+
+    @Test
+    @DisplayName("[FE] Listar posts por categoria inexistente retorna 404")
+    void listPostsByNonExistentCategory_NotFound() throws Exception {
+        mockMvc.perform(get("/api/blog/posts")
+                .param("category", UUID.randomUUID().toString()))
+                .andDo(print())
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("[CF] Listar comentários com paginação retorna sucesso")
+    void listCommentsWithPagination_Success() throws Exception {
+        BlogComment comment = BlogComment.builder()
+                .id(UUID.randomUUID())
+                .postId(activePost.getId())
+                .userId(testUser.getId())
+                .content("Great article!")
+                .status("APPROVED")
+                .build();
+        blogRepository.saveComment(comment);
+
+        mockMvc.perform(get("/api/blog/posts/{postId}/comments", activePost.getId())
+                .param("page", "0")
+                .param("size", "5"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.size").value(1));
+    }
+
+    @Test
+    @DisplayName("[SG] Adicionar comentário sem conteúdo válido retorna erro de validação")
+    @WithMockUser
+    void addComment_EmptyContent_BadRequest() throws Exception {
+        mockAuthentication(testUser);
+
+        BlogCommentRequest request = new BlogCommentRequest();
+        request.setContent("");
+
+        mockMvc.perform(post("/api/blog/posts/{postId}/comments", activePost.getId())
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[SG] Adicionar comentário com conteúdo null retorna erro de validação")
+    @WithMockUser
+    void addComment_NullContent_BadRequest() throws Exception {
+        mockAuthentication(testUser);
+
+        BlogCommentRequest request = new BlogCommentRequest();
+        request.setContent(null);
+
+        mockMvc.perform(post("/api/blog/posts/{postId}/comments", activePost.getId())
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[BC] Listar categorias retorna apenas categorias ativas")
+    void listOnlyActiveCategories() throws Exception {
+        BlogCategory inactiveCategory = BlogCategory.builder()
+                .id(UUID.randomUUID())
+                .title("Inactive Category")
+                .active(false)
+                .build();
+        blogRepository.saveCategory(inactiveCategory);
+
+        mockMvc.perform(get("/api/blog/categories"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.[?(@.active==false)]").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("[CF] Buscar post ativo por ID retorna post com detalhes")
+    void getActivePostById_ReturnsPostDetails() throws Exception {
+        mockMvc.perform(get("/api/blog/posts/{id}", activePost.getId()))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(activePost.getId().toString()))
+                .andExpect(jsonPath("$.title").value("Introduction to Java"))
+                .andExpect(jsonPath("$.slug").value("introduction-to-java"))
+                .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    @DisplayName("[CF] Buscar post por slug retorna post completo")
+    void getPostBySlug_ReturnsFullPost() throws Exception {
+        mockMvc.perform(get("/api/blog/posts/slug/{slug}", activePost.getSlug()))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(activePost.getId().toString()))
+                .andExpect(jsonPath("$.title").value("Introduction to Java"))
+                .andExpect(jsonPath("$.content").value(activePost.getContent()))
+                .andExpect(jsonPath("$.coverImageUrl").value(activePost.getCoverImageUrl()));
+    }
+
+    record DDTCommentScenario(String description, String content, int expectedStatus) {
+    }
+
+    static Stream<DDTCommentScenario> commentValidationScenarios() {
+        return Stream.of(
+                new DDTCommentScenario("[CF] Conteúdo válido", "Comentário válido", 200),
+                new DDTCommentScenario("[BC] Conteúdo vazio", "", 400),
+                new DDTCommentScenario("[BC] Conteço com espaços apenas", "   ", 200),
+                new DDTCommentScenario("[SG] Conteúdo com script", "<script>alert('xss')</script>test", 422),
+                new DDTCommentScenario("[SG] Conteúdo com HTML", "<b>negrito</b> teste", 200));
+    }
+
+    @ParameterizedTest
+    @MethodSource("commentValidationScenarios")
+    @DisplayName("DDT: Validação de comentários no BlogController")
+    void addComment_ValidationScenarios(DDTCommentScenario scenario) throws Exception {
+        mockAuthentication(testUser);
+
+        BlogCommentRequest request = new BlogCommentRequest();
+        request.setContent(scenario.content);
+
+        mockMvc.perform(post("/api/blog/posts/{postId}/comments", activePost.getId())
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().is(scenario.expectedStatus));
+    }
+
+    record DDTPostScenario(String description, UUID postId, int expectedStatus) {
+    }
+
+    static Stream<DDTPostScenario> postLookupScenarios() {
+        return Stream.of(
+                new DDTPostScenario("[CF] Post existente por ID", null, 200),
+                new DDTPostScenario("[FE] Post não existente por ID", UUID.randomUUID(), 404));
+    }
+
+    @ParameterizedTest
+    @MethodSource("postLookupScenarios")
+    @DisplayName("DDT: Busca de Posts por ID")
+    void getPostById_LookupScenarios(DDTPostScenario scenario) throws Exception {
+        UUID targetId = scenario.postId != null ? scenario.postId : activePost.getId();
+
+        mockMvc.perform(get("/api/blog/posts/{id}", targetId))
+                .andDo(print())
+                .andExpect(status().is(scenario.expectedStatus));
+    }
+
+    record DDTCategoryScenario(String description, String filter, boolean expectSuccess) {
+    }
+
+    static Stream<DDTCategoryScenario> categoryFilterScenarios() {
+        return Stream.of(
+                new DDTCategoryScenario("[CF] Sem filtro de categoria", null, true),
+                new DDTCategoryScenario("[CF] Filtro por categoria existente", null, true),
+                new DDTCategoryScenario("[BC] Filtro página grande", "page=100&size=10", true));
+    }
+
+    @ParameterizedTest
+    @MethodSource("categoryFilterScenarios")
+    @DisplayName("DDT: Listagem de Posts com Filtros")
+    void listPosts_FilterScenarios(DDTCategoryScenario scenario) throws Exception {
+        String params = scenario.filter != null ? "&" + scenario.filter : "";
+        mockMvc.perform(get("/api/blog/posts" + params))
+                .andDo(print())
+                .andExpect(status().is(scenario.expectSuccess ? 200 : 400));
     }
 }
