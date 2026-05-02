@@ -10,18 +10,19 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.mapstruct.factory.Mappers;
 
 import com.atelie.ecommerce.application.dto.customer.UserAddressRequest;
 import com.atelie.ecommerce.application.dto.customer.UserAddressResponse;
 import com.atelie.ecommerce.domain.customer.model.UserAddress;
 
-@SpringBootTest(classes = com.atelie.ecommerce.EcommerceApplication.class)
 class UserAddressMapperDDTTest {
 
-    @Autowired
     private UserAddressMapper mapper;
+
+    {
+        mapper = Mappers.getMapper(UserAddressMapper.class);
+    }
 
     @Nested
     @DisplayName("UserAddressMapper - toDomain Tests")

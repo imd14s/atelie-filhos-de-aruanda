@@ -13,8 +13,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.mapstruct.factory.Mappers;
 
 import com.atelie.ecommerce.application.dto.marketing.CouponRequestDTO;
 import com.atelie.ecommerce.application.dto.marketing.CouponResponseDTO;
@@ -22,11 +21,13 @@ import com.atelie.ecommerce.application.dto.marketing.CouponValidationResponse;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 
-@SpringBootTest(classes = com.atelie.ecommerce.EcommerceApplication.class)
 class MarketingMappersDDTTest {
 
-    @Autowired
     private CouponMapper couponMapper;
+
+    {
+        couponMapper = Mappers.getMapper(CouponMapper.class);
+    }
 
     @Nested
     @DisplayName("CouponMapper - toEntity Tests")
