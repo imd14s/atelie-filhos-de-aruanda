@@ -9,9 +9,8 @@ import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -40,9 +39,8 @@ import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
  */
 @Component
 @Profile({"dev", "test"})
-@RequiredArgsConstructor
-@Slf4j
 public class AffiliateProgramSeeder implements CommandLineRunner {
+	private static final Logger log = LoggerFactory.getLogger(AffiliateProgramSeeder.class);
 
 	private final JpaUserRepository userRepository;
 	private final JpaAffiliateRepository affiliateRepository;
@@ -51,6 +49,19 @@ public class AffiliateProgramSeeder implements CommandLineRunner {
 	private final JpaOrderRepository orderRepository;
 	private final JpaAffiliateCommissionRepository commissionRepository;
 	private final JpaAffiliateSupportMessageRepository supportMessageRepository;
+
+	public AffiliateProgramSeeder(JpaUserRepository userRepository, JpaAffiliateRepository affiliateRepository,
+			JpaCouponRepository couponRepository, JpaAffiliateCouponRepository affiliateCouponRepository,
+			JpaOrderRepository orderRepository, JpaAffiliateCommissionRepository commissionRepository,
+			JpaAffiliateSupportMessageRepository supportMessageRepository) {
+		this.userRepository = userRepository;
+		this.affiliateRepository = affiliateRepository;
+		this.couponRepository = couponRepository;
+		this.affiliateCouponRepository = affiliateCouponRepository;
+		this.orderRepository = orderRepository;
+		this.commissionRepository = commissionRepository;
+		this.supportMessageRepository = supportMessageRepository;
+	}
 
 	private final Random random = new Random();
 

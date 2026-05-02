@@ -1,8 +1,7 @@
 package com.atelie.ecommerce.infrastructure.bootstrap;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
@@ -23,9 +22,8 @@ import com.atelie.ecommerce.application.service.auth.UserApplicationService;
  */
 @Component
 @Order(2)
-@Slf4j
-@RequiredArgsConstructor
 public class AdminBootstrap implements CommandLineRunner {
+	private static final Logger log = LoggerFactory.getLogger(AdminBootstrap.class);
 
 	private final UserApplicationService userApplicationService;
 
@@ -34,6 +32,10 @@ public class AdminBootstrap implements CommandLineRunner {
 
 	@Value("${ADMIN_PASSWORD}")
 	private String adminPassword;
+
+	public AdminBootstrap(UserApplicationService userApplicationService) {
+		this.userApplicationService = userApplicationService;
+	}
 
 	@Override
 	public void run(String... args) {
