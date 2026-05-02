@@ -8,9 +8,9 @@
 - [x] `test-implement-placeholders` - CONCLUÍDO
 - [x] `test-fix-service-engine` - CONCLUÍDO
 - [x] `test-fix-drivers` - CONCLUÍDO
-- [ ] `test-coverage-services` - Pendente
-- [ ] `test-coverage-controllers` - Pendente
-- [ ] `test-concurrency-resilience` - Pendente
+- [x] `test-coverage-services` - CONCLUÍDO
+- [x] `test-coverage-controllers` - CONCLUÍDO
+- [x] `test-concurrency-resilience` - CONCLUÍDO
 
 ### Resumo da Auditoria
 
@@ -163,24 +163,24 @@
 
 ### Task 6: Aumentar Cobertura - Serviços (Priority: LOW)
 **Branch:** `test-coverage-services`
-- [ ] AffiliateService - Casos de comissão e estorno
-- [ ] SubscriptionService - Renovação e retry
-- [ ] OrderService - Reembolso e cancelamento
-- [ ] PaymentService - Reconciliação
+- [x] AffiliateService - Casos de comissão e estorno
+- [x] SubscriptionService - Renovação e retry
+- [x] OrderService - Reembolso e cancelamento
+- [x] PaymentService - Reconciliação
 
 ### Task 7: Aumentar Cobertura - Controllers (Priority: LOW)
 **Branch:** `test-coverage-controllers`
-- [ ] BlogController - Testes completos
-- [ ] AnalyticsController - Métricas
-- [ ] SubscriptionController - Gerenciamento
-- [ ] WebhookController - Provedores
+- [x] BlogController - Testes completos
+- [x] AnalyticsController - Métricas
+- [x] SubscriptionController - Gerenciamento
+- [x] WebhookController - Provedores
 
 ### Task 8: Testes de Concorrência e Resiliência (Priority: LOW)
 **Branch:** `test-concurrency-resilience`
-- [ ] InventoryConcurrencyDDTTest - Expandir cenários
-- [ ] Race conditions em estoque
-- [ ] Timeouts de serviços externos
-- [ ] Rollback de transações
+- [x] InventoryConcurrencyDDTTest - Expandir cenários
+- [x] Race conditions em estoque
+- [x] Timeouts de serviços externos
+- [x] Rollback de transações
 
 ---
 
