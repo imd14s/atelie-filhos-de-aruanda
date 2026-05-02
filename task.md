@@ -149,10 +149,10 @@
 
 ### Task 4: Service Engine Tests (Priority: MEDIUM)
 **Branch:** `test-fix-service-engine`
-- [x] DriverRegistryDDTTest - Corrigir falhas
-- [x] DriverConfigReaderDDTTest - Ajustar leitura de config
-- [x] ServiceEngineConfigDDTTest - Implementar configuração completa
-- [x] JpaServiceProviderConfigGatewayDDTTest - Corrigir gateway
+- [ ] DriverRegistryDDTTest - Corrigir falhas
+- [ ] DriverConfigReaderDDTTest - Ajustar leitura de config
+- [ ] ServiceEngineConfigDDTTest - Implementar configuração completa
+- [ ] JpaServiceProviderConfigGatewayDDTTest - Corrigir gateway
 
 ### Task 5: Shipping & Webhook Drivers (Priority: MEDIUM)
 **Branch:** `test-fix-drivers`
@@ -320,10 +320,10 @@ git checkout test-implement-placeholders
 ### Agente 4: Service Engine
 **Branch:** `test-fix-service-engine`
 **Arquivos:**
-- `DriverRegistryDDTTest.java` (CONCLUÍDO)
-- `DriverConfigReaderDDTTest.java` (CONCLUÍDO)
-- `ServiceEngineConfigDDTTest.java` (CONCLUÍDO)
-- `JpaServiceProviderConfigGatewayDDTTest.java` (CONCLUÍDO)
+- `DriverRegistryDDTTest.java` (PENDENTE)
+- `DriverConfigReaderDDTTest.java` (PENDENTE)
+- `ServiceEngineConfigDDTTest.java` (PENDENTE)
+- `JpaServiceProviderConfigGatewayDDTTest.java` (PENDENTE)
 
 **Comandos:**
 ```bash
