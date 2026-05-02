@@ -56,37 +56,39 @@ public class MediaStorageIntegrationTest {
 
 	private CategoryEntity category;
 
-	@BeforeEach
-	void setUp() throws Exception {
-		// Ensure upload directory exists for testing
-		Files.createDirectories(Paths.get(uploadPath));
+@BeforeEach
+void setUp() throws Exception {
+// Ensure upload directory exists for testing
+Files.createDirectories(Paths.get(uploadPath));
 
-		category = new CategoryEntity();
-		category.setId(UUID.randomUUID());
-		category.setTitle("Media Test Category");
-		category.setActive(true);
-		categoryRepository.save(category);
-	}
+category = new CategoryEntity();
+category.setId(UUID.randomUUID());
+category.setTitle("Media Test Category");
+category.setActive(true);
+category = categoryRepository.save(category);
+}
 
-	@Test
-	void testImageAndVideoStorage() {
-		// 1. Prepare files
-		MockMultipartFile imageFile = new MockMultipartFile("images", "test-image.jpg", "image/jpeg",
-				"fake image content".getBytes());
-		MockMultipartFile videoFile = new MockMultipartFile("images", "test-video.mp4", "video/mp4",
-				"fake video content".getBytes());
+@Test
+void testImageAndVideoStorage() {
+CategoryEntity managedCategory = categoryRepository.findById(category.getId()).orElseThrow();
 
-		// 2. Create product request
-		Product domain = Product.builder().title("Media Test Product").categoryId(category.getId()).price(BigDecimal.TEN)
-				.variants(Collections.singletonList(ProductVariant.builder().title("Main Variant")
-						.sku("MEDIA-TEST-SKU-" + UUID.randomUUID().toString().substring(0, 8)).isMain(true)
-						.media(Arrays.asList(ProductMedia.builder().url("cid:test-image.jpg").type("IMAGE").build(),
-								ProductMedia.builder().url("cid:test-video.mp4").type("VIDEO").build()))
-						.build()))
-				.build();
+// 1. Prepare files
+MockMultipartFile imageFile = new MockMultipartFile("images", "test-image.jpg", "image/jpeg",
+"fake image content".getBytes());
+MockMultipartFile videoFile = new MockMultipartFile("images", "test-video.mp4", "video/mp4",
+"fake video content".getBytes());
 
-		// 3. Save product with media
-		Product saved = productService.saveProduct(domain, new MockMultipartFile[]{imageFile, videoFile});
+// 2. Create product request
+Product domain = Product.builder().title("Media Test Product").categoryId(managedCategory.getId()).price(BigDecimal.TEN)
+.variants(Collections.singletonList(ProductVariant.builder().title("Main Variant")
+.sku("MEDIA-TEST-SKU-" + UUID.randomUUID().toString().substring(0, 8)).isMain(true)
+.media(Arrays.asList(ProductMedia.builder().url("cid:test-image.jpg").type("IMAGE").build(),
+ProductMedia.builder().url("cid:test-video.mp4").type("VIDEO").build()))
+.build()))
+.build();
+
+// 3. Save product with media
+Product saved = productService.saveProduct(domain, new MockMultipartFile[]{imageFile, videoFile});
 
 		// 4. Assert DB state
 		ProductEntity entity = productRepository.findById(saved.getId()).orElseThrow();

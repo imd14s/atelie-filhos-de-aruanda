@@ -163,15 +163,20 @@ public class JpaBlogRepository implements BlogRepository {
 		categoryRepository.deleteById(recordId);
 	}
 
-	@Override
-	@Transactional
-	public void savePostProducts(UUID postId, List<BlogPostProduct> products) {
-		postProductRepository.deleteByPostId(postId);
-		entityManager.flush(); // Garante que o DELETE seja processado antes do SAVE (Fix 409)
+@Override
+@Transactional
+public void savePostProducts(UUID postId, List<BlogPostProduct> products) {
+postProductRepository.deleteByPostId(postId);
+entityManager.flush(); // Garante que o DELETE seja processado antes do SAVE (Fix 409)
 
-		List<BlogPostProductEntity> entities = products.stream().map(blogMapper::toEntity).collect(Collectors.toList());
-		postProductRepository.saveAll(entities);
-	}
+List<BlogPostProductEntity> entities = products.stream().map(blogMapper::toEntity).collect(Collectors.toList());
+entities.forEach(entity -> {
+if (entity.getLinkId() == null) {
+entity.setLinkId(UUID.randomUUID());
+}
+});
+postProductRepository.saveAll(entities);
+}
 
 	@Override
 	public List<BlogPostProduct> findProductsByPost(UUID postId) {

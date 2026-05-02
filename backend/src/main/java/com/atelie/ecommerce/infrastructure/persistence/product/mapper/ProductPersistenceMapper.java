@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
@@ -20,24 +21,26 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMed
 @Mapper(componentModel = "spring")
 public interface ProductPersistenceMapper {
 
-	@Mapping(target = "categoryId", source = "category.id")
-	@Mapping(target = "stock", expression = "java(entity.calculateTotalStock())")
-	@Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")
-	@Mapping(target = "variants", expression = "java(toDomainVariants(entity.getVariants()))")
-	Product toDomain(ProductEntity entity);
+@Mapping(target = "categoryId", source = "category.id")
+@Mapping(target = "stock", expression = "java(entity.calculateTotalStock())")
+@Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")
+@Mapping(target = "variants", expression = "java(toDomainVariants(entity.getVariants()))")
+Product toDomain(ProductEntity entity);
 
-	@Mapping(target = "category", source = "categoryId", qualifiedByName = "mapCategoryIdToEntity")
-	@Mapping(target = "variants", ignore = true)
-	@Mapping(target = "media", ignore = true)
-	ProductEntity toEntity(Product product);
+@Mapping(target = "category", source = "categoryId", qualifiedByName = "resolveCategory")
+@Mapping(target = "variants", ignore = true)
+@Mapping(target = "media", ignore = true)
+ProductEntity toEntity(Product product);
 
-	@Named("mapCategoryIdToEntity")
-	default com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity mapCategoryIdToEntity(UUID categoryId) {
-		if (categoryId == null) return null;
-		com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity entity = new com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity();
-		entity.setId(categoryId);
-		return entity;
-	}
+@Named("resolveCategory")
+default CategoryEntity resolveCategory(UUID categoryId) {
+if (categoryId == null) {
+return null;
+}
+CategoryEntity category = new CategoryEntity();
+category.setId(categoryId);
+return category;
+}
 
 	@Mapping(target = "productId", source = "product.id")
 	@Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")

@@ -89,17 +89,22 @@ public class ProductService {
 				.orElseThrow(() -> new NotFoundException("Product not found with id: " + productId));
 	}
 
-	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
-	@CacheEvict(value = "products", allEntries = true)
-	@Transactional
-	public Product saveProduct(Product product, MultipartFile[] images) {
-		sanitizeProduct(product);
-		log.info("Iniciando criação de produto: {}", product.getTitle());
+@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+@CacheEvict(value = "products", allEntries = true)
+@Transactional
+public Product saveProduct(Product product, MultipartFile[] images) {
+sanitizeProduct(product);
+log.info("Iniciando criação de produto: {}", product.getTitle());
 
-		ProductEntity entity = persistenceMapper.toEntity(product);
-		if (entity == null) {
-			entity = new ProductEntity();
-		}
+ProductEntity entity = persistenceMapper.toEntity(product);
+if (entity == null) {
+entity = new ProductEntity();
+}
+
+if (product.getCategoryId() != null) {
+CategoryEntity categoryRef = entityManager.getReference(CategoryEntity.class, product.getCategoryId());
+entity.setCategory(categoryRef);
+}
 
 		List<ProductVariantEntity> variantEntities = new ArrayList<>();
 		boolean foundMain = false;

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.springframework.data.domain.Page;
 
 import com.atelie.ecommerce.domain.blog.model.BlogCategory;
@@ -18,21 +19,22 @@ import com.atelie.ecommerce.infrastructure.persistence.blog.BlogPostProductEntit
 @Mapper(componentModel = "spring")
 public interface BlogPersistenceMapper {
 
-	BlogPost toDomain(BlogPostEntity entity);
+BlogPost toDomain(BlogPostEntity entity);
 
-	BlogPostEntity toEntity(BlogPost domain);
+BlogPostEntity toEntity(BlogPost domain);
 
-	BlogCategory toDomain(BlogCategoryEntity entity);
+BlogCategory toDomain(BlogCategoryEntity entity);
 
-	BlogCategoryEntity toEntity(BlogCategory domain);
+BlogCategoryEntity toEntity(BlogCategory domain);
 
-	BlogPostProduct toDomain(BlogPostProductEntity entity);
+BlogPostProduct toDomain(BlogPostProductEntity entity);
 
-	BlogPostProductEntity toEntity(BlogPostProduct domain);
+@Mapping(target = "linkId", ignore = true)
+BlogPostProductEntity toEntity(BlogPostProduct domain);
 
-	BlogComment toDomain(BlogCommentEntity entity);
+BlogComment toDomain(BlogCommentEntity entity);
 
-	BlogCommentEntity toEntity(BlogComment domain);
+BlogCommentEntity toEntity(BlogComment domain);
 
 	default Page<BlogPost> toDomainPostPage(Page<BlogPostEntity> entities) {
 		return entities.map(this::toDomain);

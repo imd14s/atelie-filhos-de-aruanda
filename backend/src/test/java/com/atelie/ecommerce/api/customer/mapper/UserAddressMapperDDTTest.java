@@ -59,29 +59,29 @@ class UserAddressMapperDDTTest {
             assertTrue(result.getIsDefault());
         }
 
-        @Test
-        void toDomain_RequestWithoutOptionalFields_MapsRequired() {
-            UserAddressRequest request = UserAddressRequest.builder()
-                    .street("Av. Principal")
-                    .number("500")
-                    .neighborhood("Centro")
-                    .city("Campinas")
-                    .state("SP")
-                    .zipCode("13000-000")
-                    .build();
+@Test
+void toDomain_RequestWithoutOptionalFields_MapsRequired() {
+UserAddressRequest request = UserAddressRequest.builder()
+.street("Av. Principal")
+.number("500")
+.neighborhood("Centro")
+.city("Campinas")
+.state("SP")
+.zipCode("13000-000")
+.build();
 
-            UserAddress result = mapper.toDomain(request);
+UserAddress result = mapper.toDomain(request);
 
-            assertNotNull(result);
-            assertEquals("Av. Principal", result.getStreet());
-            assertEquals("500", result.getNumber());
-            assertEquals("Centro", result.getNeighborhood());
-            assertEquals("Campinas", result.getCity());
-            assertEquals("SP", result.getState());
-            assertEquals("13000-000", result.getZipCode());
-            assertNull(result.getComplement());
-            assertFalse(result.getIsDefault());
-        }
+assertNotNull(result);
+assertEquals("Av. Principal", result.getStreet());
+assertEquals("500", result.getNumber());
+assertEquals("Centro", result.getNeighborhood());
+assertEquals("Campinas", result.getCity());
+assertEquals("SP", result.getState());
+assertEquals("13000-000", result.getZipCode());
+assertNull(result.getComplement());
+assertNull(result.getIsDefault());
+}
 
         @Test
         void toDomain_NullComplement_MapsAsNull() {
@@ -179,30 +179,30 @@ class UserAddressMapperDDTTest {
             assertFalse(result.getIsDefault());
         }
 
-        @Test
-        void toResponse_DomainWithoutOptionalFields_MapsRequired() {
-            UserAddress domain = UserAddress.builder()
-                    .id(UUID.randomUUID())
-                    .street("Simple Street")
-                    .number("10")
-                    .neighborhood("Simple")
-                    .city("Simple")
-                    .state("SS")
-                    .zipCode("11111-111")
-                    .build();
+@Test
+void toResponse_DomainWithoutOptionalFields_MapsRequired() {
+UserAddress domain = UserAddress.builder()
+.id(UUID.randomUUID())
+.street("Simple Street")
+.number("10")
+.neighborhood("Simple")
+.city("Simple")
+.state("SS")
+.zipCode("11111-111")
+.build();
 
-            UserAddressResponse result = mapper.toResponse(domain);
+UserAddressResponse result = mapper.toResponse(domain);
 
-            assertNotNull(result);
-            assertEquals("Simple Street", result.getStreet());
-            assertEquals("10", result.getNumber());
-            assertEquals("Simple", result.getNeighborhood());
-            assertEquals("Simple", result.getCity());
-            assertEquals("SS", result.getState());
-            assertEquals("11111-111", result.getZipCode());
-            assertNull(result.getComplement());
-            assertFalse(result.getIsDefault());
-        }
+assertNotNull(result);
+assertEquals("Simple Street", result.getStreet());
+assertEquals("10", result.getNumber());
+assertEquals("Simple", result.getNeighborhood());
+assertEquals("Simple", result.getCity());
+assertEquals("SS", result.getState());
+assertEquals("11111-111", result.getZipCode());
+assertNull(result.getComplement());
+assertNull(result.getIsDefault());
+}
 
         @Test
         void toResponse_MapsIdCorrectly() {

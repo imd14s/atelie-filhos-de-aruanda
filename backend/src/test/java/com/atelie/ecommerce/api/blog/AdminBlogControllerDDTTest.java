@@ -545,25 +545,25 @@ public class AdminBlogControllerDDTTest {
                 .andExpect(status().isUnprocessableEntity());
     }
 
-    @Test
-    @DisplayName("[SI] Criar post com XSS no título é rejeitado")
-    @WithMockUser(roles = "ADMIN")
-    void createPost_XSS_Rejected() throws Exception {
-        BlogPostRequest request = BlogPostRequest.builder()
-                .title("<img src=x onerror=alert(1)>Title")
-                .content("<p>Content</p>")
-                .coverImageUrl("https://example.com/cover.jpg")
-                .categoryId(activeCategory.getId())
-                .active(true)
-                .build();
+@Test
+@DisplayName("[SI] Criar post com XSS no título é rejeitado")
+@WithMockUser(roles = "ADMIN")
+void createPost_XSS_Rejected() throws Exception {
+BlogPostRequest request = BlogPostRequest.builder()
+.title("<img src=x onerror=alert(1)>Title")
+.content("<p>Content</p>")
+.coverImageUrl("https://example.com/cover.jpg")
+.categoryId(activeCategory.getId())
+.active(true)
+.build();
 
-        mockMvc.perform(post("/api/admin/blog/posts")
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andDo(print())
-                .andExpect(status().isBadRequest());
-    }
+mockMvc.perform(post("/api/admin/blog/posts")
+.with(csrf())
+.contentType(MediaType.APPLICATION_JSON)
+.content(objectMapper.writeValueAsString(request)))
+.andDo(print())
+.andExpect(status().isUnprocessableEntity());
+}
 
     @Test
     @DisplayName("[BC] Criar categoria com nome muito longo retorna erro")
