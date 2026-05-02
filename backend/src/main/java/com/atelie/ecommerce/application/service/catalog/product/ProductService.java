@@ -101,10 +101,12 @@ if (entity == null) {
 entity = new ProductEntity();
 }
 
-if (product.getCategoryId() != null) {
-CategoryEntity categoryRef = entityManager.getReference(CategoryEntity.class, product.getCategoryId());
-entity.setCategory(categoryRef);
-}
+		if (product.getCategoryId() != null) {
+			categoryGateway.findById(product.getCategoryId())
+					.orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getCategoryId()));
+			CategoryEntity categoryRef = entityManager.getReference(CategoryEntity.class, product.getCategoryId());
+			entity.setCategory(categoryRef);
+		}
 
 		List<ProductVariantEntity> variantEntities = new ArrayList<>();
 		boolean foundMain = false;
