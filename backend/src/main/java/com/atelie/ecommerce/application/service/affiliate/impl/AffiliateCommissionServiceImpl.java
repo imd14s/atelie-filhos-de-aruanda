@@ -77,6 +77,23 @@ public class AffiliateCommissionServiceImpl implements AffiliateCommissionServic
 	}
 
 	@Override
+	@Transactional
+	public void cancelCommission(UUID commissionId, String reason) {
+		AffiliateCommission commission = findById(commissionId);
+		if (!commission.canBeCancelled()) {
+			throw new IllegalStateException("Commission cannot be cancelled in its current status: " + commission.getStatus());
+		}
+		
+		commission.setStatus(CommissionStatus.CANCELLED);
+		commission.setCancelledAt(LocalDateTime.now());
+		commission.setCancellationReason(reason);
+		commission.setUpdatedAt(LocalDateTime.now());
+		
+		commissionRepository.save(commission);
+		log.info("Comissão {} cancelada. Motivo: {}", commissionId, reason);
+	}
+
+	@Override
 	@Transactional(readOnly = true)
 	public BigDecimal getCommissionSummary(UUID affiliateId) {
 		List<AffiliateCommission> commissions = commissionRepository.findByAffiliateId(affiliateId);
