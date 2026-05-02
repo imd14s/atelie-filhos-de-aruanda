@@ -6,9 +6,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
@@ -16,14 +15,22 @@ import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.shipping.gateway.ShippingGateway;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
 
+/**
+ * Adapter for Melhor Envio shipping gateway.
+ */
 @Component
-@RequiredArgsConstructor
-@Slf4j
 public class MelhorEnvioGatewayAdapter implements ShippingGateway {
+
+	private static final Logger log = LoggerFactory.getLogger(MelhorEnvioGatewayAdapter.class);
 
 	private final MelhorEnvioClient client;
 	private final MelhorEnvioAuthService authService;
 	private static final String PROVIDER_NAME = "Melhor Envio";
+
+	public MelhorEnvioGatewayAdapter(MelhorEnvioClient client, MelhorEnvioAuthService authService) {
+		this.client = client;
+		this.authService = authService;
+	}
 
 	@Override
 	public Optional<String> addToCart(Order order, Map<String, Object> sellerData) {
@@ -36,7 +43,8 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 
 			return Optional.ofNullable((String) response.get("id"));
 		} catch (Exception exception) {
-			log.error("Erro ao adicionar pedido {} ao carrinho do Melhor Envio: {}", order.getId(), exception.getMessage());
+			log.error("Erro ao adicionar pedido {} ao carrinho do Melhor Envio: {}", order.getId(),
+					exception.getMessage());
 			return Optional.empty();
 		}
 	}

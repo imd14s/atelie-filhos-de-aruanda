@@ -37,9 +37,9 @@ public class MelhorEnvioAuthServiceDDTTest {
 		clientMock = mock(MelhorEnvioClient.class);
 		configRepoMock = mock(JpaServiceProviderConfigRepository.class);
 		providerRepoMock = mock(JpaServiceProviderRepository.class);
-		objectMapper = new ObjectMapper();
+		objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
 
-		service = new MelhorEnvioAuthService(clientMock);
+		service = new MelhorEnvioAuthService(clientMock, providerRepoMock, configRepoMock, objectMapper);
 	}
 
 	record MelhorEnvioAuthScenario(String description, String initialJsonConfig, Map<String, Object> mockClientResponse,

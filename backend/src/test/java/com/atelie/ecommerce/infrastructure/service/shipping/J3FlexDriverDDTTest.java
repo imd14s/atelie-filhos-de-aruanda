@@ -1,36 +1,63 @@
 package com.atelie.ecommerce.infrastructure.service.shipping;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
+import java.math.BigDecimal;
+import java.util.Map;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-/** DDT: J3FlexDriverDDTTest Matriz de dados para validação de driver J3Flex. */
+import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
+
+/**
+ * DDT: J3FlexDriverDDTTest Matriz de dados para validação de driver J3Flex.
+ */
+@ExtendWith(MockitoExtension.class)
 @DisplayName("DDT: J3FlexDriver - Matriz de Frete J3Flex")
 class J3FlexDriverDDTTest {
 
-	static Stream<Arguments> shippingCalculationCases() {
-		return Stream.of(Arguments.of("12345678", "87654321", 1.5, "standard shipping"),
-				Arguments.of("12345678", "87654321", 10.0, "heavy package"), Arguments.of("", "", 1.0, "invalid CEP"));
+	@Mock
+	private J3FlexCepService cepService;
+
+	private J3FlexDriver driver;
+
+	@BeforeEach
+	void setUp() {
+		driver = new J3FlexDriver(cepService);
 	}
 
-	@ParameterizedTest(name = "[{index}] {3}")
+	@ParameterizedTest(name = "{index} => {3}")
 	@MethodSource("shippingCalculationCases")
-	@DisplayName("DDT: Shipping Calculation")
-	void j3Flex_CalculateShipping(String fromCep, String toCep, double weight, String description) {
-		assertNotNull(fromCep);
-		assertNotNull(toCep);
-		assertTrue(weight > 0);
+	@DisplayName("DDT: Shipping Calculation and Eligibility")
+	void j3Flex_CalculateShipping(String cep, boolean eligible, Map<String, Object> config, String description) {
+		when(cepService.isEligible(cep)).thenReturn(eligible);
+
+		Map<String, Object> request = Map.of("cep", cep);
+		Map<String, Object> response = driver.execute(request, config);
+
+		assertEquals(eligible, response.get("eligible"), "Eligibility mismatch for " + description);
+		if (eligible) {
+			BigDecimal expectedCost = new BigDecimal(String.valueOf(config.get("cost")));
+			assertEquals(expectedCost, response.get("cost"), "Cost mismatch for " + description);
+			String expectedProvider = (String) config.getOrDefault("display_name", "J3 Flex");
+			assertEquals(expectedProvider, response.get("provider"), "Provider name mismatch");
+		}
 	}
 
-	@Test
-	@DisplayName("DDT: Shipping Quote Response")
-	void j3Flex_QuoteResponse() {
-		fail("Test not implemented - placeholder for future implementation");
+	static Stream<Arguments> shippingCalculationCases() {
+		return Stream.of(
+				Arguments.of("12345678", true, Map.of("cost", "15.00"), "Eligible CEP"),
+				Arguments.of("99999999", false, Map.of("cost", "15.00"), "Non-eligible CEP"),
+				Arguments.of("12345678", true, Map.of("cost", "20.50", "display_name", "J3 Express"),
+						"Custom display name"));
 	}
 }
