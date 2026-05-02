@@ -21,10 +21,15 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
+import com.atelie.ecommerce.domain.analytics.model.CustomerProfileResponse;
 import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse.SalesByDate;
 import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse.TopProduct;
+import com.atelie.ecommerce.domain.analytics.model.DemographicMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.FunnelMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.PerformanceMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.ProductPerformanceResponse;
+import com.atelie.ecommerce.domain.analytics.model.RetentionMetricsResponse;
 
 /**
  * DDT Test for AnalyticsController - Security and Boundary focused.
