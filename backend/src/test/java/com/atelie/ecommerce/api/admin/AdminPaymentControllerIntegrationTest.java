@@ -152,9 +152,9 @@ class AdminPaymentControllerIntegrationTest {
 		}
 
 		static Stream<ParameterScenario> provideInvalidParameters() {
-			return Stream.of(new ParameterScenario("T07: [BC] Página negativa", "-1", "20", status().isBadRequest()),
-					new ParameterScenario("T08: [BC] Tamanho zero", "0", "0", status().isBadRequest()),
-					new ParameterScenario("T09: [BC] Tamanho muito grande", "0", "101", status().isBadRequest()));
+			return Stream.of(new ParameterScenario("T07: [BC] Página negativa", "-1", "20", status().isUnprocessableEntity()),
+					new ParameterScenario("T08: [BC] Tamanho zero", "0", "0", status().isUnprocessableEntity()),
+					new ParameterScenario("T09: [BC] Tamanho muito grande", "0", "101", status().isUnprocessableEntity()));
 		}
 
 		@Test
