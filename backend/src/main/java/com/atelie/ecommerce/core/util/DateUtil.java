@@ -60,7 +60,12 @@ public final class DateUtil {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern(pattern, LOCALE_PT_BR);
             return LocalDateTime.parse(dateTimeStr, formatter);
         } catch (Exception exception) {
-            return null;
+            try {
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern(pattern, LOCALE_PT_BR);
+                return LocalDate.parse(dateTimeStr, formatter).atStartOfDay();
+            } catch (Exception nestedException) {
+                return null;
+            }
         }
     }
 
@@ -136,17 +141,18 @@ public final class DateUtil {
         if (date.getMonthValue() != 11) {
             return false;
         }
-        LocalDate fourthFriday = getFourthFridayOfNovember(date.getYear());
-        return date.equals(fourthFriday);
+        LocalDate thanksgiving = getFourthThursdayOfNovember(date.getYear());
+        LocalDate blackFriday = thanksgiving.plusDays(1);
+        return date.equals(blackFriday);
     }
 
-    public static LocalDate getFourthFridayOfNovember(int year) {
+    public static LocalDate getFourthThursdayOfNovember(int year) {
         LocalDate date = LocalDate.of(year, 11, 1);
-        int fridayCount = 0;
+        int thursdayCount = 0;
         while (date.getMonthValue() == 11) {
-            if (date.getDayOfWeek().getValue() == 5) {
-                fridayCount++;
-                if (fridayCount == 4) {
+            if (date.getDayOfWeek().getValue() == 4) {
+                thursdayCount++;
+                if (thursdayCount == 4) {
                     return date;
                 }
             }

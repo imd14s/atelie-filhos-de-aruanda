@@ -93,7 +93,17 @@ public final class MoneyUtil {
         if (value == null || value.isBlank()) {
             return BigDecimal.ZERO;
         }
-        String cleaned = value.replaceAll("[^\\d,.-]", "").replace(",", ".");
+        // Remove símbolos de moeda e espaços
+        String cleaned = value.replaceAll("[^\\d,.-]", "");
+        
+        // Se houver pontos e vírgulas, assume que o ponto é milhar e vírgula é decimal
+        if (cleaned.contains(".") && cleaned.contains(",")) {
+            cleaned = cleaned.replace(".", "").replace(",", ".");
+        } else if (cleaned.contains(",")) {
+            // Se houver apenas vírgula, assume que é o decimal
+            cleaned = cleaned.replace(",", ".");
+        }
+        
         try {
             return new BigDecimal(cleaned).setScale(DEFAULT_SCALE, DEFAULT_ROUNDING_MODE);
         } catch (NumberFormatException exception) {

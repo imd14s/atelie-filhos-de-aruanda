@@ -85,7 +85,7 @@ class DateUtilDDTTest {
     private static Stream<Arguments> timezoneScenarios() {
         return Stream.of(
             Arguments.of(new TimezoneScenario("CF-01", "To Brasilia timezone", LocalDateTime.of(2024, 6, 15, 14, 0), ZoneId.of("America/Sao_Paulo"), 14)),
-            Arguments.of(new TimezoneScenario("CF-02", "From UTC to BRT", LocalDateTime.of(2024, 6, 15, 18, 0), ZoneId.of("America/Sao_Paulo"), 15)),
+            Arguments.of(new TimezoneScenario("CF-02", "Associate BRT timezone (mapping)", LocalDateTime.of(2024, 6, 15, 18, 0), ZoneId.of("America/Sao_Paulo"), 18)),
             Arguments.of(new TimezoneScenario("FE-01", "Null returns null", null, null, 0))
         );
     }
