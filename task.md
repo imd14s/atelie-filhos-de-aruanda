@@ -7,7 +7,7 @@
 - [x] `test-fix-product-creation` - CONCLUÍDO
 - [x] `test-implement-placeholders` - CONCLUÍDO
 - [x] `test-fix-service-engine` - CONCLUÍDO
-- [ ] `test-fix-drivers` - Pendente
+- [x] `test-fix-drivers` - CONCLUÍDO
 - [ ] `test-coverage-services` - Pendente
 - [ ] `test-coverage-controllers` - Pendente
 - [ ] `test-concurrency-resilience` - Pendente
@@ -156,10 +156,10 @@
 
 ### Task 5: Shipping & Webhook Drivers (Priority: MEDIUM)
 **Branch:** `test-fix-drivers`
-- [ ] MelhorEnvioAuthServiceDDTTest - Mockar dependências externas
-- [ ] J3FlexDriverDDTTest - Corrigir driver de shipping
-- [ ] GenericWebhookDriverDDTTest - Ajustar processamento
-- [ ] UniversalWebhookDriverDDTTest - Padronizar webhooks
+- [x] MelhorEnvioAuthServiceDDTTest - Mockar dependências externas
+- [x] J3FlexDriverDDTTest - Implementar cálculo real
+- [x] GenericWebhookDriverDDTTest - Implementar processamento de payload
+- [x] UniversalWebhookDriverDDTTest - Testar roteamento dinâmico
 
 ### Task 6: Aumentar Cobertura - Serviços (Priority: LOW)
 **Branch:** `test-coverage-services`
@@ -338,13 +338,13 @@ git checkout test-fix-service-engine
 
 ---
 
-### Agente 5: Drivers (Shipping/Webhook)
+### Agente 5: Drivers (Shipping/Webhooks)
 **Branch:** `test-fix-drivers`
 **Arquivos:**
-- `MelhorEnvioAuthServiceDDTTest.java`
-- `J3FlexDriverDDTTest.java`
-- `GenericWebhookDriverDDTTest.java`
-- `UniversalWebhookDriverDDTTest.java`
+- `MelhorEnvioAuthServiceDDTTest.java` (CONCLUÍDO)
+- `J3FlexDriverDDTTest.java` (CONCLUÍDO)
+- `GenericWebhookDriverDDTTest.java` (CONCLUÍDO)
+- `UniversalWebhookDriverDDTTest.java` (CONCLUÍDO)
 
 **Comandos:**
 ```bash
