@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mapstruct.factory.Mappers;
 
 import com.atelie.ecommerce.application.dto.marketing.CouponRequestDTO;
 import com.atelie.ecommerce.application.dto.marketing.CouponResponseDTO;
@@ -23,11 +22,7 @@ import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 
 class MarketingMappersDDTTest {
 
-    private CouponMapper couponMapper;
-
-    {
-        couponMapper = Mappers.getMapper(CouponMapper.class);
-    }
+    private final CouponMapper couponMapper = new CouponMapper();
 
     @Nested
     @DisplayName("CouponMapper - toEntity Tests")
