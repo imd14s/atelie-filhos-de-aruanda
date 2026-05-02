@@ -30,6 +30,7 @@ import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
@@ -118,6 +119,29 @@ class ProductCreationDDTTest {
 	}
 
 	private void mockPersistenceMapper() {
+		lenient().when(persistenceMapper.toEntity(any())).thenAnswer(inv -> {
+			Product p = inv.getArgument(0);
+			if (p == null)
+				return null;
+			ProductEntity entity = new ProductEntity();
+			// We avoid calling setTitle/setPrice here because in ProductEntity 
+			// these methods call ensureMainVariant() which adds a variant if empty.
+			return entity;
+		});
+
+		lenient().when(persistenceMapper.toEntityVariant(any())).thenAnswer(inv -> {
+			ProductVariant v = inv.getArgument(0);
+			if (v == null)
+				return null;
+			ProductVariantEntity entity = new ProductVariantEntity();
+			entity.setSku(v.getSku());
+			entity.setTitle(v.getTitle());
+			entity.setPrice(v.getPrice());
+			entity.setStock(v.getStock());
+			entity.setIsMain(v.getIsMain());
+			return entity;
+		});
+
 		lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
 			ProductEntity entity = inv.getArgument(0);
 			if (entity == null)
