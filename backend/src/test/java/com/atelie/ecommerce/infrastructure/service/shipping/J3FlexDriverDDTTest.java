@@ -31,6 +31,6 @@ class J3FlexDriverDDTTest {
 	@Test
 	@DisplayName("DDT: Shipping Quote Response")
 	void j3Flex_QuoteResponse() {
-		assertTrue(true); // Placeholder
+		fail("Test not implemented - placeholder for future implementation");
 	}
 }

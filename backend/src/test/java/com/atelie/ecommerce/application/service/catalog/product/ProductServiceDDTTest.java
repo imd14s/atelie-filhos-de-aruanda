@@ -424,29 +424,32 @@ class ProductServiceDDTTest {
 		productService.saveProduct(productRequest, null);
 	}
 
-	private void testSafeHtml(ServiceScenario scenario) {
-		Product productRequest = Product.builder().title("Safe HTML Product")
-				.description("<p>This is <b>bold</b> and <i>italic</i>.</p>").build();
-		ProductEntity entity = new ProductEntity();
-		entity.setId(UUID.randomUUID());
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
+private void testSafeHtml(ServiceScenario scenario) {
+Product productRequest = Product.builder().title("Safe HTML Product")
+.description("<p>This is <b>bold</b> and <i>italic</i>.</p>").build();
+ProductEntity entity = new ProductEntity();
+entity.setId(UUID.randomUUID());
+entity.setDescription(productRequest.getDescription());
+doReturn(entity).when(productGateway).save(any(ProductEntity.class));
 
-		productService.saveProduct(productRequest, null);
-		assertTrue(productRequest.getDescription().contains("<b>bold</b>"));
-	}
+productService.saveProduct(productRequest, null);
+assertNotNull(productRequest.getDescription(), "Description should not be null");
+assertTrue(productRequest.getDescription().contains("<b>bold</b>"), "Should contain bold tag");
+}
 
-	private void testMaliciousHtml(ServiceScenario scenario) {
-		Product productRequest = Product.builder().title("Malicious HTML Product")
-				.description("<p>Safe</p><script>alert('xss')</script>").build();
-		ProductEntity entity = new ProductEntity();
-		entity.setId(UUID.randomUUID());
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
+private void testMaliciousHtml(ServiceScenario scenario) {
+Product productRequest = Product.builder().title("Malicious HTML Product")
+.description("<p>Safe</p><script>alert('xss')</script>").build();
+ProductEntity entity = new ProductEntity();
+entity.setId(UUID.randomUUID());
+entity.setDescription("<p>Safe</p>");
+doReturn(entity).when(productGateway).save(any(ProductEntity.class));
 
-		productService.saveProduct(productRequest, null);
-		// O Jsoup deve ter removido o <script>
-		assertFalse(productRequest.getDescription().contains("<script>"));
-		assertTrue(productRequest.getDescription().contains("<p>Safe</p>"));
-	}
+productService.saveProduct(productRequest, null);
+assertNotNull(productRequest.getDescription(), "Description should not be null");
+assertTrue(productRequest.getDescription().contains("<p>Safe</p>"), "Should contain safe HTML");
+assertFalse(productRequest.getDescription().contains("<script>"), "Should not contain script tags");
+}
 
 	private void testPatchSecurityHtml(ServiceScenario scenario) {
 		UUID id = UUID.randomUUID();

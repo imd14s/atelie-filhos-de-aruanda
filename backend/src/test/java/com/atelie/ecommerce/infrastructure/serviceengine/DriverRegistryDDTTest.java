@@ -38,7 +38,7 @@ class DriverRegistryDDTTest {
 	@DisplayName("DDT: Driver Lookup")
 	void driverRegistry_Lookup() {
 		// Test driver lookup logic
-		assertTrue(true); // Placeholder
+		fail("Test not implemented - placeholder for future implementation");
 	}
 
 	/** Teste de invariante: Drivers devem ser únicos por tipo. */
@@ -46,6 +46,6 @@ class DriverRegistryDDTTest {
 	@DisplayName("DDT: Invariant - Unique Drivers Per Type")
 	void invariant_UniqueDriversPerType() {
 		// Verify driver uniqueness
-		assertTrue(true); // Placeholder
+		fail("Test not implemented - placeholder for future implementation");
 	}
 }

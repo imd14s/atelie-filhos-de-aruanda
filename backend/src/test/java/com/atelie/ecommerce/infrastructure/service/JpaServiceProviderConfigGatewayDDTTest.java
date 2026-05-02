@@ -33,6 +33,6 @@ class JpaServiceProviderConfigGatewayDDTTest {
 	@Test
 	@DisplayName("DDT: Gateway CRUD")
 	void gateway_Crud() {
-		assertTrue(true); // Placeholder
+		fail("Test not implemented - placeholder for future implementation");
 	}
 }

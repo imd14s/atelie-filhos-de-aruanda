@@ -15,12 +15,12 @@ class AdminBootstrapDDTTest {
 	@Test
 	@DisplayName("DDT: Bootstrap Execution")
 	void bootstrap_Execution() {
-		assertTrue(true); // Placeholder
+		fail("Test not implemented - placeholder for future implementation");
 	}
 
 	@Test
 	@DisplayName("DDT: Default Admin Creation")
 	void bootstrap_DefaultAdmin() {
-		assertTrue(true); // Placeholder
+		fail("Test not implemented - placeholder for future implementation");
 	}
 }

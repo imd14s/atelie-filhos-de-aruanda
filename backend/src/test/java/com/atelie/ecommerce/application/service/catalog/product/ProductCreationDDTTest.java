@@ -35,7 +35,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPer
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 
 @ExtendWith(MockitoExtension.class)
-class ProductCreationDDT {
+class ProductCreationDDTTest {
 
 	@Mock
 	private ProductGateway productGateway;

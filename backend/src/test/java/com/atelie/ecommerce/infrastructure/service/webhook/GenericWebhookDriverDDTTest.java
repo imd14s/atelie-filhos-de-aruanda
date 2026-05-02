@@ -35,13 +35,13 @@ class GenericWebhookDriverDDTTest {
 	@Test
 	@DisplayName("DDT: Webhook Validation")
 	void webhookDriver_Validation() {
-		assertTrue(true); // Placeholder
+		fail("Test not implemented - placeholder for future implementation");
 	}
 
 	/** Teste de invariante: Payload inválido deve ser rejeitado. */
 	@Test
 	@DisplayName("DDT: Invariant - Invalid Payload Rejected")
 	void invariant_InvalidPayloadRejected() {
-		assertTrue(true); // Placeholder
+		fail("Test not implemented - placeholder for future implementation");
 	}
 }

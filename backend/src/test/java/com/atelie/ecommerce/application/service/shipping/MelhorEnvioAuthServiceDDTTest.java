@@ -24,7 +24,7 @@ import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProv
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-public class MelhorEnvioAuthServiceDDT {
+public class MelhorEnvioAuthServiceDDTTest {
 
 	private MelhorEnvioAuthService service;
 	private MelhorEnvioClient clientMock;

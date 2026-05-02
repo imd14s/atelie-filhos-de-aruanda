@@ -33,9 +33,11 @@ class UniversalWebhookDriverDDTTest {
 		assertNotNull(payload);
 	}
 
-	@Test
-	@DisplayName("DDT: Provider Routing")
-	void universalWebhook_ProviderRouting() {
-		assertTrue(true); // Placeholder
-	}
+@Test
+@DisplayName("DDT: Provider Routing - TODO: Implement provider routing logic")
+void universalWebhook_ProviderRouting() {
+// TODO: Implement actual provider routing test
+// This test is a placeholder for future implementation
+fail("Test not implemented yet - requires provider routing implementation");
+}
 }
