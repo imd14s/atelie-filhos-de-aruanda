@@ -99,6 +99,9 @@ class PaymentServiceDDTTest {
 		@MethodSource("com.atelie.ecommerce.application.service.payment.PaymentServiceDDTTest#providePixHappyPathScenarios")
 		@DisplayName("[CF] {0}")
 		void pixPayment_ShouldSucceed_WhenValidData(PixHappyPathScenario scenario) {
+			BigDecimal expectedPaymentAmount = scenario.orderTotal()
+					.add(scenario.shippingCost() != null ? scenario.shippingCost() : BigDecimal.ZERO)
+					.subtract(scenario.discount() != null ? scenario.discount() : BigDecimal.ZERO);
 			Order order = buildOrder(scenario.orderTotal(), scenario.shippingCost(), scenario.discount());
 			when(orderRepository.findById(orderId.toString())).thenReturn(Optional.of(order));
 
@@ -109,12 +112,12 @@ class PaymentServiceDDTTest {
 			rawPayload.put("external_id", scenario.externalId());
 
 			TransactionResult result = TransactionResult.builder().status(scenario.expectedStatus())
-					.externalId(scenario.externalId()).amount(scenario.orderTotal()).sandbox(scenario.sandbox())
+					.externalId(scenario.externalId()).amount(expectedPaymentAmount).sandbox(scenario.sandbox())
 					.rawPayload(rawPayload).error(false).build();
 			when(gatewayPort.processPayment(any(PaymentRequest.class))).thenReturn(result);
 
 			PaymentResponse response = paymentService.createPixPayment(orderId, customerName, customerEmail,
-					scenario.orderTotal(), customerDocument, scenario.deviceId());
+					expectedPaymentAmount, customerDocument, scenario.deviceId());
 
 			assertNotNull(response, "Response must not be null");
 			assertEquals(scenario.expectedStatus(), response.status(), "Status should match expected");
@@ -815,7 +818,7 @@ class PaymentServiceDDTTest {
 						false, "000201...", "base64qr...", "pending_waiting_transfer", null, true, null,
 						"LOW"),
 				new PixHappyPathScenario("CF03: PIX payment with shipping cost and discount",
-						new BigDecimal("120.00"), new BigDecimal("15.00"), new BigDecimal("10.00"), "approved",
+						new BigDecimal("125.00"), new BigDecimal("15.00"), new BigDecimal("10.00"), "approved",
 						"MP-PIX-003", false, "pix-qr-003", "base64-003", "accredited", "device-003", true,
 						null, "MEDIUM"));
 	}

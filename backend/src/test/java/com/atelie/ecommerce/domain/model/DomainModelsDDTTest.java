@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ArgumentsSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -237,40 +238,14 @@ class DomainModelsDDTTest {
             assertFalse(result.matched());
         }
 
-        @ParameterizedTest
-        @MethodSource("provideRuleMatcherScenarios")
-        void ruleMatcher_MatchingScenarios(String description, RouteContext context, 
-                String rule, boolean expectedMatch) {
-            RuleMatch result = ruleMatcher.matches(context, rule);
-            assertEquals(expectedMatch, result.matched());
-        }
-
-        static Stream<Object[]> provideRuleMatcherScenarios() {
-            return Stream.of(
-                new Object[]{new RouteContext("BR", "12345", new BigDecimal("100"), null), 
-                    "{\"country\": \"BR\"}", true},
-                new Object[]{new RouteContext("US", "12345", new BigDecimal("100"), null), 
-                    "{\"country\": \"BR\"}", false},
-                new Object[]{new RouteContext("BR", "12345678", new BigDecimal("100"), null), 
-                    "{\"cep_prefix\": [\"123\"]}", true},
-                new Object[]{new RouteContext("BR", "98765432", new BigDecimal("100"), null), 
-                    "{\"cep_prefix\": [\"123\"]}", false},
-                new Object[]{new RouteContext("BR", "12345", new BigDecimal("150"), null), 
-                    "{\"min_total\": 100}", true},
-                new Object[]{new RouteContext("BR", "12345", new BigDecimal("50"), null), 
-                    "{\"min_total\": 100}", false},
-                new Object[]{new RouteContext("BR", "12345", new BigDecimal("100"), null), 
-                    "{\"expression\": \"#ctx.country() == 'BR'\"}", true},
-                new Object[]{new RouteContext("US", "12345", new BigDecimal("100"), null), 
-                    "{\"expression\": \"#ctx.country() == 'BR'\"}", false},
-                new Object[]{new RouteContext("BR", "12345", new BigDecimal("200"), null), 
-                    "{\"expression\": \"#ctx.cartTotal() > 100\", \"country\": \"BR\"}", true},
-                new Object[]{null, "{\"country\": \"BR\"}", false},
-                new Object[]{new RouteContext("BR", "12345", new BigDecimal("100"), null), null, false},
-                new Object[]{new RouteContext("BR", "12345", new BigDecimal("100"), null), "", false}
-            );
-        }
-    }
+	@ParameterizedTest
+	@ArgumentsSource(RuleMatcherScenarioArguments.class)
+	void ruleMatcher_MatchingScenarios(String description, RouteContext context,
+			String rule, boolean expectedMatch) {
+		RuleMatch result = ruleMatcher.matches(context, rule);
+		assertEquals(expectedMatch, result.matched());
+	}
+	}
 
     @Nested
     @DisplayName("RuleMatch Record Tests")

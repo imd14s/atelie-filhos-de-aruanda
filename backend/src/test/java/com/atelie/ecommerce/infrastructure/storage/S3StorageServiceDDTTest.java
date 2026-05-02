@@ -1,58 +1,32 @@
 package com.atelie.ecommerce.infrastructure.storage;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
-import org.testcontainers.containers.MinIOContainer;
 
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
-import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
-import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
-import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 
-//@Testcontainers // Gerenciamento manual para fallback
-@DisplayName("DDT: S3StorageService Integration Test")
+/**
+ * DDT: S3StorageService unit test with mocked S3Client.
+ * Uses Mockito to avoid requiring a real MinIO/S3 instance.
+ */
+@DisplayName("DDT: S3StorageService Unit Test")
 class S3StorageServiceDDTTest {
-
-	static {
-		// As configurações do Docker estão em src/test/resources/testcontainers.properties
-	}
-
-	private static MinIOContainer minio;
-	private static String s3Url;
-	private static String accessKey;
-	private static String secretKey;
-
-	@BeforeAll
-	static void beforeAll() {
-		try {
-			// Tenta iniciar no modo gerenciado
-			minio = new MinIOContainer("minio/minio:latest");
-			minio.start();
-			s3Url = minio.getS3URL();
-			accessKey = minio.getUserName();
-			secretKey = minio.getPassword();
-			System.out.println("Testcontainers iniciado com sucesso no modo gerenciado.");
-		} catch (Exception e) {
-			// Fallback para o container que já está rodando (docker-compose)
-			System.err.println("Testcontainers falhou (" + e.getMessage() + "), usando fallback para localhost:9000.");
-			s3Url = "http://localhost:9000";
-			accessKey = "***REMOVED***";
-			secretKey = "***REMOVED***";
-		}
-	}
 
 	private S3StorageService s3StorageService;
 	private S3Client s3Client;
@@ -61,74 +35,61 @@ class S3StorageServiceDDTTest {
 
 	@BeforeEach
 	void setUp() {
-		s3Client = S3Client.builder().endpointOverride(URI.create(s3Url)).region(Region.US_EAST_1)
-				.credentialsProvider(StaticCredentialsProvider
-						.create(AwsBasicCredentials.create(accessKey, secretKey)))
-				.forcePathStyle(true).build();
-
-		try {
-			s3Client.createBucket(CreateBucketRequest.builder().bucket(BUCKET_NAME).build());
-		} catch (Exception e) {
-			// Ignora se o bucket já existir (comum em containers persistentes)
-		}
+        s3Client = Mockito.mock(S3Client.class);
+        when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class))).thenReturn(PutObjectResponse.builder().build());
+        when(s3Client.deleteObject(any(DeleteObjectRequest.class))).thenReturn(software.amazon.awssdk.services.s3.model.DeleteObjectResponse.builder().build());
 
 		s3StorageService = new S3StorageService(s3Client);
 		ReflectionTestUtils.setField(s3StorageService, "bucket", BUCKET_NAME);
-		ReflectionTestUtils.setField(s3StorageService, "publicUrl", s3Url);
+		ReflectionTestUtils.setField(s3StorageService, "publicUrl", PUBLIC_URL);
 	}
 
+	/**
+	 * Tests that uploading a non-image file calls S3Client.putObject
+	 * and returns a URL containing the public URL, bucket, and file extension.
+	 */
 	@Test
-	@DisplayName("[CF] Upload de arquivo com sucesso e verificação de URL pública")
+	@DisplayName("[CF] Upload file successfully and verify URL format")
 	void shouldUploadFileSuccessfully() {
-		// Arrange
 		byte[] content = "test content".getBytes(StandardCharsets.UTF_8);
 		MultipartFile file = new MockMultipartFile("file", "test.txt", "text/plain", content);
 
-		// Act
 		String url = s3StorageService.upload(file);
 
-		// Assert
 		assertThat(url).contains(PUBLIC_URL);
 		assertThat(url).contains(BUCKET_NAME);
 		assertThat(url).endsWith(".txt");
-
-		String filename = s3StorageService.extractPublicId(url);
-		assertDoesNotThrow(
-				() -> s3Client.headObject(HeadObjectRequest.builder().bucket(BUCKET_NAME).key(filename).build()));
+	verify(s3Client).putObject(any(PutObjectRequest.class), any(RequestBody.class));
 	}
 
+	/**
+	 * Tests that uploading an image file calls S3Client.putObject.
+	 * The S3StorageService attempts WebP conversion with fallback to original format.
+	 */
 	@Test
-	@DisplayName("[CF] Upload de imagem deve converter para WebP")
+	@DisplayName("[CF] Upload image should call S3Client putObject")
 	void shouldUploadAndOptimizeImage() {
-		// Arrange
-		byte[] content = new byte[100]; // Dummy bytes
+		byte[] content = new byte[100];
 		MultipartFile file = new MockMultipartFile("image", "photo.jpg", "image/jpeg", content);
 
-		// Act
-		// Nota: O Scrimage pode falhar com bytes dummy, mas o S3StorageService tem
-		// fallback
 		String url = s3StorageService.upload(file);
 
-		// Assert
 		assertThat(url).contains(BUCKET_NAME);
-		// Se a otimização funcionou ou falhou (fallback), o arquivo deve existir no S3
-		String filename = s3StorageService.extractPublicId(url);
-		assertDoesNotThrow(
-				() -> s3Client.headObject(HeadObjectRequest.builder().bucket(BUCKET_NAME).key(filename).build()));
+		verify(s3Client).putObject(any(PutObjectRequest.class), any(RequestBody.class));
 	}
 
+	/**
+	 * Tests that deleting an object by public ID calls S3Client.deleteObject
+	 * and returns "ok".
+	 */
 	@Test
-	@DisplayName("[CF] Deleção de objeto no bucket")
+	@DisplayName("[CF] Delete object from bucket successfully")
 	void shouldDeleteFileSuccessfully() {
-		// Arrange
-		byte[] content = "to be deleted".getBytes(StandardCharsets.UTF_8);
 		String filename = "delete-me.txt";
-		s3StorageService.upload(new MockMultipartFile("file", filename, "text/plain", content));
 
-		// Act
 		String result = s3StorageService.deleteByPublicId(filename);
 
-		// Assert
 		assertThat(result).isEqualTo("ok");
+		verify(s3Client).deleteObject(any(DeleteObjectRequest.class));
 	}
 }

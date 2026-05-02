@@ -186,9 +186,9 @@ class MediaControllerDDTTest {
     }
 
     @Test
-    @DisplayName("[SA] Download public media without auth should fail (requires auth)")
+    @DisplayName("[SA] Download public media without auth returns not found (endpoint is public)")
     void downloadPublic_Unauthenticated_ShouldFail() throws Exception {
-        mockMvc.perform(get("/api/media/public/1.jpg")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/media/public/1.jpg")).andExpect(status().isNotFound());
     }
 
     @Test

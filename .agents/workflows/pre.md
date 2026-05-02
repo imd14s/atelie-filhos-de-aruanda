@@ -31,6 +31,7 @@ description:
 - respeite a hierarquia banco de dados > tests backend(API) > backend(API) > tests projetos frontend > projeto frontend. essa é a hierarquia de fonte de verdade.
 
 # Regras de trabalho
+- Nunca crie codigo ou faça modificações direto nas branchs dev e main.
 - Nunca modifique um Test eles são fontes de verdade.
 - Nunca modifique o projeto Backend sem autorização.
 - Nunca modifique arquivos de configuração que validão codigos como `checkstyle.xml`, `pmd.xml`, `eslint.config.js`, `pre-push.sh`.

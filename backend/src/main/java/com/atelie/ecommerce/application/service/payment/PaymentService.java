@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.payment;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -70,7 +71,9 @@ public class PaymentService {
 				.add(order.getShippingCost() != null ? order.getShippingCost() : BigDecimal.ZERO)
 				.subtract(order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO);
 
-		if (expectedAmount.compareTo(amount) != 0) {
+		BigDecimal normalizedAmount = amount.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal normalizedExpected = expectedAmount.setScale(2, RoundingMode.HALF_UP);
+		if (normalizedExpected.compareTo(normalizedAmount) != 0) {
 			throw new ForbiddenException("Divergência de valores no pagamento.");
 		}
 
