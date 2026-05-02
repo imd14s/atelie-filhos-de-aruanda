@@ -74,23 +74,23 @@ if (cache.containsKey(cacheKey)) {
 			return Optional.empty();
 		}
 
-		Optional<String> json = configRepo
-				.findTopByProviderIdAndEnvironmentIgnoreCaseOrderByVersionDesc(providerId, envSearch)
-				.map(config -> config.getConfigJson());
+		Optional<com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity> configOpt = configRepo
+				.findTopByProviderIdAndEnvironmentIgnoreCaseOrderByVersionDesc(providerId, envSearch);
 
-		if (json.isPresent()) {
-			log.info("[DEBUG] Config encontrada para {} (Versão: {}).", providerCode,
-					configRepo.findTopByProviderIdAndEnvironmentIgnoreCaseOrderByVersionDesc(providerId, envSearch)
-							.map(config -> config.getVersion()).orElse(0));
+		if (configOpt.isPresent()) {
+			com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity config = configOpt
+					.get();
+			log.info("[DEBUG] Config encontrada para {} (Versão: {}).", providerCode, config.getVersion());
+			String jsonString = config.getConfigJson();
+			cache.put(cacheKey, jsonString);
+			if (lastUpdate.equals(LocalDateTime.MIN))
+				lastUpdate = LocalDateTime.now(clock);
+			return Optional.of(jsonString);
 		} else {
 			log.warn("[DEBUG] Nenhuma config encontrada para {} (ID: {}) no ambiente {}", providerCode, providerId,
 					environment);
+			return Optional.empty();
 		}
-
-		json.ifPresent(jsonString -> cache.put(cacheKey, jsonString));
-		if (lastUpdate.equals(LocalDateTime.MIN))
-			lastUpdate = LocalDateTime.now(clock);
-		return json;
 	}
 
 	@Override
