@@ -64,4 +64,19 @@ public class AuditService {
 	public Page<AuditLog> findAll(Pageable pageable) {
 		return auditGateway.findAll(pageable);
 	}
+
+	public Page<AuditLog> findAll(String action, String startDate, String endDate, Pageable pageable) {
+		java.time.Instant startInstant = null;
+		java.time.Instant endInstant = null;
+
+		if (startDate != null && !startDate.isBlank()) {
+			startInstant = java.time.LocalDate.parse(startDate).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
+		}
+		if (endDate != null && !endDate.isBlank()) {
+			endInstant = java.time.LocalDate.parse(endDate).atTime(23, 59, 59).atZone(java.time.ZoneId.systemDefault())
+					.toInstant();
+		}
+
+		return auditGateway.findByFilters(action, startInstant, endInstant, pageable);
+	}
 }

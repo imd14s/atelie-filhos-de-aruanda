@@ -30,8 +30,12 @@ public class AuditController {
 
 	@GetMapping
 	@Operation(summary = "Listar logs", description = "Retorna o histórico de atividades")
-	public Page<AuditLogResponse> listAll(Pageable pageable) {
-		return service.findAll(pageable).map(mapper::toResponse);
+	public Page<AuditLogResponse> listAll(
+			@org.springframework.web.bind.annotation.RequestParam(required = false) String action,
+			@org.springframework.web.bind.annotation.RequestParam(required = false) String startDate,
+			@org.springframework.web.bind.annotation.RequestParam(required = false) String endDate,
+			Pageable pageable) {
+		return service.findAll(action, startDate, endDate, pageable).map(mapper::toResponse);
 	}
 
 

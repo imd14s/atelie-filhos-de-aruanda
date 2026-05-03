@@ -6,12 +6,16 @@ export function AuditLogPage() {
     const [logs, setLogs] = useState<AuditLog[]>([]);
     const [loading, setLoading] = useState(true);
     const [filterAction, setFilterAction] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
 
     const loadLogs = useCallback(async () => {
         setLoading(true);
         try {
             const data = await AuditService.getAll({
-                action: filterAction || undefined
+                action: filterAction || undefined,
+                startDate: startDate || undefined,
+                endDate: endDate || undefined
             });
             setLogs(data);
         } catch (error) {
@@ -19,7 +23,7 @@ export function AuditLogPage() {
         } finally {
             setLoading(false);
         }
-    }, [filterAction]);
+    }, [filterAction, startDate, endDate]);
 
     useEffect(() => {
         loadLogs();
@@ -32,11 +36,27 @@ export function AuditLogPage() {
                     <h1 className="text-2xl font-bold text-gray-800">Auditoria (Logs)</h1>
                     <p className="text-gray-500">Histórico de ações e segurança (Retenção 90 dias)</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-4 items-center">
+                    <div className="flex gap-2 items-center">
+                        <label className="text-xs font-bold text-gray-500 uppercase">Período:</label>
+                        <input
+                            type="date"
+                            value={startDate}
+                            onChange={(e) => setStartDate(e.target.value)}
+                            className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                        />
+                        <span className="text-gray-400">até</span>
+                        <input
+                            type="date"
+                            value={endDate}
+                            onChange={(e) => setEndDate(e.target.value)}
+                            className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                        />
+                    </div>
                     <select
                         value={filterAction}
-                        onChange={(_event) => setFilterAction(e.target.value)}
-                        className="p-2 border rounded-lg bg-white text-sm"
+                        onChange={(e) => setFilterAction(e.target.value)}
+                        className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
                     >
                         <option value="">Todas as Ações</option>
                         <option value="CREATE">Criar</option>

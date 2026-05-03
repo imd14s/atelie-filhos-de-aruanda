@@ -50,6 +50,19 @@ public class JpaAuditGateway implements AuditGateway {
 		return auditLogRepository.deleteByTimestampBefore(timestamp);
 	}
 
+	@Override
+	public Page<AuditLog> findByFilters(String action, Instant startDate, Instant endDate, Pageable pageable) {
+		com.atelie.ecommerce.domain.audit.model.AuditAction auditAction = null;
+		if (action != null && !action.isBlank()) {
+			try {
+				auditAction = com.atelie.ecommerce.domain.audit.model.AuditAction.valueOf(action.toUpperCase());
+			} catch (IllegalArgumentException exception) {
+				// Ignore invalid action
+			}
+		}
+		return auditLogRepository.findByFilters(auditAction, startDate, endDate, pageable).map(this::toDomain);
+	}
+
 	private AuditLog toDomain(AuditLogEntity entity) {
 		return AuditLog.builder().id(entity.getLogId()).action(entity.getAction()).resource(entity.getResource())
 				.resourceId(entity.getResourceId()).details(entity.getDetails())
