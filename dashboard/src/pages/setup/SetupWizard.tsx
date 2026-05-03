@@ -58,11 +58,11 @@ export function SetupWizard() {
                 <div className="absolute top-1/2 left-0 w-full h-1 bg-gray-200 -z-10 rounded"></div>
                 <div className={`absolute top-1/2 left-0 h-1 bg-indigo-600 -z-10 rounded transition-all duration-500`} style={{ width: `${((step - 1) / 2) * 100}%` }}></div>
 
-                {[1, 2, 3].map(_index => (
-                    <div key={i} className={`w-10 h-10 rounded-full flex items-center justify-center border-4 border-gray-50 font-bold transition-colors ${step >= i ? 'bg-indigo-600 text-white' : 'bg-gray-300 text-gray-500'}`}>
-                        {step > i ? <Check size={20} /> : i}
-                    </div>
-                ))}
+{[1, 2, 3].map((index) => (
+            <div key={index} className={`w-10 h-10 rounded-full flex items-center justify-center border-4 border-gray-50 font-bold transition-colors ${step >= index ? 'bg-indigo-600 text-white' : 'bg-gray-300 text-gray-500'}`}>
+              {step > index ? <Check size={20} /> : index}
+            </div>
+          ))}
             </div>
 
             <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-2xl min-h-[400px] flex flex-col">
