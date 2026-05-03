@@ -12,6 +12,7 @@
 - [x] `test-coverage-controllers` - CONCLUÍDO
 - [x] `test-concurrency-resilience` - CONCLUÍDO
 - [x] `fix-product-service-null-description` - CONCLUÍDO (Task 0)
+- [x] `fix-cart-service-validations` - CONCLUÍDO (Task 1)
 
 ### Resumo da Auditoria - 2026-05-02
 
@@ -117,13 +118,13 @@
 **Implementação:** `src/main/java/com/atelie/ecommerce/application/service/cart/CartService.java`
 
 **Requisitos:**
-- [ ] Implementar validação de quantidade mínima no syncCart
-- [ ] Implementar validação de quantidade máxima no syncCart
-- [ ] Implementar validação de existência de produto no syncCart
-- [ ] Implementar validação de existência de variante no syncCart
-- [ ] Implementar filtro para itens com productId null (não deve lançar exceção)
-- [ ] Garantir que exceções do tipo Business sejam lançadas corretamente
-- [ ] Seguir padrão DDT conforme @.agents/skills/ddt.md
+- [x] Implementar validação de quantidade mínima no syncCart
+- [x] Implementar validação de quantidade máxima no syncCart
+- [x] Implementar validação de existência de produto no syncCart
+- [x] Implementar validação de existência de variante no syncCart
+- [x] Implementar filtro para itens com productId null (não deve lançar exceção)
+- [x] Garantir que exceções do tipo Business sejam lançadas corretamente
+- [x] Seguir padrão DDT conforme @.agents/skills/ddt.md
 
 **Comandos:**
 ```bash
@@ -135,10 +136,10 @@ git checkout -b fix-cart-service-validations
 ```
 
 **Critério de Sucesso:**
-- [ ] 0 falhas em CartServiceDDTTest
-- [ ] 0 erros em CartServiceDDTTest
-- [ ] 100% cobertura CartService
-- [ ] Validações de quantidade e existência funcionando
+- [x] 0 falhas em CartServiceDDTTest
+- [x] 0 erros em CartServiceDDTTest
+- [x] 100% cobertura CartService
+- [x] Validações de quantidade e existência funcionando
 
 ---
 
