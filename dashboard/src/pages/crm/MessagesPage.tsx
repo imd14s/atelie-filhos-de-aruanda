@@ -127,7 +127,7 @@ const MessagesPage: React.FC = () => {
     };
 
     return (
-        <div className="flex flex-col h-full bg-gray-50">
+        <div className="flex flex-col h-full bg-gray-50" data-testid={loading ? "crm-content-loading" : "crm-content-loaded"}>
             <div className="bg-white border-b border-gray-200">
                 <div className="px-6 py-4 flex justify-between items-center">
                     <div>

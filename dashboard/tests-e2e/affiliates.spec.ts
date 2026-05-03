@@ -147,7 +147,7 @@ test.describe('Affiliate Management - DDT Pattern', () => {
     test(`AFL Metrics ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
       await page.goto('/affiliates');
 
-      const metricsCards = page.getByTestId('affiliates-metrics-grid');
+      const metricsCards = page.getByTestId('affiliates-metrics-loaded');
       await expect(metricsCards).toBeVisible({ timeout: 10000 });
     });
   }

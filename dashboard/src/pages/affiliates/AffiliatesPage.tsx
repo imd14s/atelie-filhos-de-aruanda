@@ -17,18 +17,22 @@ const [selectedAffiliate, setSelectedAffiliate] = useState<Affiliate | null>(nul
 const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
 const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 const [metricsData, setMetricsData] = useState<AdminAffiliateMetrics[]>([]);
+const [metricsLoading, setMetricsLoading] = useState(true);
 
 useEffect(() => {
-const loadMetrics = async () => {
-  try {
-    const metrics = await AffiliateAdminService.getAllAffiliatesMetrics();
-    setMetricsData(metrics);
-  } catch (error) {
-    console.error('Error loading affiliate metrics:', error);
-  }
-};
+    const loadMetrics = async () => {
+        try {
+            setMetricsLoading(true);
+            const metrics = await AffiliateAdminService.getAllAffiliatesMetrics();
+            setMetricsData(metrics);
+        } catch (error) {
+            console.error('Error loading affiliate metrics:', error);
+        } finally {
+            setMetricsLoading(false);
+        }
+    };
 
-loadMetrics();
+    loadMetrics();
 }, []);
 
   /**
@@ -91,7 +95,7 @@ loadMetrics();
       </div>
 
       {/* Metrics Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="affiliates-metrics-grid">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" data-testid={metricsLoading ? "affiliates-metrics-loading" : "affiliates-metrics-loaded"}>
         {/* Quick Stats Cards */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
           <div className="flex items-center gap-3 mb-2">

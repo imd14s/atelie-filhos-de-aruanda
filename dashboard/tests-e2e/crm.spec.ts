@@ -395,6 +395,7 @@ test.describe('Dashboard Phase 4: CRM - DDT Pattern', () => {
       if (await reviewsTab.isVisible()) {
         await reviewsTab.click();
         await page.waitForLoadState('networkidle');
+        await expect(page.getByTestId('crm-content-loaded')).toBeVisible({ timeout: 10000 });
         await page.waitForTimeout(1000);
       }
       

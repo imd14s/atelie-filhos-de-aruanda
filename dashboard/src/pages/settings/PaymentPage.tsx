@@ -123,7 +123,7 @@ export function PaymentPage() {
     };
 
     return (
-        <div className="max-w-6xl mx-auto space-y-8 p-4">
+        <div className="max-w-6xl mx-auto space-y-8 p-4" data-testid={loading ? "payment-settings-loading" : "payment-settings-loaded"}>
             <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-6">
                 <div className="flex gap-4 items-center">
                     <div className="p-3 bg-blue-600 rounded-2xl text-white shadow-lg shadow-blue-100">

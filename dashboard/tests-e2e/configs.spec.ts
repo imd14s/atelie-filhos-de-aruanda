@@ -99,7 +99,7 @@ test.describe('Dashboard Phase 5: Critical Configurations - DDT Pattern', () => 
       await page.waitForLoadState('networkidle');
 
       // Verify page loaded correctly
-      await expect(page.locator('h1, h2')).toContainText(/Pagamento|Payment|Mercado Pago/i);
+      await expect(page.getByTestId('payment-settings-loaded')).toBeVisible({ timeout: 10000 });
 
       // Check if form elements exist
       const hasForm = await page.locator('input, button').count() > 0;
