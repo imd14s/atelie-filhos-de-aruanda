@@ -75,8 +75,10 @@ export function OrdersPage() {
     const [cancelModalOpen, setCancelModalOpen] = useState(false);
     const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
     const [cancelReason, setCancelReason] = useState('');
-    const [searchTerm, setSearchTerm] = useState('');
-    const { addToast } = useToast();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [dateFilter, setDateFilter] = useState<string>('');
+  const { addToast } = useToast();
     const [isCanceling, setIsCanceling] = useState(false);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -169,10 +171,19 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
   }
 };
 
-    const filteredOrders = orders.filter(order =>
-        order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        order.customerName.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+  /**
+   * Filters orders based on search term, status, and date.
+   * Expects: Order[] orders, string searchTerm, string statusFilter, string dateFilter
+   * Returns: Order[] - filtered list of orders matching all active criteria
+   */
+  const filteredOrders = orders.filter(order => {
+    const matchesSearch = order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.customerName.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus = statusFilter ? order.status === statusFilter : true;
+    const matchesDate = dateFilter ? order.createdAt?.startsWith(dateFilter) : true;
+
+    return matchesSearch && matchesStatus && matchesDate;
+  });
 
     return (
         <div className="space-y-6">
@@ -183,18 +194,43 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
   </div>
 </div>
 
-            <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mx-4 md:mx-0">
-<div className="relative max-w-md">
-  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-<input
-        type="text"
-        placeholder="Buscar por pedido ou cliente..."
-        className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-        value={searchTerm}
-        onChange={(event) => setSearchTerm(event.target.value)}
-      />
-</div>
-            </div>
+      <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mx-4 md:mx-0">
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <input
+              type="text"
+              placeholder="Buscar por pedido ou cliente..."
+              className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              aria-label="Buscar por pedido ou cliente"
+            />
+          </div>
+
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            className="px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold"
+            aria-label="Filtrar por status"
+          >
+            <option value="">Todos Status</option>
+            <option value="PENDING">Pendente</option>
+            <option value="PAID">Pago</option>
+            <option value="SHIPPED">Enviado</option>
+            <option value="DELIVERED">Entregue</option>
+            <option value="CANCELED">Cancelado</option>
+          </select>
+
+          <input
+            type="date"
+            value={dateFilter}
+            onChange={(event) => setDateFilter(event.target.value)}
+            className="px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold"
+            aria-label="Filtrar por data"
+          />
+        </div>
+      </div>
 
             {/* Orders Table - Desktop */}
             <div className="hidden md:block bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
