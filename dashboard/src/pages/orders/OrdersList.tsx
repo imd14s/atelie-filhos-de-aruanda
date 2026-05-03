@@ -188,7 +188,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
 <input
         type="text"
-        placeholder="Buscar por pedido ou cliente..."
+        placeholder="Buscar por ID do pedido ou cliente..."
         className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
         value={searchTerm}
         onChange={(event) => setSearchTerm(event.target.value)}
