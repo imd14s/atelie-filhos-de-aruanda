@@ -10,13 +10,14 @@ description:
 - Sempre comentar cada função explicando o que ela faz oque ela espera e oque ele retorna.
 
 # workflow de imprementação e correções.
-- sempre crie um branch a partir da branch `dev`.
-- As branch criadas devem conter o nome da task ou nome descritivo da ação.
-- as branch so podem ser mergiadas com a brach `dev`quando autorizado pelo usuario.
-- nunca modifique ou trabalhe na branch `main`ou mergie outra branch com ela sem autorização do usuario.
-- sempre trabalhamos na branch `dev`e ramificações dela.
-- Para Validar as Task voce deve execulta os tests individualmente da task, apois todos os Testes das Task passarem voce ira roda o script referente ao projeto, ex: `./scripts/backend.sh` para o projeto backend, para garantir que as mudanças não quebraram outra parte do codigo.
-- Ao final do merger com a branch dev a branch criada para imprementar a task deve ser deletada.
+- sempre crie um worktree (em um diretório externo, ex: ../nome-da-task) e uma branch simultaneamente a partir da branch dev.
+- As branchs e worktrees criados devem conter o nome da task ou nome descritivo da ação.
+- O agente deve sempre mudar para o diretório do worktree isolado (cd ../nome-da-task) antes de ler, modificar ou trabalhar no código.
+- as branchs só podem ser mergiadas com a branch dev quando autorizado pelo usuário (o agente Tech Lead pode revisar, mas a aprovação do merge é sua).
+- nunca modifique ou trabalhe na branch main ou mergie outra branch com ela sem autorização do usuário.
+- sempre trabalhamos na branch dev e ramificações dela isoladas em worktrees.
+- Para Validar as Task você deve executar os testes individualmente da task dentro do seu respectivo worktree. Após todos os Testes das Task passarem, você irá rodar o script referente ao projeto, ex: ./scripts/backend.sh para o projeto backend, para garantir que as mudanças não quebraram outra parte do código.
+- Ao final do merge com a branch dev, o worktree utilizado pelo agente deve ser removido (git worktree remove ../nome-da-task) e a branch criada para implementar a task deve ser deletada.
 
 # workflow de contexto 
  - sempre Leia ./docs/MASTER_INDEX.md
