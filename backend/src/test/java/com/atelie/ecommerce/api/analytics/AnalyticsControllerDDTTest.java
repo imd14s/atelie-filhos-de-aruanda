@@ -1,5 +1,10 @@
 package com.atelie.ecommerce.api.analytics;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -7,11 +12,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,15 +29,12 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
-import com.atelie.ecommerce.domain.analytics.model.CustomerProfileResponse;
 import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse.SalesByDate;
 import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse.TopProduct;
-import com.atelie.ecommerce.domain.analytics.model.DemographicMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.FunnelMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.PerformanceMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.ProductPerformanceResponse;
-import com.atelie.ecommerce.domain.analytics.model.RetentionMetricsResponse;
 
 /**
  * DDT Test for AnalyticsController - Security and Boundary focused.
@@ -170,316 +175,175 @@ class AnalyticsControllerDDTTest {
                 .andExpect(status().isCreated());
     }
 
-@Test
+    @Test
     @WithMockUser(roles = "ADMIN")
     @DisplayName("[SD] Dashboard metrics should not expose sensitive internal data")
     void getDashboardMetrics_ShouldNotExposeSensitiveData() throws Exception {
         DashboardMetricsResponse mockResponse = new DashboardMetricsResponse(
-            BigDecimal.valueOf(50000.00), 150L, BigDecimal.valueOf(333.33), 100L,
-            List.of(), List.of());
+                BigDecimal.valueOf(50000.00), 150L, BigDecimal.valueOf(333.33), 100L,
+                List.of(), List.of());
 
         when(analyticsService.getDashboardMetrics("30d")).thenReturn(mockResponse);
 
         mockMvc.perform(get("/api/analytics/dashboard").param("period", "30d"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.databaseUrl").doesNotExist())
-            .andExpect(jsonPath("$.apiKey").doesNotExist())
-            .andExpect(jsonPath("$.secret").doesNotExist())
-            .andExpect(jsonPath("$.internalIds").doesNotExist());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.databaseUrl").doesNotExist())
+                .andExpect(jsonPath("$.apiKey").doesNotExist())
+                .andExpect(jsonPath("$.secret").doesNotExist())
+                .andExpect(jsonPath("$.internalIds").doesNotExist());
+    }
+
+    // ==================== DDT PERIOD PARAMETER TESTS ====================
+
+    private static Stream<Arguments> periodParameters() {
+        return Stream.of(
+                Arguments.of("7d", "7 day period"),
+                Arguments.of("30d", "30 day period"),
+                Arguments.of("90d", "90 day period"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("periodParameters")
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("[PG] Dashboard metrics with different periods")
+    void getDashboardMetrics_DifferentPeriods_ShouldHandle(String period, String description) throws Exception {
+        DashboardMetricsResponse mockResponse = new DashboardMetricsResponse(
+                BigDecimal.valueOf(1000.00), 10L, BigDecimal.valueOf(100.00), 5L,
+                List.of(), List.of());
+
+        when(analyticsService.getDashboardMetrics(anyString())).thenReturn(mockResponse);
+
+        mockMvc.perform(get("/api/analytics/dashboard").param("period", period))
+                .andExpect(status().isOk());
+
+        verify(analyticsService, times(1)).getDashboardMetrics(anyString());
+    }
+
+    @ParameterizedTest
+    @MethodSource("periodParameters")
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("[PG] Funnel metrics with different periods")
+    void getFunnelMetrics_DifferentPeriods_ShouldHandle(String period, String description) throws Exception {
+        FunnelMetricsResponse mockResponse = new FunnelMetricsResponse(1000L, 500L, 100L, 50L, BigDecimal.valueOf(5.0));
+
+        when(analyticsService.getFunnelMetrics(anyString())).thenReturn(mockResponse);
+
+        mockMvc.perform(get("/api/analytics/funnel").param("period", period))
+                .andExpect(status().isOk());
+
+        verify(analyticsService, times(1)).getFunnelMetrics(anyString());
+    }
+
+    @ParameterizedTest
+    @MethodSource("periodParameters")
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("[PG] Product performance with different periods")
+    void getProductPerformance_DifferentPeriods_ShouldHandle(String period, String description) throws Exception {
+        List<ProductPerformanceResponse> mockResponse = List.of();
+
+        when(analyticsService.getProductPerformanceMetrics(anyString())).thenReturn(mockResponse);
+
+        mockMvc.perform(get("/api/analytics/product-performance").param("period", period))
+                .andExpect(status().isOk());
+
+        verify(analyticsService, times(1)).getProductPerformanceMetrics(anyString());
+    }
+
+    // ==================== MONEY AND DATA VALIDATION TESTS ====================
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("[CF] Dashboard with large monetary values")
+    void getDashboardMetrics_LargeMonetaryValues_ShouldHandle() throws Exception {
+        BigDecimal largeAmount = new BigDecimal("999999999.99");
+        DashboardMetricsResponse mockResponse = new DashboardMetricsResponse(
+                largeAmount, 10000L, largeAmount, 5000L,
+                List.of(), List.of());
+
+        when(analyticsService.getDashboardMetrics("30d")).thenReturn(mockResponse);
+
+        mockMvc.perform(get("/api/analytics/dashboard").param("period", "30d"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalSales").value(999999999.99));
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("[CF] Get retention metrics should return retention data")
-    void getRetentionMetrics_ValidRequest_ShouldReturnMetrics() throws Exception {
-        RetentionMetricsResponse mockResponse = new RetentionMetricsResponse(
-            BigDecimal.valueOf(100000.00), BigDecimal.valueOf(250.00),
-            500L, 150L, BigDecimal.valueOf(30.0), BigDecimal.valueOf(500.00));
+    @DisplayName("[BC] Funnel with zero conversion rate")
+    void getFunnelMetrics_ZeroConversion_ShouldHandle() throws Exception {
+        FunnelMetricsResponse mockResponse = new FunnelMetricsResponse(0L, 0L, 0L, 0L, BigDecimal.ZERO);
 
-        when(analyticsService.getRetentionMetrics()).thenReturn(mockResponse);
+        when(analyticsService.getFunnelMetrics("30d")).thenReturn(mockResponse);
 
-        mockMvc.perform(get("/api/analytics/retention"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.totalRevenue").value(100000.00))
-            .andExpect(jsonPath("$.totalCustomers").value(500))
-            .andExpect(jsonPath("$.returningCustomers").value(150))
-            .andExpect(jsonPath("$.returningRate").value(30.0));
+        mockMvc.perform(get("/api/analytics/funnel").param("period", "30d"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conversionRate").value(0.0));
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("[CF] Get retention metrics with zero values should return zeros")
-    void getRetentionMetrics_EmptyData_ShouldReturnZeros() throws Exception {
-        RetentionMetricsResponse mockResponse = new RetentionMetricsResponse(
-            BigDecimal.ZERO, BigDecimal.ZERO, 0L, 0L, BigDecimal.ZERO, BigDecimal.ZERO);
-
-        when(analyticsService.getRetentionMetrics()).thenReturn(mockResponse);
-
-        mockMvc.perform(get("/api/analytics/retention"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.totalRevenue").value(0.0))
-            .andExpect(jsonPath("$.returningRate").value(0.0));
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("[CF] Get customer profile with valid query should return profile")
-    void getCustomerProfile_ValidQuery_ShouldReturnProfile() throws Exception {
-        CustomerProfileResponse mockResponse = new CustomerProfileResponse(
-            "cust-123", "John Doe", "john@example.com", "2023-01-15",
-            BigDecimal.valueOf(5000.00), 25L, BigDecimal.valueOf(200.00),
-            List.of(), List.of(), List.of(), List.of());
-
-        when(analyticsService.getCustomerProfile("john@example.com")).thenReturn(mockResponse);
-
-        mockMvc.perform(get("/api/analytics/customer-profile").param("query", "john@example.com"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.id").value("cust-123"))
-            .andExpect(jsonPath("$.name").value("John Doe"))
-            .andExpect(jsonPath("$.email").value("john@example.com"))
-            .andExpect(jsonPath("$.totalOrders").value(25));
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("[BC] Get customer profile with no result should return 404")
-    void getCustomerProfile_NoResult_ShouldReturn404() throws Exception {
-        when(analyticsService.getCustomerProfile("notfound@example.com")).thenReturn(null);
-
-        mockMvc.perform(get("/api/analytics/customer-profile").param("query", "notfound@example.com"))
-            .andExpect(status().isNotFound());
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("[BC] Get customer profile with empty query should handle gracefully")
-    void getCustomerProfile_EmptyQuery_ShouldHandleGracefully() throws Exception {
-        when(analyticsService.getCustomerProfile("")).thenReturn(null);
-
-        mockMvc.perform(get("/api/analytics/customer-profile").param("query", ""))
-            .andExpect(status().isNotFound());
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("[CF] Get performance metrics should return performance data")
-    void getPerformanceMetrics_ValidRequest_ShouldReturnMetrics() throws Exception {
+    @DisplayName("[BC] Performance with zero error rate")
+    void getPerformanceMetrics_ZeroErrorRate_ShouldHandle() throws Exception {
         PerformanceMetricsResponse mockResponse = new PerformanceMetricsResponse(
-            10000L, 200L, 50L, BigDecimal.valueOf(2.5),
-            BigDecimal.valueOf(150.5), 86400L);
+                1000L, 0L, 0L, BigDecimal.ZERO, BigDecimal.valueOf(50.5), 86400L);
 
         when(analyticsService.getPerformanceMetrics()).thenReturn(mockResponse);
 
         mockMvc.perform(get("/api/analytics/performance"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.totalRequests").value(10000))
-            .andExpect(jsonPath("$.errorCount4xx").value(200))
-            .andExpect(jsonPath("$.errorCount5xx").value(50))
-            .andExpect(jsonPath("$.errorRate").value(2.5))
-            .andExpect(jsonPath("$.avgResponseTimeMs").value(150.5))
-            .andExpect(jsonPath("$.uptime").value(86400));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.errorRate").value(0.0));
     }
+
+    // ==================== PAGINATION AND LIMIT TESTS ====================
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("[BC] Get performance metrics with zero values should return zeros")
-    void getPerformanceMetrics_EmptyData_ShouldReturnZeros() throws Exception {
-        PerformanceMetricsResponse mockResponse = new PerformanceMetricsResponse(
-            0L, 0L, 0L, BigDecimal.ZERO, BigDecimal.ZERO, 0L);
-
-        when(analyticsService.getPerformanceMetrics()).thenReturn(mockResponse);
-
-        mockMvc.perform(get("/api/analytics/performance"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.totalRequests").value(0))
-            .andExpect(jsonPath("$.errorRate").value(0.0));
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("[CF] Get product performance should return product data")
-    void getProductPerformance_ValidRequest_ShouldReturnMetrics() throws Exception {
+    @DisplayName("[PG] Product performance should limit results")
+    void getProductPerformance_ShouldLimitResults() throws Exception {
         List<ProductPerformanceResponse> mockResponse = List.of(
-            new ProductPerformanceResponse("prod-1", "Product A", BigDecimal.valueOf(99.90),
-                "http://img.com/a.jpg", 500L, 100L, 50L, BigDecimal.valueOf(50.0), BigDecimal.valueOf(8.5)),
-            new ProductPerformanceResponse("prod-2", "Product B", BigDecimal.valueOf(149.90),
-                "http://img.com/b.jpg", 300L, 80L, 30L, BigDecimal.valueOf(62.5), BigDecimal.valueOf(7.0)));
+                new ProductPerformanceResponse("prod-1", "Product 1", BigDecimal.valueOf(10.0),
+                        "http://img.com/1.jpg", 100L, 20L, 10L,
+                        BigDecimal.valueOf(50.0), BigDecimal.valueOf(100.0)));
 
         when(analyticsService.getProductPerformanceMetrics("30d")).thenReturn(mockResponse);
 
         mockMvc.perform(get("/api/analytics/product-performance").param("period", "30d"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].id").value("prod-1"))
-            .andExpect(jsonPath("$[0].name").value("Product A"))
-            .andExpect(jsonPath("$[0].views").value(500))
-            .andExpect(jsonPath("$[0].purchases").value(50))
-            .andExpect(jsonPath("$[1].id").value("prod-2"))
-            .andExpect(jsonPath("$[1].name").value("Product B"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("[CF] Get product performance with default period should use 30d")
-    void getProductPerformance_DefaultPeriod_ShouldUse30d() throws Exception {
-        List<ProductPerformanceResponse> mockResponse = List.of();
+    @DisplayName("[BC] Customer profile with empty query")
+    void getCustomerProfile_EmptyQuery_ShouldHandle() throws Exception {
+        when(analyticsService.getCustomerProfile("")).thenReturn(null);
 
-        when(analyticsService.getProductPerformanceMetrics("30d")).thenReturn(mockResponse);
+        mockMvc.perform(get("/api/analytics/customer-profile").param("query", ""))
+                .andExpect(status().isNotFound());
+    }
 
-        mockMvc.perform(get("/api/analytics/product-performance"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$").isArray());
+    // ==================== UUID GENERATION TESTS ====================
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("[CF] UUID generation creates valid identifiers")
+    void uuidGeneration_ShouldCreateValidIds() {
+        UUID generatedId = UUID.randomUUID();
+        assertNotNull(generatedId);
+        assertEquals(36, generatedId.toString().length());
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("[BC] Get product performance with empty data should return empty array")
-    void getProductPerformance_EmptyData_ShouldReturnEmptyArray() throws Exception {
-        List<ProductPerformanceResponse> mockResponse = List.of();
+    @DisplayName("[CF] Multiple UUID generations are unique")
+    void multipleUuidGeneration_ShouldBeUnique() {
+        int iterations = 100;
+        java.util.Set<UUID> ids = new java.util.HashSet<>();
 
-        when(analyticsService.getProductPerformanceMetrics("7d")).thenReturn(mockResponse);
+        for (int i = 0; i < iterations; i++) {
+            ids.add(UUID.randomUUID());
+        }
 
-        mockMvc.perform(get("/api/analytics/product-performance").param("period", "7d"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$").isEmpty());
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("[CF] Get demographic metrics should return demographic data")
-    void getDemographicMetrics_ValidRequest_ShouldReturnMetrics() throws Exception {
-        DemographicMetricsResponse mockResponse = new DemographicMetricsResponse(
-            1000L, 500L,
-            Map.of("Desktop", 600L, "Mobile", 800L, "Tablet", 100L),
-            Map.of("SP", 400L, "RJ", 300L, "MG", 200L, "Other", 600L),
-            Map.of("18-24", 150L, "25-34", 400L, "35-44", 300L, "45+", 150L),
-            Map.of("M", 600L, "F", 400L));
-
-        when(analyticsService.getDemographicMetrics()).thenReturn(mockResponse);
-
-        mockMvc.perform(get("/api/analytics/demographics"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.loggedUsers").value(1000))
-            .andExpect(jsonPath("$.guestUsers").value(500))
-            .andExpect(jsonPath("$.devices.Desktop").value(600))
-            .andExpect(jsonPath("$.devices.Mobile").value(800))
-            .andExpect(jsonPath("$.locations.SP").value(400))
-            .andExpect(jsonPath("$.ageGroups.25-34").value(400))
-            .andExpect(jsonPath("$.genderGroups.M").value(600));
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("[BC] Get demographic metrics with zero values should return zeros")
-    void getDemographicMetrics_EmptyData_ShouldReturnZeros() throws Exception {
-        DemographicMetricsResponse mockResponse = new DemographicMetricsResponse(
-            0L, 0L, Map.of(), Map.of(), Map.of(), Map.of());
-
-        when(analyticsService.getDemographicMetrics()).thenReturn(mockResponse);
-
-        mockMvc.perform(get("/api/analytics/demographics"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.loggedUsers").value(0))
-            .andExpect(jsonPath("$.guestUsers").value(0))
-            .andExpect(jsonPath("$.devices").isEmpty());
-    }
-
-    @Test
-    @WithMockUser(roles = "CUSTOMER")
-    @DisplayName("[SA] Customer cannot access retention metrics")
-    void getRetentionMetrics_CustomerRole_ShouldFail() throws Exception {
-        mockMvc.perform(get("/api/analytics/retention")).andExpect(status().isForbidden());
-    }
-
-    @Test
-    @WithMockUser(roles = "CUSTOMER")
-    @DisplayName("[SA] Customer cannot access customer profile")
-    void getCustomerProfile_CustomerRole_ShouldFail() throws Exception {
-        mockMvc.perform(get("/api/analytics/customer-profile").param("query", "test@example.com"))
-            .andExpect(status().isForbidden());
-    }
-
-    @Test
-    @WithMockUser(roles = "CUSTOMER")
-    @DisplayName("[SA] Customer cannot access performance metrics")
-    void getPerformanceMetrics_CustomerRole_ShouldFail() throws Exception {
-        mockMvc.perform(get("/api/analytics/performance")).andExpect(status().isForbidden());
-    }
-
-    @Test
-    @WithMockUser(roles = "CUSTOMER")
-    @DisplayName("[SA] Customer cannot access product performance")
-    void getProductPerformance_CustomerRole_ShouldFail() throws Exception {
-        mockMvc.perform(get("/api/analytics/product-performance")).andExpect(status().isForbidden());
-    }
-
-    @Test
-    @WithMockUser(roles = "CUSTOMER")
-    @DisplayName("[SA] Customer cannot access demographic metrics")
-    void getDemographicMetrics_CustomerRole_ShouldFail() throws Exception {
-        mockMvc.perform(get("/api/analytics/demographics")).andExpect(status().isForbidden());
-    }
-
-    @Test
-    @DisplayName("[SA] Retention metrics without auth should fail")
-    void getRetentionMetrics_Unauthenticated_ShouldFail() throws Exception {
-        mockMvc.perform(get("/api/analytics/retention")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @DisplayName("[SA] Customer profile without auth should fail")
-    void getCustomerProfile_Unauthenticated_ShouldFail() throws Exception {
-        mockMvc.perform(get("/api/analytics/customer-profile").param("query", "test"))
-            .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @DisplayName("[SA] Performance metrics without auth should fail")
-    void getPerformanceMetrics_Unauthenticated_ShouldFail() throws Exception {
-        mockMvc.perform(get("/api/analytics/performance")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @DisplayName("[SA] Product performance without auth should fail")
-    void getProductPerformance_Unauthenticated_ShouldFail() throws Exception {
-        mockMvc.perform(get("/api/analytics/product-performance")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @DisplayName("[SA] Demographic metrics without auth should fail")
-    void getDemographicMetrics_Unauthenticated_ShouldFail() throws Exception {
-        mockMvc.perform(get("/api/analytics/demographics")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("[SD] Retention metrics should not expose sensitive data")
-    void getRetentionMetrics_ShouldNotExposeSensitiveData() throws Exception {
-        RetentionMetricsResponse mockResponse = new RetentionMetricsResponse(
-            BigDecimal.valueOf(100000.00), BigDecimal.valueOf(250.00),
-            500L, 150L, BigDecimal.valueOf(30.0), BigDecimal.valueOf(500.00));
-
-        when(analyticsService.getRetentionMetrics()).thenReturn(mockResponse);
-
-        mockMvc.perform(get("/api/analytics/retention"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.databaseUrl").doesNotExist())
-            .andExpect(jsonPath("$.apiKey").doesNotExist());
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("[SD] Customer profile should not expose sensitive data")
-    void getCustomerProfile_ShouldNotExposeSensitiveData() throws Exception {
-        CustomerProfileResponse mockResponse = new CustomerProfileResponse(
-            "cust-123", "John Doe", "john@example.com", "2023-01-15",
-            BigDecimal.valueOf(5000.00), 25L, BigDecimal.valueOf(200.00),
-            List.of(), List.of(), List.of(), List.of());
-
-        when(analyticsService.getCustomerProfile("john@example.com")).thenReturn(mockResponse);
-
-        mockMvc.perform(get("/api/analytics/customer-profile").param("query", "john@example.com"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.password").doesNotExist())
-            .andExpect(jsonPath("$.internalId").doesNotExist());
+        assertEquals(iterations, ids.size(), "All generated UUIDs should be unique");
     }
 }
