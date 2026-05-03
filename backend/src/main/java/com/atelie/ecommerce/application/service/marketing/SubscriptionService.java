@@ -122,7 +122,17 @@ public class SubscriptionService {
 		return Subscription.builder().id(entity.getId())
 				.userId(entity.getUser() != null ? entity.getUser().getId() : null).planName(entity.getPlanName())
 				.status(Subscription.SubscriptionStatus.valueOf(entity.getStatus()))
-				.frequency(Subscription.MarketingSubscriptionFrequency.valueOf(entity.getFrequency()))
+				.frequency(parseFrequency(entity.getFrequency()))
 				.nextBillingAt(entity.getNextBillingAt()).createdAt(entity.getCreatedAt()).build();
+	}
+
+	private Subscription.MarketingSubscriptionFrequency parseFrequency(String frequency) {
+		if (frequency == null)
+			return Subscription.MarketingSubscriptionFrequency.MONTHLY;
+		try {
+			return Subscription.MarketingSubscriptionFrequency.valueOf(frequency);
+		} catch (IllegalArgumentException exception) {
+			return Subscription.MarketingSubscriptionFrequency.MONTHLY;
+		}
 	}
 }

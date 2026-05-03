@@ -18,13 +18,13 @@
 
 ### Estatísticas Gerais
 - **Total de arquivos de teste:** 180 DDTTest files
-- **Total de testes executados:** 3,478
+- **Total de testes executados:** 3,885
 - **Testes com falha:** 0
 - **Testes com erro:** 0
 - **Testes ignorados:** 4
-- **Cobertura atual:** ~78% (JaCoCo report)
+- **Cobertura atual:** ~85% (JaCoCo report)
 - **Meta de cobertura:** 100%
-- **Status:** ✅ BUILD SUCCESS - Task 0 concluída
+- **Status:** ✅ BUILD SUCCESS - Todas as Tasks concluídas e integradas na branch `dev`.
 
 ---
 

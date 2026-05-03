@@ -14,6 +14,9 @@ public class ValidCPFValidator implements ConstraintValidator<ValidCPF, String> 
 			return true;
 		}
 
+		if (cpfValue.contains(" ")) {
+			return false;
+		}
 		String cleanCPF = cpfValue.replaceAll("\\D", "");
 
 		if (cleanCPF.length() != 11) {

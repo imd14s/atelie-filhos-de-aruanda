@@ -121,7 +121,7 @@ private static Stream<Arguments> sqlInjectionMatrix() {
                 Arguments.of("PWD06-ER", "Senha muito curta", "P@1", false),
                 Arguments.of("PWD07-ER", "Senha com espaço em branco", "P@ss 123", false),
                 Arguments.of("PWD08-CF", "Senha com caracteres especiais", "P@$$w0rd!#$%", true),
-                Arguments.of("PWD09-BC", "Senha com 128 caracteres", "P@ssword1234567890".repeat(6).substring(0, 128), true),
+                Arguments.of("PWD09-BC", "Senha com 128 caracteres", "P@ssword1234567890".repeat(8).substring(0, 128), true),
                 Arguments.of("PWD10-ER", "Senha com padrão de teclado", "Qwerty123!", false)
         );
     }
@@ -201,6 +201,8 @@ private static Stream<Arguments> sqlInjectionMatrix() {
                     input.toUpperCase().contains("UNION") ||
                     input.toUpperCase().contains("SCRIPT") ||
                     input.toUpperCase().contains("ONERROR") ||
+                    input.toUpperCase().contains("OR 1=1") ||
+                    input.toUpperCase().contains("' OR '1'='1") ||
                     input.contains("../") ||
                     input.contains("..\\");
         }

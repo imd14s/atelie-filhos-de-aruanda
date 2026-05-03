@@ -24,6 +24,9 @@ public class ValidCNPJValidator implements ConstraintValidator<ValidCNPJ, String
 			return true;
 		}
 
+		if (cnpj.contains(" ")) {
+			return false;
+		}
 		// Remove apenas formatação (não-alfanuméricos)
 		// O novo CNPJ PODE conter letras.
 		String cleanCNPJ = cnpj.replaceAll("[^0-9A-Za-z]", "").toUpperCase();

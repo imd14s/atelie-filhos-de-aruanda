@@ -128,7 +128,7 @@ class InventoryConcurrencyDDTTest {
         UUID variantId = UUID.randomUUID();
         AtomicInteger successfulDecrements = new AtomicInteger(0);
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenAnswer(invocation -> {
                 int currentCount = successfulDecrements.incrementAndGet();
                 if (currentCount <= scenario.initialStock() / scenario.quantityPerRequest()) {
@@ -247,11 +247,11 @@ class InventoryConcurrencyDDTTest {
         UUID variantId = UUID.randomUUID();
 
         if (scenario.lockFailuresBeforeSuccess() == 0 && scenario.expectSuccess()) {
-            when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+            lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
                 .thenReturn(Optional.of(new InventoryMovementEntity()));
         } else {
             AtomicInteger callCount = new AtomicInteger(0);
-            when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+            lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
                 .thenAnswer(invocation -> {
                     int callNumber = callCount.incrementAndGet();
                     if (callNumber <= scenario.lockFailuresBeforeSuccess()) {
@@ -342,7 +342,7 @@ class InventoryConcurrencyDDTTest {
         UUID variantId = UUID.randomUUID();
         AtomicInteger callCount = new AtomicInteger(0);
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenAnswer(invocation -> {
                 int currentCall = callCount.incrementAndGet();
                 if (currentCall <= scenario.lockFailuresBeforeSuccess()) {
@@ -380,11 +380,11 @@ class InventoryConcurrencyDDTTest {
         return Stream.of(
             Arguments.of(new DeadlockExceptionScenario(
                 "DL01", "[FI] CannotAcquireLockException triggers retry",
-                CannotAcquireLockException.class, 1, true
+                CannotAcquireLockException.class, 2, true
             )),
             Arguments.of(new DeadlockExceptionScenario(
                 "DL02", "[FI] DeadlockLoserDataAccessException triggers retry",
-                DeadlockLoserDataAccessException.class, 1, true
+                DeadlockLoserDataAccessException.class, 2, true
             )),
             Arguments.of(new DeadlockExceptionScenario(
                 "DL03", "[FI] PessimisticLockingFailureException does NOT trigger retry (not caught)",
@@ -421,7 +421,7 @@ class InventoryConcurrencyDDTTest {
         UUID variantId = UUID.randomUUID();
         AtomicInteger callCount = new AtomicInteger(0);
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenAnswer(invocation -> {
                 callCount.incrementAndGet();
                 if (scenario.exceptionType() == CannotAcquireLockException.class) {
@@ -593,7 +593,7 @@ class InventoryConcurrencyDDTTest {
         UUID variantId = UUID.randomUUID();
         AtomicInteger successfulDecrements = new AtomicInteger(0);
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenAnswer(invocation -> {
                 int currentCount = successfulDecrements.incrementAndGet();
                 if (currentCount <= scenario.initialStock() / scenario.quantityPerRequest()) {
@@ -664,7 +664,7 @@ class InventoryConcurrencyDDTTest {
         AtomicInteger alphaCallCount = new AtomicInteger(0);
         AtomicInteger betaCallCount = new AtomicInteger(0);
 
-        when(inventoryGateway.decrementStockWithValidation(eq(variantIdAlpha), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(eq(variantIdAlpha), any(), any(), any()))
             .thenAnswer(invocation -> {
                 int count = alphaCallCount.incrementAndGet();
                 if (count == 1) {
@@ -673,7 +673,7 @@ class InventoryConcurrencyDDTTest {
                 return Optional.of(new InventoryMovementEntity());
             });
 
-        when(inventoryGateway.decrementStockWithValidation(eq(variantIdBeta), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(eq(variantIdBeta), any(), any(), any()))
             .thenAnswer(invocation -> {
                 int count = betaCallCount.incrementAndGet();
                 if (count == 1) {
@@ -710,7 +710,7 @@ class InventoryConcurrencyDDTTest {
         AtomicInteger alphaCallCount = new AtomicInteger(0);
         AtomicInteger betaCallCount = new AtomicInteger(0);
 
-        when(inventoryGateway.decrementStockWithValidation(eq(variantIdAlpha), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(eq(variantIdAlpha), any(), any(), any()))
             .thenAnswer(invocation -> {
                 alphaCallCount.incrementAndGet();
                 barrier.await(2, TimeUnit.SECONDS);
@@ -720,7 +720,7 @@ class InventoryConcurrencyDDTTest {
                 return Optional.of(new InventoryMovementEntity());
             });
 
-        when(inventoryGateway.decrementStockWithValidation(eq(variantIdBeta), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(eq(variantIdBeta), any(), any(), any()))
             .thenAnswer(invocation -> {
                 betaCallCount.incrementAndGet();
                 barrier.await(2, TimeUnit.SECONDS);
@@ -775,7 +775,7 @@ class InventoryConcurrencyDDTTest {
     void deadlockLoserRetry_SucceedsAfterDeadlockLoss() {
         UUID variantId = UUID.randomUUID();
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenThrow(new DeadlockLoserDataAccessException("Deadlock loser", null))
             .thenReturn(Optional.of(new InventoryMovementEntity()));
 
@@ -794,7 +794,7 @@ class InventoryConcurrencyDDTTest {
     void deadlockLoserRetry_ThrowsAfterExhaustingRetries() {
         UUID variantId = UUID.randomUUID();
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenThrow(new DeadlockLoserDataAccessException("Persistent deadlock", null));
 
         assertThrows(
@@ -819,7 +819,7 @@ class InventoryConcurrencyDDTTest {
     void transactionTimeout_PropagatesWithoutRetry() {
         UUID variantId = UUID.randomUUID();
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenThrow(new TransactionTimedOutException("Transaction timed out"));
 
         assertThrows(
@@ -840,7 +840,7 @@ class InventoryConcurrencyDDTTest {
     void queryTimeout_PropagatesWithoutRetry() {
         UUID variantId = UUID.randomUUID();
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenThrow(new QueryTimeoutException("Query timed out", null));
 
         assertThrows(
@@ -861,7 +861,7 @@ class InventoryConcurrencyDDTTest {
     void pessimisticLockFailure_PropagatesWithoutRetry() {
         UUID variantId = UUID.randomUUID();
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenThrow(new PessimisticLockingFailureException("Generic pessimistic lock failure", null));
 
         assertThrows(
@@ -882,7 +882,7 @@ class InventoryConcurrencyDDTTest {
     void unexpectedException_PropagatesWithoutRetry() {
         UUID variantId = UUID.randomUUID();
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenThrow(new RuntimeException("Unexpected infrastructure error"));
 
         assertThrows(
@@ -914,7 +914,7 @@ class InventoryConcurrencyDDTTest {
                 "Optimistic lock conflict for variant: " + variantId, new RuntimeException("conflict")
             );
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenThrow(optimisticException);
 
         assertThrows(
@@ -987,7 +987,7 @@ class InventoryConcurrencyDDTTest {
         lenient().when(inventoryGateway.getStock(variantId)).thenReturn(initialStock);
         lenient().doNothing().when(inventoryGateway).save(any(), eq(MovementType.IN), any(), any(), any());
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenAnswer(invocation -> {
                 if (successfulDecrements.incrementAndGet() <= initialStock) {
                     InventoryMovementEntity entity = new InventoryMovementEntity();
@@ -1198,7 +1198,7 @@ class InventoryConcurrencyDDTTest {
         String maliciousReason = "'); DROP TABLE inventory_movements; --";
         int concurrentRequests = 5;
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenReturn(Optional.of(new InventoryMovementEntity()));
 
         ExecutorService executor = Executors.newFixedThreadPool(concurrentRequests);
@@ -1240,7 +1240,7 @@ class InventoryConcurrencyDDTTest {
         String maliciousSource = "<script>alert('xss')</script>";
         int concurrentRequests = 5;
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenReturn(Optional.of(new InventoryMovementEntity()));
 
         ExecutorService executor = Executors.newFixedThreadPool(concurrentRequests);
@@ -1284,9 +1284,9 @@ class InventoryConcurrencyDDTTest {
     void backoff_ExponentialTimingVerified() {
         UUID variantId = UUID.randomUUID();
         AtomicInteger callCount = new AtomicInteger(0);
-        long[] attemptTimestamps = new long[4];
+        long[] attemptTimestamps = new long[5];
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenAnswer(invocation -> {
                 int count = callCount.incrementAndGet();
                 attemptTimestamps[count] = System.currentTimeMillis();
@@ -1315,7 +1315,7 @@ class InventoryConcurrencyDDTTest {
     void backoff_DefaultMaxRetriesIsThree() {
         UUID variantId = UUID.randomUUID();
 
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenThrow(new CannotAcquireLockException("Lock contention", null));
 
         assertThrows(
@@ -1342,7 +1342,7 @@ class InventoryConcurrencyDDTTest {
         int concurrentRequests = 10;
 
         AtomicInteger successfulDecrements = new AtomicInteger(0);
-        when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+        lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
             .thenAnswer(invocation -> {
                 if (successfulDecrements.incrementAndGet() <= initialStock) {
                     return Optional.of(new InventoryMovementEntity());

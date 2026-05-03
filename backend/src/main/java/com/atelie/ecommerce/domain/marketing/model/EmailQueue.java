@@ -3,13 +3,6 @@ package com.atelie.ecommerce.domain.marketing.model;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import lombok.*;
-
-@Getter
-@Setter
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class EmailQueue {
 	private UUID id;
 
@@ -27,6 +20,26 @@ public class EmailQueue {
 	private String lastError;
 	private UUID campaignId;
 	private UUID signatureId;
+	public EmailQueue() {}
+
+	public EmailQueue(UUID id, String recipient, String subject, String content, EmailPriority priority,
+			EmailStatus status, String type, LocalDateTime scheduledAt, LocalDateTime sentAt,
+			LocalDateTime lastAttemptAt, Integer retryCount, String lastError, UUID campaignId, UUID signatureId) {
+		this.id = id;
+		this.recipient = recipient;
+		this.subject = subject;
+		this.content = content;
+		this.priority = priority;
+		this.status = status;
+		this.type = type;
+		this.scheduledAt = scheduledAt;
+		this.sentAt = sentAt;
+		this.lastAttemptAt = lastAttemptAt;
+		this.retryCount = retryCount;
+		this.lastError = lastError;
+		this.campaignId = campaignId;
+		this.signatureId = signatureId;
+	}
 
 	public static class EmailQueueBuilder {
 		private UUID id;
@@ -99,5 +112,9 @@ public class EmailQueue {
 
 	public enum EmailStatus {
 		PENDING, PROCESSING, SENT, FAILED, CANCELLED
+	}
+
+	public static EmailQueueBuilder builder() {
+		return new EmailQueueBuilder();
 	}
 }

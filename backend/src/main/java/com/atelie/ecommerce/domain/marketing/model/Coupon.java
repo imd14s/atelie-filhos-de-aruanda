@@ -6,12 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import lombok.*;
-
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class Coupon {
 
 	private UUID id;
@@ -28,7 +22,6 @@ public class Coupon {
 	private Boolean active;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
-	@Builder.Default
 	private List<UUID> validProductIds = new ArrayList<>();
 	private Boolean isPublic;
 	private Boolean requiresSubscription;

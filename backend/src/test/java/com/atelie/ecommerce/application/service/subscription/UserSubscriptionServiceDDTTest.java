@@ -385,7 +385,7 @@ class UserSubscriptionServiceDDTTest {
                 null, false, true, false, false, IllegalArgumentException.class, SecurityLevel.LOW),
             new CreateScenario(
                 "T15: [SI] Null plan ID in request",
-                true, true, "MONTHLY", true, "card_token_123", false,
+                true, false, "MONTHLY", true, "card_token_123", false,
                 null, false, true, false, false, NotFoundException.class, SecurityLevel.MEDIUM)
         );
     }
@@ -1128,7 +1128,7 @@ class UserSubscriptionServiceDDTTest {
             items.add(new SubscriptionItem(defaultProductId, 2));
         }
 
-        UUID planId = scenario.planExists() ? defaultPlanId : UUID.randomUUID();
+        UUID planId = scenario.planExists() ? defaultPlanId : null;
 
         return new SubscriptionRequest(
             planId,

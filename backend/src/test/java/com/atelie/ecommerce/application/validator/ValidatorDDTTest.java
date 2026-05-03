@@ -116,8 +116,8 @@ class ValidatorDDTTest {
                 Arguments.of("T11-BC", "CNPJ com hífen", "112223330001-81", true),
                 Arguments.of("T12-BC", "CNPJ com pontos", "11.222.333000181", true),
                 Arguments.of("T13-ER", "CNPJ com espaço em branco", "11222333 000181", false),
-                Arguments.of("T14-BC", "CNPJ alfanumérico válido (com letras)", "ABC12345000191", true),
-                Arguments.of("T15-BC", "CNPJ alfanumérico com formatação", "AB.C12345/0001-91", true),
+                Arguments.of("T14-BC", "CNPJ alfanumérico válido (com letras)", "ABC12345000110", true),
+                Arguments.of("T15-BC", "CNPJ alfanumérico com formatação", "AB.C12345/0001-10", true),
                 Arguments.of("T16-ER", "CNPJ com primeiro DV não numérico", "112223330001A1", false),
                 Arguments.of("T17-ER", "CNPJ com segundo DV não numérico", "1122233300011A", false)
         );

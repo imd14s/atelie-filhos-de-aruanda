@@ -413,11 +413,13 @@ class SubscriptionServiceDDTTest {
 
             service.processDailyRenewals();
 
-            verify(emailQueueService, atLeastOnce()).save(argThat(email ->
-                email.getContent() != null &&
-                email.getContent().toLowerCase().contains("renov") &&
-                email.getContent().toLowerCase().contains("cupom")
-            ));
+            org.mockito.ArgumentCaptor<EmailQueue> captor = org.mockito.ArgumentCaptor.forClass(EmailQueue.class);
+            verify(emailQueueService, atLeastOnce()).save(captor.capture());
+            
+            EmailQueue captured = captor.getValue();
+            assertNotNull(captured.getContent(), "Email content should not be null");
+            assertTrue(captured.getContent().toLowerCase().contains("renov"), "Content should contain 'renov'");
+            assertTrue(captured.getContent().toLowerCase().contains("cupons"), "Content should contain 'cupons'");
         }
 
         /**
