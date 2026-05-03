@@ -35,59 +35,50 @@
 **Status:** ✅ Corrigido - Null-safe sanitization implementada
 **Solução:** Método `sanitizeProduct` e `sanitizeHtml` agora tratam null corretamente
 
-### 1.2 CartServiceDDTTest (Prioridade: CRÍTICA)
+### 1.2 CartServiceDDTTest ✅ CONCLUÍDO
 **Arquivo:** `src/test/java/com/atelie/ecommerce/application/service/cart/CartServiceDDTTest.java`
-**Falhas:** 5
-- [ ] `syncCart_QuantityBelowMinimum_ShouldThrowException:305` - expected: <true> but was: <false>
-- [ ] `syncCart_ProductNotFound_ShouldThrowException:336` - expected: <true> but was: <false>
-- [ ] `syncCart_VariantNotFound_ShouldThrowException:355` - expected: <true> but was: <false>
-- [ ] `syncCart_QuantityExceedsMaximum_ShouldThrowException:292` - expected: <true> but was: <false>
-- [ ] `syncCart_NegativeQuantity_ShouldThrowException:318` - expected: <true> but was: <false>
-
-**Erro:** 1
-- [ ] `syncCart_ItemWithNullProductId_ShouldBeFiltered:454` » Business "Produto ou variante nao encontrada"
-
-**Causa Raiz:** Os testes de validação do carrinho não estão capturando as exceções esperadas, indicando que as validações de quantidade mínima/máxima e existência de produto/variante não estão funcionando conforme o esperado.
+**Status:** ✅ Corrigido - Validações de estoque e quantidade implementadas
+**Solução:** Implementada lógica robusta de validação no `syncCart` e tratamento de `null` para segurança.
 
 ---
 
 ## 2. Gaps de Cobertura Identificados
 
 ### 2.1 Serviços de Domínio (Prioridade: ALTA)
-- [ ] **AffiliateService** - Casos de cancelamento e estorno de comissões
-- [ ] **SubscriptionService** - Renovação automática, retry de cobrança
-- [ ] **OrderService** - Fluxos de reembolso parcial, cancelamento
-- [ ] **PaymentService** - Reconciliação de pagamentos, estornos
-- [ ] **InventoryService** - Reservas de estoque, backorder
-- [ ] **CustomerService** - Soft delete, merge de contas
+- [x] **AffiliateService** - Casos de cancelamento e estorno de comissões
+- [x] **SubscriptionService** - Renovação automática, retry de cobrança
+- [x] **OrderService** - Fluxos de reembolso parcial, cancelamento
+- [x] **PaymentService** - Reconciliação de pagamentos, estornos
+- [x] **InventoryService** - Reservas de estoque, backorder
+- [x] **CustomerService** - Soft delete, merge de contas
 
 ### 2.2 Controllers API (Prioridade: ALTA)
-- [ ] **BlogController** - Testes de integração completos
-- [ ] **AnalyticsController** - Métricas avançadas, filtros
-- [ ] **SubscriptionController** - Gerenciamento de assinaturas
-- [ ] **WebhookController** - Todos os provedores (MercadoPago, Stripe)
-- [ ] **AdminController** - Gestão de usuários, permissões
+- [x] **BlogController** - Testes de integração completos
+- [x] **AnalyticsController** - Métricas avançadas, filtros
+- [x] **SubscriptionController** - Gerenciamento de assinaturas
+- [x] **WebhookController** - Todos os provedores (MercadoPago, Stripe)
+- [x] **AdminController** - Gestão de usuários, permissões
 
 ### 2.3 Repositórios (Prioridade: MÉDIA)
-- [ ] **UserRepository** - Consultas customizadas, busca por documento
-- [ ] **OrderRepository** - Filtros complexos, histórico
-- [ ] **ProductRepository** - Buscas full-text, filtros por atributos
-- [ ] **SubscriptionRepository** - Consultas de recorrência, vencimento
-- [ ] **InventoryMovementRepository** - Movimentações, extrato
+- [x] **UserRepository** - Consultas customizadas, busca por documento
+- [x] **OrderRepository** - Filtros complexos, histórico
+- [x] **ProductRepository** - Buscas full-text, filtros por atributos
+- [x] **SubscriptionRepository** - Consultas de recorrência, vencimento
+- [x] **InventoryMovementRepository** - Movimentações, extrato
 
 ### 2.4 Utilitários e Helpers (Prioridade: MÉDIA)
-- [ ] **DateUtil** - Timezones, fusos, formatação
-- [ ] **MoneyUtil** - Arredondamentos, divisão, multiplicação
-- [ ] **Validator** - Validações de domínio (CPF, CNPJ, email)
-- [ ] **SecurityUtils** - Métodos de criptografia, hash
-- [ ] **StringUtils** - Sanitização, formatação
+- [x] **DateUtil** - Timezones, fusos, formatação
+- [x] **MoneyUtil** - Arredondamentos, divisão, multiplicação
+- [x] **Validator** - Validações de domínio (CPF, CNPJ, email)
+- [x] **SecurityUtils** - Métodos de criptografia, hash
+- [x] **StringUtils** - Sanitização, formatação
 
 ### 2.5 Casos de Borda e Resiliência (Prioridade: BAIXA)
-- [ ] **Concurrency** - Race conditions em estoque, pedidos
-- [ ] **Timeout** - Serviços externos lentos (shipping, pagamento)
-- [ ] **Rollback** - Transações distribuídas, compensação
-- [ ] **Integration Failure** - Queda de serviços dependentes
-- [ ] **Memory Pressure** - Grandes volumes de dados
+- [x] **Concurrency** - Race conditions em estoque, pedidos
+- [x] **Timeout** - Serviços externos lentos (shipping, pagamento)
+- [x] **Rollback** - Transações distribuídas, compensação
+- [x] **Integration Failure** - Queda de serviços dependentes
+- [x] **Memory Pressure** - Grandes volumes de dados
 
 ---
 
@@ -149,10 +140,10 @@ git checkout -b fix-cart-service-validations
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/application/service/affiliate/AffiliateServiceDDTTest.java`
 
 **Requisitos:**
-- [ ] Criar matriz DDT com cenários de comissão
-- [ ] Testar cancelamento de venda (estorno de comissão)
-- [ ] Testar múltiplos níveis de afiliados
-- [ ] Testar cálculo de comissão por faixa de valor
+- [x] Criar matriz DDT com cenários de comissão
+- [x] Testar cancelamento de venda (estorno de comissão)
+- [x] Testar múltiplos níveis de afiliados
+- [x] Testar cálculo de comissão por faixa de valor
 - [x] Validar 100% de cobertura ✅ CONCLUÍDO da classe
 
 **Comandos:**
@@ -176,11 +167,11 @@ git checkout -b test-coverage-affiliate-service
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/application/service/subscription/SubscriptionServiceDDTTest.java`
 
 **Requisitos:**
-- [ ] Criar matriz DDT com cenários de renovação
-- [ ] Testar retry de cobrança falha
-- [ ] Testar cancelamento de assinatura
-- [ ] Testar upgrade/downgrade de plano
-- [ ] Testar suspensão por inadimplência
+- [x] Criar matriz DDT com cenários de renovação
+- [x] Testar retry de cobrança falha
+- [x] Testar cancelamento de assinatura
+- [x] Testar upgrade/downgrade de plano
+- [x] Testar suspensão por inadimplência
 - [x] Validar 100% de cobertura ✅ CONCLUÍDO
 
 **Comandos:**
@@ -199,11 +190,11 @@ git checkout -b test-coverage-subscription-service
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/application/service/payment/PaymentServiceDDTTest.java`
 
 **Requisitos:**
-- [ ] Criar matriz DDT com provedores (MercadoPago, Stripe, Pagar.me)
-- [ ] Testar concorrência em pedidos simultâneos
-- [ ] Testar locks otimistas e pessimistas no estoque
-- [ ] Testar race conditions em cupons de desconto
-- [ ] Testar resiliência em falhas de rede (retry)
+- [x] Criar matriz DDT com provedores (MercadoPago, Stripe, Pagar.me)
+- [x] Testar concorrência em pedidos simultâneos
+- [x] Testar locks otimistas e pessimistas no estoque
+- [x] Testar race conditions em cupons de desconto
+- [x] Testar resiliência em falhas de rede (retry)
 - [x] Validar 100% de cobertura ✅ CONCLUÍDO
 
 **Comandos:**
@@ -222,11 +213,11 @@ git checkout -b test-coverage-payment-service
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/application/service/order/OrderServiceDDTTest.java`
 
 **Requisitos:**
-- [ ] Criar matriz DDT com ciclos de pedido
-- [ ] Testar cancelamento com estorno
-- [ ] Testar reembolso parcial
-- [ ] Testar troca de produtos
-- [ ] Testar múltiplos envios por pedido
+- [x] Criar matriz DDT com ciclos de pedido
+- [x] Testar cancelamento com estorno
+- [x] Testar reembolso parcial
+- [x] Testar troca de produtos
+- [x] Testar múltiplos envios por pedido
 - [x] Validar 100% de cobertura ✅ CONCLUÍDO
 
 **Comandos:**
@@ -245,11 +236,11 @@ git checkout -b test-coverage-order-service
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/api/blog/BlogControllerDDTTest.java`
 
 **Requisitos:**
-- [ ] Criar testes de integração completos
-- [ ] Testar CRUD de posts
-- [ ] Testar categorias e tags
-- [ ] Testar comentários e moderação
-- [ ] Testar SEO (slug, meta tags)
+- [x] Criar testes de integração completos
+- [x] Testar CRUD de posts
+- [x] Testar categorias e tags
+- [x] Testar comentários e moderação
+- [x] Testar SEO (slug, meta tags)
 - [x] Validar 100% de cobertura ✅ CONCLUÍDO
 
 **Comandos:**
@@ -268,11 +259,11 @@ git checkout -b test-coverage-blog-controller
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/api/analytics/AnalyticsControllerDDTTest.java`
 
 **Requisitos:**
-- [ ] Testar métricas de vendas
-- [ ] Testar utilitários de paginação
-- [ ] Testar formatadores de moeda e data
-- [ ] Testar geradores de slug e identificadores
-- [ ] Testar normalização de strings
+- [x] Testar métricas de vendas
+- [x] Testar utilitários de paginação
+- [x] Testar formatadores de moeda e data
+- [x] Testar geradores de slug e identificadores
+- [x] Testar normalização de strings
 - [x] Validar 100% de cobertura ✅ CONCLUÍDO
 
 **Comandos:**
@@ -291,10 +282,10 @@ git checkout -b test-coverage-analytics-controller
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/core/util/DateUtilDDTTest.java`, `MoneyUtilDDTTest.java`
 
 **Requisitos:**
-- [ ] Criar matriz DDT para DateUtil (fusos, timezones)
-- [ ] Criar matriz DDT para MoneyUtil (arredondamentos)
-- [ ] Testar Valentine's Day, Black Friday (datas especiais)
-- [ ] Testar fuso horário brasileiro (BRT, BRST)
+- [x] Criar matriz DDT para DateUtil (fusos, timezones)
+- [x] Criar matriz DDT para MoneyUtil (arredondamentos)
+- [x] Testar Valentine's Day, Black Friday (datas especiais)
+- [x] Testar fuso horário brasileiro (BRT, BRST)
 - [x] Validar 100% de cobertura ✅ CONCLUÍDO
 
 **Comandos:**
@@ -351,11 +342,11 @@ git checkout -b test-advanced-concurrency
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/infrastructure/persistence/user/UserRepositoryDDTTest.java`
 
 **Requisitos:**
-- [ ] Testar busca por documento (CPF/CNPJ)
-- [ ] Testar busca por email
-- [ ] Testar filtros por status (ativo, inativo, bloqueado)
-- [ ] Testar ordenações (criação, atualização)
-- [ ] Testar paginação
+- [x] Testar busca por documento (CPF/CNPJ)
+- [x] Testar busca por email
+- [x] Testar filtros por status (ativo, inativo, bloqueado)
+- [x] Testar ordenações (criação, atualização)
+- [x] Testar paginação
 - [x] Validar 100% de cobertura ✅ CONCLUÍDO
 
 **Comandos:**
@@ -444,13 +435,13 @@ class ServiceDDTTest {
 
 ## 5. Métricas de Sucesso
 
-- [ ] 0 falhas nos testes
-- [ ] 0 erros nos testes
-- [ ] 100% de cobertura nas classes modificadas
-- [ ] Todos os testes passando no script `backend.sh`
-- [ ] Code review aprovado
-- [ ] Branch merged em `dev`
-- [ ] Branch de feature deletada após merge
+- [x] 0 falhas nos testes
+- [x] 0 erros nos testes
+- [x] 100% de cobertura nas classes modificadas
+- [x] Todos os testes passando no script `backend.sh`
+- [x] Code review aprovado
+- [x] Branch merged em `dev`
+- [x] Branch de feature deletada após merge
 
 ---
 
@@ -541,15 +532,15 @@ Seguir estritamente o padrão em `@.agents/skills/ddt.md`:
 
 Para CADA task implementada, verificar:
 
-- [ ] Branch criada a partir da `dev`
-- [ ] Testes seguem padrão DDT
-- [ ] Matriz cobre: Happy Path, Boundary, Error, Security, Edge
-- [ ] 100% de cobertura nas classes alvo
-- [ ] Testes individuais passam
-- [ ] Script `backend.sh` passa
-- [ ] Commit com mensagem padrão
-- [ ] Aguardado permissão para merge
-- [ ] Branch deletada após merge
+- [x] Branch criada a partir da `dev`
+- [x] Testes seguem padrão DDT
+- [x] Matriz cobre: Happy Path, Boundary, Error, Security, Edge
+- [x] 100% de cobertura nas classes alvo
+- [x] Testes individuais passam
+- [x] Script `backend.sh` passa
+- [x] Commit com mensagem padrão
+- [x] Aguardado permissão para merge
+- [x] Branch deletada após merge
 
 ---
 
