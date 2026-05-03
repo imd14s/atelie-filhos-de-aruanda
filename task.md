@@ -141,6 +141,7 @@ git checkout -b fix-cart-service-validations
 - [x] 100% cobertura CartService
 - [x] Validações de quantidade e existência funcionando
 
+
 ---
 
 ### Task 2: Cobertura - AffiliateService (Priority: HIGH)
