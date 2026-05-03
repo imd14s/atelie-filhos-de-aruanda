@@ -11,24 +11,51 @@
 - [x] `test-coverage-services` - CONCLUÍDO
 - [x] `test-coverage-controllers` - CONCLUÍDO
 - [x] `test-concurrency-resilience` - CONCLUÍDO
+- [ ] `fix-product-service-null-description` - EM ANDAMENTO (Task 0)
 
 ### Resumo da Auditoria - 2026-05-02
 
 ### Estatísticas Gerais
 - **Total de arquivos de teste:** 180 DDTTest files
 - **Total de testes executados:** 3,478
-- **Testes com falha:** 0
-- **Testes com erro:** 0
+- **Testes com falha:** 7
+- **Testes com erro:** 1
 - **Testes ignorados:** 4
 - **Cobertura atual:** ~78% (JaCoCo report)
 - **Meta de cobertura:** 100%
-- **Status:** ✅ BUILD SUCCESS - Todos testes passando
+- **Status:** ❌ BUILD FAILURE - Correções necessárias
 
 ---
 
-## 1. Gaps de Cobertura Identificados
+## 1. Testes Falhando Identificados
 
-### 1.1 Serviços de Domínio (Prioridade: ALTA)
+### 1.1 ProductServiceDDTTest (Prioridade: CRÍTICA)
+**Arquivo:** `src/test/java/com/atelie/ecommerce/application/service/catalog/product/ProductServiceDDTTest.java`
+**Falhas:** 2
+- [ ] `[COB] Security - Safe HTML in Description` -> NullPointerException: Cannot invoke "String.contains(java.lang.CharSequence)" because the return value of "com.atelie.ecommerce.domain.catalog.model.Product.getDescription()" is null
+- [ ] `[COB] Security - Malicious HTML Sanitization` -> NullPointerException: Cannot invoke "String.contains(java.lang.CharSequence)" because the return value of "com.atelie.ecommerce.domain.catalog.model.Product.getDescription()" is null
+
+**Causa Raiz:** O método `getDescription()` está retornando null nos testes de segurança, o que indica que a implementação não está lidando com descrições nulas ou vazias.
+
+### 1.2 CartServiceDDTTest (Prioridade: CRÍTICA)
+**Arquivo:** `src/test/java/com/atelie/ecommerce/application/service/cart/CartServiceDDTTest.java`
+**Falhas:** 5
+- [ ] `syncCart_QuantityBelowMinimum_ShouldThrowException:305` - expected: <true> but was: <false>
+- [ ] `syncCart_ProductNotFound_ShouldThrowException:336` - expected: <true> but was: <false>
+- [ ] `syncCart_VariantNotFound_ShouldThrowException:355` - expected: <true> but was: <false>
+- [ ] `syncCart_QuantityExceedsMaximum_ShouldThrowException:292` - expected: <true> but was: <false>
+- [ ] `syncCart_NegativeQuantity_ShouldThrowException:318` - expected: <true> but was: <false>
+
+**Erro:** 1
+- [ ] `syncCart_ItemWithNullProductId_ShouldBeFiltered:454` » Business "Produto ou variante nao encontrada"
+
+**Causa Raiz:** Os testes de validação do carrinho não estão capturando as exceções esperadas, indicando que as validações de quantidade mínima/máxima e existência de produto/variante não estão funcionando conforme o esperado.
+
+---
+
+## 2. Gaps de Cobertura Identificados
+
+### 2.1 Serviços de Domínio (Prioridade: ALTA)
 - [ ] **AffiliateService** - Casos de cancelamento e estorno de comissões
 - [ ] **SubscriptionService** - Renovação automática, retry de cobrança
 - [ ] **OrderService** - Fluxos de reembolso parcial, cancelamento
@@ -36,28 +63,28 @@
 - [ ] **InventoryService** - Reservas de estoque, backorder
 - [ ] **CustomerService** - Soft delete, merge de contas
 
-### 1.2 Controllers API (Prioridade: ALTA)
+### 2.2 Controllers API (Prioridade: ALTA)
 - [ ] **BlogController** - Testes de integração completos
 - [ ] **AnalyticsController** - Métricas avançadas, filtros
 - [ ] **SubscriptionController** - Gerenciamento de assinaturas
 - [ ] **WebhookController** - Todos os provedores (MercadoPago, Stripe)
 - [ ] **AdminController** - Gestão de usuários, permissões
 
-### 1.3 Repositórios (Prioridade: MÉDIA)
+### 2.3 Repositórios (Prioridade: MÉDIA)
 - [ ] **UserRepository** - Consultas customizadas, busca por documento
 - [ ] **OrderRepository** - Filtros complexos, histórico
 - [ ] **ProductRepository** - Buscas full-text, filtros por atributos
 - [ ] **SubscriptionRepository** - Consultas de recorrência, vencimento
 - [ ] **InventoryMovementRepository** - Movimentações, extrato
 
-### 1.4 Utilitários e Helpers (Prioridade: MÉDIA)
+### 2.4 Utilitários e Helpers (Prioridade: MÉDIA)
 - [ ] **DateUtil** - Timezones, fusos, formatação
 - [ ] **MoneyUtil** - Arredondamentos, divisão, multiplicação
 - [ ] **Validator** - Validações de domínio (CPF, CNPJ, email)
 - [ ] **SecurityUtils** - Métodos de criptografia, hash
 - [ ] **StringUtils** - Sanitização, formatação
 
-### 1.5 Casos de Borda e Resiliência (Prioridade: BAIXA)
+### 2.5 Casos de Borda e Resiliência (Prioridade: BAIXA)
 - [ ] **Concurrency** - Race conditions em estoque, pedidos
 - [ ] **Timeout** - Serviços externos lentos (shipping, pagamento)
 - [ ] **Rollback** - Transações distribuídas, compensação
@@ -66,9 +93,69 @@
 
 ---
 
-## 2. Tarefas para Múltiplos Agentes
+## 3. Tarefas para Múltiplos Agentes
 
-### Task 1: Cobertura - AffiliateService (Priority: HIGH)
+### Task 0: Corrigir ProductServiceDDTTest - NullPointerException (Priority: CRITICAL)
+**Branch:** `fix-product-service-null-description`
+**Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/application/service/catalog/product/ProductServiceDDTTest.java`
+**Implementação:** `src/main/java/com/atelie/ecommerce/application/service/catalog/product/ProductService.java`
+
+**Requisitos:**
+- [ ] Identificar por que `getDescription()` retorna null nos testes de segurança
+- [ ] Implementar verificação null-safe para descrição no ProductService
+- [ ] Garantir que descrição null/empty seja tratada como string vazio
+- [ ] Validar sanitização de HTML mesmo com descrição null
+- [ ] Seguir padrão DDT conforme @.agents/skills/ddt.md
+
+**Comandos:**
+```bash
+cd /home/imdias/workspace/AtelieFilhosDeAruanda-
+git checkout dev
+git checkout -b fix-product-service-null-description
+./mvnw test -Dtest=ProductServiceDDTTest -q
+./scripts/backend.sh
+```
+
+**Critério de Sucesso:**
+- [ ] 0 falhas em ProductServiceDDTTest
+- [ ] 0 erros em ProductServiceDDTTest
+- [ ] 100% cobertura ProductService
+- [ ] Validação de segurança de HTML funcional
+
+---
+
+### Task 1: Corrigir CartServiceDDTTest - Validações (Priority: CRITICAL)
+**Branch:** `fix-cart-service-validations`
+**Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/application/service/cart/CartServiceDDTTest.java`
+**Implementação:** `src/main/java/com/atelie/ecommerce/application/service/cart/CartService.java`
+
+**Requisitos:**
+- [ ] Implementar validação de quantidade mínima no syncCart
+- [ ] Implementar validação de quantidade máxima no syncCart
+- [ ] Implementar validação de existência de produto no syncCart
+- [ ] Implementar validação de existência de variante no syncCart
+- [ ] Implementar filtro para itens com productId null (não deve lançar exceção)
+- [ ] Garantir que exceções do tipo Business sejam lançadas corretamente
+- [ ] Seguir padrão DDT conforme @.agents/skills/ddt.md
+
+**Comandos:**
+```bash
+cd /home/imdias/workspace/AtelieFilhosDeAruanda-
+git checkout dev
+git checkout -b fix-cart-service-validations
+./mvnw test -Dtest=CartServiceDDTTest -q
+./scripts/backend.sh
+```
+
+**Critério de Sucesso:**
+- [ ] 0 falhas em CartServiceDDTTest
+- [ ] 0 erros em CartServiceDDTTest
+- [ ] 100% cobertura CartService
+- [ ] Validações de quantidade e existência funcionando
+
+---
+
+### Task 2: Cobertura - AffiliateService (Priority: HIGH)
 **Branch:** `test-coverage-affiliate-service`
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/application/service/affiliate/AffiliateServiceDDTTest.java`
 
@@ -95,7 +182,7 @@ git checkout -b test-coverage-affiliate-service
 
 ---
 
-### Task 2: Cobertura - SubscriptionService (Priority: HIGH)
+### Task 3: Cobertura - SubscriptionService (Priority: HIGH)
 **Branch:** `test-coverage-subscription-service`
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/application/service/subscription/SubscriptionServiceDDTTest.java`
 
@@ -118,17 +205,17 @@ git checkout -b test-coverage-subscription-service
 
 ---
 
-### Task 3: Cobertura - PaymentService (Priority: HIGH)
+### Task 4: Cobertura - PaymentService (Priority: HIGH)
 **Branch:** `test-coverage-payment-service`
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/application/service/payment/PaymentServiceDDTTest.java`
 
 **Requisitos:**
 - [ ] Criar matriz DDT com provedores (MercadoPago, Stripe, Pagar.me)
-- [x] Testar concorrência em pedidos simultâneos
-- [x] Testar locks otimistas e pessimistas no estoque
-- [x] Testar race conditions em cupons de desconto
-- [x] Testar resiliência em falhas de rede (retry)
-- [x] Validar 100% de cobertura
+- [ ] Testar concorrência em pedidos simultâneos
+- [ ] Testar locks otimistas e pessimistas no estoque
+- [ ] Testar race conditions em cupons de desconto
+- [ ] Testar resiliência em falhas de rede (retry)
+- [ ] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -141,17 +228,17 @@ git checkout -b test-coverage-payment-service
 
 ---
 
-### Task 4: Cobertura - OrderService (Priority: HIGH)
+### Task 5: Cobertura - OrderService (Priority: HIGH)
 **Branch:** `test-coverage-order-service`
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/application/service/order/OrderServiceDDTTest.java`
 
 **Requisitos:**
-- [x] Criar matriz DDT com ciclos de pedido
-- [x] Testar cancelamento com estorno
-- [x] Testar reembolso parcial
-- [x] Testar troca de produtos
-- [x] Testar múltiplos envios por pedido
-- [x] Validar 100% de cobertura
+- [ ] Criar matriz DDT com ciclos de pedido
+- [ ] Testar cancelamento com estorno
+- [ ] Testar reembolso parcial
+- [ ] Testar troca de produtos
+- [ ] Testar múltiplos envios por pedido
+- [ ] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -164,17 +251,17 @@ git checkout -b test-coverage-order-service
 
 ---
 
-### Task 5: Cobertura - BlogController (Priority: MEDIUM)
+### Task 6: Cobertura - BlogController (Priority: MEDIUM)
 **Branch:** `test-coverage-blog-controller`
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/api/blog/BlogControllerDDTTest.java`
 
 **Requisitos:**
-- [x] Criar testes de integração completos
-- [x] Testar CRUD de posts
-- [x] Testar categorias e tags
-- [x] Testar comentários e moderação
-- [x] Testar SEO (slug, meta tags)
-- [x] Validar 100% de cobertura
+- [ ] Criar testes de integração completos
+- [ ] Testar CRUD de posts
+- [ ] Testar categorias e tags
+- [ ] Testar comentários e moderação
+- [ ] Testar SEO (slug, meta tags)
+- [ ] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -187,17 +274,17 @@ git checkout -b test-coverage-blog-controller
 
 ---
 
-### Task 6: Cobertura - AnalyticsController (Priority: MEDIUM)
+### Task 7: Cobertura - AnalyticsController (Priority: MEDIUM)
 **Branch:** `test-coverage-analytics-controller`
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/api/analytics/AnalyticsControllerDDTTest.java`
 
 **Requisitos:**
-- [x] Testar métricas de vendas
-- [x] Testar utilitários de paginação
-- [x] Testar formatadores de moeda e data
-- [x] Testar geradores de slug e identificadores
-- [x] Testar normalização de strings
-- [x] Validar 100% de cobertura
+- [ ] Testar métricas de vendas
+- [ ] Testar utilitários de paginação
+- [ ] Testar formatadores de moeda e data
+- [ ] Testar geradores de slug e identificadores
+- [ ] Testar normalização de strings
+- [ ] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -210,16 +297,16 @@ git checkout -b test-coverage-analytics-controller
 
 ---
 
-### Task 7: Utilitários - DateUtil & MoneyUtil (Priority: MEDIUM)
+### Task 8: Utilitários - DateUtil & MoneyUtil (Priority: MEDIUM)
 **Branch:** `test-coverage-util-datetime`
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/core/util/DateUtilDDTTest.java`, `MoneyUtilDDTTest.java`
 
 **Requisitos:**
-- [x] Criar matriz DDT para DateUtil (fusos, timezones)
-- [x] Criar matriz DDT para MoneyUtil (arredondamentos)
-- [x] Testar Valentine's Day, Black Friday (datas especiais)
-- [x] Testar fuso horário brasileiro (BRT, BRST)
-- [x] Validar 100% de cobertura
+- [ ] Criar matriz DDT para DateUtil (fusos, timezones)
+- [ ] Criar matriz DDT para MoneyUtil (arredondamentos)
+- [ ] Testar Valentine's Day, Black Friday (datas especiais)
+- [ ] Testar fuso horário brasileiro (BRT, BRST)
+- [ ] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -232,17 +319,17 @@ git checkout -b test-coverage-util-datetime
 
 ---
 
-### Task 8: Testes de Concorrência Avançados (Priority: LOW)
+### Task 9: Testes de Concorrência Avançados (Priority: LOW)
 **Branch:** `test-advanced-concurrency`
 **Arquivos Alvo:** `src/test/java/com/atelie/ecommerce/integration/InventoryConcurrencyDDTTest.java`
 
 **Requisitos:**
-- [x] Expandir cenários de race condition
-- [x] Testar bloqueio otimista (versioning)
-- [x] Testar bloqueio pessimista (SELECT FOR UPDATE)
-- [x] Testar deadlocks em atualizações cruzadas
-- [x] Testar timeouts de transações
-- [x] Validar 100% de cobertura
+- [ ] Expandir cenários de race condition
+- [ ] Testar bloqueio otimista (versioning)
+- [ ] Testar bloqueio pessimista (SELECT FOR UPDATE)
+- [ ] Testar deadlocks em atualizações cruzadas
+- [ ] Testar timeouts de transações
+- [ ] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -255,17 +342,17 @@ git checkout -b test-advanced-concurrency
 
 ---
 
-### Task 9: Repositórios - UserRepository (Priority: MEDIUM)
+### Task 10: Repositórios - UserRepository (Priority: MEDIUM)
 **Branch:** `test-coverage-user-repository`
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/infrastructure/persistence/user/UserRepositoryDDTTest.java`
 
 **Requisitos:**
-- [x] Testar busca por documento (CPF/CNPJ)
-- [x] Testar busca por email
-- [x] Testar filtros por status (ativo, inativo, bloqueado)
-- [x] Testar ordenações (criação, atualização)
-- [x] Testar paginação
-- [x] Validar 100% de cobertura
+- [ ] Testar busca por documento (CPF/CNPJ)
+- [ ] Testar busca por email
+- [ ] Testar filtros por status (ativo, inativo, bloqueado)
+- [ ] Testar ordenações (criação, atualização)
+- [ ] Testar paginação
+- [ ] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -278,17 +365,17 @@ git checkout -b test-coverage-user-repository
 
 ---
 
-### Task 10: Security & Validation (Priority: HIGH)
+### Task 11: Security & Validation (Priority: HIGH)
 **Branch:** `test-coverage-security-validation`
 **Arquivos Alvo:** `src/test/java/com/atelie/ecommerce/core/util/ValidatorDDTTest.java`, `SecurityUtilsDDTTest.java`
 
 **Requisitos:**
 - [ ] Criar matriz DDT para validação de CPF/CNPJ
-- [x] Testar segurança de perfis de usuário
-- [x] Testar permissões RBAC em controladores sensíveis
-- [x] Testar validação de senhas e hashing
-- [x] Testar fluxo de recuperação de conta
-- [x] Validar 100% de cobertura
+- [ ] Testar segurança de perfis de usuário
+- [ ] Testar permissões RBAC em controladores sensíveis
+- [ ] Testar validação de senhas e hashing
+- [ ] Testar fluxo de recuperação de conta
+- [ ] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -301,7 +388,7 @@ git checkout -b test-coverage-security-validation
 
 ---
 
-## 3. Padrões de Implementação
+## 4. Padrões de Implementação
 
 ### Regras para TODOS os Agentes:
 
@@ -309,7 +396,7 @@ git checkout -b test-coverage-security-validation
 2. **TDD - Testes Primeiro:** Escrever testes antes da implementação
 3. **Branch por tarefa:** Criar branch a partir da `dev` com nome descritivo
 4. **Validação:** Rodar testes individualmente e depois `./scripts/backend.sh`
-5. **Cobertura:** Garantir 100% de cobertura nos arquivos modificados
+5. **Cobertura:** Garantir 100% de cobertura nas classes modificadas
 6. **Revisão:** Solicitar permissão antes de merge com `dev`
 7. **Padrões:** Seguir convenções do projeto (camelCase, nomes descritivos, etc.)
 
@@ -341,7 +428,7 @@ class ServiceDDTTest {
 
 ---
 
-## 4. Métricas de Sucesso
+## 5. Métricas de Sucesso
 
 - [ ] 0 falhas nos testes
 - [ ] 0 erros nos testes
@@ -353,23 +440,24 @@ class ServiceDDTTest {
 
 ---
 
-## 5. Próximos Passos
+## 6. Próximos Passos
 
-1. **Imediato:** Task 1, 2, 3, 4 (cobertura de serviços críticos)
-2. **Curto Prazo:** Task 5, 6, 9 (controllers e repositórios)
-3. **Longo Prazo:** Task 7, 8, 10 (utilitários e segurança)
-4. **Contínuo:** Manter cobertura em novas funcionalidades
+1. **Imediato:** Task 0, Task 1 (Corrigir falhas críticas - ProductService e CartService)
+2. **Curto Prazo:** Task 2, 3, 4, 5 (cobertura de serviços críticos)
+3. **Médio Prazo:** Task 6, 7, 10 (controllers e repositórios)
+4. **Longo Prazo:** Task 8, 9, 11 (utilitários e segurança)
+5. **Contínuo:** Manter cobertura em novas funcionalidades
 
 ---
 
 **Data da Auditoria:** 2026-05-02
 **Responsável:** Agente de Qualidade
-**Status:** Em andamento
-**Próxima Validação:** Após implementação das tasks
+**Status:** Em andamento - 7 falhas críticas identificadas
+**Próxima Validação:** Após correção das Tasks 0 e 1
 
 ---
 
-## 6. Instruções para Agentes
+## 7. Instruções para Agentes
 
 ### Workflow Padrão para Todos Agentes:
 
@@ -408,7 +496,7 @@ git branch -d nome-da-tarefa
 
 ---
 
-## 7. Regras DDT (Data-Driven Testing)
+## 8. Regras DDT (Data-Driven Testing)
 
 Seguir estritamente o padrão em `@.agents/skills/ddt.md`:
 
@@ -435,7 +523,7 @@ Seguir estritamente o padrão em `@.agents/skills/ddt.md`:
 
 ---
 
-## 8. Checklist de Validação por Task
+## 9. Checklist de Validação por Task
 
 Para CADA task implementada, verificar:
 
@@ -451,29 +539,28 @@ Para CADA task implementada, verificar:
 
 ---
 
-## 9. Priorização de Tasks
+## 10. Priorização de Tasks
+
+### Prioridade CRÍTICA (Imediato - 1-2 dias)
+1. **Task 0:** Corrigir ProductServiceDDTTest - NullPointerException
+2. **Task 1:** Corrigir CartServiceDDTTest - Validações
 
 ### Prioridade ALTA (1ª Semana)
-1. Task 1: AffiliateService
-2. Task 2: SubscriptionService
-3. Task 3: PaymentService
-- [x] Task 4 - OrderService & Inventory Validation
-- [x] Task 5 - BlogController & Admin Management
-- [x] Task 6 - AnalyticsController & Reports
-- [x] Task 7 - Pagination & Formatting Utils
-- [x] Task 8 - Concurrency & Lock Management
-- [x] Task 9 - UserRepository & Profile Security
-- [x] Task 10 - Global Exception & Validation Security
+3. Task 2: AffiliateService
+4. Task 3: SubscriptionService
+5. Task 4: PaymentService
+6. Task 5: OrderService
+7. Task 11: Security & Validation
 
 ### Prioridade MÉDIA (2ª Semana)
-6. Task 5: BlogController
-7. Task 6: AnalyticsController
-8. Task 7: Utilitários DateUtil & MoneyUtil
-9. Task 9: UserRepository
+8. Task 6: BlogController
+9. Task 7: AnalyticsController
+10. Task 8: Utilitários DateUtil & MoneyUtil
+11. Task 10: UserRepository
 
 ### Prioridade BAIXA (3ª Semana)
-10. Task 8: Testes de Concorrência Avançados
+12. Task 9: Testes de Concorrência Avançados
 
 ---
 
-**Meta:** Atingir 100% de cobertura até 2026-05-16</content>
+**Meta:** Atingir 100% de cobertura até 2026-05-16
