@@ -275,6 +275,9 @@ throw exception;
 	@Transactional
 	public com.atelie.ecommerce.application.dto.auth.LoginResponse googleLogin(String idTokenString, String appId) {
 		GoogleUserInfo googleUser = googleAuthService.validateIdToken(idTokenString);
+		if (googleUser.email() == null || googleUser.email().isBlank()) {
+			throw new IllegalArgumentException("Google email cannot be blank.");
+		}
 
 		log.info("[AuthService] Google Login received for app {}: email={} (validated)", appId, googleUser.email());
 
@@ -327,6 +330,7 @@ throw exception;
 @Transactional
 public void createEmployee(String employeeName, String email, String password, String role, String cellphone,
 LocalDate birthDate, String gender, UserPrincipal principal) {
+	validatePasswordForCredentialStuffing(password);
 boolean isAdmin = principal != null
 				&& principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
 

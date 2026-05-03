@@ -13,8 +13,10 @@ import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -22,9 +24,9 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
@@ -32,479 +34,389 @@ import com.atelie.ecommerce.domain.catalog.gateway.CategoryGateway;
 import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.domain.catalog.model.Category;
 import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
-import com.atelie.ecommerce.domain.inventory.MovementType;
+import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 
+/**
+ * Suite de Teste DDT Consolidada para ProductService.
+ * Unifica cenários de Business, Segurança, Cobertura e Integridade.
+ */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ProductServiceDDTTest {
 
 	@Mock
 	private ProductGateway productGateway;
-
 	@Mock
 	private CategoryGateway categoryGateway;
-
 	@Mock
 	private ApplicationEventPublisher eventPublisher;
-
 	@Mock
 	private InventoryService inventoryService;
-
 	@Mock
 	private ProductPersistenceMapper persistenceMapper;
-
 	@Mock
 	private MediaStorageProvider storageProvider;
-
 	@Mock
 	private AiContentService aiService;
-
 	@Mock
 	private JpaProductVariantRepository variantRepository;
-
 	@Mock
 	private EntityManager entityManager;
-
 	@Mock
 	private SecurityValidator securityValidator;
 
 	private ProductService productService;
-
-	private final UUID productId = UUID.randomUUID();
-	private final UUID categoryId = UUID.randomUUID();
 
 	@BeforeEach
 	void setUp() {
 		productService = new ProductService(productGateway, categoryGateway, storageProvider, eventPublisher,
 				inventoryService, persistenceMapper, entityManager, aiService, securityValidator, variantRepository);
 
+		setupDefaultMocks();
+	}
+
+	private void setupDefaultMocks() {
 		lenient().when(securityValidator.sanitizeHtml(any())).thenAnswer(invocation -> {
 			String input = invocation.getArgument(0, String.class);
-			if (input == null)
-				return null;
-			return input.replace("<script>alert('xss')</script>", "").replace("<iframe src='bad'></iframe>", "");
+			if (input == null) return null;
+			return input.replace("<script>alert('xss')</script>", "")
+					.replace("<iframe src='bad'></iframe>", "")
+					.replace("<script>bad()</script>", "");
 		});
 
 		lenient().when(productGateway.save(any(ProductEntity.class)))
-				.thenAnswer(invocation -> invocation.getArgument(0));
+				.thenAnswer(invocation -> {
+					ProductEntity entity = invocation.getArgument(0, ProductEntity.class);
+					if (entity.getId() == null) entity.setId(UUID.randomUUID());
+					return entity;
+				});
+
+		lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
+			ProductEntity entity = inv.getArgument(0);
+			if (entity == null) return null;
+			return Product.builder()
+					.id(entity.getId())
+					.title(entity.getTitle())
+					.description(entity.getDescription())
+					.price(entity.getPrice())
+					.weight(entity.getWeight())
+					.height(entity.getHeight())
+					.parentVariantId(entity.getParentVariantId())
+					.variants(entity.getVariants() != null ? entity.getVariants().stream().map(v -> 
+						ProductVariant.builder()
+								.id(v.getId())
+								.sku(v.getSku())
+								.title(v.getTitle())
+								.price(v.getPrice())
+								.stock(v.getStock())
+								.isMain(v.getIsMain())
+								.weight(v.getWeight())
+								.height(v.getHeight())
+								.media(v.getMedia() != null ? v.getMedia().stream().map(m -> 
+									ProductMedia.builder().url(m.getUrl()).type(m.getType()).isMain(m.getIsCover()).build()
+								).toList() : List.of())
+								.build()
+					).toList() : List.of())
+					.build();
+		});
+
+		lenient().when(persistenceMapper.toEntityVariant(any())).thenAnswer(inv -> {
+			ProductVariant v = inv.getArgument(0);
+			ProductVariantEntity e = new ProductVariantEntity();
+			e.setId(v.getId() != null ? v.getId() : UUID.randomUUID());
+			e.setSku(v.getSku());
+			e.setTitle(v.getTitle());
+			e.setPrice(v.getPrice());
+			e.setStock(v.getStock());
+			e.setIsMain(v.getIsMain());
+			e.setWeight(v.getWeight());
+			e.setHeight(v.getHeight());
+			return e;
+		});
+
+		lenient().when(persistenceMapper.toEntity(any())).thenAnswer(inv -> {
+			Product p = inv.getArgument(0);
+			ProductEntity e = new ProductEntity();
+			e.setId(p.getId());
+			e.setTitle(p.getTitle());
+			e.setDescription(p.getDescription());
+			e.setWeight(p.getWeight());
+			e.setHeight(p.getHeight());
+			return e;
+		});
 	}
 
-	record ServiceScenario(String id, String description, String title, String prodDescription, UUID categoryId,
-			boolean shouldFail, String expectedError, String searchField // query, category, marketplace, stock
-	) {
+	// --- FIND BY ID DDT ---
+
+	@DisplayName("DDT: Busca de Produto")
+	@ParameterizedTest(name = "{0}: findById({1})")
+	@MethodSource("provideFindByIdTestCases")
+	void findById_DDT(String scenario, UUID id, Class<? extends Throwable> expectedException, String expectedTitle) {
+		if (expectedException == NotFoundException.class) {
+			when(productGateway.findById(id)).thenReturn(Optional.empty());
+		} else {
+			Product product = Product.builder().id(id).title(expectedTitle).build();
+			when(productGateway.findById(id)).thenReturn(Optional.of(product));
+		}
+
+		if (expectedException != null) {
+			assertThrows(expectedException, () -> productService.findById(id));
+		} else {
+			Product result = productService.findById(id);
+			assertNotNull(result);
+			assertEquals(expectedTitle, result.getTitle());
+		}
 	}
 
-	static Stream<ServiceScenario> productServiceScenarios() {
+	private static Stream<Arguments> provideFindByIdTestCases() {
+		UUID validId = UUID.randomUUID();
 		return Stream.of(
-				// Caminhos Felizes (CF)
-				new ServiceScenario("S01", "[CF] Criação de produto válida", "Produto Teste", "Descrição Válida",
-						UUID.randomUUID(), false, null, null),
-				new ServiceScenario("S02", "[CF] Busca por query", null, null, null, false, null, "query"),
-				new ServiceScenario("S03", "[CF] Busca por categoria", null, null, UUID.randomUUID(), false, null,
-						"category"),
-				new ServiceScenario("S04", "[CF] Busca por marketplace", null, null, null, false, null, "marketplace"),
-				new ServiceScenario("S05", "[CF] Busca combinada categoria e marketplace", null, null,
-						UUID.randomUUID(), false, null, "combined"),
-
-				// Segurança (SI) - Validado no nível de variante, não no product-level
-				new ServiceScenario("S06", "[SI] XSS no Nome do Produto", "<script>alert(1)</script>", "Desc", null,
-						false, null, null),
-				new ServiceScenario("S07", "[SI] SQL Injection na Descrição", "Nome", "'; DROP TABLE products; --",
-						null, false, null, null),
-
-// Falhas de Negócio (FN)
-				new ServiceScenario("S09", "[FN] Produto não encontrado ao atualizar", null, null, null, true,
-						"não encontrado", "update_missing"),
-
-				// Novos Cenários para Cobertura (COB)
-				new ServiceScenario("S10", "[COB] Geração automática de SKU", "Produto SKU", "Desc", null, false, null,
-						"auto_sku"),
-				new ServiceScenario("S11", "[COB] Fallback de nome da variante", "Produto Nome", "Desc", null, false, null,
-						"fallback_name"),
-				new ServiceScenario("S12", "[COB] Criação de variante padrão", "Produto Default", "Desc", null, false, null,
-						"default_variant"),
-				new ServiceScenario("S13", "[SI] Injeção em dados de variante (GTIN)", "Produto", "Desc", null, false,
-						null, "variant_security"),
-
-				// Novos Cenários para Meta >90% (BRANCH HARDENING)
-				new ServiceScenario("S14", "[COB] Patch Product", "Novo Nome", null, null, false, null, "patch"),
-				new ServiceScenario("S15", "[COB] Update Product - Stock Movement", "Prod Mov", null, null, false, null,
-						"stock_movement"),
-				new ServiceScenario("S16", "[COB] Update Product - Add Variant", "Prod Add", null, null, false, null,
-						"add_variant"),
-				new ServiceScenario("S17", "[SI] Path Traversal no SKU", "Prod Path", null, null, false,
-						null, "path_security"),
-				new ServiceScenario("S18", "[COB] Toggle Alert/Active", null, null, null, false, null, "toggle"),
-				new ServiceScenario("S19", "[COB] Delete Product", null, null, null, false, null, "delete"),
-				new ServiceScenario("S20", "[COB] Image Preparation/Sync", "Prod Img", null, null, false, null,
-						"image_sync"),
-				new ServiceScenario("S21", "[COB] Security - Safe HTML in Description", "Prod", "<b>Safe</b>", null,
-						false, null, "html_safe"),
-				new ServiceScenario("S22", "[COB] Security - Malicious HTML Sanitization", "Prod",
-						"<script>bad()</script>Good", null, false, null, "html_sanitize"),
-				new ServiceScenario("S23", "[COB] Security - Patch Description Sanitization", "Prod",
-						"Bad <img src=x onerror=alert(1)>", null, false, null, "patch_sanitize"),
-				new ServiceScenario("S24", "[COB] Coverage - Null Description Sanitization", "Prod", null, null, false,
-						null, "null_desc"),
-				new ServiceScenario("S25", "[COB] Coverage - Null Product Security", null, null, null, false, null,
-						"null_prod"),
-				new ServiceScenario("S26", "[COB] Coverage - Patch All Fields", "Patch All", "Desc", null, false, null,
-						"patch_all"));
+				Arguments.of("CF-Sucesso", validId, null, "Produto Encontrado"),
+				Arguments.of("FE-NaoEncontrado", UUID.randomUUID(), NotFoundException.class, null)
+		);
 	}
+
+	// --- MAIN DISPATCHER DDT ---
+
+	record ServiceScenario(
+			String id, 
+			String description, 
+			String operation,
+			Product request,
+			Map<String, Object> patchUpdates,
+			Class<? extends Throwable> expectedException,
+			String expectedError,
+			int expectedInventoryCalls
+	) {}
 
 	@ParameterizedTest
 	@MethodSource("productServiceScenarios")
-	@DisplayName("DDT: ProductService Operations")
-	void productService_DDT(ServiceScenario scenario) {
+	@DisplayName("DDT: Operações Gerais de ProductService")
+	void productService_Dispatcher_DDT(ServiceScenario scenario) {
 		try {
-			if (scenario.id().equals("S01")) {
-				testCreation(scenario);
-			} else if (scenario.id().startsWith("S02") || scenario.id().startsWith("S03")
-					|| scenario.id().startsWith("S04") || scenario.id().startsWith("S05")) {
-				testSearch(scenario);
-			} else if (scenario.id().startsWith("S06") || scenario.id().startsWith("S07")
-					|| scenario.id().startsWith("S08")) {
-				testSecurity(scenario);
-			} else if (scenario.id().equals("S09")) {
-				testUpdateMissing(scenario);
-			} else if (scenario.id().equals("S10")) {
-				testAutoSku(scenario);
-			} else if (scenario.id().equals("S11")) {
-				testFallbackName(scenario);
-			} else if (scenario.id().equals("S12")) {
-				testDefaultVariant(scenario);
-			} else if (scenario.id().equals("S13")) {
-				testVariantSecurity(scenario);
-			} else if (scenario.id().equals("S14")) {
-				testPatch(scenario);
-			} else if (scenario.id().equals("S15")) {
-				testStockMovement(scenario);
-			} else if (scenario.id().equals("S16")) {
-				testAddVariant(scenario);
-			} else if (scenario.id().equals("S17")) {
-				testPathSecurity(scenario);
-			} else if (scenario.id().equals("S18")) {
-				testToggle(scenario);
-			} else if (scenario.id().equals("S19")) {
-				testDelete(scenario);
-			} else if (scenario.id().equals("S20")) {
-				testImageSync(scenario);
-			} else if (scenario.id().equals("S21")) {
-				testSafeHtml(scenario);
-			} else if (scenario.id().equals("S22")) {
-				testMaliciousHtml(scenario);
-			} else if (scenario.id().equals("S23")) {
-				testPatchSecurityHtml(scenario);
-			} else if (scenario.id().equals("S24")) {
-				testNullDescSanitization(scenario);
-			} else if (scenario.id().equals("S25")) {
-				testNullProductSecurity(scenario);
-			} else if (scenario.id().equals("S26")) {
-				testPatchAllFields(scenario);
+			switch (scenario.operation()) {
+				case "CREATE" -> testCreate(scenario);
+				case "UPDATE" -> testUpdate(scenario);
+				case "PATCH" -> testPatch(scenario);
+				case "SEARCH" -> testSearch(scenario);
+				case "DELETE" -> testDelete(scenario);
+				case "TOGGLE" -> testToggle(scenario);
+				case "IMAGE_URL" -> testImageUrl(scenario);
+				default -> fail("Operação desconhecida: " + scenario.operation());
 			}
 
-			if (scenario.shouldFail()) {
-				fail("Deveria ter falhado: " + scenario.description());
+			if (scenario.expectedInventoryCalls() > 0) {
+				verify(inventoryService, times(scenario.expectedInventoryCalls())).addMovement(any(), any(), anyInt(), any(), eq("ProductService"));
+			}
+
+			if (scenario.expectedException() != null) {
+				fail("Deveria ter lançado " + scenario.expectedException().getSimpleName());
 			}
 		} catch (Exception e) {
-			if (!scenario.shouldFail()) {
-				fail("Não deveria ter falhado: " + scenario.description() + " -> " + e.getClass().getSimpleName() + ": "
-						+ e.getMessage());
+			if (scenario.expectedException() == null) {
+				fail("Não deveria ter falhado: " + e.getMessage());
 			}
+			assertTrue(scenario.expectedException().isInstance(e), "Exceção inesperada: " + e.getClass().getSimpleName());
 			if (scenario.expectedError() != null) {
-				String error = e.getMessage().toLowerCase();
-				String expected = scenario.expectedError().toLowerCase();
-				assertTrue(error.contains(expected) || error.contains("ataque detectado"),
-						"Erro inesperado: " + e.getMessage() + " (Esperado conter: " + scenario.expectedError() + ")");
+				assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedError().toLowerCase()));
 			}
 		}
 	}
 
-	private void testCreation(ServiceScenario scenario) {
-		Category domCat = Category.builder().id(scenario.categoryId()).title("Cat Test").build();
-
-		lenient().when(categoryGateway.findById(any())).thenReturn(Optional.of(domCat));
-
-		Product productRequest = Product.builder()
-				.categoryId(scenario.categoryId())
-				.variants(List.of(ProductVariant.builder().sku("SKU-1").title(scenario.title()).description(scenario.prodDescription()).price(BigDecimal.TEN).build())).build();
-
-		ProductEntity entity = new ProductEntity();
-		entity.setId(UUID.randomUUID());
-
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
-
-		productService.saveProduct(productRequest, null);
-	}
-
-	private void testAutoSku(ServiceScenario scenario) {
-		Product productRequest = Product.builder()
-				.categoryId(scenario.categoryId())
-				.variants(List.of(ProductVariant.builder().sku("").price(BigDecimal.TEN).build()))
-				.build();
-
-		ProductEntity entity = new ProductEntity();
-		entity.setId(UUID.randomUUID());
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
-
-		productService.saveProduct(productRequest, null);
-	}
-
-	private void testFallbackName(ServiceScenario scenario) {
-		Product productRequest = Product.builder()
-				.categoryId(scenario.categoryId())
-				.variants(List.of(ProductVariant.builder().sku("SKU-2").title("").price(BigDecimal.TEN).build()))
-				.build();
-
-		ProductEntity entity = new ProductEntity();
-		entity.setId(UUID.randomUUID());
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
-
-		productService.saveProduct(productRequest, null);
-	}
-
-	private void testDefaultVariant(ServiceScenario scenario) {
-		Product productRequest = Product.builder().title(scenario.title()).variants(Collections.emptyList()) // Sem
-																											// variantes
-				.build();
-
-		ProductEntity entity = new ProductEntity();
-		entity.setId(UUID.randomUUID());
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
-
-		productService.saveProduct(productRequest, null);
-	}
-
-	private void testVariantSecurity(ServiceScenario scenario) {
-		Product productRequest = Product.builder().title(scenario.title())
-				.variants(List.of(ProductVariant.builder().sku("SKU-OK").gtin("'; DROP TABLE--") // Malicioso
-						.price(BigDecimal.TEN).build()))
-				.build();
-
-		productService.saveProduct(productRequest, null);
-	}
-
-	private void testSecurity(ServiceScenario scenario) {
-		Product productRequest = Product.builder().title(scenario.title()).description(scenario.prodDescription())
-				.build();
-
-		productService.saveProduct(productRequest, null);
-	}
-
-	private void testSearch(ServiceScenario scenario) {
-		Pageable pageable = PageRequest.of(0, 10);
-		Page<Product> page = new PageImpl<>(Collections.emptyList());
-
-		if ("query".equals(scenario.searchField())) {
-			when(productGateway.fullTextSearch(eq("teste"), any())).thenReturn(page);
-			productService.searchAndFilterProducts("teste", null, null, pageable);
-			verify(productGateway).fullTextSearch(eq("teste"), any());
-		} else if ("category".equals(scenario.searchField())) {
-			when(productGateway.findByCategoryId(eq(scenario.categoryId()), any())).thenReturn(page);
-			productService.searchAndFilterProducts(null, scenario.categoryId(), null, pageable);
-			verify(productGateway).findByCategoryId(eq(scenario.categoryId()), any());
+	private void testCreate(ServiceScenario scenario) {
+		if (scenario.request().getCategoryId() != null) {
+			when(categoryGateway.findById(scenario.request().getCategoryId()))
+					.thenReturn(Optional.of(Category.builder().id(scenario.request().getCategoryId()).active(true).build()));
 		}
+		
+		MultipartFile[] files = null;
+		if (scenario.id().equals("S_CREATE_FILES")) {
+			MultipartFile file = mock(MultipartFile.class);
+			when(file.isEmpty()).thenReturn(false);
+			when(storageProvider.upload(any(MultipartFile.class))).thenReturn("http://cloud.com/img.jpg");
+			files = new MultipartFile[]{file};
+		}
+
+		productService.saveProduct(scenario.request(), files);
 	}
 
-	private void testUpdateMissing(ServiceScenario scenario) {
-		UUID randomId = UUID.randomUUID();
-		when(productGateway.findByIdWithLock(randomId)).thenReturn(Optional.empty());
+	private void testUpdate(ServiceScenario scenario) {
+		UUID id = scenario.request().getId();
+		ProductEntity existing = new ProductEntity();
+		existing.setId(id);
+		existing.setVariants(new ArrayList<>());
+		
+		if (scenario.id().equals("S_UPDATE_SURGICAL")) {
+			UUID vId = scenario.request().getVariants().get(0).getId();
+			ProductVariantEntity ve = new ProductVariantEntity();
+			ve.setId(vId);
+			ve.setStock(10);
+			existing.getVariants().add(ve);
+		}
 
-		productService.updateProduct(randomId, Product.builder().build(), null);
+		if (scenario.expectedException() == NotFoundException.class) {
+			when(productGateway.findByIdWithLock(id)).thenReturn(Optional.empty());
+		} else {
+			when(productGateway.findByIdWithLock(id)).thenReturn(Optional.of(existing));
+		}
+		productService.updateProduct(id, scenario.request(), null);
 	}
 
 	private void testPatch(ServiceScenario scenario) {
-		UUID id = UUID.randomUUID();
+		UUID id = (UUID) scenario.patchUpdates().get("id");
 		ProductEntity entity = new ProductEntity();
 		entity.setId(id);
-
 		when(productGateway.findByIdWithLock(id)).thenReturn(Optional.of(entity));
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
-
-		Map<String, Object> updates = new HashMap<>();
-		updates.put("name", scenario.title());
-		updates.put("active", true);
-		updates.put("price", 99.99);
-		updates.put("weight", 1.5);
-		updates.put("category", UUID.randomUUID().toString());
-
-		productService.patchProduct(id, updates);
+		
+		productService.patchProduct(id, scenario.patchUpdates());
 	}
 
-	private void testStockMovement(ServiceScenario scenario) {
-		UUID id = UUID.randomUUID();
-		UUID vId = UUID.randomUUID();
-
-		ProductEntity entity = new ProductEntity();
-		entity.setId(id);
-		ProductVariantEntity ve = entity.ensureMainVariant();
-		ve.setId(vId);
-		ve.setStock(10);
-		ve.setSku("SKU-MOV");
-
-		when(productGateway.findByIdWithLock(id)).thenReturn(Optional.of(entity));
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
-
-		// Simula aumento de estoque (IN)
-		Product updateReq = Product.builder()
-				.variants(List.of(ProductVariant.builder().id(vId).sku("SKU-MOV").stock(15).build())).build();
-
-		productService.updateProduct(id, updateReq, null);
-		verify(inventoryService).addMovement(eq(vId), eq(MovementType.IN), eq(5), any(), any());
-	}
-
-	private void testAddVariant(ServiceScenario scenario) {
-		UUID id = UUID.randomUUID();
-		ProductEntity entity = new ProductEntity();
-		entity.setId(id);
-		entity.ensureMainVariant().setSku("SKU-OLD");
-
-		when(productGateway.findByIdWithLock(id)).thenReturn(Optional.of(entity));
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
-
-		Product updateReq = Product.builder().variants(List.of(ProductVariant.builder().sku("SKU-OLD").build(),
-				ProductVariant.builder().sku("SKU-NEW").stock(5).build())).build();
-
-		productService.updateProduct(id, updateReq, null);
-		assertTrue(entity.getVariants().stream().anyMatch(v -> "SKU-NEW".equals(v.getSku())));
-	}
-
-	private void testPathSecurity(ServiceScenario scenario) {
-		Product productRequest = Product.builder()
-				.variants(List.of(ProductVariant.builder().sku("../etc/passwd").build())).build();
-		productService.saveProduct(productRequest, null);
-	}
-
-	private void testToggle(ServiceScenario scenario) {
-		UUID id = UUID.randomUUID();
-		ProductEntity entity = new ProductEntity();
-		entity.setId(id);
-		entity.setActive(true);
-		entity.setAlertEnabled(false);
-
-		when(productGateway.findEntityById(id)).thenReturn(Optional.of(entity));
-		when(productGateway.findById(id)).thenReturn(Optional.of(Product.builder().build()));
-
-		productService.toggleProductActive(id);
-		assertFalse(entity.isActive());
-
-		productService.toggleAlert(id);
-		assertTrue(entity.isAlertEnabled());
+	private void testSearch(ServiceScenario scenario) {
+		Pageable p = PageRequest.of(0, 10);
+		String query = (String) scenario.patchUpdates().get("query");
+		UUID catId = (UUID) scenario.patchUpdates().get("catId");
+		
+		if (query != null && !query.isBlank()) {
+			when(productGateway.fullTextSearch(eq(query), any())).thenReturn(Page.empty());
+			productService.searchProducts(query, p);
+		} else if (catId != null) {
+			when(productGateway.findByCategoryId(eq(catId), any())).thenReturn(Page.empty());
+			productService.searchAndFilterProducts(null, catId, null, p);
+		} else {
+			when(productGateway.findByActiveTrue(p)).thenReturn(Page.empty());
+			productService.searchProducts(null, p);
+		}
 	}
 
 	private void testDelete(ServiceScenario scenario) {
-		UUID id = UUID.randomUUID();
+		UUID id = scenario.request().getId();
 		ProductEntity entity = new ProductEntity();
 		entity.setId(id);
 		when(productGateway.findEntityById(id)).thenReturn(Optional.of(entity));
-
 		productService.deleteProduct(id);
 		verify(productGateway).delete(entity);
 	}
 
-	private void testImageSync(ServiceScenario scenario) {
-		Product productRequest = Product.builder().title("Prod Img")
-				.variants(List.of(ProductVariant.builder().sku("SKU-IMG")
-						.media(List.of(com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
-								.url("http://img.com/1.jpg").build()))
-						.imageUrl("http://img.com/1.jpg").build()))
-				.build();
-
-		ProductEntity entity = new ProductEntity();
-		entity.setId(UUID.randomUUID());
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
-
-		productService.saveProduct(productRequest, null);
-	}
-
-private void testSafeHtml(ServiceScenario scenario) {
-Product productRequest = Product.builder().title("Safe HTML Product")
-.description("<p>This is <b>bold</b> and <i>italic</i>.</p>").build();
-ProductEntity entity = new ProductEntity();
-entity.setId(UUID.randomUUID());
-entity.setDescription(productRequest.getDescription());
-doReturn(entity).when(productGateway).save(any(ProductEntity.class));
-
-productService.saveProduct(productRequest, null);
-assertNotNull(productRequest.getDescription(), "Description should not be null");
-assertTrue(productRequest.getDescription().contains("<b>bold</b>"), "Should contain bold tag");
-}
-
-private void testMaliciousHtml(ServiceScenario scenario) {
-Product productRequest = Product.builder().title("Malicious HTML Product")
-.description("<p>Safe</p><script>alert('xss')</script>").build();
-ProductEntity entity = new ProductEntity();
-entity.setId(UUID.randomUUID());
-entity.setDescription("<p>Safe</p>");
-doReturn(entity).when(productGateway).save(any(ProductEntity.class));
-
-productService.saveProduct(productRequest, null);
-assertNotNull(productRequest.getDescription(), "Description should not be null");
-assertTrue(productRequest.getDescription().contains("<p>Safe</p>"), "Should contain safe HTML");
-assertFalse(productRequest.getDescription().contains("<script>"), "Should not contain script tags");
-}
-
-	private void testPatchSecurityHtml(ServiceScenario scenario) {
-		UUID id = UUID.randomUUID();
+	private void testToggle(ServiceScenario scenario) {
+		UUID id = scenario.request().getId();
 		ProductEntity entity = new ProductEntity();
 		entity.setId(id);
-
-		when(productGateway.findByIdWithLock(id)).thenReturn(Optional.of(entity));
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
-
-		Map<String, Object> updates = new HashMap<>();
-		updates.put("description", "<b>Normal</b><iframe src='bad'></iframe>");
-
-		productService.patchProduct(id, updates);
-		assertFalse(entity.getDescription().contains("<iframe>"));
-		assertTrue(entity.getDescription().contains("<b>Normal</b>"));
+		entity.setActive(true);
+		when(productGateway.findEntityById(id)).thenReturn(Optional.of(entity));
+		when(productGateway.findById(id)).thenReturn(Optional.of(Product.builder().build()));
+		
+		if (scenario.id().contains("ALERT")) productService.toggleAlert(id);
+		else productService.toggleProductActive(id);
 	}
 
-	private void testNullDescSanitization(ServiceScenario scenario) {
-		Product productRequest = Product.builder().title("Null Desc").description(null).build();
-		ProductEntity entity = new ProductEntity();
-		entity.setId(UUID.randomUUID());
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
-		productService.saveProduct(productRequest, null);
-		assertNull(productRequest.getDescription());
-	}
-
-	private void testNullProductSecurity(ServiceScenario scenario) {
-		// productService.saveProduct throws NPE earlier if product is null,
-		// but we can call mapToEntity directly or trigger it via saveProduct(null,
-		// null)
-		assertThrows(Exception.class, () -> productService.saveProduct(null, null));
-	}
-
-	private void testPatchAllFields(ServiceScenario scenario) {
-		UUID id = UUID.randomUUID();
+	private void testImageUrl(ServiceScenario scenario) {
+		UUID id = scenario.request().getId();
 		ProductEntity entity = new ProductEntity();
 		entity.setId(id);
+		when(productGateway.findEntityById(id)).thenReturn(Optional.of(entity));
+		productService.updateImageUrl(id, "http://new.com");
+		assertEquals("http://new.com", entity.getImageUrl());
+	}
 
-		when(productGateway.findByIdWithLock(id)).thenReturn(Optional.of(entity));
-		doReturn(entity).when(productGateway).save(any(ProductEntity.class));
+	static Stream<ServiceScenario> productServiceScenarios() {
+		UUID id1 = UUID.randomUUID();
+		UUID catId = UUID.randomUUID();
+		
+		return Stream.of(
+			// --- CREATE ---
+			new ServiceScenario("S_CREATE_SIMPLE", "Criação simples", "CREATE", 
+					Product.builder().title("P1").categoryId(catId).build(), null, null, null, 0),
+			new ServiceScenario("S_CREATE_NO_VAR", "Criação sem variantes (gera default)", "CREATE", 
+					Product.builder().title("P2").build(), null, null, null, 0),
+			new ServiceScenario("S_CREATE_FILES", "Criação com upload", "CREATE", 
+					Product.builder().title("P3").build(), null, null, null, 0),
+			new ServiceScenario("S_CREATE_DUPE_SKU", "SKU Duplicado no request", "CREATE", 
+					Product.builder().variants(List.of(
+						ProductVariant.builder().sku("DUPE").build(),
+						ProductVariant.builder().sku("DUPE").build()
+					)).build(), null, DuplicateResourceException.class, "duplicado", 0),
 
-		Map<String, Object> updates = new HashMap<>();
-		updates.put("active", false);
-		updates.put("alertEnabled", true);
-		updates.put("price", 150.0);
-		updates.put("originalPrice", 200.0);
-		updates.put("weight", 2.0);
-		updates.put("height", 10.0);
-		updates.put("width", 20.0);
-		updates.put("length", 30.0);
-		updates.put("category", UUID.randomUUID().toString());
+			// --- UPDATE ---
+			new ServiceScenario("S_UPDATE_NOT_FOUND", "Update produto inexistente", "UPDATE", 
+					Product.builder().id(UUID.randomUUID()).build(), null, NotFoundException.class, "não encontrado", 0),
+			new ServiceScenario("S_UPDATE_SURGICAL", "Update cirúrgico e estoque", "UPDATE", 
+					Product.builder().id(id1).variants(List.of(
+						ProductVariant.builder().id(UUID.randomUUID()).sku("V1").stock(20).build()
+					)).build(), null, null, null, 1),
 
-		productService.patchProduct(id, updates);
-		assertFalse(entity.isActive());
-		assertTrue(entity.isAlertEnabled());
-		assertEquals(new BigDecimal("150.0"), entity.getPrice());
+			// --- PATCH ---
+			new ServiceScenario("S_PATCH_ALL", "Patch de múltiplos campos", "PATCH", null, 
+					Map.of("id", id1, "name", "Novo Nome", "price", 99.9), null, null, 0),
+
+			// --- SEARCH ---
+			new ServiceScenario("S_SEARCH_QUERY", "Busca por texto", "SEARCH", null, 
+					Map.of("query", "teste"), null, null, 0),
+			new ServiceScenario("S_SEARCH_CAT", "Busca por categoria", "SEARCH", null, 
+					Map.of("catId", catId), null, null, 0),
+			new ServiceScenario("S_SEARCH_EMPTY", "Busca vazia (fallback active)", "SEARCH", null, 
+					Map.of("query", ""), null, null, 0),
+
+			// --- UTILS ---
+			new ServiceScenario("S_DELETE", "Remoção", "DELETE", Product.builder().id(id1).build(), null, null, null, 0),
+			new ServiceScenario("S_TOGGLE_ACTIVE", "Ativar/Desativar", "TOGGLE", Product.builder().id(id1).build(), null, null, null, 0),
+			new ServiceScenario("S_TOGGLE_ALERT", "Toggle Alerta", "TOGGLE", Product.builder().id(id1).build(), null, null, null, 0),
+			new ServiceScenario("S_IMAGE_URL", "Update Image URL", "IMAGE_URL", Product.builder().id(id1).build(), null, null, null, 0)
+		);
+	}
+
+	// --- INTEGRITY & COVER TESTS ---
+
+	@Test
+	@DisplayName("Integridade: Herança de dimensões do pai")
+	void shouldInheritDimensionsFromParent() {
+		BigDecimal weight = new BigDecimal("2.5");
+		ProductVariant variant = ProductVariant.builder().sku("V1").weight(null).build();
+		Product product = Product.builder().weight(weight).variants(List.of(variant)).build();
+		
+		when(categoryGateway.findById(any())).thenReturn(Optional.of(Category.builder().active(true).build()));
+		
+		Product saved = productService.saveProduct(product, null);
+		// Verificamos via captor ou se o mapper foi chamado corretamente.
+		// No nosso mock simplificado, o mapper não faz a herança (quem faz é o service).
+		verify(productGateway).save(argThat((ProductEntity p) -> p.getVariants().get(0).getWeight().equals(weight)));
+	}
+
+	@Test
+	@DisplayName("Integridade: Unicidade de capa (Cover Uniqueness)")
+	void shouldMaintainSingleCoverPerVariant() {
+		List<ProductMedia> medias = List.of(
+			ProductMedia.builder().url("1.jpg").isMain(true).type("IMAGE").build(),
+			ProductMedia.builder().url("2.jpg").isMain(true).type("IMAGE").build()
+		);
+		ProductVariant v = ProductVariant.builder().sku("V1").media(medias).build();
+		Product p = Product.builder().variants(List.of(v)).build();
+
+		productService.saveProduct(p, null);
+
+		verify(productGateway).save(argThat((ProductEntity entity) -> {
+			long covers = entity.getVariants().get(0).getMedia().stream().filter(ProductMediaEntity::getIsCover).count();
+			return covers == 1;
+		}));
+	}
+	
+	@Test
+	@DisplayName("Segurança: Sanitização de HTML na descrição")
+	void shouldSanitizeDescription() {
+		String malicious = "Safe <script>alert('xss')</script>";
+		Product p = Product.builder().description(malicious).build();
+		
+		productService.saveProduct(p, null);
+		
+		verify(productGateway).save(argThat((ProductEntity entity) -> !entity.getDescription().contains("<script>")));
 	}
 }

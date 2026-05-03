@@ -9,7 +9,7 @@ import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServicePro
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 
 @SpringBootTest
-@ActiveProfiles("dev")
+@ActiveProfiles("test")
 public class ShippingConfigDebugIT {
 
 	@Autowired
