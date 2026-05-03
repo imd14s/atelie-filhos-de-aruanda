@@ -60,13 +60,13 @@ const fetchQueue = async () => {
         if (!confirm('Tem certeza que deseja remover este e-mail da fila?')) return;
         try {
             await api.delete(`/marketing/email-queue/${id}`);
-            setEmails(prev => prev.filter(_event => e.id !== id));
+            setEmails(prev => prev.filter(email => email.id !== id));
         } catch (error) {
             console.error('Error deleting email:', error);
         }
     };
 
-    const filteredEmails = emails.filter(_event => filter === 'ALL' || e.status === filter);
+    const filteredEmails = emails.filter(email => filter === 'ALL' || email.status === filter);
 
     const getStatusIcon = (status: string) => {
         switch (status) {
@@ -104,16 +104,16 @@ const fetchQueue = async () => {
 
             <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
                 <div className="p-4 border-b bg-gray-50 flex gap-2">
-                    {['ALL', 'PENDING', 'SENT', 'FAILED'].map(_service => (
+                    {['ALL', 'PENDING', 'SENT', 'FAILED'].map(statusOption => (
                         <button
-                            key={s}
-                            onClick={() => setFilter(s)}
+                            key={statusOption}
+                            onClick={() => setFilter(statusOption)}
                             className={clsx(
                                 "px-3 py-1 text-sm font-medium rounded-full transition",
-                                filter === s ? "bg-indigo-100 text-indigo-700" : "bg-white text-gray-600 border hover:bg-gray-100"
+                                filter === statusOption ? "bg-indigo-100 text-indigo-700" : "bg-white text-gray-600 border hover:bg-gray-100"
                             )}
                         >
-                            {s === 'ALL' ? 'Todos' : s === 'PENDING' ? 'Pendente' : s === 'SENT' ? 'Enviado' : 'Falhou'}
+                            {statusOption === 'ALL' ? 'Todos' : statusOption === 'PENDING' ? 'Pendente' : statusOption === 'SENT' ? 'Enviado' : 'Falhou'}
                         </button>
                     ))}
                 </div>
@@ -189,7 +189,7 @@ const fetchQueue = async () => {
                 </div>
             </div>
 
-            {emails.some(_event => e.lastError) && (
+            {emails.some(email => email.lastError) && (
                 <div className="bg-red-50 border border-red-100 rounded-xl p-4 flex gap-3">
                     <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
                     <div>

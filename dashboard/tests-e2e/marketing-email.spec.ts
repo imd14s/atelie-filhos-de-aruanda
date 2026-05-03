@@ -146,7 +146,7 @@ test.describe('Dashboard Phase 4: Marketing Email - DDT Pattern', () => {
         await page.waitForTimeout(2000);
         
         // Should show queue page with title or table or empty state
-        const pageTitle = await page.getByRole('heading', { name: /Fila de E-mails/i }).isVisible();
+        const pageTitle = await page.getByText('Fila de E-mails', { exact: true }).isVisible();
         const hasTable = await page.locator('table').isVisible();
         const hasEmptyState = await page.getByText(/Nenhum e-mail|encontrado na fila/i).isVisible().catch(() => false);
         
