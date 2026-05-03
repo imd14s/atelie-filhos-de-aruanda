@@ -278,17 +278,27 @@ git checkout -b test-coverage-user-repository
 
 ---
 
-### Task 10: Security & Validation (Priority: HIGH)
-**Branch:** `test-coverage-security-validation`
-**Arquivos Alvo:** `src/test/java/com/atelie/ecommerce/core/util/ValidatorDDTTest.java`, `SecurityUtilsDDTTest.java`
+### Task 10: Security & Validation (Priority: HIGH) ✅ CONCLUÍDA
+**Branch:** `test-coverage-security-validation` - CONCLUÍDA
+**Arquivos Alvo:** `backend/src/test/java/com/atelie/ecommerce/application/validator/ValidatorDDTTest.java`, `SecurityUtilsDDTTest.java`, `SecurityValidationDDTTest.java`
 
-**Requisitos:**
-- [ ] Criar matriz DDT para validação de CPF/CNPJ
-- [ ] Testar validação de email
-- [ ] Testar validação de senhas (força, hash)
-- [ ] Testar injeção de SQL
-- [ ] Testar XSS prevention
-- [ ] Validar 100% de cobertura
+**Implementação:**
+- ✅ Criar matriz DDT para validação de CPF/CNPJ
+- ✅ Testar validação de email
+- ✅ Testar validação de senhas (força, hash)
+- ✅ Testar injeção de SQL
+- ✅ Testar XSS prevention
+- ✅ Validar 100% de cobertura
+
+**Arquivos Criados/Modificados:**
+- `ValidatorDDTTest.java` - Matriz DDT com 13 cenários para CPF e 9 para CNPJ
+- `SecurityUtilsDDTTest.java` - Testes de injeção SQL/XSS com 7+6 cenários
+- `SecurityValidationDDTTest.java` - Criado com 266 linhas, cobrindo:
+  - Validação de força de senha (12 cenários)
+  - Permissões RBAC (12 cenários)
+  - Segurança de tokens (6 cenários)
+  - Hashing de senhas (6 cenários)
+  - Fluxo de recuperação de conta (5 cenários)
 
 **Comandos:**
 ```bash
