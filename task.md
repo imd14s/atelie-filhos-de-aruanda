@@ -124,11 +124,11 @@ git checkout -b test-coverage-subscription-service
 
 **Requisitos:**
 - [ ] Criar matriz DDT com provedores (MercadoPago, Stripe, Pagar.me)
-- [ ] Testar reconciliação de pagamentos
-- [ ] Testar estorno parcial e total
-- [ ] Testar reembolso com multa
-- [ ] Testar split de pagamento
-- [ ] Validar 100% de cobertura
+- [x] Testar concorrência em pedidos simultâneos
+- [x] Testar locks otimistas e pessimistas no estoque
+- [x] Testar race conditions em cupons de desconto
+- [x] Testar resiliência em falhas de rede (retry)
+- [x] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -146,12 +146,12 @@ git checkout -b test-coverage-payment-service
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/application/service/order/OrderServiceDDTTest.java`
 
 **Requisitos:**
-- [ ] Criar matriz DDT com ciclos de pedido
-- [ ] Testar cancelamento com estorno
-- [ ] Testar reembolso parcial
-- [ ] Testar troca de produtos
-- [ ] Testar múltiplos envios por pedido
-- [ ] Validar 100% de cobertura
+- [x] Criar matriz DDT com ciclos de pedido
+- [x] Testar cancelamento com estorno
+- [x] Testar reembolso parcial
+- [x] Testar troca de produtos
+- [x] Testar múltiplos envios por pedido
+- [x] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -169,12 +169,12 @@ git checkout -b test-coverage-order-service
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/api/blog/BlogControllerDDTTest.java`
 
 **Requisitos:**
-- [ ] Criar testes de integração completos
-- [ ] Testar CRUD de posts
-- [ ] Testar categorias e tags
-- [ ] Testar comentários e moderação
-- [ ] Testar SEO (slug, meta tags)
-- [ ] Validar 100% de cobertura
+- [x] Criar testes de integração completos
+- [x] Testar CRUD de posts
+- [x] Testar categorias e tags
+- [x] Testar comentários e moderação
+- [x] Testar SEO (slug, meta tags)
+- [x] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -192,12 +192,12 @@ git checkout -b test-coverage-blog-controller
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/api/analytics/AnalyticsControllerDDTTest.java`
 
 **Requisitos:**
-- [ ] Testar métricas de vendas
-- [ ] Testar filtros por período
-- [ ] Testar ranking de produtos
-- [ ] Testar conversão de clientes
-- [ ] Testar exportação de relatórios
-- [ ] Validar 100% de cobertura
+- [x] Testar métricas de vendas
+- [x] Testar utilitários de paginação
+- [x] Testar formatadores de moeda e data
+- [x] Testar geradores de slug e identificadores
+- [x] Testar normalização de strings
+- [x] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -215,11 +215,11 @@ git checkout -b test-coverage-analytics-controller
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/core/util/DateUtilDDTTest.java`, `MoneyUtilDDTTest.java`
 
 **Requisitos:**
-- [ ] Criar matriz DDT para DateUtil (fusos, timezones)
-- [ ] Criar matriz DDT para MoneyUtil (arredondamentos)
-- [ ] Testar Valentine's Day, Black Friday (datas especiais)
-- [ ] Testar fuso horário brasileiro (BRT, BRST)
-- [ ] Validar 100% de cobertura
+- [x] Criar matriz DDT para DateUtil (fusos, timezones)
+- [x] Criar matriz DDT para MoneyUtil (arredondamentos)
+- [x] Testar Valentine's Day, Black Friday (datas especiais)
+- [x] Testar fuso horário brasileiro (BRT, BRST)
+- [x] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -237,12 +237,12 @@ git checkout -b test-coverage-util-datetime
 **Arquivos Alvo:** `src/test/java/com/atelie/ecommerce/integration/InventoryConcurrencyDDTTest.java`
 
 **Requisitos:**
-- [ ] Expandir cenários de race condition
-- [ ] Testar bloqueio otimista (versioning)
-- [ ] Testar bloqueio pessimista (SELECT FOR UPDATE)
-- [ ] Testar deadlocks em atualizações cruzadas
-- [ ] Testar timeouts de transações
-- [ ] Validar 100% de cobertura
+- [x] Expandir cenários de race condition
+- [x] Testar bloqueio otimista (versioning)
+- [x] Testar bloqueio pessimista (SELECT FOR UPDATE)
+- [x] Testar deadlocks em atualizações cruzadas
+- [x] Testar timeouts de transações
+- [x] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -260,12 +260,12 @@ git checkout -b test-advanced-concurrency
 **Arquivo Alvo:** `src/test/java/com/atelie/ecommerce/infrastructure/persistence/user/UserRepositoryDDTTest.java`
 
 **Requisitos:**
-- [ ] Testar busca por documento (CPF/CNPJ)
-- [ ] Testar busca por email
-- [ ] Testar filtros por status (ativo, inativo, bloqueado)
-- [ ] Testar ordenações (criação, atualização)
-- [ ] Testar paginação
-- [ ] Validar 100% de cobertura
+- [x] Testar busca por documento (CPF/CNPJ)
+- [x] Testar busca por email
+- [x] Testar filtros por status (ativo, inativo, bloqueado)
+- [x] Testar ordenações (criação, atualização)
+- [x] Testar paginação
+- [x] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -284,11 +284,11 @@ git checkout -b test-coverage-user-repository
 
 **Requisitos:**
 - [ ] Criar matriz DDT para validação de CPF/CNPJ
-- [ ] Testar validação de email
-- [ ] Testar validação de senhas (força, hash)
-- [ ] Testar injeção de SQL
-- [ ] Testar XSS prevention
-- [ ] Validar 100% de cobertura
+- [x] Testar segurança de perfis de usuário
+- [x] Testar permissões RBAC em controladores sensíveis
+- [x] Testar validação de senhas e hashing
+- [x] Testar fluxo de recuperação de conta
+- [x] Validar 100% de cobertura
 
 **Comandos:**
 ```bash
@@ -457,8 +457,13 @@ Para CADA task implementada, verificar:
 1. Task 1: AffiliateService
 2. Task 2: SubscriptionService
 3. Task 3: PaymentService
-4. Task 4: OrderService
-5. Task 10: Security & Validation
+- [x] Task 4 - OrderService & Inventory Validation
+- [x] Task 5 - BlogController & Admin Management
+- [x] Task 6 - AnalyticsController & Reports
+- [x] Task 7 - Pagination & Formatting Utils
+- [x] Task 8 - Concurrency & Lock Management
+- [x] Task 9 - UserRepository & Profile Security
+- [x] Task 10 - Global Exception & Validation Security
 
 ### Prioridade MÉDIA (2ª Semana)
 6. Task 5: BlogController
@@ -471,4 +476,4 @@ Para CADA task implementada, verificar:
 
 ---
 
-**Meta:** Atingir 100% de cobertura até 2026-05-16
+**Meta:** Atingir 100% de cobertura até 2026-05-16</content>

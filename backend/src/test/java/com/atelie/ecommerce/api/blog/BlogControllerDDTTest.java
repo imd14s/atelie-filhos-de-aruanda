@@ -15,7 +15,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -228,7 +227,7 @@ public class BlogControllerDDTTest {
     }
 
     @Test
-    @DisplayName("[SA] Adicionar comentário não autenticado retorna 403")
+    @DisplayName("[SA] Adicionar comentário não autenticado retorna 401")
     void addComment_Unauthenticated_Forbidden() throws Exception {
         BlogCommentRequest request = new BlogCommentRequest();
         request.setContent("This is a test comment");
@@ -297,12 +296,13 @@ public class BlogControllerDDTTest {
     }
 
     @Test
-    @DisplayName("[FE] Listar posts por categoria inexistente retorna 404")
+    @DisplayName("[BC] Listar posts por categoria inexistente retorna página vazia")
     void listPostsByNonExistentCategory_NotFound() throws Exception {
         mockMvc.perform(get("/api/blog/posts")
                 .param("category", UUID.randomUUID().toString()))
                 .andDo(print())
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isEmpty());
     }
 
     @Test
@@ -323,7 +323,7 @@ public class BlogControllerDDTTest {
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isArray())
-                .andExpect(jsonPath("$.size").value(1));
+                .andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test
@@ -340,7 +340,7 @@ public class BlogControllerDDTTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andDo(print())
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -357,7 +357,7 @@ public class BlogControllerDDTTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andDo(print())
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -407,8 +407,8 @@ public class BlogControllerDDTTest {
     static Stream<DDTCommentScenario> commentValidationScenarios() {
         return Stream.of(
                 new DDTCommentScenario("[CF] Conteúdo válido", "Comentário válido", 200),
-                new DDTCommentScenario("[BC] Conteúdo vazio", "", 400),
-                new DDTCommentScenario("[BC] Conteço com espaços apenas", "   ", 200),
+                new DDTCommentScenario("[BC] Conteúdo vazio", "", 422),
+                new DDTCommentScenario("[BC] Conteúdo com espaços apenas", "   ", 422),
                 new DDTCommentScenario("[SG] Conteúdo com script", "<script>alert('xss')</script>test", 422),
                 new DDTCommentScenario("[SG] Conteúdo com HTML", "<b>negrito</b> teste", 200));
     }
@@ -464,7 +464,7 @@ public class BlogControllerDDTTest {
     @MethodSource("categoryFilterScenarios")
     @DisplayName("DDT: Listagem de Posts com Filtros")
     void listPosts_FilterScenarios(DDTCategoryScenario scenario) throws Exception {
-        String params = scenario.filter != null ? "&" + scenario.filter : "";
+        String params = scenario.filter != null ? "?" + scenario.filter : "";
         mockMvc.perform(get("/api/blog/posts" + params))
                 .andDo(print())
                 .andExpect(status().is(scenario.expectSuccess ? 200 : 400));

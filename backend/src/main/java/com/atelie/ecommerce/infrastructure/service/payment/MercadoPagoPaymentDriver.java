@@ -306,29 +306,24 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 			final String idempotencyKey = orderId != null ? orderId : UUID.randomUUID().toString();
 
 			Map mpResponse;
-			try {
-				mpResponse = restClient.post().uri(apiUrl).headers(headers -> {
-					headers.setContentType(MediaType.APPLICATION_JSON);
-					headers.setBearerAuth(accessToken);
-					headers.set("X-Idempotency-Key", idempotencyKey);
-					if (deviceId != null && !deviceId.isBlank()) {
-						log.info("[MP-PAYMENT] Definindo X-Meli-Session-Id: {}", deviceId);
-						headers.set("X-Meli-Session-Id", deviceId);
-					} else {
-						log.warn("[MP-PAYMENT] DeviceId AUSENTE - Isso pode causar erro 500 create_ti");
-					}
-				}).body(mpRequest).retrieve().onStatus(HttpStatusCode::isError, (requestObj, responseObj) -> {
-					byte[] body = responseObj.getBody().readAllBytes();
-					String responseBody = new String(body);
-					log.error(">>>> [MP-ERROR] API Return: {} - Body: {}", responseObj.getStatusCode(), responseBody);
+			mpResponse = restClient.post().uri(apiUrl).headers(headers -> {
+				headers.setContentType(MediaType.APPLICATION_JSON);
+				headers.setBearerAuth(accessToken);
+				headers.set("X-Idempotency-Key", idempotencyKey);
+				if (deviceId != null && !deviceId.isBlank()) {
+					log.info("[MP-PAYMENT] Definindo X-Meli-Session-Id: {}", deviceId);
+					headers.set("X-Meli-Session-Id", deviceId);
+				} else {
+					log.warn("[MP-PAYMENT] DeviceId AUSENTE - Isso pode causar erro 500 create_ti");
+				}
+			}).body(mpRequest).retrieve().onStatus(HttpStatusCode::isError, (requestObj, responseObj) -> {
+				byte[] body = responseObj.getBody().readAllBytes();
+				String responseBody = new String(body);
+				log.error(">>>> [MP-ERROR] API Return: {} - Body: {}", responseObj.getStatusCode(), responseBody);
 
-					// Tentar lançar uma exceção com mais detalhes estruturados se possível
-					throw new RuntimeException("Mercado Pago API Error: " + responseObj.getStatusCode() + " - " + responseBody);
-				}).body(Map.class);
-			} catch (Exception exception) {
-				log.error("[MP-PAYMENT] Falha na API do Mercado Pago (Modo: {})", mode, exception);
-				throw new RuntimeException("Falha ao processar pagamento com Mercado Pago: " + exception.getMessage(), exception);
-			}
+				// Tentar lançar uma exceção com mais detalhes estruturados se possível
+				throw new RuntimeException("Mercado Pago API Error: " + responseObj.getStatusCode() + " - " + responseBody);
+			}).body(Map.class);
 
 			Map<String, Object> result = new HashMap<>();
 			if (mpResponse != null) {
