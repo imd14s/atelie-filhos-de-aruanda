@@ -5,9 +5,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,12 +16,16 @@ import com.atelie.ecommerce.domain.affiliate.model.CommissionStatus;
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateCommissionRepository;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class AffiliateCommissionServiceImpl implements AffiliateCommissionService {
 
+	private static final Logger log = LoggerFactory.getLogger(AffiliateCommissionServiceImpl.class);
+
 	private final AffiliateCommissionRepository commissionRepository;
+
+	public AffiliateCommissionServiceImpl(AffiliateCommissionRepository commissionRepository) {
+		this.commissionRepository = commissionRepository;
+	}
 
 	@Override
 	@Transactional(readOnly = true)
@@ -74,6 +77,23 @@ public class AffiliateCommissionServiceImpl implements AffiliateCommissionServic
 					commissionRepository.save(pendingCommission);
 					log.info("Comissão {} liberada para o criador {}", pendingCommission.getId(), affiliateId);
 				});
+	}
+
+	@Override
+	@Transactional
+	public void cancelCommission(UUID commissionId, String reason) {
+		AffiliateCommission commission = findById(commissionId);
+		if (!commission.canBeCancelled()) {
+			throw new IllegalStateException("Commission cannot be cancelled in its current status: " + commission.getStatus());
+		}
+		
+		commission.setStatus(CommissionStatus.CANCELLED);
+		commission.setCancelledAt(LocalDateTime.now());
+		commission.setCancellationReason(reason);
+		commission.setUpdatedAt(LocalDateTime.now());
+		
+		commissionRepository.save(commission);
+		log.info("Comissão {} cancelada. Motivo: {}", commissionId, reason);
 	}
 
 	@Override

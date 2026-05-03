@@ -21,6 +21,8 @@ public interface AffiliateCommissionService {
 	AffiliateCommission recordCommission(UUID affiliateId, UUID orderId, BigDecimal value);
 
 	void releaseCommissions(UUID affiliateId);
+	
+	void cancelCommission(UUID commissionId, String reason);
 
 	BigDecimal getCommissionSummary(UUID affiliateId);
 }

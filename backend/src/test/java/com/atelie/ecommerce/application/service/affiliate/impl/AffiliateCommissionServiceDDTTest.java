@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -23,6 +25,7 @@ import org.mockito.MockitoAnnotations;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
 import com.atelie.ecommerce.domain.affiliate.model.CommissionStatus;
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateCommissionRepository;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 
 /** DDT Tests for AffiliateCommissionService. */
 class AffiliateCommissionServiceDDTTest {
@@ -45,34 +48,32 @@ class AffiliateCommissionServiceDDTTest {
 		@ParameterizedTest
 		@MethodSource("provideCalculationScenarios")
 		@DisplayName("[CF] {0}")
-		void calculateCommission(CalculationScenario scenario) {
+		void calculateCommission(String description, UUID affiliateId, UUID orderId, BigDecimal subtotal, BigDecimal rate, BigDecimal expectedValue) {
 			// Act
-			AffiliateCommission result = commissionService.calculateCommission(scenario.affiliateId, scenario.orderId,
-					scenario.subtotal, scenario.rate);
+			AffiliateCommission result = commissionService.calculateCommission(affiliateId, orderId, subtotal, rate);
 
 			// Assert
 			assertNotNull(result);
-			assertEquals(scenario.expectedValue, result.getValue());
-			assertEquals(scenario.affiliateId, result.getAffiliateId());
-			assertEquals(scenario.orderId, result.getOrderId());
+			assertEquals(expectedValue, result.getValue(), "Erro no cálculo da comissão: " + description);
+			assertEquals(affiliateId, result.getAffiliateId());
+			assertEquals(orderId, result.getOrderId());
 		}
 
-		static Stream<CalculationScenario> provideCalculationScenarios() {
+		static Stream<Arguments> provideCalculationScenarios() {
 			UUID cId = UUID.randomUUID();
 			UUID oId = UUID.randomUUID();
 			return Stream.of(
-					new CalculationScenario("T01: 10% de 100.00 = 10.00", cId, oId, new BigDecimal("100.00"),
-							new BigDecimal("10.00"), new BigDecimal("10.00")),
-					new CalculationScenario("T02: 5% de 50.00 = 2.50", cId, oId, new BigDecimal("50.00"),
-							new BigDecimal("5.00"), new BigDecimal("2.50")),
-					new CalculationScenario("T03: 15% de 150.00 = 22.50", cId, oId, new BigDecimal("150.00"),
-							new BigDecimal("15.00"), new BigDecimal("22.50")),
-					new CalculationScenario("T04: 0% comissão", cId, oId, new BigDecimal("100.00"), BigDecimal.ZERO,
-							new BigDecimal("0.00")));
+					Arguments.of("T01: 10% de 100.00 = 10.00", cId, oId, new BigDecimal("100.00"), new BigDecimal("10.00"), new BigDecimal("10.00")),
+					Arguments.of("T02: 5% de 50.00 = 2.50", cId, oId, new BigDecimal("50.00"), new BigDecimal("5.00"), new BigDecimal("2.50")),
+					Arguments.of("T03: 15% de 150.00 = 22.50", cId, oId, new BigDecimal("150.00"), new BigDecimal("15.00"), new BigDecimal("22.50")),
+					Arguments.of("T04: 0% comissão", cId, oId, new BigDecimal("100.00"), BigDecimal.ZERO, new BigDecimal("0.00")),
+					Arguments.of("T05: Faixa de valor - Alto valor (10% de 1000.00)", cId, oId, new BigDecimal("1000.00"), new BigDecimal("10.00"), new BigDecimal("100.00")),
+					Arguments.of("T06: Faixa de valor - Baixo valor (5% de 10.00)", cId, oId, new BigDecimal("10.00"), new BigDecimal("5.00"), new BigDecimal("0.50"))
+			);
 		}
 
 		@Test
-		@DisplayName("[CF] T05: Registro de comissão com status PENDING")
+		@DisplayName("[CF] T07: Registro de comissão com status PENDING")
 		void recordCommission() {
 			// Arrange
 			UUID affiliateId = UUID.randomUUID();
@@ -100,7 +101,7 @@ class AffiliateCommissionServiceDDTTest {
 	class ReleaseCommissions {
 
 		@Test
-		@DisplayName("[CF] T06: Liberação de comissões que passaram do prazo")
+		@DisplayName("[CF] T08: Liberação de comissões que passaram do prazo")
 		void releaseCommissions() {
 			// Arrange
 			UUID affiliateId = UUID.randomUUID();
@@ -125,7 +126,59 @@ class AffiliateCommissionServiceDDTTest {
 		}
 	}
 
-	record CalculationScenario(String description, UUID affiliateId, UUID orderId, BigDecimal subtotal, BigDecimal rate,
-			BigDecimal expectedValue) {
+	@Nested
+	@DisplayName("Cancelamento de Comissões")
+	class CancelCommissions {
+
+		@Test
+		@DisplayName("[CF] T09: Cancelamento de comissão PENDING deve ter sucesso")
+		void cancelCommission_WhenPending_ShouldSucceed() {
+			// Arrange
+			UUID commissionId = UUID.randomUUID();
+			AffiliateCommission commission = AffiliateCommission.builder()
+					.id(commissionId)
+					.status(CommissionStatus.PENDING)
+					.build();
+
+			when(commissionRepository.findById(commissionId)).thenReturn(Optional.of(commission));
+			when(commissionRepository.save(any(AffiliateCommission.class))).thenReturn(commission);
+
+			// Act
+			commissionService.cancelCommission(commissionId, "Order cancelled");
+
+			// Assert
+			assertEquals(CommissionStatus.CANCELLED, commission.getStatus());
+			assertEquals("Order cancelled", commission.getCancellationReason());
+			assertNotNull(commission.getCancelledAt());
+			verify(commissionRepository).save(commission);
+		}
+
+		@Test
+		@DisplayName("[FE] T10: Cancelamento de comissão já paga deve falhar")
+		void cancelCommission_WhenPaid_ShouldThrowException() {
+			// Arrange
+			UUID commissionId = UUID.randomUUID();
+			AffiliateCommission commission = AffiliateCommission.builder()
+					.id(commissionId)
+					.status(CommissionStatus.PAID)
+					.build();
+
+			when(commissionRepository.findById(commissionId)).thenReturn(Optional.of(commission));
+
+			// Act & Assert
+			assertThrows(IllegalStateException.class, () -> commissionService.cancelCommission(commissionId, "Reason"));
+			verify(commissionRepository, never()).save(any());
+		}
+
+		@Test
+		@DisplayName("[FE] T11: Cancelamento de comissão inexistente deve lançar NotFoundException")
+		void cancelCommission_WhenNotFound_ShouldThrowException() {
+			// Arrange
+			UUID commissionId = UUID.randomUUID();
+			when(commissionRepository.findById(commissionId)).thenReturn(Optional.empty());
+
+			// Act & Assert
+			assertThrows(NotFoundException.class, () -> commissionService.cancelCommission(commissionId, "Reason"));
+		}
 	}
 }
