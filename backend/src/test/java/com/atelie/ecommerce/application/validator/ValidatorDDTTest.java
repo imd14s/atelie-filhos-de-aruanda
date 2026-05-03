@@ -82,10 +82,52 @@ class ValidatorDDTTest {
 		assertFalse(result3);
 	}
 
-	@Test
-	@DisplayName("[BC] Validador de CNPJ não lança exceptions")
-	void cnpjValidator_ShouldHandleInputsGracefully() {
-		assertFalse(cnpjValidator.isValid("ABC", null));
-		assertTrue(cnpjValidator.isValid(null, null));
-	}
+    @Test
+    @DisplayName("[BC] Validador de CNPJ não lança exceptions")
+    void cnpjValidator_ShouldHandleInputsGracefully() {
+        assertFalse(cnpjValidator.isValid("ABC", null));
+        assertTrue(cnpjValidator.isValid(null, null));
+    }
+
+    static Stream<Arguments> cpfEdgeCases() {
+        return Stream.of(
+                Arguments.of("T14-BC", "CPF com 11 dígitos todos iguais", "11111111111", false),
+                Arguments.of("T15-BC", "CPF com 11 dígitos todos 9", "99999999999", false),
+                Arguments.of("T16-BC", "CPF com espaço em branco", "123456789 09", false),
+                Arguments.of("T17-BC", "CPF com hífen", "123456789-09", true),
+                Arguments.of("T18-BC", "CPF com ponto e hífen", "123.456.789-09", true),
+                Arguments.of("T19-BC", "CPF com máscara completa", "123.456.789-09", true),
+                Arguments.of("T20-ER", "CPF com caractere especial no final", "1234567890!", false),
+                Arguments.of("T21-ER", "CPF com símbolo", "123456789@9", false)
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cpfEdgeCases")
+    @DisplayName("Validação de CPF - Casos de borda adicionais")
+    void cpfEdgeCases_DDT(String id, String description, String cpf, boolean expected) {
+        boolean result = cpfValidator.isValid(cpf, null);
+        assertEquals(expected, result, "[%s] %s".formatted(id, description));
+    }
+
+    static Stream<Arguments> cnpjEdgeCases() {
+        return Stream.of(
+                Arguments.of("T10-BC", "CNPJ com formatação completa", "11.222.333/0001-81", true),
+                Arguments.of("T11-BC", "CNPJ com hífen", "112223330001-81", true),
+                Arguments.of("T12-BC", "CNPJ com pontos", "11.222.333000181", true),
+                Arguments.of("T13-ER", "CNPJ com espaço em branco", "11222333 000181", false),
+                Arguments.of("T14-BC", "CNPJ alfanumérico válido (com letras)", "ABC12345000191", true),
+                Arguments.of("T15-BC", "CNPJ alfanumérico com formatação", "AB.C12345/0001-91", true),
+                Arguments.of("T16-ER", "CNPJ com primeiro DV não numérico", "112223330001A1", false),
+                Arguments.of("T17-ER", "CNPJ com segundo DV não numérico", "1122233300011A", false)
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cnpjEdgeCases")
+    @DisplayName("Validação de CNPJ - Casos de borda adicionais")
+    void cnpjEdgeCases_DDT(String id, String description, String cnpj, boolean expected) {
+        boolean result = cnpjValidator.isValid(cnpj, null);
+        assertEquals(expected, result, "[%s] %s".formatted(id, description));
+    }
 }
