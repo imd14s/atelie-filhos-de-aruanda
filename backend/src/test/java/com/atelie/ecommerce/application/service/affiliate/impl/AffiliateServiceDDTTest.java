@@ -5,16 +5,25 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateCreateRequest;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateUpdateRequest;
@@ -106,24 +115,41 @@ class AffiliateServiceDDTTest {
             assertThrows(AffiliateInvalidStatusException.class, () -> affiliateService.create(affiliate));
         }
 
-        @Test
-        @DisplayName("[BC] T04: Create affiliate without code should generate code")
-        void createAffiliate_WithoutCode_ShouldGenerateCode() {
-            Affiliate affiliate = Affiliate.builder()
-                    .userId(UUID.randomUUID())
-                    .name("Test User")
-                    .email("test@atelie.com")
-                    .build();
+@Test
+@DisplayName("[BC] T04: Create affiliate without code should generate code")
+void createAffiliate_WithoutCode_ShouldGenerateCode() {
+Affiliate affiliate = Affiliate.builder()
+.userId(UUID.randomUUID())
+.name("Test User")
+.email("test@atelie.com")
+.build();
 
-            when(affiliateRepository.existsByUserId(any())).thenReturn(false);
-            when(affiliateRepository.save(any(Affiliate.class))).thenAnswer(i -> i.getArguments()[0]);
+when(affiliateRepository.existsByUserId(any())).thenReturn(false);
+when(affiliateRepository.save(any(Affiliate.class))).thenAnswer(i -> i.getArguments()[0]);
 
-            Affiliate result = affiliateService.create(affiliate);
+Affiliate result = affiliateService.create(affiliate);
 
-            assertNotNull(result.getCode());
-            assertFalse(result.getCode().isBlank());
-        }
-    }
+assertNotNull(result.getCode());
+assertFalse(result.getCode().isBlank());
+}
+
+@Test
+@DisplayName("[FE] T45: Create affiliate with duplicate code should throw exception")
+void createAffiliate_WithDuplicateCode_ShouldThrowException() {
+UUID userId = UUID.randomUUID();
+Affiliate affiliate = Affiliate.builder()
+.userId(userId)
+.name("Test")
+.email("test@atelie.com")
+.code("EXISTING")
+.build();
+
+when(affiliateRepository.existsByUserId(userId)).thenReturn(false);
+when(affiliateRepository.existsByCode("EXISTING")).thenReturn(true);
+
+assertThrows(AffiliateAlreadyExistsException.class, () -> affiliateService.create(affiliate));
+}
+}
 
     @Nested
     @DisplayName("Approve Affiliate")
@@ -258,46 +284,64 @@ class AffiliateServiceDDTTest {
             assertEquals("Terms violation", result.getSuspensionReason());
         }
 
-        @Test
-        @DisplayName("[CF] T11: Reinstate suspended affiliate should succeed")
-        void reinstateAffiliate_WhenSuspended_ShouldReinstate() {
-            UUID affiliateId = UUID.randomUUID();
-            Affiliate affiliate = Affiliate.builder()
-                    .id(affiliateId)
-                    .status(AffiliateStatus.SUSPENDED)
-                    .name("Test")
-                    .email("test@atelie.com")
-                    .code("TEST")
-                    .build();
+@Test
+@DisplayName("[CF] T11: Reinstate suspended affiliate should succeed")
+void reinstateAffiliate_WhenSuspended_ShouldReinstate() {
+UUID affiliateId = UUID.randomUUID();
+Affiliate affiliate = Affiliate.builder()
+.id(affiliateId)
+.status(AffiliateStatus.SUSPENDED)
+.name("Test")
+.email("test@atelie.com")
+.code("TEST")
+.build();
 
-            when(affiliateRepository.findById(affiliateId)).thenReturn(Optional.of(affiliate));
-            when(affiliateRepository.save(any(Affiliate.class))).thenReturn(affiliate);
+when(affiliateRepository.findById(affiliateId)).thenReturn(Optional.of(affiliate));
+when(affiliateRepository.save(any(Affiliate.class))).thenReturn(affiliate);
 
-            Affiliate result = affiliateService.reinstate(affiliateId);
+Affiliate result = affiliateService.reinstate(affiliateId);
 
-            assertEquals(AffiliateStatus.APPROVED, result.getStatus());
-            assertNull(result.getSuspendedAt());
-            assertNull(result.getSuspensionReason());
-        }
+assertEquals(AffiliateStatus.APPROVED, result.getStatus());
+assertNull(result.getSuspendedAt());
+assertNull(result.getSuspensionReason());
+}
 
-        @Test
-        @DisplayName("[FE] T12: Suspend pending affiliate should throw exception")
-        void suspendAffiliate_WhenPending_ShouldThrowException() {
-            UUID affiliateId = UUID.randomUUID();
-            Affiliate affiliate = Affiliate.builder()
-                    .id(affiliateId)
-                    .status(AffiliateStatus.PENDING)
-                    .name("Test")
-                    .email("test@atelie.com")
-                    .code("TEST")
-                    .build();
+@Test
+@DisplayName("[FE] T12: Suspend pending affiliate should throw exception")
+void suspendAffiliate_WhenPending_ShouldThrowException() {
+UUID affiliateId = UUID.randomUUID();
+Affiliate affiliate = Affiliate.builder()
+.id(affiliateId)
+.status(AffiliateStatus.PENDING)
+.name("Test")
+.email("test@atelie.com")
+.code("TEST")
+.build();
 
-            when(affiliateRepository.findById(affiliateId)).thenReturn(Optional.of(affiliate));
+when(affiliateRepository.findById(affiliateId)).thenReturn(Optional.of(affiliate));
 
-            assertThrows(AffiliateInvalidStatusException.class,
-                    () -> affiliateService.suspend(affiliateId, "Reason"));
-        }
-    }
+assertThrows(AffiliateInvalidStatusException.class,
+() -> affiliateService.suspend(affiliateId, "Reason"));
+}
+
+@Test
+@DisplayName("[FE] T47: Reinstate non-suspended affiliate should throw exception")
+void reinstateAffiliate_WhenNotSuspended_ShouldThrowException() {
+UUID affiliateId = UUID.randomUUID();
+Affiliate affiliate = Affiliate.builder()
+.id(affiliateId)
+.status(AffiliateStatus.PENDING)
+.name("Test")
+.email("test@atelie.com")
+.code("TEST")
+.build();
+
+when(affiliateRepository.findById(affiliateId)).thenReturn(Optional.of(affiliate));
+
+assertThrows(AffiliateInvalidStatusException.class,
+() -> affiliateService.reinstate(affiliateId));
+}
+}
 
     @Nested
     @DisplayName("Find Affiliate")
@@ -481,82 +525,244 @@ class AffiliateServiceDDTTest {
             assertEquals("AFF123", result.getCode());
         }
 
-        @Test
-        @DisplayName("[CF] T22: Create full affiliate with new user should create user and affiliate")
-        void createFullAffiliate_WithNewUser_ShouldCreateUserAndAffiliate() {
-            User newUser = new User();
-            newUser.setId(UUID.randomUUID());
-            newUser.setName("New User");
-            newUser.setEmail("new@atelie.com");
+@Test
+@DisplayName("[CF] T22: Create full affiliate with new user should create user and affiliate")
+void createFullAffiliate_WithNewUser_ShouldCreateUserAndAffiliate() {
+User newUser = new User();
+newUser.setId(UUID.randomUUID());
+newUser.setName("New User");
+newUser.setEmail("new@atelie.com");
 
-            when(userRepository.findByEmail("new@atelie.com")).thenReturn(Optional.empty());
-            when(userRepository.save(any(User.class))).thenReturn(newUser);
-            when(affiliateRepository.save(any(Affiliate.class))).thenAnswer(i -> i.getArguments()[0]);
+when(userRepository.findByEmail("new@atelie.com")).thenReturn(Optional.empty());
+when(userRepository.save(any(User.class))).thenReturn(newUser);
+when(affiliateRepository.save(any(Affiliate.class))).thenAnswer(i -> i.getArguments()[0]);
 
-            AffiliateCreateRequest request = new AffiliateCreateRequest(
-                    "New User", "new@atelie.com", "12345678901", "NEWAFF",
-                    new BigDecimal("10.00"), "001", "1234", "56789",
-                    "CHECKING", "pix@key");
+AffiliateCreateRequest request = new AffiliateCreateRequest(
+"New User", "new@atelie.com", "12345678901", "NEWAFF",
+new BigDecimal("10.00"), "001", "1234", "56789",
+"CHECKING", "pix@key");
 
-            Affiliate result = affiliateService.createFullAffiliate(request);
+Affiliate result = affiliateService.createFullAffiliate(request);
 
-            assertNotNull(result);
-            assertEquals("NEWAFF", result.getCode());
-            verify(userRepository).save(any(User.class));
-        }
-    }
+assertNotNull(result);
+assertEquals("NEWAFF", result.getCode());
+verify(userRepository).save(any(User.class));
+}
 
-    @Nested
-    @DisplayName("Validate Access")
-    class ValidateAccess {
+@Test
+@DisplayName("[BC] T46: Create full affiliate when email service fails should still succeed")
+void createFullAffiliate_WhenEmailServiceFails_ShStillSucceed() {
+User newUser = new User();
+newUser.setId(UUID.randomUUID());
+newUser.setName("New User");
+newUser.setEmail("new@atelie.com");
 
-        @Test
-        @DisplayName("[FE] T23: Validate access with null status should throw exception")
-        void validateAccess_WithNullStatus_ShouldThrowException() {
-            assertThrows(AffiliateNotFoundException.class,
-                    () -> affiliateService.validateAccess(null, "profile"));
-        }
+when(userRepository.findByEmail("new@atelie.com")).thenReturn(Optional.empty());
+when(userRepository.save(any(User.class))).thenReturn(newUser);
+when(affiliateRepository.save(any(Affiliate.class))).thenAnswer(i -> i.getArguments()[0]);
+doThrow(new RuntimeException("Email service failed"))
+.when(passwordResetService).requestAffiliateInvite(any(), any());
 
-        @Test
-        @DisplayName("[FE] T24: Validate access for rejected should throw exception")
-        void validateAccess_WithRejected_ShouldThrowException() {
-            assertThrows(AffiliateStatusNotAllowedException.class,
-                    () -> affiliateService.validateAccess(AffiliateStatus.REJECTED, "profile"));
-        }
+AffiliateCreateRequest request = new AffiliateCreateRequest(
+"New User", "new@atelie.com", "12345678901", "NEWAFF",
+new BigDecimal("10.00"), "001", "1234", "56789",
+"CHECKING", "pix@key");
 
-        @Test
-        @DisplayName("[BC] T25: Validate access for metrics should only allow approved")
-        void validateAccess_ForMetrics_ShouldAllowOnlyApproved() {
-            assertThrows(AffiliateStatusNotAllowedException.class,
-                    () -> affiliateService.validateAccess(AffiliateStatus.PENDING, "metrics"));
-            assertThrows(AffiliateStatusNotAllowedException.class,
-                    () -> affiliateService.validateAccess(AffiliateStatus.SUSPENDED, "metrics"));
-            assertDoesNotThrow(() ->
-                    affiliateService.validateAccess(AffiliateStatus.APPROVED, "metrics"));
-        }
+Affiliate result = affiliateService.createFullAffiliate(request);
 
-        @Test
-        @DisplayName("[BC] T26: Validate access for coupon should only allow approved")
-        void validateAccess_ForCoupon_ShouldAllowOnlyApproved() {
-            assertThrows(AffiliateStatusNotAllowedException.class,
-                    () -> affiliateService.validateAccess(AffiliateStatus.PENDING, "coupon"));
-            assertThrows(AffiliateStatusNotAllowedException.class,
-                    () -> affiliateService.validateAccess(AffiliateStatus.SUSPENDED, "coupon"));
-            assertDoesNotThrow(() ->
-                    affiliateService.validateAccess(AffiliateStatus.APPROVED, "coupon"));
-        }
+assertNotNull(result);
+verify(passwordResetService).requestAffiliateInvite(any(), any());
+}
+}
 
-        @Test
-        @DisplayName("[BC] T27: Validate access for support should allow all except rejected")
-        void validateAccess_ForSupport_ShouldAllowAllExceptRejected() {
-            assertThrows(AffiliateStatusNotAllowedException.class,
-                    () -> affiliateService.validateAccess(AffiliateStatus.REJECTED, "support"));
-            assertDoesNotThrow(() ->
-                    affiliateService.validateAccess(AffiliateStatus.PENDING, "support"));
-            assertDoesNotThrow(() ->
-                    affiliateService.validateAccess(AffiliateStatus.APPROVED, "support"));
-            assertDoesNotThrow(() ->
-                    affiliateService.validateAccess(AffiliateStatus.SUSPENDED, "support"));
-        }
-    }
+@Nested
+@DisplayName("Validate Access")
+class ValidateAccess {
+
+@ParameterizedTest
+@MethodSource("provideValidateAccessScenarios")
+@DisplayName("[DDT] {0}")
+void validateAccessDDT(String description, AffiliateStatus status, String operation,
+Class<? extends Throwable> expectedException) {
+if (expectedException != null) {
+assertThrows(expectedException, () -> affiliateService.validateAccess(status, operation));
+} else {
+assertDoesNotThrow(() -> affiliateService.validateAccess(status, operation));
+}
+}
+
+static Stream<Arguments> provideValidateAccessScenarios() {
+return Stream.of(
+Arguments.of("T23 [FE]: Null status throws exception", null, "profile",
+AffiliateNotFoundException.class),
+Arguments.of("T24 [FE]: Rejected status throws exception", AffiliateStatus.REJECTED,
+"profile", AffiliateStatusNotAllowedException.class),
+Arguments.of("T25 [BC]: Pending cannot access metrics", AffiliateStatus.PENDING,
+"metrics", AffiliateStatusNotAllowedException.class),
+Arguments.of("T26 [BC]: Suspended cannot access metrics", AffiliateStatus.SUSPENDED,
+"metrics", AffiliateStatusNotAllowedException.class),
+Arguments.of("T27 [CF]: Approved can access metrics", AffiliateStatus.APPROVED,
+"metrics", null),
+Arguments.of("T28 [BC]: Pending cannot access coupon", AffiliateStatus.PENDING,
+"coupon", AffiliateStatusNotAllowedException.class),
+Arguments.of("T29 [BC]: Suspended cannot access coupon", AffiliateStatus.SUSPENDED,
+"coupon", AffiliateStatusNotAllowedException.class),
+Arguments.of("T30 [CF]: Approved can access coupon", AffiliateStatus.APPROVED,
+"coupon", null),
+Arguments.of("T31 [BC]: Rejected cannot access support", AffiliateStatus.REJECTED,
+"support", AffiliateStatusNotAllowedException.class),
+Arguments.of("T32 [CF]: Pending can access support", AffiliateStatus.PENDING,
+"support", null),
+Arguments.of("T33 [CF]: Approved can access support", AffiliateStatus.APPROVED,
+"support", null),
+Arguments.of("T34 [CF]: Suspended can access support", AffiliateStatus.SUSPENDED,
+"support", null));
+}
+}
+
+@Nested
+@DisplayName("Find All Affiliates")
+class FindAllAffiliates {
+
+@Test
+@DisplayName("[CF] T35: Find all affiliates should return page")
+void findAll_Success() {
+Pageable pageable = PageRequest.of(0, 10);
+Page<Affiliate> expectedPage = new PageImpl<>(Collections.emptyList());
+when(affiliateRepository.findAll(null, pageable)).thenReturn(expectedPage);
+
+Page<Affiliate> result = affiliateService.findAll(null, pageable);
+
+assertNotNull(result);
+}
+
+@Test
+@DisplayName("[CF] T36: Find all affiliates by status should return filtered page")
+void findAll_ByStatus() {
+Pageable pageable = PageRequest.of(0, 10);
+Page<Affiliate> expectedPage = new PageImpl<>(Collections.emptyList());
+when(affiliateRepository.findAll("APPROVED", pageable)).thenReturn(expectedPage);
+
+Page<Affiliate> result = affiliateService.findAll("APPROVED", pageable);
+
+assertNotNull(result);
+verify(affiliateRepository).findAll("APPROVED", pageable);
+}
+}
+
+@Nested
+@DisplayName("Update Commission Rate")
+class UpdateCommissionRate {
+
+@Test
+@DisplayName("[CF] T37: Update commission rate should succeed")
+void updateCommissionRate_Success() {
+UUID affiliateId = UUID.randomUUID();
+Affiliate affiliate = Affiliate.builder().id(affiliateId)
+.commissionRate(new BigDecimal("10.00")).build();
+when(affiliateRepository.findById(affiliateId)).thenReturn(Optional.of(affiliate));
+when(affiliateRepository.save(any(Affiliate.class))).thenAnswer(i -> i.getArguments()[0]);
+
+affiliateService.updateCommissionRate(affiliateId, new BigDecimal("20.00"));
+
+verify(affiliateRepository).save(any(Affiliate.class));
+}
+
+@Test
+@DisplayName("[FE] T38: Update commission rate with invalid rate should throw exception")
+void updateCommissionRate_InvalidRate() {
+UUID affiliateId = UUID.randomUUID();
+Affiliate affiliate = Affiliate.builder().id(affiliateId)
+.commissionRate(new BigDecimal("10.00")).build();
+when(affiliateRepository.findById(affiliateId)).thenReturn(Optional.of(affiliate));
+
+assertThrows(AffiliateInvalidStatusException.class,
+() -> affiliateService.updateCommissionRate(affiliateId, new BigDecimal("60.00")));
+}
+}
+
+@Nested
+@DisplayName("Has Affiliate By User ID")
+class HasAffiliateByUserId {
+
+@Test
+@DisplayName("[CF] T39: Has affiliate when user has affiliate")
+void hasAffiliate_WhenExists_ShouldReturnTrue() {
+UUID userId = UUID.randomUUID();
+when(affiliateRepository.findByUserId(userId)).thenReturn(Optional.of(new Affiliate()));
+
+boolean result = affiliateService.hasAffiliateByUserId(userId);
+
+assertTrue(result);
+}
+
+@Test
+@DisplayName("[CF] T40: Has affiliate when user has no affiliate")
+void hasAffiliate_WhenNotExists_ShouldReturnFalse() {
+UUID userId = UUID.randomUUID();
+when(affiliateRepository.findByUserId(userId)).thenReturn(Optional.empty());
+
+boolean result = affiliateService.hasAffiliateByUserId(userId);
+
+assertFalse(result);
+}
+}
+
+@Nested
+@DisplayName("Get Document By User ID")
+class GetDocumentByUserId {
+
+@Test
+@DisplayName("[CF] T41: Get document when user exists")
+void getDocumentByUserId_WhenUserExists_ShouldReturnDocument() {
+UUID userId = UUID.randomUUID();
+User user = new User();
+user.setDocument("123.456.789-00");
+when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+String result = affiliateService.getDocumentByUserId(userId);
+
+assertEquals("123.456.789-00", result);
+}
+
+@Test
+@DisplayName("[BC] T42: Get document when user not found")
+void getDocumentByUserId_WhenUserNotFound_ShouldReturnNull() {
+UUID userId = UUID.randomUUID();
+when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+String result = affiliateService.getDocumentByUserId(userId);
+
+assertNull(result);
+}
+}
+
+@Nested
+@DisplayName("Get Cellphone By User ID")
+class GetCellphoneByUserId {
+
+@Test
+@DisplayName("[CF] T43: Get cellphone when user exists")
+void getCellphoneByUserId_WhenUserExists_ShouldReturnCellphone() {
+UUID userId = UUID.randomUUID();
+User user = new User();
+user.setCellphone("+5511999999999");
+when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+String result = affiliateService.getCellphoneByUserId(userId);
+
+assertEquals("+5511999999999", result);
+}
+
+@Test
+@DisplayName("[BC] T44: Get cellphone when user not found")
+void getCellphoneByUserId_WhenUserNotFound_ShouldReturnNull() {
+UUID userId = UUID.randomUUID();
+when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+String result = affiliateService.getCellphoneByUserId(userId);
+
+assertNull(result);
+}
+}
 }
