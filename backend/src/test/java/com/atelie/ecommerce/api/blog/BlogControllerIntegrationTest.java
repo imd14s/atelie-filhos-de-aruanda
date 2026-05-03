@@ -1,18 +1,30 @@
 package com.atelie.ecommerce.api.blog;
 
-import org.junit.jupiter.api.Disabled;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 
 /**
- * ⚠️ TESTE TEMPORARIAMENTE DESABILITADO PARA ESTABILIZAÇÃO DO BUILD GUARD (DDT
- * FASE 19) Este teste apresentava erros massivos de compilação devido à
- * refatoração do domínio do Blog. Foi desabilitado para permitir a validação
- * dos testes DDT que são a Fonte da Verdade.
+ * Integration test for BlogController.
+ * Note: This is a basic smoke test. For comprehensive DDT tests, see:
+ * - BlogControllerDDTTest.java
+ * - AdminBlogControllerDDTTest.java
  */
-@Disabled("Aguardando refatoração do domínio do Blog")
+@SpringBootTest
+@ActiveProfiles("test")
+@DisplayName("BlogController Integration Tests")
 class BlogControllerIntegrationTest {
-	@Test
-	void suspended() {
-		// Teste suspenso para estabilização do build
-	}
+
+    @Autowired
+    private BlogController blogController;
+
+    @Test
+    @DisplayName("Should load BlogController")
+    void shouldLoadBlogController() {
+        assertNotNull(blogController, "BlogController should be loaded");
+    }
 }
