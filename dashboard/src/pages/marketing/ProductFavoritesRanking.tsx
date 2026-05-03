@@ -119,6 +119,12 @@ export default function ProductFavoritesRanking() {
                     <h3 className="text-2xl font-bold text-gray-800 mb-2">Nenhum Favorito Ainda</h3>
                     <p className="text-gray-500 max-w-md">Seus clientes ainda não começaram a favoritar os produtos. Assim que o fizerem, a lista aparecerá aqui.</p>
                 </div>
+            ) : filteredRanking.length === 0 ? (
+                <div data-testid="empty-state" className="bg-white rounded-3xl border border-gray-100 p-20 flex flex-col items-center text-center">
+                    <Search size={64} className="text-gray-200 mb-6" />
+                    <h3 className="text-2xl font-bold text-gray-800 mb-2">Nenhum produto encontrado</h3>
+                    <p className="text-gray-500 max-w-md">Não encontramos nenhum produto que corresponda à sua busca: "{searchTerm}".</p>
+                </div>
             ) : (
                 <div className="bg-white rounded-3xl shadow-sm border overflow-hidden">
                     <table className="w-full text-left">
