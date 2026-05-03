@@ -205,6 +205,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               aria-label="Buscar por pedido ou cliente"
+              data-testid="order-search-input"
             />
           </div>
 
@@ -213,6 +214,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
             onChange={(event) => setStatusFilter(event.target.value)}
             className="px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold"
             aria-label="Filtrar por status"
+            data-testid="order-status-filter"
           >
             <option value="">Todos Status</option>
             <option value="PENDING">Pendente</option>
@@ -228,14 +230,15 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
             onChange={(event) => setDateFilter(event.target.value)}
             className="px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold"
             aria-label="Filtrar por data"
+            data-testid="order-date-filter"
           />
         </div>
       </div>
 
             {/* Orders Table - Desktop */}
-            <div className="hidden md:block bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="hidden md:block bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden" data-testid={isLoading ? "orders-loading" : "orders-loaded"}>
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left">
+                    <table className="w-full text-left" data-testid="order-table">
 <thead className="bg-gray-50 text-[10px] uppercase tracking-wider text-gray-500 font-bold">
   <tr>
 <th className="p-4">Pedido</th>
@@ -277,6 +280,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
                                         key={order.id}
                                         onClick={() => handleOrderDetail(order)}
                                         className="hover:bg-gray-50 transition cursor-pointer group"
+                                        data-testid={`order-row-${order.id}`}
                                     >
                                         <td className="p-4">
                                             <p className="font-mono text-xs text-indigo-600 font-bold">#{order.orderNumber ? String(order.orderNumber) : (order.id?.slice(28) || '—')}</p>

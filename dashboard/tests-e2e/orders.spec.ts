@@ -127,6 +127,7 @@ test.beforeEach(async ({ page }) => {
     await realLogin(page);
     await page.goto('/orders');
     await page.waitForLoadState('networkidle');
+    await expect(page.getByTestId('orders-loaded')).toBeVisible({ timeout: 10000 });
   });
 
   // DDT: Order Search - Matrix Execution
@@ -134,7 +135,7 @@ test.beforeEach(async ({ page }) => {
     test(`Order Search ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
       await page.waitForLoadState('networkidle');
 
-      const searchInput = page.locator('input[placeholder*="Buscar por ID"]').first();
+      const searchInput = page.getByTestId('order-search-input');
       if (scenario.searchTerm) {
         await searchInput.fill(scenario.searchTerm);
         await page.waitForTimeout(500);
@@ -160,7 +161,7 @@ test.beforeEach(async ({ page }) => {
   test(`Order Detail D01: Verify orders load correctly`, async ({ page }) => {
     await page.waitForLoadState('networkidle');
     
-    const ordersTable = page.locator('table').first();
+    const ordersTable = page.getByTestId('order-table');
     await expect(ordersTable).toBeVisible({ timeout: 10000 });
     
     const orderRows = page.locator('tbody tr');
@@ -179,18 +180,14 @@ test(`Order Detail D02: Verify order ID display format`, async ({ page }) => {
 
   // DDT: Order Filters - Simplified
   test(`Order Filters: Verify search input exists`, async ({ page }) => {
-    await page.waitForLoadState('networkidle');
-
-    const searchInput = page.locator('input[placeholder*="Buscar por ID"]').first();
+    const searchInput = page.getByTestId('order-search-input');
     await expect(searchInput).toBeVisible();
   });
 
   // DDT: Advanced Order Filters
   for (const scenario of orderFilterMatrix) {
     test(`Order Filter ${scenario.scenarioId}: Filter by ${scenario.filterType} = ${scenario.filterValue}`, async ({ page }) => {
-      await page.waitForLoadState('networkidle');
-
-      const searchInput = page.locator('input[placeholder*="Buscar por ID"]').first();
+      const searchInput = page.getByTestId('order-search-input');
       await expect(searchInput).toBeVisible();
 
       if (scenario.filterType === 'customer') {
