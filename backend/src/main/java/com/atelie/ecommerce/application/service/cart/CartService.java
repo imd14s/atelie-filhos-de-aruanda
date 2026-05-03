@@ -89,7 +89,7 @@ public class CartService {
 				throw new BusinessException("Quantidade inválida: deve ser maior que zero");
 			}
 			if (quantity > MAX_QUANTITY_PER_ITEM) {
-				throw new BusinessException("Quantidade máxima por item excedida (máximo 50)");
+				throw new BusinessException("Quantidade máxima por item excedida (máximo 99)");
 			}
 
 			if (itemDto.id() == null) {
