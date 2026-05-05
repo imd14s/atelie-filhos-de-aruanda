@@ -4,6 +4,34 @@ Este documento registra as decisões técnicas, causas raiz e padrões adotados 
 
 ---
 
+## 36. TASK 002 - Product Integration Tests (2026-05-05)
+
+### Problema Identificado
+- O endpoint de geração de descrição IA estava com URL incorreta no frontend
+- O frontend chamava `/products/generate-description` mas o backend espera `/api/products/{id}/ai-descriptions`
+
+### Análise
+- ProductService.ts e CategoryService.ts já estavam configurados para consumir API real
+- Os testes E2E em catalog.spec.ts já usam `realLogin` (autenticação real)
+- O arquivo mocks.ts existe mas não é usado pelos testes de catalog
+- Os endpoints do backend verifiedos:
+  - `/api/products` - CRUD de produtos
+  - `/api/products/variants` - Listar variantes
+  - `/api/products/{id}/ai-descriptions` - Gerar descrição IA
+  - `/api/categories` - CRUD de categorias
+
+### Correção Aplicada
+1. Corrigido endpoint de generateDescription em ProductService.ts:
+   - De: `/products/generate-description` com params title, imageUrl
+   - Para: `/products/{id}/ai-descriptions` (cria produto temporário primeiro, gera descrição, deleta produto)
+
+### Resultado
+- Backend tests passam: 25 testes, 0 falhas
+- Frontend serviços alinhados com API real
+- Testes E2E não usam mocks
+
+---
+
 ## 35. Correção de Testes Desabilitados: MercadoPagoCustomerClientTest e BlogControllerIntegrationTest (2026-05-03)
 
 ### Problema Identificado
