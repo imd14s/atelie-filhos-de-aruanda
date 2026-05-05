@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { Users, Plus, BarChart3 } from 'lucide-react';
 import { AffiliateList } from '../../components/affiliates/AffiliateList';
 import { AffiliateApprovalModal } from '../../components/affiliates/AffiliateApprovalModal';
-import { AffiliateCreateModal, type AffiliateCreateInput } from '../../components/affiliates/AffiliateCreateModal';
+import { AffiliateCreateModal } from '../../components/affiliates/AffiliateCreateModal';
 import { AffiliateAdminService } from '../../services/affiliateAdminService';
-import type { Affiliate, AffiliateApprovalRequest, AdminAffiliateMetrics } from '../../types';
+import type { Affiliate, AffiliateApprovalRequest, AffiliateCreateRequest, AdminAffiliateMetrics } from '../../types';
 
 /**
  * AffiliatesPage Component
@@ -60,7 +60,7 @@ useEffect(() => {
   /**
    * Handles affiliate creation
    */
-  const handleCreateSubmit = async (data: AffiliateCreateInput) => {
+  const handleCreateSubmit = async (data: AffiliateCreateRequest) => {
     await AffiliateAdminService.createAffiliate(data);
     window.location.reload();
   };
@@ -123,7 +123,7 @@ useEffect(() => {
             <span className="text-sm text-gray-600">Comissões Pendentes</span>
           </div>
           <p className="text-2xl font-bold text-gray-800">
-            {formatCurrency(metricsData.reduce((accumulator, metric) => accumulator + metric.pendingCommission, 0))}
+            {formatCurrency(metricsData.reduce((accumulator, metric) => accumulator + (metric.pendingCommissions || 0), 0))}
           </p>
         </div>
 
@@ -133,7 +133,7 @@ useEffect(() => {
             <span className="text-sm text-gray-600">Comissões Disponíveis</span>
           </div>
           <p className="text-2xl font-bold text-gray-800">
-            {formatCurrency(metricsData.reduce((accumulator, metric) => accumulator + metric.availableCommission, 0))}
+            {formatCurrency(metricsData.reduce((accumulator, metric) => accumulator + (metric.availableCommissions || 0), 0))}
           </p>
         </div>
       </div>

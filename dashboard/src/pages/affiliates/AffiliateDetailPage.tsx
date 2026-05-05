@@ -22,12 +22,6 @@ export function AffiliateDetailPage() {
   const [isEditing, setIsEditing] = useState<string | null>(null); // 'personal', 'bank', 'program' or null
   const [editForm, setEditForm] = useState<Affiliate | null>(null);
 
-  useEffect(() => {
-    if (id) {
-      loadAffiliateData();
-    }
-  }, [id, loadAffiliateData]);
-
   const loadAffiliateData = useCallback(async () => {
     if (!id) return;
     try {
@@ -49,6 +43,12 @@ export function AffiliateDetailPage() {
       setLoading(false);
     }
   }, [id]);
+
+  useEffect(() => {
+    if (id) {
+      loadAffiliateData();
+    }
+  }, [id, loadAffiliateData]);
 
   const handleUpdate = async (_section: string) => {
     if (!id || !editForm) return;
@@ -357,16 +357,16 @@ export function AffiliateDetailPage() {
             <div className="space-y-4">
               <div className="bg-white/10 p-4 rounded-xl">
                 <p className="text-indigo-200 text-xs uppercase font-bold tracking-wider mb-1">Total de Vendas</p>
-                <p className="text-2xl font-bold">{formatCurrency(metrics?.totalSales || 0)}</p>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-white/5 p-4 rounded-xl">
-                  <p className="text-indigo-200 text-[10px] uppercase font-bold mb-1">Pendente</p>
-                  <p className="text-lg font-bold">{formatCurrency(metrics?.pendingCommission || 0)}</p>
-                </div>
-                <div className="bg-green-500/20 p-4 rounded-xl border border-green-500/30">
-                  <p className="text-green-300 text-[10px] uppercase font-bold mb-1">Disponível</p>
-                  <p className="text-lg font-bold text-green-100">{formatCurrency(metrics?.availableCommission || 0)}</p>
+        <p className="text-2xl font-bold">{formatCurrency(metrics?.totalSales || 0)}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="bg-white/5 p-4 rounded-xl">
+          <p className="text-indigo-200 text-[10px] uppercase font-bold mb-1">Pendente</p>
+          <p className="text-lg font-bold">{formatCurrency(metrics?.pendingCommissions || 0)}</p>
+        </div>
+        <div className="bg-green-500/20 p-4 rounded-xl border border-green-500/30">
+          <p className="text-green-300 text-[10px] uppercase font-bold mb-1">Disponível</p>
+          <p className="text-lg font-bold text-green-100">{formatCurrency(metrics?.availableCommissions || 0)}</p>
                 </div>
               </div>
             </div>

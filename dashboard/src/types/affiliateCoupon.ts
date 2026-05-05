@@ -11,12 +11,12 @@ export interface AffiliateCoupon {
 
 export interface AffiliateCouponResponse {
   id: string;
+  affiliateId: string;
   code: string;
   discountPercentage: number;
+  active: boolean;
   usageCount: number;
-  totalSales: number;
-  affiliateName: string;
-  isValid: boolean;
+  usageLimit: number;
 }
 
 export interface ValidateCouponRequest {

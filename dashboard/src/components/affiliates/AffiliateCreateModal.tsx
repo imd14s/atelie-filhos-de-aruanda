@@ -1,29 +1,17 @@
 import React, { useState } from 'react';
 import { X, User, CreditCard, Percent } from 'lucide-react';
-
-export interface AffiliateCreateInput {
-  name: string;
-  email: string;
-  document: string;
-  code: string;
-  commissionRate: number;
-  bankCode: string;
-  bankAgency: string;
-  bankAccount: string;
-  bankAccountType: string;
-  pixKey: string;
-}
+import type { AffiliateCreateRequest } from '../../types/affiliate';
 
 interface AffiliateCreateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreate: (data: AffiliateCreateInput) => Promise<void>;
+  onCreate: (data: AffiliateCreateRequest) => Promise<void>;
 }
 
 export function AffiliateCreateModal({ isOpen, onClose, onCreate }: AffiliateCreateModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [formData, setFormData] = useState<AffiliateCreateInput>({
+  const [formData, setFormData] = useState<AffiliateCreateRequest>({
     name: '',
     email: '',
     document: '',

@@ -17,35 +17,28 @@ export const CommissionStatus = {
 export type CommissionStatus = typeof CommissionStatus[keyof typeof CommissionStatus];
 
 export interface Affiliate {
-id: string;
-userId: string;
-name: string;
-email: string;
-document?: string;
-cellphone?: string;
-status: AffiliateStatus;
-code: string;
-commissionRate: number;
-couponId?: string;
-couponCode?: string;
-couponDiscountPercentage?: number;
-bankCode?: string;
-bankAgency?: string;
-bankAccount?: string;
-bankAccountType?: string;
-pixKey?: string;
-totalSales?: number;
-totalCommission?: number;
-pendingCommission?: number;
-availableCommission?: number;
-appliedAt?: string;
-approvedAt?: string;
-rejectedAt?: string;
-suspendedAt?: string;
-rejectionReason?: string;
-suspensionReason?: string;
-createdAt: string;
-updatedAt?: string;
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  document?: string;
+  cellphone?: string;
+  status: AffiliateStatus;
+  code: string;
+  commissionRate: number;
+  bankCode?: string;
+  bankAgency?: string;
+  bankAccount?: string;
+  bankAccountType?: string;
+  pixKey?: string;
+  appliedAt?: string;
+  approvedAt?: string;
+  rejectedAt?: string;
+  suspendedAt?: string;
+  rejectionReason?: string;
+  suspensionReason?: string;
+  createdAt: string;
+  updatedAt?: string;
 }
 
 export interface AffiliateFilters {
@@ -58,8 +51,10 @@ export interface AffiliateFilters {
 }
 
 export interface AffiliateApprovalRequest {
+  affiliateId: string;
   commissionRate: number;
   couponDiscountPercentage: number;
+  couponCode?: string;
 }
 
 export interface AffiliateCommissionUpdateRequest {
@@ -68,6 +63,19 @@ export interface AffiliateCommissionUpdateRequest {
 
 export interface AffiliateCouponUpdateRequest {
   discountPercentage: number;
+}
+
+export interface AffiliateCreateRequest {
+  name: string;
+  email: string;
+  document?: string;
+  code: string;
+  commissionRate: number;
+  bankCode?: string;
+  bankAgency?: string;
+  bankAccount?: string;
+  bankAccountType?: string;
+  pixKey?: string;
 }
 
 export interface PaginatedResponse<T> {

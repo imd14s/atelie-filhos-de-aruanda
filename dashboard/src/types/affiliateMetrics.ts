@@ -1,12 +1,11 @@
 export interface AffiliateMetrics {
   totalSales: number;
   totalOrders: number;
-  totalCommission: number;
-  pendingCommission: number;
-  availableCommission: number;
-  paidCommission: number;
-  averageTicket: number;
-  couponUsageCount: number;
+  totalCommissions: number;
+  pendingCommissions: number;
+  availableCommissions: number;
+  paidCommissions: number;
+  totalCouponsUsed: number;
   conversionRate: number;
 }
 
@@ -41,7 +40,7 @@ export interface PeriodComparison {
 export interface PeriodMetrics {
   totalSales: number;
   totalOrders: number;
-  totalCommission: number;
+  totalCommissions: number;
 }
 
 export interface AdminAffiliateMetrics {
@@ -51,8 +50,11 @@ export interface AdminAffiliateMetrics {
   status: string;
   lastSaleAt?: string;
   totalSales: number;
-  totalCommission: number;
-  pendingCommission: number;
-  availableCommission: number;
-  paidCommission: number;
+  totalCommissions: number;
+  pendingCommissions: number;
+  availableCommissions: number;
+  paidCommissions: number;
+  totalOrders: number;
+  totalCouponsUsed: number;
+  conversionRate: number;
 }

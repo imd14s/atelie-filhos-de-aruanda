@@ -133,19 +133,9 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
         {labels[status]}
       </span>
     );
-  };
+};
 
-  /**
-   * Formats currency value to BRL
-   */
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(value);
-  };
-
-  return (
+return (
     <div className="space-y-4" data-testid="affiliate-list">
       {/* Filters Section */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
@@ -245,14 +235,14 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead className="bg-gray-50 border-b">
-                  <tr>
-                    <th className="p-4 text-sm font-semibold text-gray-600">Código</th>
-                    <th className="p-4 text-sm font-semibold text-gray-600">Nome</th>
-                    <th className="p-4 text-sm font-semibold text-gray-600">Status</th>
-                    <th className="p-4 text-sm font-semibold text-gray-600">Comissão</th>
-                    <th className="p-4 text-sm font-semibold text-gray-600">Total Vendas</th>
-                    <th className="p-4 text-sm font-semibold text-gray-600 text-right">Ações</th>
-                  </tr>
+          <tr>
+            <th className="p-4 text-sm font-semibold text-gray-600">Código</th>
+            <th className="p-4 text-sm font-semibold text-gray-600">Nome</th>
+            <th className="p-4 text-sm font-semibold text-gray-600">Status</th>
+            <th className="p-4 text-sm font-semibold text-gray-600">Comissão</th>
+            <th className="p-4 text-sm font-semibold text-gray-600">Cadastro</th>
+            <th className="p-4 text-sm font-semibold text-gray-600 text-right">Ações</th>
+          </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {affiliates.content.map((affiliate) => (
@@ -272,14 +262,14 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
                         </div>
                       </td>
                       <td className="p-4">{getStatusBadge(affiliate.status)}</td>
-                      <td className="p-4">
-                        <span className="text-gray-700">{affiliate.commissionRate}%</span>
-                      </td>
-                      <td className="p-4">
-                        <span className="text-gray-700">
-                          {affiliate.totalSales ? formatCurrency(affiliate.totalSales) : 'R$ 0,00'}
-                        </span>
-                      </td>
+        <td className="p-4">
+          <span className="text-gray-700">{affiliate.commissionRate}%</span>
+        </td>
+        <td className="p-4">
+          <span className="text-gray-700 text-sm">
+            {affiliate.createdAt ? new Date(affiliate.createdAt).toLocaleDateString('pt-BR') : '-'}
+          </span>
+        </td>
                        <td className="p-4" onClick={(event) => event.stopPropagation()}>
                         <div className="flex justify-end gap-2">
                           {affiliate.status === AffiliateStatus.PENDING && (
