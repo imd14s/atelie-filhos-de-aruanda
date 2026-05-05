@@ -1,3 +1,51 @@
+# 🧠 Memória do Projeto: TASK 003 - Order Integration Tests (2026-05-05)
+
+Este documento registra as decisões técnicas e padrões adotados para a TASK 003 de integração de pedidos.
+
+---
+
+## TASK 003 - Análise de Integração de Pedidos
+
+### Objetivo
+Corrigir implementação de pedidos para consumir API real do backend sem mocks.
+
+### Análise Realizada
+Verificados os seguintes componentes:
+
+1. **OrderService.ts** - `dashboard/src/services/OrderService.ts`
+2. **OrdersList.tsx** - `dashboard/src/pages/orders/OrdersList.tsx`
+3. **OrderDetailModal.tsx** - `dashboard/src/pages/orders/OrderDetailModal.tsx`
+4. **orders.spec.ts** - Testes E2E (`dashboard/tests-e2e/orders.spec.ts`)
+
+### Endpoints Backend Verificados
+| Método | Endpoint Frontend | Endpoint Backend | Status |
+|--------|-----------------|------------------|--------|
+| getAll | `/admin/orders` | `/api/admin/orders` (GET) | ✅ OK |
+| getById | `/orders/{id}` | `/api/orders/{id}` (GET) | ✅ OK |
+| cancel | `/orders/{id}/status` | PATCH status=CANCELED | ✅ OK |
+| ship | `/orders/{id}/status` | PATCH status=SHIPPED | ✅ OK |
+| approve | `/orders/{id}/status` | PATCH status=PAID | ✅ OK |
+| delivered | `/orders/{id}/status` | PATCH status=DELIVERED | ✅ OK |
+| reverseLogistics | `/orders/{id}/reverse-logistics` | POST | ✅ OK |
+| refund | `/admin/orders/{id}/refunds` | POST | ✅ OK |
+
+### Resultado da Análise
+**Nenhuma modificação necessária** - A implementação já está alinhada com a API real do backend:
+
+1. ✅ OrderService.ts consome endpoints reais
+2. ✅ OrdersList.tsx usa OrderService corretamente
+3. ✅ OrderDetailModal.tsx gerencia estados reais
+4. ✅ Testes E2E usam `realLogin` (não usam mocks)
+
+### Tipo Order Verificado
+`dashboard/src/types/order.ts` - Verificado, contém todos os campos necessários.
+
+### Equivalência de Campos
+- Backend: `AdminOrderSummaryResponse`
+- Frontend: `Order` interface
+
+---
+
 # 🧠 Memória do Projeto: Estabilização de Backend (Checkpoint 4)
 
 Este documento registra as decisões técnicas, causas raiz e padrões adotados para resolver as falhas sistêmicas de integração e DDT.
