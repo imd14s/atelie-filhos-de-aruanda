@@ -412,12 +412,30 @@ const productToUpdate = {
 
   /**
    * Generates a product description using AI
+   * Creates a temporary product to get an ID, then generates the description
    * @param title - The product title
    * @param imageUrl - Optional product image URL for context
    * @returns Promise resolving to generated title and description
    */
   generateDescription: async (title: string, imageUrl?: string): Promise<{ title: string, description: string }> => {
-    const { data } = await api.post<{ title: string, description: string }>('/products/generate-description', { title, imageUrl });
+    const tempProduct = {
+      title,
+      categoryId: '00000000-0000-0000-0000-000000000000',
+      variants: [{
+        title,
+        price: 0,
+        stock: 0,
+        imageUrl: imageUrl || ''
+      }]
+    };
+
+    const created = await ProductService.createJson(tempProduct as CreateProductDTO);
+    const productId = created.data.productId || created.data.id;
+
+    const { data } = await api.post<{ title: string, description: string }>(`/products/${productId}/ai-descriptions`);
+
+    await ProductService.delete(productId);
+
     return data;
   }
 };
