@@ -37,19 +37,19 @@ const handleOpenEdit = (coupon: Coupon) => {
   setIsModalOpen(true);
 };
 
-    const handleSave = async (_dtoParam: CreateCouponDTO) => {
+    const handleSave = async (couponDto: CreateCouponDTO) => {
         const payload = {
-            code: dto.code,
-            type: dto.type as 'PERCENTAGE' | 'FIXED',
-            value: dto.value,
-            minPurchaseValue: dto.minPurchaseValue,
-            maxUsage: dto.maxUsage,
-            usageLimitPerUser: dto.usageLimitPerUser,
-            expiresAt: dto.expiresAt,
-            active: dto.active,
-            isPublic: dto.isPublic,
-            requiresSubscription: dto.requiresSubscription,
-            validProductIds: dto.validProductIds
+            code: couponDto.code,
+            type: couponDto.type as 'PERCENTAGE' | 'FIXED',
+            value: couponDto.value,
+            minPurchaseValue: couponDto.minPurchaseValue,
+            maxUsage: couponDto.maxUsage,
+            usageLimitPerUser: couponDto.usageLimitPerUser,
+            expiresAt: couponDto.expiresAt,
+            active: couponDto.active,
+            isPublic: couponDto.isPublic,
+            requiresSubscription: couponDto.requiresSubscription,
+            validProductIds: couponDto.validProductIds
         };
         if (selectedCoupon) {
             await MarketingService.updateCoupon(selectedCoupon.id, payload);
@@ -62,7 +62,7 @@ const handleOpenEdit = (coupon: Coupon) => {
     const handleToggle = async (id: string, currentStatus: boolean) => {
         try {
             await MarketingService.toggleCoupon(id, !currentStatus);
-            setCoupons(prev => prev.map(_category => c.id === id ? { ...c, active: !currentStatus } : c));
+            setCoupons(prev => prev.map(coupon => coupon.id === id ? { ...coupon, active: !currentStatus } : coupon));
         } catch {
             alert('Erro ao alterar status');
         }
@@ -72,7 +72,7 @@ const handleOpenEdit = (coupon: Coupon) => {
         if (!confirm('Excluir este cupom?')) return;
         try {
             await MarketingService.deleteCoupon(id);
-            setCoupons(prev => prev.filter(_category => c.id !== id));
+            setCoupons(prev => prev.filter(coupon => coupon.id !== id));
         } catch {
             alert('Erro ao excluir');
         }

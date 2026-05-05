@@ -32,7 +32,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
 
     useEffect(() => {
         if (isOpen) {
-            ProductService.getAll({ size: 1000 }).then(_response => setProducts(res.content)).catch(console.error);
+            ProductService.getAll({ size: 1000 }).then(response => setProducts(response.data.content || [])).catch(console.error);
       if (initialData) {
         setFormData({
           code: initialData.code || '',
@@ -65,8 +65,8 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
 
     if (!isOpen) return null;
 
-    const handleSubmit = async (_event: React.FormEvent) => {
-        e.preventDefault();
+    const handleSubmit = async (event: React.FormEvent) => {
+        event.preventDefault();
         try {
             setLoading(true);
             await onSave(formData);
@@ -92,7 +92,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                         required
                         type="text"
                         value={formData.code}
-                        onChange={(_event) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+                        onChange={event => setFormData({ ...formData, code: event.target.value.toUpperCase() })}
                         placeholder="Ex: VERAS25"
                         className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none uppercase"
                     />
@@ -103,7 +103,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                         <label className="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
                         <select
                             value={formData.type}
-                            onChange={(_event) => setFormData({ ...formData, type: e.target.value as 'PERCENTAGE' | 'FIXED' })}
+                            onChange={event => setFormData({ ...formData, type: event.target.value as 'PERCENTAGE' | 'FIXED' })}
                             className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                         >
                             <option value="PERCENTAGE">Porcentagem (%)</option>
@@ -119,7 +119,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                             type="number"
                             step="0.01"
                             value={formData.value === 0 ? '' : formData.value}
-                            onChange={(_event) => setFormData({ ...formData, value: e.target.value === '' ? 0 : parseFloat(e.target.value) })}
+                            onChange={event => setFormData({ ...formData, value: event.target.value === '' ? 0 : parseFloat(event.target.value) })}
                             placeholder={formData.type === 'PERCENTAGE' ? "10" : "50.00"}
                             className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                         />
@@ -133,9 +133,9 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                             required
                             type="number"
                             value={formData.usageLimit === 0 ? '' : formData.usageLimit}
-                            onChange={(_event) => {
-              const _value = e.target.value === '' ? 0 : parseInt(e.target.value);
-              setFormData({ ...formData, usageLimit: val, maxUsage: val });
+                            onChange={event => {
+              const parsedValue = event.target.value === '' ? 0 : parseInt(event.target.value);
+              setFormData({ ...formData, usageLimit: parsedValue, maxUsage: parsedValue });
             }}
                             placeholder="100"
                             className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
@@ -147,7 +147,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                             required
                             type="number"
                             value={formData.usageLimitPerUser === 0 ? '' : formData.usageLimitPerUser}
-                            onChange={(_event) => setFormData({ ...formData, usageLimitPerUser: e.target.value === '' ? 0 : parseInt(e.target.value) })}
+                            onChange={event => setFormData({ ...formData, usageLimitPerUser: event.target.value === '' ? 0 : parseInt(event.target.value) })}
                             placeholder="1"
                             className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                         />
@@ -160,7 +160,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                         type="number"
                         step="0.01"
                         value={formData.minPurchaseValue === 0 ? '' : formData.minPurchaseValue}
-                        onChange={(_event) => setFormData({ ...formData, minPurchaseValue: e.target.value === '' ? 0 : parseFloat(e.target.value) })}
+                        onChange={event => setFormData({ ...formData, minPurchaseValue: event.target.value === '' ? 0 : parseFloat(event.target.value) })}
                         placeholder="0.00"
                         className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                     />
@@ -174,7 +174,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                             type="text"
                             placeholder="Buscar produto..."
                             value={searchTerm}
-                            onChange={(_event) => setSearchTerm(e.target.value)}
+                            onChange={event => setSearchTerm(event.target.value)}
                             className="w-full p-2 pl-8 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
                         />
                         <Search className="absolute left-2.5 top-2.5 text-gray-400" size={16} />
@@ -182,11 +182,11 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                     <div className="border rounded-lg max-h-[200px] overflow-y-auto divide-y bg-gray-50/50">
                         {products.length === 0 ? (
                             <div className="p-4 text-center text-sm text-gray-500 italic">Carregando produtos...</div>
-                        ) : products.filter((_product: Product) => !searchTerm || p.title?.toLowerCase().includes(searchTerm.toLowerCase())).length === 0 ? (
+                        ) : products.filter((product: Product) => !searchTerm || product.title?.toLowerCase().includes(searchTerm.toLowerCase())).length === 0 ? (
                             <div className="p-4 text-center text-sm text-gray-500">Nenhum produto encontrado.</div>
                         ) : (
                             products
-                                .filter((_product: Product) => !searchTerm || p.title?.toLowerCase().includes(searchTerm.toLowerCase()))
+                                .filter((product: Product) => !searchTerm || product.title?.toLowerCase().includes(searchTerm.toLowerCase()))
                                 .map((product: Product) => (
                                     <label key={product.id} className="flex items-center p-2 hover:bg-white cursor-pointer transition">
                                         <input
