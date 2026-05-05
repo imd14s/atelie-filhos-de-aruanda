@@ -5,7 +5,7 @@ total?: number;
 totalAmount: number;
 finalTotal?: number;
 shippingCost: number;
-status: 'PENDING' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELED';
+status: 'PENDING' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELED' | 'OUT_FOR_DELIVERY';
 createdAt: string;
 labelUrlMe?: string;
 labelUrlCustom?: string;
