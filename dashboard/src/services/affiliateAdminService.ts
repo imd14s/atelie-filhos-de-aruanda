@@ -5,6 +5,7 @@ import type {
   AffiliateApprovalRequest,
   AffiliateCommissionUpdateRequest,
   AffiliateCouponUpdateRequest,
+  AffiliateCreateRequest,
   PaginatedResponse,
 } from '../types/affiliate';
 import type {
@@ -26,11 +27,12 @@ export const AffiliateAdminService = {
   getAffiliates: async (filters?: AffiliateFilters): Promise<PaginatedResponse<Affiliate>> => {
     const params = new URLSearchParams();
     if (filters?.status) params.append('status', filters.status);
-    if (filters?.search) params.append('search', filters.search);
     if (filters?.page !== undefined) params.append('page', filters.page.toString());
     if (filters?.size !== undefined) params.append('size', filters.size.toString());
-    if (filters?.sortBy) params.append('sortBy', filters.sortBy);
-    if (filters?.sortDirection) params.append('sortDirection', filters.sortDirection);
+    if (filters?.sortBy) {
+      const direction = filters.sortDirection || 'asc';
+      params.append('sort', `${filters.sortBy},${direction}`);
+    }
 
     const { data } = await api.get<PaginatedResponse<Affiliate>>(`/admin/affiliates?${params.toString()}`);
     return data;
@@ -53,30 +55,33 @@ export const AffiliateAdminService = {
    * @returns Updated affiliate
    */
   approveAffiliate: async (id: string, request: AffiliateApprovalRequest): Promise<Affiliate> => {
-    const { data } = await api.post<Affiliate>(`/admin/affiliates/${id}/approve`, request);
+    const { data } = await api.post<Affiliate>(`/admin/affiliates/${id}/approve`, {
+      ...request,
+      affiliateId: id,
+    });
     return data;
   },
 
-/**
- * Create a new affiliate (User + Bio)
- * @param request - Affiliate creation data
- * @returns Created affiliate
- */
-createAffiliate: async (request: Partial<Affiliate>): Promise<Affiliate> => {
-  const { data } = await api.post<Affiliate>('/admin/affiliates', request);
-  return data;
-},
+  /**
+   * Create a new affiliate (User + Affiliate profile)
+   * @param request - Affiliate creation data
+   * @returns Created affiliate
+   */
+  createAffiliate: async (request: AffiliateCreateRequest): Promise<Affiliate> => {
+    const { data } = await api.post<Affiliate>('/admin/affiliates', request);
+    return data;
+  },
 
-/**
- * Update affiliate details
- * @param id - Affiliate ID
- * @param request - Update data
- * @returns Updated affiliate
- */
-updateAffiliate: async (id: string, request: Partial<Affiliate>): Promise<Affiliate> => {
-  const { data } = await api.patch<Affiliate>(`/admin/affiliates/${id}`, request);
-  return data;
-},
+  /**
+   * Update affiliate details
+   * @param id - Affiliate ID
+   * @param request - Update data
+   * @returns Updated affiliate
+   */
+  updateAffiliate: async (id: string, request: Partial<Affiliate>): Promise<Affiliate> => {
+    const { data } = await api.patch<Affiliate>(`/admin/affiliates/${id}`, request);
+    return data;
+  },
 
   /**
    * Reject a pending affiliate
@@ -114,39 +119,29 @@ updateAffiliate: async (id: string, request: Partial<Affiliate>): Promise<Affili
    * Update affiliate commission rate
    * @param id - Affiliate ID
    * @param request - Commission update data
-   * @returns Updated affiliate
    */
-  updateCommissionRate: async (id: string, request: AffiliateCommissionUpdateRequest): Promise<Affiliate> => {
-    const { data } = await api.put<Affiliate>(`/admin/affiliates/${id}/commission`, request);
-    return data;
+  updateCommissionRate: async (id: string, request: AffiliateCommissionUpdateRequest): Promise<void> => {
+    await api.patch(`/admin/affiliates/${id}/commission`, request);
   },
 
   /**
    * Update affiliate coupon configuration
    * @param id - Affiliate ID
    * @param request - Coupon update data
-   * @returns Updated affiliate
+   * @returns Updated coupon details
    */
-  updateCoupon: async (id: string, request: AffiliateCouponUpdateRequest): Promise<Affiliate> => {
-    const { data } = await api.put<Affiliate>(`/admin/affiliates/${id}/coupon`, request);
-    return data;
+  updateCoupon: async (id: string, request: AffiliateCouponUpdateRequest): Promise<void> => {
+    await api.patch(`/admin/affiliates/${id}/coupon`, request);
   },
 
   /**
    * Get affiliate commission statement
    * @param id - Affiliate ID
-   * @param filters - Optional filters
+   * @param _filters - Optional filters (not supported by backend yet)
    * @returns Commission statement with summary
    */
-  getAffiliateCommissions: async (id: string, filters?: AffiliateCommissionFilters): Promise<CommissionStatement> => {
-    const params = new URLSearchParams();
-    if (filters?.status) params.append('status', filters.status);
-    if (filters?.startDate) params.append('startDate', filters.startDate);
-    if (filters?.endDate) params.append('endDate', filters.endDate);
-    if (filters?.page !== undefined) params.append('page', filters.page.toString());
-    if (filters?.size !== undefined) params.append('size', filters.size.toString());
-
-    const { data } = await api.get<CommissionStatement>(`/admin/affiliates/${id}/commissions?${params.toString()}`);
+  getAffiliateCommissions: async (id: string, _filters?: AffiliateCommissionFilters): Promise<CommissionStatement> => {
+    const { data } = await api.get<CommissionStatement>(`/admin/affiliates/${id}/commissions`);
     return data;
   },
 
@@ -160,37 +155,12 @@ updateAffiliate: async (id: string, request: Partial<Affiliate>): Promise<Affili
     return data;
   },
 
-/**
- * Get all affiliates metrics summary for admin dashboard
- * Maps backend fields to frontend interface
- * @returns List of all affiliate metrics
- */
-getAllAffiliatesMetrics: async (): Promise<AdminAffiliateMetrics[]> => {
-  interface BackendMetric {
-    affiliateId: string;
-    affiliateName: string;
-    affiliateEmail: string;
-    status: string;
-    lastSaleAt?: string;
-    totalSales?: number | string;
-    totalCommissions?: number | string;
-    pendingCommissions?: number | string;
-    availableCommissions?: number | string;
-    paidCommissions?: number | string;
-  }
-
-  const { data } = await api.get<BackendMetric[]>('/admin/affiliates/metrics');
-  return data.map((item: BackendMetric) => ({
-    affiliateId: item.affiliateId,
-    affiliateName: item.affiliateName,
-    affiliateEmail: item.affiliateEmail,
-    status: item.status,
-    lastSaleAt: item.lastSaleAt,
-    totalSales: item.totalSales != null ? Number(item.totalSales) : 0,
-    totalCommission: item.totalCommissions != null ? Number(item.totalCommissions) : 0,
-    pendingCommission: item.pendingCommissions != null ? Number(item.pendingCommissions) : 0,
-    availableCommission: item.availableCommissions != null ? Number(item.availableCommissions) : 0,
-    paidCommission: item.paidCommissions != null ? Number(item.paidCommissions) : 0,
-  }));
-},
+  /**
+   * Get all affiliates metrics summary for admin dashboard
+   * @returns List of all affiliate metrics
+   */
+  getAllAffiliatesMetrics: async (): Promise<AdminAffiliateMetrics[]> => {
+    const { data } = await api.get<AdminAffiliateMetrics[]>('/admin/affiliates/metrics');
+    return data;
+  },
 };

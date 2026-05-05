@@ -4,7 +4,6 @@ export interface AffiliateCommission {
   id: string;
   affiliateId: string;
   orderId: string;
-  orderNumber?: string;
   value: number;
   status: CommissionStatus;
   availableAt?: string;

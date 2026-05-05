@@ -1,13 +1,23 @@
 import { api } from '../api/axios';
-import type { AffiliateDashboardMetrics } from '../types/affiliateMetrics';
+import type { AffiliateMetrics } from '../types/affiliateMetrics';
 import type { AffiliateCouponResponse, ValidateCouponResponse } from '../types/affiliateCoupon';
 import type { AffiliateCommission } from '../types/affiliateCommission';
+import type { Affiliate } from '../types/affiliate';
 
 /**
  * Affiliate Service
  * Handles affiliate and public operations for Affiliate Program
  */
 export const AffiliateService = {
+
+  /**
+   * Get affiliate profile for the logged-in affiliate
+   * @returns Affiliate profile data
+   */
+  getProfile: async (): Promise<Affiliate> => {
+    const { data } = await api.get<Affiliate>('/affiliate/profile');
+    return data;
+  },
 
   /**
    * Get affiliate coupon information
@@ -20,14 +30,10 @@ export const AffiliateService = {
 
   /**
    * Get affiliate commissions list
-   * @param page - Page number
-   * @param size - Page size
    * @returns List of commissions
    */
-  getMyCommissions: async (page = 0, size = 20): Promise<{ content: AffiliateCommission[]; totalElements: number }> => {
-    const { data } = await api.get<{ content: AffiliateCommission[]; totalElements: number }>(
-      `/affiliate/commissions?page=${page}&size=${size}`
-    );
+  getMyCommissions: async (): Promise<AffiliateCommission[]> => {
+    const { data } = await api.get<AffiliateCommission[]>('/affiliate/commissions');
     return data;
   },
 
@@ -35,43 +41,30 @@ export const AffiliateService = {
    * Get affiliate metrics
    * @returns Affiliate metrics
    */
-  getMyMetrics: async (): Promise<AffiliateDashboardMetrics['metrics']> => {
-    const { data } = await api.get<AffiliateDashboardMetrics['metrics']>('/affiliate/metrics');
+  getMyMetrics: async (): Promise<AffiliateMetrics> => {
+    const { data } = await api.get<AffiliateMetrics>('/affiliate/metrics');
     return data;
   },
 
   /**
    * Send support message
    * @param message - Message content
-   * @returns Success confirmation
    */
   sendSupportMessage: async (message: string): Promise<void> => {
     await api.post('/affiliate/support/message', { message });
   },
 
   /**
-   * Get support message history
-   * @param page - Page number
-   * @param size - Page size
-   * @returns List of messages
+   * Apply to become an affiliate
+   * @returns Application confirmation with created affiliate data
    */
-  getSupportMessages: async (page = 0, size = 20): Promise<{ content: SupportMessage[]; totalElements: number }> => {
-    const { data } = await api.get<{ content: SupportMessage[]; totalElements: number }>(
-      `/affiliate/support/messages?page=${page}&size=${size}`
-    );
+  applyForAffiliate: async (): Promise<Affiliate> => {
+    const { data } = await api.post<Affiliate>('/affiliate/apply');
     return data;
   },
 
   /**
-   * Apply to become a affiliate
-   * @returns Application confirmation
-   */
-  applyForAffiliate: async (): Promise<void> => {
-    await api.post('/affiliate/apply');
-  },
-
-  /**
-   * Validate a affiliate coupon code
+   * Validate an affiliate coupon code
    * @param code - Coupon code
    * @returns Validation result
    */
@@ -80,12 +73,3 @@ export const AffiliateService = {
     return data;
   },
 };
-
-export interface SupportMessage {
-  id: string;
-  message: string;
-  response?: string;
-  status: 'PENDING' | 'ANSWERED';
-  createdAt: string;
-  answeredAt?: string;
-}

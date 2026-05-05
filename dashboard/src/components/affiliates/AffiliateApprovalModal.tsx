@@ -23,6 +23,7 @@ export function AffiliateApprovalModal({
 }: AffiliateApprovalModalProps) {
   const [commissionRate, setCommissionRate] = useState(10);
   const [couponDiscount, setCouponDiscount] = useState(5);
+  const [couponCode, setCouponCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,6 +33,7 @@ export function AffiliateApprovalModal({
   const resetForm = () => {
     setCommissionRate(10);
     setCouponDiscount(5);
+    setCouponCode('');
     setError(null);
   };
 
@@ -55,8 +57,8 @@ export function AffiliateApprovalModal({
       return;
     }
 
-    if (couponDiscount < 1 || couponDiscount > 5) {
-      setError('O desconto do cupom deve estar entre 1% e 5%');
+    if (couponDiscount < 1 || couponDiscount > 30) {
+      setError('O desconto do cupom deve estar entre 1% e 30%');
       return;
     }
 
@@ -64,8 +66,10 @@ export function AffiliateApprovalModal({
       setLoading(true);
       setError(null);
       await onApprove(affiliate.id, {
+        affiliateId: affiliate.id,
         commissionRate,
         couponDiscountPercentage: couponDiscount,
+        couponCode: couponCode || undefined,
       });
       handleClose();
     } catch (_exception) {
@@ -114,25 +118,41 @@ export function AffiliateApprovalModal({
           </p>
         </div>
 
-        {/* Coupon Discount Configuration */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Desconto do Cupom (%)
-          </label>
-          <input
-            type="number"
-            min="1"
-            max="5"
-            step="0.5"
-            value={couponDiscount}
-            onChange={(_event) => setCouponDiscount(Number(e.target.value))}
-            className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-          <p className="mt-1 text-xs text-gray-500">
-            Percentual de desconto que será aplicado aos clientes que usarem o cupom do afiliado.
-            Máximo permitido: 5%
-          </p>
-        </div>
+      {/* Coupon Discount Configuration */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-2">
+          Desconto do Cupom (%)
+        </label>
+        <input
+          type="number"
+          min="1"
+          max="30"
+          step="0.5"
+          value={couponDiscount}
+          onChange={(_event) => setCouponDiscount(Number(_event.target.value))}
+          className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+        <p className="mt-1 text-xs text-gray-500">
+          Percentual de desconto que será aplicado aos clientes que usarem o cupom do afiliado.
+        </p>
+      </div>
+
+      {/* Coupon Code */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-2">
+          Código do Cupom
+        </label>
+        <input
+          type="text"
+          value={couponCode}
+          onChange={(_event) => setCouponCode(_event.target.value)}
+          placeholder="Ex: AFILIADO10"
+          className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+        <p className="mt-1 text-xs text-gray-500">
+          Código do cupom que será gerado para o afiliado.
+        </p>
+      </div>
 
         {/* Preview */}
         <div className="bg-gray-50 rounded-lg p-4">

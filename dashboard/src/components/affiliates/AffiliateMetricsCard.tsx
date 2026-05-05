@@ -73,9 +73,9 @@ export function AffiliateMetricsCard({ metrics, onClick }: AffiliateMetricsCardP
             <DollarSign size={16} />
             <span className="text-xs font-medium">Comissão Total</span>
           </div>
-          <p className="text-lg font-bold text-green-900">
-            {formatCurrency(metrics.totalCommission)}
-          </p>
+        <p className="text-lg font-bold text-green-900">
+          {formatCurrency(metrics.totalCommissions)}
+        </p>
         </div>
 
         {/* Pending Commission */}
@@ -84,9 +84,9 @@ export function AffiliateMetricsCard({ metrics, onClick }: AffiliateMetricsCardP
             <Clock size={16} />
             <span className="text-xs font-medium">Pendente</span>
           </div>
-          <p className="text-lg font-bold text-yellow-900">
-            {formatCurrency(metrics.pendingCommission)}
-          </p>
+        <p className="text-lg font-bold text-yellow-900">
+          {formatCurrency(metrics.pendingCommissions)}
+        </p>
         </div>
 
         {/* Available Commission */}
@@ -95,9 +95,9 @@ export function AffiliateMetricsCard({ metrics, onClick }: AffiliateMetricsCardP
             <TrendingUp size={16} />
             <span className="text-xs font-medium">Disponível</span>
           </div>
-          <p className="text-lg font-bold text-blue-900">
-            {formatCurrency(metrics.availableCommission)}
-          </p>
+        <p className="text-lg font-bold text-blue-900">
+          {formatCurrency(metrics.availableCommissions)}
+        </p>
         </div>
       </div>
 
