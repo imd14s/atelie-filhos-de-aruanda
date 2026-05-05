@@ -4,6 +4,7 @@ import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, Refr
 import { getImageUrl } from '../../utils/imageUtils';
 import { useState } from 'react';
 import { OrderService } from '../../services/OrderService';
+import { useToast } from '../../context/ToastContext';
 // MobileCard imports removed as they were not used or causing lint errors
 
 
@@ -40,6 +41,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
     const [isCanceling, setIsCanceling] = useState(false);
     const [showCancelConfirm, setShowCancelConfirm] = useState(false);
     const [cancelReason, setCancelReason] = useState('');
+    const { addToast } = useToast();
 
     if (!order) return null;
 
@@ -85,13 +87,20 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
         
         setIsCanceling(true);
         try {
-            await OrderService.cancel(order.id, cancelReason);
-            alert('Pedido cancelado com sucesso!');
+            const sanitizedReason = cancelReason.replace(/<[^>]*>/g, '').trim();
+            await OrderService.cancel(order.id, sanitizedReason);
+            addToast('Pedido cancelado com sucesso!', 'success');
             setShowCancelConfirm(false);
-            onClose(); // Fecha o modal para atualizar a lista
+            onClose();
         } catch (error) {
-            console.error('Erro ao cancelar pedido:', error);
-            alert('Ocorreu um erro ao cancelar o pedido.');
+            const axiosError = error as { response?: { status?: number; data?: { message?: string } } };
+            
+            if (axiosError?.response?.status === 409) {
+                addToast('Este pedido já foi cancelado.', 'error');
+            } else {
+                console.error('Erro ao cancelar pedido:', error);
+                addToast('Ocorreu um erro ao cancelar o pedido.', 'error');
+            }
         } finally {
             setIsCanceling(false);
         }

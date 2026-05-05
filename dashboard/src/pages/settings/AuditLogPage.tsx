@@ -3,27 +3,31 @@ import { AuditService } from '../../services/AuditService';
 import type { AuditLog } from '../../types/audit';
 
 export function AuditLogPage() {
-    const [logs, setLogs] = useState<AuditLog[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [filterAction, setFilterAction] = useState('');
-    const [startDate, setStartDate] = useState('');
-    const [endDate, setEndDate] = useState('');
+  const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filterAction, setFilterAction] = useState('');
+  const [filterResource, setFilterResource] = useState('');
+  const [filterPerformedBy, setFilterPerformedBy] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
-    const loadLogs = useCallback(async () => {
-        setLoading(true);
-        try {
-            const data = await AuditService.getAll({
-                action: filterAction || undefined,
-                startDate: startDate || undefined,
-                endDate: endDate || undefined
-            });
-            setLogs(data);
-        } catch (error) {
-            console.error('Erro ao carregar logs', error);
-        } finally {
-            setLoading(false);
-        }
-    }, [filterAction, startDate, endDate]);
+  const loadLogs = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await AuditService.getAll({
+        action: filterAction || undefined,
+        resource: filterResource || undefined,
+        performedBy: filterPerformedBy || undefined,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined
+      });
+      setLogs(data);
+    } catch (error) {
+      console.error('Erro ao carregar logs', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [filterAction, filterResource, filterPerformedBy, startDate, endDate]);
 
     useEffect(() => {
         loadLogs();
@@ -31,41 +35,65 @@ export function AuditLogPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-800">Auditoria (Logs)</h1>
-                    <p className="text-gray-500">Histórico de ações e segurança (Retenção 90 dias)</p>
-                </div>
-                <div className="flex gap-4 items-center">
-                    <div className="flex gap-2 items-center">
-                        <label className="text-xs font-bold text-gray-500 uppercase">Período:</label>
-                        <input
-                            type="date"
-                            value={startDate}
-                            onChange={(e) => setStartDate(e.target.value)}
-                            className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
-                        />
-                        <span className="text-gray-400">até</span>
-                        <input
-                            type="date"
-                            value={endDate}
-                            onChange={(e) => setEndDate(e.target.value)}
-                            className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
-                        />
-                    </div>
-                    <select
-                        value={filterAction}
-                        onChange={(e) => setFilterAction(e.target.value)}
-                        className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
-                    >
-                        <option value="">Todas as Ações</option>
-                        <option value="CREATE">Criar</option>
-                        <option value="UPDATE">Atualizar</option>
-                        <option value="DELETE">Deletar</option>
-                        <option value="LOGIN">Login</option>
-                    </select>
-                </div>
-            </div>
+<div className="flex justify-between items-center">
+  <div>
+    <h1 data-testid="audit-title" className="text-2xl font-bold text-gray-800">Auditoria</h1>
+    <p className="text-gray-500">Histórico de ações e segurança (Retenção 90 dias)</p>
+  </div>
+  <div className="flex gap-4 items-center">
+    <div className="flex gap-2 items-center">
+      <label className="text-xs font-bold text-gray-500 uppercase">Período:</label>
+<input
+  type="date"
+  name="startDate"
+  data-testid="audit-startDate"
+  value={startDate}
+  onChange={(e) => setStartDate(e.target.value)}
+  className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+/>
+      <span className="text-gray-400">até</span>
+<input
+  type="date"
+  name="endDate"
+  data-testid="audit-endDate"
+  value={endDate}
+  onChange={(e) => setEndDate(e.target.value)}
+  className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+/>
+    </div>
+<select
+  name="action"
+  data-testid="audit-action"
+  value={filterAction}
+  onChange={(e) => setFilterAction(e.target.value)}
+  className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+>
+      <option value="">Todas as Ações</option>
+      <option value="CREATE">Criar</option>
+      <option value="UPDATE">Atualizar</option>
+      <option value="DELETE">Deletar</option>
+      <option value="LOGIN">Login</option>
+    </select>
+    <input
+      type="text"
+      name="resource"
+      data-testid="audit-resource"
+      placeholder="Recurso"
+      value={filterResource}
+      onChange={(e) => setFilterResource(e.target.value)}
+      className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+    />
+    <input
+      type="text"
+      name="performedBy"
+      data-testid="audit-performedBy"
+      placeholder="Usuário"
+      value={filterPerformedBy}
+      onChange={(e) => setFilterPerformedBy(e.target.value)}
+      className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+    />
+  </div>
+</div>
 
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                 {loading ? (

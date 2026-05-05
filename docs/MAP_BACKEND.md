@@ -162,7 +162,6 @@ O backend expõe endpoints agrupados por domínios de negócio.
 | GET | `/api/admin/payments` | Lista pagamentos. | ✅ ADMIN |
 | GET | `/api/admin/stock-alerts/config` | Configura alertas. | ✅ ADMIN |
 | POST | `/api/admin/creators/{id}/approve` | Aprova criador. | ✅ ADMIN |
-| GET | `/api/admin/tenant-setup` | Configura tenant. | ✅ ADMIN |
 
 ### 📑 Fiscal (`/api/fiscal`)
 | Método | Rota | Descrição | Auth |

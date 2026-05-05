@@ -15,6 +15,7 @@ export const AuditService = {
   getAll: async (params?: {
     action?: string;
     resource?: string;
+    user?: string;
     performedBy?: string;
     startDate?: string;
     endDate?: string;

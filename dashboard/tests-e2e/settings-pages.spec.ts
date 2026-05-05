@@ -362,10 +362,10 @@ test.describe('Dashboard Phase 4: Settings Auxiliary Pages - DDT Pattern', () =>
                              (await page.locator('h1, h2').count() > 0);
           expect(hasContent).toBeTruthy();
         } else if (scenario.action === 'filter') {
-          const filterSelect = page.locator('select, input[type="date"]').first();
-          
+          const filterSelect = page.locator('select');
+
           if (await filterSelect.isVisible()) {
-            await filterSelect.selectOption({ index: 1 });
+            await filterSelect.selectOption('LOGIN');
             await page.waitForTimeout(500);
           }
         }

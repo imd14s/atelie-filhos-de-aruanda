@@ -87,16 +87,17 @@ export function TeamPage() {
         <div className="space-y-6">
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-800">Equipe & Permissões</h1>
+                    <h1 data-testid="team-title" className="text-2xl font-bold text-gray-800">Equipe</h1>
                     <p className="text-gray-500">Gerencie quem tem acesso à loja</p>
                 </div>
-                <button
-                    onClick={() => { setIsEditMode(false); setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE', cellphone: '', birthDate: '', gender: '' }); setIsModalOpen(true); }}
-                    className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
-                >
-                    <UserPlus size={20} />
-                    Convidar Membro
-                </button>
+<button
+  name="add-member"
+  onClick={() => { setIsEditMode(false); setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE', cellphone: '', birthDate: '', gender: '' }); setIsModalOpen(true); }}
+  className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
+>
+  <UserPlus size={20} />
+  Convidar Membro
+</button>
             </div>
 
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
@@ -142,20 +143,24 @@ export function TeamPage() {
                                         <td className="p-4 text-sm text-gray-500">
                                             {user.active ? <span className="text-green-600">Ativo</span> : <span className="text-red-500">Inativo</span>}
                                         </td>
-                                        <td className="p-4 text-right">
-                                            <button
-                                                onClick={() => handleEdit(user)}
-                                                className="text-gray-400 hover:text-indigo-600 mx-2 transition"
-                                            >
-                                                <Edit size={18} />
-                                            </button>
-                                            <button
-                                                onClick={() => handleDelete(user.id)}
-                                                className="text-gray-400 hover:text-red-600 transition"
-                                            >
-                                                <Trash2 size={18} />
-                                            </button>
-                                        </td>
+<td className="p-4 text-right">
+  <button
+    name="edit-member"
+    onClick={() => handleEdit(user)}
+    className="text-gray-400 hover:text-indigo-600 mx-2 transition lucide-edit"
+    data-testid="edit-member"
+  >
+    <Edit size={18} className="lucide lucide-edit" />
+  </button>
+  <button
+    name="delete-member"
+    onClick={() => handleDelete(user.id)}
+    className="text-gray-400 hover:text-red-600 transition lucide-trash"
+    data-testid="delete-member"
+  >
+    <Trash2 size={18} className="lucide lucide-trash" />
+  </button>
+</td>
                                     </tr>
                                 ))
                             )}
@@ -169,99 +174,115 @@ export function TeamPage() {
                     <div className="bg-white p-6 rounded-lg shadow-lg w-96">
                         <h2 className="text-xl font-bold mb-4">{isEditMode ? 'Editar Membro' : 'Adicionar Membro'}</h2>
                         <form onSubmit={handleSubmit} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700">Nome</label>
-                                <input
-                                    type="text"
-                                    required
-                                    className="w-full border rounded p-2"
-                                    value={newUser.name}
-                                    onChange={(event) => setNewUser({ ...newUser, name: event.target.value })}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700">Email</label>
-                                <input
-                                    type="email"
-                                    required
-                                    className="w-full border rounded p-2"
-                                    value={newUser.email}
-                                    onChange={(event) => setNewUser({ ...newUser, email: event.target.value })}
-                                />
-                            </div>
-                            {!isEditMode && (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Senha</label>
-                                    <input
-                                        type="password"
-                                        required
-                                        className="w-full border rounded p-2"
-                                        value={newUser.password}
-                                        onChange={(event) => setNewUser({ ...newUser, password: event.target.value })}
-                                    />
-                                </div>
-                            )}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700">Celular</label>
-                                <input
-                                    type="text"
-                                    className="w-full border rounded p-2"
-                                    placeholder="(00) 00000-0000"
-                                    value={newUser.cellphone}
-                                    onChange={(event) => setNewUser({ ...newUser, cellphone: event.target.value })}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700">Data de Nascimento</label>
-                                <input
-                                    type="date"
-                                    className="w-full border rounded p-2"
-                                    value={newUser.birthDate}
-                                    onChange={(event) => setNewUser({ ...newUser, birthDate: event.target.value })}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700">Gênero</label>
-                                <select
-                                    className="w-full border rounded p-2"
-                                    value={newUser.gender}
-                                    onChange={(event) => setNewUser({ ...newUser, gender: event.target.value })}
-                                >
-                                    <option value="">Selecione...</option>
-                                    <option value="Feminino">Feminino</option>
-                                    <option value="Masculino">Masculino</option>
-                                    <option value="Não-binário">Não-binário</option>
-                                    <option value="Mulher Trans">Mulher Trans</option>
-                                    <option value="Homem Trans">Homem Trans</option>
-                                    <option value="Outro">Outro</option>
-                                    <option value="Prefiro não responder">Prefiro não responder</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700">Função</label>
-                                <select
-                                    className="w-full border rounded p-2"
-                                    value={newUser.role}
-                                    onChange={(event) => setNewUser({ ...newUser, role: event.target.value as User['role'] })}
-                                >
-                                    <option value="EMPLOYEE">Funcionário</option>
-                                    <option value="ADMIN">Administrador</option>
-                                </select>
-                            </div>
+      <div>
+        <label className="block text-sm font-medium text-gray-700">Nome</label>
+        <input
+          type="text"
+          name="name"
+          data-testid="member-name"
+          required
+          className="w-full border rounded p-2"
+          value={newUser.name}
+          onChange={(event) => setNewUser({ ...newUser, name: event.target.value })}
+        />
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-gray-700">Email</label>
+        <input
+          type="email"
+          name="email"
+          data-testid="member-email"
+          required
+          className="w-full border rounded p-2"
+          value={newUser.email}
+          onChange={(event) => setNewUser({ ...newUser, email: event.target.value })}
+        />
+      </div>
+      {!isEditMode && (
+        <div>
+          <label className="block text-sm font-medium text-gray-700">Senha</label>
+          <input
+            type="password"
+            name="password"
+            data-testid="member-password"
+            required
+            className="w-full border rounded p-2"
+            value={newUser.password}
+            onChange={(event) => setNewUser({ ...newUser, password: event.target.value })}
+          />
+        </div>
+      )}
+      <div>
+        <label className="block text-sm font-medium text-gray-700">Celular</label>
+        <input
+          type="text"
+          name="cellphone"
+          data-testid="member-cellphone"
+          className="w-full border rounded p-2"
+          placeholder="(00) 00000-0000"
+          value={newUser.cellphone}
+          onChange={(event) => setNewUser({ ...newUser, cellphone: event.target.value })}
+        />
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-gray-700">Data de Nascimento</label>
+        <input
+          type="date"
+          name="birthDate"
+          data-testid="member-birthDate"
+          className="w-full border rounded p-2"
+          value={newUser.birthDate}
+          onChange={(event) => setNewUser({ ...newUser, birthDate: event.target.value })}
+        />
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-gray-700">Gênero</label>
+        <select
+          name="gender"
+          data-testid="member-gender"
+          className="w-full border rounded p-2"
+          value={newUser.gender}
+          onChange={(event) => setNewUser({ ...newUser, gender: event.target.value })}
+        >
+          <option value="">Selecione...</option>
+          <option value="Feminino">Feminino</option>
+          <option value="Masculino">Masculino</option>
+          <option value="Não-binário">Não-binário</option>
+          <option value="Mulher Trans">Mulher Trans</option>
+          <option value="Homem Trans">Homem Trans</option>
+          <option value="Outro">Outro</option>
+          <option value="Prefiro não responder">Prefiro não responder</option>
+        </select>
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-gray-700">Função</label>
+        <select
+          name="role"
+          data-testid="member-role"
+          className="w-full border rounded p-2"
+          value={newUser.role}
+          onChange={(event) => setNewUser({ ...newUser, role: event.target.value as User['role'] })}
+        >
+          <option value="EMPLOYEE">Funcionário</option>
+          <option value="ADMIN">Administrador</option>
+        </select>
+      </div>
                             <div className="flex justify-end gap-2 mt-4">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsModalOpen(false)}
-                                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
-                                >
-                                    Cancelar
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700"
-                                >
-                                    {isEditMode ? 'Atualizar' : 'Salvar'}
-                                </button>
+<button
+  type="button"
+  name="cancel"
+  onClick={() => setIsModalOpen(false)}
+  className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
+>
+  Cancelar
+</button>
+<button
+  type="submit"
+  name="submit"
+  className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700"
+>
+  {isEditMode ? 'Atualizar' : 'Salvar'}
+</button>
                             </div>
                         </form>
                     </div>

@@ -5,7 +5,6 @@ import { ToastProvider } from './context/ToastContext';
 import { LoadingProvider } from './context/LoadingContext';
 import GlobalOverlay from './components/ui/GlobalOverlay';
 import { LoginPage } from './pages/auth/LoginPage';
-import { SetupWizard } from './pages/setup/SetupWizard';
 import { DashboardHome } from './pages/dashboard/DashboardHome';
 import { ProductsPage } from './pages/products/ProductsPage';
 import { OrdersPage } from './pages/orders/OrdersList';
@@ -49,12 +48,11 @@ const PrivateRoute = () => {
 };
 
 function AppRoutes() {
-  return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/setup" element={<SetupWizard />} />
+return (
+<Routes>
+<Route path="/login" element={<LoginPage />} />
 
-      <Route element={<PrivateRoute />}>
+<Route element={<PrivateRoute />}>
         <Route path="/" element={<DashboardHome />} />
 
         {/* Produtos e Categorias */}

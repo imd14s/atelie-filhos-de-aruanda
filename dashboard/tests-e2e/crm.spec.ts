@@ -387,25 +387,35 @@ test.describe('Dashboard Phase 4: CRM - DDT Pattern', () => {
       expect(pageLoaded).toBeTruthy();
     });
 
-    test('CRM02: View review metrics', async ({ page }) => {
-      await page.goto('/messages');
-      
-      // Switch to Reviews tab
-      const reviewsTab = page.getByRole('button', { name: 'Avaliações' });
-      if (await reviewsTab.isVisible()) {
-        await reviewsTab.click();
-        await page.waitForLoadState('networkidle');
-        await expect(page.getByTestId('crm-content-loaded')).toBeVisible({ timeout: 10000 });
-        await page.waitForTimeout(1000);
-      }
-      
-      // Check page loaded correctly - look for any review-related content
-      const pageContent = page.locator('body');
-      const contentText = await pageContent.textContent();
-      
-      // Either has reviews or empty state message
-      const hasContent = contentText?.includes('Avaliações') || contentText?.includes('Pendente') || contentText?.includes('Aprovada') || contentText?.includes('Nenhuma');
-      expect(hasContent).toBeTruthy();
-    });
+test('CRM02: View review metrics', async ({ page }) => {
+  await page.goto('/messages');
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(1000);
+
+  // Switch to Reviews tab
+  const reviewsTab = page.getByRole('button', { name: 'Avaliações' });
+  if (await reviewsTab.isVisible()) {
+    await reviewsTab.click();
+    
+    // Wait for tab switch animation and content to load
+    await page.waitForTimeout(500);
+    
+    // Wait for the page title to change to "Avaliações de Produtos"
+    const reviewsTitle = page.getByText('Avaliações de Produtos');
+    await expect(reviewsTitle).toBeVisible({ timeout: 10000 });
+    
+    // Wait for content to stabilize
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(500);
+  }
+
+  // Check page loaded correctly - look for any review-related content
+  const pageContent = page.locator('body');
+  const contentText = await pageContent.textContent();
+
+  // Either has reviews or empty state message
+  const hasContent = contentText?.includes('Avaliações') || contentText?.includes('Pendente') || contentText?.includes('Aprovada') || contentText?.includes('Nenhuma');
+  expect(hasContent).toBeTruthy();
+});
   });
 });

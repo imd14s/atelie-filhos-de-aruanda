@@ -80,15 +80,15 @@ class AuditControllerTest {
 		mockMvc.perform(get("/api/admin/audit-logs")).andExpect(status().isUnauthorized());
 	}
 
-	@Test
-	@DisplayName("GET /api/admin/audit-logs - Should return paginated audit logs")
-	void listAuditLogs_ShouldReturnPaginatedResults() throws Exception {
-		mockAuthentication(adminPrincipal);
+  @Test
+  @DisplayName("GET /api/admin/audit-logs - Should return paginated audit logs")
+  void listAuditLogs_ShouldReturnPaginatedResults() throws Exception {
+    mockAuthentication(adminPrincipal);
 
-		Page<AuditLog> mockPage = new PageImpl<>(List.of(), Pageable.ofSize(10), 0);
-		when(auditService.findAll(any(Pageable.class))).thenReturn(mockPage);
+    Page<AuditLog> mockPage = new PageImpl<>(List.of(), Pageable.ofSize(10), 0);
+    when(auditService.findAll(any(), any(), any(), any(Pageable.class))).thenReturn(mockPage);
 
-		mockMvc.perform(get("/api/admin/audit-logs").param("page", "0").param("size", "10")).andExpect(status().isOk())
-				.andExpect(jsonPath("$.content").isArray()).andExpect(jsonPath("$.totalElements").value(0));
-	}
+    mockMvc.perform(get("/api/admin/audit-logs").param("page", "0").param("size", "10")).andExpect(status().isOk())
+        .andExpect(jsonPath("$.content").isArray()).andExpect(jsonPath("$.totalElements").value(0));
+  }
 }
