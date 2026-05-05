@@ -4,6 +4,42 @@ Este documento registra as decisões técnicas, causas raiz e padrões adotados 
 
 ---
 
+## 36. TASK 008 - Remoção de Mock Files dos Testes E2E (2026-05-05)
+
+### Problema Identificado
+Arquivo `dashboard/tests-e2e/mocks.ts` continha funções de mock que interferiam nos testes de integração:
+- `mockLogin()` - simula resposta de login
+- `setupApiMocks()` - mocka múltiplas APIs
+- Diversos dados mockados
+
+### Causa Raiz
+Os testes E2E do Dashboard estavam configurados para usar mocks de API em vez de chamadas reais ao backend.
+
+### Solução Adotada
+1. **Removido arquivo `mocks.ts`** - Funções de mock não são mais necessárias
+2. **Mantido `auth-helpers.ts`** - Contém funções de login REAL (não mock):
+   - `realLogin()` - usa API `/login` real
+   - `realLogout()` - logout real
+   - `isAuthenticated()` - verifica autenticação real
+   - `ensureLoggedOut()` - limpa sessão real
+
+### Critérios de Aceite Alcançados
+- [x] Nenhum teste usa `mockLogin` ou `setupApiMocks` (arquivo mocks.ts removido)
+- [x] Arquivo `mocks.ts` removido
+- [x] Arquivo `auth-helpers.ts` mantido (não era mock, era helper real)
+- [x] Testes E2E auth.spec.ts passam sem mocks (19 passed)
+- [x] Testes E2E catalog.spec.ts passam sem mocks (37 passed)
+
+### Worktree/Branch
+- Worktree: `../task-008-remove-mocks`
+- Branch: `fix/dashboard-remove-mocks`
+
+### Resultado
+- ✅ Task 008 concluída
+- ✅ Todos os testes E2E passando com API real
+
+---
+
 ## 35. Correção de Testes Desabilitados: MercadoPagoCustomerClientTest e BlogControllerIntegrationTest (2026-05-03)
 
 ### Problema Identificado
