@@ -19,14 +19,14 @@ export const AdminProviderService = {
         });
     },
 
-    getProviderConfig: async (providerId: string, _envParam: string = 'PRODUCTION'): Promise<ProviderConfig | null> => {
-        try {
-            const { data } = await api.get<ProviderConfig>(`/admin/provider-configs/${providerId}/${env}`);
-            return data;
-        } catch {
-            return null;
-        }
-    },
+  getProviderConfig: async (providerId: string, environment: string = 'PRODUCTION'): Promise<ProviderConfig | null> => {
+    try {
+      const { data } = await api.get<ProviderConfig>(`/admin/provider-configs/${providerId}/${environment}`);
+      return data;
+    } catch {
+      return null;
+    }
+  },
 
     saveProviderConfig: async (config: ProviderConfig) => {
         return api.post('/admin/provider-configs', config);

@@ -2620,3 +2620,119 @@ private List<ProductMedia> media = new java.util.ArrayList<>();
 2. **Builder pattern:** O builder reflete o estado do objeto - se o campo não é inicializado, o builder retorna null
 3. **NPE em cascata:** Um null em domain model pode causar NPE em múltiplos testes e serviços
 4. **Testes primeiro:** Os testes DDT já estavam corretos, apontando para o bug no domínio
+
+---
+
+## 38. TASK 006 - Settings & Config Integration Tests (2026-05-05)
+
+### Problema Identificado
+Arquivos de serviço do dashboard para Settings & Config tinham bugs que impediam a integração correta com a API real do backend:
+
+1. **AdminProviderService.ts** - Parâmetro `env` não definido na função `getProviderConfig`
+2. **ConfigService.ts** - Múltiplos erros:
+   - Variáveis com nomes incorretos (`_category`, `c`, `d`)
+   - Referência a variável inexistente `c` ao invés de `item`
+   - Falta de documentação JSDoc
+3. **ShippingService.ts** - Erros críticos:
+   - Variável `p` não definida no filter (usando `_product`)
+   - Endpoint desatualizado (`/settings/payment` ao invés de `/admin/providers`)
+   - Parâmetro `status` ao invés de `enabled` no toggle
+4. **PaymentService.ts** - Vários problemas:
+   - Endpoint incorreto (`/settings/payment` ao invés de `/admin/providers`)
+   - Falta de filtro por `serviceType`
+   - Falta de documentação JSDoc
+
+### Arquivos Corrigidos
+1. **AdminProviderService.ts** - Corrigido parâmetro `environment`
+2. **ConfigService.ts** - Corrigidas todas as referências de variáveis e adicionada documentação
+3. **ShippingService.ts** - Corrigido endpoint, filter e toggle
+4. **PaymentService.ts** - Corrigido endpoint e adicionado filtro por tipo de serviço
+
+### Exemplos de Correções
+
+```typescript
+// ANTES (AdminProviderService.ts - ERRADO)
+getProviderConfig: async (providerId: string, _envParam: string = 'PRODUCTION'): Promise<ProviderConfig | null> => {
+  try {
+    const { data } = await api.get<ProviderConfig>(`/admin/provider-configs/${providerId}/${env}`);
+    return data;
+  } catch {
+    return null;
+  }
+},
+
+// DEPOIS (AdminProviderService.ts - CORRETO)
+getProviderConfig: async (providerId: string, environment: string = 'PRODUCTION'): Promise<ProviderConfig | null> => {
+  try {
+    const { data } = await api.get<ProviderConfig>(`/admin/provider-configs/${providerId}/${environment}`);
+    return data;
+  } catch {
+    return null;
+  }
+},
+```
+
+```typescript
+// ANTES (ConfigService.ts - ERRADO)
+return (data.content || []).map((_category: BackendConfig) => ({
+  configKey: c.key || c.configKey || '',  // 'c' não existe!
+  configValue: c.value || c.configValue || '',
+  configJson: c.configJson
+}));
+
+// DEPOIS (ConfigService.ts - CORRETO)
+return (data.content || []).map((item: BackendConfig) => ({
+  configKey: item.key || item.configKey || '',
+  configValue: item.value || item.configValue || '',
+  configJson: item.configJson
+}));
+```
+
+```typescript
+// ANTES (ShippingService.ts - ERRADO)
+getAll: async (): Promise<ShippingProvider[]> => {
+  const { data } = await api.get<{content: ShippingProvider[]>('/admin/providers');
+  return data.content ? data.content.filter(_product => p.serviceType === 'SHIPPING') : []; // 'p' não existe!
+},
+toggle: async (id: string, enabled: boolean) => {
+  return api.patch(`/admin/providers/${id}`, { status: enabled }); // 'status' não é o correto
+}
+
+// DEPOIS (ShippingService.ts - CORRETO)
+getAll: async (): Promise<ShippingProvider[]> => {
+  const { data } = await api.get<{content: ShippingProvider[]>('/admin/providers');
+  return data.content ? data.content.filter((provider: ShippingProvider) => provider.serviceType === 'SHIPPING') : [];
+},
+toggle: async (id: string, enabled: boolean) => {
+  return api.patch(`/admin/providers/${id}`, { enabled });
+}
+```
+
+```typescript
+// ANTES (PaymentService.ts - ERRADO)
+getAll: async (): Promise<PaymentProvider[]> => {
+  const { data } = await api.get<PaymentProvider[]>('/settings/payment'); // endpoint errado
+  return data;
+},
+
+// DEPOIS (PaymentService.ts - CORRETO)
+getAll: async (): Promise<PaymentProvider[]> => {
+  const { data } = await api.get<{content: PaymentProvider[]>('/admin/providers'); // endpoint correto
+  return data.content ? data.content.filter((provider: PaymentProvider) => provider.serviceType === 'PAYMENT') : [];
+},
+```
+
+### Resultado
+- ✅ **AdminProviderService** - Corrigido e funcional com backend
+- ✅ **ConfigService** - Todas as variáveis corrigidas, documentação adicionada
+- ✅ **ShippingService** - Endpoint e filter corrigidos
+- ✅ **PaymentService** - Endpoint e filtro por serviceType corrigidos
+- ✅ Typecheck passa sem erros
+- ✅ Serviços alinhados com AdminProviderController, AdminProviderConfigController, AdminConfigController
+
+### Lições Aprendidas
+1. **Revisão de código rigorosa**: Sempre verificar se variáveis referenciadas existem
+2. **Endpoints do backend**: Confirmar endpoints reais no backend antes de implementar
+3. **Nomenclatura consistente**: Usar nomes descritivos e consistentes (`provider`, `item`, `environment`)
+4. **Documentação JSDoc**: Adicionar comentários explicando funções e parâmetros
+5. **Testes são fonte de verdade**: Os testes E2E guiam as correções necessárias

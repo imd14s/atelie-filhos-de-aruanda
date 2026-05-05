@@ -10,26 +10,49 @@ interface BackendConfig {
   content?: BackendConfig[];
 }
 
+/**
+ * Config Service
+ * Handles system configuration operations via AdminConfigController API
+ */
 export const ConfigService = {
+  /**
+   * Fetches all system configurations
+   * @returns Promise resolving to array of system configurations
+   */
   getAll: async (): Promise<SystemConfig[]> => {
     const { data } = await api.get<BackendConfig>('/admin/configs');
-    return (data.content || []).map((_category: BackendConfig) => ({
-      configKey: c.key || c.configKey || '',
-      configValue: c.value || c.configValue || '',
-      configJson: c.configJson
+    return (data.content || []).map((item: BackendConfig) => ({
+      configKey: item.key || item.configKey || '',
+      configValue: item.value || item.configValue || '',
+      configJson: item.configJson
     }));
   },
 
-    upsert: async (config: CreateConfigDTO) => {
-        return api.post('/admin/configs', config);
-    },
+  /**
+   * Creates or updates a configuration
+   * @param config - Configuration data to save
+   * @returns Promise resolving when configuration is saved
+   */
+  upsert: async (config: CreateConfigDTO) => {
+    return api.post('/admin/configs', config);
+  },
 
-    delete: async (key: string) => {
-        return api.delete(`/admin/configs/${key}`);
-    },
+  /**
+   * Deletes a configuration by key
+   * @param key - Configuration key to delete
+   * @returns Promise resolving when deletion is complete
+   */
+  delete: async (key: string) => {
+    return api.delete(`/admin/configs/${key}`);
+  },
 
-    get: async (key: string): Promise<SystemConfig | null> => {
-        const configs = await ConfigService.getAll();
-        return configs.find(_category => c.configKey === key) || null;
-    }
+  /**
+   * Gets a single configuration by key
+   * @param key - Configuration key to search for
+   * @returns Promise resolving to configuration or null if not found
+   */
+  get: async (key: string): Promise<SystemConfig | null> => {
+    const configs = await ConfigService.getAll();
+    return configs.find(item => item.configKey === key) || null;
+  }
 };
