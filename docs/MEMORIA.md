@@ -4,6 +4,67 @@ Este documento registra as decisões técnicas, causas raiz e padrões adotados 
 
 ---
 
+## 36. TASK 001 - Auth Integration Tests: Correção de Autenticação do Dashboard (2026-05-05)
+
+### Problema Identificado
+O dashboard usava autenticação baseada em mocks nos testes E2E, sem consumir a API real do backend. A implementação não possuía `AuthService.ts` dedicado, o `AuthContext` não armazenava dados do usuário, e o `LoginPage` não tratava erros específicos do backend.
+
+### Causa Raiz
+1. **AuthService.ts inexistente**: A lógica de auth estava espalhada entre `LoginPage.tsx` e `AuthContext.tsx` sem service dedicado
+2. **AuthContext incompleto**: Não armazenava perfil do usuário, não distinguia sessão expirada de logout manual
+3. **LoginPage sem tratamento de erros**: Catch genérico não distinguia 401 (credenciais), 403 (acesso negado), 422 (validação)
+4. **axios.ts redirecionamento agressivo**: 401 em qualquer endpoint (incluindo /auth/login) causava redirect
+
+### Solução Adotada
+
+#### 1. Criado `AuthService.ts` (novo arquivo)
+- `login()`: POST /auth/login com credenciais, retorna AuthUserProfile
+- `getCurrentUser()`: GET /auth/me para validar cookie HttpOnly
+- `logout()`: POST /auth/logout para limpar cookie
+- `parseAuthError()`: Mapeia status HTTP para mensagens específicas (401, 403, 422, 500, ERR_NETWORK)
+
+#### 2. Corrigido `AuthContext.tsx`
+- Adicionado estado `user: AuthUserProfile | null` para armazenar perfil real
+- Adicionado `isSessionExpired: boolean` para distinguir sessão expirada de logout manual
+- `login()` agora recebe AuthUserProfile como parâmetro
+- `logout()` marca `isSessionExpired = true` antes de redirecionar
+- Validação de sessão via `AuthService.getCurrentUser()` em vez de `api.get('/auth/me')` direto
+
+#### 3. Corrigido `LoginPage.tsx`
+- Usa `AuthService.login()` em vez de `api.post('/auth/login')` direto
+- Usa `AuthService.parseAuthError()` para mensagens de erro específicas por status HTTP
+- Login() do context recebe o userProfile retornado pela API
+
+#### 4. Corrigido `axios.ts`
+- Interceptor 401 agora distingue endpoints de auth (/auth/login, /auth/me) de endpoints protegidos
+- Não redireciona para /login em erros de auth endpoints
+- Usa `sessionStorage.setItem('sessionExpired', 'true')` para indicar sessão expirada
+
+### Padrões Estabelecidos
+- **Cookie-based auth**: Backend usa HttpOnly cookie `auth_token_admin` (7 dias), nãoBearer token no header
+- **Auth via X-App-ID**: Header `X-App-ID: dashboard` é obrigatório para auth do dashboard (já configurado no axios.ts)
+- **Sem refresh token**: Backend não tem endpoint de refresh token. Cookie de 7 dias funciona como sessão persistente.
+- **Service layer**: Sempre criar service dedicado (ex: AuthService.ts) em vez de chamar api diretamente nos componentes
+
+### Resultado
+- ✅ 19/19 testes auth.spec.ts passando (3 skipped - funcionalidades não planejadas)
+- ✅ TypeScript compilando sem erros
+- ✅ ESLint passando nos arquivos modificados
+- ✅ Login funciona com backend real (validado via curl)
+
+### Arquivos Criados/Alterados
+- `dashboard/src/services/AuthService.ts` - **NOVO** - Service de autenticação
+- `dashboard/src/context/AuthContext.tsx` - Corrigido - Gerenciamento de estado real
+- `dashboard/src/pages/auth/LoginPage.tsx` - Corrigido - Usa AuthService, erros específicos
+- `dashboard/src/api/axios.ts` - Corrigido - Interceptor 401 seletivo
+
+### Lição Aprendida
+- **Backend LoginResponse**: O campo `token` é `@JsonIgnore` no backend - ele NÃO vem no JSON. O token é transmitido apenas via HttpOnly cookie. O frontend nunca acessa o token diretamente.
+- **AuthCookieHelper**: Cookie name é `auth_token_admin` para dashboard (appId="dashboard") e `auth_token_customer` para store (appId="store")
+- **JwtAuthenticationFilter**: Suporta cookie-based e Bearer header. Para dashboard, prioriza cookie `auth_token_admin`.
+
+---
+
 ## 35. Correção de Testes Desabilitados: MercadoPagoCustomerClientTest e BlogControllerIntegrationTest (2026-05-03)
 
 ### Problema Identificado

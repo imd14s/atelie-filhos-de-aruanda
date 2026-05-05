@@ -13,10 +13,14 @@ export const api = axios.create({
   withCredentials: true,
 });
 
+/**
+ * Request interceptor.
+ * Starts the loading indicator for all requests.
+ * Write operations (POST, PUT, DELETE, PATCH) show a global overlay.
+ * Read operations (GET) show only a progress bar.
+ */
 api.interceptors.request.use(
   (config) => {
-    // Escritas (POST, PUT, DELETE) mostram overlay global
-    // Leituras (GET) mostram apenas barra de progresso
     const isWriteOperation = ['post', 'put', 'delete', 'patch'].includes(config.method?.toLowerCase() || '');
     loadingControl.start(isWriteOperation);
     return config;
@@ -27,6 +31,13 @@ api.interceptors.request.use(
   }
 );
 
+/**
+ * Response interceptor.
+ * Handles 401 Unauthorized responses by redirecting to the login page
+ * with a session expiration indicator. Only redirects if the user is
+ * currently on a protected route (not already on /login).
+ * For 403 Forbidden responses on auth endpoints, rejects without redirect.
+ */
 api.interceptors.response.use(
   (response) => {
     loadingControl.stop();
@@ -34,14 +45,17 @@ api.interceptors.response.use(
   },
   (error) => {
     loadingControl.stop();
+
     if (error.response?.status === 401) {
-      console.warn('Sessão expirada ou não autorizada. Redirecionando para login.');
-      // Só redireciona se não estiver já na página de login
-      if (!window.location.pathname.includes('/login')) {
+      const requestUrl = error.config?.url || '';
+      const isAuthEndpoint = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/me');
+
+      if (!isAuthEndpoint && !window.location.pathname.includes('/login')) {
+        sessionStorage.setItem('sessionExpired', 'true');
         window.location.href = '/login';
       }
     }
+
     return Promise.reject(error);
   }
 );
-

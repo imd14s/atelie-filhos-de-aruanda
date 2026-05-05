@@ -1,11 +1,21 @@
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../../context/AuthContext';
-import { api } from '../../api/axios';
+import { AuthService } from '../../services/AuthService';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../context/ToastContext';
 
+/**
+ * LoginPage
+ * Renders the authentication form for the admin dashboard.
+ * Uses the real backend API for login via AuthService.
+ * Displays specific error messages based on HTTP status codes from the backend.
+ * Shows loading state during the authentication request.
+ * Redirects to the dashboard home page on successful login.
+ *
+ * @returns LoginPage component with form, error display, and loading state
+ */
 export function LoginPage() {
   const { register, handleSubmit, formState: { errors } } = useForm<{ email: string; password: string }>();
   const { login } = useAuth();
@@ -14,16 +24,24 @@ export function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
 
-  const onSubmit = async (data: Record<string, string>) => {
+  /**
+   * Handles form submission for login.
+   * Calls the real backend API via AuthService.login().
+   * On success: updates auth context with user profile and navigates to home.
+   * On error: displays a specific error message based on the HTTP status code.
+   *
+   * @param data - Form data containing email and password
+   */
+  const onSubmit = async (data: { email: string; password: string }) => {
     setLoginError(null);
     setIsLoading(true);
     try {
-      await api.post('/auth/login', data);
-      login();
+      const userProfile = await AuthService.login(data);
+      login(userProfile);
       addToast('Bem-vindo ao painel!', 'success');
       navigate('/');
-    } catch {
-      const errorMessage = 'Caminho errado ou credenciais inválidas.';
+    } catch (error) {
+      const errorMessage = AuthService.parseAuthError(error);
       setLoginError(errorMessage);
       addToast(errorMessage, 'error');
     } finally {
@@ -36,13 +54,13 @@ export function LoginPage() {
       <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
         <h2 className="text-2xl font-bold mb-6 text-center text-gray-800">Acesso Administrativo</h2>
 
-<form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      {loginError && (
-        <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">
-          {loginError}
-        </div>
-      )}
-      <div>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {loginError && (
+            <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">
+              {loginError}
+            </div>
+          )}
+          <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email</label>
             <input
               {...register('email', { required: 'Obrigatório' })}
