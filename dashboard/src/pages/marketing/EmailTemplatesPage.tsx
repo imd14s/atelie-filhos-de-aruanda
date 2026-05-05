@@ -68,7 +68,7 @@ const loadData = async () => {
         setIsSaving(true);
         try {
             await api.put(`/marketing/email-templates/${editingTemplate.id}`, editingTemplate);
-            setTemplates(prev => prev.map(_tenant => t.id === editingTemplate.id ? editingTemplate : t));
+            setTemplates(prev => prev.map(template => template.id === editingTemplate.id ? editingTemplate : template));
             setEditingTemplate(null);
             addToast('Template atualizado com sucesso!', 'success');
         } catch (error) {
@@ -79,15 +79,15 @@ const loadData = async () => {
         }
     };
 
-    const handleCreate = async (_event: React.FormEvent) => {
-        e.preventDefault();
+    const handleCreate = async (event: React.FormEvent) => {
+        event.preventDefault();
         setIsSaving(true);
         try {
-            const _response = await api.post('/marketing/email-templates', {
+            const response = await api.post('/marketing/email-templates', {
                 ...newTemplate,
                 signatureId: newTemplate.signatureId || null
             });
-            setTemplates(prev => [...prev, res.data]);
+            setTemplates(prev => [...prev, response.data]);
             setIsModalOpen(false);
             setNewTemplate({
                 name: '',
@@ -106,12 +106,12 @@ const loadData = async () => {
         }
     };
 
-    const handleDelete = async (id: string, _event: React.MouseEvent) => {
-        e.stopPropagation();
+    const handleDelete = async (id: string, event: React.MouseEvent) => {
+        event.stopPropagation();
         if (!confirm('Tem certeza que deseja excluir este template?')) return;
         try {
             await api.delete(`/marketing/email-templates/${id}`);
-            setTemplates(prev => prev.filter(_tenant => t.id !== id));
+            setTemplates(prev => prev.filter(template => template.id !== id));
             if (editingTemplate?.id === id) setEditingTemplate(null);
             addToast('Template excluído.', 'success');
         } catch (error) {
@@ -154,7 +154,7 @@ const loadData = async () => {
                                 placeholder="Ex: Boas-vindas"
                                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                                 value={newTemplate.name}
-                                onChange={_event => setNewTemplate({ ...newTemplate, name: e.target.value })}
+                                onChange={event => setNewTemplate({ ...newTemplate, name: event.target.value })}
                             />
                         </div>
                         <div>
@@ -165,7 +165,7 @@ const loadData = async () => {
                                 placeholder="Ex: WELCOME_EMAIL"
                                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none uppercase"
                                 value={newTemplate.slug}
-                                onChange={_event => setNewTemplate({ ...newTemplate, slug: e.target.value.toUpperCase() })}
+                                onChange={event => setNewTemplate({ ...newTemplate, slug: event.target.value.toUpperCase() })}
                             />
                         </div>
                     </div>
@@ -178,7 +178,7 @@ const loadData = async () => {
                             placeholder="Assunto que o cliente verá"
                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                             value={newTemplate.subject}
-                            onChange={_event => setNewTemplate({ ...newTemplate, subject: e.target.value })}
+                            onChange={event => setNewTemplate({ ...newTemplate, subject: event.target.value })}
                         />
                     </div>
 
@@ -187,11 +187,11 @@ const loadData = async () => {
                         <select
                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                             value={newTemplate.signatureId}
-                            onChange={_event => setNewTemplate({ ...newTemplate, signatureId: e.target.value })}
+                            onChange={event => setNewTemplate({ ...newTemplate, signatureId: event.target.value })}
                         >
                             <option value="">Sem assinatura</option>
-                            {signatures.map(_sigParam => (
-                                <option key={sig.id} value={sig.id}>{sig.name}</option>
+                            {signatures.map(signature => (
+                                <option key={signature.id} value={signature.id}>{signature.name}</option>
                             ))}
                         </select>
                     </div>
@@ -229,13 +229,13 @@ const loadData = async () => {
                 <div className="space-y-4">
                     {loading ? (
                         <div className="p-10 text-center text-gray-400">Carregando...</div>
-                    ) : templates.map(_tenant => (
+                    ) : templates.map(template => (
                         <div
-                            key={t.id}
-                            onClick={() => handleEdit(t)}
+                            key={template.id}
+                            onClick={() => handleEdit(template)}
                             className={clsx(
                                 "p-4 rounded-xl border-2 cursor-pointer transition group relative",
-                                editingTemplate?.id === t.id
+                                editingTemplate?.id === template.id
                                     ? "border-indigo-600 bg-indigo-50"
                                     : "border-transparent bg-white hover:border-gray-200 shadow-sm"
                             )}
@@ -243,16 +243,16 @@ const loadData = async () => {
                             <div className="flex items-center gap-3">
                                 <div className={clsx(
                                     "p-2 rounded-lg",
-                                    t.active ? "bg-green-100 text-green-600" : "bg-gray-100 text-gray-400"
+                                    template.active ? "bg-green-100 text-green-600" : "bg-gray-100 text-gray-400"
                                 )}>
                                     <Mail className="w-5 h-5" />
                                 </div>
                                 <div className="flex-1">
-                                    <h3 className="font-semibold text-gray-900">{t.name}</h3>
-                                    <p className="text-xs text-gray-500 uppercase tracking-wider">{t.slug}</p>
+                                    <h3 className="font-semibold text-gray-900">{template.name}</h3>
+                                    <p className="text-xs text-gray-500 uppercase tracking-wider">{template.slug}</p>
                                 </div>
                                 <button
-                                    onClick={(_event) => handleDelete(t.id, e)}
+                                    onClick={(event) => handleDelete(template.id, event)}
                                     className="p-2 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
                                 >
                                     <Trash2 size={16} />
@@ -276,7 +276,7 @@ const loadData = async () => {
                                         <input
                                             type="checkbox"
                                             checked={editingTemplate.active}
-                                            onChange={(_event) => setEditingTemplate({ ...editingTemplate, active: e.target.checked })}
+                                            onChange={event => setEditingTemplate({ ...editingTemplate, active: event.target.checked })}
                                             className="w-4 h-4 rounded text-indigo-600"
                                         />
                                         <span className="text-sm font-medium text-gray-700">Ativo</span>
@@ -299,7 +299,7 @@ const loadData = async () => {
                                     <input
                                         type="text"
                                         value={editingTemplate.subject}
-                                        onChange={(_event) => setEditingTemplate({ ...editingTemplate, subject: e.target.value })}
+                                        onChange={event => setEditingTemplate({ ...editingTemplate, subject: event.target.value })}
                                         className="w-full px-4 py-2 rounded-lg border focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                                     />
                                 </div>
@@ -310,12 +310,12 @@ const loadData = async () => {
                                         <PenTool className="w-5 h-5 text-gray-400" />
                                         <select
                                             value={editingTemplate.signatureId || ''}
-                                            onChange={(_event) => setEditingTemplate({ ...editingTemplate, signatureId: e.target.value || null })}
+                                            onChange={event => setEditingTemplate({ ...editingTemplate, signatureId: event.target.value || null })}
                                             className="w-full px-4 py-2 rounded-lg border focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                                         >
                                             <option value="">Sem Assinatura</option>
-                                            {signatures.map(_sigParam => (
-                                                <option key={sig.id} value={sig.id}>{sig.name}</option>
+                                            {signatures.map(signature => (
+                                                <option key={signature.id} value={signature.id}>{signature.name}</option>
                                             ))}
                                         </select>
                                     </div>
@@ -328,7 +328,7 @@ const loadData = async () => {
                                     </div>
                                     <RichTextEditor
                                         value={editingTemplate.content}
-                                        onChange={(_value) => setEditingTemplate({ ...editingTemplate, content: val })}
+                                        onChange={(value) => setEditingTemplate({ ...editingTemplate, content: value })}
                                     />
                                 </div>
                             </div>
