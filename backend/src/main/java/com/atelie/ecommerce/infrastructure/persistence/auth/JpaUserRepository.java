@@ -23,6 +23,8 @@ Optional<UserEntity> findByResetPasswordToken(String token);
 
 long countByRole(String role);
 
+long countByRole(com.atelie.ecommerce.domain.auth.model.Role role);
+
 long countByRoleAndEmailVerifiedTrue(String role);
 
 Page<UserEntity> findByRole(String role, Pageable pageable);

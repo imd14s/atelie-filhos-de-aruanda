@@ -15,6 +15,7 @@ import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.exception.ConflictException;
+import com.atelie.ecommerce.domain.exception.ForbiddenException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 
 @Service
@@ -89,14 +90,29 @@ public class AdminUserService {
 		return updated;
 	}
 
-	@Transactional
-	public void delete(UUID userId, UserPrincipal principal) {
-		if (!userRepository.existsById(userId)) {
-			throw new NotFoundException("Usuário não encontrado.");
-		}
-		userRepository.deleteById(userId);
-		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.DELETE,
-				com.atelie.ecommerce.domain.audit.model.AuditResource.USER, userId.toString(),
-				"Usuário excluído pelo administrador.", principal);
-	}
+@Transactional
+public void delete(UUID userId, UserPrincipal principal) {
+User userToDelete = userRepository.findById(userId)
+.orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+
+if (userToDelete.getEmail().equalsIgnoreCase("admin@atelie.com")) {
+throw new ForbiddenException("Não é possível excluir o usuário administrador principal.");
+}
+
+if (userToDelete.getRole() == Role.ADMIN) {
+long adminCount = userRepository.countByRole(Role.ADMIN);
+if (adminCount <= 1) {
+throw new ForbiddenException("Não é possível excluir o último usuário administrador.");
+}
+}
+
+if (userToDelete.getEmail().equalsIgnoreCase(principal.getEmail())) {
+throw new ForbiddenException("Não é possível excluir sua própria conta.");
+}
+
+userRepository.deleteById(userId);
+auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.DELETE,
+com.atelie.ecommerce.domain.audit.model.AuditResource.USER, userId.toString(),
+"Usuário excluído pelo administrador.", principal);
+}
 }

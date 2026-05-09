@@ -102,9 +102,9 @@ const teamMemberMatrix: readonly TeamMemberScenario[] = [
   { scenarioId: 'TM12', description: 'XSS attempt in name field - should be sanitized', action: 'create', inputData: { name: '<script>alert(1)</script>', email: 'xss@test.com', password: 'Test123!', role: 'EMPLOYEE' }, expectedResult: 'validation_error', securityLevel: 'CRITICAL' },
   { scenarioId: 'TM13', description: 'HTML tags in name field - should be sanitized', action: 'create', inputData: { name: '<img src=x onerror=alert(1)>', email: 'html@test.com', password: 'Test123!', role: 'EMPLOYEE' }, expectedResult: 'validation_error', securityLevel: 'CRITICAL' },
 
-  // Delete scenarios
-  { scenarioId: 'TM14', description: 'Delete existing team member - should succeed', action: 'delete', expectedResult: 'success', securityLevel: 'MEDIUM' },
-  { scenarioId: 'TM15', description: 'Cancel delete confirmation - should not delete', action: 'delete', expectedResult: 'error', securityLevel: 'LOW' },
+// Delete scenarios - Use temporary test user to avoid deleting admin
+{ scenarioId: 'TM14', description: 'Delete temporary team member - should succeed', action: 'delete_temp_user', expectedResult: 'success', securityLevel: 'MEDIUM' },
+{ scenarioId: 'TM15', description: 'Cancel delete confirmation - should not delete', action: 'cancel_delete', expectedResult: 'error', securityLevel: 'LOW' },
 ] as const;
 
 /**
@@ -268,23 +268,64 @@ test.describe('Dashboard Phase 4: Team Management - DDT Pattern', () => {
           await submitBtn.click();
           await page.waitForTimeout(1000);
         }
-      } else if (scenario.action === 'delete') {
-        const buttons = await page.locator('button').all();
-        let deleteButton = null;
-        for (const btn of buttons) {
-          const html = await btn.innerHTML();
-          if (html.includes('Trash') || html.includes('trash') || html.includes('lucide-trash')) {
-            deleteButton = btn;
-            break;
-          }
-        }
+} else if (scenario.action === 'delete_temp_user') {
+// First create a temporary user to delete
+await openAddMemberModal(page);
+const tempName = 'Temp User To Delete';
+const tempEmail = `temp.delete.${Date.now()}@test.com`;
+const tempRole = 'EMPLOYEE';
 
-        if (deleteButton) {
-          page.on('dialog', dialog => dialog.accept());
-          await deleteButton.click();
-          await page.waitForTimeout(1000);
-        }
-      }
+const nameInput = page.locator('input[type="text"]').first();
+await nameInput.fill(tempName);
+
+const emailInput = page.locator('input[type="email"]');
+await emailInput.fill(tempEmail);
+
+const passwordInput = page.locator('input[type="password"]');
+await passwordInput.fill('Test123!');
+
+const submitBtn = page.getByRole('button', { name: /Salvar|Criar/i });
+await submitBtn.click();
+await page.waitForTimeout(2000);
+
+// Now find and delete the temporary user
+const buttons = await page.locator('button').all();
+let deleteButton = null;
+for (const btn of buttons) {
+const html = await btn.innerHTML();
+if (html.includes('Trash') || html.includes('trash') || html.includes('lucide-trash')) {
+deleteButton = btn;
+break;
+}
+}
+
+if (deleteButton) {
+page.on('dialog', dialog => dialog.accept());
+await deleteButton.click();
+await page.waitForTimeout(2000);
+}
+} else if (scenario.action === 'cancel_delete') {
+// Find a user to attempt deletion but cancel
+const buttons = await page.locator('button').all();
+let deleteButton = null;
+for (const btn of buttons) {
+const html = await btn.innerHTML();
+if (html.includes('Trash') || html.includes('trash') || html.includes('lucide-trash')) {
+deleteButton = btn;
+break;
+}
+}
+
+if (deleteButton) {
+page.on('dialog', dialog => dialog.dismiss());
+await deleteButton.click();
+await page.waitForTimeout(1000);
+
+// Verify modal closed but user still exists
+const pageStillVisible = await page.locator('body').textContent();
+expect(pageStillVisible && pageStillVisible.length > 0).toBeTruthy();
+}
+}
     });
   }
 

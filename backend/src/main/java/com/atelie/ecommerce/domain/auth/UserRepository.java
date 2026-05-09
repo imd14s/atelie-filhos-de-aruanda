@@ -18,6 +18,8 @@ Optional<User> findByResetPasswordToken(String token);
 
 long countByRole(String role);
 
+long countByRole(com.atelie.ecommerce.domain.auth.model.Role role);
+
 long countByRoleAndEmailVerifiedTrue(String role);
 
 User save(User user);

@@ -43,6 +43,11 @@ return jpaUserRepository.countByRole(role);
 }
 
 @Override
+public long countByRole(Role role) {
+return jpaUserRepository.countByRole(role);
+}
+
+@Override
 public long countByRoleAndEmailVerifiedTrue(String role) {
 return jpaUserRepository.countByRoleAndEmailVerifiedTrue(role);
 }
