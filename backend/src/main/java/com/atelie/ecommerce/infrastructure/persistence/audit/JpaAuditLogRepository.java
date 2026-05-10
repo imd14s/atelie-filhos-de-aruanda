@@ -16,7 +16,8 @@ public interface JpaAuditLogRepository extends JpaRepository<AuditLogEntity, UUI
 	long deleteByTimestampBefore(java.time.Instant timestamp);
 
 	@Query("SELECT a FROM AuditLogEntity a WHERE " + "(:action IS NULL OR a.action = :action) AND "
-			+ "(:startDate IS NULL OR a.timestamp >= :startDate) AND " + "(:endDate IS NULL OR a.timestamp <= :endDate)")
+			+ "(:startDate IS NULL OR a.timestamp >= CAST(:startDate AS timestamp)) AND "
+			+ "(:endDate IS NULL OR a.timestamp <= CAST(:endDate AS timestamp))")
 	Page<AuditLogEntity> findByFilters(@Param("action") com.atelie.ecommerce.domain.audit.model.AuditAction action,
 			@Param("startDate") java.time.Instant startDate, @Param("endDate") java.time.Instant endDate,
 			Pageable pageable);

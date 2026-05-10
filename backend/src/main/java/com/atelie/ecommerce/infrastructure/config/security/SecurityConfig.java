@@ -96,8 +96,7 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						// Webhooks (devem ser públicos para receber notificações de provedores)
 						.requestMatchers("/api/webhooks/**").permitAll()
 
-						// Proteções específicas
-						.requestMatchers("/api/auth/**").authenticated()
+// Proteções específicas
 						.requestMatchers(HttpMethod.GET, "/api/subscription-plans/**").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/subscription-plans/*/calculate").permitAll()
 
