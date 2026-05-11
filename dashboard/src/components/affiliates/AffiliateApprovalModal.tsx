@@ -72,9 +72,9 @@ export function AffiliateApprovalModal({
         couponCode: couponCode || undefined,
       });
       handleClose();
-    } catch (_exception) {
+    } catch (exception) {
       setError('Erro ao aprovar afiliado. Tente novamente.');
-      console.error('Error approving affiliate:', err);
+      console.error('Error approving affiliate:', exception);
     } finally {
       setLoading(false);
     }
@@ -101,15 +101,16 @@ export function AffiliateApprovalModal({
 
         {/* Commission Configuration */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="commission-rate" className="block text-sm font-medium text-gray-700 mb-2">
             Taxa de Comissão (%)
           </label>
           <input
+            id="commission-rate"
             type="number"
             min="1"
             max="50"
             value={commissionRate}
-            onChange={(_event) => setCommissionRate(Number(e.target.value))}
+            onChange={(event) => setCommissionRate(Number(event.target.value))}
             className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <p className="mt-1 text-xs text-gray-500">
@@ -120,16 +121,17 @@ export function AffiliateApprovalModal({
 
       {/* Coupon Discount Configuration */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="coupon-discount" className="block text-sm font-medium text-gray-700 mb-2">
           Desconto do Cupom (%)
         </label>
         <input
+          id="coupon-discount"
           type="number"
           min="1"
           max="30"
           step="0.5"
           value={couponDiscount}
-          onChange={(_event) => setCouponDiscount(Number(_event.target.value))}
+          onChange={(event) => setCouponDiscount(Number(event.target.value))}
           className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
         />
         <p className="mt-1 text-xs text-gray-500">
@@ -145,7 +147,7 @@ export function AffiliateApprovalModal({
         <input
           type="text"
           value={couponCode}
-          onChange={(_event) => setCouponCode(_event.target.value)}
+          onChange={(event) => setCouponCode(event.target.value)}
           placeholder="Ex: AFILIADO10"
           className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
         />

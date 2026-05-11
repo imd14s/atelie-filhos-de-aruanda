@@ -25,9 +25,9 @@ export function CreatableBlogCategorySelect({ categories, value, onChange, error
      * Maps blog categories into react-select options format.
      * Subcategories (those with parentId) are prefixed with "—" for visual hierarchy.
      */
-    const options = categories.map((_category) => ({
-        value: cat.id,
-        label: cat.parentId ? `— ${cat.name}` : cat.name,
+    const options = categories.map((category) => ({
+        value: category.id,
+        label: category.parentId ? `— ${category.name}` : category.name,
         isNew: false
     }));
 
@@ -38,7 +38,7 @@ export function CreatableBlogCategorySelect({ categories, value, onChange, error
      */
     const selectedOption = value?.startsWith('NEW_')
         ? { value, label: value.replace('NEW_', ''), isNew: true }
-        : options.find((_option) => opt.value === value) || null;
+        : options.find((option) => option.value === value) || null;
 
     /**
      * Handles option changes from the CreatableSelect.
@@ -51,11 +51,11 @@ export function CreatableBlogCategorySelect({ categories, value, onChange, error
             return;
         }
 
-        const _value = newValue as { value: string; label: string; __isNew__?: boolean };
-        if (val.__isNew__) {
-            onChange(`NEW_${val.label}`, val.label);
+        const newValueParsed = newValue as { value: string; label: string; __isNew__?: boolean };
+        if (newValueParsed.__isNew__) {
+            onChange(`NEW_${newValueParsed.label}`, newValueParsed.label);
         } else {
-            onChange(val.value);
+            onChange(newValueParsed.value);
         }
     };
 
@@ -66,8 +66,8 @@ export function CreatableBlogCategorySelect({ categories, value, onChange, error
     const isValidNewOption = (inputValue: string, _selectValue: unknown, selectOptions: readonly unknown[]) => {
         if (inputValue.trim().length < 3) return false;
         const exactMatch = selectOptions.some(
-            (_option) => {
-                const label = (opt as { label?: string }).label;
+            (option) => {
+                const label = (option as { label?: string }).label;
                 return label?.toLowerCase() === inputValue.trim().toLowerCase();
             }
         );

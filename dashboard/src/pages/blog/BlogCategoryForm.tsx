@@ -45,7 +45,7 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
     try {
       const data = await BlogService.getCategories();
       // Não pode ser pai dela mesma, nem selecionar filhas
-      setCategories(data.filter(_category => c.id !== id && !c.parentId));
+      setCategories(data.filter(category => category.id !== id && !category.parentId));
     } catch {
       console.error('Erro ao carregar categorias');
     }
@@ -55,7 +55,7 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
     try {
       setLoading(true);
       const data = await BlogService.getCategories();
-      const current = data.find(_category => c.id === id);
+      const current = data.find(category => category.id === id);
       if (current) {
         setFormData({
           name: current.name,
@@ -70,8 +70,8 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
     }
   };
 
-  const handleSubmit = async (_event: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     try {
       setLoading(true);
       if (isEditing) {
@@ -83,8 +83,8 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
       }
       onSuccess();
       onClose();
-    } catch (_exception: unknown) {
-      console.error('Erro ao salvar categoria:', err);
+    } catch (exception: unknown) {
+      console.error('Erro ao salvar categoria:', exception);
       let errorMessage = 'Erro ao processar sua solicitação';
       
       const axiosError = err as { 
@@ -125,7 +125,7 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
             id="category-name"
             type="text"
             value={formData.name}
-            onChange={_event => setFormData({ ...formData, name: e.target.value })}
+            onChange={event => setFormData({ ...formData, name: event.target.value })}
             required
             className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-white"
             placeholder="Ex: Curiosidades"
@@ -139,12 +139,12 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
           <select
             id="category-parent"
             value={formData.parentId || ''}
-            onChange={_event => setFormData({ ...formData, parentId: e.target.value || undefined })}
+            onChange={event => setFormData({ ...formData, parentId: event.target.value || undefined })}
             className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-white"
           >
             <option value="">Nenhuma (Categoria Principal)</option>
-            {categories.map(_category => (
-              <option key={cat.id} value={cat.id}>{cat.name}</option>
+            {categories.map(category => (
+              <option key={category.id} value={category.id}>{category.name}</option>
             ))}
           </select>
           <p className="text-xs text-gray-500 mt-1">Selecione apenas se esta for uma subcategoria.</p>
@@ -155,7 +155,7 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
             type="checkbox"
             id="category-active"
             checked={formData.active}
-            onChange={_event => setFormData({ ...formData, active: e.target.checked })}
+            onChange={event => setFormData({ ...formData, active: event.target.checked })}
             className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded cursor-pointer"
           />
           <label htmlFor="category-active" className="ml-2 block text-sm text-gray-900 cursor-pointer select-none">
