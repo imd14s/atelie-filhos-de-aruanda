@@ -165,6 +165,34 @@ export function ProductsPage() {
 
   const safeProducts = Array.isArray(products) ? products : [];
 
+  const displayProducts = (() => {
+    let items: any[];
+    if (displayMode === 'variant') {
+      items = safeProducts.flatMap(product =>
+        (product.variants || []).map(variant => ({
+          ...product,
+          displayId: `${product.id}-${variant.id}`,
+          displayVariant: variant
+        }))
+      );
+    } else {
+      items = safeProducts.map(p => ({ ...p, displayId: p.id, displayVariant: p.variants?.find((v: any) => v.id === p.parentVariantId || v.isMain) || p.variants?.[0] }));
+    }
+
+    if (debouncedSearch.trim()) {
+      const query = debouncedSearch.toLowerCase();
+      items = items.filter(item => {
+        const variant = item.displayVariant;
+        return (
+          variant?.title?.toLowerCase().includes(query) ||
+          variant?.sku?.toLowerCase().includes(query) ||
+          variant?.description?.toLowerCase().includes(query)
+        );
+      });
+    }
+    return items;
+  })();
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -273,150 +301,154 @@ export function ProductsPage() {
                     </td>
                   </tr>
                 ))
-              ) : (
+) : (
                 <>
-                  {safeProducts.length === 0 ? (
+                  {displayProducts.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="p-8 text-center text-gray-500">
                         Nenhum produto encontrado.
                       </td>
                     </tr>
-              ) : (
-                safeProducts.map((item: any, index: number) => (
-                  <tr key={`${item.id || index}-${displayMode}`} className={clsx("hover:bg-gray-50 transition", displayMode === 'variant' && "bg-indigo-50/20")}>
-                  <td className="p-4">
-                    <div className="flex items-center gap-3">
-                      {(() => {
-                        const mainVariant = item.variants?.find((v: any) => v.id === item.parentVariantId || v.isMain) || item.variants?.[0];
-                        const hasIntegrityError = displayMode === 'product' && item.parentVariantId && !item.variants?.some((v: any) => v.id === item.parentVariantId);
+                  ) : (
+                    displayProducts.map((item: any) => {
+                      const variant = item.displayVariant;
+                      const isVariantMode = displayMode === 'variant';
+                      const mainVariant = item.variants?.find((v: any) => v.id === item.parentVariantId || v.isMain) || item.variants?.[0];
+                      const isMainVariant = variant?.id === mainVariant?.id;
+                      const hasIntegrityError = displayMode === 'product' && item.parentVariantId && !item.variants?.some((v: any) => v.id === item.parentVariantId);
 
-                        const imageUrl = mainVariant?.imageUrl;
-                        const title = mainVariant?.title || "Título Indisponível";
-                        const description = mainVariant?.description || "Sem descrição";
-                        const sku = mainVariant?.sku;
+                      const imageUrl = variant?.imageUrl;
+                      const title = variant?.title || "Título Indisponível";
+                      const description = variant?.description || "Sem descrição";
+                      const sku = variant?.sku;
+                      const price = variant?.price;
 
-                        return (
-                          <>
-                            <div className={clsx(
-                              "w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden border flex-shrink-0 bg-white shadow-sm",
-                              hasIntegrityError ? "bg-red-50 border-red-200 text-red-500" : "border-gray-100 text-gray-400"
-                            )}>
-                              {hasIntegrityError ? (
-                                <Bell size={20} />
-                              ) : imageUrl ? (
-                                <img
-                                  src={getImageUrl(imageUrl)}
-                                  alt={title}
-                                  className="w-full h-full object-cover"
-                                  onError={(event) => {
-                                    (event.target as HTMLImageElement).style.display = 'none';
-                                    (event.target as HTMLImageElement).parentElement!.classList.add('bg-gray-100');
-                                    (event.target as HTMLImageElement).parentElement!.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-package"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22v-10"/></svg>';
-                                  }}
-                                />
-                              ) : (
-                                <Package size={20} />
-                              )}
-                            </div>
-                            <div className="overflow-hidden">
-                              <div className="flex items-center gap-2">
-                                <p
-                                  className={clsx(
-                                    "font-bold truncate",
-                                    hasIntegrityError ? "text-red-600" : "text-gray-800"
-                                  )}
-                                  style={{ maxWidth: '250px' }}
-                                  title={hasIntegrityError ? "Erro: Variante pai órfã" : title}
-                                >
-                                  {hasIntegrityError ? `ERRO: ${title}` : title}
-                                </p>
-                                {sku && (
-                                  <span className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">
-                                    {sku}
-                                  </span>
+                      return (
+                        <tr key={item.displayId} className={clsx("hover:bg-gray-50 transition", isVariantMode && !isMainVariant && "bg-indigo-50/20")}>
+                          <td className="p-4">
+                            <div className="flex items-center gap-3">
+                              <div className={clsx(
+                                "w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden border flex-shrink-0 bg-white shadow-sm",
+                                hasIntegrityError ? "bg-red-50 border-red-200 text-red-500" : "border-gray-100 text-gray-400"
+                              )}>
+                                {hasIntegrityError ? (
+                                  <Bell size={20} />
+                                ) : imageUrl ? (
+                                  <img
+                                    src={getImageUrl(imageUrl)}
+                                    alt={title}
+                                    className="w-full h-full object-cover"
+                                    onError={(event) => {
+                                      (event.target as HTMLImageElement).style.display = 'none';
+                                      (event.target as HTMLImageElement).parentElement!.classList.add('bg-gray-100');
+                                      (event.target as HTMLImageElement).parentElement!.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-package"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22v-10"/></svg>';
+                                    }}
+                                  />
+                                ) : (
+                                  <Package size={20} />
                                 )}
                               </div>
-                              <p className="text-xs text-gray-500 truncate max-w-[250px]">
-                                {hasIntegrityError ? "Verifique as configurações deste produto selecionando uma nova variante pai." : description}
-                              </p>
+                              <div className="overflow-hidden">
+                                <div className="flex items-center gap-2">
+                                  <p
+                                    className={clsx(
+                                      "font-bold truncate",
+                                      hasIntegrityError ? "text-red-600" : "text-gray-800"
+                                    )}
+                                    style={{ maxWidth: '250px' }}
+                                    title={hasIntegrityError ? "Erro: Variante pai órfã" : title}
+                                  >
+                                    {hasIntegrityError ? `ERRO: ${title}` : title}
+                                  </p>
+                                  {sku && (
+                                    <span className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">
+                                      {sku}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-xs text-gray-500 truncate max-w-[250px]">
+                                  {hasIntegrityError ? "Verifique as configurações deste produto selecionando uma nova variante pai." : description}
+                                </p>
+                              </div>
                             </div>
-                          </>
-                        );
-                      })()}
-                    </div>
-                  </td>
-                  <td className="p-4 font-bold text-gray-900">
-                    {(() => {
-                      const mainVariant = item.variants?.find((v: any) => v.id === item.parentVariantId || v.isMain) || item.variants?.[0];
-                      const price = mainVariant?.price;
-                      return price ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(price) : 'R$ 0,00';
-                    })()}
-                  </td>
-                      <td className="p-4">
-                        {(() => {
-                          const stock = item.stock || 0;
-                          if (stock <= 0) {
-                            return (
-                              <span className="px-2 py-1 rounded-full text-xs font-black bg-red-100 text-red-600 uppercase border border-red-200">
-                                Sem Estoque
-                              </span>
-                            );
-                          }
+                          </td>
+                          <td className="p-4 font-bold text-gray-900">
+                            {price ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(price) : 'R$ 0,00'}
+                          </td>
+                          <td className="p-4">
+                            {(() => {
+                              const stock = isVariantMode
+                                ? (variant?.stock ?? 0)
+                                : (item.stock ?? 0);
+                              if (stock <= 0) {
+                                return (
+                                  <span className="px-2 py-1 rounded-full text-xs font-black bg-red-100 text-red-600 uppercase border border-red-200">
+                                    Sem Estoque
+                                  </span>
+                                );
+                              }
 
-                          let priority = calculatePriority(stock, alertSettings);
-                          const preset = priority ? STOCK_COLORS[priority.color as ColorPreset] : null;
+                              let priority = calculatePriority(stock, alertSettings);
+                              const preset = priority ? STOCK_COLORS[priority.color as ColorPreset] : null;
 
-                          return (
-                            <span className={clsx(
-                              "px-2 py-1 rounded-full text-xs font-black transition-all",
-                              preset ? clsx(preset.bg, preset.text, item.alertEnabled && "animate-pulse") : "bg-green-100 text-green-700"
-                            )}>
-                              {stock} UN
-                            </span>
-                          );
-                        })()}
-                      </td>
-                      <td className="p-4">
-                        <span className={`inline-block w-2.5 h-2.5 rounded-full shadow-sm ${item.active ? 'bg-green-500' : 'bg-gray-300'}`} />
-                      </td>
-                      <td className="p-4 text-right flex justify-end gap-2">
-                        {displayMode === 'product' ? (
-                          <>
-                            <button
-                              onClick={() => handleToggleActive(item.productId || item.id, item.active)}
-                              className={`transition p-1.5 rounded-md hover:bg-gray-100 ${item.active ? 'text-green-500' : 'text-gray-300'}`}
-                              title={item.active ? "Desativar" : "Ativar"}
-                            >
-                              <Power size={18} />
-                            </button>
-                            <button
-                              onClick={() => handleToggleAlert(item.productId || item.id)}
-                              className={`transition p-1.5 rounded-md hover:bg-gray-100 ${item.alertEnabled ? 'text-yellow-500' : 'text-gray-300'}`}
-                              title="Alerta de Estoque"
-                            >
-                              <Bell size={18} fill={item.alertEnabled ? "currentColor" : "none"} />
-                            </button>
-                            <button
-                              onClick={() => handleEdit(item.productId || item.id)}
-                              className="text-gray-400 hover:text-indigo-600 transition p-1.5 rounded-md hover:bg-gray-100"
-                              title="Editar"
-                            >
-                              <Edit size={18} />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(item.productId || item.id)}
-                              className="text-gray-400 hover:text-red-600 transition p-1.5 rounded-md hover:bg-gray-100"
-                              title="Excluir"
-                            >
-                              <Trash2 size={18} />
-                            </button>
-                          </>
-                        ) : (
-                          <span className="text-[10px] text-gray-300 uppercase font-bold italic">Gerenciado via Produto</span>
-                        )}
-                      </td>
-                      </tr>
-                    ))
+                              return (
+                                <span className={clsx(
+                                  "px-2 py-1 rounded-full text-xs font-black transition-all",
+                                  preset ? clsx(preset.bg, preset.text, item.alertEnabled && "animate-pulse") : "bg-green-100 text-green-700"
+                                )}>
+                                  {stock} UN
+                                </span>
+                              );
+                            })()}
+                          </td>
+                          <td className="p-4">
+                            <span className={`inline-block w-2.5 h-2.5 rounded-full shadow-sm ${(variant?.active ?? item.active) ? 'bg-green-500' : 'bg-gray-300'}`} />
+                          </td>
+                          <td className="p-4 text-right flex justify-end gap-2">
+                            {displayMode === 'product' ? (
+                              <>
+                                <button
+                                  onClick={() => handleToggleActive(item.productId || item.id, item.active)}
+                                  className={`transition p-1.5 rounded-md hover:bg-gray-100 ${item.active ? 'text-green-500' : 'text-gray-300'}`}
+                                  title={item.active ? "Desativar" : "Ativar"}
+                                >
+                                  <Power size={18} />
+                                </button>
+                                <button
+                                  onClick={() => handleToggleAlert(item.productId || item.id)}
+                                  className={`transition p-1.5 rounded-md hover:bg-gray-100 ${item.alertEnabled ? 'text-yellow-500' : 'text-gray-300'}`}
+                                  title="Alerta de Estoque"
+                                >
+                                  <Bell size={18} fill={item.alertEnabled ? "currentColor" : "none"} />
+                                </button>
+                                <button
+                                  onClick={() => handleEdit(item.productId || item.id)}
+                                  className="text-gray-400 hover:text-indigo-600 transition p-1.5 rounded-md hover:bg-gray-100"
+                                  title="Editar"
+                                >
+                                  <Edit size={18} />
+                                </button>
+                                <button
+                                  onClick={() => handleDelete(item.productId || item.id)}
+                                  className="text-gray-400 hover:text-red-600 transition p-1.5 rounded-md hover:bg-gray-100"
+                                  title="Excluir"
+                                >
+                                  <Trash2 size={18} />
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                onClick={() => handleEdit(item.productId || item.id)}
+                                className="text-gray-400 hover:text-indigo-600 transition p-1.5 rounded-md hover:bg-gray-100"
+                                title="Editar"
+                              >
+                                <Edit size={18} />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                   {isFetchingNextPage && (
                     <tr>
