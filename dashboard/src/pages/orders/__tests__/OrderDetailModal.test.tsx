@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '../../../test-utils';
 import OrderDetailModal from '../OrderDetailModal';
 import { OrderService } from '../../../services/OrderService';
 import type { Order } from '../../../types/order';
+import { useToast } from '../../../context/ToastContext';
 
 jest.mock('../../../services/OrderService', () => ({
     OrderService: {
@@ -10,6 +11,12 @@ jest.mock('../../../services/OrderService', () => ({
         createReverseLogistics: jest.fn(),
         refund: jest.fn(),
     }
+}));
+
+jest.mock('../../../context/ToastContext', () => ({
+    useToast: () => ({
+        addToast: jest.fn(),
+    }),
 }));
 
 interface CancelScenario {
@@ -167,7 +174,7 @@ describe('OrderDetailModal Component - DDT', () => {
             const mockOrder = createMockOrder({ status: 'PAID' });
             (OrderService.cancel as jest.Mock).mockImplementation(() => Promise.reject({ response: { status: 409 } }));
 
-            render(
+            const { container } = render(
                 <OrderDetailModal
                     isOpen={true}
                     onClose={mockOnClose}
@@ -188,7 +195,8 @@ describe('OrderDetailModal Component - DDT', () => {
                 expect(mockOnClose).not.toHaveBeenCalled();
             });
 
-            expect(await screen.findByText('Este pedido já foi cancelado.')).toBeInTheDocument();
+            const { addToast } = useToast();
+            expect(addToast).toHaveBeenCalledWith('Este pedido já foi cancelado.', 'error');
         });
 
         it('[FE03] Treats error 500 (generic error)', async () => {
@@ -216,7 +224,8 @@ describe('OrderDetailModal Component - DDT', () => {
                 expect(mockOnClose).not.toHaveBeenCalled();
             });
 
-            expect(await screen.findByText('Ocorreu um erro ao cancelar o pedido.')).toBeInTheDocument();
+            const { addToast } = useToast();
+            expect(addToast).toHaveBeenCalledWith('Ocorreu um erro ao cancelar o pedido.', 'error');
         });
 
         it('[BC01] Cancela com motivo longo (500 chars)', async () => {

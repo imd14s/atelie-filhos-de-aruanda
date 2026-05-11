@@ -1,5 +1,4 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ActiveSubscriptionsPage } from './ActiveSubscriptionsPage';
 import * as adminSubscriptionService from '../../services/adminSubscriptionService';
 
@@ -19,7 +18,8 @@ import * as adminSubscriptionService from '../../services/adminSubscriptionServi
  * - SCEN_ASP_ERR_02: Loading state
  */
 
-vi.mock('../../services/adminSubscriptionService');
+jest.mock('../../api/axios');
+jest.mock('../../services/adminSubscriptionService');
 
 const mockSubscriptions = [
   {
@@ -66,12 +66,12 @@ const createMockResponse = (content: Record<string, unknown>[], totalElements: n
 
 describe('ActiveSubscriptionsPage', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    jest.clearAllMocks();
   });
 
   describe('Happy Path Scenarios', () => {
     it('SCEN_ASP_CF_01: renders correctly with active subscriptions', async () => {
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockResolvedValue(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
         createMockResponse(mockSubscriptions, 2)
       );
 
@@ -87,7 +87,7 @@ describe('ActiveSubscriptionsPage', () => {
     });
 
     it('SCEN_ASP_CF_02: displays empty state when no subscriptions', async () => {
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockResolvedValue(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
         createMockResponse([], 0)
       );
 
@@ -102,7 +102,7 @@ describe('ActiveSubscriptionsPage', () => {
 
   describe('Functional Scenarios', () => {
     it('SCEN_ASP_FE_01: search filters subscriptions correctly', async () => {
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockResolvedValue(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
         createMockResponse(mockSubscriptions, 2)
       );
 
@@ -135,7 +135,7 @@ describe('ActiveSubscriptionsPage', () => {
         address: null
       }));
 
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockResolvedValue({
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue({
         content: manySubscriptions.slice(0, 10),
         pageNumber: 0,
         pageSize: 10,
@@ -155,7 +155,7 @@ describe('ActiveSubscriptionsPage', () => {
 
   describe('Boundary Conditions', () => {
     it('SCEN_ASP_BC_01: modal displays user details correctly', async () => {
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockResolvedValue(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
         createMockResponse([mockSubscriptions[0]], 1)
       );
 
@@ -182,7 +182,7 @@ describe('ActiveSubscriptionsPage', () => {
         userCellphone: '1133333333'
       }];
 
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockResolvedValue(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
         createMockResponse(subWithLandline, 1)
       );
 
@@ -205,7 +205,7 @@ describe('ActiveSubscriptionsPage', () => {
         userDocument: '12345678000190'
       }];
 
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockResolvedValue(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
         createMockResponse(subWithCNPJ, 1)
       );
 
@@ -223,7 +223,7 @@ describe('ActiveSubscriptionsPage', () => {
     });
 
     it('SCEN_ASP_BC_04: modal closes when clicking close button', async () => {
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockResolvedValue(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
         createMockResponse([mockSubscriptions[0]], 1)
       );
 
@@ -249,7 +249,7 @@ describe('ActiveSubscriptionsPage', () => {
 
   describe('Error Scenarios', () => {
     it('SCEN_ASP_ERR_01: displays error message on API failure', async () => {
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockRejectedValue(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockRejectedValue(
         new Error('API Error')
       );
 
@@ -262,7 +262,7 @@ describe('ActiveSubscriptionsPage', () => {
     });
 
     it('SCEN_ASP_ERR_02: retry button reloads data', async () => {
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions)
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock)
         .mockRejectedValueOnce(new Error('API Error'))
         .mockResolvedValueOnce(createMockResponse(mockSubscriptions, 2));
 
@@ -280,7 +280,7 @@ describe('ActiveSubscriptionsPage', () => {
     });
 
     it('SCEN_ASP_ERR_03: loading state displays correctly', async () => {
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockImplementation(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockImplementation(
         () => new Promise(resolve => setTimeout(() => resolve(createMockResponse([], 0)), 100))
       );
 
@@ -292,7 +292,7 @@ describe('ActiveSubscriptionsPage', () => {
 
   describe('Frequency Translation', () => {
     it('SCEN_ASP_FREQ_01: translates WEEKLY to Semanal', async () => {
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockResolvedValue(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
         createMockResponse([mockSubscriptions[1]], 1)
       );
 
@@ -306,7 +306,7 @@ describe('ActiveSubscriptionsPage', () => {
     it('SCEN_ASP_FREQ_02: translates BIWEEKLY to Quinzenal', async () => {
       const biweeklySub = [{ ...mockSubscriptions[0], frequency: 'BIWEEKLY' }];
 
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockResolvedValue(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
         createMockResponse(biweeklySub, 1)
       );
 
@@ -320,7 +320,7 @@ describe('ActiveSubscriptionsPage', () => {
 
   describe('Address Display', () => {
     it('SCEN_ASP_ADDR_01: displays full address with complement', async () => {
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockResolvedValue(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
         createMockResponse([mockSubscriptions[0]], 1)
       );
 
@@ -341,7 +341,7 @@ describe('ActiveSubscriptionsPage', () => {
     });
 
     it('SCEN_ASP_ADDR_02: handles null address gracefully', async () => {
-      vi.mocked(adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions).mockResolvedValue(
+      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
         createMockResponse([mockSubscriptions[1]], 1)
       );
 

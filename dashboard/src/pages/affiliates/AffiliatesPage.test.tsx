@@ -1,13 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { AffiliatesPage } from './AffiliatesPage';
 import { AffiliateAdminService } from '../../services/affiliateAdminService';
 import type { AdminAffiliateMetrics } from '../../types/affiliateMetrics';
 
-vi.mock('../../services/affiliateAdminService', () => ({
+jest.mock('../../api/axios');
+jest.mock('../../services/affiliateAdminService', () => ({
   AffiliateAdminService: {
-    getAllAffiliatesMetrics: vi.fn(),
+    getAllAffiliatesMetrics: jest.fn(),
   },
 }));
 
@@ -39,11 +39,11 @@ const mockMetrics: AdminAffiliateMetrics[] = [
 
 describe('AffiliatesPage', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    jest.clearAllMocks();
   });
 
   it('deve carregar métricas ao iniciar', async () => {
-    vi.mocked(AffiliateAdminService.getAllAffiliatesMetrics).mockResolvedValue(mockMetrics);
+    (AffiliateAdminService.getAllAffiliatesMetrics as jest.Mock).mockResolvedValue(mockMetrics);
 
     render(
       <BrowserRouter>
@@ -57,7 +57,7 @@ describe('AffiliatesPage', () => {
   });
 
   it('deve exibir total de afiliados', async () => {
-    vi.mocked(AffiliateAdminService.getAllAffiliatesMetrics).mockResolvedValue(mockMetrics);
+    (AffiliateAdminService.getAllAffiliatesMetrics as jest.Mock).mockResolvedValue(mockMetrics);
 
     render(
       <BrowserRouter>
@@ -71,7 +71,7 @@ describe('AffiliatesPage', () => {
   });
 
   it('deve somar vendas totais de todos os afiliados', async () => {
-    vi.mocked(AffiliateAdminService.getAllAffiliatesMetrics).mockResolvedValue(mockMetrics);
+    (AffiliateAdminService.getAllAffiliatesMetrics as jest.Mock).mockResolvedValue(mockMetrics);
 
     render(
       <BrowserRouter>
@@ -85,7 +85,7 @@ describe('AffiliatesPage', () => {
   });
 
   it('deve somar comissões pendentes', async () => {
-    vi.mocked(AffiliateAdminService.getAllAffiliatesMetrics).mockResolvedValue(mockMetrics);
+    (AffiliateAdminService.getAllAffiliatesMetrics as jest.Mock).mockResolvedValue(mockMetrics);
 
     render(
       <BrowserRouter>
@@ -99,7 +99,7 @@ describe('AffiliatesPage', () => {
   });
 
   it('deve somar comissões disponíveis', async () => {
-    vi.mocked(AffiliateAdminService.getAllAffiliatesMetrics).mockResolvedValue(mockMetrics);
+    (AffiliateAdminService.getAllAffiliatesMetrics as jest.Mock).mockResolvedValue(mockMetrics);
 
     render(
       <BrowserRouter>
@@ -113,7 +113,7 @@ describe('AffiliatesPage', () => {
   });
 
   it('deve tratar erro de API', async () => {
-    vi.mocked(AffiliateAdminService.getAllAffiliatesMetrics).mockRejectedValue(new Error('Network error'));
+    (AffiliateAdminService.getAllAffiliatesMetrics as jest.Mock).mockRejectedValue(new Error('Network error'));
 
     render(
       <BrowserRouter>
@@ -127,7 +127,7 @@ describe('AffiliatesPage', () => {
   });
 
   it('deve exibir zero quando não há métricas', async () => {
-    vi.mocked(AffiliateAdminService.getAllAffiliatesMetrics).mockResolvedValue([]);
+    (AffiliateAdminService.getAllAffiliatesMetrics as jest.Mock).mockResolvedValue([]);
 
     render(
       <BrowserRouter>

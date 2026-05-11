@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { AffiliateMetricsCard, AffiliateMetricsCardSkeleton } from './AffiliateMetricsCard';
 import type { AdminAffiliateMetrics } from '../../types/affiliateMetrics';
+
+jest.mock('../../api/axios');
 
 const mockMetrics: AdminAffiliateMetrics = {
   affiliateId: '1',
@@ -9,9 +10,13 @@ const mockMetrics: AdminAffiliateMetrics = {
   affiliateEmail: 'john@example.com',
   status: 'APPROVED',
   totalSales: 10000,
-  totalCommission: 1000,
-  pendingCommission: 200,
-  availableCommission: 800,
+  totalCommissions: 1000,
+  pendingCommissions: 200,
+  availableCommissions: 800,
+  paidCommissions: 0,
+  totalOrders: 0,
+  totalCouponsUsed: 0,
+  conversionRate: 0,
   lastSaleAt: '2024-01-15T00:00:00Z',
 };
 
@@ -90,7 +95,7 @@ describe('AffiliateMetricsCard', () => {
 
   describe('Interação', () => {
     it('deve chamar onClick quando clicável', () => {
-      const handleClick = vi.fn();
+      const handleClick = jest.fn();
       render(<AffiliateMetricsCard metrics={mockMetrics} onClick={handleClick} />);
 
       const card = screen.getByText('John Doe').closest('div');

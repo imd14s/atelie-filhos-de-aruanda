@@ -1,8 +1,53 @@
 import '@testing-library/jest-dom';
 
-
-
 import { TextEncoder, TextDecoder } from 'util';
+
+// Define import.meta for Jest BEFORE any imports
+Object.defineProperty(globalThis, 'importMeta', {
+    value: {
+        env: {
+            VITE_API_URL: 'http://localhost:8000/api',
+            VITE_APP_TITLE: 'Ateliê Filhos de Aruanda'
+        }
+    },
+    writable: true
+});
+
+// Mock axios module BEFORE any other imports that might use it
+jest.mock('./api/axios', () => ({
+    api: {
+        get: jest.fn(() => Promise.resolve({ data: {} })),
+        post: jest.fn(() => Promise.resolve({ data: {} })),
+        put: jest.fn(() => Promise.resolve({ data: {} })),
+        patch: jest.fn(() => Promise.resolve({ data: {} })),
+        delete: jest.fn(() => Promise.resolve({ data: {} })),
+        defaults: {
+            headers: {
+                common: {}
+            }
+        }
+    }
+}));
+
+jest.mock('./utils/imageUtils', () => ({
+    getImageUrl: jest.fn((url: string) => url),
+    uploadImage: jest.fn(),
+    deleteImage: jest.fn()
+}));
+
+jest.mock('./services/affiliateAdminService', () => ({
+    AffiliateAdminService: {
+        getAffiliates: jest.fn(),
+        getAllAffiliatesMetrics: jest.fn(),
+        approveAffiliate: jest.fn(),
+        rejectAffiliate: jest.fn(),
+        updateCommission: jest.fn(),
+        updateCoupon: jest.fn(),
+        suspendAffiliate: jest.fn(),
+        reinstateAffiliate: jest.fn(),
+        getCommissions: jest.fn(),
+    }
+}));
 
 interface GlobalExtensions {
     ResizeObserver: {
