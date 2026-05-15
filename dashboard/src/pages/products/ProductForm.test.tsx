@@ -594,15 +594,22 @@ fireEvent.click(screen.getByTestId('save-variant-btn')); // Add first success
             id: 'p1',
             category: '1',
             variants: [
-                { 
-                    id: 'v1', 
+                {
+                    id: 'v1',
                     title: 'Variante 1',
                     description: 'Desc 1',
-                    sku: 'SKU-1', 
-                    price: 10, 
-                    stock: 5, 
+                    sku: 'SKU-1',
+                    price: 10,
+                    stock: 5,
                     color: 'Red',
-                    weight: 100, height: 10, width: 10, length: 10
+                    weight: 100, height: 10, width: 10, length: 10,
+                    imageUrl: 'https://example.com/v1.png',
+                    media: [{
+                        id: 'm1',
+                        url: 'https://example.com/v1.png',
+                        type: 'IMAGE',
+                        isMain: true
+                    }]
                 }
             ]
         };
@@ -621,6 +628,9 @@ fireEvent.click(screen.getByTestId('save-variant-btn')); // Add first success
         // Let's check. Line 780: {editingVariantId ? 'Salvar Alterações' : 'Adicionar'}
         
         // Add a second variant so we can remove the first one
+        // O form limpa título/descrição após edição da primeira variante,
+        // então é necessário setá-los explicitamente para a segunda.
+        fireEvent.change(screen.getByLabelText(/Título/i), { target: { value: 'Variante 2' } });
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'SKU-2' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });

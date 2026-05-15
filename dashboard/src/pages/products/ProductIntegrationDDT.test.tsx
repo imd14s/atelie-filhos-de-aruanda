@@ -462,7 +462,7 @@ await waitFor(() => {
         // Se temos um update planejado (ex: EC04 para limpar campo)
         if (scenario.updateTo) {
             // Clicar no botão de edição da primeira variante na lista
-            const editButtons = screen.getAllByTitle('Editar');
+            const editButtons = screen.getAllByTitle('Editar variante');
             fireEvent.click(editButtons[0]);
 
             if (scenario.updateTo.originalPrice !== undefined) {
@@ -513,10 +513,10 @@ await waitFor(() => {
             const callArgs = (ProductService.patch as jest.Mock).mock.calls;
             const lastCall = callArgs[callArgs.length - 1]; // Assume que a última chamada foi do save
             const payload = lastCall[1];
-            
+
             // Verificamos a primeira variante do payload (que é a que editamos)
             const variantInPayload = payload.variants[0];
-            
+
             Object.entries(scenario.expectedPatchPayload).forEach(([key, expectedValue]) => {
                 expect(variantInPayload[key]).toBe(expectedValue);
             });
@@ -529,7 +529,7 @@ const editBtn = await screen.findByTitle('Editar');
 fireEvent.click(editBtn);
 
 // Wait for form to load with product title
-await within(screen.getByTestId('variants-list')).findByDisplayValue(new RegExp(initialTitle, 'i'), {}, { timeout: 10000 });
+await within(await screen.findByTestId('variants-list', {}, { timeout: 10000 })).findByDisplayValue(new RegExp(initialTitle, 'i'), {}, { timeout: 10000 });
 
             // Expand sections
             const expandButtons = screen.queryAllByText(/Expandir|Variações/i);
@@ -569,7 +569,7 @@ await within(screen.getByTestId('variants-list')).findByDisplayValue(new RegExp(
             
 fireEvent.click(screen.getByTestId('save-variant-btn'));
 
-await within(screen.getByTestId('variants-list')).findByDisplayValue(new RegExp(secondTitle, 'i'), {}, { timeout: 10000 });
+await within(await screen.findByTestId('variants-list', {}, { timeout: 10000 })).findByDisplayValue(new RegExp(secondTitle, 'i'), {}, { timeout: 10000 });
             
             if (shouldSwapParent) {
                 // Procuramos pelos botões de seletor de pai (Star/Crown)
