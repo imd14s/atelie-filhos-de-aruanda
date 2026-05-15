@@ -1,9 +1,8 @@
-import { useState, useRef, ChangeEvent, FormEvent } from 'react';
-import { Upload, X, AlertTriangle } from 'lucide-react';
-import { StarRatingInput } from '../ui/StarRatingInput';
-import Button from '../ui/Button';
+import { useState, type FormEvent } from 'react';
+import { Plus, X, Upload } from 'lucide-react';
+import clsx from 'clsx';
 
-export interface PendingReview {
+interface PendingReview {
   userName: string;
   rating: number;
   comment: string;
@@ -17,219 +16,217 @@ interface ProductReviewFormProps {
 }
 
 const MAX_COMMENT_LENGTH = 300;
-const MAX_MEDIA_ITEMS = 3;
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_IMAGES = 3;
 
-export function ProductReviewForm({ onSubmit, isSubmitting = false }: ProductReviewFormProps) {
+/**
+ * ProductReviewForm component for creating admin reviews.
+ * Collects buyer name, star rating (1-5), comment (max 300 chars), and up to 3 image uploads.
+ * @param onSubmit - Callback fired when the form is submitted with valid review data.
+ * @param isSubmitting - Disables the form while the parent is saving.
+ * @returns The review form JSX.
+ */
+export function ProductReviewForm({ onSubmit, isSubmitting }: ProductReviewFormProps) {
   const [userName, setUserName] = useState('');
   const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState('');
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
-  const [mediaPreviews, setMediaPreviews] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [userPhotoUrl, setUserPhotoUrl] = useState('');
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  /**
+   * Handles image file selection and creates preview URLs.
+   * @param files - The FileList from the file input.
+   */
+  const handleImageSelect = (files: FileList | null) => {
+    if (!files) return;
+    const remainingSlots = MAX_IMAGES - mediaFiles.length;
+    const newFiles = Array.from(files).slice(0, remainingSlots);
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files ? Array.from(event.target.files) : [];
-    if (!files.length) return;
+    setMediaFiles(prev => [...prev, ...newFiles]);
 
-    if (mediaFiles.length + files.length > MAX_MEDIA_ITEMS) {
-      setError(`Maximo de ${MAX_MEDIA_ITEMS} imagens por avaliacao.`);
-      return;
-    }
-
-    setError(null);
-
-    const validFiles: File[] = [];
-    const newPreviews: string[] = [];
-
-    for (const file of files) {
-      if (!file.type.startsWith('image/')) {
-        setError('Apenas imagens sao permitidas.');
-        continue;
-      }
-
-      if (file.size > MAX_FILE_SIZE) {
-        setError(`A imagem ${file.name} excede o limite de 5MB.`);
-        continue;
-      }
-
-      validFiles.push(file);
-      newPreviews.push(URL.createObjectURL(file));
-    }
-
-    if (validFiles.length > 0) {
-      setMediaFiles((prev) => [...prev, ...validFiles]);
-      setMediaPreviews((prev) => [...prev, ...newPreviews]);
-    }
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    newFiles.forEach(file => {
+      const previewUrl = URL.createObjectURL(file);
+      setImagePreviews(prev => [...prev, previewUrl]);
+    });
   };
 
-  const removeMedia = (index: number) => {
-    URL.revokeObjectURL(mediaPreviews[index]);
-    setMediaFiles((prev) => prev.filter((_, i) => i !== index));
-    setMediaPreviews((prev) => prev.filter((_, i) => i !== index));
+  /**
+   * Removes an image from the selected files and revokes its preview URL.
+   * @param index - The index of the image to remove.
+   */
+  const removeImage = (index: number) => {
+    URL.revokeObjectURL(imagePreviews[index]);
+    setMediaFiles(prev => prev.filter((_, i) => i !== index));
+    setImagePreviews(prev => prev.filter((_, i) => i !== index));
   };
 
+  /**
+   * Handles form submission, validates fields, and calls onSubmit.
+   * @param event - The form submit event.
+   */
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
 
-    if (!userName.trim()) {
-      setError('Informe o nome do comprador.');
-      return;
-    }
-
-    if (rating === 0) {
-      setError('Selecione uma nota de 1 a 5.');
-      return;
-    }
-
-    setError(null);
+    if (!userName.trim()) return;
+    if (rating < 1 || rating > 5) return;
+    if (mediaFiles.length > MAX_IMAGES) return;
 
     onSubmit({
       userName: userName.trim(),
       rating,
-      comment: comment.substring(0, MAX_COMMENT_LENGTH),
-      mediaFiles: [...mediaFiles],
+      comment: comment.trim(),
+      mediaFiles,
+      userPhotoUrl: userPhotoUrl.trim() || undefined,
     });
-  };
 
-  const handleReset = () => {
-    mediaPreviews.forEach((preview) => URL.revokeObjectURL(preview));
+    // Reset form after submission
     setUserName('');
     setRating(0);
     setComment('');
     setMediaFiles([]);
-    setMediaPreviews([]);
-    setError(null);
+    imagePreviews.forEach(url => URL.revokeObjectURL(url));
+    setImagePreviews([]);
+    setUserPhotoUrl('');
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="space-y-2">
-        <label htmlFor="review-userName" className="block text-sm font-medium text-gray-700">
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <h3 className="font-bold text-gray-800 text-sm">Adicionar Avaliação</h3>
+
+      {/* Buyer Name */}
+      <div className="space-y-1">
+        <label htmlFor="review-buyer-name" className="text-xs font-black uppercase tracking-wider text-gray-500">
           Nome do Comprador
         </label>
         <input
-          id="review-userName"
+          id="review-buyer-name"
           type="text"
           value={userName}
-          onChange={(e) => setUserName(e.target.value)}
-          placeholder="Ex: Maria da Silva"
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          disabled={isSubmitting}
+          onChange={event => setUserName(event.target.value)}
+          className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50/30 text-sm"
+          placeholder="Ex: Maria Silva"
+          required
         />
       </div>
 
-      <div className="space-y-2">
-        <span className="block text-sm font-medium text-gray-700">Nota</span>
-        <StarRatingInput rating={rating} onChange={setRating} disabled={isSubmitting} />
+      {/* User Photo URL */}
+      <div className="space-y-1">
+        <label htmlFor="review-photo-url" className="text-xs font-black uppercase tracking-wider text-gray-500">
+          URL da Foto do Comprador (opcional)
+        </label>
+        <input
+          id="review-photo-url"
+          type="url"
+          value={userPhotoUrl}
+          onChange={event => setUserPhotoUrl(event.target.value)}
+          className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50/30 text-sm"
+          placeholder="https://exemplo.com/foto.jpg"
+        />
       </div>
 
-      <div className="space-y-2">
-        <label htmlFor="review-comment" className="block text-sm font-medium text-gray-700">
-          Comentario
+      {/* Star Rating */}
+      <div className="space-y-1">
+        <label className="text-xs font-black uppercase tracking-wider text-gray-500">
+          Avaliação
+        </label>
+        <div className="flex items-center gap-1" role="radiogroup" aria-label="Star rating">
+          {[1, 2, 3, 4, 5].map(star => (
+            <button
+              key={star}
+              type="button"
+              role="radio"
+              aria-checked={star <= rating}
+              aria-label={`${star} estrela${star > 1 ? 's' : ''}`}
+              className="p-1 hover:scale-110 transition-transform"
+              onMouseEnter={() => setHoverRating(star)}
+              onMouseLeave={() => setHoverRating(0)}
+              onClick={() => setRating(star)}
+            >
+              <svg
+                className={clsx(
+                  'w-8 h-8 transition-colors',
+                  star <= (hoverRating || rating) ? 'text-amber-400 fill-amber-400' : 'text-gray-300'
+                )}
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+            </button>
+          ))}
+          <span className="ml-2 text-sm text-gray-500">{rating > 0 ? `${rating}/5` : ''}</span>
+        </div>
+      </div>
+
+      {/* Comment */}
+      <div className="space-y-1">
+        <label htmlFor="review-comment" className="text-xs font-black uppercase tracking-wider text-gray-500">
+          Comentário
         </label>
         <textarea
           id="review-comment"
           value={comment}
-          onChange={(e) => setComment(e.target.value)}
+          onChange={event => setComment(event.target.value)}
+          className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50/30 text-sm resize-none"
+          placeholder="Escreva o comentário da avaliação..."
+          rows={3}
           maxLength={MAX_COMMENT_LENGTH}
-          rows={4}
-          placeholder="Conte-nos sua experiencia com este item..."
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          disabled={isSubmitting}
         />
-        <div className="flex justify-end">
-          <span className="text-xs text-gray-400">
-            {comment.length}/{MAX_COMMENT_LENGTH}
-          </span>
+        <div className="text-right text-xs text-gray-400">
+          {comment.length}/{MAX_COMMENT_LENGTH}
         </div>
       </div>
 
-      <div className="space-y-3">
-        <span className="block text-sm font-medium text-gray-700">
-          Imagens (Max {MAX_MEDIA_ITEMS}) - Max 5MB
-        </span>
+      {/* Image Upload */}
+      <div className="space-y-2">
+        <label className="text-xs font-black uppercase tracking-wider text-gray-500">
+          Imagens (máx. {MAX_IMAGES})
+        </label>
+        {mediaFiles.length < MAX_IMAGES && (
+          <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors">
+            <Upload size={16} className="text-gray-400" />
+            <span className="text-xs text-gray-500">Selecionar imagens</span>
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={event => handleImageSelect(event.target.files)}
+              className="hidden"
+            />
+          </label>
+        )}
 
-        <div className="flex flex-wrap gap-3">
-          {mediaPreviews.map((preview, index) => (
-            <div
-              key={index}
-              className="relative w-20 h-20 rounded-md border border-gray-200 overflow-hidden shadow-sm"
-            >
-              <img
-                src={preview}
-                alt={`Preview imagem ${index + 1}`}
-                className="w-full h-full object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => removeMedia(index)}
-                disabled={isSubmitting}
-                className="absolute top-1 right-1 bg-black/60 text-white p-0.5 rounded-full hover:bg-red-600 transition-colors disabled:cursor-not-allowed"
-                aria-label={`Remover imagem ${index + 1}`}
-              >
-                <X size={12} />
-              </button>
-            </div>
-          ))}
-
-          {mediaFiles.length < MAX_MEDIA_ITEMS && (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isSubmitting}
-              className="w-20 h-20 border-2 border-dashed border-gray-300 rounded-md flex flex-col items-center justify-center gap-1 hover:border-indigo-500 hover:bg-indigo-50 transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Upload size={16} className="text-gray-400" />
-              <span className="text-[10px] uppercase tracking-wider text-gray-400">Upload</span>
-            </button>
-          )}
-        </div>
-
-        <input
-          type="file"
-          ref={fileInputRef}
-          onChange={handleFileChange}
-          multiple
-          accept="image/*"
-          className="hidden"
-          disabled={isSubmitting}
-        />
+        {/* Image Previews */}
+        {imagePreviews.length > 0 && (
+          <div className="flex gap-2 flex-wrap">
+            {imagePreviews.map((preview, index) => (
+              <div key={index} className="relative w-16 h-16 rounded-lg overflow-hidden border">
+                <img src={preview} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => removeImage(index)}
+                  className="absolute top-0 right-0 p-0.5 bg-red-500 text-white rounded-bl"
+                  aria-label={`Remover imagem ${index + 1}`}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      {error && (
-        <div className="p-3 bg-red-50 border-l-4 border-red-500 flex items-start gap-2">
-          <AlertTriangle size={16} className="text-red-500 shrink-0 mt-0.5" />
-          <p className="text-xs text-red-700">{error}</p>
-        </div>
-      )}
-
-      <div className="flex gap-3">
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={handleReset}
-          disabled={isSubmitting}
-          className="flex-1"
-        >
-          Limpar
-        </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          isLoading={isSubmitting}
-          disabled={rating === 0 || !userName.trim()}
-          className="flex-1"
-        >
-          Adicionar Avaliacao
-        </Button>
-      </div>
+      {/* Submit Button */}
+      <button
+        type="submit"
+        disabled={isSubmitting || !userName.trim() || rating < 1}
+        className="w-full md:w-auto px-6 py-2.5 bg-amber-500 text-white font-black uppercase text-xs tracking-wider rounded-xl hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+      >
+        <Plus size={14} />
+        Adicionar Avaliação
+      </button>
     </form>
   );
 }

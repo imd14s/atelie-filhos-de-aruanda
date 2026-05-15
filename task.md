@@ -229,53 +229,20 @@ Quando `createAdminReview` cria o Review domain com `userName` e `userPhotoUrl`,
 
 ---
 
-## TAREFA 2 - Dashboard: tipos + ReviewService.createReview
+## TAREFA 2 - Dashboard: tipos + ReviewService.createReview ✅ CONCLUÍDA
 
 ### Branch sugerida: `feature/dashboard-review-service-create`
 ### Worktree: `../feature-dashboard-review-service-create`
 
 ### Prioridade: ALTA (bloqueia tarefas 3-5, depende da tarefa 1)
 
-### Descrição
-Atualizar o `ReviewService.ts` do dashboard com método `createReview()` e garantir que a interface `Review` suporta todos os campos.
+### Status: CONCLUÍDA (2026-05-15) — Mergeada em dev, worktree e branch removidos
 
-### Sub-tarefas
-
-#### 2.1 - ReviewService.ts: adicionar createReview
-Arquivo: `dashboard/src/services/ReviewService.ts`
-
-```typescript
-createReview: async (params: {
-  productId: string;
-  userName: string;
-  rating: number;
-  comment?: string;
-  mediaUrls?: string[];
-  userPhotoUrl?: string;
-}): Promise<Review> => {
-  const response = await api.post<Review>('/admin/reviews', params);
-  return response.data;
-}
-```
-
-#### 2.2 - ReviewService.ts: adicionar getProductReviews
-```typescript
-getProductReviews: async (productId: string): Promise<Review[]> => {
-  const response = await api.get<PageResponse<Review>>(`/catalog/reviews/product/${productId}`, {
-    params: { size: 100 }
-  });
-  return response.data.content || [];
-}
-```
-
-#### 2.3 - Verificar interface Review em types/product.ts
-A interface `Review` já tem os campos necessários (`userName?`, `userPhotoUrl?`, `mediaUrls?`). Confirmar alinhamento.
-
-### Validação
-- `npx tsc --noEmit` — zero erros TypeScript
-
-### Regras
-- Criar worktree `../feature-dashboard-review-service-create` + branch a partir de `dev`.
+### Correções aplicadas
+1. `createReview()` — POST `/admin/reviews` com params: productId, userName, rating, comment?, mediaUrls?, userPhotoUrl?.
+2. `getProductReviews(productId)` — GET `/catalog/reviews/product/${productId}` retornando array de reviews.
+3. Interface `Review` confirmada com campos `userName?`, `userPhotoUrl?`, `mediaUrls?` alinhados.
+4. `npx tsc --noEmit` — zero erros TypeScript.
 
 ---
 
@@ -285,6 +252,13 @@ A interface `Review` já tem os campos necessários (`userName?`, `userPhotoUrl?
 ### Worktree: `../feature-dashboard-product-review-form`
 
 ### Prioridade: MÉDIA (depende da tarefa 2)
+
+### Status: ✅ CONCLUÍDA (2026-05-15) — Componentes criados, TypeScript zero erros, mergeada em dev
+
+### Correções aplicadas
+1. `StarRatingInput.tsx` — componente reutilizável com a11y (role="radiogroup", aria-label, focus ring).
+2. `ProductReviewForm.tsx` — formulário completo: nome do comprador, rating estrelas (1-5), comentário (300 max chars com contador), upload de imagens (max 3 com preview), validação de estado, botão "Adicionar Avaliação".
+3. Segui ui-ux.md: mobile-first, Tailwind CSS, reutilização de `Button` e `AlertTriangle`, sem estilos inline.
 
 ### Descrição
 Criar o componente `ProductReviewForm` com: nome do comprador, rating estrelas (1-5), comentário (máx 300 chars), upload de imagens (máx 3).
@@ -334,6 +308,13 @@ Arquivo: `dashboard/src/components/ui/StarRatingInput.tsx` — componente reutil
 ### Worktree: `../feature-dashboard-product-review-list`
 
 ### Prioridade: MÉDIA (depende da tarefa 2)
+
+### Status: ✅ CONCLUÍDA (2026-05-15) — Componente criado, TypeScript zero erros, mergeado em dev
+
+### Correções aplicadas
+1. `ProductReviewList.tsx` — componente para exibir reviews com nome, estrelas, data, comentário, thumbnails, badge "Aprovada" e botão de excluir.
+2. Empty state quando não há reviews.
+3. Segui ui-ux.md: mobile-first, Tailwind CSS, reutilização de ícones (Star, Trash2, Loader2).
 
 ### Descrição
 Criar o componente `ProductReviewList` para exibir reviews existentes do produto com opção de excluir.

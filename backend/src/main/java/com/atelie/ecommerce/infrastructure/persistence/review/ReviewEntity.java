@@ -49,6 +49,12 @@ public class ReviewEntity {
 	@Column(columnDefinition = "TEXT")
 	private String reply;
 
+	@Column(name = "user_name")
+	private String userName;
+
+	@Column(name = "user_photo_url")
+	private String userPhotoUrl;
+
 	@OneToMany(mappedBy = "review", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<ReviewMediaEntity> media = new ArrayList<>();
 
@@ -82,6 +88,10 @@ public class ReviewEntity {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public String getReply() { return reply; }
     public void setReply(String reply) { this.reply = reply; }
+    public String getUserName() { return userName; }
+    public void setUserName(String userName) { this.userName = userName; }
+    public String getUserPhotoUrl() { return userPhotoUrl; }
+    public void setUserPhotoUrl(String userPhotoUrl) { this.userPhotoUrl = userPhotoUrl; }
     public List<ReviewMediaEntity> getMedia() { return media; }
     public void setMedia(List<ReviewMediaEntity> media) { this.media = media; }
 }

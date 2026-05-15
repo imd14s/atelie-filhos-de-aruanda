@@ -170,4 +170,52 @@ public class ReviewService {
 		}
 		reviewRepository.delete(review);
 	}
+
+	/**
+	 * Creates a review by admin without eligibility validation (no order/user required).
+	 * Review is automatically APPROVED.
+	 *
+	 * @param productId   the product being reviewed
+	 * @param userName    the buyer's name to display
+	 * @param userPhotoUrl the buyer's photo URL (nullable)
+	 * @param rating      star rating 1-5
+	 * @param comment     review text (max 300 chars, truncated if longer)
+	 * @param mediaUrls   list of image URLs (max 3)
+	 * @return the created Review (always APPROVED)
+	 */
+	@Transactional
+	public Review createAdminReview(UUID productId, String userName, String userPhotoUrl,
+									Integer rating, String comment, List<String> mediaUrls) {
+		if (productId == null) {
+			throw new BusinessException("Product ID is required.");
+		}
+		if (userName == null || userName.isBlank()) {
+			throw new BusinessException("User name is required.");
+		}
+		if (rating == null || rating < 1 || rating > 5) {
+			throw new BusinessException("Rating must be between 1 and 5.");
+		}
+		if (mediaUrls != null && mediaUrls.size() > 3) {
+			throw new BusinessException("Maximum 3 images allowed per review.");
+		}
+
+		String truncatedComment = (comment != null && comment.length() > 300)
+			? comment.substring(0, 300) : comment;
+
+		Review review = Review.builder()
+			.id(UUID.randomUUID())
+			.productId(productId)
+			.userId(null)
+			.orderId(null)
+			.userName(userName)
+			.userPhotoUrl(userPhotoUrl)
+			.rating(rating)
+			.comment(truncatedComment)
+			.mediaUrls(mediaUrls)
+			.createdAt(LocalDateTime.now())
+			.approved(true)
+			.build();
+
+		return reviewRepository.save(review);
+	}
 }
