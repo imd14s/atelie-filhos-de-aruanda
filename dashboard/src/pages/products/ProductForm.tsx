@@ -5,11 +5,14 @@ import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ProductService } from '../../services/ProductService';
 import { CategoryService } from '../../services/CategoryService';
+import { ReviewService } from '../../services/ReviewService';
 import { VariantsManager } from '../../components/products/VariantsManager';
 import { MediaGallery } from '../../components/products/MediaGallery';
 import { CreatableCategorySelect } from '../../components/products/CreatableCategorySelect';
-import { ChevronLeft, Save, Plus, Wand2, Package } from 'lucide-react';
-import type { ProductMedia, ProductVariant, CreateProductDTO } from '../../types/product';
+import { ProductReviewForm } from '../../components/products/ProductReviewForm';
+import { ProductReviewList } from '../../components/products/ProductReviewList';
+import { ChevronLeft, Save, Plus, Wand2, Package, Star } from 'lucide-react';
+import type { ProductMedia, ProductVariant, CreateProductDTO, Review } from '../../types/product';
 import type { Category } from '../../types/category';
 import { toPatchPayload } from '../../utils/patchUtils';
 import Spinner from '../../components/ui/Spinner';
@@ -24,6 +27,14 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
+interface PendingReview {
+  userName: string;
+  rating: number;
+  comment: string;
+  mediaFiles: File[];
+  userPhotoUrl?: string;
+}
+
 export function ProductForm() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -32,6 +43,9 @@ export function ProductForm() {
   // Product-level states
   const [categories, setCategories] = useState<Category[]>([]);
   const [allMedia, setAllMedia] = useState<ProductMedia[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [pendingReviews, setPendingReviews] = useState<PendingReview[]>([]);
+  const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
 
   // Step-by-step Variant states
   const [variants, setVariants] = useState<ProductVariant[]>([]);
@@ -45,6 +59,7 @@ export function ProductForm() {
     media: true,
     info: true,
     variants: true,
+    reviews: false,
   });
 
   const toggleSection = (section: keyof typeof openSections) => {
@@ -134,6 +149,14 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
       }
 
       if (product.parentVariantId) setParentVariantId(product.parentVariantId);
+
+      // Load existing reviews for this product in edit mode
+      try {
+        const existingReviews = await ReviewService.getProductReviews(id);
+        setReviews(existingReviews);
+      } catch (error) {
+        console.error('Erro ao carregar avaliações do produto:', error);
+      }
     } catch (error) {
       console.error('Erro ao carregar produto', error);
     }
@@ -438,6 +461,34 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
     }
   };
 
+  /**
+   * Handles deleting a review from the backend and updates local state.
+   * @param reviewId - The ID of the review to delete.
+   */
+  const handleDeleteReview = async (reviewId: string) => {
+    setDeletingReviewId(reviewId);
+    try {
+      await ReviewService.deleteReview(reviewId);
+      setReviews(prev => prev.filter(review => review.id !== reviewId));
+      addToast('Avaliação excluída com sucesso.', 'success');
+    } catch (error) {
+      console.error('Erro ao excluir avaliação:', error);
+      addToast('Erro ao excluir avaliação. Tente novamente.', 'error');
+    } finally {
+      setDeletingReviewId(null);
+    }
+  };
+
+  /**
+   * Handles adding a pending review to the local pending list.
+   * Reviews are saved to the backend during product submit (all-or-nothing).
+   * @param pendingReview - The review data to add to the pending queue.
+   */
+  const handleAddReview = (pendingReview: PendingReview) => {
+    setPendingReviews(prev => [...prev, pendingReview]);
+    addToast('Avaliação adicionada à fila de salvamento.', 'success');
+  };
+
 
   const onSubmit: SubmitHandler<FormData> = async (data) => {
     setIsSaving(true);
@@ -613,6 +664,8 @@ variants: finalVariants.map(variant => {
 
       
       try {
+        let savedProductId = id;
+
         if (id) {
           // Na edição, usamos PATCH para evitar o envio de campos obrigatórios do PUT que o dashboard não exibe.
           // O toPatchPayload garante que strings vazias em campos opcionais virem null.
@@ -620,9 +673,58 @@ variants: finalVariants.map(variant => {
           await ProductService.patch(id, cleanPayload);
           addToast('Produto atualizado com sucesso!', 'success');
         } else {
-          await ProductService.createJson(payload);
+          const createdProduct = await ProductService.createJson(payload);
+          savedProductId = createdProduct.id;
           addToast('Produto criado com sucesso!', 'success');
         }
+
+        // All-or-nothing: save pending reviews sequentially
+        // If any review fails, show error and do not navigate
+        if (pendingReviews.length > 0 && savedProductId) {
+          for (let reviewIndex = 0; reviewIndex < pendingReviews.length; reviewIndex++) {
+            const pendingReview = pendingReviews[reviewIndex];
+
+            // Upload review images if any, then create review
+            let reviewMediaUrls: string[] = [];
+            if (pendingReview.mediaFiles.length > 0) {
+              for (const mediaFile of pendingReview.mediaFiles) {
+                try {
+                  const uploadResult = await ProductService.uploadImage(mediaFile);
+                  reviewMediaUrls.push(uploadResult.url);
+                } catch (uploadError) {
+                  console.error('Erro no upload de imagem da avaliação:', uploadError);
+                  throw new Error(`Falha ao enviar imagem da avaliação ${reviewIndex + 1}.`);
+                }
+              }
+            }
+
+            try {
+              await ReviewService.createReview({
+                productId: savedProductId,
+                userName: pendingReview.userName,
+                rating: pendingReview.rating,
+                comment: pendingReview.comment,
+                mediaUrls: reviewMediaUrls,
+                userPhotoUrl: pendingReview.userPhotoUrl,
+              });
+            } catch (reviewError) {
+              console.error('Erro ao salvar avaliação:', reviewError);
+              addToast(
+                `Erro ao salvar a avaliação ${reviewIndex + 1}: ${pendingReview.userName}. O produto foi salvo mas as avaliações falharam.`,
+                'error'
+              );
+              setIsSaving(false);
+              setUploadStatus(null);
+              return;
+            }
+          }
+
+          // All reviews saved successfully, reload reviews list
+          const updatedReviews = await ReviewService.getProductReviews(savedProductId);
+          setReviews(updatedReviews);
+          setPendingReviews([]);
+        }
+
         navigate('/products');
       } catch (error: unknown) {
         console.error('Erro ao salvar produto', error);
@@ -966,6 +1068,45 @@ const errorObj = error as Error;
               onChange={handleVariantsChange}
               onEdit={handleEditVariant}
               onSetParent={setParentVariantId}
+            />
+          </div>
+        </div>
+
+        {/* Seção 4 - Avaliações */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mx-4 md:mx-0">
+          <button
+            type="button"
+            onClick={() => toggleSection('reviews')}
+            className="w-full flex items-center justify-between p-4 md:p-6 bg-gray-50/50 hover:bg-gray-50 transition-colors border-b"
+          >
+            <div className="flex items-center gap-2">
+              <Star size={18} className="text-amber-500" />
+              <h2 className="font-bold text-gray-800">Avaliações ({reviews.length + pendingReviews.length})</h2>
+            </div>
+            <span className="text-[10px] font-black uppercase text-indigo-400">
+              {openSections.reviews ? 'Recolher' : 'Expandir'}
+            </span>
+          </button>
+
+          <div className={clsx("p-4 md:p-6 space-y-6 transition-all", !openSections.reviews && "hidden")}>
+            {/* Existing reviews list */}
+            <ProductReviewList
+              reviews={reviews}
+              onDelete={handleDeleteReview}
+              deletingId={deletingReviewId}
+            />
+
+            {/* Pending reviews indicator */}
+            {pendingReviews.length > 0 && (
+              <div className="text-xs text-amber-700 bg-amber-50 p-3 rounded-xl border border-amber-200">
+                {pendingReviews.length} avaliação(ões) pendente(s) — serão salvas junto com o produto.
+              </div>
+            )}
+
+            {/* Add new review form */}
+            <ProductReviewForm
+              onSubmit={handleAddReview}
+              isSubmitting={isSaving}
             />
           </div>
         </div>

@@ -17,6 +17,35 @@ const ReviewService = {
     return response.data.content || [];
   },
 
+  /**
+   * Creates a new review as admin (auto-approved, no order required).
+   * @param params - Object containing productId, userName, rating, comment, mediaUrls, and userPhotoUrl.
+   * @returns The created Review object from the backend.
+   */
+  createReview: async (params: {
+    productId: string;
+    userName: string;
+    rating: number;
+    comment?: string;
+    mediaUrls?: string[];
+    userPhotoUrl?: string;
+  }): Promise<Review> => {
+    const response = await api.post<Review>('/admin/reviews', params);
+    return response.data;
+  },
+
+  /**
+   * Fetches all reviews for a specific product.
+   * @param productId - The UUID of the product to fetch reviews for.
+   * @returns Array of Review objects for the given product.
+   */
+  getProductReviews: async (productId: string): Promise<Review[]> => {
+    const response = await api.get<PageResponse<Review>>(`/catalog/reviews/product/${productId}`, {
+      params: { size: 100 }
+    });
+    return response.data.content || [];
+  },
+
   approveReview: async (id: string): Promise<void> => {
     await api.patch(`/admin/reviews/${id}/status`);
   },
