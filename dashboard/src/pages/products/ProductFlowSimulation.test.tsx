@@ -9,60 +9,9 @@ import { StockAlertService } from '../../services/StockAlertService';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import type { Product, ProductVariant } from '../../types/product';
 
-// --- MOCKS ---
-jest.mock('../../services/ProductService', () => ({
-  ProductService: {
-    getAll: jest.fn(),
-    getById: jest.fn(),
-    create: jest.fn(),
-    createJson: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-    toggleActive: jest.fn(),
-    toggleAlert: jest.fn(),
-    generateDescription: jest.fn(),
-  }
-}));
-
-jest.mock('../../services/CategoryService', () => ({
-    CategoryService: {
-        getAll: jest.fn(),
-        create: jest.fn(),
-    }
-}));
-
-jest.mock('../../services/AdminProviderService', () => ({
-    AdminProviderService: {
-        listProviders: jest.fn(),
-    }
-}));
-
-jest.mock('../../services/TenantService', () => ({
-    TenantService: {
-        getAll: jest.fn(),
-    }
-}));
-
-jest.mock('../../services/StockAlertService', () => ({
-    StockAlertService: {
-        getSettings: jest.fn(),
-    }
-}));
-
-// Mock do Editor para facilitar a interação no teste
-jest.mock('../../components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange, label, testId }: { value: string; onChange: (val: string) => void; label?: string; testId?: string }) => {
-        const id = (testId || label || '').toLowerCase().includes('desc') ? 'description' : 'editor';
-        return (
-            <textarea 
-                id={id}
-                data-testid={testId || "rich-text-editor"} 
-                value={value || ''} 
-                onChange={(event) => onChange(event.target.value)} 
-            />
-        );
-    }
-}));
+// --- INTEGRATION TEST: NO MOCKS FOR SERVICES OR COMPONENTS ---
+// Removed jest.mock calls per TAREFA 55 ampliada — integration tests must
+// validate real frontend↔backend contract, not a fake TS reimplementation.
 
 interface TestVariant extends ProductVariant {
     stock?: number;
