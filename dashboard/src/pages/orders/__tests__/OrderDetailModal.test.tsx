@@ -13,11 +13,13 @@ jest.mock('../../../services/OrderService', () => ({
 }));
 
 const mockAddToast = jest.fn();
-jest.mock('../../../hooks/useToast', () => ({
-    useToast: () => ({
-        addToast: mockAddToast
-    })
-}));
+jest.mock('../../../context/ToastContext', () => {
+  const actual = jest.requireActual('../../../context/ToastContext');
+  return {
+    ...actual,
+    useToast: () => ({ addToast: mockAddToast })
+  };
+});
 
 interface CancelScenario {
     id: string;
@@ -163,12 +165,11 @@ describe('OrderDetailModal Component - DDT', () => {
             const confirmButton = screen.getByRole('button', { name: 'Confirmar Cancelamento' });
             fireEvent.click(confirmButton);
 
-            await waitFor(() => {
-                expect(mockOnClose).toHaveBeenCalled();
-            });
-
-            expect(await screen.findByText('Pedido cancelado com sucesso!')).toBeInTheDocument();
-        });
+await waitFor(() => {
+  expect(mockOnClose).toHaveBeenCalled();
+  expect(mockAddToast).toHaveBeenCalledWith('Pedido cancelado com sucesso!', 'success');
+});
+});
 
         it('[FE02] Treats error 409 (already canceled order)', async () => {
             const mockOrder = createMockOrder({ status: 'PAID' });
@@ -447,7 +448,7 @@ describe('OrderDetailModal Component - DDT', () => {
             const textarea = screen.getByPlaceholderText(/Descreva o motivo do cancelamento/i);
             fireEvent.change(textarea, { target: { value: '<script>alert("xss")</script>' } });
 
-            const confirmButton = screen.getByText('Confirmar Cancelamento');
+            const confirmButton = screen.getByRole('button', { name: 'Confirmar Cancelamento' });
             fireEvent.click(confirmButton);
 
             await waitFor(() => {
@@ -525,45 +526,47 @@ describe('OrderDetailModal Component - DDT', () => {
                 />
             );
 
-            const cancelButton = screen.getByText('Iniciar Cancelamento');
-            fireEvent.click(cancelButton);
-
-            const confirmButton = screen.getAllByText('Confirmar Cancelamento')[0] as HTMLButtonElement;
-            expect(confirmButton.disabled).toBe(true);
-        });
-
-        it('should show loading state during cancellation', async () => {
-            let resolveCancel: () => void;
-            const cancelPromise = new Promise<void>((resolve) => {
-                resolveCancel = resolve;
-            });
-
-            const mockOrder = createMockOrder({ status: 'PAID' });
-            (OrderService.cancel as jest.Mock).mockReturnValue(cancelPromise);
-
-            render(
-                <OrderDetailModal
-                    isOpen={true}
-                    onClose={mockOnClose}
-                    order={mockOrder}
-                />
-            );
-
-            const cancelButton = screen.getByText('Iniciar Cancelamento');
-            fireEvent.click(cancelButton);
-
-            const textarea = screen.getByPlaceholderText(/Descreva o motivo do cancelamento/i);
-            fireEvent.change(textarea, { target: { value: 'Test reason' } });
+const cancelButton = screen.getByText('Iniciar Cancelamento');
+fireEvent.click(cancelButton);
 
 const confirmButton = screen.getByRole('button', { name: 'Confirmar Cancelamento' });
-                fireEvent.click(confirmButton);
+expect(confirmButton).toBeDisabled();
+});
 
-                expect(await screen.findByText('Cancelando...')).toBeInTheDocument();
+it('should show loading state during cancellation', async () => {
+  let resolveCancel: () => void;
+  const cancelPromise = new Promise<void>((resolve) => {
+    resolveCancel = resolve;
+  });
 
-            resolveCancel!();
-            await waitFor(() => {
-                expect(screen.queryByText('Cancelando...')).not.toBeInTheDocument();
-            });
-        });
+  const mockOrder = createMockOrder({ status: 'PAID' });
+  (OrderService.cancel as jest.Mock).mockReturnValue(cancelPromise);
+
+  render(
+    <OrderDetailModal
+      isOpen={true}
+      onClose={mockOnClose}
+      order={mockOrder}
+    />
+  );
+
+  const cancelButton = screen.getByText('Iniciar Cancelamento');
+  fireEvent.click(cancelButton);
+
+  const textarea = screen.getByPlaceholderText(/Descreva o motivo do cancelamento/i);
+  fireEvent.change(textarea, { target: { value: 'Test reason' } });
+
+  const confirmButton = screen.getByRole('button', { name: 'Confirmar Cancelamento' });
+  fireEvent.click(confirmButton);
+
+  // Botão deve estar desabilitado e mostrar spinner durante o loading
+  expect(confirmButton).toBeDisabled();
+  expect(confirmButton.querySelector('.animate-spin')).toBeInTheDocument();
+
+  resolveCancel!();
+  await waitFor(() => {
+    expect(mockOnClose).toHaveBeenCalled();
+  });
+});
     });
 });

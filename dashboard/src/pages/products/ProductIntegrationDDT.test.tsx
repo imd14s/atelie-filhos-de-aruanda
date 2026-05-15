@@ -454,10 +454,10 @@ describe('Product Integration DDT [SHIELDED]', () => {
           }
         }
         
-        // Use waitFor to ensure the variant appeared (handles async state updates)
-        await waitFor(() => {
-            expect(screen.getByDisplayValue(new RegExp(initialTitle, 'i'))).toBeInTheDocument();
-        }, { timeout: 5000 });
+// Use waitFor to ensure the variant appeared (handles async state updates)
+await waitFor(() => {
+  expect(within(screen.getByTestId('variants-list')).getByDisplayValue(new RegExp(initialTitle, 'i'))).toBeInTheDocument();
+}, { timeout: 5000 });
         
         // Se temos um update planejado (ex: EC04 para limpar campo)
         if (scenario.updateTo) {
@@ -525,12 +525,11 @@ describe('Product Integration DDT [SHIELDED]', () => {
         // 2. EDIT (If needed)
         if (secondTitle) {
             // Find edit button in the list
-            const editBtn = await screen.findByTitle(/Editar Produto/i);
-            fireEvent.click(editBtn);
-            
-            // Wait for form to load with product title
-            await screen.findByDisplayValue(new RegExp(initialTitle, 'i'), {}, { timeout: 10000 });
-            await screen.findByText(/Editar Produto/i);
+const editBtn = await screen.findByTitle('Editar');
+fireEvent.click(editBtn);
+
+// Wait for form to load with product title
+await within(screen.getByTestId('variants-list')).findByDisplayValue(new RegExp(initialTitle, 'i'), {}, { timeout: 10000 });
 
             // Expand sections
             const expandButtons = screen.queryAllByText(/Expandir|Variações/i);
@@ -570,7 +569,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
             
 fireEvent.click(screen.getByTestId('save-variant-btn'));
 
-        await screen.findByDisplayValue(new RegExp(secondTitle, 'i'), {}, { timeout: 10000 });
+await within(screen.getByTestId('variants-list')).findByDisplayValue(new RegExp(secondTitle, 'i'), {}, { timeout: 10000 });
             
             if (shouldSwapParent) {
                 // Procuramos pelos botões de seletor de pai (Star/Crown)
