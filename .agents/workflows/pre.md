@@ -21,7 +21,7 @@ description:
 
 # workflow de contexto 
  - sempre Leia ./docs/MASTER_INDEX.md
- - Antes de imprementar uma funcionalidade leia ./agents/skills/data-driven-testing.md/ddt.md.
+ - Antes de imprementar uma funcionalidade leia ./agents/skills/ddt.md.
  - Sempre que for criar um novo elemento nos projetos Frontend Loja e Dashboard Admin leia .agents/skills/ui-ux.md.
  - mantenha atualizado as docs referente.
 

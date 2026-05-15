@@ -13,11 +13,17 @@ export const AdminProviderService = {
         return data.content || [];
     },
 
-    toggleProvider: async (id: string, enabled: boolean) => {
-        return api.patch(`/admin/providers/${id}`, enabled, {
-            headers: { 'Content-Type': 'application/json' }
-        });
-    },
+  toggleProvider: async (id: string, enabled: boolean) => {
+    return api.patch(`/admin/providers/${id}`, { enabled }, {
+      headers: { 'Content-Type': 'application/json' }
+    });
+  },
+
+  updateProvider: async (id: string, provider: Partial<AdminServiceProvider>) => {
+    return api.put(`/admin/providers/${id}`, provider, {
+      headers: { 'Content-Type': 'application/json' }
+    });
+  },
 
   getProviderConfig: async (providerId: string, environment: string = 'PRODUCTION'): Promise<ProviderConfig | null> => {
     try {

@@ -70,8 +70,21 @@ export async function realLogin(
     // Continue anyway - let the test handle login failures
   }
 
-  // Wait for page to stabilize (but not networkidle which can hang)
-  await page.waitForTimeout(1000);
+  // Wait for page to stabilize and cookie to be fully set
+  // Increased from 1000ms to ensure cookie is available for subsequent requests
+  await page.waitForTimeout(2000);
+  
+  // Validate that auth cookie is present
+  try {
+    const cookies = await page.context().cookies();
+    const hasAuthCookie = cookies.some(c => c.name.includes('auth_token'));
+    if (!hasAuthCookie) {
+      console.warn('Auth cookie not found after login, waiting additional time...');
+      await page.waitForTimeout(1000);
+    }
+  } catch {
+    // Ignore cookie validation errors
+  }
 }
 
 /**

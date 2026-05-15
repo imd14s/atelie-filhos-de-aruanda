@@ -1,18 +1,28 @@
-import { api } from '../api/axios';
+import { AdminProviderService } from './AdminProviderService';
 import type { ShippingProvider } from '../types/store-settings';
 
 /**
  * Shipping Service
- * Handles shipping provider operations via ShippingController API
+ * Handles shipping provider operations via AdminProviderService API
  */
 export const ShippingService = {
   /**
-   * Fetches all shipping providers
+   * Fetches all shipping providers (filtered from admin providers)
    * @returns Promise resolving to array of shipping providers
    */
   getAll: async (): Promise<ShippingProvider[]> => {
-    const { data } = await api.get<{content: ShippingProvider[]>('/admin/providers');
-    return data.content ? data.content.filter((provider: ShippingProvider) => provider.serviceType === 'SHIPPING') : [];
+    const allProviders = await AdminProviderService.listProviders();
+    return allProviders
+      .filter(provider => provider.serviceType === 'SHIPPING')
+      .map(provider => ({
+        id: provider.id,
+        name: provider.name,
+        enabled: provider.enabled,
+        serviceType: provider.serviceType,
+        priority: provider.priority,
+        healthEnabled: provider.healthEnabled,
+        code: provider.code
+      } as ShippingProvider));
   },
 
   /**
@@ -22,7 +32,7 @@ export const ShippingService = {
    * @returns Promise resolving when update is complete
    */
   update: async (id: string, provider: Partial<ShippingProvider>) => {
-    return api.put(`/admin/providers/${id}`, provider);
+    return AdminProviderService.updateProvider(id, provider);
   },
 
   /**
@@ -32,6 +42,6 @@ export const ShippingService = {
    * @returns Promise resolving when toggle is complete
    */
   toggle: async (id: string, enabled: boolean) => {
-    return api.patch(`/admin/providers/${id}`, { enabled });
+    return AdminProviderService.toggleProvider(id, enabled);
   }
 };

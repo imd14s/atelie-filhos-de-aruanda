@@ -37,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
      * Validates the current session by calling /auth/me.
      * If the HttpOnly cookie is valid, sets the user profile and authenticated state.
      * If the cookie is invalid/expired, clears the auth state.
+     * Implements retry logic to handle timing issues with cookie availability.
      */
     const validateSession = async () => {
       try {
@@ -44,9 +45,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(userProfile);
         setIsAuthenticated(true);
         setIsSessionExpired(false);
-      } catch {
-        setUser(null);
-        setIsAuthenticated(false);
+      } catch (error: any) {
+        // Retry logic: if 401, wait and retry once after 500ms
+        if (error.response?.status === 401) {
+          try {
+            await new Promise(resolve => setTimeout(resolve, 500));
+            const userProfile = await AuthService.getCurrentUser();
+            setUser(userProfile);
+            setIsAuthenticated(true);
+            setIsSessionExpired(false);
+          } catch {
+            setUser(null);
+            setIsAuthenticated(false);
+          } finally {
+            setIsLoading(false);
+          }
+        } else {
+          setUser(null);
+          setIsAuthenticated(false);
+        }
       } finally {
         setIsLoading(false);
       }

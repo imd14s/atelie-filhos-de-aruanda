@@ -1,18 +1,28 @@
-import { api } from '../api/axios';
+import { AdminProviderService } from './AdminProviderService';
 import type { PaymentProvider } from '../types/store-settings';
 
 /**
  * Payment Service
- * Handles payment provider operations via PaymentSettingsController API
+ * Handles payment provider operations via AdminProviderService API
  */
 export const PaymentService = {
   /**
-   * Fetches all payment providers
+   * Fetches all payment providers (filtered from admin providers)
    * @returns Promise resolving to array of payment providers
    */
   getAll: async (): Promise<PaymentProvider[]> => {
-    const { data } = await api.get<{content: PaymentProvider[]>('/admin/providers');
-    return data.content ? data.content.filter((provider: PaymentProvider) => provider.serviceType === 'PAYMENT') : [];
+    const allProviders = await AdminProviderService.listProviders();
+    return allProviders
+      .filter(provider => provider.serviceType === 'PAYMENT')
+      .map(provider => ({
+        id: provider.id,
+        name: provider.name,
+        enabled: provider.enabled,
+        serviceType: provider.serviceType,
+        priority: provider.priority,
+        healthEnabled: provider.healthEnabled,
+        code: provider.code
+      } as PaymentProvider));
   },
 
   /**
@@ -22,7 +32,7 @@ export const PaymentService = {
    * @returns Promise resolving when update is complete
    */
   update: async (id: string, provider: Partial<PaymentProvider>) => {
-    return api.put(`/admin/providers/${id}`, provider);
+    return AdminProviderService.updateProvider(id, provider);
   },
 
   /**
@@ -32,6 +42,6 @@ export const PaymentService = {
    * @returns Promise resolving when toggle is complete
    */
   toggle: async (id: string, enabled: boolean) => {
-    return api.patch(`/admin/providers/${id}`, { enabled });
+    return AdminProviderService.toggleProvider(id, enabled);
   }
 };
