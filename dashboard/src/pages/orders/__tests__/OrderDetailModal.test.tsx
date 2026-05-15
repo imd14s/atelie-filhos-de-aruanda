@@ -3,7 +3,6 @@ import { render, screen, fireEvent, waitFor } from '../../../test-utils';
 import OrderDetailModal from '../OrderDetailModal';
 import { OrderService } from '../../../services/OrderService';
 import type { Order } from '../../../types/order';
-import { useToast } from '../../../context/ToastContext';
 
 jest.mock('../../../services/OrderService', () => ({
     OrderService: {
@@ -13,11 +12,17 @@ jest.mock('../../../services/OrderService', () => ({
     }
 }));
 
-jest.mock('../../../context/ToastContext', () => ({
+const mockAddToast = jest.fn();
+
+jest.mock('../../../context/ToastContext', () => {
+  const React = require('react');
+  return {
+    ToastProvider: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
     useToast: () => ({
-        addToast: jest.fn(),
+      addToast: mockAddToast,
     }),
-}));
+  };
+});
 
 interface CancelScenario {
     id: string;
@@ -188,15 +193,14 @@ describe('OrderDetailModal Component - DDT', () => {
             const textarea = screen.getByPlaceholderText(/Descreva o motivo do cancelamento/i);
             fireEvent.change(textarea, { target: { value: 'Desistência' } });
 
-            const confirmButton = screen.getAllByText('Confirmar Cancelamento')[0];
+            const confirmButton = screen.getByRole('button', { name: 'Confirmar Cancelamento' });
             fireEvent.click(confirmButton);
 
             await waitFor(() => {
                 expect(mockOnClose).not.toHaveBeenCalled();
             });
 
-            const { addToast } = useToast();
-            expect(addToast).toHaveBeenCalledWith('Este pedido já foi cancelado.', 'error');
+            expect(mockAddToast).toHaveBeenCalledWith('Este pedido já foi cancelado.', 'error');
         });
 
         it('[FE03] Treats error 500 (generic error)', async () => {
@@ -217,15 +221,14 @@ describe('OrderDetailModal Component - DDT', () => {
             const textarea = screen.getByPlaceholderText(/Descreva o motivo do cancelamento/i);
             fireEvent.change(textarea, { target: { value: 'Erro sistema' } });
 
-            const confirmButton = screen.getAllByText('Confirmar Cancelamento')[0];
+            const confirmButton = screen.getByRole('button', { name: 'Confirmar Cancelamento' });
             fireEvent.click(confirmButton);
 
             await waitFor(() => {
                 expect(mockOnClose).not.toHaveBeenCalled();
             });
 
-            const { addToast } = useToast();
-            expect(addToast).toHaveBeenCalledWith('Ocorreu um erro ao cancelar o pedido.', 'error');
+            expect(mockAddToast).toHaveBeenCalledWith('Ocorreu um erro ao cancelar o pedido.', 'error');
         });
 
         it('[BC01] Cancela com motivo longo (500 chars)', async () => {
@@ -557,10 +560,10 @@ describe('OrderDetailModal Component - DDT', () => {
             const textarea = screen.getByPlaceholderText(/Descreva o motivo do cancelamento/i);
             fireEvent.change(textarea, { target: { value: 'Test reason' } });
 
-const confirmButton = screen.getAllByText('Confirmar Cancelamento')[0];
-                fireEvent.click(confirmButton);
+            const confirmButton = screen.getAllByText('Confirmar Cancelamento')[0];
+            fireEvent.click(confirmButton);
 
-                expect(await screen.findByText('Cancelando...')).toBeInTheDocument();
+            expect(await screen.findByText('Cancelando...')).toBeInTheDocument();
 
             resolveCancel!();
             await waitFor(() => {

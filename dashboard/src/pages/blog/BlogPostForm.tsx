@@ -63,7 +63,7 @@ export function BlogPostForm() {
       // Flatten products and their variants into a single list
       const flattenedProducts: Product[] = [];
       
-      res.content.forEach(product => {
+      _response.content.forEach(product => {
         if (product.variants && product.variants.length > 0) {
           product.variants.forEach(variant => {
             // Create a pseudo-product for each variant to maintain compatibility with the form
@@ -82,8 +82,8 @@ export function BlogPostForm() {
       });
 
       setAllProducts(flattenedProducts);
-    } catch (_exception) {
-      console.error('Error fetching products:', err);
+    } catch (exception) {
+      console.error('Error fetching products:', exception);
     } finally {
       setLoadingProducts(false);
     }
@@ -96,11 +96,11 @@ export function BlogPostForm() {
     try {
       setInitialLoading(true);
       const catData = await BlogService.getCategories();
-      setCategories(catData.filter(_category => c.active));
+      setCategories(catData.filter(category => category.active));
 
       if (isEditing) {
         const postsData = await BlogService.getPosts();
-        const current = postsData.find(_product => p.id === id);
+        const current = postsData.find(product => product.id === id);
         if (current) {
           setFormData({
             title: current.title,
@@ -114,15 +114,15 @@ export function BlogPostForm() {
           // Fetch details for selected products (can be parent product or variant)
           if (current.products && current.products.length > 0) {
             const productDetails = await Promise.all(
-              [...current.products].sort((_aParam, _bParam) => a.position - b.position).map(async (_product) => {
+              [...current.products].sort((aParam, bParam) => aParam.position - bParam.position).map(async (product) => {
                 try {
                   // The service handles variant IDs naturally now that the backend is updated
-                  const _response = await ProductService.getById(p.productId);
+                  const _response = await ProductService.getById(product.productId);
                   
                   // If we fetched a parent product but the requested ID was a variant,
                   // we might want to adjust the title/price for the UI
-                  if (res.id !== p.productId && res.variants) {
-                    const variant = res.variants.find(_variant => v.id === p.productId);
+                  if (_response.id !== product.productId && _response.variants) {
+                    const variant = _response.variants.find(v => v.id === product.productId);
                     if (variant) {
                       return {
                         ...res,
@@ -135,13 +135,13 @@ export function BlogPostForm() {
                     }
                   }
                   return res;
-                } catch (_exception) {
-                  console.error(`Error fetching product ${p.productId}:`, err);
+                } catch (exception) {
+                  console.error(`Error fetching product ${product.productId}:`, exception);
                   return null;
                 }
               })
             );
-            setSelectedProducts(productDetails.filter((_product): p is Product => p !== null));
+            setSelectedProducts(productDetails.filter((product): product is Product => product !== null));
           }
         }
       }
@@ -163,8 +163,8 @@ export function BlogPostForm() {
     }
   };
 
-  const handleFileUpload = (_event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
@@ -178,8 +178,8 @@ export function BlogPostForm() {
     addToast('Imagem selecionada. Ela será enviada ao salvar o artigo.', 'info');
   };
 
-  const handleSubmit = async (_event: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     let hasError = false;
 
     if (!formData.title.trim()) {
@@ -237,7 +237,7 @@ export function BlogPostForm() {
         } catch {
           const freshCategories = await BlogService.getCategories();
           const existing = freshCategories.find(
-            (_category) => c.name.toLowerCase() === newCategoryName.toLowerCase()
+            (category) => category.name.toLowerCase() === newCategoryName.toLowerCase()
           );
           if (existing) {
             finalCategoryId = existing.id;
@@ -251,8 +251,8 @@ export function BlogPostForm() {
       }
 
       // Trajetória do Dado: Garantir unicidade de ID para evitar redundância (409)
-      const uniqueProducts = Array.from(new Set(selectedProducts.map(_product => p.id)))
-        .map(id => selectedProducts.find(_product => p.id === id)!);
+      const uniqueProducts = Array.from(new Set(selectedProducts.map(product => product.id)))
+        .map(id => selectedProducts.find(product => product.id === id)!);
 
       // Conteúdo estrito conforme solicitado: Capa, Título, Corpo.
       // Higienização: Substitui &nbsp; por espaços normais para permitir quebras de linha naturais
@@ -278,8 +278,8 @@ export function BlogPostForm() {
         addToast('Artigo criado com sucesso', 'success');
       }
       navigate('/blog/posts');
-    } catch (_exception: unknown) {
-      console.error('Erro ao salvar artigo:', err);
+    } catch (exception: unknown) {
+      console.error('Erro ao salvar artigo:', exception);
       let errorMessage = 'Erro ao processar sua solicitação';
       
       interface ServerError {
@@ -342,7 +342,7 @@ export function BlogPostForm() {
                 src={coverPreviewUrl || getImageUrl(formData.coverImageUrl)}
                 alt="Capa do artigo"
                 className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500"
-                onError={(_event) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&auto=format&fit=crop&q=60'; }}
+                onError={(event) => { (event.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&auto=format&fit=crop&q=60'; }}
               />
               <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors" />
               <div className="absolute bottom-3 right-3 flex gap-2">
@@ -390,7 +390,7 @@ export function BlogPostForm() {
           id="title"
           type="text"
           value={formData.title}
-          onChange={_event => setFormData({ ...formData, title: e.target.value })}
+          onChange={event => setFormData({ ...formData, title: event.target.value })}
           className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700"
           placeholder="Ex: Como usar nossos artesanatos..."
         />
@@ -413,7 +413,7 @@ export function BlogPostForm() {
             type="checkbox"
             id="active"
             checked={formData.active}
-            onChange={_event => setFormData({ ...formData, active: e.target.checked })}
+            onChange={event => setFormData({ ...formData, active: event.target.checked })}
             className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
           />
           <label htmlFor="active" className="ml-2 block text-sm text-gray-900 font-medium">
@@ -440,7 +440,7 @@ export function BlogPostForm() {
               type="text"
               placeholder="Buscar produto pelo nome..."
               value={productSearchTerm}
-              onChange={(_event) => setProductSearchTerm(e.target.value)}
+              onChange={(event) => setProductSearchTerm(event.target.value)}
               className="w-full p-2 pl-10 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-gray-50/50"
             />
             <Search className="absolute left-3.5 top-2.5 text-gray-400" size={16} />
@@ -451,7 +451,7 @@ export function BlogPostForm() {
                 <Loader2 className="w-6 h-6 text-indigo-600 animate-spin mb-2" />
                 <p className="text-sm text-gray-500">Carregando catálogo...</p>
               </div>
-            ) : allProducts.filter((_product) => !productSearchTerm || p.title?.toLowerCase().includes(productSearchTerm.toLowerCase())).length === 0 ? (
+            ) : allProducts.filter((product) => !productSearchTerm || product.title?.toLowerCase().includes(productSearchTerm.toLowerCase())).length === 0 ? (
               <div className="p-8 text-center text-sm text-gray-500 italic">Nenhum produto encontrado.</div>
             ) : (
               allProducts
@@ -465,7 +465,7 @@ export function BlogPostForm() {
                         checked={isSelected}
                         onChange={() => {
                           if (isSelected) {
-                            setSelectedProducts(selectedProducts.filter(product => p.id !== product.id));
+                            setSelectedProducts(selectedProducts.filter(p => p.id !== product.id));
                           } else {
                             setSelectedProducts([...selectedProducts, product]);
                           }
@@ -503,8 +503,8 @@ export function BlogPostForm() {
                     key={product.id} 
                     draggable
                     onDragStart={() => setDraggedItemIndex(index)}
-                    onDragOver={(_event) => {
-                      e.preventDefault();
+                    onDragOver={(event) => {
+                      event.preventDefault();
                       if (draggedItemIndex === null || draggedItemIndex === index) return;
                       
                       const newList = [...selectedProducts];
@@ -567,7 +567,7 @@ export function BlogPostForm() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setSelectedProducts(selectedProducts.filter(product => p.id !== product.id))}
+                        onClick={() => setSelectedProducts(selectedProducts.filter(p => p.id !== product.id))}
                         className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
                       >
                         <Trash2 className="w-4 h-4" />
