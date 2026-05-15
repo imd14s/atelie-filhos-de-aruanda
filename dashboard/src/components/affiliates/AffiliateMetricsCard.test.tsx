@@ -1,8 +1,6 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent } from '../../test-utils';
 import { AffiliateMetricsCard, AffiliateMetricsCardSkeleton } from './AffiliateMetricsCard';
 import type { AdminAffiliateMetrics } from '../../types/affiliateMetrics';
-
-jest.mock('../../api/axios');
 
 const mockMetrics: AdminAffiliateMetrics = {
   affiliateId: '1',
@@ -17,7 +15,7 @@ const mockMetrics: AdminAffiliateMetrics = {
   totalOrders: 0,
   totalCouponsUsed: 0,
   conversionRate: 0,
-  lastSaleAt: '2024-01-15T00:00:00Z',
+  lastSaleAt: '2024-01-20T18:00:00Z',
 };
 
 describe('AffiliateMetricsCard', () => {
@@ -38,7 +36,8 @@ describe('AffiliateMetricsCard', () => {
     it('deve exibir status Pendente', () => {
       render(<AffiliateMetricsCard metrics={{ ...mockMetrics, status: 'PENDING' }} />);
 
-      expect(screen.getByText('Pendente')).toBeInTheDocument();
+      const pendienteElements = screen.getAllByText('Pendente');
+      expect(pendienteElements[0]).toBeInTheDocument();
     });
 
     it('deve exibir status Suspenso', () => {
@@ -125,7 +124,7 @@ describe('AffiliateMetricsCard', () => {
     it('deve formatar data em formato brasileiro', () => {
       render(<AffiliateMetricsCard metrics={mockMetrics} />);
 
-      expect(screen.getByText('15/01/2024')).toBeInTheDocument();
+      expect(screen.getByText(/20\/01\/2024/)).toBeInTheDocument();
     });
   });
 

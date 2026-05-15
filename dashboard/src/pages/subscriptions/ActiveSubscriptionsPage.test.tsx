@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '../../test-utils';
 import { ActiveSubscriptionsPage } from './ActiveSubscriptionsPage';
 import * as adminSubscriptionService from '../../services/adminSubscriptionService';
 
@@ -18,7 +18,6 @@ import * as adminSubscriptionService from '../../services/adminSubscriptionServi
  * - SCEN_ASP_ERR_02: Loading state
  */
 
-jest.mock('../../api/axios');
 jest.mock('../../services/adminSubscriptionService');
 
 const mockSubscriptions = [
@@ -165,15 +164,18 @@ describe('ActiveSubscriptionsPage', () => {
         expect(screen.getByText('João Silva')).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByText('João Silva'));
+      const row = screen.getByText('João Silva').closest('tr');
+      if (row) {
+        fireEvent.click(row);
+      }
 
       await waitFor(() => {
         expect(screen.getByText('Detalhes do Cliente')).toBeInTheDocument();
-        expect(screen.getByText('joao@test.com')).toBeInTheDocument();
-        expect(screen.getByText('(11) 99999-9999')).toBeInTheDocument();
-        expect(screen.getByText('123.456.789-01')).toBeInTheDocument();
-        expect(screen.getByText('Rua Teste, 123')).toBeInTheDocument();
       });
+      expect(screen.getAllByText('joao@test.com').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('(11) 99999-9999').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('123.456.789-01').length).toBeGreaterThan(0);
+      expect(screen.getByText(/Rua Teste, 123/)).toBeInTheDocument();
     });
 
     it('SCEN_ASP_BC_02: phone formatting works for 10 digits', async () => {

@@ -18,8 +18,8 @@ const BaseModal: React.FC<BaseModalProps> = ({
     maxWidth = 'max-w-md'
 }) => {
     useEffect(() => {
-        const handleEsc = (_event: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
+        const handleEsc = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') onClose();
         };
         if (isOpen) {
             document.body.style.overflow = 'hidden';

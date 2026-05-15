@@ -1,11 +1,10 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '../../test-utils';
 import { BrowserRouter } from 'react-router-dom';
 import { AffiliateList } from './AffiliateList';
 import { AffiliateAdminService } from '../../services/affiliateAdminService';
 import type { Affiliate, PaginatedResponse } from '../../types/affiliate';
 import { AffiliateStatus } from '../../types/affiliate';
 
-jest.mock('../../api/axios');
 jest.mock('../../services/affiliateAdminService');
 
 const mockAffiliates: PaginatedResponse<Affiliate> = {
@@ -13,22 +12,18 @@ const mockAffiliates: PaginatedResponse<Affiliate> = {
     {
       id: '1',
       userId: 'user1',
-      userName: 'John Doe',
-      userEmail: 'john@example.com',
+      name: 'John Doe',
+      email: 'john@example.com',
       status: AffiliateStatus.APPROVED,
       code: 'JOHN123',
       commissionRate: 10,
-      couponCode: 'JOHN123',
-      couponDiscountPercentage: 5,
-      totalSales: 5000,
-      totalCommission: 500,
       createdAt: '2024-01-01T00:00:00Z',
     },
     {
       id: '2',
       userId: 'user2',
-      userName: 'Jane Smith',
-      userEmail: 'jane@example.com',
+      name: 'Jane Smith',
+      email: 'jane@example.com',
       status: AffiliateStatus.PENDING,
       code: 'JANE456',
       commissionRate: 10,

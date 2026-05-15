@@ -30,23 +30,9 @@ jest.mock('./api/axios', () => ({
 }));
 
 jest.mock('./utils/imageUtils', () => ({
-    getImageUrl: jest.fn((url: string) => url),
-    uploadImage: jest.fn(),
-    deleteImage: jest.fn()
-}));
-
-jest.mock('./services/affiliateAdminService', () => ({
-    AffiliateAdminService: {
-        getAffiliates: jest.fn(),
-        getAllAffiliatesMetrics: jest.fn(),
-        approveAffiliate: jest.fn(),
-        rejectAffiliate: jest.fn(),
-        updateCommission: jest.fn(),
-        updateCoupon: jest.fn(),
-        suspendAffiliate: jest.fn(),
-        reinstateAffiliate: jest.fn(),
-        getCommissions: jest.fn(),
-    }
+  getImageUrl: jest.fn((url: string) => url),
+  uploadImage: jest.fn(),
+  deleteImage: jest.fn()
 }));
 
 interface GlobalExtensions {

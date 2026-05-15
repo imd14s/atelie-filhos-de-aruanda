@@ -126,8 +126,8 @@ export function AffiliateMetricsCardSkeleton() {
         <div className="h-6 bg-gray-200 rounded-full w-20" />
       </div>
       <div className="grid grid-cols-2 gap-3">
-        {[...Array(4)].map((_unused, _index) => (
-          <div key={i} className="bg-gray-50 rounded-lg p-3">
+        {[...Array(4)].map((_unused, index) => (
+          <div key={index} className="bg-gray-50 rounded-lg p-3">
             <div className="h-3 bg-gray-200 rounded w-16 mb-2" />
             <div className="h-6 bg-gray-200 rounded w-20" />
           </div>
