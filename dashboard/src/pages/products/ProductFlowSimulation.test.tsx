@@ -182,7 +182,7 @@ const createProductImpl = (payload: Product) => {
         );
 
         // --- 1. ACESSAR EDIÇÃO ---
-        await screen.findByText(/Produtos/i);
+        await screen.findByRole('heading', { name: 'Produtos' });
         const editButton = screen.getByTitle('Editar');
         fireEvent.click(editButton);
 
@@ -203,7 +203,7 @@ const createProductImpl = (payload: Product) => {
         fireEvent.click(screen.getByText(/Salvar Produto/i));
 
         // --- VERIFY LIST ---
-        await screen.findByText(/Produtos/i, {}, { timeout: 10000 });
+        await screen.findByRole('heading', { name: 'Produtos' }, { timeout: 10000 });
         expect(await screen.findByText(/^Original$/)).toBeInTheDocument();
 
         // --- EDIT ---
@@ -227,12 +227,12 @@ const createProductImpl = (payload: Product) => {
         fireEvent.click(screen.getByText(/Salvar Produto/i));
 
         // --- FINAL CHECK ---
-        await screen.findByText(/Produtos/i);
+        await screen.findByRole('heading', { name: 'Produtos' });
         // Se o código chegou aqui sem timeout, as incompatibilidades de tipos foram resolvidas
         expect(productStore[0].variants.length).toBe(2);
 
         // --- VERIFICAÇÃO INTERMEDIÁRIA (Opcional, mas boa prática) ---
-        await screen.findByText(/Produtos/i);
+        await screen.findByRole('heading', { name: 'Produtos' });
         expect(productStore[0].variants.length).toBe(2);
 
         // ==========================================
@@ -263,7 +263,7 @@ const createProductImpl = (payload: Product) => {
         fireEvent.click(screen.getByText(/Salvar Produto/i));
 
         // --- VERIFICAÇÃO FINAL DA LISTAGEM ---
-        await screen.findByText(/Produtos/i, {}, { timeout: 10000 });
+        await screen.findByRole('heading', { name: 'Produtos' }, { timeout: 10000 });
 
         // 5. Verifica se a listagem agora exibe a segunda variante corretamente (como pai principal)
         // Ajuste a verificação abaixo dependendo de como a sua listagem exibe o produto pai
