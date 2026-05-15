@@ -72,9 +72,44 @@ O componente pai de todas as páginas privadas (`src/components/layout/Dashboard
 ### Criando uma Nova Página
 1. Crie o diretório em `src/pages/<nome-do-modulo>/`.
 2. Implemente o componente principal.
-3. Se houver lógica de negócio complexa, utilize o padrão **DDT** criando uma pasta `__tests__` adjacente.
-4. Registre a rota em `src/App.tsx` dentro do bloco `PrivateRoute`.
-5. Adicione o item correspondente no `navItems` do `DashboardLayout.tsx`.
+3. Se houver lógica de negócio complexa, utilize o padrão **DDT** criando uma pasta `__tests__` adjacente (camada Unit).
+4. Crie ou expanda o arquivo correspondente em `tests-e2e/<nome-do-modulo>.spec.ts` (camada E2E) cobrindo: jornadas felizes, falhas de autenticação, vetores de ataque (XSS/SQLi), RBAC entre roles.
+5. Registre a rota em `src/App.tsx` dentro do bloco `PrivateRoute`.
+6. Adicione o item correspondente no `navItems` do `DashboardLayout.tsx`.
+
+### 🧪 Camadas de Teste — Sempre 3
+| Camada | Stack | Quando usar |
+|---|---|---|
+| **Unit** | Jest + Testing Library, `*.test.tsx`, `jest.mock` permitido | Lógica de componente isolada, validações de form, hooks |
+| **Integration** | MSW (futuro) | Validar contrato HTTP entre serviços e backend sem subir Spring Boot |
+| **E2E** | Playwright, `tests-e2e/*.spec.ts`, **sem mocks**, backend real | Jornada de usuário, segurança (XSS/SQLi/RBAC), regressão de UX |
+
+**Regra:** testes de fluxo entre páginas/componentes vão para E2E. Não use `jest.mock(ProductService)` para simular fluxo — isso é anti-padrão e re-implementa o backend em TS, divergindo silenciosamente do real.
+
+### Padrão DDT em Specs E2E (obrigatório)
+Cada spec em `tests-e2e/` deve seguir o padrão DDT (ver `./.agents/skills/ddt.md`):
+
+```typescript
+interface ScenarioName {
+  scenarioId: string;          // 'T01', 'SEC02', 'BV03'
+  description: string;
+  securityLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  // ... campos do cenário
+  expectedResult: 'success' | 'error' | 'redirect';
+  expectedErrorMessage?: string;
+}
+
+const matrix: readonly ScenarioName[] = [
+  { scenarioId: 'T01', description: 'Caminho feliz', securityLevel: 'LOW', /* ... */ },
+  { scenarioId: 'SEC01', description: 'XSS no campo X', securityLevel: 'CRITICAL', /* ... */ },
+];
+
+for (const scenario of matrix) {
+  test(`${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
+    /* asserções */
+  });
+}
+```
 
 ### Exemplo de Uso de Contexto
 ```tsx

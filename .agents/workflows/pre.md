@@ -32,6 +32,29 @@ description:
 # hierarquia
 - respeite a hierarquia banco de dados > tests backend(API) > backend(API) > tests projetos frontend > projeto frontend. essa é a hierarquia de fonte de verdade.
 
+# camadas de testes frontend (Loja e Dashboard Admin)
+Os projetos frontend têm 3 camadas distintas de teste. Cada camada tem propósito diferente — não confunda nem misture:
+
+1. **Unit (Jest + @testing-library/react)** — `src/**/*.test.tsx`
+   - Testa componente isolado com `jest.mock(...)` para serviços/dependências.
+   - Roda rápido (<1s/teste). Não precisa backend.
+   - Comando: `npx jest --testPathIgnorePatterns='/tests-e2e/'`
+   - Use para: lógica interna de componente, estados, props, callbacks.
+
+2. **Integration (MSW — Mock Service Worker)** — futuro, ver TAREFA 56
+   - Testa fluxo entre componentes com handlers HTTP fixturados (não `jest.mock` do módulo).
+   - Handlers MSW devem refletir contratos OpenAPI/Swagger do backend.
+   - Use para: validar contrato de API consumido pelo frontend sem subir backend real.
+
+3. **E2E (Playwright)** — `tests-e2e/*.spec.ts`
+   - Testa aplicação inteira em browser real contra backend Spring Boot rodando em `localhost:8080`.
+   - Login real via API (`auth-helpers.ts`), sem mocks.
+   - **Foco em segurança e fluxo de usuário**: SQL injection, XSS, RBAC, falhas de autenticação, isolamento de tenant.
+   - Comando: `npx playwright test` (precisa backend + frontend rodando).
+   - Use para: jornadas críticas de usuário, validação de invariantes de segurança, regressão de UX.
+
+**REGRA:** Testes integration e E2E **NÃO podem usar `jest.mock(ProductService)` ou similares** — esse anti-padrão reimplementa o backend em TS, divergindo silenciosamente. Para esses casos, use MSW (camada 2) ou Playwright contra backend real (camada 3).
+
 # Regras de trabalho
 - Nunca crie codigo ou faça modificações direto nas branchs dev e main.
 - Nunca modifique um Test eles são fontes de verdade.

@@ -48,6 +48,22 @@ Identifique a área de atuação e leia o respective mapa:
      5. Refatorar se necessário
    - Ao final sempre execulte ./pre-push.sh para garantir que tudo esta correto.
 
+## 🧪 Camadas de Teste do Frontend (Loja e Dashboard)
+
+Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/workflows/pre.md`.
+
+| Camada | Tecnologia | Localização | Backend? | Foco |
+|---|---|---|---|---|
+| **Unit** | Jest + Testing Library | `src/**/*.test.tsx` | Não (`jest.mock`) | Lógica de componente isolada |
+| **Integration** | MSW (Mock Service Worker) | `src/**/*.integration.test.tsx` (futuro) | Não (handlers HTTP) | Contrato API ↔ frontend |
+| **E2E** | Playwright | `tests-e2e/*.spec.ts` | **Sim** (Spring Boot real) | Jornada de usuário, segurança, RBAC |
+
+**Camada E2E (Playwright)** é a fonte de verdade para validação de segurança end-to-end:
+- Testa aplicação inteira em browser real contra backend rodando em `localhost:8080`.
+- Login real (sem mocks) via `tests-e2e/auth-helpers.ts`.
+- Cobre: SQL injection, XSS, RBAC entre roles, isolamento de tenant, falhas de autenticação, CSRF.
+- Padrão DDT obrigatório: matriz tipada com `scenarioId`, `description`, `securityLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'`.
+
 ## Especificações Globais (docs/spec/)
 
 ### 🎯 Creator Program (Criadores de Conteúdo)
