@@ -343,15 +343,23 @@ UI: para cada review — nome, estrelas, data formatada, comentário, thumbnails
 
 ---
 
-## TAREFA 5 - Dashboard: integrar avaliações na ProductForm
+## TAREFA 5 - Dashboard: integrar avaliações na ProductForm ✅ CONCLUÍDA
 
 ### Branch sugerida: `feature/dashboard-productform-reviews`
 ### Worktree: `../feature-dashboard-productform-reviews`
 
 ### Prioridade: ALTA (depende das tarefas 1-4)
 
+### Status: CONCLUÍDA (2026-05-15) — Mergeada em dev, worktree e branch removidos
+
 ### Descrição
 Adicionar a 4ª seção accordion "Avaliações" na ProductForm com integração dos componentes Form e List, com fluxo "tudo ou nada".
+
+### Correções aplicadas
+1. `ProductReviewForm.tsx` — formulário completo com nome do comprador, rating estrelas (1-5), comentário (300 max chars), upload de imagens (max 3 com preview), validação de estado.
+2. `ProductReviewList.tsx` — lista de reviews existentes com nome, estrelas, data formatada, comentário, thumbnails, badge "Aprovada", botão de excluir.
+3. `ProductForm.tsx` — nova seção "Avaliações" no accordion, carregamento de reviews em modo edição via `ReviewService.getProductReviews`, fluxo "tudo ou nada" no submit (produto salvo primeiro, depois reviews sequencialmente).
+4. `ReviewService.ts` — mantido da versão dev (já tinha `createReview`, `getProductReviews`, `deleteReview`).
 
 ### Sub-tarefas
 
