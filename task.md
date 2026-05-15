@@ -55,11 +55,11 @@ Após renomeação de parâmetros (ex: `e` → `_event`), as referências no cor
 
 ## TAREFA 51 - Corrigir bug sistemático de parâmetros renomeados nos TESTES (Categoria A) ✅ CONCLUÍDA
 
-### Branch: `fix/dashboard-param-rename-tests`
-### Worktree: `../fix-dashboard-param-rename-tests`
+### Branch: `fix/dashboard-param-rename-tests` (mergeada em dev)
+### Worktree: removido
 
 ### Prioridade: ALTA (bloqueia 10 testes)
-### Status: CONCLUÍDA (2026-05-11) — 62/62 testes passando
+### Status: CONCLUÍDA (2026-05-14) — 62/62 testes passando, merge realizado em dev
 
 ### Descrição
 O mesmo padrão de renomeação de parâmetros afeta os próprios arquivos de teste. Os callbacks usam `_service`, `_fParam`, `_oParam` mas o corpo referencia `s`, `f`, `o`.
