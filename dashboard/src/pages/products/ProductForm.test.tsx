@@ -406,7 +406,7 @@ it('should allow empty SKU as it is managed by backend', async () => {
         fireEvent.click(saveButton);
         
         await waitFor(() => {
-            expect(ProductService.update).toHaveBeenCalledWith('p123', expect.objectContaining({
+            expect(ProductService.patch).toHaveBeenCalledWith('p123', expect.objectContaining({
                 variants: expect.arrayContaining([
                     expect.objectContaining({ title: 'Titulo Atualizado' })
                 ])

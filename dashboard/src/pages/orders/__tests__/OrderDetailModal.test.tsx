@@ -12,6 +12,13 @@ jest.mock('../../../services/OrderService', () => ({
     }
 }));
 
+const mockAddToast = jest.fn();
+jest.mock('../../../hooks/useToast', () => ({
+    useToast: () => ({
+        addToast: mockAddToast
+    })
+}));
+
 interface CancelScenario {
     id: string;
     description: string;
@@ -153,7 +160,7 @@ describe('OrderDetailModal Component - DDT', () => {
             const textarea = screen.getByPlaceholderText(/Descreva o motivo do cancelamento/i);
             fireEvent.change(textarea, { target: { value: 'Fora de estoque' } });
 
-            const confirmButton = screen.getAllByText('Confirmar Cancelamento')[0];
+            const confirmButton = screen.getByRole('button', { name: 'Confirmar Cancelamento' });
             fireEvent.click(confirmButton);
 
             await waitFor(() => {
@@ -181,14 +188,14 @@ describe('OrderDetailModal Component - DDT', () => {
             const textarea = screen.getByPlaceholderText(/Descreva o motivo do cancelamento/i);
             fireEvent.change(textarea, { target: { value: 'Desistência' } });
 
-            const confirmButton = screen.getAllByText('Confirmar Cancelamento')[0];
+            const confirmButton = screen.getByRole('button', { name: 'Confirmar Cancelamento' });
             fireEvent.click(confirmButton);
 
             await waitFor(() => {
                 expect(mockOnClose).not.toHaveBeenCalled();
             });
 
-            expect(await screen.findByText('Este pedido já foi cancelado.')).toBeInTheDocument();
+            expect(mockAddToast).toHaveBeenCalledWith('Este pedido já foi cancelado.', 'error');
         });
 
         it('[FE03] Treats error 500 (generic error)', async () => {
@@ -209,14 +216,14 @@ describe('OrderDetailModal Component - DDT', () => {
             const textarea = screen.getByPlaceholderText(/Descreva o motivo do cancelamento/i);
             fireEvent.change(textarea, { target: { value: 'Erro sistema' } });
 
-            const confirmButton = screen.getAllByText('Confirmar Cancelamento')[0];
+            const confirmButton = screen.getByRole('button', { name: 'Confirmar Cancelamento' });
             fireEvent.click(confirmButton);
 
             await waitFor(() => {
                 expect(mockOnClose).not.toHaveBeenCalled();
             });
 
-            expect(await screen.findByText('Ocorreu um erro ao cancelar o pedido.')).toBeInTheDocument();
+            expect(mockAddToast).toHaveBeenCalledWith('Ocorreu um erro ao cancelar o pedido.', 'error');
         });
 
         it('[BC01] Cancela com motivo longo (500 chars)', async () => {
@@ -237,7 +244,7 @@ describe('OrderDetailModal Component - DDT', () => {
             const textarea = screen.getByPlaceholderText(/Descreva o motivo do cancelamento/i);
             fireEvent.change(textarea, { target: { value: 'a'.repeat(500) } });
 
-            const confirmButton = screen.getAllByText('Confirmar Cancelamento')[0];
+            const confirmButton = screen.getByRole('button', { name: 'Confirmar Cancelamento' });
             fireEvent.click(confirmButton);
 
             await waitFor(() => {
@@ -263,7 +270,7 @@ describe('OrderDetailModal Component - DDT', () => {
             const textarea = screen.getByPlaceholderText(/Descreva o motivo do cancelamento/i);
             fireEvent.change(textarea, { target: { value: 'a' } });
 
-            const confirmButton = screen.getAllByText('Confirmar Cancelamento')[0];
+            const confirmButton = screen.getByRole('button', { name: 'Confirmar Cancelamento' });
             fireEvent.click(confirmButton);
 
             await waitFor(() => {
@@ -548,7 +555,7 @@ describe('OrderDetailModal Component - DDT', () => {
             const textarea = screen.getByPlaceholderText(/Descreva o motivo do cancelamento/i);
             fireEvent.change(textarea, { target: { value: 'Test reason' } });
 
-const confirmButton = screen.getAllByText('Confirmar Cancelamento')[0];
+const confirmButton = screen.getByRole('button', { name: 'Confirmar Cancelamento' });
                 fireEvent.click(confirmButton);
 
                 expect(await screen.findByText('Cancelando...')).toBeInTheDocument();

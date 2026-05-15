@@ -2,7 +2,7 @@
 description: 
 ---
 
-leia ./.agents/workflows/pre.md inicie lendo o arquivo ./task.md para mapear todas as tasks e suas respectivas branches.
+leia ./.agents/workflows/pre.md inicie lendo os arquivos ./.agents/tasks/** para mapear todas as tasks e suas respectivas branches.
 Para cada task listada, o agente deve acessar o worktree isolado correspondente (ex: cd ../nome-da-task). Se o worktree ainda não existir localmente, o agente deve criá-lo a partir da branch correspondente (git worktree add ../nome-da-task nome-da-task).
 Dentro do worktree isolado, analise os códigos alterados, valide a implementação com base na descrição da task, corrija os erros encontrados e complete qualquer lógica que estiver incompleta.
 Para validar a estabilidade do código, execute os testes do backend (ex: rodar ./scripts/backend.sh) obrigatoriamente dentro do diretório do worktree da task.

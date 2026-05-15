@@ -59,7 +59,7 @@ describe('ShippingPage Component', () => {
         const configButtons = await screen.findAllByText('Configurar');
         fireEvent.click(configButtons[0]);
 
-        expect(await screen.findByText('Payload de Configuração (JSONB)')).toBeInTheDocument();
+        expect(await screen.findByText(/Configurado via .env no servidor/i)).toBeInTheDocument();
 
         const textArea = screen.getByPlaceholderText('{ "apiKey": "...", "token": "..." }');
         fireEvent.change(textArea, { target: { value: '{"key": "updated"}' } });

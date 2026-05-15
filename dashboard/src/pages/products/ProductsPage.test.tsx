@@ -212,7 +212,7 @@ describe('ProductsPage Component', () => {
       renderWithRouter();
 
       expect(await screen.findByText(/ERRO:/i)).toBeInTheDocument();
-      expect(screen.getByText(/Verifique as configuracoes deste produto/i)).toBeInTheDocument();
+      expect(screen.getByText(/Verifique as configurações deste produto/i)).toBeInTheDocument();
     });
   });
 

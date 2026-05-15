@@ -9,9 +9,9 @@ const mockMetrics: AdminAffiliateMetrics = {
   affiliateEmail: 'john@example.com',
   status: 'APPROVED',
   totalSales: 10000,
-  totalCommission: 1000,
-  pendingCommission: 200,
-  availableCommission: 800,
+  totalCommissions: 1000,
+  pendingCommissions: 200,
+  availableCommissions: 800,
   lastSaleAt: '2024-01-15T00:00:00Z',
 };
 

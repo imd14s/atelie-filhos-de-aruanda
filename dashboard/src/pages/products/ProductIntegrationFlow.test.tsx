@@ -164,7 +164,7 @@ const createProductFlowImpl = (payload: Record<string, unknown>) => {
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '100' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '100' } });
         fireEvent.click(screen.getByText(/Add Mock Image/i));
         fireEvent.click(screen.getByText(/Adicionar Variante/i));
         fireEvent.click(screen.getByText(/Salvar Produto/i));
@@ -181,11 +181,11 @@ const createProductFlowImpl = (payload: Record<string, unknown>) => {
         expect(await screen.findByText(/(Original|No Title|Título Indisponível)/i, {}, { timeout: 30000 })).toBeInTheDocument();
 
         // EDIT & ADD 2ND VAR
-        fireEvent.click(screen.getByTitle(/Editar Produto/i));
+        fireEvent.click(screen.getByTitle('Editar'));
         await screen.findByText(/Editar Produto/i, {}, { timeout: 30000 });
         fireEvent.change(screen.getByLabelText(/Título/i), { target: { value: 'Segunda' } });
         fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Desc Segunda' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '250' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '250' } });
         fireEvent.click(screen.getByText(/Add Mock Image/i));
         fireEvent.click(screen.getByText(/Adicionar Variante/i));
         fireEvent.click(screen.getByText(/Salvar Produto/i));
@@ -195,7 +195,7 @@ const createProductFlowImpl = (payload: Record<string, unknown>) => {
         expect(await screen.findByText(/Original/i, {}, { timeout: 30000 })).toBeInTheDocument();
         
         // SWAP PARENT
-        fireEvent.click(screen.getByTitle(/Editar Produto/i));
+        fireEvent.click(screen.getByTitle('Editar'));
         await screen.findByText(/Editar Produto/i, {}, { timeout: 30000 });
         const setParentBtns = await screen.findAllByTestId('set-parent-btn', {}, { timeout: 30000 });
         fireEvent.click(setParentBtns[1]); 
