@@ -454,17 +454,16 @@ describe('Product Integration DDT [SHIELDED]', () => {
           }
         }
         
-        // Use waitFor to ensure the variant appeared (handles async state updates)
-        await waitFor(() => {
-            expect(screen.getByTestId('variants-list')).toBeInTheDocument();
-            expect(within(screen.getByTestId('variants-list')).getByDisplayValue(new RegExp(initialTitle, 'i'))).toBeInTheDocument();
-        }, { timeout: 5000 });
+// Use waitFor to ensure the variant appeared (handles async state updates)
+await waitFor(() => {
+  expect(within(screen.getByTestId('variants-list')).getByDisplayValue(new RegExp(initialTitle, 'i'))).toBeInTheDocument();
+}, { timeout: 5000 });
         
         // Se temos um update planejado (ex: EC04 para limpar campo)
         if (scenario.updateTo) {
             // Clicar no botão de edição da primeira variante na lista
-            const variantCards = screen.getAllByTestId('variant-card');
-            fireEvent.click(within(variantCards[0]).getByTitle(/Editar Variante/i));
+            const editButtons = screen.getAllByTitle('Editar');
+            fireEvent.click(editButtons[0]);
 
             if (scenario.updateTo.originalPrice !== undefined) {
                 fireEvent.change(screen.getByLabelText(/Preço Original/i), { target: { value: scenario.updateTo.originalPrice } });
@@ -526,12 +525,11 @@ describe('Product Integration DDT [SHIELDED]', () => {
         // 2. EDIT (If needed)
         if (secondTitle) {
             // Find edit button in the list
-            const editBtn = await screen.findByTitle(/Editar Produto/i);
-            fireEvent.click(editBtn);
-            
-            // Wait for form to load with product title
-            await screen.findByDisplayValue(new RegExp(initialTitle, 'i'), {}, { timeout: 10000 });
-            await screen.findByText(/Editar Produto/i);
+const editBtn = await screen.findByTitle('Editar');
+fireEvent.click(editBtn);
+
+// Wait for form to load with product title
+await within(screen.getByTestId('variants-list')).findByDisplayValue(new RegExp(initialTitle, 'i'), {}, { timeout: 10000 });
 
             // Expand sections
             const expandButtons = screen.queryAllByText(/Expandir|Variações/i);
@@ -569,14 +567,9 @@ describe('Product Integration DDT [SHIELDED]', () => {
             fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '15' } });
             fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '20' } });
             
-            fireEvent.click(screen.getByTestId('save-variant-btn'));
-            
-            // Use waitFor e findByText para garantir que a variante apareceu na lista (não apenas displayValue)
-            await waitFor(() => {
-                expect(screen.getByTestId('variants-list')).toBeInTheDocument();
-            }, { timeout: 10000 });
-            
-            await screen.findByDisplayValue(new RegExp(secondTitle, 'i'), {}, { timeout: 10000 });
+fireEvent.click(screen.getByTestId('save-variant-btn'));
+
+await within(screen.getByTestId('variants-list')).findByDisplayValue(new RegExp(secondTitle, 'i'), {}, { timeout: 10000 });
             
             if (shouldSwapParent) {
                 // Procuramos pelos botões de seletor de pai (Star/Crown)

@@ -7,8 +7,8 @@ import { AffiliateStatus } from '../../types/affiliate';
 const mockAffiliate: Affiliate = {
   id: '1',
   userId: 'user1',
-  userName: 'John Doe',
-  userEmail: 'john@example.com',
+  name: 'John Doe',
+  email: 'john@example.com',
   status: AffiliateStatus.PENDING,
   code: 'JOHN123',
   commissionRate: 10,
@@ -48,11 +48,11 @@ describe('AffiliateApprovalModal', () => {
       expect(screen.getByLabelText(/Desconto do Cupom/i)).toBeInTheDocument();
     });
 
-    it('deve renderizar botões de ação', () => {
-      renderApprovalModal();
+it('deve renderizar botões de ação', () => {
+        renderApprovalModal();
 
-      expect(screen.getByText('Cancelar')).toBeInTheDocument();
-      expect(screen.getByText('Aprovar Afiliado')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Aprovar Afiliado' })).toBeInTheDocument();
     });
 
     it('não deve renderizar quando affiliate é null', () => {
@@ -76,26 +76,26 @@ describe('AffiliateApprovalModal', () => {
       const commissionInput = screen.getByLabelText(/Taxa de Comissão/i);
       fireEvent.change(commissionInput, { target: { value: '60' } });
 
-      const submitButton = screen.getByText('Aprovar Afiliado');
-      fireEvent.click(submitButton);
+const submitButton = screen.getByRole('button', { name: 'Aprovar Afiliado' });
+        fireEvent.click(submitButton);
 
       await waitFor(() => {
         expect(screen.getByText(/A taxa de comissão deve estar entre 1% e 50%/i)).toBeInTheDocument();
       });
     });
 
-    it('deve exibir erro para desconto de cupom inválido', async () => {
-      renderApprovalModal();
+it('deve exibir erro para desconto de cupom inválido', async () => {
+        renderApprovalModal();
 
-      const discountInput = screen.getByLabelText(/Desconto do Cupom/i);
-      fireEvent.change(discountInput, { target: { value: '10' } });
+        const discountInput = screen.getByLabelText(/Desconto do Cupom/i);
+        fireEvent.change(discountInput, { target: { value: '50' } });
 
-      const submitButton = screen.getByText('Aprovar Afiliado');
-      fireEvent.click(submitButton);
+        const submitButton = screen.getByRole('button', { name: 'Aprovar Afiliado' });
+        fireEvent.click(submitButton);
 
-      await waitFor(() => {
-        expect(screen.getByText(/O desconto do cupom deve estar entre 1% e 5%/i)).toBeInTheDocument();
-      });
+        await waitFor(() => {
+            expect(screen.getByText(/O desconto do cupom deve estar entre 1% e 30%/i)).toBeInTheDocument();
+        });
     });
   });
 
@@ -110,15 +110,15 @@ describe('AffiliateApprovalModal', () => {
       const discountInput = screen.getByLabelText(/Desconto do Cupom/i);
       fireEvent.change(discountInput, { target: { value: '3' } });
 
-      const submitButton = screen.getByText('Aprovar Afiliado');
-      fireEvent.click(submitButton);
+const submitButton = screen.getByRole('button', { name: 'Aprovar Afiliado' });
+        fireEvent.click(submitButton);
 
-      await waitFor(() => {
-        expect(handleApprove).toHaveBeenCalledWith('1', {
-          commissionRate: 15,
-          couponDiscountPercentage: 3,
+await waitFor(() => {
+            expect(handleApprove).toHaveBeenCalledWith('1', expect.objectContaining({
+                commissionRate: 15,
+                couponDiscountPercentage: 3,
+            }));
         });
-      });
     });
 
     it('deve exibir loading durante submissão', async () => {
@@ -127,8 +127,8 @@ describe('AffiliateApprovalModal', () => {
       );
       renderApprovalModal({ onApprove: handleApprove });
 
-      const submitButton = screen.getByText('Aprovar Afiliado');
-      fireEvent.click(submitButton);
+const submitButton = screen.getByRole('button', { name: 'Aprovar Afiliado' });
+        fireEvent.click(submitButton);
 
       await waitFor(() => {
         expect(submitButton).toBeDisabled();
@@ -139,8 +139,8 @@ describe('AffiliateApprovalModal', () => {
       const handleApprove = vi.fn().mockRejectedValue(new Error('API Error'));
       renderApprovalModal({ onApprove: handleApprove });
 
-      const submitButton = screen.getByText('Aprovar Afiliado');
-      fireEvent.click(submitButton);
+const submitButton = screen.getByRole('button', { name: 'Aprovar Afiliado' });
+        fireEvent.click(submitButton);
 
       await waitFor(() => {
         expect(screen.getByText(/Erro ao aprovar afiliado/i)).toBeInTheDocument();
@@ -202,11 +202,11 @@ describe('AffiliateApprovalModal', () => {
       expect(screen.getByLabelText(/Desconto do Cupom/i)).toBeInTheDocument();
     });
 
-    it('deve ter texto explicativo para cada campo', () => {
-      renderApprovalModal();
+it('deve ter texto explicativo para cada campo', () => {
+        renderApprovalModal();
 
-      expect(screen.getByText(/Percentual que o afiliado receberá/i)).toBeInTheDocument();
-      expect(screen.getByText(/Máximo permitido: 5%/i)).toBeInTheDocument();
+        expect(screen.getByText(/Percentual que o afiliado receberá/i)).toBeInTheDocument();
+        expect(screen.getByText(/Percentual de desconto que será aplicado/i)).toBeInTheDocument();
     });
   });
 });

@@ -183,7 +183,7 @@ const createProductImpl = (payload: Product) => {
 
         // --- 1. ACESSAR EDIÇÃO ---
         await screen.findByText(/Produtos/i);
-        const editButton = screen.getByTitle('Editar Produto');
+        const editButton = screen.getByTitle('Editar');
         fireEvent.click(editButton);
 
         // --- 2. VERIFICAÇÃO DE FORMULÁRIO LIMPO (DDT) ---
