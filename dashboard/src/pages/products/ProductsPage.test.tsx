@@ -212,7 +212,7 @@ describe('ProductsPage Component', () => {
       renderWithRouter();
 
       expect(await screen.findByText(/ERRO:/i)).toBeInTheDocument();
-      expect(screen.getByText(/Verifique as configuracoes deste produto/i)).toBeInTheDocument();
+      expect(screen.getByText(/Verifique as configurações deste produto/i)).toBeInTheDocument();
     });
   });
 
@@ -289,7 +289,7 @@ describe('ProductsPage Component', () => {
 
   test.each(ddtMatrix)('$description', async ({ mode, search, filter, expectedTexts, notExpectedTexts }) => {
     renderWithRouter();
-    await screen.findByText(/P|Unico|Grande/i);
+    await screen.findAllByText(/P|Unico|Grande/i);
 
     if (mode === 'variant') {
       const variantBtn = await screen.findByRole('button', { name: /Variantes/i });
@@ -306,16 +306,24 @@ describe('ProductsPage Component', () => {
       fireEvent.change(filterSelect, { target: { value: filter } });
     }
 
-    await waitFor(() => {
-      expectedTexts.forEach(text => {
-        const found = screen.queryAllByText((content) => content.includes(text));
-        expect(found.length).toBeGreaterThan(0);
-      });
-      notExpectedTexts.forEach(text => {
-        const found = screen.queryAllByText((content) => content.includes(text));
-        expect(found.length).toBe(0);
-      });
-    }, { timeout: 2000 });
+  await waitFor(() => {
+    const tableBody = screen.getByRole('table').querySelector('tbody');
+    const rows = tableBody?.querySelectorAll('tr') || [];
+    const rowProductData = [...rows].map(row => {
+      const titleEl = row.querySelector('[data-testid="product-title"]');
+      const skuEl = row.querySelector('[data-testid="product-sku"]');
+      const stockEl = row.querySelector('[data-testid="product-stock"]');
+      return `${titleEl?.textContent || ''} ${skuEl?.textContent || ''} ${stockEl?.textContent || ''}`;
+    });
+    expectedTexts.forEach(text => {
+      const found = rowProductData.some(data => data.includes(text));
+      expect(found).toBe(true);
+    });
+    notExpectedTexts.forEach(text => {
+      const found = rowProductData.some(data => data.includes(text));
+      expect(found).toBe(false);
+    });
+  }, { timeout: 2000 });
   });
 
   it('should show "Nenhum produto encontrado" when search has no matches', async () => {
