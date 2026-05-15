@@ -29,7 +29,12 @@ export function ProductsPage() {
   const [alertSettings, setAlertSettings] = useState<StockAlertSettings | null>(null);
   const navigate = useNavigate();
 
-  // Debounce effect for search
+  /**
+   * Debounces the search term by 400ms before triggering a backend fetch.
+   * Prevents excessive API calls while the user is typing.
+   * Expects: searchTerm string from the search input.
+   * Returns: void - Sets debouncedSearch after the timeout.
+   */
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearch(searchTerm);
@@ -43,16 +48,24 @@ export function ProductsPage() {
       .catch(console.error);
   }, []);
 
-  // Fetch when filters change
+  /**
+   * Triggers a backend fetch when the debounced search term changes.
+   * Stock filter, sort, and display mode are handled purely client-side
+   * by the displayProducts computed value, so they are NOT dependencies here.
+   * Expects: debouncedSearch string.
+   * Returns: void - Calls loadProducts with reset=true.
+   */
   useEffect(() => {
     loadProducts(0, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch, stockFilter, stockSort, displayMode]);
+  }, [debouncedSearch]);
 
   /**
    * Fetches paginated products from the backend API.
-   * @param pageNumber - The page to load.
-   * @param reset - If true, replaces previous products, else appends.
+   * Only sends search query (q) to the backend for server-side text filtering.
+   * Stock filter, sort, and display mode are handled client-side in displayProducts.
+   * Expects: pageNumber (page index), reset (replace or append results).
+   * Returns: void - Updates products state with fetched data.
    */
   const loadProducts = async (pageNumber: number = 0, reset: boolean = false) => {
     try {
@@ -65,10 +78,7 @@ export function ProductsPage() {
       const data = await ProductService.getAll({
         page: pageNumber,
         size: 20,
-        q: debouncedSearch,
-        stockFilter: stockFilter !== 'all' ? stockFilter : undefined,
-        stockSort: stockSort !== 'none' ? stockSort : undefined,
-        displayMode: displayMode
+        q: debouncedSearch
       });
 
       setProducts(prev => reset ? data.content : [...prev, ...data.content]);
@@ -165,10 +175,18 @@ export function ProductsPage() {
 
   const safeProducts = Array.isArray(products) ? products : [];
 
+  /**
+   * Computes the list of display items based on the current mode and filters.
+   * In variant mode, each product is expanded into individual variant rows.
+   * In product mode, each product is shown once with its main/parent variant.
+   * Client-side filters (search, stock) are applied as fallback when backend does not filter.
+   * Expects: safeProducts array, displayMode, debouncedSearch, stockFilter.
+   * Returns: Array of display items with displayId and displayVariant properties.
+   */
   const displayProducts = (() => {
     let items: any[];
     if (displayMode === 'variant') {
-      items = safeProducts.flatMap(product =>
+      items = safeProducts.flatMap(product => 
         (product.variants || []).map(variant => ({
           ...product,
           displayId: `${product.id}-${variant.id}`,
@@ -188,6 +206,17 @@ export function ProductsPage() {
           variant?.sku?.toLowerCase().includes(query) ||
           variant?.description?.toLowerCase().includes(query)
         );
+      });
+    }
+
+    if (stockFilter !== 'all') {
+      items = items.filter(item => {
+        const variant = item.displayVariant;
+        const isVariantMode = displayMode === 'variant';
+        const stock = isVariantMode ? (variant?.stock ?? 0) : (item.stock ?? 0);
+        if (stockFilter === 'out') return stock <= 0;
+        if (stockFilter === 'low') return stock > 0 && stock < 10;
+        return true;
       });
     }
     return items;
@@ -350,21 +379,22 @@ export function ProductsPage() {
                               </div>
                               <div className="overflow-hidden">
                                 <div className="flex items-center gap-2">
-                                  <p
-                                    className={clsx(
-                                      "font-bold truncate",
-                                      hasIntegrityError ? "text-red-600" : "text-gray-800"
-                                    )}
-                                    style={{ maxWidth: '250px' }}
-                                    title={hasIntegrityError ? "Erro: Variante pai órfã" : title}
-                                  >
-                                    {hasIntegrityError ? `ERRO: ${title}` : title}
-                                  </p>
-                                  {sku && (
-                                    <span className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">
-                                      {sku}
-                                    </span>
-                                  )}
+        <p
+          data-testid="product-title"
+          className={clsx(
+            "font-bold truncate",
+            hasIntegrityError ? "text-red-600" : "text-gray-800"
+          )}
+          style={{ maxWidth: '250px' }}
+          title={hasIntegrityError ? "Erro: Variante pai órfã" : title}
+        >
+          {hasIntegrityError ? `ERRO: ${title}` : title}
+        </p>
+        {sku && (
+          <span data-testid="product-sku" className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">
+            {sku}
+          </span>
+        )}
                                 </div>
                                 <p className="text-xs text-gray-500 truncate max-w-[250px]">
                                   {hasIntegrityError ? "Verifique as configurações deste produto selecionando uma nova variante pai." : description}
@@ -375,18 +405,18 @@ export function ProductsPage() {
                           <td className="p-4 font-bold text-gray-900">
                             {price ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(price) : 'R$ 0,00'}
                           </td>
-                          <td className="p-4">
-                            {(() => {
-                              const stock = isVariantMode
-                                ? (variant?.stock ?? 0)
-                                : (item.stock ?? 0);
-                              if (stock <= 0) {
-                                return (
-                                  <span className="px-2 py-1 rounded-full text-xs font-black bg-red-100 text-red-600 uppercase border border-red-200">
-                                    Sem Estoque
-                                  </span>
-                                );
-                              }
+        <td className="p-4" data-testid="product-stock">
+          {(() => {
+            const stock = isVariantMode
+              ? (variant?.stock ?? 0)
+              : (item.stock ?? 0);
+            if (stock <= 0) {
+              return (
+                <span className="px-2 py-1 rounded-full text-xs font-black bg-red-100 text-red-600 uppercase border border-red-200">
+                  Sem Estoque
+                </span>
+              );
+            }
 
                               let priority = calculatePriority(stock, alertSettings);
                               const preset = priority ? STOCK_COLORS[priority.color as ColorPreset] : null;
