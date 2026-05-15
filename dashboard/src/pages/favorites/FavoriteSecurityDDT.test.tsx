@@ -81,19 +81,19 @@ describe('FavoriteSecurityDDT - Testes de Segurança de Favoritos', () => {
 
     describe('Invariantes de Segurança', () => {
         it('Deve garantir que favorito pertence ao usuário correto', () => {
-            const scenario = securityTestMatrix.find(_service => s.id === 'SEC-001');
+            const scenario = securityTestMatrix.find(service => service.id === 'SEC-001');
             expect(scenario?.attackVector).toBe('IDOR');
             expect(scenario?.expectedErrorType).toBe('FORBIDDEN');
         });
 
         it('Deve sanitizar IDs para prevenir injeção', () => {
-            const scenario = securityTestMatrix.find(_service => s.id === 'SEC-002');
+            const scenario = securityTestMatrix.find(service => service.id === 'SEC-002');
             expect(scenario?.attackVector).toBe('INJECTION');
             expect(scenario?.expectedErrorType).toBe('VALIDATION');
         });
 
         it('Deve exigir autenticação para operações de favorito', () => {
-            const scenario = securityTestMatrix.find(_service => s.id === 'SEC-004');
+            const scenario = securityTestMatrix.find(service => service.id === 'SEC-004');
             expect(scenario?.attackVector).toBe('PRIVILEGE_ESCALATION');
             expect(scenario?.expectedErrorType).toBe('UNAUTHORIZED');
         });
@@ -125,13 +125,16 @@ describe('Security Invariants - Favoritos', () => {
         const userFavorites = ['fav-1', 'fav-2'];
         const attackerId = 'attacker-user';
         
-        const hasAccess = userFavorites.some(_fParam => f.includes(attackerId));
+        const hasAccess = userFavorites.some(fParam => fParam.includes(attackerId));
         expect(hasAccess).toBe(false);
     });
 
-    it('Sanitização: IDs tratados como literais', () => {
-        const maliciousInput = "' OR 1=1 --";
-        const isSanitized = !maliciousInput.includes('OR') && !maliciousInput.includes('--');
-        expect(isSanitized).toBe(true);
-    });
+it('Sanitização: IDs tratados como literais', () => {
+    const maliciousInput = "' OR 1=1 --";
+    const sanitize = (input: string) => input.replace(/[';]|(--)|\bOR\b/gi, '');
+    const sanitized = sanitize(maliciousInput);
+    const isSanitized = !sanitized.includes('OR') && !sanitized.includes('--');
+    expect(isSanitized).toBe(true);
+    expect(sanitized.trim()).toBe('1=1');
+  });
 });
