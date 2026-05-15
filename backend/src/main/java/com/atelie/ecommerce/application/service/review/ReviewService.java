@@ -66,6 +66,52 @@ public class ReviewService {
 		return savedReview;
 	}
 
+	/**
+	 * Creates a review by admin without eligibility validation (no order/user required).
+	 * Review is automatically APPROVED.
+	 *
+	 * @param productId   the product being reviewed
+	 * @param userName    the buyer's name to display
+	 * @param userPhotoUrl the buyer's photo URL (nullable)
+	 * @param rating      star rating 1-5
+	 * @param comment     review text (max 300 chars, truncated if longer)
+	 * @param mediaUrls   list of image URLs (max 3)
+	 * @return the created Review (always APPROVED)
+	 */
+	@Transactional
+	public Review createAdminReview(UUID productId, String userName, String userPhotoUrl,
+			Integer rating, String comment, List<String> mediaUrls) {
+		if (productId == null) {
+			throw new BusinessException("Product ID is required.");
+		}
+		if (rating == null || rating < 1 || rating > 5) {
+			throw new BusinessException("Rating must be between 1 and 5.");
+		}
+		if (mediaUrls != null && mediaUrls.size() > 3) {
+			throw new BusinessException("Maximum of 3 media URLs allowed.");
+		}
+
+		String truncatedComment = comment != null && comment.length() > 300
+				? comment.substring(0, 300)
+				: comment;
+
+		Review review = Review.builder()
+				.id(UUID.randomUUID())
+				.productId(productId)
+				.userId(null)
+				.orderId(null)
+				.userName(userName)
+				.userPhotoUrl(userPhotoUrl)
+				.rating(rating)
+				.comment(truncatedComment)
+				.createdAt(LocalDateTime.now())
+				.approved(true)
+				.mediaUrls(mediaUrls != null ? mediaUrls : List.of())
+				.build();
+
+		return reviewRepository.save(review);
+	}
+
 	private void validateEligibility(UUID userId, UUID productId, UUID orderId) {
 		Order order = orderRepository.findById(orderId.toString())
 				.orElseThrow(() -> new BusinessException("Pedido não encontrado."));

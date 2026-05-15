@@ -24,8 +24,9 @@ public class ReviewPersistenceMapper {
 		return Review.builder().id(entity.getId())
 				.userId(entity.getUser() != null ? entity.getUser().getId() : null)
 				.productId(entity.getProduct() != null ? entity.getProduct().getId() : null)
-				.orderId(entity.getOrderId()).userName(entity.getUser() != null ? entity.getUser().getName() : null)
-				.userPhotoUrl(entity.getUser() != null ? entity.getUser().getPhotoUrl() : null)
+				.orderId(entity.getOrderId())
+				.userName(entity.getUserName())
+				.userPhotoUrl(entity.getUserPhotoUrl())
 				.rating(entity.getRating()).comment(entity.getComment())
 				.mediaUrls(entity.getMedia() != null
 						? entity.getMedia().stream().map(ReviewMediaEntity::getMediaUrl).collect(Collectors.toList())
@@ -46,6 +47,8 @@ public class ReviewPersistenceMapper {
 		entity.setStatus(domain.isApproved() ? "APPROVED" : "PENDING");
 		entity.setCreatedAt(domain.getCreatedAt());
 		entity.setReply(domain.getReply());
+		entity.setUserName(domain.getUserName());
+		entity.setUserPhotoUrl(domain.getUserPhotoUrl());
 
 		if (domain.getUserId() != null) {
 			entity.setUser(entityManager.getReference(UserEntity.class, domain.getUserId()));

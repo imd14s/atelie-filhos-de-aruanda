@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.atelie.ecommerce.api.catalog.mapper.ReviewMapper;
+import com.atelie.ecommerce.application.dto.admin.AdminCreateReviewRequest;
 import com.atelie.ecommerce.application.dto.admin.ReviewReplyRequest;
 import com.atelie.ecommerce.application.dto.catalog.ReviewResponse;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
@@ -43,6 +45,21 @@ public class AdminReviewController {
 			Pageable pageable) {
 		Page<Review> reviews = reviewService.getAllReviewsPaginated(status, pageable);
 		return ResponseEntity.ok(reviews.map(this::fetchDetailsAndMap));
+	}
+
+	/**
+	 * Creates a new review as admin (auto-approved, no order required).
+	 *
+	 * @param request the review creation data
+	 * @return 201 Created with the created ReviewResponse
+	 */
+	@PostMapping
+	public ResponseEntity<ReviewResponse> createReview(@Valid @RequestBody AdminCreateReviewRequest request) {
+		Review review = reviewService.createAdminReview(
+				request.productId(), request.userName(), request.userPhotoUrl(),
+				request.rating(), request.comment(), request.mediaUrls());
+		ReviewResponse response = fetchDetailsAndMap(review);
+		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
 
 	private ReviewResponse fetchDetailsAndMap(Review review) {
