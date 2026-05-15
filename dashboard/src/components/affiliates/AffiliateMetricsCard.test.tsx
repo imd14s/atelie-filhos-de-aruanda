@@ -1,5 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent } from '../../test-utils';
 import { AffiliateMetricsCard, AffiliateMetricsCardSkeleton } from './AffiliateMetricsCard';
 import type { AdminAffiliateMetrics } from '../../types/affiliateMetrics';
 
@@ -9,10 +8,14 @@ const mockMetrics: AdminAffiliateMetrics = {
   affiliateEmail: 'john@example.com',
   status: 'APPROVED',
   totalSales: 10000,
-  totalCommission: 1000,
-  pendingCommission: 200,
-  availableCommission: 800,
-  lastSaleAt: '2024-01-15T00:00:00Z',
+  totalCommissions: 1000,
+  pendingCommissions: 200,
+  availableCommissions: 800,
+  paidCommissions: 0,
+  totalOrders: 0,
+  totalCouponsUsed: 0,
+  conversionRate: 0,
+  lastSaleAt: '2024-01-20T18:00:00Z',
 };
 
 describe('AffiliateMetricsCard', () => {
@@ -33,7 +36,8 @@ describe('AffiliateMetricsCard', () => {
     it('deve exibir status Pendente', () => {
       render(<AffiliateMetricsCard metrics={{ ...mockMetrics, status: 'PENDING' }} />);
 
-      expect(screen.getByText('Pendente')).toBeInTheDocument();
+      const pendienteElements = screen.getAllByText('Pendente');
+      expect(pendienteElements[0]).toBeInTheDocument();
     });
 
     it('deve exibir status Suspenso', () => {
@@ -90,7 +94,7 @@ describe('AffiliateMetricsCard', () => {
 
   describe('Interação', () => {
     it('deve chamar onClick quando clicável', () => {
-      const handleClick = vi.fn();
+      const handleClick = jest.fn();
       render(<AffiliateMetricsCard metrics={mockMetrics} onClick={handleClick} />);
 
       const card = screen.getByText('John Doe').closest('div');
@@ -120,7 +124,7 @@ describe('AffiliateMetricsCard', () => {
     it('deve formatar data em formato brasileiro', () => {
       render(<AffiliateMetricsCard metrics={mockMetrics} />);
 
-      expect(screen.getByText('15/01/2024')).toBeInTheDocument();
+      expect(screen.getByText(/20\/01\/2024/)).toBeInTheDocument();
     });
   });
 

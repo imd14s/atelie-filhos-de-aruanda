@@ -1,34 +1,29 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '../../test-utils';
 import { BrowserRouter } from 'react-router-dom';
 import { AffiliateList } from './AffiliateList';
 import { AffiliateAdminService } from '../../services/affiliateAdminService';
 import type { Affiliate, PaginatedResponse } from '../../types/affiliate';
 import { AffiliateStatus } from '../../types/affiliate';
 
-vi.mock('../../services/affiliateAdminService');
+jest.mock('../../services/affiliateAdminService');
 
 const mockAffiliates: PaginatedResponse<Affiliate> = {
   content: [
     {
       id: '1',
       userId: 'user1',
-      userName: 'John Doe',
-      userEmail: 'john@example.com',
+      name: 'John Doe',
+      email: 'john@example.com',
       status: AffiliateStatus.APPROVED,
       code: 'JOHN123',
       commissionRate: 10,
-      couponCode: 'JOHN123',
-      couponDiscountPercentage: 5,
-      totalSales: 5000,
-      totalCommission: 500,
       createdAt: '2024-01-01T00:00:00Z',
     },
     {
       id: '2',
       userId: 'user2',
-      userName: 'Jane Smith',
-      userEmail: 'jane@example.com',
+      name: 'Jane Smith',
+      email: 'jane@example.com',
       status: AffiliateStatus.PENDING,
       code: 'JANE456',
       commissionRate: 10,
@@ -45,8 +40,8 @@ const renderAffiliateList = (props = {}) => {
   return render(
     <BrowserRouter>
       <AffiliateList
-        onApprove={vi.fn()}
-        onViewDetails={vi.fn()}
+        onApprove={jest.fn()}
+        onViewDetails={jest.fn()}
         {...props}
       />
     </BrowserRouter>
@@ -55,12 +50,12 @@ const renderAffiliateList = (props = {}) => {
 
 describe('AffiliateList', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    jest.clearAllMocks();
   });
 
   describe('Renderização', () => {
     it('deve renderizar lista de afiliadoes', async () => {
-      vi.mocked(AffiliateAdminService.getAffiliates).mockResolvedValue(mockAffiliates);
+      (AffiliateAdminService.getAffiliates as jest.Mock).mockResolvedValue(mockAffiliates);
 
       renderAffiliateList();
 
@@ -72,7 +67,7 @@ describe('AffiliateList', () => {
     });
 
     it('deve exibir skeleton durante carregamento', () => {
-      vi.mocked(AffiliateAdminService.getAffiliates).mockImplementation(
+      (AffiliateAdminService.getAffiliates as jest.Mock).mockImplementation(
         () => new Promise(() => {})
       );
 
@@ -82,7 +77,7 @@ describe('AffiliateList', () => {
     });
 
     it('deve exibir empty state quando não há afiliadoes', async () => {
-      vi.mocked(AffiliateAdminService.getAffiliates).mockResolvedValue({
+      (AffiliateAdminService.getAffiliates as jest.Mock).mockResolvedValue({
         content: [],
         totalElements: 0,
         totalPages: 0,
@@ -100,7 +95,7 @@ describe('AffiliateList', () => {
 
   describe('Filtros', () => {
     it('deve filtrar por status', async () => {
-      vi.mocked(AffiliateAdminService.getAffiliates).mockResolvedValue(mockAffiliates);
+      (AffiliateAdminService.getAffiliates as jest.Mock).mockResolvedValue(mockAffiliates);
 
       renderAffiliateList();
 
@@ -119,7 +114,7 @@ describe('AffiliateList', () => {
     });
 
     it('deve buscar por texto', async () => {
-      vi.mocked(AffiliateAdminService.getAffiliates).mockResolvedValue(mockAffiliates);
+      (AffiliateAdminService.getAffiliates as jest.Mock).mockResolvedValue(mockAffiliates);
 
       renderAffiliateList();
 
@@ -141,8 +136,8 @@ describe('AffiliateList', () => {
 
   describe('Ações', () => {
     it('deve chamar onApprove ao clicar em aprovar', async () => {
-      const handleApprove = vi.fn();
-      vi.mocked(AffiliateAdminService.getAffiliates).mockResolvedValue(mockAffiliates);
+      const handleApprove = jest.fn();
+      (AffiliateAdminService.getAffiliates as jest.Mock).mockResolvedValue(mockAffiliates);
 
       renderAffiliateList({ onApprove: handleApprove });
 
@@ -159,9 +154,9 @@ describe('AffiliateList', () => {
     });
 
     it('deve suspender afiliado aprovado', async () => {
-      vi.mocked(AffiliateAdminService.getAffiliates).mockResolvedValue(mockAffiliates);
-      vi.mocked(AffiliateAdminService.suspendAffiliate).mockResolvedValue({} as Affiliate);
-      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      (AffiliateAdminService.getAffiliates as jest.Mock).mockResolvedValue(mockAffiliates);
+      (AffiliateAdminService.suspendAffiliate as jest.Mock).mockResolvedValue({} as Affiliate);
+      jest.spyOn(window, 'confirm').mockReturnValue(true);
 
       renderAffiliateList();
 
@@ -187,8 +182,8 @@ describe('AffiliateList', () => {
           },
         ],
       };
-      vi.mocked(AffiliateAdminService.getAffiliates).mockResolvedValue(suspendedAffiliate);
-      vi.mocked(AffiliateAdminService.reinstateAffiliate).mockResolvedValue({} as Affiliate);
+      (AffiliateAdminService.getAffiliates as jest.Mock).mockResolvedValue(suspendedAffiliate);
+      (AffiliateAdminService.reinstateAffiliate as jest.Mock).mockResolvedValue({} as Affiliate);
 
       renderAffiliateList();
 
@@ -212,7 +207,7 @@ describe('AffiliateList', () => {
         totalPages: 3,
         number: 0,
       };
-      vi.mocked(AffiliateAdminService.getAffiliates).mockResolvedValue(paginatedData);
+      (AffiliateAdminService.getAffiliates as jest.Mock).mockResolvedValue(paginatedData);
 
       renderAffiliateList();
 
@@ -227,7 +222,7 @@ describe('AffiliateList', () => {
         totalPages: 2,
         number: 0,
       };
-      vi.mocked(AffiliateAdminService.getAffiliates).mockResolvedValue(paginatedData);
+      (AffiliateAdminService.getAffiliates as jest.Mock).mockResolvedValue(paginatedData);
 
       renderAffiliateList();
 
@@ -236,7 +231,7 @@ describe('AffiliateList', () => {
       });
 
       const nextButtons = screen.getAllByRole('button');
-      const nextButton = nextButtons.find(_button => btn.querySelector('svg.lucide-chevron-right'));
+      const nextButton = nextButtons.find(_button => _button.querySelector('svg.lucide-chevron-right'));
       if (nextButton) {
         fireEvent.click(nextButton);
       }
@@ -251,7 +246,7 @@ describe('AffiliateList', () => {
 
   describe('Exibição de Status', () => {
     it('deve exibir badge de status correto', async () => {
-      vi.mocked(AffiliateAdminService.getAffiliates).mockResolvedValue(mockAffiliates);
+      (AffiliateAdminService.getAffiliates as jest.Mock).mockResolvedValue(mockAffiliates);
 
       renderAffiliateList();
 
