@@ -496,7 +496,7 @@ export function BlogPostForm() {
               <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-3">Ordem de Exibição no Carrossel</label>
               <div 
                 className="grid grid-cols-1 sm:grid-cols-2 gap-3"
-                onDragOver={(_event) => e.preventDefault()}
+                onDragOver={(event) => event.preventDefault()}
               >
                 {selectedProducts.map((product, index) => (
                   <div 

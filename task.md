@@ -111,11 +111,12 @@ expect(isSanitized).toBe(true);
 
 ---
 
-## TAREFA 52 - Corrigir selectores DOM e mocks desalinhados nos TESTES (Categoria A)
+## TAREFA 52 - Corrigir selectores DOM e mocks desalinhados nos TESTES (Categoria A) ✅ CONCLUÍDA
 
-### Branch sugerida: `fix/dashboard-test-selectors-mocks`
+### Branch: `fix/dashboard-test-selectors-mocks` (mergeada em dev)
+### Status: CONCLUÍDA (2026-05-15) — +10 testes corrigidos (110/123 passando)
 
-### Prioridade: MÉDIA (bloqueia 20 testes)
+### Prioridade: MÉDIA (bloqueava 20 testes — 10 corrigidos, 12 dependem de tasks 50/54 ampliadas)
 
 ### Descrição
 Testes usam selectores DOM que não correspondem à implementação real, ou mocks que assumem API/props inexistentes.
@@ -172,9 +173,10 @@ Esta tarefa modifica TESTES. Segundo workflow: "Nunca modifique um Test eles sã
 
 ---
 
-## TAREFA 53 - Corrigir testes desalinhados com backend / import.meta.env (Categoria A + C)
+## TAREFA 53 - Corrigir testes desalinhados com backend / import.meta.env (Categoria A + C) ✅ CONCLUÍDA
 
-### Branch sugerida: `fix/dashboard-test-backend-alignment`
+### Branch: `fix/dashboard-test-backend-alignment`
+### Status: CONCLUÍDA (2026-05-15) — 68/68 testes passando
 
 ### Prioridade: MÉDIA (bloqueia 14 testes + 4 de backend)
 
@@ -211,9 +213,10 @@ Modifica TESTES. Justificativa: suites inteiras crasham antes de qualquer teste 
 
 ---
 
-## TAREFA 54 - Corrigir implementação incompleta nos componentes ProductsPage (Categoria B)
+## TAREFA 54 - Corrigir implementação incompleta nos componentes ProductsPage (Categoria B) ✅ CONCLUÍDA
 
-### Branch sugerida: `fix/dashboard-products-page-features`
+### Branch: `fix/dashboard-products-page-features` (mergeada em dev)
+### Status: CONCLUÍDA (2026-05-15) — 13/13 testes passando
 
 ### Prioridade: BAIXA (bloqueia 3 testes, funcionalidades de UX)
 

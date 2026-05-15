@@ -40,7 +40,7 @@ jest.mock('../../../components/common/RichTextEditor', () => ({
     <textarea 
       data-testid="rich-editor" 
       value={value} 
-      onChange={(_event) => onChange(e.target.value)} 
+      onChange={(event) => onChange(event.target.value)}
     />
   )
 }));
