@@ -9,61 +9,11 @@ import { StockAlertService } from '../../services/StockAlertService';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import type { Product, ProductVariant } from '../../types/product';
 
-// --- MOCK DEFINITIONS ---
-jest.mock('../../services/ProductService', () => {
-    return {
-        ProductService: {
-            getAll: jest.fn(),
-            getById: jest.fn(),
-            create: jest.fn(),
-            createJson: jest.fn(),
-            patch: jest.fn(),
-            update: jest.fn(),
-            toggleActive: jest.fn(),
-            delete: jest.fn(),
-            toggleAlert: jest.fn(),
-            generateDescription: jest.fn()
-        }
-    };
-});
-jest.mock('../../services/CategoryService');
-jest.mock('../../services/AdminProviderService');
-jest.mock('../../services/TenantService');
-jest.mock('../../services/StockAlertService');
-
-// Mock components to simplify interactions and focus on flow
-jest.mock('../../components/products/CreatableCategorySelect', () => ({
-    CreatableCategorySelect: ({ onChange, value }: { onChange: (val: string, newName?: string) => void; value?: string }) => (
-        <select 
-            data-testid="category-select" 
-            value={value || ''} 
-            onChange={(event) => {
-                const value = event.target.value;
-                onChange(value, value === 'NEW_CATEG' ? 'Nova Categoria' : undefined);
-            }}
-        >
-            <option value="">Selecione...</option>
-            <option value="1">Altar</option>
-            <option value="NEW_CATEG">Nova Categoria</option>
-        </select>
-    )
-}));
-
-jest.mock('../../components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange, label, testId }: { value: string; onChange: (val: string) => void; label?: string; testId?: string }) => {
-        const id = (testId || label || '').toLowerCase().includes('desc') ? 'description' : 'editor';
-        return (
-            <textarea 
-                id={id}
-                data-testid={testId || "rich-text-editor"} 
-                value={value || ''} 
-                onChange={(event) => onChange(event.target.value)} 
-            />
-        );
-    }
-}));
-
-// MediaGallery is NOT mocked because it has a hidden "Add Mock Image" button for tests.
+// --- INTEGRATION TEST: NO MOCKS FOR SERVICES OR COMPONENTS ---
+// Removed jest.mock for ProductService, CategoryService, AdminProviderService,
+// TenantService, StockAlertService, CreatableCategorySelect, RichTextEditor
+// per TAREFA 55 ampliada — integration tests must validate real frontend↔backend
+// contract, not a fake TS reimplementation of the Java backend.
 
 // --- DDT MATRIX INTERFACE ---
 interface Scenario {

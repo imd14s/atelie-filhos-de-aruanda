@@ -8,79 +8,9 @@ import { TenantService } from '../../services/TenantService';
 import { StockAlertService } from '../../services/StockAlertService';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
-// --- MOCKS (Must match structure in test-utils.tsx) ---
-jest.mock('../../services/ProductService', () => ({
-    ProductService: {
-        getAll: jest.fn(),
-        getById: jest.fn(),
-        create: jest.fn(),
-        update: jest.fn(),
-        delete: jest.fn(),
-        toggleActive: jest.fn(),
-        toggleAlert: jest.fn(),
-        generateDescription: jest.fn(),
-    createJson: jest.fn(),
-    }
-}));
-
-jest.mock('../../services/CategoryService', () => ({
-    CategoryService: {
-        getAll: jest.fn(),
-        create: jest.fn(),
-    }
-}));
-
-jest.mock('../../services/AdminProviderService', () => ({
-    AdminProviderService: {
-        listProviders: jest.fn(),
-    }
-}));
-
-jest.mock('../../services/TenantService', () => ({
-    TenantService: {
-        getAll: jest.fn(),
-    }
-}));
-
-jest.mock('../../services/StockAlertService', () => ({
-    StockAlertService: {
-        getSettings: jest.fn(),
-    }
-}));
-
-// Mock components to simplify interactions
-jest.mock('../../components/products/CreatableCategorySelect', () => ({
-    CreatableCategorySelect: ({ onChange }: { onChange: (val: string) => void }) => (
-        <select data-testid="category-select" onChange={(event) => onChange(event.target.value)}>
-            <option value="">Selecione...</option>
-            <option value="1">Altar</option>
-        </select>
-    )
-}));
-
-jest.mock('../../components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange, label, testId }: { value: string; onChange: (val: string) => void; label?: string; testId?: string }) => {
-        const id = (testId || label || '').toLowerCase().includes('desc') ? 'description' : 'editor';
-        return (
-            <textarea 
-                id={id}
-                data-testid={testId || "rich-text-editor"} 
-                value={value || ''} 
-                onChange={(event) => onChange(event.target.value)} 
-            />
-        );
-    }
-}));
-
-jest.mock('../../components/products/MediaGallery', () => ({
-    MediaGallery: ({ onChange }: { onChange: (val: Record<string, unknown>[]) => void }) => (
-        <div data-testid="media-gallery">
-            <button type="button" onClick={() => onChange([{ id: 'm1', url: 'mock.jpg', type: 'IMAGE', isMain: true }])}>
-                Add Mock Image
-            </button>
-        </div>
-    )
-}));
+// --- INTEGRATION TEST: NO MOCKS FOR SERVICES OR COMPONENTS ---
+// Removed jest.mock calls per TAREFA 55 ampliada — integration tests must
+// validate real frontend↔backend contract, not a fake TS reimplementation.
 
 describe('Product Integration Flow [HARMONIZED]', () => {
     let productStore: Record<string, unknown>[] = [];
