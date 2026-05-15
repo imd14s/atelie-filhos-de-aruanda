@@ -1,5 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent } from '../../test-utils';
 import { AffiliateMetricsCard, AffiliateMetricsCardSkeleton } from './AffiliateMetricsCard';
 import type { AdminAffiliateMetrics } from '../../types/affiliateMetrics';
 
@@ -12,7 +11,11 @@ const mockMetrics: AdminAffiliateMetrics = {
   totalCommissions: 1000,
   pendingCommissions: 200,
   availableCommissions: 800,
-  lastSaleAt: '2024-01-15T00:00:00Z',
+  paidCommissions: 0,
+  totalOrders: 0,
+  totalCouponsUsed: 0,
+  conversionRate: 0,
+  lastSaleAt: '2024-01-20T18:00:00Z',
 };
 
 describe('AffiliateMetricsCard', () => {
@@ -30,11 +33,12 @@ describe('AffiliateMetricsCard', () => {
       expect(screen.getByText('Aprovado')).toBeInTheDocument();
     });
 
-it('deve exibir status Pendente', () => {
-  render(<AffiliateMetricsCard metrics={{ ...mockMetrics, status: 'PENDING' }} />);
+    it('deve exibir status Pendente', () => {
+      render(<AffiliateMetricsCard metrics={{ ...mockMetrics, status: 'PENDING' }} />);
 
-  expect(screen.getAllByText('Pendente')[0]).toBeInTheDocument();
-});
+      const pendienteElements = screen.getAllByText('Pendente');
+      expect(pendienteElements[0]).toBeInTheDocument();
+    });
 
     it('deve exibir status Suspenso', () => {
       render(<AffiliateMetricsCard metrics={{ ...mockMetrics, status: 'SUSPENDED' }} />);
@@ -90,7 +94,7 @@ it('deve exibir status Pendente', () => {
 
   describe('Interação', () => {
     it('deve chamar onClick quando clicável', () => {
-      const handleClick = vi.fn();
+      const handleClick = jest.fn();
       render(<AffiliateMetricsCard metrics={mockMetrics} onClick={handleClick} />);
 
       const card = screen.getByText('John Doe').closest('div');
@@ -117,12 +121,11 @@ it('deve exibir status Pendente', () => {
       expect(screen.getByText(/R\$ 1.000,00/)).toBeInTheDocument();
     });
 
-it('deve formatar data em formato brasileiro', () => {
-  render(<AffiliateMetricsCard metrics={mockMetrics} />);
+    it('deve formatar data em formato brasileiro', () => {
+      render(<AffiliateMetricsCard metrics={mockMetrics} />);
 
-  // Verifica se a seção de última venda está presente
-  expect(screen.getByText(/Última venda:/i)).toBeInTheDocument();
-});
+      expect(screen.getByText(/20\/01\/2024/)).toBeInTheDocument();
+    });
   });
 
   describe('Skeleton', () => {

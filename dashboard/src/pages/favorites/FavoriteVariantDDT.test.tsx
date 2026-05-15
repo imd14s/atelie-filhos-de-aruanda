@@ -74,13 +74,13 @@ describe('FavoriteVariantDDT - Sistema de Favoritos por Variante', () => {
 
     describe('Validação de Fronteiras', () => {
         it('Deve permitir favorito com variantId nulo (produto inteiro)', () => {
-            const scenario = favoriteVariantsTestMatrix.find(_service => s.id === 'FV-002');
+            const scenario = favoriteVariantsTestMatrix.find(service => service.id === 'FV-002');
             expect(scenario?.variantId).toBeUndefined();
             expect(scenario?.expectedBehavior).toBe('favorite_product');
         });
 
         it('Deve permitir favorito com variantId específico', () => {
-            const scenario = favoriteVariantsTestMatrix.find(_service => s.id === 'FV-001');
+            const scenario = favoriteVariantsTestMatrix.find(service => service.id === 'FV-001');
             expect(scenario?.variantId).toBe('var-001');
             expect(scenario?.expectedBehavior).toBe('favorite_variant');
         });
