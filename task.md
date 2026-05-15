@@ -2,67 +2,63 @@
 
 ## Estado Atual (2026-05-15)
 
-Após mergeadas as Tarefas 50–54 e Tarefa 55:
-- Suite total: **255/267 passando (95.5%)**, 1 skipped, 11 falhando
-- Todas as 11 falhas restantes são em **testes nominalmente "integration"** mas que abusam de `jest.mock('../../services/ProductService')`. Requerem redesign para serem testes de integração reais.
+Após mergeadas as Tarefas 50–55 (incluindo ampliação que removeu mocks dos integration tests):
+- Suite total: **255/267 passando (95.5%)**, 1 skipped, **11 falhando**
+- Worktrees antigos `fix/dashboard-param-rename-tests`, `fix/dashboard-tests-auth`, `fix-e2e-tests-login` foram deletados.
+- Os 11 testes restantes ficam em 3 arquivos "integration" que tiveram seus `jest.mock(...)` removidos. Continuam falhando porque o `setupTests.ts` global ainda intercepta `api/axios` retornando `{ data: {} }` — sem dados reais do backend (ou MSW), o componente nunca encontra produtos/categorias na tela.
 
 ---
 
-## TAREFA 55 - Selectors corretos e mock de unit test ✅ CONCLUÍDA (parcial)
+## TAREFA 55 - Selectors corretos, mock de unit test e remoção de mocks integration ✅ CONCLUÍDA
 
-### Branch: `fix/dashboard-products-flow-validation`
-### Status: CONCLUÍDA (2026-05-15) — +1 teste corrigido (255/267 passando), 0 regressões
+### Branches mergeadas em dev:
+- `fix/dashboard-products-flow-validation` — selectors + mock de unit test (+1 teste corrigido)
+- `fix/task55-remove-integration-mocks` — remoção de jest.mock dos 3 arquivos integration
 
-### Correções aplicadas (legítimas, alinhadas com hierarquia)
-1. **`ProductIntegrationDDT.test.tsx:465`** — `getAllByTitle('Editar')` → `'Editar variante'`. Componente `VariantsManager.tsx:93` usa `title="Editar variante"`. Match exato corrigido.
-2. **`ProductIntegrationDDT.test.tsx:532, 572`** — `getByTestId` → `findByTestId`. Async para esperar render após navegação.
-3. **`ProductFlowSimulation.test.tsx`** — `findByText(/Produtos/i)` → `findByRole('heading', {name: 'Produtos'})`. Elimina ambiguidade entre h1 da página e botão "Produtos" do toggle.
-4. **`ProductForm.test.tsx` (unit test, mocks legítimos)** — adicionou `imageUrl` + `media` ao mock variant (componente requer mídia para editar variante); adicionou `setLabelText('Título')` para 2ª variante (form limpa após editar).
+### Status: CONCLUÍDA (2026-05-15) — +1 teste corrigido, 0 regressões, 11 falhas pré-existentes documentadas
 
-### Decisões registradas
-- **NÃO corrigi** o `ProductForm.tsx:300` (`>=` vs `>`). Há contradição entre `ProductIntegrationDDT.test.tsx` (espera equal válido) e `ProductFormGaps.test.tsx` (espera equal inválido). Sem clarificação de produto sobre a regra correta, mexer no componente quebra o oposto.
+### Correções aplicadas
+1. Selectors alinhados com markup real (`'Editar variante'`, `findByRole('heading')`, `findByTestId` async).
+2. Mock variant em ProductForm unit test corrigido (com `media` + `Título` para 2ª variante).
+3. **Removidos `jest.mock(...)` dos 3 arquivos integration** — não eram testes de integração genuínos, apenas reimplementação TS do backend Java.
 
 ---
 
-## TAREFA 56 - Redesenhar testes "integration" para usar backend real ou MSW (PENDENTE)
+## TAREFA 56 - Redesenhar 3 testes "integration" para usar backend real ou MSW (PENDENTE)
 
-### Prioridade: BAIXA (testes pré-existentes com defeito arquitetural; não bloqueiam funcionalidades)
+### Prioridade: BAIXA (testes pré-existentes; 11 falhas conhecidas e documentadas)
 
-### Problema
-Os arquivos abaixo se chamam "Integration" mas usam `jest.mock('../../services/ProductService')`, criando uma reimplementação TypeScript fake do backend Java. Isso:
-- Não valida o contrato real entre frontend e backend.
-- Diverge silenciosamente quando o backend evolui (mock fica obsoleto).
-- Os mocks tentam reproduzir lógica de domínio (computar `title` a partir de `mainVariant`, sentinel values em PATCH) — duplicação que sempre vai estar desatualizada.
+### Lista atualizada das falhas (11 testes — sem novas falhas após remoção de mocks)
 
-### Arquivos afetados (11 testes falhando)
-- `dashboard/src/pages/products/ProductIntegrationDDT.test.tsx` (9 cenários DDT)
-- `dashboard/src/pages/products/ProductIntegrationFlow.test.tsx` (1 teste)
-- `dashboard/src/pages/products/ProductFlowSimulation.test.tsx` (1 teste)
+| # | Arquivo | Teste | Linha | Motivo |
+|---|---|---|---|---|
+| 1 | `ProductIntegrationDDT.test.tsx` | Cenário: Troca de Pai (PATCH) | 544 | `findByText(/Adicionar Produto/i)` — texto não existe (componente usa "Novo Produto"). Sem service mock, lista de produtos fica vazia. |
+| 2 | `ProductIntegrationDDT.test.tsx` | Cenário: SKU Duplicado Local | 544 | Mesmo motivo: lista vazia + texto incorreto. |
+| 3 | `ProductIntegrationDDT.test.tsx` | Cenário: Limpeza de Preço Original (PATCH sentinel 0) | 408 | `getByTestId("variants-list")` não encontrado — variant nunca foi adicionada porque `CategoryService.getAll` retorna vazio sem mock; categoria obrigatória bloqueia save de variant. |
+| 4 | `ProductIntegrationDDT.test.tsx` | Cenário: Limpeza de Descrição (PATCH null) | 408 | Mesmo bloqueio por categoria. |
+| 5 | `ProductIntegrationDDT.test.tsx` | Cenário: Limpeza de Cor e Tamanho (PATCH null) | 408 | Mesmo bloqueio. |
+| 6 | `ProductIntegrationDDT.test.tsx` | Cenário: Update em Massa (Preço, Desc, Cor) | 408 | Mesmo bloqueio. |
+| 7 | `ProductIntegrationDDT.test.tsx` | Cenário: Sanitização XSS na Descrição | 408 | Mesmo bloqueio. |
+| 8 | `ProductIntegrationDDT.test.tsx` | Cenário: Variante Principal Inválida | 544 | Lista vazia. |
+| 9 | `ProductIntegrationDDT.test.tsx` | Cenário: Alteração Manual de Estoque | 408 | Mesmo bloqueio por categoria. |
+| 10 | `ProductIntegrationFlow.test.tsx` | should validate full simulation: Create -> Edit -> Swap Parent | — | `findByText(/Adicionar Variante/i)` — texto não existe (botão real é "Adicionar à Lista"). Form não conseguiu carregar dados de provedores/categorias. |
+| 11 | `ProductFlowSimulation.test.tsx` | should validate full simulation: Create -> Edit -> Empty Check -> Add New | — | `getByTitle('Editar')` não encontrado — lista de produtos está vazia (sem ProductService mock e sem backend). |
 
-### Causa específica das falhas
-Após save de produto editado, os testes esperam que o `productStore` mock reflita o título da nova mainVariant. O backend real recomputa `title` em `Product.java:115` (`getMainVariant().getTitle()`), mas o mock só faz `productStore[index] = { ...productStore[index], ...payload }` — não recomputa o title. Resultado: lista mostra título antigo, asserção falha.
+### Causa raiz comum
+O `setupTests.ts:14` intercepta o módulo `api/axios` retornando `Promise.resolve({ data: {} })` para todos os métodos. Isso significa:
+- `ProductService.getAll()` → `{}` → `data.content` é `undefined` → lista vazia
+- `CategoryService.getAll()` → `{}` → `data` não é array → categoria não disponível no select
+- `AdminProviderService.listProviders()` → `{}` → providers vazios
+- Form não consegue prosseguir porque dependências de domínio (categorias, providers) não existem
 
-### Opções de fix (escolher 1, criar nova task quando alinhado)
+### Opções de fix
 
-#### Opção A — MSW (Mock Service Worker)
-- Substituir `jest.mock(ProductService)` por handlers MSW.
-- Handlers retornam respostas fixadas a partir de fixtures derivadas dos contratos OpenAPI/Swagger do backend.
-- Mantém testes em Jest, mas força-os a respeitar o contrato HTTP real.
-- **Esforço:** médio. Adicionar dependência `msw`, escrever ~10 handlers, derivar fixtures.
+**A — MSW (recomendado):** Handlers HTTP que respondem com fixtures derivadas do contrato OpenAPI do backend. Mantém tudo em Jest.
 
-#### Opção B — Mover para E2E (Playwright)
-- Reclassificar os 3 arquivos como E2E e migrar para `tests-e2e/`.
-- Rodar com Spring Boot subido em `localhost:8080` (já existem testes Playwright que fazem isso).
-- **Esforço:** alto. Reescrever em sintaxe Playwright + assumir overhead de inicializar backend.
+**B — Backend real:** Subir Spring Boot em CI/local antes de rodar Jest. Custo: 30-60s de inicialização por suite.
 
-#### Opção C — Aceitar status quo
-- Manter os 11 testes falhando documentadamente.
-- Tratar como dívida técnica conhecida.
-- **Esforço:** zero, mas mantém suite vermelha.
+**C — Mover para Playwright (E2E):** Reescrever em sintaxe Playwright contra backend real. Já temos infraestrutura E2E em `tests-e2e/`.
 
-### Recomendação
-Opção A (MSW). Custo-benefício melhor: mantém Jest, mas trata o frontend como cliente HTTP real do backend.
-
-### Validação após escolha
-- Rodar `npx jest --testPathIgnorePatterns='/tests-e2e/'` deve resultar em 266/267 passando (1 skipped).
-- Suite ainda deve rodar em <2 min.
+### Validação esperada após TAREFA 56
+- Suite: 266/267 passando (1 skipped). 0 falhas.
+- Tempo de suite Jest pura: < 2 min.
