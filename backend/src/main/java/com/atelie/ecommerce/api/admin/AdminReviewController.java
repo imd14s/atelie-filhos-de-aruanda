@@ -56,9 +56,8 @@ public class AdminReviewController {
 	@PostMapping
 	public ResponseEntity<ReviewResponse> createReview(@Valid @RequestBody AdminCreateReviewRequest request) {
 		Review review = reviewService.createAdminReview(
-			request.productId(), request.userName(), request.userPhotoUrl(),
-			request.rating(), request.comment(), request.mediaUrls()
-		);
+				request.productId(), request.userName(), request.userPhotoUrl(),
+				request.rating(), request.comment(), request.mediaUrls());
 		ReviewResponse response = fetchDetailsAndMap(review);
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}

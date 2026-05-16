@@ -20,10 +20,10 @@ import jakarta.validation.constraints.Size;
  * @param mediaUrls   optional, max 3 image URLs
  */
 public record AdminCreateReviewRequest(
-	@NotNull UUID productId,
-	@NotBlank String userName,
-	String userPhotoUrl,
-	@NotNull @Min(1) @Max(5) Integer rating,
-	@Size(max = 300) String comment,
-	@Size(max = 3) List<String> mediaUrls
+    @NotNull UUID productId,
+    @NotBlank String userName,
+    String userPhotoUrl,
+    @NotNull @Min(1) @Max(5) Integer rating,
+    @Size(max = 300) String comment,
+    @Size(max = 3) List<String> mediaUrls
 ) {}
