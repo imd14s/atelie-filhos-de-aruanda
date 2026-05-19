@@ -780,10 +780,7 @@ variants: finalVariants.map(variant => {
 
         // RFC 7807 uses 'detail', Spring Boot often uses 'message' or 'error'
         const backendMsg = responseData?.detail || responseData?.message || responseData?.error || responseData?.title || axiosError.message || '';
-        console.error('DEBUG: Erro 409 detectado. Detalhes do backend:', backendMsg);
-        console.error('DEBUG: Corpo completo do erro:', responseData);
 
-        // Tratamento para erro 409 (Conflict)
         if (status === 409) {
           let userFriendlyMsg = `Conflito de dados: ${backendMsg}`;
 
