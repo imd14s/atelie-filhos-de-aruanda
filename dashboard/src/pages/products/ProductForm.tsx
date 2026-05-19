@@ -32,7 +32,6 @@ interface PendingReview {
   rating: number;
   comment: string;
   mediaFiles: File[];
-  userPhotoUrl?: string;
 }
 
 export function ProductForm() {
@@ -705,7 +704,6 @@ variants: finalVariants.map(variant => {
                 rating: pendingReview.rating,
                 comment: pendingReview.comment,
                 mediaUrls: reviewMediaUrls,
-                userPhotoUrl: pendingReview.userPhotoUrl,
               });
             } catch (reviewError) {
               console.error('Erro ao salvar avaliação:', reviewError);

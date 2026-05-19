@@ -7,7 +7,6 @@ interface PendingReview {
   rating: number;
   comment: string;
   mediaFiles: File[];
-  userPhotoUrl?: string;
 }
 
 interface ProductReviewFormProps {
@@ -32,7 +31,6 @@ export function ProductReviewForm({ onSubmit, isSubmitting }: ProductReviewFormP
   const [comment, setComment] = useState('');
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-  const [userPhotoUrl, setUserPhotoUrl] = useState('');
 
   /**
    * Handles image file selection and creates preview URLs.
@@ -77,17 +75,14 @@ export function ProductReviewForm({ onSubmit, isSubmitting }: ProductReviewFormP
       rating,
       comment: comment.trim(),
       mediaFiles,
-      userPhotoUrl: userPhotoUrl.trim() || undefined,
     });
 
-    // Reset form after submission
     setUserName('');
     setRating(0);
     setComment('');
     setMediaFiles([]);
     imagePreviews.forEach(url => URL.revokeObjectURL(url));
     setImagePreviews([]);
-    setUserPhotoUrl('');
   };
 
   return (
@@ -107,21 +102,6 @@ export function ProductReviewForm({ onSubmit, isSubmitting }: ProductReviewFormP
           className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50/30 text-sm"
           placeholder="Ex: Maria Silva"
           required
-        />
-      </div>
-
-      {/* User Photo URL */}
-      <div className="space-y-1">
-        <label htmlFor="review-photo-url" className="text-xs font-black uppercase tracking-wider text-gray-500">
-          URL da Foto do Comprador (opcional)
-        </label>
-        <input
-          id="review-photo-url"
-          type="url"
-          value={userPhotoUrl}
-          onChange={event => setUserPhotoUrl(event.target.value)}
-          className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50/30 text-sm"
-          placeholder="https://exemplo.com/foto.jpg"
         />
       </div>
 
