@@ -1,10 +1,11 @@
 import React, { useState, FormEvent, ChangeEvent } from "react";
 import { X, Mail, Lock, User, Key, Loader2 } from "lucide-react";
-import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
+import { CredentialResponse } from "@react-oauth/google";
 import { authService } from "../services/authService";
 import Button from "./ui/Button";
 import { Input } from "./ui/Input";
 import { useToast } from "../context/ToastContext";
+import GoogleLoginButton from "./GoogleLoginButton";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -228,16 +229,11 @@ if (!email || !email.includes('@')) {
                                 <div className="flex-grow border-t border-gray-200"></div>
                             </div>
 
-                            <div className="flex justify-center w-full">
-                                <GoogleLogin
-                                    onSuccess={handleGoogleSuccess}
-                                    onError={() => handleGoogleError(new Error("Erro no componente GoogleLogin"))}
-                                    theme="outline"
-                                    size="large"
-                                    shape="rectangular"
-                                    use_fedcm_for_prompt={false}
-                                />
-                            </div>
+                            <GoogleLoginButton
+                                onSuccess={handleGoogleSuccess}
+                                onError={handleGoogleError}
+                                isLoading={loading}
+                            />
 
                             <div className="mt-4 text-center">
                                 <p className="font-lato text-[11px] text-[#0f2A44]/40">

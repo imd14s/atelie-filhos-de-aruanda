@@ -4,6 +4,59 @@ Este documento registra o erro crítico de TypeError no OrdersPage.tsx e sua cor
 
 ---
 
+## Fix - Google Login Button Styling & Accessibility (2026-05-19)
+
+### Problema Identificado
+O botão de login com Google no `AuthModal.tsx` utilizava o componente `GoogleLogin` da biblioteca `@react-oauth/google` diretamente, resultando em:
+1. **Classes CSS ofuscadas e não padronizadas** (`nsm7Bb-HzV7m-LgbsSe...`) geradas automaticamente pelo Google
+2. **Inconsistência visual** com o design system do projeto (cores #0f2A44 e #C9A24D)
+3. **Falta de customização** para mobile-first e acessibilidade controlada
+4. **Violação da Regra de Contenção** da skill UI/UX (item 6) que proíbe estilos inline/fora do padrão
+
+### Causa Raiz
+O componente `<GoogleLogin>` renderiza um botão com estilos próprios do Google Identity Services, que não seguem as convenções Tailwind CSS do projeto e quebram a harmonia visual do modal de autenticação.
+
+### Solução Adotada
+1. **Criado componente wrapper `GoogleLoginButton.tsx`** que:
+   - Usa o componente `Button` existente do projeto com variante `outline`
+   - Adiciona SVG customizado do logo Google com cores oficiais (#4285F4, #34A853, #FBBC05, #EA4335)
+   - Mantém o `GoogleLogin` oculto visualmente (`.sr-only`) para funcionalidade OAuth
+   - Fornece `aria-label` descritivo para acessibilidade
+   - Segue padrão mobile-first com `w-full`
+
+2. **Atualizado `AuthModal.tsx`** para usar o novo componente wrapper
+
+3. **Criados testes unitários** para validar:
+   - Renderização correta do texto e logo
+   - Estados de loading/disabled
+   - Classes de estilização
+   - Acessibilidade
+
+### Padrão Estabelecido
+- **Wrapper para componentes de terceiros**: Sempre criar wrapper customizado para componentes OAuth/social login
+- **Reutilização de componentes UI**: Usar componentes base do projeto (Button, Spinner, etc.)
+- **Acessibilidade primeiro**: Garantir aria-labels e foco visível
+- **Mobile-first**: Botões devem ser `w-full` em telas pequenas
+
+### Resultado
+- ✅ Botão Google estilizado conforme design system do projeto
+- ✅ TypeScript compilando sem erros
+- ✅ Testes unitários passando (6/6)
+- ✅ Acessibilidade melhorada com aria-label descritivo
+- ✅ Consistência visual com restante do modal
+
+### Arquivos Criados/Alterados
+- `store/src/components/GoogleLoginButton.tsx` - **NOVO** - Componente wrapper customizado
+- `store/src/components/GoogleLoginButton.test.tsx` - **NOVO** - Testes unitários
+- `store/src/components/AuthModal.tsx` - Atualizado para usar GoogleLoginButton
+
+### Lição Aprendida
+- **Componentes de terceiros precisam de adaptação**: Bibliotecas como `@react-oauth/google` geram markup próprio que pode conflitar com o design system
+- **Manter consistência visual**: Usar componentes base do projeto garante UX consistente
+- **Acessibilidade não é opcional**: Componentes wrapper permitem controle total sobre aria-attributes
+
+---
+
 ## Fix - OrdersPage Array Validation Error (2026-05-19)
 
 ### Problema Identificado
