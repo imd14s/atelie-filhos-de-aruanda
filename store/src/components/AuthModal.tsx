@@ -86,35 +86,42 @@ const handleGoogleError = (error: unknown) => {
     const handleRegister = async (event: FormEvent) => {
         event?.preventDefault();
   
-if (!name || name.trim().length === 0) {
-      const message = "Nome é obrigatório.";
-      setError(message);
-      addToast(message, "error");
-    return;
-  }
+        if (!name || name.trim().length < 2) {
+            const message = "Nome deve ter no mínimo 2 caracteres.";
+            setError(message);
+            addToast(message, "error");
+            return;
+        }
 
-if (!email || !email.includes('@')) {
-      const message = "E-mail inválido.";
-      setError(message);
-      addToast(message, "error");
-    return;
-  }
+        if (!email || !email.includes('@')) {
+            const message = "E-mail inválido.";
+            setError(message);
+            addToast(message, "error");
+            return;
+        }
 
-  setLoading(true);
-  setError(null);
-  try {
-    await authService.register({ name, email, password });
-    addToast("Código de verificação enviado para seu e-mail.", "success");
-    setView("VERIFY");
-    } catch (error: unknown) {
-      const errorInfo = error as { response?: { data?: { message?: string } } };
-      const message = errorInfo.response?.data?.message || "Erro ao cadastrar. Verifique os dados ou tente outro e-mail.";
-      setError(message);
-      addToast(message, "error");
-  } finally {
-    setLoading(false);
-  }
-};
+        if (!password || password.length < 6 || !/\d/.test(password)) {
+            const message = "Senha deve ter no mínimo 6 caracteres e conter um número.";
+            setError(message);
+            addToast(message, "error");
+            return;
+        }
+
+        setLoading(true);
+        setError(null);
+        try {
+            await authService.register({ name, email, password });
+            addToast("Código de verificação enviado para seu e-mail.", "success");
+            setView("VERIFY");
+        } catch (error: unknown) {
+            const errorInfo = error as { response?: { data?: { detail?: string; message?: string } } };
+            const message = errorInfo.response?.data?.detail || errorInfo.response?.data?.message || "Erro ao cadastrar. Verifique os dados ou tente outro e-mail.";
+            setError(message);
+            addToast(message, "error");
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleVerify = async (event: FormEvent) => {
         event?.preventDefault();
@@ -151,7 +158,7 @@ if (!email || !email.includes('@')) {
 };
 
     return (
-        <div data-testid="auth-modal-overlay" className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-[#0f2A44]/60 backdrop-blur-sm">
+        <div data-testid="auth-modal-overlay" className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-[#0f2A44]/60">
             <div className="bg-[#F7F7F4] w-full max-w-md overflow-hidden relative shadow-2xl rounded-sm">
 <button
         data-testid="auth-modal-close"
