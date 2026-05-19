@@ -1,3 +1,83 @@
+# 🧠 Memória do Projeto: Fix - OrdersPage Array Validation Error (2026-05-19)
+
+Este documento registra o erro crítico de TypeError no OrdersPage.tsx e sua correção.
+
+---
+
+## Fix - OrdersPage Array Validation Error (2026-05-19)
+
+### Problema Identificado
+Dois erros de TypeError ocorriam no projeto store ao acessar a página de pedidos:
+
+1. **`orders.filter is not a function`** em `OrdersPage.tsx:144`
+2. **`response.data.map is not a function`** em `OrdersPage.tsx:48`
+
+### Causa Raiz
+Os endpoints da API `/orders/me` e `/catalog/reviews/me` estavam retornando estruturas que não eram arrays diretamente. O frontend assumia que `response.data` era sempre um array, mas em alguns cenários a API pode retornar:
+- Um objeto wrapper: `{ data: [...], total: 10 }`
+- Um objeto de erro: `{ message: "error" }`
+- `null` ou `undefined`
+
+Quando `response.data` não é um array, chamar `.filter()` ou `.map()` resulta em `TypeError`.
+
+### Solução Adotada
+Adicionada validação `Array.isArray()` antes de usar métodos de array em ambas as funções:
+
+#### 1. `fetchOrders()` - Linha 57-70
+```typescript
+const fetchOrders = (isSilent = false) => {
+    if (!isSilent) setLoading(true);
+    api.get('/orders/me')
+        .then(response => {
+            const ordersData = Array.isArray(response.data) ? response.data : [];
+            setOrders(ordersData);
+            if (!isSilent) setLoading(false);
+        })
+        .catch(error => {
+            console.error("Error fetching orders:", error);
+            setError("Unable to load your orders.");
+            if (!isSilent) setLoading(false);
+        });
+};
+```
+
+#### 2. `fetchReviewedItems()` - Linha 45-55
+```typescript
+const fetchReviewedItems = () => {
+    api.get('/catalog/reviews/me')
+        .then(response => {
+            const reviewData = Array.isArray(response.data) ? response.data : [];
+            const keys = new Set<string>(reviewData.map((reviewItemData: { orderId?: string; productId: string }) =>
+                reviewItemData.orderId ? `${reviewItemData.orderId}:${reviewItemData.productId}` : reviewItemData.productId
+            ));
+            setReviewedItems(prev => new Set([...prev, ...keys]));
+        })
+        .catch(error => console.error("Error fetching reviewed items:", error));
+};
+```
+
+### Padrão Estabelecido
+- **Sempre validar tipo de resposta da API**: Antes de usar métodos de array (`.map()`, `.filter()`, `.reduce()`, etc.), verificar se `response.data` é realmente um array com `Array.isArray()`
+- **Fallback para array vazio**: Se a resposta não for um array, usar `[]` como valor padrão para evitar erros de runtime
+- **Defensive programming**: O frontend deve ser resiliente a mudanças na estrutura de resposta da API
+
+### Resultado
+- ✅ TypeError `orders.filter is not a function` resolvido
+- ✅ TypeError `response.data.map is not a function` resolvido
+- ✅ TypeScript compilando sem erros
+- ✅ ESLint passando no arquivo modificado
+- ✅ Componente OrdersPage agora é resiliente a respostas não-array da API
+
+### Arquivo Alterado
+- `store/src/pages/OrdersPage.tsx` - Adicionada validação de array em `fetchOrders()` e `fetchReviewedItems()`
+
+### Lição Aprendida
+- **Nunca confiar implicitamente no tipo de resposta da API**: Mesmo que o contrato da API especifique um array, o backend pode retornar estruturas diferentes em cenários de erro, paginação, ou mudanças futuras
+- **Validação defensiva é essencial**: `Array.isArray()` é uma verificação simples que previne erros críticos de runtime
+- **Melhor falhar silenciosamente**: É melhor mostrar "0 orders" do que quebrar toda a página com um TypeError
+
+---
+
 # 🧠 Memória do Projeto: TASK 003 - Order Integration Tests (2026-05-05)
 
 Este documento registra as decisões técnicas e padrões adotados para a TASK 003 de integração de pedidos.

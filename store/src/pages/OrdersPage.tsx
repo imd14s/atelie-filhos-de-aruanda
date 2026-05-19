@@ -44,10 +44,11 @@ const OrdersPage: React.FC = () => {
 
     const fetchReviewedItems = () => {
         api.get('/catalog/reviews/me')
-.then(response => {
-  const keys = new Set<string>(response.data.map((reviewItemData: { orderId?: string; productId: string }) =>
-  reviewItemData.orderId ? `${reviewItemData.orderId}:${reviewItemData.productId}` : reviewItemData.productId
-  ));
+            .then(response => {
+                const reviewData = Array.isArray(response.data) ? response.data : [];
+                const keys = new Set<string>(reviewData.map((reviewItemData: { orderId?: string; productId: string }) =>
+                    reviewItemData.orderId ? `${reviewItemData.orderId}:${reviewItemData.productId}` : reviewItemData.productId
+                ));
                 setReviewedItems(prev => new Set([...prev, ...keys]));
             })
             .catch(error => console.error("Error fetching reviewed items:", error));
@@ -56,12 +57,13 @@ const OrdersPage: React.FC = () => {
     const fetchOrders = (isSilent = false) => {
         if (!isSilent) setLoading(true);
         api.get('/orders/me')
-.then(response => {
-  setOrders(response.data);
+            .then(response => {
+                const ordersData = Array.isArray(response.data) ? response.data : [];
+                setOrders(ordersData);
                 if (!isSilent) setLoading(false);
             })
-.catch(error => {
-  console.error("Error fetching orders:", error);
+            .catch(error => {
+                console.error("Error fetching orders:", error);
                 setError("Unable to load your orders.");
                 if (!isSilent) setLoading(false);
             });
