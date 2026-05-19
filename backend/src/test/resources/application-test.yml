@@ -53,8 +53,16 @@ FRONTEND_URL: http://localhost:3000
 BACKEND_URL: http://localhost:8000
 MP_API_URL: https://api.mercadopago.com
 MELHORENVIO_API_KEY: test
+CORS_ALLOWED_ORIGINS: http://localhost:3000
 
 app:
+  google-shopping:
+    feed:
+      base-url: http://localhost:3000
+      brand: "Ateliê Filhos de Aruanda"
+      store-name: "Ateliê Filhos de Aruanda"
+      store-description: "Artigos religiosos e artesanais"
+      default-category-id: "5144"
   storage:
     provider: local
   crm:
