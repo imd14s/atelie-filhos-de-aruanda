@@ -98,6 +98,14 @@ app:
     key: ${ENCRYPTION_KEY}
     salt: "5c0744940b5c369b"
 
+  google-shopping:
+    feed:
+      base-url: ${GOOGLE_SHOPPING_BASE_URL:http://localhost:3000}
+      brand: "Ateliê Filhos de Aruanda"
+      store-name: "Ateliê Filhos de Aruanda"
+      store-description: "Artigos religiosos e artesanais"
+      default-category-id: "5144"
+
   storage:
     provider: ${STORAGE_PROVIDER:local}
     local:
