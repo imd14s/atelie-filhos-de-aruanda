@@ -65,9 +65,7 @@ formData.append('plan', new Blob([JSON.stringify(plan)], { type: 'application/js
 if (imageFile) {
 formData.append('image', imageFile);
 }
-const response = await api.post('/subscription-plans', formData, {
-headers: { 'Content-Type': 'multipart/form-data' }
-});
+const response = await api.post('/subscription-plans', formData);
 return response.data;
 },
 
@@ -77,9 +75,7 @@ formData.append('plan', new Blob([JSON.stringify(plan)], { type: 'application/js
 if (imageFile) {
 formData.append('image', imageFile);
 }
-const response = await api.put(`/subscription-plans/${id}`, formData, {
-headers: { 'Content-Type': 'multipart/form-data' }
-});
+const response = await api.put(`/subscription-plans/${id}`, formData);
 return response.data;
 },
 
