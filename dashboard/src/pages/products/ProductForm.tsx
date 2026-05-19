@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ProductService } from '../../services/ProductService';
 import { CategoryService } from '../../services/CategoryService';
-import { ReviewService } from '../../services/ReviewService';
+import ReviewService from '../../services/ReviewService';
 import { VariantsManager } from '../../components/products/VariantsManager';
 import { MediaGallery } from '../../components/products/MediaGallery';
 import { CreatableCategorySelect } from '../../components/products/CreatableCategorySelect';
@@ -674,7 +674,7 @@ variants: finalVariants.map(variant => {
           addToast('Produto atualizado com sucesso!', 'success');
         } else {
           const createdProduct = await ProductService.createJson(payload);
-          savedProductId = createdProduct.id;
+          savedProductId = (createdProduct.data as { id: string }).id;
           addToast('Produto criado com sucesso!', 'success');
         }
 
