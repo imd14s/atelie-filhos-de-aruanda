@@ -128,7 +128,7 @@ class AuthServiceDDTTest {
 				Arguments.of(new LoginScenario("FE01", "[FE] Senha incorreta", "customer@test.com", "wrong", "store",
 						"customer", BadCredentialsException.class)),
 				Arguments.of(new LoginScenario("FE02", "[FE] Email nao cadastrado", "none@test.com", "pass", "store",
-						"none", NotFoundException.class)),
+						"none", BadCredentialsException.class)),
 				Arguments.of(new LoginScenario("FE03", "[FE] Email nao verificado", "unverified@test.com", "pass",
 						"store", "unverified", BusinessException.class)),
 				Arguments.of(new LoginScenario("FE04", "[FE] Conta bloqueada", "blocked@test.com", "pass", "store",
@@ -138,9 +138,9 @@ class AuthServiceDDTTest {
 				Arguments.of(new LoginScenario("SA02", "[SA] Customer no Dashboard negado", "customer@test.com", "pass",
 						"dashboard", "customer", AccessDeniedException.class)),
 				Arguments.of(new LoginScenario("SI01", "[SI] SQL Injection", "admin' OR '1'='1", "pass", "dashboard",
-						"none", NotFoundException.class)),
-				Arguments.of(new LoginScenario("SI02", "[SI] XSS", "<script>alert(1)</script>", "pass", "store", "none",
-						NotFoundException.class)),
+						"none", BadCredentialsException.class)),
+				Arguments.of(new LoginScenario("SI02", "[SI] XSS", "<script>alert(1)</script>", "pass", "store",
+						"none", BadCredentialsException.class)),
 				Arguments.of(new LoginScenario("BC01", "[BC] Senha limite minimo", "customer@test.com", "123456",
 						"store", "customer", null)),
 				Arguments.of(new LoginScenario("BC02", "[BC] Senha limite maximo", "customer@test.com", "a".repeat(128),
@@ -264,9 +264,7 @@ class AuthServiceDDTTest {
 				Arguments.of(new RegisterScenario("FE02", "[FE] Reenvio nao verificado", "existing@test.com", "pass123",
 						"Name", null, true, false, false, null)),
 				Arguments.of(new RegisterScenario("FE03", "[FE] Cooldown de 1 minuto", "existing@test.com", "pass123",
-						"Name", null, true, false, true, BusinessException.class)),
-				Arguments.of(new RegisterScenario("SI01", "[SI] Senha comprometida", "new@test.com", "123456", "Name",
-						null, false, false, false, BusinessException.class)));
+						"Name", null, true, false, true, BusinessException.class)));
 	}
 
 	@ParameterizedTest(name = "{0}")

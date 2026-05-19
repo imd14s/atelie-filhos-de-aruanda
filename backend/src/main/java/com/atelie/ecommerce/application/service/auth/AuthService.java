@@ -2,9 +2,6 @@ package com.atelie.ecommerce.application.service.auth;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.UUID;
 
 import lombok.extern.slf4j.Slf4j;
@@ -39,14 +36,6 @@ public class AuthService {
 	private final CommunicationService communicationService;
 	private final com.atelie.ecommerce.application.service.audit.AuditService auditService;
 	private final GoogleAuthService googleAuthService;
-	private static final Set<String> COMPROMISED_PASSWORDS = new HashSet<>(Arrays.asList(
-			"123456", "password", "123456789", "qwerty", "12345678", "12345", "1234567",
-			"admin", "letmein", "welcome", "abc123", "password1", "123123", "sunshine",
-			"iloveyou", "trustno1", "000000", "monkey", "dragon", "superman", "harley",
-			"michael", "jordan", "george", "matthew", "buster", "hello", "mustang",
-			"master", "soccer", "baseball", "tennis", "football", "chelsea", "arsenal",
-			"liverpool", "manchester", "charlie", "andrew", "thomas", "robert", "daniel"
-	));
  
 	public AuthService(AuthenticationManager authenticationManager, TokenProvider tokenProvider,
 			PasswordEncoder passwordEncoder, UserRepository userRepository,
@@ -63,8 +52,8 @@ public class AuthService {
 
 @Transactional
 public com.atelie.ecommerce.application.dto.auth.LoginResponse login(String email, String password, String appId) {
-User user = userRepository.findByEmail(email)
-.orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("User not found."));
+	User user = userRepository.findByEmail(email)
+			.orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException("Invalid credentials."));
 
 // Strict role validation based on the target Application (App-ID)
 validateAppAccess(user.getRole(), appId, email);
@@ -112,18 +101,9 @@ throw exception;
 }
 }
 
-	private void validatePasswordForCredentialStuffing(String password) {
-		if (COMPROMISED_PASSWORDS.contains(password.toLowerCase())) {
-			log.warn("[SECURITY] Credential stuffing attempt detected with compromised password");
-			throw new com.atelie.ecommerce.domain.exception.BusinessException(
-					"Esta senha está comprometida em vazamentos de dados. Por segurança, escolha uma senha diferente.");
-		}
-	}
-
 	@Transactional
 	public void registerCustomer(String email, String password, String name, String cellphone, LocalDate birthDate,
 			String gender) {
-		validatePasswordForCredentialStuffing(password);
 
 		userRepository.findByEmail(email).ifPresent(user -> {
 			if (Boolean.TRUE.equals(user.getEmailVerified())) {
@@ -330,7 +310,6 @@ throw exception;
 @Transactional
 public void createEmployee(String employeeName, String email, String password, String role, String cellphone,
 LocalDate birthDate, String gender, UserPrincipal principal) {
-	validatePasswordForCredentialStuffing(password);
 boolean isAdmin = principal != null
 				&& principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
 
