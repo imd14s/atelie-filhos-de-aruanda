@@ -102,10 +102,9 @@ jest.mock('./services/ProductService', () => ({
   ProductService: {
     getAll: jest.fn(() => Promise.resolve([])),
     getById: jest.fn(),
-    create: jest.fn(),
     createJson: jest.fn(),
-    update: jest.fn(),
-    updateJson: jest.fn(),
+    uploadImage: jest.fn(),
+    patch: jest.fn(),
     delete: jest.fn(),
     toggleActive: jest.fn(),
     toggleAlert: jest.fn(),

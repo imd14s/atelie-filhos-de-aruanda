@@ -219,71 +219,11 @@ export const ProductService = {
   },
 
   /**
-   * Creates a new product with media files
-   * @param product - Product creation data including variants and media
-   * @returns Promise resolving when the product is created
-   */
-  create: async (product: CreateProductDTO) => {
-    const formData = new FormData();
-    const filesMapping = new Map<string, File>();
-
-    // Helper to process media and collect files
-    const processMedia = (mediaList: Record<string, unknown>[]) => {
-      return (mediaList || []).map(_message => {
-        const mObj = _message as { file?: File; id: string; url: string };
-        if (mObj.file) {
-          filesMapping.set(mObj.id, mObj.file);
-          return { ...mObj, url: `cid:${mObj.id}`, file: undefined };
-        }
-        return mObj;
-      });
-    };
-
-const productToSave = {
-    ...product,
-    marketplaceIds: (product.marketplaceIds || []).filter((id: string) =>
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-    ),
-    variants: (product.variants || []).map(_variant => {
-        const originalMedia = (_variant.media as unknown as Record<string, unknown>[]) || [];
-        const processedMedia = processMedia(originalMedia);
-
-        // If the imageUrl is a blob (new image), find which original media item had this blob
-        let finalImageUrl = _variant.imageUrl;
-        if (_variant.imageUrl && _variant.imageUrl.startsWith('blob:')) {
-          const index = originalMedia.findIndex(_message => (_message as { url: string }).url === _variant.imageUrl);
-          if (index !== -1) {
-            finalImageUrl = processedMedia[index].url; // will be cid:id
-          }
-        }
-
-        // Ensure that the media corresponding to finalImageUrl is marked as isMain: true
-        const finalMedia = processedMedia.map(_message => ({
-          ..._message,
-          isMain: _message.url === finalImageUrl
-        }));
-
-        return {
-          ..._variant,
-          imageUrl: finalImageUrl,
-          media: finalMedia
-        };
-      })
-    };
-
-    formData.append('product', new Blob([JSON.stringify(productToSave)], { type: 'application/json' }));
-    filesMapping.forEach((file, id) => {
-      formData.append('images', file, id);
-    });
-
-    return api.post('/products', formData);
-  },
-
-  /**
-   * Uploads a single image to the server
-   * Used for resilient sequential uploads
-   * @param file - The image file to upload
-   * @returns Promise resolving to the uploaded image URL and ID
+   * Uploads a single image and returns its persisted URL.
+   * Called during the pre-create phase so the product payload only references
+   * server-resolved URLs.
+   * @param file - The image file to upload.
+   * @returns Promise resolving to the uploaded image URL and id.
    */
   uploadImage: async (file: File): Promise<{ url: string, id: string }> => {
     const formData = new FormData();
@@ -293,84 +233,20 @@ const productToSave = {
   },
 
   /**
-   * Updates an existing product with new data
-   * @param id - The unique identifier of the product
-   * @param product - Partial product data to update
-   * @returns Promise resolving when the update is complete
-   */
-  update: async (id: string, product: Partial<CreateProductDTO>) => {
-    const formData = new FormData();
-    const filesMapping = new Map<string, File>();
-
-    const processMedia = (mediaList: Record<string, unknown>[]) => {
-      return (mediaList || []).map(_message => {
-        const mObj = _message as { file?: File; id: string; url: string };
-        if (mObj.file) {
-          filesMapping.set(mObj.id, mObj.file);
-          return { ...mObj, url: `cid:${mObj.id}`, file: undefined };
-        }
-        return mObj;
-      });
-    };
-
-const productToUpdate = {
-    ...product,
-    marketplaceIds: (product.marketplaceIds || []).filter((id: string) =>
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-    ),
-    variants: (product.variants || []).map(_variant => {
-        const originalMedia = (_variant.media as unknown as Record<string, unknown>[]) || [];
-        const processedMedia = processMedia(originalMedia);
-
-        // If the imageUrl is a blob (new image), find which original media item had this blob
-        let finalImageUrl = _variant.imageUrl;
-        if (_variant.imageUrl && _variant.imageUrl.startsWith('blob:')) {
-          const index = originalMedia.findIndex(_message => (_message as { url: string }).url === _variant.imageUrl);
-          if (index !== -1) {
-            finalImageUrl = processedMedia[index].url; // will be cid:id
-          }
-        }
-
-        // Ensure that the media corresponding to finalImageUrl is marked as isMain: true
-        const finalMedia = processedMedia.map(_message => ({
-          ..._message,
-          isMain: _message.url === finalImageUrl
-        }));
-
-        return {
-          ..._variant,
-          imageUrl: finalImageUrl,
-          media: finalMedia
-        };
-      })
-    };
-
-    formData.append('product', new Blob([JSON.stringify(productToUpdate)], { type: 'application/json' }));
-    filesMapping.forEach((file, id) => {
-      formData.append('images', file, id);
-    });
-
-    return api.put(`/products/${id}`, formData);
-  },
-
-  /**
-   * Optimized version that sends only the product JSON
-   * Should be used when all images already have real URLs (pre-upload)
-   * @param id - The unique identifier of the product
-   * @param product - Partial product data to update
-   * @returns Promise resolving when the update is complete
-   */
-  updateJson: async (id: string, product: Partial<CreateProductDTO>) => {
-    return api.put(`/products/${id}`, product);
-  },
-
-  /**
-   * Creates a new product using JSON only (no file upload)
-   * @param product - Product creation data
-   * @returns Promise resolving when the product is created
+   * Creates a new product. The backend endpoint POST /api/products only
+   * accepts multipart/form-data, so the JSON payload is sent as a Blob in
+   * the "product" part. No "images" part is sent because images are uploaded
+   * separately via uploadImage and referenced by URL inside the payload.
+   * @param product - Product creation data with already-resolved image URLs.
+   * @returns Promise resolving to the AxiosResponse with the created product.
    */
   createJson: async (product: CreateProductDTO) => {
-    return api.post('/products', product);
+    const formData = new FormData();
+    formData.append(
+      'product',
+      new Blob([JSON.stringify(product)], { type: 'application/json' })
+    );
+    return api.post('/products', formData);
   },
 
   /**

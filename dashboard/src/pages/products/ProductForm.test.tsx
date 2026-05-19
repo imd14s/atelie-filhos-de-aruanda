@@ -182,8 +182,8 @@ beforeEach(() => {
   jest.spyOn(CategoryService, 'create').mockResolvedValue(mockCategories[0]);
   jest.spyOn(TenantService, 'getAll').mockResolvedValue([{ id: 't1', name: 'Tenant 1', slug: 't1', status: 'ACTIVE', config: { currency: 'BRL', language: 'pt', timezone: 'UTC' } }]);
   jest.spyOn(ProductService, 'getById').mockImplementation(() => Promise.resolve(mockProduct));
-  jest.spyOn(ProductService, 'create').mockResolvedValue({ data: {} } as AxiosResponse);
-  jest.spyOn(ProductService, 'update').mockResolvedValue({ data: {} } as AxiosResponse);
+  jest.spyOn(ProductService, 'createJson').mockResolvedValue({ data: {} } as AxiosResponse);
+  jest.spyOn(ProductService, 'patch').mockResolvedValue({ data: {} } as AxiosResponse);
   
   // Manually add mocks for missing methods or to ensure they are jest.fn()
   const serviceMock = ProductService as unknown as Record<string, jest.Mock>;
