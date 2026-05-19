@@ -1,5 +1,5 @@
 import React from 'react';
-import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
+import { useGoogleLogin, CredentialResponse } from '@react-oauth/google';
 import Button from './ui/Button';
 
 interface GoogleLoginButtonProps {
@@ -9,20 +9,25 @@ interface GoogleLoginButtonProps {
 }
 
 /**
- * GoogleLoginButton - Wrapper customizado para o botão de login do Google
- * Este componente envolve o GoogleLogin da biblioteca @react-oauth/google
- * para manter consistência visual com o design system do projeto.
+ * GoogleLoginButton - Custom wrapper for Google login button
+ * Uses the useGoogleLogin hook to trigger OAuth flow on click
+ * while maintaining the project's design system styling.
  * 
- * @param onSuccess - Callback executado quando o login com Google é bem-sucedido
- * @param onError - Callback executado quando ocorre erro no login com Google
- * @param isLoading - Estado de carregamento para desabilitar o botão durante autenticação
- * @returns Componente de botão Google estilizado conforme padrão do projeto
+ * @param onSuccess - Callback executed when Google login succeeds
+ * @param onError - Callback executed when Google login fails
+ * @param isLoading - Loading state to disable button during authentication
+ * @returns Styled Google login button component
  */
 const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
   onSuccess,
   onError,
   isLoading,
 }) => {
+  const login = useGoogleLogin({
+    onSuccess,
+    onError: () => onError(new Error('Google login failed')),
+  });
+
   return (
     <div
       className="w-full"
@@ -34,6 +39,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
         disabled={isLoading}
         className="w-full py-4 relative"
         aria-label="Fazer login com Google"
+        onClick={login}
       >
         <div className="flex items-center justify-center gap-3">
           <svg
@@ -65,18 +71,6 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
           </span>
         </div>
       </Button>
-
-      <div className="sr-only">
-        <GoogleLogin
-          onSuccess={onSuccess}
-          onError={() => onError(new Error('Google login failed'))}
-          theme="outline"
-          size="large"
-          shape="rectangular"
-          use_fedcm_for_prompt={false}
-          text="signin_with"
-        />
-      </div>
     </div>
   );
 };

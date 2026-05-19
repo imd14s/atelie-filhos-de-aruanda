@@ -3,16 +3,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import GoogleLoginButton from './GoogleLoginButton';
 import { CredentialResponse } from '@react-oauth/google';
 
+const mockLogin = jest.fn();
+
 jest.mock('@react-oauth/google', () => ({
-  GoogleLogin: ({ onSuccess, onError }: { onSuccess: (response: CredentialResponse) => void; onError: (error: unknown) => void }) => (
-    <button
-      data-testid="mock-google-login"
-      onClick={() => onSuccess({ credential: 'mock-token' } as CredentialResponse)}
-      onError={onError}
-    >
-      Google Login Mock
-    </button>
-  ),
+  useGoogleLogin: () => mockLogin,
 }));
 
 describe('GoogleLoginButton Component', () => {
@@ -91,7 +85,7 @@ describe('GoogleLoginButton Component', () => {
     expect(svg).toBeInTheDocument();
   });
 
-  it('should render hidden Google OAuth button for accessibility', () => {
+  it('should call login function when button is clicked', () => {
     render(
       <GoogleLoginButton
         onSuccess={mockOnSuccess}
@@ -100,8 +94,8 @@ describe('GoogleLoginButton Component', () => {
       />
     );
 
-    const hiddenDiv = screen.getByTestId('google-login-button-wrapper').querySelector('.sr-only');
-    expect(hiddenDiv).toBeInTheDocument();
-    expect(hiddenDiv).toContainElement(screen.getByTestId('mock-google-login'));
+    const button = screen.getByTestId('google-login-button-wrapper').querySelector('button');
+    fireEvent.click(button!);
+    expect(mockLogin).toHaveBeenCalledTimes(1);
   });
 });
