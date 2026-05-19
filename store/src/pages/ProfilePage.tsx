@@ -5,6 +5,7 @@ import { getCroppedImg } from '../utils/imageUtils';
 import { useOutletContext, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import { authService } from '../services/authService';
+import marketingService from '../services/marketingService';
 import { User } from '../types';
 import PasswordChangeForm from '../components/profile/PasswordChangeForm';
 import UserEditModal from '../components/profile/UserEditModal';
@@ -25,11 +26,34 @@ const ProfilePage: React.FC = () => {
     const [modal, setModal] = useState<ModalType>(null);
     const [loading, setLoading] = useState<boolean>(false);
     const [actionMsg, setActionMsg] = useState<string>('');
+    const [newsletterLoading, setNewsletterLoading] = useState<boolean>(false);
+    const [newsletterSubscribed, setNewsletterSubscribed] = useState<boolean>(user?.subscribedNewsletter || false);
 
     const handleUpdateSuccess = (_updatedData: Partial<User>) => {
         setActionMsg('Perfil atualizado com sucesso!');
         setModal(null);
         setTimeout(() => setActionMsg(''), 3000);
+    };
+
+    const handleNewsletterToggle = async () => {
+        setNewsletterLoading(true);
+        try {
+            if (newsletterSubscribed) {
+                await marketingService.unsubscribeNewsletter();
+                setNewsletterSubscribed(false);
+                setActionMsg('Inscrição na newsletter cancelada.');
+            } else {
+                await marketingService.subscribeNewsletter();
+                setNewsletterSubscribed(true);
+                setActionMsg('Inscrição na newsletter realizada com sucesso!');
+            }
+            setTimeout(() => setActionMsg(''), 3000);
+        } catch (error: unknown) {
+            const errorInfo = error as { response?: { data?: { message?: string } } };
+            setActionMsg(errorInfo.response?.data?.message || 'Erro ao atualizar preferência da newsletter.');
+        } finally {
+            setNewsletterLoading(false);
+        }
     };
 
     // State for Cropping
@@ -231,7 +255,7 @@ const ProfilePage: React.FC = () => {
                         <ChevronRight className="text-gray-300 group-hover:text-blue-500 transition-colors" />
                     </button>
 
-                    <Link data-testid="subscriptions-link" to="/assinaturas" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
+                    <Link data-testid="subscriptions-link" to="/perfil/assinaturas" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
                         <div className="flex items-center gap-4">
                             <div className="w-12 h-12 bg-yellow-50 rounded-full flex items-center justify-center text-yellow-500 group-hover:bg-yellow-500 group-hover:text-white transition-colors">
                                 <Gift size={24} />
@@ -298,6 +322,35 @@ const ProfilePage: React.FC = () => {
     </div>
     <ChevronRight className="text-gray-300 group-hover:text-blue-500 transition-colors" />
 </Link>
+
+{/* Newsletter Preferences */}
+<div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left md:col-span-2">
+    <div className="flex items-center gap-4">
+        <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors ${newsletterSubscribed ? 'bg-green-50 text-green-500' : 'bg-gray-50 text-gray-400'}`}>
+            <Mail size={24} />
+        </div>
+        <div>
+            <h3 className="font-bold text-gray-800">Newsletter & Novidades</h3>
+            <p className="text-sm text-gray-500 mt-1">
+                {newsletterSubscribed ? 'Você está recebendo nossas novidades e cupons exclusivos' : 'Inscreva-se para receber cupons e novidades'}
+            </p>
+        </div>
+    </div>
+    <button
+        onClick={handleNewsletterToggle}
+        disabled={newsletterLoading}
+        data-testid="newsletter-toggle-button"
+        className={`relative inline-flex items-center h-8 rounded-full transition-colors ${newsletterSubscribed ? 'bg-green-500' : 'bg-gray-300'} ${newsletterLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+        aria-label={newsletterSubscribed ? 'Cancelar inscrição da newsletter' : 'Inscrever-se na newsletter'}
+    >
+        <span
+            className={`inline-block w-6 h-6 transform bg-white rounded-full shadow-md transition-transform ${newsletterSubscribed ? 'translate-x-6' : 'translate-x-1'}`}
+        />
+        {newsletterLoading && (
+            <Loader2 size={14} className="animate-spin absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-gray-600" />
+        )}
+    </button>
+</div>
 </div>
 
                 <div className="mt-12 text-center">

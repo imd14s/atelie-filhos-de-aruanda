@@ -65,7 +65,7 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
     useEffect(() => {
         const rulesObj: Record<string, string> = {};
         rules.forEach(_rule => {
-            rulesObj[r.name] = generateSpel(r);
+            rulesObj[_rule.name] = generateSpel(_rule);
         });
 
         onChange({
@@ -78,7 +78,7 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
 
     const handleCarrierToggle = (id: string) => {
         setAllowedCarriers(prev =>
-            prev.includes(id) ? prev.filter(_carrier => c !== id) : [...prev, id]
+            prev.includes(id) ? prev.filter(_carrier => _carrier !== id) : [...prev, id]
         );
     };
 
@@ -92,11 +92,11 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
     };
 
     const removeRule = (id: string) => {
-        setRules(prev => prev.filter(_rule => r.id !== id));
+        setRules(prev => prev.filter(_rule => _rule.id !== id));
     };
 
     const updateRule = (id: string, field: keyof Rule, value: string) => {
-        setRules(prev => prev.map(_rule => r.id === id ? { ...r, [field]: value } : r));
+        setRules(prev => prev.map(_rule => _rule.id === id ? { ..._rule, [field]: value } : _rule));
     };
 
     return (
@@ -131,7 +131,7 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
                             <input
                                 type="text"
                                 value={zipCode}
-                                onChange={(_event) => setZipCode(e.target.value)}
+                                onChange={(_event) => setZipCode(_event.target.value)}
                                 className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 placeholder="00000-000"
                             />
@@ -194,7 +194,7 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
                                 <input
                                     type="text"
                                     value={rule.name}
-                                    onChange={(_event) => updateRule(rule.id, 'name', e.target.value)}
+                                    onChange={(_event) => updateRule(rule.id, 'name', _event.target.value)}
                                     className="w-full border p-2 rounded-lg text-sm bg-white"
                                 />
                             </div>
@@ -202,11 +202,11 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
                                 <label className="text-[10px] font-bold text-gray-400 uppercase">Estado (UF)</label>
                                 <select
                                     value={rule.state}
-                                    onChange={(_event) => updateRule(rule.id, 'state', e.target.value)}
+                                    onChange={(_event) => updateRule(rule.id, 'state', _event.target.value)}
                                     className="w-full border p-2 rounded-lg text-sm bg-white"
                                 >
                                     <option value="TODOS">Todos os Estados</option>
-                                    {UF_LIST.map(_stateCode => <option key={uf} value={uf}>{uf}</option>)}
+                                    {UF_LIST.map(_stateCode => <option key={_stateCode} value={_stateCode}>{_stateCode}</option>)}
                                 </select>
                             </div>
                             <div className="space-y-1">
@@ -215,7 +215,7 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
                                     type="number"
                                     value={rule.minAmount}
                                     placeholder="0"
-                                    onChange={(_event) => updateRule(rule.id, 'minAmount', e.target.value)}
+                                    onChange={(_event) => updateRule(rule.id, 'minAmount', _event.target.value)}
                                     className="w-full border p-2 rounded-lg text-sm bg-white"
                                 />
                             </div>

@@ -22,6 +22,19 @@ const marketingService = {
   },
 
   /**
+   * Unsubscribes from newsletter
+   * Requires authenticated user (Bearer token needed)
+   */
+  unsubscribeNewsletter: async (): Promise<void> => {
+    try {
+      await api.delete('/newsletter/subscriptions', { headers: TENANT_HEADER });
+    } catch (error: unknown) {
+      console.error('[marketingService] Error unsubscribing from newsletter:', error);
+      throw new Error(extractErrorMessage(error, 'Erro ao cancelar assinatura da newsletter. Tente novamente.'));
+    }
+  },
+
+  /**
    * Validates a coupon code
    * @param code - Coupon code
    * @param _userId - User ID (unused - backend extracts from JWT)

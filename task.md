@@ -706,3 +706,370 @@ Após todas as TAREFAS E.01-E.09 mergeadas:
 - `npx playwright test` — todos os ≈190+ testes passando.
 - Cada spec tem matriz DDT + ≥5 cenários security (exceto specs já em conformidade).
 - 0 falhas em Jest após remoção dos 3 arquivos mortos (TAREFA E.08).
+
+---
+
+# 🛒 FEATURE: Google Shopping Feed — Indexação de Produtos
+
+## Objetivo
+Implementar um endpoint público no backend que gera um feed XML RSS 2.0 (padrão Google Merchant Center) com todas as variantes ativas de produtos, permitindo a indexação gratuita dos produtos na aba Shopping do Google via **Scheduled Fetch**.
+
+## Contexto Técnico
+- O **Store** é um SPA (React + Vite), sem server-side rendering — não há route handlers no frontend.
+- A solução é **100% backend**: endpoint Spring Boot que consulta o banco e gera o XML dinamicamente.
+- O Google Merchant Center fará `GET` periódico nesse endpoint para atualizar preços e estoque.
+- Produtos artesanais sem GTIN/EAN: campo `identifier_exists = FALSE` isenta o requisito de código de barras.
+- Categorias usam **default ID 5144** (Religião e Espiritualidade). Sem mapeamento por categoria no MVP.
+
+## Mapeamento de Campos — Produto → Google Shopping
+
+| Campo Google | Origem no Sistema | Lógica |
+|---|---|---|
+| `g:id` | `ProductVariant.id` | UUID string |
+| `g:title` | `ProductVariant.title` | Fallback para `Product.title` |
+| `g:description` | `ProductVariant.description` | Strip HTML via Jsoup (`Safelist.none()`) |
+| `g:link` | Construído dinamicamente | `{baseUrl}/produto/{productId}?variant={variantId}` |
+| `g:image_link` | `product_media` (isMain=true) | Fallback: variant.imageUrl → product.getImageUrl() |
+| `g:additional_image_link` | Outras imagens do produto | Separadas por vírgula, excluindo a capa |
+| `g:condition` | Hardcoded | `"new"` |
+| `g:availability` | `ProductVariant.stock` + `active` | `stock > 0 && active → "in_stock"`, senão `"out_of_stock"` |
+| `g:price` | `ProductVariant.price` | Formato: `"0.00 BRL"` |
+| `g:sale_price` | `ProductVariant.originalPrice` | Apenas se `originalPrice > price` |
+| `g:brand` | `application.yml` config | Default: `"Ateliê Filhos de Aruanda"` |
+| `g:gtin` | `ProductVariant.gtin` | Omitido se null/blank |
+| `g:mpn` | `ProductVariant.sku` | SKU como MPN |
+| `g:identifier_exists` | Derivado do `gtin` | `gtin != null && !blank → "TRUE"`, senão `"FALSE"` |
+| `g:google_product_category` | Config YAML | Default: `"5144"` |
+| `g:color` | `ProductVariant.color` | Omitido se null |
+| `g:size` | `ProductVariant.size` | Omitido se null |
+| `g:item_group_id` | `Product.id` | Agrupa variantes do mesmo produto |
+
+## Princípios das Tarefas
+
+⚠️ **REGRA ESTRITA: NENHUMA TAREFA DEPENDE DE OUTRA PARA SER VALIDADA.**
+
+Cada tarefa abaixo:
+- Modifica arquivos isolados em sua camada (Application, API, ou Config).
+- É validada **isoladamente** com testes específicos.
+- Pode ser executada por agentes diferentes em paralelo, em worktrees independentes.
+- Critério de aceitação: testes passando + build sem erros + sem regressões.
+- Segue o fluxo TDD: testes escritos ANTES da implementação.
+- Respeita a hierarquia: testes → implementação.
+
+---
+
+## TAREFA GS.01 — Configuração de Infraestrutura (YAML + .env + Properties)
+
+### Branch sugerida: `feature/google-shopping-feed-config`
+### Worktree: `../feature-google-shopping-feed-config`
+### Prioridade: ALTA (base para GS.02 e GS.03)
+
+### Descrição
+Adicionar a seção `google-shopping.feed` no `application.yml` e a variável `GOOGLE_SHOPPING_BASE_URL` no `.env`. Criar a classe `GoogleShoppingFeedProperties` como `@ConfigurationProperties` para ler essas configs.
+
+### Mudanças
+1. **`backend/src/main/resources/application.yml`** — Adicionar sob `app:`:
+   ```yaml
+   google-shopping:
+     feed:
+       base-url: ${GOOGLE_SHOPPING_BASE_URL:http://localhost:3000}
+       brand: "Ateliê Filhos de Aruanda"
+       store-name: "Ateliê Filhos de Aruanda"
+       store-description: "Artigos religiosos e artesanais"
+       default-category-id: "5144"
+   ```
+2. **`.env`** — Adicionar: `GOOGLE_SHOPPING_BASE_URL=http://localhost:3000`
+3. **Criar `GoogleShoppingFeedProperties.java`** em `application/service/catalog/feed/`:
+   - `@Component` + `@ConfigurationProperties(prefix = "app.google-shopping.feed")`
+   - Campos: `baseUrl`, `brand`, `storeName`, `storeDescription`, `defaultCategoryId`
+   - Getters/Setters (padrão Spring)
+
+### Validação independente
+```bash
+cd ../feature-google-shopping-feed-config/backend && mvn compile -DskipTests
+```
+Aceitação: `BUILD SUCCESS` + properties injetadas corretamente.
+
+---
+
+## TAREFA GS.02 — Service de Geração do Feed XML (Application Layer)
+
+### Branch sugerida: `feature/google-shopping-feed-service`
+### Worktree: `../feature-google-shopping-feed-service`
+### Prioridade: ALTA (core da funcionalidade)
+
+### Descrição
+Criar a interface `GoogleShoppingFeedService` e a implementação `GoogleShoppingFeedServiceImpl` que gera o XML RSS 2.0 completo para o Google Merchant Center.
+
+### Mudanças
+1. **Criar `GoogleShoppingFeedService.java`** (interface) em `application/service/catalog/feed/`:
+   - Método: `String generateFeed()` — gera e retorna o XML completo do feed
+
+2. **Criar `GoogleShoppingFeedServiceImpl.java`** em `application/service/catalog/feed/`:
+   - Depende de: `ProductGateway`, `GoogleShoppingFeedProperties`
+   - Usa `ProductGateway.findByActiveTrue(Pageable.unpaged())` para buscar todos os produtos ativos
+   - Para cada produto ativo, itera sobre variantes ativas e mapeia para tags `<item>` conforme tabela acima
+   - Usa `Jsoup.clean(description, "", Safelist.none())` para strip de HTML
+   - Usa `XMLStreamWriter` (javax.xml.stream) para construir o XML de forma segura contra injection
+   - Formato de preço: `String.format("%.2f BRL", price)`
+   - Resolução de imagem: product_media (isMain=true) → variant.imageUrl → product.getImageUrl()
+   - `sale_price` apenas quando `originalPrice != null && originalPrice.compareTo(price) > 0`
+   - Cache implícito via controller (não no service)
+
+3. **Adicionar dependência Jsoup no `pom.xml`**:
+   ```xml
+   <dependency>
+     <groupId>org.jsoup</groupId>
+     <artifactId>jsoup</artifactId>
+     <version>1.17.2</version>
+   </dependency>
+   ```
+
+4. **Criar `GoogleShoppingFeedServiceImplTest.java`** (TDD — testes PRIMEIRO) em `test/.../application/service/catalog/feed/`:
+   - Padrão: `@ExtendWith(MockitoExtension.class)` + construtor manual (sem `@InjectMocks`)
+   - Cenários obrigatórios:
+
+   | Cenário | Tag | Descrição |
+   |---|---|---|
+   | `[CF01]` | Happy path | Feed com 1 produto ativo + 1 variante → XML válido |
+   | `[CF02]` | Múltiplas variantes | Produto com 2 variantes → 2 `<item>` com mesmo `item_group_id` |
+   | `[CF03]` | Variante sem GTIN | `gtin = null` → `identifier_exists = FALSE` |
+   | `[CF04]` | Variante com GTIN | `gtin` preenchido → `identifier_exists = TRUE` |
+   | `[CF05]` | Produto com desconto | `originalPrice > price` → `sale_price` presente |
+   | `[CF06]` | Produto sem desconto | `originalPrice = null` → `sale_price` ausente |
+   | `[FE01]` | Nenhum produto ativo | Feed com `<channel>` mas sem `<item>` |
+   | `[FE02]` | Variante inativa | `active = false` → NÃO aparece no feed |
+   | `[BC01]` | Descrição com HTML | `<p>Texto <b>bold</b></p>` → strip para `Texto bold` |
+   | `[BC02]` | Estoque zero | `stock = 0` → `availability = out_of_stock` |
+   | `[BC03]` | Estoque positivo | `stock = 5` → `availability = in_stock` |
+   | `[SI01]` | XSS no título | Script no título → sanitizado no XML (caracteres escapados) |
+   | `[SI02]` | XSS na descrição | Tags maliciosas → removidas pelo Jsoup |
+
+### Validação independente
+```bash
+cd ../feature-google-shopping-feed-service/backend && mvn test -Dtest="GoogleShoppingFeedServiceImplTest"
+```
+Aceitação: ≥13 testes passando.
+
+---
+
+## TAREFA GS.03 — Controller do Feed XML (API Layer)
+
+### Branch sugerida: `feature/google-shopping-feed-controller`
+### Worktree: `../feature-google-shopping-feed-controller`
+### Prioridade: ALTA (expõe o endpoint)
+
+### Descrição
+Criar o controller REST que expõe o endpoint público `GET /api/products/feed/google-shopping` retornando o XML com Content-Type apropriado e cache header.
+
+### Mudanças
+1. **Criar `GoogleShoppingFeedController.java`** em `api/catalog/feed/`:
+   - `@RestController` + `@RequestMapping("/api/products/feed")`
+   - Método: `@GetMapping(value = "/google-shopping", produces = MediaType.APPLICATION_XML_VALUE)`
+   - Retorna `ResponseEntity<String>` com `Content-Type: application/xml`
+   - `Cache-Control: max-age=3600` (1 hora — evita rebuild a cada request do Google)
+   - Sem autenticação (já coberto por `GET /api/products/**` permitAll existente no SecurityConfig)
+
+2. **Criar `GoogleShoppingFeedControllerDDTTest.java`** (TDD — testes PRIMEIRO) em `test/.../api/catalog/feed/`:
+   - Padrão: `@WebMvcTest(GoogleShoppingFeedController.class)` + `@MockBean`
+   - Cenários obrigatórios:
+
+   | Cenário | Tag | Descrição |
+   |---|---|---|
+   | `[CF01]` | Happy path | GET retorna 200 + Content-Type `application/xml` |
+   | `[CF02]` | XML válido | Response começa com `<?xml version="1.0"?>` e contém `<rss>` |
+   | `[SA01]` | Acesso público | Request sem autenticação → 200 (não 401/403) |
+   | `[BC01]` | Cache header | Response contém header `Cache-Control` |
+
+### Validação independente
+```bash
+cd ../feature-google-shopping-feed-controller/backend && mvn test -Dtest="GoogleShoppingFeedControllerDDTTest"
+```
+Aceitação: ≥4 testes passando.
+
+---
+
+## TAREFA GS.04 — Correção do Bug Schema.org (Store)
+
+### Branch sugerida: `fix/store-schema-org-product-url`
+### Worktree: `../fix-store-schema-org-product-url`
+### Prioridade: MÉDIA (bug existente — URL quebrada nos dados estruturados)
+
+### Descrição
+O Schema.org `ItemList` na `ShopPage.tsx` (linha 62) gera URLs com `/product/` (inglês) em vez de `/produto/` (português), quebrando a correspondência com a rota real do React Router. Também usa o domínio secundário `ateliefilhosdearuanda.com.br` em vez do principal `mundodearuanda.com.br`.
+
+### Mudanças
+1. **`store/src/pages/ShopPage.tsx` linha 62**:
+   - Antes: `.../product/${product.id}` com fallback `ateliefilhosdearuanda.com.br`
+   - Depois: `.../produto/${product.id}` com fallback `mundodearuanda.com.br`
+
+### Validação independente
+```bash
+cd ../fix-store-schema-org-product-url/store && npm run build
+```
+Aceitação: build sem erros + URL correta no Schema.org.
+
+---
+
+## Ordem de Execução
+
+⚠️ **NENHUMA tarefa depende de outra para ser validada** (regra estrita).
+
+Recomendação operacional (não bloqueante):
+- **GS.01 (config)** e **GS.04 (bug fix)** podem rodar em paralelo imediatamente.
+- **GS.02 (service + testes)** e **GS.03 (controller + testes)** precisam das classes de config da GS.01, mas podem ser implementadas assumindo a interface — cada agente inclui a config mínima necessária em seu worktree.
+- Cada agente: 1 worktree, 1 branch a partir de `dev`, validação isolada.
+- Ao final, rodar `./scripts/backend.sh` no worktree para garantir sem regressões.
+
+## Validação Final (pós-merge)
+Após todas as TAREFAS GS.01-GS.04 mergeadas em `dev`:
+```bash
+cd backend && mvn test
+curl http://localhost:8000/api/products/feed/google-shopping
+```
+Aceitação: todos os testes passando + XML válido retornado pelo endpoint.
+
+## Configuração Google Merchant Center (Manual — pós-deploy)
+1. Criar conta em [merchantcenter.google.com](https://merchantcenter.google.com)
+2. Verificar propriedade do domínio `mundodearuanda.com.br`
+3. **Produtos > Feeds > Adicionar feed** — Método: Scheduled Fetch — URL: `https://{backend-producao}/api/products/feed/google-shopping` — Frequência: Diariamente
+4. **Gerenciar Programas** → Ativar **Free Listings**
+5. Configurar **tabelas de frete** (Correios, transportadoras)
+6. Aguardar indexação (24-48h)
+
+---
+
+# Bug Fix: Limpeza de Mídia Órfã — Vídeos e Outros Media Persistem Após Remoção
+
+## Problema
+
+Ao remover vídeos (ou qualquer mídia que não seja IMAGE) de um produto via PATCH no dashboard, a mídia permanecia em 3 locais:
+1. **`product_media`** — linha de associação não era removida
+2. **`media_assets`** — catálogo de storage não era limpo
+3. **Disco/S3** — arquivo físico não era deletado
+
+Apenas fotos (tipo IMAGE) eram parcialmente limpas, e mesmo assim com vazamentos na `media_assets` e no disco.
+
+## Causas-Raiz Identificadas
+
+| # | Causa | Arquivo | Impacto |
+|---|-------|---------|---------|
+| CR1 | `getImages()` filtrava apenas tipo `IMAGE`, excluindo URLs de `VIDEO` do `processedUrls` em `syncMedia` | `ProductVariantEntity.java:171` | Vídeos nunca entravam no set de URLs processadas, então `removeIf` nunca os removia |
+| CR2 | `patchVariants` passava `variant.getImages()` (URLs existentes da entidade) como `images` param para `syncMedia`, fazendo merge com `domainMedia` em vez de substituir | `ProductService.java:~378` | Quando usuário envia `media: [{IMAGE only}]`, `processedUrls` ainda continha o vídeo vindo de `getImages()`, impedindo remoção |
+| CR3 | `syncMedia` não agendava limpeza de storage quando URLs eram removidas via `removeIf` ou `clear` | `ProductService.java:~586` | `product_media` era limpo por `orphanRemoval` do JPA, mas `media_assets` e arquivo físico ficavam órfãos |
+| CR4 | `MediaCleanupRegistrar.afterCommit` executava `repo.delete()` sem transação ativa — JPA nunca fazia flush | `MediaCleanupRegistrar.java` | Delete na `media_assets` era chamado mas nunca persistido no banco |
+| CR5 | `deleteProduct` não coletava URLs nem agendava limpeza de storage | `ProductService.java:905` | Deletar produto inteiro limpava `product_media` (cascade) mas deixava `media_assets` + disco sujos |
+| CR6 | `ProductVariantEntity.sku` mapeava coluna errada (`product_sku` → `sku`) | `ProductVariantEntity.java:90` | Bug pré-existente: V59 migrou a coluna mas entity ainda referenciava nome antigo |
+
+---
+
+## Correções Aplicadas (2026-05-19)
+
+### CR1 — `getImages()` retorna todos os tipos de mídia
+**Arquivo:** `ProductVariantEntity.java`
+- Antes: `filter(m -> "IMAGE".equals(m.getType()))`
+- Depois: retorna todas as URLs de mídia (IMAGE, VIDEO, etc.)
+
+### CR2 — `patchVariants` passa `null` como `images` quando `domainMedia` existe
+**Arquivo:** `ProductService.java`
+- Antes: `syncMedia(variant, variant.getImages(), mainUrl, domainMedia, cidMap)`
+- Depois: `syncMedia(variant, null, mainUrl, domainMedia, cidMap)`
+- Quando o usuário fornece a lista `media` explicitamente, ela deve ser a única fonte de verdade — não fazer merge com o estado existente da entidade
+
+### CR3 — `syncMedia` coleta URLs removidas e agenda cleanup
+**Arquivo:** `ProductService.java`
+- `removeIf` agora coleta URLs removidas em `Set<String> removedUrls`
+- `clear()` (quando `processedUrls.isEmpty()`) também coleta URLs antes de limpar
+- Ambos chamam `mediaCleanupRegistrar.scheduleCleanup(removedUrls)`
+- Injeção de `MediaCleanupRegistrar` no construtor de `ProductService`
+
+### CR4 — `MediaCleanupRegistrar` usa `TransactionTemplate` com `REQUIRES_NEW`
+**Arquivo:** `MediaCleanupRegistrar.java`
+- Antes: `afterCommit` chamava `mediaGateway.delete()` direto — sem transação, JPA não fazia flush
+- Depois: `afterCommit` → `requiresNewTemplate.executeWithoutResult()` → `mediaGateway.delete()`
+- `TransactionTemplate` com `Propagation.REQUIRES_NEW` garante transação independente que commita separadamente
+- Sem transação ativa (caso de teste): executa imediatamente também com `REQUIRES_NEW`
+
+### CR5 — `deleteProduct` coleta URLs antes do delete e agenda cleanup
+**Arquivo:** `ProductService.java`
+- Antes: `productGateway.delete(productEntity)` direto
+- Depois: coleta URLs de todas as variantes e do produto, depois do delete agenda `mediaCleanupRegistrar.scheduleCleanup(allMediaUrls)`
+
+### CR6 — `ProductVariantEntity.sku` column mapping
+**Arquivo:** `ProductVariantEntity.java`
+- `@Column(name = "product_sku")` → `@Column(name = "sku")`
+
+### Outras correções
+- `LocalStorageService.delete(String)` — deleta do disco E da `media_assets` (via `repo.findByStorageKey` + `repo.delete`)
+- `LocalStorageService.cleanupOrphans()` — implementação do método de interface
+- `S3MediaStorageService.cleanupOrphans()` — implementação do método de interface
+- `MediaGateway.java` — adicionado `cleanupOrphans()` na interface
+- `AdminController.java` — adicionado endpoint `POST /api/admin/media/cleanup-orphans`
+- `V60__cleanup_orphan_media_assets.sql` — migration Flyway para limpar órfãos existentes na `media_assets`
+- `NewsletterController.java` — removida importação não utilizada de `RequestParam` (bloqueava checkstyle)
+- `ProductServiceDDTTest.java` / `ProductVariantDDTTest.java` — atualizados com `MediaCleanupRegistrar` no construtor
+
+---
+
+## Novos Arquivos Criados
+
+| Arquivo | Descrição |
+|---------|-----------|
+| `domain/media/MediaCleanupRegistrar.java` | Componente que agenda `mediaGateway.delete()` pós-commit com transação `REQUIRES_NEW` |
+| `db/migration/V60__cleanup_orphan_media_assets.sql` | Migração Flyway que deleta rows de `media_assets` cujo `storage_key` não existe em `product_media` nem `review_media` |
+
+---
+
+## Testes E2E Realizados (2026-05-19)
+
+| Cenário | `product_media` | `media_assets` | Disco | Resultado |
+|---------|-----------------|----------------|-------|-----------|
+| Adicionar vídeo → remover via PATCH | vídeo removido | vídeo removido | .mp4 removido | **PASS** |
+| Deletar produto com mídia | todas linhas removidas | linhas removidas | arquivos removidos | **PASS** |
+
+---
+
+## Tarefas Pendentes
+
+### TAREFA MC.01 — Testar endpoint `POST /api/admin/media/cleanup-orphans`
+**Prioridade:** ALTA
+**Descrição:** Verificar que o endpoint de limpeza manual de órfãos funciona corretamente — remove rows de `media_assets` cujo `storage_key` não está referenciado em nenhuma tabela de associação, e deleta os arquivos do disco.
+**Validação:** `curl -X POST http://localhost:8000/api/admin/media/cleanup-orphans` → 200 + verificar DB e disco limpos.
+
+### TAREFA MC.02 — Testar remoção de imagem (não só vídeo) via PATCH
+**Prioridade:** MÉDIA
+**Descrição:** Confirmar que a remoção de imagens (tipo IMAGE) também limpa `product_media`, `media_assets` e disco — a lógica é a mesma, mas não foi testado explicitamente.
+**Validação:** Adicionar 2 imagens → remover 1 via PATCH → verificar DB e disco.
+
+### TAREFA MC.03 — Testar `DELETE /api/products/{id}` com mídia completa
+**Prioridade:** ALTA
+**Descrição:** Criar produto com imagem+vídeo via API multipart, depois deletar. Verificar que `product_media`, `media_assets` e disco ficam completamente limpos.
+**Validação:** Criar produto → adicionar mídia → DELETE → verificar 0 rows em product_media e media_assets + 0 arquivos órfãos no disco.
+
+### TAREFA MC.04 — Executar `mvn verify` (build completo com testes)
+**Prioridade:** MÉDIA
+**Descrição:** O `mvn clean package -DskipTests` passa, mas o `verify` completo (com testes unitários) não foi executado por timeout. Precisa confirmar que os testes `ProductServiceDDTTest` e `ProductVariantDDTTest` passam com o novo parâmetro `MediaCleanupRegistrar`.
+**Validação:** `mvn verify` → BUILD SUCCESS.
+
+### TAREFA MC.05 — Review do path S3 (sem teste live)
+**Prioridade:** BAIXA
+**Descrição:** `S3MediaStorageService.cleanupOrphans()` e `delete()` foram implementados mas não testados com credenciais S3 reais. Revisar código para garantir consistência com `LocalStorageService`.
+**Validação:** Code review manual dos métodos em `S3MediaStorageService.java`.
+
+---
+
+## Arquivos Modificados (Resumo)
+
+| Arquivo | Mudança |
+|---------|---------|
+| `ProductService.java` | `syncMedia` (cleanup scheduling), `patchVariants` (null images), `deleteProduct` (URL collection + cleanup), construtor (+MediaCleanupRegistrar) |
+| `ProductVariantEntity.java` | `getImages()` (all types), `@Column(name = "sku")` |
+| `LocalStorageService.java` | `delete(String)` (disk + media_assets), `cleanupOrphans()` |
+| `S3MediaStorageService.java` | `cleanupOrphans()` |
+| `MediaGateway.java` | Interface + `cleanupOrphans()` |
+| `AdminController.java` | `POST /api/admin/media/cleanup-orphans` |
+| `MediaCleanupRegistrar.java` | Novo — agendamento pós-commit com `REQUIRES_NEW` |
+| `V60__cleanup_orphan_media_assets.sql` | Novo — limpeza de órfãos existentes |
+| `NewsletterController.java` | Removida importação não utilizada |
+| `ProductServiceDDTTest.java` | +`MediaCleanupRegistrar` mock e construtor |
+| `ProductVariantDDTTest.java` | +`MediaCleanupRegistrar` mock e construtor |

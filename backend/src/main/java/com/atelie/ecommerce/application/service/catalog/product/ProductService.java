@@ -39,6 +39,7 @@ import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.inventory.MovementType;
+import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
@@ -61,23 +62,25 @@ public class ProductService {
 	private final EntityManager entityManager;
 	private final AiContentService aiService;
 	private final SecurityValidator securityValidator;
-	private final JpaProductVariantRepository variantRepository;
+    private final JpaProductVariantRepository variantRepository;
+    private final MediaCleanupRegistrar mediaCleanupRegistrar;
 
-	public ProductService(ProductGateway productGateway, CategoryGateway categoryGateway,
-			MediaStorageProvider storageProvider, ApplicationEventPublisher eventPublisher,
-			InventoryService inventoryService, ProductPersistenceMapper persistenceMapper, EntityManager entityManager,
-			AiContentService aiService, SecurityValidator securityValidator,
-			JpaProductVariantRepository variantRepository) {
-		this.productGateway = productGateway;
-		this.categoryGateway = categoryGateway;
-		this.storageProvider = storageProvider;
-		this.eventPublisher = eventPublisher;
-		this.inventoryService = inventoryService;
-		this.persistenceMapper = persistenceMapper;
-		this.entityManager = entityManager;
-		this.aiService = aiService;
-		this.securityValidator = securityValidator;
-		this.variantRepository = variantRepository;
+    public ProductService(ProductGateway productGateway, CategoryGateway categoryGateway,
+            MediaStorageProvider storageProvider, ApplicationEventPublisher eventPublisher,
+            InventoryService inventoryService, ProductPersistenceMapper persistenceMapper, EntityManager entityManager,
+            AiContentService aiService, SecurityValidator securityValidator,
+            JpaProductVariantRepository variantRepository, MediaCleanupRegistrar mediaCleanupRegistrar) {
+        this.productGateway = productGateway;
+        this.categoryGateway = categoryGateway;
+        this.storageProvider = storageProvider;
+        this.eventPublisher = eventPublisher;
+        this.inventoryService = inventoryService;
+        this.persistenceMapper = persistenceMapper;
+        this.entityManager = entityManager;
+        this.aiService = aiService;
+        this.securityValidator = securityValidator;
+        this.variantRepository = variantRepository;
+        this.mediaCleanupRegistrar = mediaCleanupRegistrar;
 	}
 
 	private record InventoryMovementRequest(UUID variantId, MovementType type, Integer quantity, String reason,
@@ -370,18 +373,18 @@ updates.forEach((propertyKey, value) -> {
 						entity.setParentVariantId(variant.getId());
 				}
 
-				if (variantMap.get("media") instanceof List<?> mediaList) {
+        if (variantMap.get("media") instanceof List<?> mediaList) {
             List<ProductMedia> domainMedia = mediaList.stream().filter(mediaItem -> mediaItem instanceof Map).map(mediaItem -> {
-            Map<?, ?> mediaMap = (Map<?, ?>) mediaItem;
-            return ProductMedia.builder().url(mediaMap.get("url") != null ? mediaMap.get("url").toString() : null)
-                .type(mediaMap.get("type") != null ? mediaMap.get("type").toString() : "IMAGE")
-                .isMain(mediaMap.get("isMain") != null && (Boolean) mediaMap.get("isMain")).build();
-					}).collect(Collectors.toList());
+                Map<?, ?> mediaMap = (Map<?, ?>) mediaItem;
+                return ProductMedia.builder().url(mediaMap.get("url") != null ? mediaMap.get("url").toString() : null)
+                        .type(mediaMap.get("type") != null ? mediaMap.get("type").toString() : "IMAGE")
+                        .isMain(mediaMap.get("isMain") != null && (Boolean) mediaMap.get("isMain")).build();
+            }).collect(Collectors.toList());
 
-					String mainUrl = variantMap.get("imageUrl") != null
-							? variantMap.get("imageUrl").toString()
-							: variant.getImageUrl();
-					syncMedia(variant, variant.getImages(), mainUrl, domainMedia, new HashMap<>());
+            String mainUrl = variantMap.get("imageUrl") != null
+                    ? variantMap.get("imageUrl").toString()
+                    : variant.getImageUrl();
+            syncMedia(variant, null, mainUrl, domainMedia, new HashMap<>());
 				} else if (variantMap.containsKey("imageUrl")) {
 					String mainUrl = variantMap.get("imageUrl") != null ? variantMap.get("imageUrl").toString() : null;
 					syncMedia(variant, variant.getImages(), mainUrl, null, new HashMap<>());
@@ -580,12 +583,29 @@ updates.forEach((propertyKey, value) -> {
 			processedUrls.add(resolvedMainUrl);
 		}
 
-		if (processedUrls.isEmpty()) {
-			mediaSet.clear();
-			return;
-		}
+        if (processedUrls.isEmpty()) {
+            Set<String> removedUrls = new HashSet<>();
+            mediaSet.forEach(mediaItem -> {
+                if (mediaItem.getUrl() != null) removedUrls.add(mediaItem.getUrl());
+            });
+            mediaSet.clear();
+            if (!removedUrls.isEmpty()) {
+                mediaCleanupRegistrar.scheduleCleanup(removedUrls);
+            }
+            return;
+        }
 
-        mediaSet.removeIf(mediaItem -> !processedUrls.contains(mediaItem.getUrl()));
+        Set<String> removedUrls = new HashSet<>();
+        mediaSet.removeIf(mediaItem -> {
+            if (!processedUrls.contains(mediaItem.getUrl())) {
+                if (mediaItem.getUrl() != null) removedUrls.add(mediaItem.getUrl());
+                return true;
+            }
+            return false;
+        });
+        if (!removedUrls.isEmpty()) {
+            mediaCleanupRegistrar.scheduleCleanup(removedUrls);
+        }
         mediaSet.forEach(mediaItem -> mediaItem.setIsCover(false));
 
 		ProductMediaEntity coverCandidate = null;
@@ -882,10 +902,28 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 
 	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
 	@Transactional
-	public void deleteProduct(UUID productId) {
-		ProductEntity productEntity = findEntityById(productId);
-		productGateway.delete(productEntity);
-	}
+    public void deleteProduct(UUID productId) {
+        ProductEntity productEntity = findEntityById(productId);
+        Set<String> allMediaUrls = new HashSet<>();
+        if (productEntity.getVariants() != null) {
+            for (ProductVariantEntity variant : productEntity.getVariants()) {
+                if (variant.getMedia() != null) {
+                    variant.getMedia().forEach(media -> {
+                        if (media.getUrl() != null) allMediaUrls.add(media.getUrl());
+                    });
+                }
+            }
+        }
+        if (productEntity.getMedia() != null) {
+            productEntity.getMedia().forEach(media -> {
+                if (media.getUrl() != null) allMediaUrls.add(media.getUrl());
+            });
+        }
+        productGateway.delete(productEntity);
+        if (!allMediaUrls.isEmpty()) {
+            mediaCleanupRegistrar.scheduleCleanup(allMediaUrls);
+        }
+    }
 
 	private ProductEntity findEntityById(UUID productId) {
 		return productGateway.findEntityById(productId)

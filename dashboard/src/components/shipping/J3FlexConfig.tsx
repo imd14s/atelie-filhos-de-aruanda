@@ -41,7 +41,7 @@ export function J3FlexConfig({ config, onChange }: J3FlexConfigProps) {
                         <input
                             type="text"
                             value={displayName}
-                            onChange={(_event) => setDisplayName(e.target.value)}
+                            onChange={(_event) => setDisplayName(_event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                             placeholder="Ex: J3 Flex Express"
                         />
@@ -57,7 +57,7 @@ export function J3FlexConfig({ config, onChange }: J3FlexConfigProps) {
                                 step="0.01"
                                 min="0"
                                 value={cost}
-                                onChange={(_event) => setCost(e.target.value)}
+                                onChange={(_event) => setCost(_event.target.value)}
                                 className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 placeholder="0.00"
                             />
@@ -71,7 +71,7 @@ export function J3FlexConfig({ config, onChange }: J3FlexConfigProps) {
                                 type="number"
                                 min="0"
                                 value={deliveryDays}
-                                onChange={(_event) => setDeliveryDays(e.target.value)}
+                                onChange={(_event) => setDeliveryDays(_event.target.value)}
                                 className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 placeholder="3"
                             />

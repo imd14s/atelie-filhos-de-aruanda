@@ -15,6 +15,7 @@ jest.mock('../services/marketingService', () => ({
   __esModule: true,
   default: {
     subscribeNewsletter: jest.fn().mockResolvedValue({}),
+    unsubscribeNewsletter: jest.fn().mockResolvedValue({}),
   },
 }));
 
@@ -147,6 +148,74 @@ await waitFor(() => {
       const message = await screen.findByTestId('newsletter-login-required');
       expect(message).toBeInTheDocument();
       expect(message.textContent).toContain('Exclusivo para membros logados');
+    });
+  });
+
+  describe('[CF] Cenário 5: Usuário inscrito vê opção de cancelar', () => {
+    it('deve mostrar botão de cancelar inscrição quando usuário está inscrito', async () => {
+      const mockUser = {
+        id: '123',
+        name: 'João Silva',
+        email: 'joao@example.com',
+        subscribedNewsletter: true,
+      };
+      (authService.fetchMe as jest.Mock).mockResolvedValue(mockUser);
+      (authService.getUser as jest.Mock).mockReturnValue(mockUser);
+
+      render(<Footer />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('newsletter-unsubscribe-button')).toBeInTheDocument();
+      });
+    });
+
+    it('deve mostrar confirmação ao clicar em cancelar inscrição', async () => {
+      const mockUser = {
+        id: '123',
+        name: 'João Silva',
+        email: 'joao@example.com',
+        subscribedNewsletter: true,
+      };
+      (authService.fetchMe as jest.Mock).mockResolvedValue(mockUser);
+      (authService.getUser as jest.Mock).mockReturnValue(mockUser);
+
+      render(<Footer />);
+
+      const unsubscribeButton = await screen.findByTestId('newsletter-unsubscribe-button');
+      fireEvent.click(unsubscribeButton);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('newsletter-unsubscribe-confirm-button')).toBeInTheDocument();
+      });
+    });
+
+    it('deve chamar API de unsubscribe ao confirmar cancelamento', async () => {
+      const mockUser = {
+        id: '123',
+        name: 'João Silva',
+        email: 'joao@example.com',
+        subscribedNewsletter: true,
+      };
+      const updatedUser = {
+        ...mockUser,
+        subscribedNewsletter: false,
+      };
+      (authService.fetchMe as jest.Mock).mockResolvedValue(mockUser);
+      (authService.getUser as jest.Mock).mockReturnValue(mockUser);
+      (marketingService.unsubscribeNewsletter as jest.Mock).mockResolvedValue({});
+      (authService.fetchMe as jest.Mock).mockResolvedValueOnce(mockUser).mockResolvedValueOnce(updatedUser);
+
+      render(<Footer />);
+
+      const unsubscribeButton = await screen.findByTestId('newsletter-unsubscribe-button');
+      fireEvent.click(unsubscribeButton);
+
+      const confirmButton = await screen.findByTestId('newsletter-unsubscribe-confirm-button');
+      fireEvent.click(confirmButton);
+
+      await waitFor(() => {
+        expect(marketingService.unsubscribeNewsletter).toHaveBeenCalled();
+      });
     });
   });
 });

@@ -1,6 +1,109 @@
-# 🧠 Memória do Projeto: Fix - OrdersPage Array Validation Error (2026-05-19)
+# 🧠 Memória do Projeto: Google Shopping Feed (2026-05-19)
 
-Este documento registra o erro crítico de TypeError no OrdersPage.tsx e sua correção.
+Este documento registra a implementação completa do feed XML RSS 2.0 para Google Shopping e a correção do bug de Schema.org na loja.
+
+---
+
+## Google Shopping Product Feed — GS.01 a GS.04 (2026-05-19)
+
+### Problema Identificado
+A loja não possuía feed de produtos para o Google Shopping, impedindo listagens gratuitas (free listings). Também foi identificado bug na URL do Schema.org em `ShopPage.tsx:62`.
+
+### Decisões Técnicas
+
+#### 1. Feed 100% Backend (Spring Boot)
+- **Motivo:** Store é React + Vite SPA, sem server-side rendering ou route handlers
+- **Endpoint:** `GET /api/products/feed/google-shopping` (produces `application/xml`)
+- **Autenticação:** `permitAll` — já coberto por `GET /api/products/**` no SecurityConfig
+
+#### 2. 1 `<item>` por variante ativa (não por produto)
+- **Motivo:** Variantes têm preço, estoque e atributos (cor, tamanho) distintos
+- **Link:** `{baseUrl}/produto/{productId}?variant={variantId}`
+
+#### 3. Valores hardcoded/configuráveis
+- `g:condition` = `"new"` (produtos artesanais)
+- `g:brand` = configurável via YAML (default: "Ateliê Filhos de Aruanda")
+- `g:google_product_category` = default `5144` (Vestuário)
+- `g:identifier_exists` = `"FALSE"` quando GTIN é null (exime de código de barras)
+
+#### 4. Geração XML via XMLStreamWriter
+- **Motivo:** Nativo do JDK, seguro contra injeção (auto-escape de `<`/`>`)
+- **Alternativa descartada:** Templates XML manuais (risco de XSS)
+
+#### 5. Limpeza de HTML via Jsoup
+- `Jsoup.clean(description, "", Safelist.none())` remove todo HTML de descrições de variantes
+
+#### 6. Formato de preço com Locale.US
+- **Bug evitado:** `String.format("%.2f", price)` usa locale do sistema (PT-BR = vírgula decimal)
+- **Solução:** `String.format(Locale.US, "%.2f", price)` garante ponto decimal
+
+#### 7. Cache-Control: 1 hora
+- `CacheControl.maxAge(1, TimeUnit.HOURS)` no endpoint do feed
+
+#### 8. Bug corrigido: ShopPage.tsx Schema.org URL
+- **Antes:** `/product/` (rota inexistente) + domínio `ateliefilhosdearuanda.com.br`
+- **Depois:** `/produto/` (rota correta do React Router) + domínio `mundodearuanda.com.br`
+
+### Padrões Estabelecidos
+
+- **@ConfigurationProperties para config:** `GoogleShoppingFeedProperties` com prefixo `app.google-shopping.feed`
+- **Interface + Impl para serviços:** `GoogleShoppingFeedService` interface + `GoogleShoppingFeedServiceImpl`
+- **DDT com batches:** `HappyPathBatch`, `BoundaryBatch`, `SecurityBatch`, `EmptyFlowBatch`
+- **MockMvc com .accept(MediaType.APPLICATION_XML):** Obrigatório para endpoints com `produces = APPLICATION_XML_VALUE`
+- **application-test.yml:** Precisa conter seção `app.google-shopping.feed` e `CORS_ALLOWED_ORIGINS` para Spring context carregar
+- **Checkstyle import order:** `java.*` antes de `org.*` antes de `com.*` — violações causam build failure
+
+### Arquivos Criados
+
+| Arquivo | Pacote | Propósito |
+|---------|--------|-----------|
+| `GoogleShoppingFeedProperties.java` | `application.service.catalog.feed` | @ConfigurationProperties |
+| `GoogleShoppingFeedService.java` | `application.service.catalog.feed` | Interface do serviço |
+| `GoogleShoppingFeedServiceImpl.java` | `application.service.catalog.feed` | Geração XML via XMLStreamWriter |
+| `GoogleShoppingFeedServiceImplTest.java` | `application.service.catalog.feed` (test) | 13 testes DDT |
+| `GoogleShoppingFeedController.java` | `api.catalog.feed` | REST Controller |
+| `GoogleShoppingFeedControllerDDTTest.java` | `api.catalog.feed` (test) | 4 testes DDT |
+
+### Arquivos Modificados
+
+| Arquivo | Mudança |
+|---------|---------|
+| `application.yml` | Adicionada seção `app.google-shopping.feed` |
+| `application-test.yml` | Adicionada config do feed + CORS_ALLOWED_ORIGINS |
+| `pom.xml` | Adicionada dependência Jsoup 1.17.2 |
+| `ShopPage.tsx` | Corrigida URL Schema.org (`/produto/` + `mundodearuanda.com.br`) |
+
+### Testes (17/17 passando)
+
+**GoogleShoppingFeedServiceImplTest (13 testes):**
+- CF01: Feed com múltiplos produtos/variantes
+- CF02: Produto com variante principal (isMain)
+- CF03: Produto sem mídia (sem g:image_link)
+- CF04: HTML na descrição é limpo para texto puro
+- CF05: GTIN null → identifier_exists=FALSE
+- CF06: Variante inativa não aparece no feed
+- FE01: Produtos ativos sem variantes ativas → feed vazio
+- FE02: Nenhum produto ativo → feed com channel vazio
+- BC01: Preço zero → formato "0.00"
+- BC02: Preço com centavos → formato correto com ponto
+- BC03: Descrição muito longa é incluída como está
+- SI01: Título com caracteres XML (<, >) é escapado
+- SI02: XSS em descrição é removido pelo Jsoup
+
+**GoogleShoppingFeedControllerDDTTest (4 testes):**
+- CF01: GET retorna 200 com XML válido
+- CF02: XML contém elementos RSS e channel
+- BC01: Header Cache-Control presente com max-age=3600
+- SA01: Endpoint acessível sem autenticação (200)
+
+### Lições Aprendidas
+
+1. **Locale.format é sensível ao sistema:** `String.format("%.2f", ...)` usa locale do SO — sempre usar `Locale.US` para formatos que exigem ponto decimal
+2. **MockMvc exige .accept() explícito:** Endpoints com `produces = APPLICATION_XML_VALUE` falham com `HttpMediaTypeNotAcceptableException` se o teste não enviar `.accept(MediaType.APPLICATION_XML)`
+3. **Checkstyle import order:** Imports `java.*` devem vir antes de `org.*` e `com.*` — violação causa build failure
+4. **application-test.yml deve espelhar application.yml:** Faltando seções de config no test YAML, o Spring context falha ao carregar
+5. **Merge pode duplicar dependências:** Ao mesclar branches que modificam o pom.xml, verificar entradas duplicadas
+6. **Schema.org URLs devem bater com rotas reais:** O React Router usa `/produto/`, não `/product/`
 
 ---
 

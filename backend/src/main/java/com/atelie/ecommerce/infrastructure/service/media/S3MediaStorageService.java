@@ -1,9 +1,12 @@
 package com.atelie.ecommerce.infrastructure.service.media;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+
+import jakarta.persistence.EntityManager;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.env.Environment;
@@ -22,17 +25,19 @@ import com.atelie.ecommerce.infrastructure.persistence.media.mapper.MediaPersist
 @ConditionalOnProperty(name = "app.storage.provider", havingValue = "s3")
 public class S3MediaStorageService implements MediaGateway {
 
-	private final JpaMediaAssetRepository repo;
-	private final MediaStorageProvider s3StorageService;
-	private final MediaPersistenceMapper mapper;
-	private final long maxUploadBytes;
-	private final List<String> allowedMime;
+    private final JpaMediaAssetRepository repo;
+    private final MediaStorageProvider s3StorageService;
+    private final MediaPersistenceMapper mapper;
+    private final EntityManager entityManager;
+    private final long maxUploadBytes;
+    private final List<String> allowedMime;
 
-	public S3MediaStorageService(JpaMediaAssetRepository repo, MediaStorageProvider s3StorageService,
-			MediaPersistenceMapper mapper, Environment environment) {
-		this.repo = repo;
-		this.s3StorageService = s3StorageService;
-		this.mapper = mapper;
+    public S3MediaStorageService(JpaMediaAssetRepository repo, MediaStorageProvider s3StorageService,
+            MediaPersistenceMapper mapper, EntityManager entityManager, Environment environment) {
+        this.repo = repo;
+        this.s3StorageService = s3StorageService;
+        this.mapper = mapper;
+        this.entityManager = entityManager;
 		this.maxUploadBytes = Long.parseLong(environment.getProperty("MAX_UPLOAD_MB", "50")) * 1024L * 1024L;
 		this.allowedMime = Arrays.asList(
 				environment.getProperty("ALLOWED_IMAGE_MIME", "image/png,image/jpeg,image/webp,video/mp4").split(","));
@@ -103,15 +108,35 @@ public class S3MediaStorageService implements MediaGateway {
 		asset.ifPresent(repo::delete);
 	}
 
-	private void deleteFromS3(String mediaUrl) {
-		try {
-			String publicId = s3StorageService.extractPublicId(mediaUrl);
-			if (publicId != null) {
-				s3StorageService.deleteByPublicId(publicId);
-			}
-		} catch (Exception exception) {
-			// Ignora erro na deleção física
-		}
-	}
+    private void deleteFromS3(String mediaUrl) {
+        try {
+            String publicId = s3StorageService.extractPublicId(mediaUrl);
+            if (publicId != null) {
+                s3StorageService.deleteByPublicId(publicId);
+            }
+        } catch (Exception exception) {
+            // Ignora erro na deleção física
+        }
+    }
+
+    @Override
+    public int cleanupOrphans() {
+        List<String> orphanKeys = entityManager.createQuery(
+                "SELECT entity.storageKey FROM MediaAssetEntity entity "
+                        + "WHERE entity.storageKey NOT IN (SELECT media.url FROM ProductMediaEntity media) "
+                        + "AND entity.storageKey NOT IN (SELECT media.mediaUrl FROM ReviewMediaEntity media)",
+                String.class).getResultList();
+        int removed = 0;
+        List<MediaAssetEntity> toRemove = new ArrayList<>();
+        for (String storageKey : orphanKeys) {
+            repo.findByStorageKey(storageKey).ifPresent(toRemove::add);
+            deleteFromS3(storageKey);
+        }
+        if (!toRemove.isEmpty()) {
+            repo.deleteAll(toRemove);
+            removed = toRemove.size();
+        }
+        return removed;
+    }
 
 }

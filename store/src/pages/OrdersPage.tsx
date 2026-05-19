@@ -64,7 +64,7 @@ const OrdersPage: React.FC = () => {
             })
             .catch(error => {
                 console.error("Error fetching orders:", error);
-                setError("Unable to load your orders.");
+                setError("Não foi possível carregar seus pedidos.");
                 if (!isSilent) setLoading(false);
             });
     };
@@ -102,10 +102,10 @@ setOrders(prev => prev.map(orderItem =>
 ));
             
             setConfirmingDelivery(null);
-            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Delivery confirmed! Now you can review the products.' }));
+            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Entrega confirmada! Agora você pode avaliar os produtos.' }));
         } catch (error) {
   console.error("Error confirming delivery:", error);
-            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Error confirming receipt. Try again.' }));
+            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Erro ao confirmar recebimento. Tente novamente.' }));
         } finally {
             setIsUpdatingStatus(false);
         }
@@ -161,7 +161,7 @@ const groupedOrders = filteredOrders.reduce((accumulator: Record<string, Order[]
 
   const dateKey = !isNaN(dateObj.getTime())
   ? dateObj.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
-  : 'Unavailable Date';
+  : 'Data Indisponível';
 
   if (!accumulator[dateKey]) {
     accumulator[dateKey] = [];
@@ -172,7 +172,7 @@ const groupedOrders = filteredOrders.reduce((accumulator: Record<string, Order[]
 
     return (
         <div className="w-full pb-12">
-            <SEO title="My Orders" description="Purchase history and reviews." />
+            <SEO title="Meus Pedidos" description="Histórico de compras e avaliações." />
 
             {/* Review Modal */}
             {reviewItem && (
@@ -198,7 +198,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                     />
                                 </div>
                                 <div>
-                                    <h3 className="font-playfair text-2xl text-[#0f2A44] mb-1">Rate Product</h3>
+                                    <h3 className="font-playfair text-2xl text-[#0f2A44] mb-1">Avaliar Produto</h3>
                                     <p className="font-lato text-xs uppercase tracking-widest text-[#C9A24D]">{reviewItem.productName}</p>
                                 </div>
                             </div>
@@ -217,10 +217,10 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                 <div className="fixed inset-0 z-[1000] bg-[#0f2A44]/60 flex items-center justify-center p-4 backdrop-blur-sm">
                     <div className="bg-[#F7F7F4] w-full max-w-md rounded-sm shadow-2xl relative overflow-hidden">
                         <div className="p-8 md:p-10">
-                            <h3 className="font-playfair text-2xl text-[#0f2A44] mb-4">Confirm Receipt?</h3>
+                            <h3 className="font-playfair text-2xl text-[#0f2A44] mb-4">Confirmar Recebimento?</h3>
                             <p className="font-lato text-sm text-[#0f2A44]/60 mb-8 leading-relaxed">
-                                By confirming, you inform us that the product arrived in perfect condition.
-                                This helps us ensure delivery quality.
+                                Ao confirmar, você nos informa que o produto chegou em perfeitas condições.
+                                Isso nos ajuda a garantir a qualidade da entrega.
                             </p>
                             <div className="flex gap-4">
                                 <Button
@@ -228,7 +228,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                     onClick={() => setConfirmingDelivery(null)}
                                     className="flex-1 py-4"
                                 >
-                                    Back
+                                    Voltar
                                 </Button>
                                 <Button
                                     variant="gold"
@@ -236,7 +236,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                     isLoading={isUpdatingStatus}
                                     className="flex-1 py-4"
                                 >
-                                    Yes, Received
+                                    Sim, Recebi
                                 </Button>
                             </div>
                         </div>
@@ -246,8 +246,8 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
 
             <div className="max-w-5xl mx-auto px-4 pt-8">
                 <div className="mb-10">
-                    <h1 className="text-3xl font-playfair font-bold text-[var(--azul-profundo)] mb-2">My Orders</h1>
-                    <p className="text-gray-500 font-lato text-sm">Track your orders and review your sacred products.</p>
+                    <h1 className="text-3xl font-playfair font-bold text-[var(--azul-profundo)] mb-2">Meus Pedidos</h1>
+                    <p className="text-gray-500 font-lato text-sm">Acompanhe seus pedidos e avalie seus produtos sagrados.</p>
                 </div>
 
                 {/* Search and Filters */}
@@ -256,7 +256,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                         <input
                             data-testid="orders-search-input"
                             type="text"
-                            placeholder="Search for product..."
+                            placeholder="Buscar produto..."
                             value={searchTerm}
                             onChange={(event) => setSearchTerm(event.target.value)}
                             className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-sm text-sm font-lato focus:outline-none focus:border-[var(--azul-profundo)] focus:ring-1 focus:ring-[var(--azul-profundo)]/10 shadow-sm transition-all"
@@ -265,14 +265,14 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                     </div>
                     <div className="flex items-center gap-2 px-3 py-1 bg-gray-50 rounded-sm border border-gray-100">
                         <Package size={14} className="text-[#C9A24D]" />
-                        <span className="text-gray-400 text-[10px] uppercase font-bold tracking-widest">{filteredOrders.length} orders found</span>
+                        <span className="text-gray-400 text-[10px] uppercase font-bold tracking-widest">{filteredOrders.length} pedidos encontrados</span>
                     </div>
                 </div>
 
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-24 space-y-4">
                         <div className="w-12 h-12 border-4 border-gray-100 border-t-[var(--azul-profundo)] rounded-full animate-spin"></div>
-                        <p className="text-xs uppercase tracking-widest text-gray-400 font-lato">Fetching history...</p>
+                        <p className="text-xs uppercase tracking-widest text-gray-400 font-lato">Carregando histórico...</p>
                     </div>
                 ) : filteredOrders.length === 0 ? (
                     <div className="text-center py-20 bg-white rounded-sm border border-gray-100 shadow-sm mt-4">
@@ -280,14 +280,14 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                             <Package className="text-gray-200" size={40} strokeWidth={1} />
                         </div>
                         <h3 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-2">
-                            {searchTerm ? 'No o found' : 'No orders yet'}
+                            {searchTerm ? 'Nenhum produto encontrado' : 'Nenhum pedido ainda'}
                         </h3>
                         <p className="font-lato text-gray-500 text-sm mb-8 max-w-xs mx-auto">
-                            {searchTerm ? 'Try searching with more generic terms.' : 'Your orders will appear here once you complete a sacred purchase in our store.'}
+                            {searchTerm ? 'Tente buscar com termos mais genéricos.' : 'Seus pedidos aparecerão aqui após finalizar uma compra em nossa loja.'}
                         </p>
                         <Link to="/store">
                             <Button variant="gold" className="px-10 py-4 uppercase text-[10px] tracking-widest font-bold">
-                                Explore Store
+                                Explorar Loja
                             </Button>
                         </Link>
                     </div>
@@ -314,10 +314,10 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                         order.status === 'SHIPPED' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' :
                                                         order.status === 'PAID' ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-yellow-50 text-yellow-700 border border-yellow-100'
                                                     }`}>
-                                                        {order.status === 'DELIVERED' ? 'Delivered' :
-                                                            order.status === 'SHIPPED' ? 'Shipped' :
-                                                                order.status === 'PAID' ? 'Paid' : 
-                                                                    order.status === 'CANCELED' ? 'Cancelled' : 'Pending'}
+                                                        {order.status === 'DELIVERED' ? 'Entregue' :
+                                                            order.status === 'SHIPPED' ? 'Enviado' :
+                                                                order.status === 'PAID' ? 'Pago' : 
+                                                                    order.status === 'CANCELED' ? 'Cancelado' : 'Pendente'}
                                                     </span>
                                                 </div>
                                                 <div className="w-px h-8 bg-gray-100 hidden sm:block"></div>
@@ -336,7 +336,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                         onClick={() => setConfirmingDelivery(order)}
                                                         className="px-4 py-2 bg-[var(--azul-profundo)] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-[#0a1e33] transition-all shadow-md active:scale-95"
                                                     >
-                                                        Confirm Receipt
+                                                        Confirmar Recebimento
                                                     </button>
                                                 )}
                                                 <button
@@ -344,7 +344,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                     onClick={() => navigate(`/perfil/compras/${order.id}`)}
                                                     className="px-4 py-2 border border-[var(--azul-profundo)]/10 text-[var(--azul-profundo)] text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-gray-50 transition-all flex items-center gap-2"
                                                 >
-                                                    Details
+                                                    Detalhes
                                                     <Zap size={12} className="text-[#C9A24D]" />
                                                 </button>
                                             </div>
@@ -411,7 +411,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                                         className="w-full sm:w-auto px-5 py-3 border border-[#C9A24D] text-[#C9A24D] text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-[#C9A24D] hover:text-white transition-all flex items-center justify-center gap-2 shadow-sm"
                                                                     >
                                                                         <MessageCircle size={14} />
-                                                                        Rate Sacred
+                                                                        Avaliar
                                                                     </button>
                                                                 )}
                                                             </div>

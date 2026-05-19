@@ -8,12 +8,14 @@ import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.persistence.EntityManager;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,21 +41,24 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 
 	private static final Logger log = LoggerFactory.getLogger(LocalStorageService.class);
 
-	private final JpaMediaAssetRepository repo;
-	private final MediaPersistenceMapper mapper;
-	private final Path uploadDir;
+    private final JpaMediaAssetRepository repo;
+    private final MediaPersistenceMapper mapper;
+    private final EntityManager entityManager;
+    private final Path uploadDir;
 	private final String baseUrl;
 	private final long maxUploadBytes;
 	private final List<String> allowedMimeTypes;
 
-	public LocalStorageService(JpaMediaAssetRepository repo, MediaPersistenceMapper mapper,
-			@Value("${app.storage.local.path:./uploads}") String uploadPath,
-			@Value("${app.storage.local.base-url:http://localhost:8000/local-media}") String baseUrl,
-			@Value("${app.max-upload-mb:50}") long maxUploadMb,
-			@Value("${app.allowed-mime-types:image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime}") String allowedMime) {
-		this.repo = repo;
-		this.mapper = mapper;
-		this.uploadDir = Paths.get(uploadPath);
+    public LocalStorageService(JpaMediaAssetRepository repo, MediaPersistenceMapper mapper,
+            EntityManager entityManager,
+            @Value("${app.storage.local.path:./uploads}") String uploadPath,
+            @Value("${app.storage.local.base-url:http://localhost:8000/local-media}") String baseUrl,
+            @Value("${app.max-upload-mb:50}") long maxUploadMb,
+            @Value("${app.allowed-mime-types:image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime}") String allowedMime) {
+        this.repo = repo;
+        this.mapper = mapper;
+        this.entityManager = entityManager;
+        this.uploadDir = Paths.get(uploadPath);
 		this.baseUrl = baseUrl;
 		this.maxUploadBytes = maxUploadMb * 1024L * 1024L;
 		this.allowedMimeTypes = Arrays.asList(allowedMime.split(","));
@@ -148,13 +153,13 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 		});
 	}
 
-	public void delete(String assetUrl) {
-		if (assetUrl == null)
-			return;
-		Optional<MediaAssetEntity> asset = repo.findByStorageKey(assetUrl);
-		deleteFromDisk(assetUrl);
-		asset.ifPresent(repo::delete);
-	}
+    public void delete(String assetUrl) {
+        if (assetUrl == null)
+            return;
+        Optional<MediaAssetEntity> asset = repo.findByStorageKey(assetUrl);
+        deleteFromDisk(assetUrl);
+        asset.ifPresent(repo::delete);
+    }
 
 	private void deleteFromDisk(String assetUrl) {
 		try {
@@ -205,12 +210,35 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 		return assetUrl;
 	}
 
-	@Override
-	public String extractPublicId(String assetUrl) {
-		return extractFilename(assetUrl);
-	}
+    @Override
+    public String extractPublicId(String assetUrl) {
+        return extractFilename(assetUrl);
+    }
 
-	private void validateContent(byte[] content) {
+    @Override
+    public int cleanupOrphans() {
+        List<String> orphanKeys = entityManager.createQuery(
+                "SELECT entity.storageKey FROM MediaAssetEntity entity "
+                        + "WHERE entity.storageKey NOT IN (SELECT media.url FROM ProductMediaEntity media) "
+                        + "AND entity.storageKey NOT IN (SELECT media.mediaUrl FROM ReviewMediaEntity media)",
+                String.class).getResultList();
+        int removed = 0;
+        List<MediaAssetEntity> toRemove = new ArrayList<>();
+        for (String storageKey : orphanKeys) {
+            repo.findByStorageKey(storageKey).ifPresent(toRemove::add);
+            deleteFromDisk(storageKey);
+        }
+        if (!toRemove.isEmpty()) {
+            repo.deleteAll(toRemove);
+            removed = toRemove.size();
+        }
+        if (removed > 0) {
+            log.info("cleanupOrphans removed {} orphan media assets", removed);
+        }
+        return removed;
+    }
+
+    private void validateContent(byte[] content) {
 		if (content == null || content.length == 0) {
 			throw new IllegalArgumentException("Content is empty");
 		}

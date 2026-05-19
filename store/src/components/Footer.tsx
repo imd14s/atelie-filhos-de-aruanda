@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, Mail, Instagram, Video, Youtube, ShoppingBag, Heart, Send, Loader2 } from 'lucide-react';
+import { Phone, Mail, Instagram, Video, Youtube, ShoppingBag, Heart, Send, Loader2, X } from 'lucide-react';
 import marketingService from '../services/marketingService';
 import { authService } from '../services/authService';
 import { User } from '../types';
@@ -11,6 +11,8 @@ const Footer: React.FC = () => {
   const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
   const [message, setMessage] = useState<string>('');
 const [user, setUser] = useState<User | null>(null);
+const [isUnsubscribing, setIsUnsubscribing] = useState<boolean>(false);
+const [showUnsubscribeConfirm, setShowUnsubscribeConfirm] = useState<boolean>(false);
 
  useEffect(() => {
         const initUser = async () => {
@@ -67,6 +69,32 @@ const handleSubscribe = async (event: React.MouseEvent | React.FormEvent) => {
         }
     };
 
+const handleUnsubscribe = async () => {
+        if (!user) return;
+
+        setIsUnsubscribing(true);
+        try {
+            await marketingService.unsubscribeNewsletter();
+            const updatedUser = await authService.fetchMe();
+            setUser(updatedUser);
+            setIsSubscribed(false);
+            setMessage('');
+            setShowUnsubscribeConfirm(false);
+
+            window.dispatchEvent(new CustomEvent('show-alert', {
+                detail: "Inscrição cancelada com sucesso."
+            }));
+        } catch (error: unknown) {
+            const errorObj = error as { message?: string };
+            console.error("Erro ao cancelar inscrição:", error);
+            window.dispatchEvent(new CustomEvent('show-alert', {
+                detail: errorObj.message || "Erro ao cancelar inscrição da newsletter"
+            }));
+        } finally {
+            setIsUnsubscribing(false);
+        }
+    };
+
     return (
         <footer className="bg-[var(--azul-profundo)] text-[var(--branco-off-white)] pt-16 pb-8 border-t border-[var(--dourado-suave)]/20">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -88,11 +116,49 @@ const handleSubscribe = async (event: React.MouseEvent | React.FormEvent) => {
           <p className="font-lato text-[11px] uppercase tracking-widest text-[var(--branco-off-white)]/80 mb-4">Receba novidades & cupons!</p>
 
           {isSubscribed ? (
-            <div className="flex items-center gap-2 text-green-400 font-lato text-xs animate-in fade-in slide-in-from-bottom-2 duration-500" data-testid="newsletter-subscribed">
-              <div className="w-6 h-6 rounded-full bg-green-400/10 flex items-center justify-center">
-                <Send size={12} />
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-green-400 font-lato text-xs animate-in fade-in slide-in-from-bottom-2 duration-500" data-testid="newsletter-subscribed">
+                <div className="w-6 h-6 rounded-full bg-green-400/10 flex items-center justify-center">
+                  <Send size={12} />
+                </div>
+                {message || "Inscrição confirmada!"}
               </div>
-              {message || "Inscrição confirmada!"}
+              {!showUnsubscribeConfirm ? (
+                <button
+                  onClick={() => setShowUnsubscribeConfirm(true)}
+                  className="w-full flex items-center justify-center gap-2 text-[var(--branco-off-white)]/50 hover:text-red-400 font-lato text-[10px] uppercase tracking-wider transition-colors py-2 px-3 rounded border border-[var(--branco-off-white)]/10 hover:border-red-400/30"
+                  data-testid="newsletter-unsubscribe-button"
+                  aria-label="Cancelar inscrição da newsletter"
+                >
+                  <X size={12} />
+                  <span>Cancelar inscrição</span>
+                </button>
+              ) : (
+                <div className="bg-[var(--azul-profundo)]/60 p-3 rounded-lg border border-red-400/20 space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  <p className="text-[var(--branco-off-white)]/80 font-lato text-[10px] text-center">Tem certeza que deseja cancelar?</p>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setShowUnsubscribeConfirm(false)}
+                      disabled={isUnsubscribing}
+                      className="flex-1 py-2 px-3 text-[10px] font-lato uppercase tracking-wider border border-[var(--branco-off-white)]/20 hover:bg-[var(--branco-off-white)]/10 transition-colors disabled:opacity-50"
+                    >
+                      Não
+                    </button>
+                    <button
+                      onClick={handleUnsubscribe}
+                      disabled={isUnsubscribing}
+                      className="flex-1 py-2 px-3 text-[10px] font-lato uppercase tracking-wider bg-red-500/20 border border-red-400/30 text-red-400 hover:bg-red-500/30 transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
+                      data-testid="newsletter-unsubscribe-confirm-button"
+                    >
+                      {isUnsubscribing ? (
+                        <Loader2 size={12} className="animate-spin" />
+                      ) : (
+                        <span>Sim, cancelar</span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <>

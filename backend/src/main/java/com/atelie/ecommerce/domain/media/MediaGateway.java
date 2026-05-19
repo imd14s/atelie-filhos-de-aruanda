@@ -34,5 +34,8 @@ public interface MediaGateway {
 
 	void delete(String storageKey);
 
- byte[] getContent(long assetId);
+    byte[] getContent(long assetId);
+
+    /** Remove mídias órfãs (media_assets sem referência em product_media ou review_media). */
+    int cleanupOrphans();
 }

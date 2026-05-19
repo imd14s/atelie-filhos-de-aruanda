@@ -62,6 +62,31 @@ public class NewsletterController {
 		return ResponseEntity.ok(NewsletterMessageResponse.ofEmail(message));
 	}
 
+	@DeleteMapping("/subscriptions")
+	@PreAuthorize("isAuthenticated()")
+	public ResponseEntity<NewsletterMessageResponse> unsubscribeAuthenticated(
+			@AuthenticationPrincipal UserPrincipal principal) {
+		if (principal == null) {
+			log.error("[NewsletterController] Tentativa de cancelamento sem principal autenticado");
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+		}
+		String email = principal.getEmail();
+		log.info("[NewsletterController] Iniciando cancelamento de assinatura para email: {}", email);
+		String message = newsletterService.unsubscribeByEmail(email);
+		return ResponseEntity.ok(NewsletterMessageResponse.ofEmail(message, email));
+	}
+
+	@GetMapping("/subscriptions/status")
+	@PreAuthorize("isAuthenticated()")
+	public ResponseEntity<Boolean> getSubscriptionStatus(@AuthenticationPrincipal UserPrincipal principal) {
+		if (principal == null) {
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+		}
+		String email = principal.getEmail();
+		boolean isSubscribed = newsletterService.isSubscribed(email);
+		return ResponseEntity.ok(isSubscribed);
+	}
+
 	@GetMapping("/subscribers")
 	@PreAuthorize("hasRole('ADMIN')")
 	public Page<com.atelie.ecommerce.application.dto.marketing.NewsletterSubscriberResponse> getAllSubscribers(

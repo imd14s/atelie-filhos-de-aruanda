@@ -131,6 +131,10 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 - **Domínio:** Infrastructure
 - **Descrição:** Healthcheck, cache, cleanup e validação de documentos
 
+### 🛒 Google Shopping Feed
+- **Domínio:** Catalog / Marketing
+- **Descrição:** Feed XML RSS 2.0 para listagens gratuitas no Google Shopping. Endpoint `GET /api/products/feed/google-shopping`, 1 item por variante ativa, cache 1h, Jsoup para limpeza de HTML, XMLStreamWriter para geração segura.
+
 ---
 
 ## Especificações Backend (backend/docs/)

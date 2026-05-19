@@ -126,8 +126,8 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
                                             placeholder="0"
                                             value={config.methods.enabled.pix.discountPercent || ''}
                                             onChange={_event => {
-                                                const _value = e.target.value === '' ? 0 : Number(e.target.value);
-                                                setConfig({ ...config, methods: { ...config.methods, enabled: { ...config.methods.enabled, pix: { ...config.methods.enabled.pix, discountPercent: val } } } });
+                                                const _value = _event.target.value === '' ? 0 : Number(_event.target.value);
+                                                setConfig({ ...config, methods: { ...config.methods, enabled: { ...config.methods.enabled, pix: { ...config.methods.enabled.pix, discountPercent: _value } } } });
                                             }}
                                         />
                                         <span className="absolute right-3 top-3.5 text-gray-400 font-bold">%</span>
@@ -163,7 +163,7 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1">
                             <label className="text-xs font-medium text-gray-500">Nome Amigável</label>
-                            <input type="text" className="w-full border p-2 rounded-lg text-sm" value={config.identification.name} onChange={_event => setConfig({ ...config, identification: { ...config.identification, name: e.target.value } })} />
+                            <input type="text" className="w-full border p-2 rounded-lg text-sm" value={config.identification.name} onChange={_event => setConfig({ ...config, identification: { ...config.identification, name: _event.target.value } })} />
                         </div>
                         <div className="space-y-1 col-span-2">
                             <label className="text-xs font-medium text-gray-500">API Host (Domínio do Backend)</label>
@@ -174,7 +174,7 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
                                     placeholder="https://api.seudominio.com.br"
                                     value={config.webhooks.url.replace('/api/webhooks/mercadopago', '')}
                                     onChange={_event => {
-                                        let base = e.target.value.trim();
+                                        let base = _event.target.value.trim();
                                         // Remove trailing slashes and common duplicate paths for real-time preview
                                         base = base.replace(/\/+$/, '').replace(/\/api$/, '');
                                         const final = base ? `${base}/api/webhooks/mercadopago`.replace(/\/+/g, '/').replace(':/', '://') : '';

@@ -39,6 +39,7 @@ import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
@@ -68,19 +69,22 @@ class ProductServiceDDTTest {
 	private MediaStorageProvider storageProvider;
 	@Mock
 	private AiContentService aiService;
-	@Mock
-	private JpaProductVariantRepository variantRepository;
-	@Mock
-	private EntityManager entityManager;
-	@Mock
-	private SecurityValidator securityValidator;
+    @Mock
+    private JpaProductVariantRepository variantRepository;
+    @Mock
+    private EntityManager entityManager;
+    @Mock
+    private SecurityValidator securityValidator;
+    @Mock
+    private MediaCleanupRegistrar mediaCleanupRegistrar;
 
-	private ProductService productService;
+    private ProductService productService;
 
-	@BeforeEach
-	void setUp() {
-		productService = new ProductService(productGateway, categoryGateway, storageProvider, eventPublisher,
-				inventoryService, persistenceMapper, entityManager, aiService, securityValidator, variantRepository);
+    @BeforeEach
+    void setUp() {
+        productService = new ProductService(productGateway, categoryGateway, storageProvider, eventPublisher,
+                inventoryService, persistenceMapper, entityManager, aiService, securityValidator, variantRepository,
+                mediaCleanupRegistrar);
 
 		setupDefaultMocks();
 	}

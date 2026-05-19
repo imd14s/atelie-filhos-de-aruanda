@@ -87,8 +87,8 @@ public class ProductVariantEntity {
 	@JsonIgnore
 	private ProductEntity product;
 
-	@Column(name = "product_sku", nullable = false, unique = true)
-	private String sku;
+    @Column(name = "sku", nullable = false, unique = true)
+    private String sku;
 
 	@Column(name = "product_gtin")
 	private String gtin;
@@ -168,13 +168,13 @@ private String size;
             .map(ProductMediaEntity::getUrl).findFirst().orElse(null));
 	}
 
-	@JsonIgnore
-	public Set<String> getImages() {
-		if (media == null)
-			return new LinkedHashSet<>();
-        return media.stream().filter(mediaItem -> "IMAGE".equals(mediaItem.getType())).map(ProductMediaEntity::getUrl)
-				.collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
-	}
+    @JsonIgnore
+    public Set<String> getImages() {
+        if (media == null)
+            return new LinkedHashSet<>();
+        return media.stream().map(ProductMediaEntity::getUrl)
+                .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+    }
 
 	public String getTitle() { return title; }
 	public void setTitle(String title) { this.title = title; }

@@ -11,6 +11,8 @@ O **Backend** do Ateliê Filhos de Aruanda é o motor de processamento e o garan
 - **Segurança**: Spring Security + JWT + BCrypt.
 - **Assincronismo**: Spring Events + TaskScheduler (Arquitetura Zero-Polling).
 - **Validação**: ArchUnit (Integridade da Arquitetura).
+- **XML Generation**: javax.xml.stream.XMLStreamWriter (feed Google Shopping).
+- **HTML Stripping**: Jsoup 1.17.2 (Safelist.none() para limpar descrições de variantes).
 
 ---
 
@@ -89,6 +91,7 @@ O backend expõe endpoints agrupados por domínios de negócio.
 |--------|------|-----------|------|
 | GET | `/api/products` | Lista produtos (com filtros). | ❌ |
 | GET | `/api/products/{id}` | Detalhes do produto. | ❌ |
+| GET | `/api/products/feed/google-shopping` | Feed XML RSS 2.0 para Google Shopping. | ❌ |
 | POST | `/api/products` | Cria produto. | ✅ ADMIN/EMPLOYEE |
 | PUT | `/api/products/{id}` | Atualiza produto. | ✅ ADMIN/EMPLOYEE |
 | DELETE | `/api/products/{id}` | Remove produto. | ✅ ADMIN/EMPLOYEE |
@@ -420,9 +423,10 @@ O projeto utiliza o sistema de **Spring Profiles** multi-arquivo para garantir a
 #### 📁 Estrutura de Arquivos
 
 1. **[`application.yml`](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/backend/src/main/resources/application.yml)**:
-   - **Base Comum**: Contém configurações que não variam (ex: Jackson, Mail Host, Cloudinary URL mapping).
-   - **Mapeador de Segredos**: Faz a ponte entre as variáveis do `${.env}` e as propriedades do Spring.
-   - **Default**: Assume o perfil `dev` se nenhum outro for especificado.
+- **Base Comum**: Contém configurações que não variam (ex: Jackson, Mail Host, Cloudinary URL mapping).
+- **Mapeador de Segredos**: Faz a ponte entre as variáveis do `${.env}` e as propriedades do Spring.
+- **Default**: Assume o perfil `dev` se nenhum outro for especificado.
+- **Google Shopping Feed**: `app.google-shopping.feed` com baseUrl, brand, storeName, storeDescription, defaultCategoryId (5144 = Vestuário).
 
 2. **[`application-dev.yml`](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/backend/src/main/resources/application-dev.yml)**:
    - Focado em produtividade local.
@@ -465,4 +469,4 @@ O projeto utiliza o sistema de **Spring Profiles** multi-arquivo para garantir a
 
 ---
 
-*Este documento será atualizado conforme a evolução do faturamento e integrações. Última atualização: 2026-04-11 (Sprint 14).*
+*Este documento será atualizado conforme a evolução do faturamento e integrações. Última atualização: 2026-05-19 (Google Shopping Feed).*

@@ -64,7 +64,7 @@ export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
                             <input
                                 type="text"
                                 value={zipCode}
-                                onChange={(_event) => setZipCode(e.target.value)}
+                                onChange={(_event) => setZipCode(_event.target.value)}
                                 className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 placeholder="00000-000"
                                 maxLength={9}
@@ -80,7 +80,7 @@ export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
                                 step="0.1"
                                 min="0"
                                 value={defaultWeight}
-                                onChange={(_event) => setDefaultWeight(e.target.value)}
+                                onChange={(_event) => setDefaultWeight(_event.target.value)}
                                 className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 placeholder="0.5"
                             />
@@ -94,7 +94,7 @@ export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
                                 type="number"
                                 min="0"
                                 value={estimatedDays}
-                                onChange={(_event) => setEstimatedDays(e.target.value)}
+                                onChange={(_event) => setEstimatedDays(_event.target.value)}
                                 className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 placeholder="0"
                             />
@@ -121,7 +121,7 @@ export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
                                 min="0"
                                 step="0.01"
                                 value={freeShippingMinAmount}
-                                onChange={(_event) => setFreeShippingMinAmount(e.target.value)}
+                                onChange={(_event) => setFreeShippingMinAmount(_event.target.value)}
                                 className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 placeholder="Deixe vazio para desativar"
                             />

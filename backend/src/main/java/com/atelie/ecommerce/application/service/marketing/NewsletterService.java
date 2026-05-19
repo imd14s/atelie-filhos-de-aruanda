@@ -119,6 +119,49 @@ public class NewsletterService {
 	}
 
 	/**
+	 * Unsubscribes the authenticated user from the newsletter.
+	 *
+	 * @param email
+	 *            The authenticated user's email.
+	 * @return Status message.
+	 */
+	@Transactional
+	public String unsubscribeByEmail(String email) {
+		NewsletterSubscriber subscriber = newsletterGateway.findByEmail(email)
+				.orElseThrow(() -> new NoSuchElementException("Subscription not found."));
+
+		if (Boolean.FALSE.equals(subscriber.getActive())) {
+			return "Your subscription was already cancelled.";
+		}
+
+		subscriber.setActive(false);
+		newsletterGateway.save(subscriber);
+
+		// Also update user flag
+		User user = userGateway.findByEmail(email).orElse(null);
+		if (user != null) {
+			user.setSubscribedNewsletter(false);
+			userGateway.save(user);
+		}
+
+		return "Subscription successfully cancelled.";
+	}
+
+	/**
+	 * Checks if a user is subscribed to the newsletter.
+	 *
+	 * @param email
+	 *            The user's email.
+	 * @return true if subscribed, false otherwise.
+	 */
+	@Transactional(readOnly = true)
+	public boolean isSubscribed(String email) {
+		return newsletterGateway.findByEmail(email)
+				.map(subscriber -> Boolean.TRUE.equals(subscriber.getActive()))
+				.orElse(false);
+	}
+
+	/**
 	 * Retrieves all newsletter subscribers with pagination.
 	 *
 	 * @param pageable

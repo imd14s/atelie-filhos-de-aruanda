@@ -30,6 +30,7 @@ import com.atelie.ecommerce.domain.catalog.model.Category;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
+import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
@@ -61,17 +62,20 @@ public class ProductVariantDDTTest {
 	private AiContentService aiService;
 	@Mock
 	private JpaProductVariantRepository variantRepository;
-	@Mock
-	private SecurityValidator securityValidator;
+    @Mock
+    private SecurityValidator securityValidator;
+    @Mock
+    private MediaCleanupRegistrar mediaCleanupRegistrar;
 
-	private ProductService productService;
+    private ProductService productService;
 
-	private UUID categoryId;
+    private UUID categoryId;
 
-	@BeforeEach
-	void setUp() {
-		productService = new ProductService(productGateway, categoryGateway, storageProvider, eventPublisher,
-				inventoryService, persistenceMapper, entityManager, aiService, securityValidator, variantRepository);
+    @BeforeEach
+    void setUp() {
+        productService = new ProductService(productGateway, categoryGateway, storageProvider, eventPublisher,
+                inventoryService, persistenceMapper, entityManager, aiService, securityValidator, variantRepository,
+                mediaCleanupRegistrar);
 
 		categoryId = UUID.randomUUID();
 
