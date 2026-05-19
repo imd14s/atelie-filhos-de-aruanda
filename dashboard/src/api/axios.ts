@@ -21,6 +21,15 @@ export const api = axios.create({
  */
 api.interceptors.request.use(
   (config) => {
+    // FormData precisa de Content-Type "multipart/form-data; boundary=..." gerado
+    // pelo axios. Como o default da instância é application/json, removemos o
+    // header aqui para que o axios detecte o FormData e produza o boundary correto.
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+      if (config.headers) {
+        delete (config.headers as Record<string, unknown>)['Content-Type'];
+      }
+    }
+
     const isWriteOperation = ['post', 'put', 'delete', 'patch'].includes(config.method?.toLowerCase() || '');
     loadingControl.start(isWriteOperation);
     return config;
