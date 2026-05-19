@@ -77,6 +77,13 @@ public class AuditService {
 					.toInstant();
 		}
 
+		// Sem nenhum filtro, delega para o findAll(pageable) simples. Evita
+		// uma query com parâmetros nullable e é mais barato no DB.
+		boolean hasAction = action != null && !action.isBlank();
+		if (!hasAction && startInstant == null && endInstant == null) {
+			return auditGateway.findAll(pageable);
+		}
+
 		return auditGateway.findByFilters(action, startInstant, endInstant, pageable);
 	}
 }
