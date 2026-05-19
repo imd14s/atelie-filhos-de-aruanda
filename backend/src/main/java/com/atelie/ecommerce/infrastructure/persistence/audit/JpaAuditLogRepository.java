@@ -15,9 +15,12 @@ import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEnti
 public interface JpaAuditLogRepository extends JpaRepository<AuditLogEntity, UUID> {
 	long deleteByTimestampBefore(java.time.Instant timestamp);
 
-	@Query("SELECT a FROM AuditLogEntity a WHERE " + "(:action IS NULL OR a.action = :action) AND "
-			+ "(:startDate IS NULL OR a.timestamp >= CAST(:startDate AS timestamp)) AND "
-			+ "(:endDate IS NULL OR a.timestamp <= CAST(:endDate AS timestamp))")
+	// COALESCE: quando o parâmetro é null, comparamos a.timestamp consigo
+	// mesmo (>=/<= sempre verdadeiro), evitando que o PostgreSQL tente inferir
+	// o tipo de um NULL solto. Resolve o 500 quando o caller não passa filtros.
+	@Query("SELECT a FROM AuditLogEntity a WHERE (:action IS NULL OR a.action = :action) "
+			+ "AND a.timestamp >= COALESCE(:startDate, a.timestamp) "
+			+ "AND a.timestamp <= COALESCE(:endDate, a.timestamp)")
 	Page<AuditLogEntity> findByFilters(@Param("action") com.atelie.ecommerce.domain.audit.model.AuditAction action,
 			@Param("startDate") java.time.Instant startDate, @Param("endDate") java.time.Instant endDate,
 			Pageable pageable);
