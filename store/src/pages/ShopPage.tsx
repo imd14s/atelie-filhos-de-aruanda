@@ -59,7 +59,7 @@ const ShopPage: React.FC = () => {
             "itemListElement": products.map((product, index) => ({
                 "@type": "ListItem",
                 "position": index + 1,
-                "url": `${typeof window !== 'undefined' ? window.location.origin : 'https://ateliefilhosdearuanda.com.br'}/product/${product.id}`
+                "url": `${typeof window !== 'undefined' ? window.location.origin : 'https://mundodearuanda.com.br'}/produto/${product.id}`
             }))
         });
     }, [products]);
