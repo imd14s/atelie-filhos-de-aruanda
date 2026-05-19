@@ -9,7 +9,7 @@ import ReviewService from '../../services/ReviewService';
 import { VariantsManager } from '../../components/products/VariantsManager';
 import { MediaGallery } from '../../components/products/MediaGallery';
 import { CreatableCategorySelect } from '../../components/products/CreatableCategorySelect';
-import { ProductReviewForm } from '../../components/products/ProductReviewForm';
+import { ProductReviewForm, type PendingReview } from '../../components/products/ProductReviewForm';
 import { ProductReviewList } from '../../components/products/ProductReviewList';
 import { ChevronLeft, Save, Plus, Wand2, Package, Star } from 'lucide-react';
 import type { ProductMedia, ProductVariant, CreateProductDTO, Review } from '../../types/product';
@@ -27,13 +27,6 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
-interface PendingReview {
-  userName: string;
-  rating: number;
-  comment: string;
-  mediaFiles: File[];
-}
-
 export function ProductForm() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -44,6 +37,7 @@ export function ProductForm() {
   const [allMedia, setAllMedia] = useState<ProductMedia[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [pendingReviews, setPendingReviews] = useState<PendingReview[]>([]);
+  const [editingPendingReview, setEditingPendingReview] = useState<PendingReview | null>(null);
   const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
 
   // Step-by-step Variant states
@@ -479,13 +473,66 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
   };
 
   /**
-   * Handles adding a pending review to the local pending list.
-   * Reviews are saved to the backend during product submit (all-or-nothing).
-   * @param pendingReview - The review data to add to the pending queue.
+   * Adds a new pending review or replaces the one being edited.
+   * Mirrors the variant flow: data stays in the browser until the product is saved.
+   * @param incoming - The review payload coming from ProductReviewForm.
    */
-  const handleAddReview = (pendingReview: PendingReview) => {
-    setPendingReviews(prev => [...prev, pendingReview]);
+  const handleAddReview = (incoming: Omit<PendingReview, 'tempId'>) => {
+    if (editingPendingReview) {
+      setPendingReviews(prev => prev.map(item =>
+        item.tempId === editingPendingReview.tempId
+          ? { ...incoming, tempId: editingPendingReview.tempId }
+          : item
+      ));
+      setEditingPendingReview(null);
+      addToast('Avaliação atualizada.', 'success');
+      return;
+    }
+
+    const newPending: PendingReview = {
+      ...incoming,
+      tempId: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    };
+    setPendingReviews(prev => [...prev, newPending]);
     addToast('Avaliação adicionada à fila de salvamento.', 'success');
+  };
+
+  /**
+   * Loads a pending review into the form so the user can edit it.
+   * @param tempId - The tempId of the pending review to edit.
+   */
+  const handleEditPendingReview = (tempId: string) => {
+    const target = pendingReviews.find(item => item.tempId === tempId);
+    if (target) {
+      setEditingPendingReview(target);
+    }
+  };
+
+  /**
+   * Removes a pending review from the local list without touching the backend.
+   * Revokes any blob URLs to free memory.
+   * @param tempId - The tempId of the pending review to remove.
+   */
+  const handleRemovePendingReview = (tempId: string) => {
+    setPendingReviews(prev => {
+      const target = prev.find(item => item.tempId === tempId);
+      if (target) {
+        target.media.forEach(media => {
+          if (media.url.startsWith('blob:')) URL.revokeObjectURL(media.url);
+        });
+      }
+      return prev.filter(item => item.tempId !== tempId);
+    });
+    if (editingPendingReview?.tempId === tempId) {
+      setEditingPendingReview(null);
+    }
+  };
+
+  /**
+   * Cancels the in-progress edit of a pending review.
+   */
+  const handleCancelEditPending = () => {
+    setEditingPendingReview(null);
   };
 
 
@@ -558,9 +605,11 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
       setUploadStatus('Preparando arquivos...');
 
       // --- UPLOAD SEQUENCIAL RESILIENTE (Anti-Timeout) ---
-      // Identifica todas as mídias que precisam de upload (possuem arquivo local)
+      // Identifica todas as mídias que precisam de upload (variantes + reviews pendentes)
       const allVariantMedia = finalVariants.flatMap(variant => variant.media || []);
-      const mediaWithFiles = allVariantMedia.filter(mediaItem => !!mediaItem.file && mediaItem.url.startsWith('blob:'));
+      const allPendingReviewMedia = pendingReviews.flatMap(pending => pending.media || []);
+      const mediaWithFiles = [...allVariantMedia, ...allPendingReviewMedia]
+        .filter(mediaItem => !!mediaItem.file && mediaItem.url.startsWith('blob:'));
       
       const urlMapping = new Map<string, string>();
       
@@ -677,25 +726,14 @@ variants: finalVariants.map(variant => {
           addToast('Produto criado com sucesso!', 'success');
         }
 
-        // All-or-nothing: save pending reviews sequentially
-        // If any review fails, show error and do not navigate
+        // Pending reviews are created best-effort after the product is saved.
+        // Their images were already uploaded in the urlMapping phase above,
+        // so failures here only affect the review itself — never the product.
         if (pendingReviews.length > 0 && savedProductId) {
-          for (let reviewIndex = 0; reviewIndex < pendingReviews.length; reviewIndex++) {
-            const pendingReview = pendingReviews[reviewIndex];
+          const failedReviewNames: string[] = [];
 
-            // Upload review images if any, then create review
-            let reviewMediaUrls: string[] = [];
-            if (pendingReview.mediaFiles.length > 0) {
-              for (const mediaFile of pendingReview.mediaFiles) {
-                try {
-                  const uploadResult = await ProductService.uploadImage(mediaFile);
-                  reviewMediaUrls.push(uploadResult.url);
-                } catch (uploadError) {
-                  console.error('Erro no upload de imagem da avaliação:', uploadError);
-                  throw new Error(`Falha ao enviar imagem da avaliação ${reviewIndex + 1}.`);
-                }
-              }
-            }
+          for (const pendingReview of pendingReviews) {
+            const reviewMediaUrls = pendingReview.media.map(media => urlMapping.get(media.url) || media.url);
 
             try {
               await ReviewService.createReview({
@@ -707,17 +745,19 @@ variants: finalVariants.map(variant => {
               });
             } catch (reviewError) {
               console.error('Erro ao salvar avaliação:', reviewError);
-              addToast(
-                `Erro ao salvar a avaliação ${reviewIndex + 1}: ${pendingReview.userName}. O produto foi salvo mas as avaliações falharam.`,
-                'error'
-              );
-              setIsSaving(false);
-              setUploadStatus(null);
-              return;
+              failedReviewNames.push(pendingReview.userName);
             }
           }
 
-          // All reviews saved successfully, reload reviews list
+          if (failedReviewNames.length === 0) {
+            addToast(`${pendingReviews.length} avaliação(ões) salva(s) com sucesso.`, 'success');
+          } else {
+            addToast(
+              `Produto salvo. ${failedReviewNames.length} avaliação(ões) não pôde(ram) ser criada(s): ${failedReviewNames.join(', ')}.`,
+              'error'
+            );
+          }
+
           const updatedReviews = await ReviewService.getProductReviews(savedProductId);
           setReviews(updatedReviews);
           setPendingReviews([]);
@@ -1087,24 +1127,21 @@ const errorObj = error as Error;
           </button>
 
           <div className={clsx("p-4 md:p-6 space-y-6 transition-all", !openSections.reviews && "hidden")}>
-            {/* Existing reviews list */}
-            <ProductReviewList
-              reviews={reviews}
-              onDelete={handleDeleteReview}
-              deletingId={deletingReviewId}
-            />
-
-            {/* Pending reviews indicator */}
-            {pendingReviews.length > 0 && (
-              <div className="text-xs text-amber-700 bg-amber-50 p-3 rounded-xl border border-amber-200">
-                {pendingReviews.length} avaliação(ões) pendente(s) — serão salvas junto com o produto.
-              </div>
-            )}
-
-            {/* Add new review form */}
             <ProductReviewForm
               onSubmit={handleAddReview}
               isSubmitting={isSaving}
+              initialValue={editingPendingReview}
+              onCancelEdit={handleCancelEditPending}
+            />
+
+            <ProductReviewList
+              reviews={reviews}
+              pendingReviews={pendingReviews}
+              onDelete={handleDeleteReview}
+              onEditPending={handleEditPendingReview}
+              onRemovePending={handleRemovePendingReview}
+              deletingId={deletingReviewId}
+              editingPendingId={editingPendingReview?.tempId}
             />
           </div>
         </div>

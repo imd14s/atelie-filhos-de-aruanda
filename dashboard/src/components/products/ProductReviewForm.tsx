@@ -1,95 +1,130 @@
-import { useState, type FormEvent } from 'react';
-import { Plus, X, Upload } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Plus, X, Upload, Save } from 'lucide-react';
 import clsx from 'clsx';
+import type { ProductMedia } from '../../types/product';
 
-interface PendingReview {
+export interface PendingReview {
+  tempId: string;
   userName: string;
   rating: number;
   comment: string;
-  mediaFiles: File[];
+  media: ProductMedia[];
 }
 
 interface ProductReviewFormProps {
-  onSubmit: (review: PendingReview) => void;
+  onSubmit: (review: Omit<PendingReview, 'tempId'>) => void;
   isSubmitting?: boolean;
+  initialValue?: PendingReview | null;
+  onCancelEdit?: () => void;
 }
 
 const MAX_COMMENT_LENGTH = 300;
 const MAX_IMAGES = 3;
 
 /**
- * ProductReviewForm component for creating admin reviews.
- * Collects buyer name, star rating (1-5), comment (max 300 chars), and up to 3 image uploads.
- * @param onSubmit - Callback fired when the form is submitted with valid review data.
- * @param isSubmitting - Disables the form while the parent is saving.
- * @returns The review form JSX.
+ * Buyer review input panel embedded in ProductForm.
+ * Behaves like the variant input row: collects values and pushes them to the
+ * parent's pending list via onSubmit, without owning its own <form>.
+ * @param onSubmit - Called when the user confirms a review (add or update).
+ * @param isSubmitting - Disables actions while the parent saves the product.
+ * @param initialValue - When set, the form loads in "edit pending" mode.
+ * @param onCancelEdit - Called when the user cancels an in-progress edit.
  */
-export function ProductReviewForm({ onSubmit, isSubmitting }: ProductReviewFormProps) {
+export function ProductReviewForm({ onSubmit, isSubmitting, initialValue, onCancelEdit }: ProductReviewFormProps) {
   const [userName, setUserName] = useState('');
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState('');
-  const [mediaFiles, setMediaFiles] = useState<File[]>([]);
-  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [media, setMedia] = useState<ProductMedia[]>([]);
+
+  const isEditing = !!initialValue;
+
+  useEffect(() => {
+    if (initialValue) {
+      setUserName(initialValue.userName);
+      setRating(initialValue.rating);
+      setComment(initialValue.comment);
+      setMedia(initialValue.media);
+    } else {
+      resetFields();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialValue?.tempId]);
 
   /**
-   * Handles image file selection and creates preview URLs.
-   * @param files - The FileList from the file input.
+   * Resets all controlled fields to their empty state.
+   */
+  const resetFields = () => {
+    setUserName('');
+    setRating(0);
+    setComment('');
+    setMedia([]);
+  };
+
+  /**
+   * Adds selected files as ProductMedia entries with blob preview URLs.
+   * Mirrors the shape produced by MediaGallery so the parent can pipeline
+   * uploads through the same urlMapping used for product/variant media.
+   * @param files - The FileList from the native file input.
    */
   const handleImageSelect = (files: FileList | null) => {
     if (!files) return;
-    const remainingSlots = MAX_IMAGES - mediaFiles.length;
-    const newFiles = Array.from(files).slice(0, remainingSlots);
+    const remainingSlots = MAX_IMAGES - media.length;
+    const newItems: ProductMedia[] = Array.from(files)
+      .slice(0, remainingSlots)
+      .map(file => ({
+        id: crypto.randomUUID(),
+        url: URL.createObjectURL(file),
+        type: 'IMAGE',
+        isMain: false,
+        file,
+      } as unknown as ProductMedia));
 
-    setMediaFiles(prev => [...prev, ...newFiles]);
+    if (newItems.length > 0) {
+      setMedia(prev => [...prev, ...newItems]);
+    }
+  };
 
-    newFiles.forEach(file => {
-      const previewUrl = URL.createObjectURL(file);
-      setImagePreviews(prev => [...prev, previewUrl]);
+  /**
+   * Removes a media item by id and revokes its blob URL if local.
+   * @param mediaId - The id of the ProductMedia to remove.
+   */
+  const removeMedia = (mediaId: string) => {
+    setMedia(prev => {
+      const target = prev.find(item => item.id === mediaId);
+      if (target && target.url.startsWith('blob:')) {
+        URL.revokeObjectURL(target.url);
+      }
+      return prev.filter(item => item.id !== mediaId);
     });
   };
 
   /**
-   * Removes an image from the selected files and revokes its preview URL.
-   * @param index - The index of the image to remove.
+   * Validates fields and forwards the review payload to the parent.
    */
-  const removeImage = (index: number) => {
-    URL.revokeObjectURL(imagePreviews[index]);
-    setMediaFiles(prev => prev.filter((_, i) => i !== index));
-    setImagePreviews(prev => prev.filter((_, i) => i !== index));
-  };
-
-  /**
-   * Handles form submission, validates fields, and calls onSubmit.
-   * @param event - The form submit event.
-   */
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-
+  const handleConfirm = () => {
     if (!userName.trim()) return;
     if (rating < 1 || rating > 5) return;
-    if (mediaFiles.length > MAX_IMAGES) return;
+    if (media.length > MAX_IMAGES) return;
 
     onSubmit({
       userName: userName.trim(),
       rating,
       comment: comment.trim(),
-      mediaFiles,
+      media,
     });
 
-    setUserName('');
-    setRating(0);
-    setComment('');
-    setMediaFiles([]);
-    imagePreviews.forEach(url => URL.revokeObjectURL(url));
-    setImagePreviews([]);
+    if (!isEditing) {
+      resetFields();
+    }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <h3 className="font-bold text-gray-800 text-sm">Adicionar Avaliação</h3>
+    <div className="space-y-4" data-testid="product-review-form">
+      <h3 className="font-bold text-gray-800 text-sm">
+        {isEditing ? 'Editar Avaliação' : 'Adicionar Avaliação'}
+      </h3>
 
-      {/* Buyer Name */}
       <div className="space-y-1">
         <label htmlFor="review-buyer-name" className="text-xs font-black uppercase tracking-wider text-gray-500">
           Nome do Comprador
@@ -101,11 +136,9 @@ export function ProductReviewForm({ onSubmit, isSubmitting }: ProductReviewFormP
           onChange={event => setUserName(event.target.value)}
           className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50/30 text-sm"
           placeholder="Ex: Maria Silva"
-          required
         />
       </div>
 
-      {/* Star Rating */}
       <div className="space-y-1">
         <label className="text-xs font-black uppercase tracking-wider text-gray-500">
           Avaliação
@@ -140,7 +173,6 @@ export function ProductReviewForm({ onSubmit, isSubmitting }: ProductReviewFormP
         </div>
       </div>
 
-      {/* Comment */}
       <div className="space-y-1">
         <label htmlFor="review-comment" className="text-xs font-black uppercase tracking-wider text-gray-500">
           Comentário
@@ -159,12 +191,11 @@ export function ProductReviewForm({ onSubmit, isSubmitting }: ProductReviewFormP
         </div>
       </div>
 
-      {/* Image Upload */}
       <div className="space-y-2">
         <label className="text-xs font-black uppercase tracking-wider text-gray-500">
           Imagens (máx. {MAX_IMAGES})
         </label>
-        {mediaFiles.length < MAX_IMAGES && (
+        {media.length < MAX_IMAGES && (
           <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors">
             <Upload size={16} className="text-gray-400" />
             <span className="text-xs text-gray-500">Selecionar imagens</span>
@@ -178,15 +209,14 @@ export function ProductReviewForm({ onSubmit, isSubmitting }: ProductReviewFormP
           </label>
         )}
 
-        {/* Image Previews */}
-        {imagePreviews.length > 0 && (
+        {media.length > 0 && (
           <div className="flex gap-2 flex-wrap">
-            {imagePreviews.map((preview, index) => (
-              <div key={index} className="relative w-16 h-16 rounded-lg overflow-hidden border">
-                <img src={preview} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
+            {media.map((item, index) => (
+              <div key={item.id} className="relative w-16 h-16 rounded-lg overflow-hidden border">
+                <img src={item.url} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
                 <button
                   type="button"
-                  onClick={() => removeImage(index)}
+                  onClick={() => removeMedia(item.id!)}
                   className="absolute top-0 right-0 p-0.5 bg-red-500 text-white rounded-bl"
                   aria-label={`Remover imagem ${index + 1}`}
                 >
@@ -198,15 +228,27 @@ export function ProductReviewForm({ onSubmit, isSubmitting }: ProductReviewFormP
         )}
       </div>
 
-      {/* Submit Button */}
-      <button
-        type="submit"
-        disabled={isSubmitting || !userName.trim() || rating < 1}
-        className="w-full md:w-auto px-6 py-2.5 bg-amber-500 text-white font-black uppercase text-xs tracking-wider rounded-xl hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
-      >
-        <Plus size={14} />
-        Adicionar Avaliação
-      </button>
-    </form>
+      <div className="flex flex-col md:flex-row gap-2">
+        {isEditing && onCancelEdit && (
+          <button
+            type="button"
+            onClick={onCancelEdit}
+            className="w-full md:w-auto px-6 py-2.5 text-gray-600 font-black uppercase text-xs tracking-wider rounded-xl hover:bg-gray-100 transition-all"
+          >
+            Cancelar Edição
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={handleConfirm}
+          disabled={isSubmitting || !userName.trim() || rating < 1}
+          className="w-full md:w-auto px-6 py-2.5 bg-amber-500 text-white font-black uppercase text-xs tracking-wider rounded-xl hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+          data-testid="save-review-btn"
+        >
+          {isEditing ? <Save size={14} /> : <Plus size={14} />}
+          {isEditing ? 'Atualizar Avaliação' : 'Adicionar Avaliação'}
+        </button>
+      </div>
+    </div>
   );
 }
