@@ -113,6 +113,18 @@ export const authService = {
       return currentUser;
     }
 
+    // Sem evidência de auth no localStorage (nem user nem token), tratamos como
+    // anônimo e evitamos uma chamada para /users/profile que sempre retornaria
+    // 401 e poluiria o console. Trade-off conhecido: usuário com cookie
+    // HttpOnly válido mas localStorage apagado precisa logar de novo via UI
+    // (caso raro — limpeza manual via DevTools/extensão).
+    const storedToken = localStorage.getItem('token');
+    if (!storedUser && !storedToken) {
+      currentUser = null;
+      isInitialized = true;
+      return null;
+    }
+
     fetchMePromise = (async () => {
       try {
         const response = await api.get('/users/profile');
