@@ -140,9 +140,13 @@ private String size;
 	public void prePersist() {
 		if (this.id == null)
 			this.id = UUID.randomUUID();
-		// SKU é gerado pelo ProductService.prepareVariants no formato
-		// "SKU-{prefixoProductId}-{index}". O fallback antigo "AUTO-{uuid}"
-		// foi removido para garantir uma única estratégia rastreável.
+		// SKU primário é gerado pelo ProductService.prepareVariants (formato
+		// "SKU-{prefixoProductId}-{index}"). O fallback abaixo é defesa-em-
+		// profundidade para code paths que persistem ProductVariantEntity
+		// direto (testes de Specification/Repository, OrderController, etc.).
+		if (this.sku == null || this.sku.isBlank()) {
+			this.sku = "AUTO-" + UUID.randomUUID().toString().substring(0, 8);
+		}
 		if (this.stock == null)
 			this.stock = 0;
 		if (this.active == null)

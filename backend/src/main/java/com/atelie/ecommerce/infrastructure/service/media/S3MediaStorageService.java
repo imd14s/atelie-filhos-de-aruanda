@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.infrastructure.service.media;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;

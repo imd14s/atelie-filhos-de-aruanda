@@ -23,6 +23,7 @@ import org.springframework.data.domain.PageRequest;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import com.atelie.ecommerce.domain.catalog.repository.ReviewRepository;
+import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderItem;
@@ -44,6 +45,9 @@ class ReviewServiceDDTTest {
 
 	@Mock
 	private MediaGateway mediaGateway;
+
+	@Mock
+	private MediaCleanupRegistrar mediaCleanupRegistrar;
 
 	@InjectMocks
 	private ReviewService reviewService;
@@ -265,7 +269,7 @@ class ReviewServiceDDTTest {
 	}
 
 	@Test
-	@DisplayName("[CF] Delete review with media should delete media files")
+	@DisplayName("[CF] Delete review with media should schedule media cleanup")
 	void deleteReview_WithMedia_ShouldDeleteMedia() {
 		Review review = Review.builder().id(UUID.randomUUID()).productId(productId).userId(userId).orderId(orderId)
 				.rating(5).comment("Test")
@@ -274,8 +278,11 @@ class ReviewServiceDDTTest {
 		when(reviewRepository.findById(review.getId())).thenReturn(Optional.of(review));
 
 		assertDoesNotThrow(() -> reviewService.deleteReview(review.getId()));
-		verify(mediaGateway).delete("http://example.com/image1.jpg");
-		verify(mediaGateway).delete("http://example.com/image2.jpg");
+		// Cleanup é agendado para afterCommit via MediaCleanupRegistrar (que então
+		// invoca mediaGateway.delete por URL). Verificamos a chamada do registrar
+		// com o conjunto contendo as URLs esperadas.
+		verify(mediaCleanupRegistrar).scheduleCleanup(argThat(mediaUrls -> mediaUrls
+				.containsAll(java.util.Set.of("http://example.com/image1.jpg", "http://example.com/image2.jpg"))));
 	}
 
 	@Test

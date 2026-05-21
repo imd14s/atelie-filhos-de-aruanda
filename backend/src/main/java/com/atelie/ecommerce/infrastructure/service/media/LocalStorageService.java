@@ -13,7 +13,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.persistence.EntityManager;
@@ -299,30 +298,4 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
         }
     }
 
-    @Override
-    @org.springframework.transaction.annotation.Transactional
-    public int cleanupOrphans() {
-        List<String> productMediaUrls = entityManager.createQuery(
-                "SELECT pm.url FROM ProductMediaEntity pm", String.class)
-                .getResultList();
-        List<String> reviewMediaUrls = entityManager.createQuery(
-                "SELECT rm.mediaUrl FROM ReviewMediaEntity rm", String.class)
-                .getResultList();
-        java.util.Set<String> referencedUrls = new java.util.HashSet<>(productMediaUrls);
-        referencedUrls.addAll(reviewMediaUrls);
-
-        List<MediaAssetEntity> allAssets = repo.findAll();
-        List<MediaAssetEntity> orphans = allAssets.stream()
-                .filter(asset -> !referencedUrls.contains(asset.getStorageKey()))
-                .collect(Collectors.toList());
-        if (orphans.isEmpty()) {
-            return 0;
-        }
-        for (MediaAssetEntity orphan : orphans) {
-            deleteFromDisk(orphan.getStorageKey());
-            repo.delete(orphan);
-        }
-        log.info("cleanupOrphans: removed {} orphan media assets from disk and DB", orphans.size());
-        return orphans.size();
-    }
 }

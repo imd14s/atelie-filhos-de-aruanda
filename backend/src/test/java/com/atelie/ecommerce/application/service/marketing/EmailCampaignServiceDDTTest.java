@@ -29,6 +29,7 @@ import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
+import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -55,6 +56,9 @@ class EmailCampaignServiceDDTTest {
 
 	@Mock
 	private DynamicConfigService configService;
+
+	@Mock
+	private MediaCleanupRegistrar mediaCleanupRegistrar;
 
 	@InjectMocks
 	private EmailCampaignService service;
@@ -319,7 +323,10 @@ class EmailCampaignServiceDDTTest {
 		@Test
 		@DisplayName("[CF] T19: Deletar campanha remove emails pendentes")
 		void deleteCampaign_ShouldRemovePendingEmails() {
-			when(campaignGateway.existsById(campaignId)).thenReturn(true);
+			EmailCampaign campaign = new EmailCampaign();
+			campaign.setId(campaignId);
+			campaign.setContent("<p>Body sem mídia</p>");
+			when(campaignGateway.findById(campaignId)).thenReturn(Optional.of(campaign));
 			List<EmailQueue> pendingEmails = List.of(createEmailQueue(campaignId, EmailQueue.EmailStatus.PENDING));
 			when(emailQueueService.findByCampaignIdAndStatus(campaignId, EmailQueue.EmailStatus.PENDING))
 					.thenReturn(pendingEmails);
@@ -333,7 +340,7 @@ class EmailCampaignServiceDDTTest {
 		@Test
 		@DisplayName("[BC] T20: Deletar campanha inexistente lança erro")
 		void deleteCampaign_NotFound_ShouldThrow() {
-			when(campaignGateway.existsById(campaignId)).thenReturn(false);
+			when(campaignGateway.findById(campaignId)).thenReturn(Optional.empty());
 
 			assertThrows(IllegalArgumentException.class, () -> service.deleteCampaign(campaignId));
 		}
