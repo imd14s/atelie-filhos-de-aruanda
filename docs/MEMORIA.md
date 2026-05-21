@@ -20,33 +20,46 @@ O componente `GoogleLoginButton.tsx` usava o hook `useGoogleLogin` da biblioteca
 1. **`useGoogleLogin` com popup** (commit `ea8d0d845`) — Causa direta do erro COOP. O popup cross-origin é bloqueado.
 2. **`GoogleLogin` com `pointer-events-none`** (v1) — O container invisível não recebia cliques. Login não funcionava.
 3. **`GoogleLogin` com overlay `absolute inset-0`** (v2) — O `<GoogleLogin>` renderiza um **iframe cross-origin** com o botão padrão do Google por cima do botão customizado, destruindo completamente o visual do design system. Iframes cross-origin **não podem ser estilizados com CSS** (`opacity`, `display`, etc. não funcionam).
+4. **`sr-only` com `use_fedcm_for_prompt` + `auto_select`** (v3, commit `4830880ff`) — O botão customizado visível **não tinha `onClick`**, então clicar nele não fazia nada. O erro `[GSI_LOGGER]: The given origin is not allowed` aparecia no console ao montar o componente, mas era um **red herring** — esse warning é disparado por `google.accounts.id.initialize()` na montagem e NÃO bloqueia o login. O problema real era a falta de handler no botão visível. Além disso, `use_fedcm_for_prompt` está **depreciado e ignorado** pelo Google GSI SDK, e `auto_select` só funciona com One Tap (`useOneTap`), não com o fluxo de botão.
 
-### Solução Adotada (v3)
-**`sr-only` com `auto_select` + `use_fedcm_for_prompt`:** O `<GoogleLogin>` é posicionado com a classe `sr-only` (fora da tela, mas registrado no DOM). Com `auto_select` + `use_fedcm_for_prompt`, o Google Identity Services registra o callback e o navegador mostra o prompt nativo de credenciais automaticamente quando o usuário interage com a página (ao clicar no botão visível customizado).
+### Solução Adotada (v4)
+**`sr-only` com `use_fedcm_for_button` + `onClick` chamando `google.accounts.id.prompt()`:**
 
 1. Botão customizado visível (SVG Google + texto "Continuar com Google") — **design system preservado**
-2. `<GoogleLogin>` oculto com `sr-only` (fora da tela, registrado no DOM)
-3. `auto_select` + `use_fedcm_for_prompt` ativam o fluxo FedCM nativo do navegador
-4. Ao clicar no botão visível, o gesto do usuário dispara o prompt nativo de credenciais
+2. `<GoogleLogin>` oculto com `sr-only` (fora da tela, registrado no DOM) — inicializa o GSI SDK com `use_fedcm_for_button`
+3. **`onClick` no botão customizado** chama `window.google.accounts.id.prompt()` — dispara o prompt nativo FedCM do navegador
+4. O gesto do usuário (clique) ativa o prompt nativo de credenciais do browser
 5. **Zero popups = zero erro COOP**
 
+### Props Corrigidas
+- `use_fedcm_for_prompt` → **DEPRECIADO**, substituído por `use_fedcm_for_button` (habilita FedCM no fluxo de botão)
+- `auto_select` → **removido** — só funciona com One Tap (`useOneTap`), não com fluxo de botão. Para auto-select no botão FedCM, usar `button_auto_select` (não suportado ainda pela lib `@react-oauth/google@0.13.4`)
+- `onClick` no botão visível → **adicionado** — chama `google.accounts.id.prompt()` programaticamente
+
 ### Padrão Estabelecido
-- **FedCM obrigatório**: Sempre usar `use_fedcm_for_prompt` com `<GoogleLogin>`
+- **FedCM obrigatório**: Usar `use_fedcm_for_button` com `<GoogleLogin>` (NÃO `use_fedcm_for_prompt` — depreciado)
 - **`sr-only` para esconder GoogleLogin**: O componente renderiza iframe cross-origin que **não pode ser estilizado** com CSS. Usar `sr-only` (posicionar fora da tela) em vez de `opacity-0` ou `pointer-events-none`
-- **`auto_select` para login rápido**: Permite que o Google selecione automaticamente a conta já logada no navegador
+- **`onClick` obrigatório no botão visível**: O botão customizado DEVE chamar `google.accounts.id.prompt()` para disparar o fluxo FedCM. Sem `onClick`, o botão não faz nada.
 - **Nunca usar `useGoogleLogin`**: Abre popup que é bloqueado por COOP
 - **Nunca usar overlay absoluto com GoogleLogin**: O iframe renderizado destrói o visual e não pode ser escondido com CSS
+- **Nunca usar `use_fedcm_for_prompt`**: Depreciado e ignorado pelo Google GSI SDK
+- **`auto_select` sem `useOneTap` é dead code**: `auto_select` só funciona com One Tap, não com fluxo de botão
+
+### Erro `[GSI_LOGGER]: The given origin is not allowed` (red herring)
+Este erro aparece no console quando `google.accounts.id.initialize()` valida a origem da página contra as origens autorizadas no Google Cloud Console. Ele é disparado na **montagem** do componente, não no clique. Esse warning **não bloqueia o login** — o fluxo FedCM funciona normalmente apesar dele. Se a origem não estiver autorizada, o Google Cloud Console deve ser configurado, mas o erro no console sozinho não indica que o login está quebrado.
 
 ### Resultado
 - ✅ Erro COOP eliminado completamente
 - ✅ Design system preservado (botão customizado visível)
-- ✅ Login funciona via FedCM nativo do navegador
-- ✅ 6/6 testes unitários passando
+- ✅ Login funciona via FedCM nativo do navegador (botão clicável com `onClick`)
+- ✅ 8/8 testes unitários passando (incluindo teste de `onClick` + `prompt()`)
+- ✅ TypeScript compilando sem erros
+- ✅ Props depreciadas removidas (`use_fedcm_for_prompt`, `auto_select`)
 
 ### Arquivos Alterados
-- `store/src/components/GoogleLoginButton.tsx` — sr-only GoogleLogin com auto_select + FedCM
-- `store/src/components/GoogleLoginButton.test.tsx` — Mock atualizado para GoogleLogin
-- `docs/MEMORIA.md` — Documentadas tentativas falhas e solução correta
+- `store/src/components/GoogleLoginButton.tsx` — `use_fedcm_for_button`, `onClick` com `google.accounts.id.prompt()`, remoção de props depreciadas
+- `store/src/components/GoogleLoginButton.test.tsx` — Assertivas atualizadas para `use_fedcm_for_button`, novos testes de `onClick` e disabled state
+- `docs/MEMORIA.md` — Corrigida documentação de props depreciadas e red herring
 
 ---
 

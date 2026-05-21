@@ -1,8 +1,9 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import GoogleLoginButton from './GoogleLoginButton';
 
 const mockGoogleLoginProps = jest.fn();
+const mockPrompt = jest.fn();
 
 jest.mock('@react-oauth/google', () => ({
   GoogleLogin: (props: Record<string, unknown>) => {
@@ -17,6 +18,22 @@ describe('GoogleLoginButton Component', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPrompt.mockReset();
+    const windowWithGoogle = window as unknown as {
+      google?: { accounts?: { id?: { prompt?: () => void } } };
+    };
+    windowWithGoogle.google = {
+      accounts: {
+        id: { prompt: mockPrompt },
+      },
+    };
+  });
+
+  afterEach(() => {
+    const windowWithGoogle = window as unknown as {
+      google?: unknown;
+    };
+    delete windowWithGoogle.google;
   });
 
   it('should render with Google logo and correct text', () => {
@@ -87,7 +104,7 @@ describe('GoogleLoginButton Component', () => {
     expect(svg).toBeInTheDocument();
   });
 
-  it('should render GoogleLogin component with FedCM and auto_select enabled', () => {
+  it('should render GoogleLogin component with FedCM button flow enabled', () => {
     render(
       <GoogleLoginButton
         onSuccess={mockOnSuccess}
@@ -98,9 +115,38 @@ describe('GoogleLoginButton Component', () => {
 
     expect(mockGoogleLoginProps).toHaveBeenCalledTimes(1);
     const props = mockGoogleLoginProps.mock.calls[0][0];
-    expect(props.use_fedcm_for_prompt).toBe(true);
-    expect(props.auto_select).toBe(true);
+    expect(props.use_fedcm_for_button).toBe(true);
     expect(props.onSuccess).toBe(mockOnSuccess);
     expect(screen.getByTestId('mock-google-login')).toBeInTheDocument();
+  });
+
+  it('should call google.accounts.id.prompt when visible button is clicked', () => {
+    render(
+      <GoogleLoginButton
+        onSuccess={mockOnSuccess}
+        onError={mockOnError}
+        isLoading={false}
+      />
+    );
+
+    const button = screen.getByTestId('google-login-button-wrapper').querySelector('button');
+    fireEvent.click(button!);
+
+    expect(mockPrompt).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not call prompt when button is disabled', () => {
+    render(
+      <GoogleLoginButton
+        onSuccess={mockOnSuccess}
+        onError={mockOnError}
+        isLoading={true}
+      />
+    );
+
+    const button = screen.getByTestId('google-login-button-wrapper').querySelector('button');
+    fireEvent.click(button!);
+
+    expect(mockPrompt).not.toHaveBeenCalled();
   });
 });

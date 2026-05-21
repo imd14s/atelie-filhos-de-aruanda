@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
 import Button from './ui/Button';
 
@@ -9,10 +9,26 @@ interface GoogleLoginButtonProps {
 }
 
 /**
+ * handleGooglePrompt - Triggers the native Google FedCM credential prompt.
+ * Requires a user gesture (click) to activate the browser's native
+ * credential selector. Falls back silently if GSI is not loaded yet.
+ *
+ * @returns void
+ */
+const handleGooglePrompt = () => {
+  const gsiPrompt = (window as unknown as {
+    google?: { accounts?: { id?: { prompt?: (callback?: unknown) => void } } };
+  }).google?.accounts?.id?.prompt;
+  if (gsiPrompt) {
+    gsiPrompt(undefined);
+  }
+};
+
+/**
  * GoogleLoginButton - Custom styled wrapper for Google login button.
  * Renders a visible custom button matching the project design system and
- * a hidden GoogleLogin component (sr-only) registered with FedCM.
- * When the user clicks the visible button, the browser gesture triggers
+ * a hidden GoogleLogin component (sr-only) that initializes the GSI SDK.
+ * When the user clicks the visible button, handleGooglePrompt triggers
  * the native FedCM credential prompt (no popup, no COOP error).
  *
  * @param onSuccess - Callback executed when Google login succeeds with credential response
@@ -25,6 +41,10 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
   onError,
   isLoading,
 }) => {
+  const handleClick = useCallback(() => {
+    handleGooglePrompt();
+  }, []);
+
   return (
     <div
       className="w-full"
@@ -36,6 +56,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
         disabled={isLoading}
         className="w-full py-4"
         aria-label="Fazer login com Google"
+        onClick={handleClick}
       >
         <div className="flex items-center justify-center gap-3">
           <svg
@@ -72,8 +93,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
         <GoogleLogin
           onSuccess={onSuccess}
           onError={() => onError(new Error('Google login failed'))}
-          auto_select
-          use_fedcm_for_prompt
+          use_fedcm_for_button
           text="signin_with"
           shape="rectangular"
           theme="outline"
