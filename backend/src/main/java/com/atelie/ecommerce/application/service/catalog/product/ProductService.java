@@ -40,6 +40,7 @@ import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
+import com.atelie.ecommerce.infrastructure.persistence.review.JpaReviewRepository;
 import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
@@ -63,13 +64,15 @@ public class ProductService {
 	private final AiContentService aiService;
 	private final SecurityValidator securityValidator;
     private final JpaProductVariantRepository variantRepository;
+    private final JpaReviewRepository reviewRepository;
     private final MediaCleanupRegistrar mediaCleanupRegistrar;
 
     public ProductService(ProductGateway productGateway, CategoryGateway categoryGateway,
             MediaStorageProvider storageProvider, ApplicationEventPublisher eventPublisher,
             InventoryService inventoryService, ProductPersistenceMapper persistenceMapper, EntityManager entityManager,
             AiContentService aiService, SecurityValidator securityValidator,
-            JpaProductVariantRepository variantRepository, MediaCleanupRegistrar mediaCleanupRegistrar) {
+            JpaProductVariantRepository variantRepository, JpaReviewRepository reviewRepository,
+            MediaCleanupRegistrar mediaCleanupRegistrar) {
         this.productGateway = productGateway;
         this.categoryGateway = categoryGateway;
         this.storageProvider = storageProvider;
@@ -80,6 +83,7 @@ public class ProductService {
         this.aiService = aiService;
         this.securityValidator = securityValidator;
         this.variantRepository = variantRepository;
+        this.reviewRepository = reviewRepository;
         this.mediaCleanupRegistrar = mediaCleanupRegistrar;
 	}
 
@@ -102,6 +106,11 @@ log.info("Iniciando criação de produto: {}", product.getTitle());
 ProductEntity entity = persistenceMapper.toEntity(product);
 if (entity == null) {
 entity = new ProductEntity();
+}
+// Atribui ID antes de gerar SKUs automáticos, senão `generateAutoSku` cai no
+// fallback "TEMP" porque o @PrePersist do ProductEntity ainda não rodou.
+if (entity.getId() == null) {
+	entity.setId(UUID.randomUUID());
 }
 
 		if (product.getCategoryId() != null) {
@@ -150,10 +159,12 @@ entity = new ProductEntity();
 				: new HashMap<>();
 		sanitizeAndMapEntityImages(saved, saved.getVariants() != null ? new ArrayList<>(saved.getVariants()) : null,
 				product, cidMap);
-		if (images != null && images.length > 0) {
-			saved = productGateway.save(saved);
-			log.info("Imagens processadas e produto atualizado com sucesso");
-		}
+		// Sempre persiste após sincronizar mídias: o frontend faz o upload via
+		// POST /products/images e envia apenas URLs no payload do produto, então
+		// `images` chega vazio aqui. Sem este save, os ProductMediaEntity adicionados
+		// em sanitizeAndMapEntityImages podem não ser flusheados.
+		saved = productGateway.save(saved);
+		log.info("Imagens processadas e produto atualizado com sucesso");
 
 		return persistenceMapper.toDomain(saved);
 	}
@@ -550,38 +561,38 @@ updates.forEach((propertyKey, value) -> {
 		}
 	}
 
-	private void syncMedia(ProductVariantEntity variant, Collection<String> images, String mainImageUrl,
-			List<ProductMedia> domainMedia, Map<String, String> cidMap) {
-		Set<ProductMediaEntity> mediaSet = variant.getMedia();
-		Set<String> processedUrls = new LinkedHashSet<>();
-		Map<String, String> urlToTypeMap = new HashMap<>();
+    private void syncMedia(ProductVariantEntity variant, Collection<String> images, String mainImageUrl,
+            List<ProductMedia> domainMedia, Map<String, String> cidMap) {
+        Set<ProductMediaEntity> mediaSet = variant.getMedia();
+        Set<String> processedUrls = new LinkedHashSet<>();
+        Map<String, String> urlToTypeMap = new HashMap<>();
 
-		if (images != null) {
-			images.stream().filter(url -> url != null && !url.startsWith("blob:") && !url.startsWith("data:"))
-					.map(url -> replaceCid(url, cidMap)).filter(url -> url != null && !url.startsWith("cid:"))
-					.forEach(processedUrls::add);
-		}
+        if (images != null) {
+            images.stream().filter(url -> url != null && !url.startsWith("blob:") && !url.startsWith("data:"))
+            .map(url -> replaceCid(url, cidMap)).filter(url -> url != null && !url.startsWith("cid:"))
+            .forEach(processedUrls::add);
+        }
 
-		if (domainMedia != null) {
-			domainMedia.forEach(media -> {
-				String imageUrl = media.getUrl();
-				if (imageUrl != null && !imageUrl.startsWith("blob:") && !imageUrl.startsWith("data:")) {
-					String resolvedUrl = replaceCid(imageUrl, cidMap);
-					if (resolvedUrl != null && !resolvedUrl.startsWith("cid:")) {
-						processedUrls.add(resolvedUrl);
-						if (media.getType() != null) {
-							urlToTypeMap.put(resolvedUrl, media.getType());
-						}
-					}
-				}
-			});
-		}
+        if (domainMedia != null) {
+            domainMedia.forEach(media -> {
+                String imageUrl = media.getUrl();
+                if (imageUrl != null && !imageUrl.startsWith("blob:") && !imageUrl.startsWith("data:")) {
+                    String resolvedUrl = replaceCid(imageUrl, cidMap);
+                    if (resolvedUrl != null && !resolvedUrl.startsWith("cid:")) {
+                        processedUrls.add(resolvedUrl);
+                        if (media.getType() != null) {
+                            urlToTypeMap.put(resolvedUrl, media.getType());
+                        }
+                    }
+                }
+            });
+        }
 
-		String resolvedMainUrl = replaceCid(mainImageUrl, cidMap);
-		if (resolvedMainUrl != null && !resolvedMainUrl.startsWith("cid:") && !resolvedMainUrl.startsWith("blob:")
-				&& !resolvedMainUrl.startsWith("data:")) {
-			processedUrls.add(resolvedMainUrl);
-		}
+        String resolvedMainUrl = replaceCid(mainImageUrl, cidMap);
+        if (resolvedMainUrl != null && !resolvedMainUrl.startsWith("cid:") && !resolvedMainUrl.startsWith("blob:")
+                && !resolvedMainUrl.startsWith("data:")) {
+            processedUrls.add(resolvedMainUrl);
+        }
 
         if (processedUrls.isEmpty()) {
             Set<String> removedUrls = new HashSet<>();
@@ -904,25 +915,55 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 	@Transactional
     public void deleteProduct(UUID productId) {
         ProductEntity productEntity = findEntityById(productId);
-        Set<String> allMediaUrls = new HashSet<>();
-        if (productEntity.getVariants() != null) {
-            for (ProductVariantEntity variant : productEntity.getVariants()) {
-                if (variant.getMedia() != null) {
-                    variant.getMedia().forEach(media -> {
-                        if (media.getUrl() != null) allMediaUrls.add(media.getUrl());
-                    });
-                }
-            }
-        }
+
+        // Coleta URLs de todas as mídias associadas ANTES de o cascade do banco
+        // apagar as linhas em product_media / review_media. As FKs do schema (V1)
+        // cascateiam essas linhas, mas o catálogo de arquivos físicos
+        // (`media_assets`) e os arquivos no disco/S3 não — precisam ser apagados
+        // explicitamente para não virar lixo.
+        Set<String> mediaUrls = new HashSet<>();
         if (productEntity.getMedia() != null) {
             productEntity.getMedia().forEach(media -> {
-                if (media.getUrl() != null) allMediaUrls.add(media.getUrl());
+                if (media.getUrl() != null) mediaUrls.add(media.getUrl());
             });
         }
-        productGateway.delete(productEntity);
-        if (!allMediaUrls.isEmpty()) {
-            mediaCleanupRegistrar.scheduleCleanup(allMediaUrls);
+        if (productEntity.getVariants() != null) {
+            productEntity.getVariants().forEach(variant -> {
+                if (variant.getMedia() != null) {
+                    variant.getMedia().forEach(media -> {
+                        if (media.getUrl() != null) mediaUrls.add(media.getUrl());
+                    });
+                }
+            });
         }
+        List<com.atelie.ecommerce.infrastructure.persistence.review.ReviewEntity> reviews = reviewRepository
+                .findByProductId(productId);
+        reviews.forEach(review -> {
+            if (review.getMedia() != null) {
+                review.getMedia().forEach(media -> {
+                    if (media.getMediaUrl() != null) mediaUrls.add(media.getMediaUrl());
+                });
+            }
+        });
+
+        // Mídias incrustadas no HTML rich-text: descrições das variantes e
+        // comentários de avaliações podem conter <img>/<video> com URLs do
+        // nosso storage. Sem extrair daqui, esses arquivos ficam órfãos.
+        if (productEntity.getVariants() != null) {
+            productEntity.getVariants().forEach(variant -> mediaUrls
+                    .addAll(com.atelie.ecommerce.domain.media.RichTextMediaCollector.collect(variant.getDescription())));
+        }
+        reviews.forEach(review -> mediaUrls
+                .addAll(com.atelie.ecommerce.domain.media.RichTextMediaCollector.collect(review.getComment())));
+
+        productGateway.delete(productEntity);
+
+        // IMPORTANTE: o cleanup do storage NÃO pode rodar dentro desta transação.
+        // Tocar no `media_assets` (lookup + delete) faz Hibernate flushear, e o
+        // flush quebra com TransientPropertyValueException porque as ReviewEntity
+        // que carregamos referenciam o ProductEntity já marcado como removed.
+        // O registrar agenda para afterCommit — fora da transação atual.
+        mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
     }
 
 	private ProductEntity findEntityById(UUID productId) {
@@ -1013,6 +1054,17 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 	private String sanitizeHtml(String html) {
 		if (html == null || html.isBlank())
 			return html;
-		return org.jsoup.Jsoup.clean(html, org.jsoup.safety.Safelist.basic());
+		// Permite formatação básica + <img> com src http/https + <video>/<source>.
+		// `basicWithImages()` valida o protocolo de `src` (descarta data:, javascript:),
+		// e os atributos extras de vídeo são necessários para mídias incrustadas via
+		// editor rich-text que apontam para o nosso storage.
+		org.jsoup.safety.Safelist safelist = org.jsoup.safety.Safelist.basicWithImages()
+				.addTags("video", "source")
+				.addAttributes("video", "src", "controls", "width", "height")
+				.addAttributes("source", "src", "type")
+				.addProtocols("video", "src", "http", "https")
+				.addProtocols("source", "src", "http", "https");
+		return org.jsoup.Jsoup.clean(html, safelist);
 	}
+
 }

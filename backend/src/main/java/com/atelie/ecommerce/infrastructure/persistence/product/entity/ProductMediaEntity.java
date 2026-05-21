@@ -54,6 +54,11 @@ public class ProductMediaEntity {
 
     @PrePersist
     protected void onCreate() {
+        // Garante o ID antes do INSERT — alinha com ProductEntity e
+        // ProductVariantEntity, que também geram UUID no @PrePersist em
+        // vez de depender do @GeneratedValue(AUTO) com UUID.
+        if (this.id == null)
+            this.id = UUID.randomUUID();
         this.createdAt = LocalDateTime.now();
         if (this.isCover == null)
             this.isCover = false;

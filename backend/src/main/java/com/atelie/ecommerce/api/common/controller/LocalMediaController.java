@@ -27,10 +27,10 @@ import com.atelie.ecommerce.infrastructure.service.media.LocalStorageService;
  * files from the local filesystem instead of cloud storage.
  *
  * <p>
- * URL pattern: http://localhost:8000/local-media/{filename}
+ * URL pattern: http://localhost:8000/api/local-media/{filename}
  */
 @RestController
-@RequestMapping("/local-media")
+@RequestMapping("/api/local-media")
 @ConditionalOnProperty(name = "app.storage.provider", havingValue = "local", matchIfMissing = false)
 public class LocalMediaController {
 
@@ -41,7 +41,10 @@ public class LocalMediaController {
 	private final String baseUrl;
 
 	public LocalMediaController(LocalStorageService localStorageService, JpaMediaAssetRepository mediaRepository,
-			@Value("${app.storage.local.base-mediaUrl:http://localhost:8000/local-media}") String baseUrl) {
+			// Mesma property usada pelo LocalStorageService — o controller monta a
+			// storageKey igualzinho à gravação e procura no media_assets. Se as
+			// duas divergirem (typo, default diferente), o lookup quebra com 404.
+			@Value("${app.storage.local.base-url:http://localhost:8000/api/local-media}") String baseUrl) {
 		this.localStorageService = localStorageService;
 		this.mediaRepository = mediaRepository;
 		this.baseUrl = baseUrl;

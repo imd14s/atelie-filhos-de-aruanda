@@ -76,6 +76,8 @@ class ProductServiceDDTTest {
     @Mock
     private SecurityValidator securityValidator;
     @Mock
+    private com.atelie.ecommerce.infrastructure.persistence.review.JpaReviewRepository reviewRepository;
+    @Mock
     private MediaCleanupRegistrar mediaCleanupRegistrar;
 
     private ProductService productService;
@@ -84,7 +86,7 @@ class ProductServiceDDTTest {
     void setUp() {
         productService = new ProductService(productGateway, categoryGateway, storageProvider, eventPublisher,
                 inventoryService, persistenceMapper, entityManager, aiService, securityValidator, variantRepository,
-                mediaCleanupRegistrar);
+                reviewRepository, mediaCleanupRegistrar);
 
 		setupDefaultMocks();
 	}

@@ -78,7 +78,7 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						.requestMatchers(HttpMethod.GET, "/api/reviews/product/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/health").permitAll()
-						.requestMatchers(HttpMethod.GET, "/local-media/**").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/local-media/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/media/public/**").permitAll()
 
 						// Documentos: validação pública de CPF/CNPJ

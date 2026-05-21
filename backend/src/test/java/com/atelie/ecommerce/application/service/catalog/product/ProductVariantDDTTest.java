@@ -65,6 +65,8 @@ public class ProductVariantDDTTest {
     @Mock
     private SecurityValidator securityValidator;
     @Mock
+    private com.atelie.ecommerce.infrastructure.persistence.review.JpaReviewRepository reviewRepository;
+    @Mock
     private MediaCleanupRegistrar mediaCleanupRegistrar;
 
     private ProductService productService;
@@ -75,7 +77,7 @@ public class ProductVariantDDTTest {
     void setUp() {
         productService = new ProductService(productGateway, categoryGateway, storageProvider, eventPublisher,
                 inventoryService, persistenceMapper, entityManager, aiService, securityValidator, variantRepository,
-                mediaCleanupRegistrar);
+                reviewRepository, mediaCleanupRegistrar);
 
 		categoryId = UUID.randomUUID();
 

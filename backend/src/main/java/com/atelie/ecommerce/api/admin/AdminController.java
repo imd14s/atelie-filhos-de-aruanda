@@ -25,28 +25,29 @@ import com.atelie.ecommerce.domain.media.MediaGateway;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
 
-private final AdminDashboardService dashboardService;
-private final MediaGateway mediaGateway;
+    private final AdminDashboardService dashboardService;
+    private final MediaGateway mediaGateway;
 
-/** Lista todos os tenants (multi-tenancy). */
-@GetMapping("/tenants")
-public ResponseEntity<List<TenantResponseDTO>> getTenants() {
-return ResponseEntity.ok(List.of());
-}
+    /** Lista todos os tenants (multi-tenancy). */
+    @GetMapping("/tenants")
+    public ResponseEntity<List<TenantResponseDTO>> getTenants() {
+        // Feature em planejamento - retorna lista vazia tipada
+        return ResponseEntity.ok(List.of());
+    }
 
-/** Retorna o resumo de vendas para o painel administrativo. */
-@GetMapping("/summary")
-public ResponseEntity<AdminSummaryResponse> getSummary() {
-AdminSummaryData data = dashboardService.getSummary();
+    /** Retorna o resumo de vendas para o painel administrativo. */
+    @GetMapping("/summary")
+    public ResponseEntity<AdminSummaryResponse> getSummary() {
+        AdminSummaryData data = dashboardService.getSummary();
 
-return ResponseEntity.ok(AdminSummaryResponse.ofEntity(data.totalSales(), data.pendingOrders(),
-data.activeTenants(), data.totalUsers()));
-}
+        return ResponseEntity.ok(AdminSummaryResponse.ofEntity(data.totalSales(), data.pendingOrders(),
+                data.activeTenants(), data.totalUsers()));
+    }
 
-/** Remove mídias órfãs (media_assets sem referência em product_media ou review_media). */
-@PostMapping("/media/cleanup-orphans")
-public ResponseEntity<Map<String, Object>> cleanupOrphans() {
-int removed = mediaGateway.cleanupOrphans();
-return ResponseEntity.ok(Map.of("removed", removed));
-}
+    /** Remove mídias órfãs (media_assets sem referência em product_media ou review_media). */
+    @PostMapping("/media/cleanup-orphans")
+    public ResponseEntity<Map<String, Integer>> cleanupOrphans() {
+        int removed = mediaGateway.cleanupOrphans();
+        return ResponseEntity.ok(Map.of("removed", removed));
+    }
 }

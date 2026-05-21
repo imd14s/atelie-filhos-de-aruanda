@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.persistence.EntityManager;
@@ -43,26 +44,26 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 
     private final JpaMediaAssetRepository repo;
     private final MediaPersistenceMapper mapper;
-    private final EntityManager entityManager;
     private final Path uploadDir;
-	private final String baseUrl;
-	private final long maxUploadBytes;
-	private final List<String> allowedMimeTypes;
+    private final String baseUrl;
+    private final long maxUploadBytes;
+    private final List<String> allowedMimeTypes;
+    private final EntityManager entityManager;
 
     public LocalStorageService(JpaMediaAssetRepository repo, MediaPersistenceMapper mapper,
-            EntityManager entityManager,
             @Value("${app.storage.local.path:./uploads}") String uploadPath,
-            @Value("${app.storage.local.base-url:http://localhost:8000/local-media}") String baseUrl,
+            @Value("${app.storage.local.base-url:http://localhost:8000/api/local-media}") String baseUrl,
             @Value("${app.max-upload-mb:50}") long maxUploadMb,
-            @Value("${app.allowed-mime-types:image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime}") String allowedMime) {
+            @Value("${app.allowed-mime-types:image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime}") String allowedMime,
+            EntityManager entityManager) {
         this.repo = repo;
         this.mapper = mapper;
-        this.entityManager = entityManager;
         this.uploadDir = Paths.get(uploadPath);
-		this.baseUrl = baseUrl;
-		this.maxUploadBytes = maxUploadMb * 1024L * 1024L;
-		this.allowedMimeTypes = Arrays.asList(allowedMime.split(","));
-	}
+        this.baseUrl = baseUrl;
+        this.maxUploadBytes = maxUploadMb * 1024L * 1024L;
+        this.allowedMimeTypes = Arrays.asList(allowedMime.split(","));
+        this.entityManager = entityManager;
+    }
 
 	@PostConstruct
 	public void initializeStorageService() {
@@ -153,6 +154,7 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 		});
 	}
 
+    @Override
     public void delete(String assetUrl) {
         if (assetUrl == null)
             return;
@@ -196,7 +198,15 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 
 	@Override
 	public String deleteByPublicId(String publicId, String resourceType) {
-		delete(publicId);
+		if (publicId == null || publicId.isBlank()) {
+			return "ok";
+		}
+		// `extractPublicId` retorna apenas o filename, mas o `media_assets.storage_key`
+		// guarda a URL completa (baseUrl + "/" + filename). Reconstruímos a URL antes
+		// de delegar para `delete(String)`, que apaga o arquivo do disco e a linha
+		// no DB. Caso o publicId já seja uma URL completa, `delete(String)` lida bem.
+		String assetUrl = publicId.startsWith("http") ? publicId : baseUrl + "/" + publicId;
+		delete(assetUrl);
 		return "ok";
 	}
 
@@ -279,13 +289,40 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 		return MediaAssetType.IMAGE;
 	}
 
-	private String calculateChecksum(String data) {
-		try {
-			MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
-			byte[] digest = messageDigest.digest(data.getBytes());
-			return String.format("%032x", new BigInteger(1, digest));
-		} catch (NoSuchAlgorithmException exception) {
-			return null;
-		}
-	}
+    private String calculateChecksum(String data) {
+        try {
+            MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
+            byte[] digest = messageDigest.digest(data.getBytes());
+            return String.format("%032x", new BigInteger(1, digest));
+        } catch (NoSuchAlgorithmException exception) {
+            return null;
+        }
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public int cleanupOrphans() {
+        List<String> productMediaUrls = entityManager.createQuery(
+                "SELECT pm.url FROM ProductMediaEntity pm", String.class)
+                .getResultList();
+        List<String> reviewMediaUrls = entityManager.createQuery(
+                "SELECT rm.mediaUrl FROM ReviewMediaEntity rm", String.class)
+                .getResultList();
+        java.util.Set<String> referencedUrls = new java.util.HashSet<>(productMediaUrls);
+        referencedUrls.addAll(reviewMediaUrls);
+
+        List<MediaAssetEntity> allAssets = repo.findAll();
+        List<MediaAssetEntity> orphans = allAssets.stream()
+                .filter(asset -> !referencedUrls.contains(asset.getStorageKey()))
+                .collect(Collectors.toList());
+        if (orphans.isEmpty()) {
+            return 0;
+        }
+        for (MediaAssetEntity orphan : orphans) {
+            deleteFromDisk(orphan.getStorageKey());
+            repo.delete(orphan);
+        }
+        log.info("cleanupOrphans: removed {} orphan media assets from disk and DB", orphans.size());
+        return orphans.size();
+    }
 }

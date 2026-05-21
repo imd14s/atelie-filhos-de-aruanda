@@ -348,7 +348,11 @@ export function ProductsPage() {
 
                       const imageUrl = variant?.imageUrl;
                       const title = variant?.title || "Título Indisponível";
-                      const description = variant?.description || "Sem descrição";
+                      const rawDescription = variant?.description || "Sem descrição";
+                      // A descrição é salva como HTML rico (ex.: "<p>Texto</p>"). Na
+                      // listagem queremos um preview de texto puro, então removemos
+                      // as tags. O HTML é preservado intacto no detalhe do produto.
+                      const description = rawDescription.replace(/<[^>]*>/g, '').trim() || "Sem descrição";
                       const sku = variant?.sku;
                       const price = variant?.price;
 

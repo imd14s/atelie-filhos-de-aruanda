@@ -782,16 +782,13 @@ variants: finalVariants.map(variant => {
         const backendMsg = responseData?.detail || responseData?.message || responseData?.error || responseData?.title || axiosError.message || '';
 
         if (status === 409) {
-          let userFriendlyMsg = `Conflito de dados: ${backendMsg}`;
-
-          if (backendMsg.toLowerCase().includes('sku')) {
-            userFriendlyMsg = 'Este SKU já está em uso por outro produto ou variante.';
-          } else if (backendMsg.toLowerCase().includes('slug')) {
-            userFriendlyMsg = 'O link (slug) deste produto já existe. Tente mudar o nome.';
-          } else if (backendMsg.toLowerCase().includes('categoria')) {
-            userFriendlyMsg = 'Conflito com a categoria selecionada.';
-          }
-
+          // O backend já distingue duplicidade vs NOT NULL via SQLState e
+          // devolve a mensagem específica em `detail`. Confiar nela evita o
+          // falso positivo "SKU duplicado" que aparecia para qualquer 409
+          // cuja mensagem mencionasse a coluna "sku".
+          const userFriendlyMsg = backendMsg
+            ? `Conflito de dados: ${backendMsg}`
+            : 'Conflito de dados ao salvar produto. Verifique os campos e tente novamente.';
           addToast(userFriendlyMsg, 'error');
         } else {
           addToast(`Erro ao salvar produto: ${backendMsg || 'Verifique os campos e tente novamente.'}`, 'error');

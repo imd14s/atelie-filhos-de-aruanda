@@ -87,8 +87,8 @@ public class ProductVariantEntity {
 	@JsonIgnore
 	private ProductEntity product;
 
-    @Column(name = "sku", nullable = false, unique = true)
-    private String sku;
+	@Column(name = "sku", nullable = false, unique = true)
+	private String sku;
 
 	@Column(name = "product_gtin")
 	private String gtin;
@@ -140,9 +140,9 @@ private String size;
 	public void prePersist() {
 		if (this.id == null)
 			this.id = UUID.randomUUID();
-		if (this.sku == null || this.sku.isBlank()) {
-			this.sku = "AUTO-" + UUID.randomUUID().toString().substring(0, 8);
-		}
+		// SKU é gerado pelo ProductService.prepareVariants no formato
+		// "SKU-{prefixoProductId}-{index}". O fallback antigo "AUTO-{uuid}"
+		// foi removido para garantir uma única estratégia rastreável.
 		if (this.stock == null)
 			this.stock = 0;
 		if (this.active == null)

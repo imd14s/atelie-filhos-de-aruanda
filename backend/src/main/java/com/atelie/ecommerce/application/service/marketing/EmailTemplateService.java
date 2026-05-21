@@ -20,6 +20,7 @@ import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 public class EmailTemplateService {
 
 	private final EmailTemplateGateway templateGateway;
+	private final com.atelie.ecommerce.domain.media.MediaCleanupRegistrar mediaCleanupRegistrar;
 
 	public List<EmailTemplate> getAllTemplates() {
 		return templateGateway.findAll();
@@ -45,6 +46,13 @@ public class EmailTemplateService {
 
 	@Transactional
 	public void deleteTemplate(UUID templateId) {
+		EmailTemplate template = templateGateway.findById(templateId).orElse(null);
+		java.util.Set<String> mediaUrls = template == null
+				? java.util.Collections.emptySet()
+				: com.atelie.ecommerce.domain.media.RichTextMediaCollector.collect(template.getContent());
+
 		templateGateway.deleteById(templateId);
+
+		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
 	}
 }

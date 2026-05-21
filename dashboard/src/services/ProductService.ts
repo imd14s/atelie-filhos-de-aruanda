@@ -172,7 +172,10 @@ export const ProductService = {
 
       return {
         ..._variant,
-        id: _variant.variantId,
+        // O backend serializa o campo Java `variantId` com @JsonProperty("id"),
+        // então a resposta JSON traz `id` (não `variantId`). Mantemos o fallback
+        // para o caso de algum endpoint legado ainda usar `variantId`.
+        id: _variant.id || _variant.variantId,
         stock: _variant.stock || 0,
         color: _variant.color || '',
         size: _variant.size || '',
@@ -228,8 +231,11 @@ export const ProductService = {
   uploadImage: async (file: File): Promise<{ url: string, id: string }> => {
     const formData = new FormData();
     formData.append('file', file);
-    const { data } = await api.post<{ url: string, id: string }>('/products/images', formData);
-    return data;
+    // O backend devolve { imageId, imageUrl } (ver ProductImageResponse).
+    // Normalizamos para { url, id } aqui, em um único lugar — assim os callers
+    // não precisam saber do contrato real e mocks de teste não quebram.
+    const { data } = await api.post<{ imageId: string, imageUrl: string }>('/products/images', formData);
+    return { url: data.imageUrl, id: data.imageId };
   },
 
   /**

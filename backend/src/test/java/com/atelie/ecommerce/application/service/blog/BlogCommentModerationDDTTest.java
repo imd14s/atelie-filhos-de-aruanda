@@ -64,6 +64,9 @@ class BlogCommentModerationDDTTest {
 	@Mock
 	private StaffNotificationService staffNotificationService;
 
+	@Mock
+	private com.atelie.ecommerce.domain.media.MediaCleanupRegistrar mediaCleanupRegistrar;
+
 	private BlogService blogService;
 
 	private BlogPost validPost;
@@ -76,7 +79,7 @@ class BlogCommentModerationDDTTest {
 	@BeforeEach
 	void setUp() {
 		blogService = new BlogService(blogRepository, productRepository, variantRepository,
-			userRepository, mediaGateway, communicationService, configService, staffNotificationService);
+			userRepository, mediaGateway, mediaCleanupRegistrar, communicationService, configService, staffNotificationService);
 
 		postId = UUID.randomUUID();
 		userId = UUID.randomUUID();

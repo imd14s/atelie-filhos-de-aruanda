@@ -3,11 +3,16 @@ package com.atelie.ecommerce.infrastructure.service.media;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
@@ -25,23 +30,25 @@ import com.atelie.ecommerce.infrastructure.persistence.media.mapper.MediaPersist
 @ConditionalOnProperty(name = "app.storage.provider", havingValue = "s3")
 public class S3MediaStorageService implements MediaGateway {
 
+    private static final Logger log = LoggerFactory.getLogger(S3MediaStorageService.class);
+
     private final JpaMediaAssetRepository repo;
     private final MediaStorageProvider s3StorageService;
     private final MediaPersistenceMapper mapper;
-    private final EntityManager entityManager;
     private final long maxUploadBytes;
     private final List<String> allowedMime;
+    private final EntityManager entityManager;
 
     public S3MediaStorageService(JpaMediaAssetRepository repo, MediaStorageProvider s3StorageService,
-            MediaPersistenceMapper mapper, EntityManager entityManager, Environment environment) {
+            MediaPersistenceMapper mapper, Environment environment, EntityManager entityManager) {
         this.repo = repo;
         this.s3StorageService = s3StorageService;
         this.mapper = mapper;
+        this.maxUploadBytes = Long.parseLong(environment.getProperty("MAX_UPLOAD_MB", "50")) * 1024L * 1024L;
+        this.allowedMime = Arrays.asList(
+                environment.getProperty("ALLOWED_IMAGE_MIME", "image/png,image/jpeg,image/webp,video/mp4").split(","));
         this.entityManager = entityManager;
-		this.maxUploadBytes = Long.parseLong(environment.getProperty("MAX_UPLOAD_MB", "50")) * 1024L * 1024L;
-		this.allowedMime = Arrays.asList(
-				environment.getProperty("ALLOWED_IMAGE_MIME", "image/png,image/jpeg,image/webp,video/mp4").split(","));
-	}
+    }
 
 	@Override
 	public MediaAsset upload(byte[] content, String originalFilename, String contentType, boolean isPublic) {
@@ -120,23 +127,30 @@ public class S3MediaStorageService implements MediaGateway {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public int cleanupOrphans() {
-        List<String> orphanKeys = entityManager.createQuery(
-                "SELECT entity.storageKey FROM MediaAssetEntity entity "
-                        + "WHERE entity.storageKey NOT IN (SELECT media.url FROM ProductMediaEntity media) "
-                        + "AND entity.storageKey NOT IN (SELECT media.mediaUrl FROM ReviewMediaEntity media)",
-                String.class).getResultList();
-        int removed = 0;
-        List<MediaAssetEntity> toRemove = new ArrayList<>();
-        for (String storageKey : orphanKeys) {
-            repo.findByStorageKey(storageKey).ifPresent(toRemove::add);
-            deleteFromS3(storageKey);
+        List<String> productMediaUrls = entityManager.createQuery(
+                "SELECT pm.url FROM ProductMediaEntity pm", String.class)
+                .getResultList();
+        List<String> reviewMediaUrls = entityManager.createQuery(
+                "SELECT rm.mediaUrl FROM ReviewMediaEntity rm", String.class)
+                .getResultList();
+        Set<String> referencedUrls = new HashSet<>(productMediaUrls);
+        referencedUrls.addAll(reviewMediaUrls);
+
+        List<MediaAssetEntity> allAssets = repo.findAll();
+        List<MediaAssetEntity> orphans = allAssets.stream()
+                .filter(asset -> !referencedUrls.contains(asset.getStorageKey()))
+                .collect(Collectors.toList());
+        if (orphans.isEmpty()) {
+            return 0;
         }
-        if (!toRemove.isEmpty()) {
-            repo.deleteAll(toRemove);
-            removed = toRemove.size();
+        for (MediaAssetEntity orphan : orphans) {
+            deleteFromS3(orphan.getStorageKey());
+            repo.delete(orphan);
         }
-        return removed;
+        log.info("cleanupOrphans: removed {} orphan media assets from S3 and DB", orphans.size());
+        return orphans.size();
     }
 
 }

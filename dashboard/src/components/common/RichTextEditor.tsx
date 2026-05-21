@@ -1,5 +1,8 @@
+import { useMemo, useRef } from 'react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
+
+import { ProductService } from '../../services/ProductService';
 
 // Interface estrita para a base do Quill Blot
 interface QuillBlotConstructor {
@@ -53,30 +56,6 @@ interface RichTextEditorProps {
   testId?: string;
 }
 
-const modules = {
-    toolbar: [
-        [{ 'header': [1, 2, 3, false] }],
-        ['bold', 'italic', 'underline', 'strike'],
-        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-        ['link', 'image', 'video'],
-        ['clean']
-    ],
-    clipboard: {
-        matchVisual: false,
-    matchers: [
-    ['a', (node: HTMLElement, _delta: unknown) => {
-      const url = node.getAttribute('href');
-      if (url && (url.includes('youtube.com') || url.includes('youtu.be'))) {
-        const Delta = Quill.import('delta');
-        // Retorna apenas o vídeo, substituindo TODO o conteúdo do link (evita duplicação de texto)
-        return new Delta().insert({ video: url });
-      }
-      return _delta;
-            }]
-        ]
-    }
-};
-
 const formats = [
     'header',
     'bold', 'italic', 'underline', 'strike',
@@ -89,9 +68,78 @@ const formats = [
  * Suporta cabeçalhos, formatação básica, listas, links, imagens e vídeos incorporados.
  */
 export function RichTextEditor({ value, onChange, placeholder, testId }: RichTextEditorProps) {
+    const quillRef = useRef<ReactQuill>(null);
+
+    // Handler customizado para o botão "image" da toolbar. O Quill default lê
+    // o arquivo como base64 e embute no HTML — isso quebra dois invariantes:
+    // (1) o backend strip-a <img src="data:..."> na sanitização; (2) o arquivo
+    // nunca vira asset físico em /uploads. Aqui fazemos upload via
+    // ProductService.uploadImage e inserimos a URL real (http://...) no editor.
+    const imageHandler = () => {
+        const input = document.createElement('input');
+        input.setAttribute('type', 'file');
+        input.setAttribute('accept', 'image/*');
+        input.click();
+
+        input.onchange = async () => {
+            const file = input.files?.[0];
+            if (!file) return;
+
+            const editor = quillRef.current?.getEditor();
+            if (!editor) return;
+
+            const range = editor.getSelection(true);
+            // Insere um placeholder textual enquanto faz upload — evita UI travada
+            // sem feedback. Substituímos pelo <img> assim que o upload terminar.
+            const placeholderText = '[enviando imagem...]';
+            editor.insertText(range.index, placeholderText, 'user');
+
+            try {
+                const { url } = await ProductService.uploadImage(file);
+                editor.deleteText(range.index, placeholderText.length, 'user');
+                editor.insertEmbed(range.index, 'image', url, 'user');
+                editor.setSelection(range.index + 1, 0, 'user');
+            } catch (error) {
+                console.error('Falha no upload de imagem do editor:', error);
+                editor.deleteText(range.index, placeholderText.length, 'user');
+                editor.insertText(range.index, '[falha no upload]', 'user');
+            }
+        };
+    };
+
+    const modules = useMemo(() => ({
+        toolbar: {
+            container: [
+                [{ 'header': [1, 2, 3, false] }],
+                ['bold', 'italic', 'underline', 'strike'],
+                [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                ['link', 'image', 'video'],
+                ['clean']
+            ],
+            handlers: {
+                image: imageHandler
+            }
+        },
+        clipboard: {
+            matchVisual: false,
+            matchers: [
+                ['a', (node: HTMLElement, _delta: unknown) => {
+                    const url = node.getAttribute('href');
+                    if (url && (url.includes('youtube.com') || url.includes('youtu.be'))) {
+                        const Delta = Quill.import('delta');
+                        return new Delta().insert({ video: url });
+                    }
+                    return _delta;
+                }]
+            ]
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }), []);
+
     return (
         <div className="gmail-editor-container" data-testid={testId}>
             <ReactQuill
+                ref={quillRef}
                 theme="snow"
                 value={value}
                 onChange={onChange}

@@ -32,6 +32,7 @@ public class ReviewService {
 	private final OrderRepository orderRepository;
 	private final StaffNotificationService staffNotificationService;
 	private final MediaGateway mediaGateway;
+	private final com.atelie.ecommerce.domain.media.MediaCleanupRegistrar mediaCleanupRegistrar;
 
 	@Transactional
 	public Review createReview(UUID userId, UUID productId, UUID orderId, Integer rating, String comment,
@@ -211,9 +212,16 @@ public class ReviewService {
 		Review review = reviewRepository.findById(reviewId)
 				.orElseThrow(() -> new NotFoundException("Avaliação não encontrada."));
 
+		java.util.Set<String> mediaUrls = new java.util.HashSet<>();
 		if (review.getMediaUrls() != null) {
-			review.getMediaUrls().forEach(mediaGateway::delete);
+			mediaUrls.addAll(review.getMediaUrls());
 		}
+		// Mídias incrustadas no HTML do comentário (editor rich-text) também
+		// precisam ser limpas para não virarem arquivos órfãos no storage.
+		mediaUrls.addAll(com.atelie.ecommerce.domain.media.RichTextMediaCollector.collect(review.getComment()));
+
 		reviewRepository.delete(review);
+
+		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
 	}
 }
