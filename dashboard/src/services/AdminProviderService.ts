@@ -14,7 +14,9 @@ export const AdminProviderService = {
     },
 
   toggleProvider: async (id: string, enabled: boolean) => {
-    return api.patch(`/admin/providers/${id}`, { enabled }, {
+    // Backend espera StatusUpdateRequest { status: Boolean } (genérico para
+    // toggles). O nome do parâmetro local é `enabled` por clareza no callsite.
+    return api.patch(`/admin/providers/${id}`, { status: enabled }, {
       headers: { 'Content-Type': 'application/json' }
     });
   },
