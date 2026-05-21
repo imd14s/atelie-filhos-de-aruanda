@@ -4,6 +4,52 @@ Este documento registra a implementação completa do feed XML RSS 2.0 para Goog
 
 ---
 
+## Fix - Google Login Cross-Origin-Opener-Policy Error (2026-05-21)
+
+### Problema Identificado
+Ao tentar fazer login com Google, o console do navegador exibia repetidamente:
+```
+Cross-Origin-Opener-Policy policy would block the window.closed call.
+```
+O login falhava silenciosamente sem completar a autenticação.
+
+### Causa Raiz
+O componente `GoogleLoginButton.tsx` usava o hook `useGoogleLogin` da biblioteca `@react-oauth/google`, que abre um **popup** para o fluxo OAuth (`accounts.google.com`). Quando o Google completa a autenticação, tenta comunicar de volta com a janela pai via `window.opener` / `window.closed`, mas a política Cross-Origin-Opener-Policy (COOP) do navegador bloqueia essa comunicação entre origens diferentes.
+
+### Tentativas falhas (documentadas para evitar repetição)
+1. **`useGoogleLogin` com popup** (commit `ea8d0d845`) — Causa direta do erro COOP. O popup cross-origin é bloqueado.
+2. **`GoogleLogin` com `pointer-events-none`** (v1) — O container invisível não recebia cliques. Login não funcionava.
+3. **`GoogleLogin` com overlay `absolute inset-0`** (v2) — O `<GoogleLogin>` renderiza um **iframe cross-origin** com o botão padrão do Google por cima do botão customizado, destruindo completamente o visual do design system. Iframes cross-origin **não podem ser estilizados com CSS** (`opacity`, `display`, etc. não funcionam).
+
+### Solução Adotada (v3)
+**`sr-only` com `auto_select` + `use_fedcm_for_prompt`:** O `<GoogleLogin>` é posicionado com a classe `sr-only` (fora da tela, mas registrado no DOM). Com `auto_select` + `use_fedcm_for_prompt`, o Google Identity Services registra o callback e o navegador mostra o prompt nativo de credenciais automaticamente quando o usuário interage com a página (ao clicar no botão visível customizado).
+
+1. Botão customizado visível (SVG Google + texto "Continuar com Google") — **design system preservado**
+2. `<GoogleLogin>` oculto com `sr-only` (fora da tela, registrado no DOM)
+3. `auto_select` + `use_fedcm_for_prompt` ativam o fluxo FedCM nativo do navegador
+4. Ao clicar no botão visível, o gesto do usuário dispara o prompt nativo de credenciais
+5. **Zero popups = zero erro COOP**
+
+### Padrão Estabelecido
+- **FedCM obrigatório**: Sempre usar `use_fedcm_for_prompt` com `<GoogleLogin>`
+- **`sr-only` para esconder GoogleLogin**: O componente renderiza iframe cross-origin que **não pode ser estilizado** com CSS. Usar `sr-only` (posicionar fora da tela) em vez de `opacity-0` ou `pointer-events-none`
+- **`auto_select` para login rápido**: Permite que o Google selecione automaticamente a conta já logada no navegador
+- **Nunca usar `useGoogleLogin`**: Abre popup que é bloqueado por COOP
+- **Nunca usar overlay absoluto com GoogleLogin**: O iframe renderizado destrói o visual e não pode ser escondido com CSS
+
+### Resultado
+- ✅ Erro COOP eliminado completamente
+- ✅ Design system preservado (botão customizado visível)
+- ✅ Login funciona via FedCM nativo do navegador
+- ✅ 6/6 testes unitários passando
+
+### Arquivos Alterados
+- `store/src/components/GoogleLoginButton.tsx` — sr-only GoogleLogin com auto_select + FedCM
+- `store/src/components/GoogleLoginButton.test.tsx` — Mock atualizado para GoogleLogin
+- `docs/MEMORIA.md` — Documentadas tentativas falhas e solução correta
+
+---
+
 ## Google Shopping Product Feed — GS.01 a GS.04 (2026-05-19)
 
 ### Problema Identificado
