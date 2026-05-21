@@ -164,7 +164,9 @@ export function ProductsPage() {
     if (!confirm('Tem certeza que deseja excluir este produto? Esta ação não pode ser desfeita.')) return;
     try {
       await ProductService.delete(id);
-      await loadProducts();
+      // reset=true: substitui a lista (sem o produto deletado). Sem isso o
+      // default reset=false faria APPEND, preservando o item excluído em prev.
+      await loadProducts(0, true);
     } catch (error) {
       console.error('Error deleting product', error);
       // The global overlay will handle error feedback via interceptor if needed,
