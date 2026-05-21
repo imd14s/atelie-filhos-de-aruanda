@@ -42,6 +42,7 @@ public class BlogService {
 	private final ProductVariantRepository variantRepository;
 	private final UserRepository userRepository;
 	private final MediaGateway mediaGateway;
+	private final com.atelie.ecommerce.domain.media.MediaCleanupRegistrar mediaCleanupRegistrar;
 	private final CommunicationService communicationService;
 	private final DynamicConfigService configService;
 	private final StaffNotificationService staffNotificationService;
@@ -216,11 +217,24 @@ public class BlogService {
 		BlogPost post = blogRepository.findPostById(postId)
 				.orElseThrow(() -> new NotFoundException("Artigo não encontrado."));
 
+		// Coleta mídias incrustadas no HTML do post + capa + qualquer mídia
+		// dentro de comentários (incluindo replies). Tudo será removido do
+		// storage após o delete em cascata do banco.
+		java.util.Set<String> mediaUrls = new java.util.HashSet<>(
+				com.atelie.ecommerce.domain.media.RichTextMediaCollector.collect(post.getContent()));
 		if (post.getCoverImageUrl() != null && !post.getCoverImageUrl().isEmpty()) {
-			mediaGateway.delete(post.getCoverImageUrl());
+			mediaUrls.add(post.getCoverImageUrl());
 		}
+		blogRepository.findCommentsByPost(postId, null, org.springframework.data.domain.Pageable.unpaged())
+				.forEach(comment -> mediaUrls.addAll(com.atelie.ecommerce.domain.media.RichTextMediaCollector
+						.collectAll(java.util.List.of(
+								comment.getContent() != null ? comment.getContent() : "",
+								comment.getReply() != null ? comment.getReply() : ""))));
 
 		blogRepository.deletePost(postId);
+
+		// Cleanup de storage roda APÓS o commit — ver MediaCleanupRegistrar.
+		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
 	}
 
 	// --- Comentários ---
@@ -309,9 +323,16 @@ public class BlogService {
 
 	@Transactional
 	public void deleteComment(UUID commentId) {
-		blogRepository.findCommentById(commentId)
+		BlogComment comment = blogRepository.findCommentById(commentId)
 				.orElseThrow(() -> new NotFoundException("Comentário não encontrado."));
+
+		java.util.Set<String> mediaUrls = com.atelie.ecommerce.domain.media.RichTextMediaCollector.collectAll(java.util.List.of(
+				comment.getContent() != null ? comment.getContent() : "",
+				comment.getReply() != null ? comment.getReply() : ""));
+
 		blogRepository.deleteComment(commentId);
+
+		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
 	}
 
 	@Transactional

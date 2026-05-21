@@ -376,15 +376,20 @@ public class GlobalExceptionHandler {
 			org.springframework.dao.DataIntegrityViolationException exception, HttpServletRequest request) {
 
 		String fullMessage = exception.getMostSpecificCause().getMessage();
-		log.warn("Violação de integridade de dados (409 Conflict): {}", fullMessage);
+		// SQLState é a fonte mais confiável para distinguir o tipo de violação:
+		// 23505 = unique violation (duplicado), 23502 = not-null violation,
+		// 23503 = FK violation, 23514 = check violation. O fallback de string
+		// fica como rede de segurança quando o SQLState não estiver acessível.
+		String sqlState = extractSqlState(exception);
+		log.warn("Violação de integridade de dados (409 Conflict) [SQLState={}]: {}", sqlState, fullMessage);
 
 		String message = "Ocorreu um erro de integridade de dados no banco de dados. Verifique se as informações enviadas são válidas e não duplicam registros existentes.";
 		String lowerMsg = fullMessage != null ? fullMessage.toLowerCase() : "";
 
-		boolean isDuplicate = lowerMsg.contains("duplicate") || lowerMsg.contains("unique constraint")
-				|| lowerMsg.contains("já existe");
-		boolean isNull = lowerMsg.contains("null value") || lowerMsg.contains("violates not-null constraint")
-				|| lowerMsg.contains("não pode ser nulo");
+		boolean isDuplicate = "23505".equals(sqlState) || lowerMsg.contains("duplicate")
+				|| lowerMsg.contains("unique constraint") || lowerMsg.contains("já existe");
+		boolean isNull = "23502".equals(sqlState) || lowerMsg.contains("null value")
+				|| lowerMsg.contains("violates not-null constraint") || lowerMsg.contains("não pode ser nulo");
 
 		if (lowerMsg.contains("sku") || lowerMsg.contains("product_variants_sku")
 				|| lowerMsg.contains("ux_product_variants_sku")) {
@@ -524,5 +529,16 @@ public class GlobalExceptionHandler {
 
 		error5xxCounter.increment();
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+	}
+
+	private String extractSqlState(Throwable throwable) {
+		Throwable cursor = throwable;
+		while (cursor != null) {
+			if (cursor instanceof java.sql.SQLException sqlException) {
+				return sqlException.getSQLState();
+			}
+			cursor = cursor.getCause();
+		}
+		return null;
 	}
 }

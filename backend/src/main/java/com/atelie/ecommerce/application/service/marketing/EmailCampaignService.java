@@ -31,6 +31,7 @@ public class EmailCampaignService {
 	private final UserGateway userGateway;
 	private final EmailSignatureService signatureService;
 	private final DynamicConfigService configService;
+	private final com.atelie.ecommerce.domain.media.MediaCleanupRegistrar mediaCleanupRegistrar;
 
 	@Transactional
 	public EmailCampaign createCampaign(EmailCampaign campaign) {
@@ -59,16 +60,22 @@ public class EmailCampaignService {
 
 	@Transactional
 	public void deleteCampaign(UUID campaignId) {
-		if (!campaignGateway.existsById(campaignId)) {
-			throw new IllegalArgumentException("Campanha não encontrada");
-		}
+		EmailCampaign campaign = campaignGateway.findById(campaignId)
+				.orElseThrow(() -> new IllegalArgumentException("Campanha não encontrada"));
 
 		// Remove pending emails from queue to prevent sending deleted campaign emails
 		List<EmailQueue> pendingEmails = emailQueueService.findByCampaignIdAndStatus(campaignId,
 				EmailQueue.EmailStatus.PENDING);
 		emailQueueService.deleteAll(pendingEmails);
 
+		// Mídias incrustadas no corpo HTML da campanha ficam órfãs sem isto.
+		java.util.Set<String> mediaUrls = com.atelie.ecommerce.domain.media.RichTextMediaCollector
+				.collect(campaign.getContent());
+
 		campaignGateway.deleteById(campaignId);
+
+		// Cleanup após o commit — evita flush prematuro do Hibernate.
+		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
 	}
 
 	@Transactional

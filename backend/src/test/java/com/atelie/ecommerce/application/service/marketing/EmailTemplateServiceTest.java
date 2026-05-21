@@ -24,6 +24,8 @@ class EmailTemplateServiceTest {
 
 	@Mock
 	private EmailTemplateGateway templateGateway;
+	@Mock
+	private com.atelie.ecommerce.domain.media.MediaCleanupRegistrar mediaCleanupRegistrar;
 
 	private EmailTemplateService templateService;
 
@@ -31,7 +33,7 @@ class EmailTemplateServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		templateService = new EmailTemplateService(templateGateway);
+		templateService = new EmailTemplateService(templateGateway, mediaCleanupRegistrar);
 	}
 
 	@Test

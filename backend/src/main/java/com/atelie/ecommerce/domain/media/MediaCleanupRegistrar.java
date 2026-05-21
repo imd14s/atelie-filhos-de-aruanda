@@ -12,6 +12,18 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+/**
+ * Agenda a remoção física de arquivos de mídia órfãos do storage (Local/S3).
+ *
+ * <p>Chamadas dentro de uma transação ativa são adiadas para {@code afterCommit}
+ * — isso evita {@code TransientPropertyValueException} que ocorre quando o
+ * Hibernate flusha enquanto entidades referenciam um {@code ProductEntity} já
+ * marcado como removido. Fora de transação, a limpeza é executada imediatamente
+ * em uma nova transação ({@code REQUIRES_NEW}).
+ *
+ * <p>A limpeza é best-effort: falhas individuais por URL são logadas em
+ * {@code WARN} mas não interrompem o lote nem propagam exceção ao chamador.
+ */
 @Component
 public class MediaCleanupRegistrar {
 
@@ -26,6 +38,11 @@ public class MediaCleanupRegistrar {
         this.requiresNewTemplate.setPropagationBehavior(Propagation.REQUIRES_NEW.value());
     }
 
+    /**
+     * Agenda a remoção das URLs informadas após o commit da transação atual.
+     *
+     * @param urls URLs do storage a apagar. Conjunto/Collection vazio ou nulo é no-op.
+     */
     public void scheduleCleanup(Collection<String> urls) {
         if (urls == null || urls.isEmpty()) {
             return;

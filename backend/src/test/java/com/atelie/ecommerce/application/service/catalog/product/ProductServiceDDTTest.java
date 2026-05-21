@@ -76,6 +76,8 @@ class ProductServiceDDTTest {
     @Mock
     private SecurityValidator securityValidator;
     @Mock
+    private com.atelie.ecommerce.infrastructure.persistence.review.JpaReviewRepository reviewRepository;
+    @Mock
     private MediaCleanupRegistrar mediaCleanupRegistrar;
 
     private ProductService productService;
@@ -84,7 +86,7 @@ class ProductServiceDDTTest {
     void setUp() {
         productService = new ProductService(productGateway, categoryGateway, storageProvider, eventPublisher,
                 inventoryService, persistenceMapper, entityManager, aiService, securityValidator, variantRepository,
-                mediaCleanupRegistrar);
+                reviewRepository, mediaCleanupRegistrar);
 
 		setupDefaultMocks();
 	}
@@ -392,7 +394,8 @@ class ProductServiceDDTTest {
 		Product saved = productService.saveProduct(product, null);
 		// Verificamos via captor ou se o mapper foi chamado corretamente.
 		// No nosso mock simplificado, o mapper não faz a herança (quem faz é o service).
-		verify(productGateway).save(argThat((ProductEntity p) -> p.getVariants().get(0).getWeight().equals(weight)));
+		// atLeastOnce(): o service chama save() duas vezes (entity + pós-sync de mídias).
+		verify(productGateway, atLeastOnce()).save(argThat((ProductEntity p) -> p.getVariants().get(0).getWeight().equals(weight)));
 	}
 
 	@Test
@@ -407,20 +410,22 @@ class ProductServiceDDTTest {
 
 		productService.saveProduct(p, null);
 
-		verify(productGateway).save(argThat((ProductEntity entity) -> {
+		// atLeastOnce(): o service chama save() duas vezes (entity + pós-sync de mídias).
+		verify(productGateway, atLeastOnce()).save(argThat((ProductEntity entity) -> {
 			long covers = entity.getVariants().get(0).getMedia().stream().filter(ProductMediaEntity::getIsCover).count();
 			return covers == 1;
 		}));
 	}
-	
+
 	@Test
 	@DisplayName("Segurança: Sanitização de HTML na descrição")
 	void shouldSanitizeDescription() {
 		String malicious = "Safe <script>alert('xss')</script>";
 		Product p = Product.builder().description(malicious).build();
-		
+
 		productService.saveProduct(p, null);
-		
-		verify(productGateway).save(argThat((ProductEntity entity) -> !entity.getDescription().contains("<script>")));
+
+		// atLeastOnce(): o service chama save() duas vezes (entity + pós-sync de mídias).
+		verify(productGateway, atLeastOnce()).save(argThat((ProductEntity entity) -> !entity.getDescription().contains("<script>")));
 	}
 }
