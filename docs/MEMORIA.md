@@ -4,47 +4,6 @@ Este documento registra a implementação completa do feed XML RSS 2.0 para Goog
 
 ---
 
-## Fix - Google Login Cross-Origin-Opener-Policy Error (2026-05-21)
-
-### Problema Identificado
-Ao tentar fazer login com Google, o console do navegador exibia repetidamente:
-```
-Cross-Origin-Opener-Policy policy would block the window.closed call.
-```
-O login falhava silenciosamente sem completar a autenticação.
-
-### Causa Raiz
-O componente `GoogleLoginButton.tsx` usava o hook `useGoogleLogin` da biblioteca `@react-oauth/google`, que abre um **popup** para o fluxo OAuth (`accounts.google.com`). Quando o Google completa a autenticação, tenta comunicar de volta com a janela pai via `window.opener` / `window.closed`, mas a política Cross-Origin-Opener-Policy (COOP) do navegador bloqueia essa comunicação entre origens diferentes.
-
-### Tentativas anteriores (documentadas para evitar repetição)
-1. **`useGoogleLogin` com popup** — Causa direta do erro COOP (commit `ea8d0d845`)
-2. **`GoogleLogin` com `pointer-events-none`** — Botão invisível não recebia cliques, login não funcionava
-3. **`GoogleLogin` com `sr-only`** — Botão oculto visualmente, usuário não conseguia clicar
-
-### Solução Adotada (v2)
-**Overlay transparente com FedCM:** O componente `<GoogleLogin>` é renderizado com `use_fedcm_for_prompt` (FedCM) posicionado absolutamente sobre o botão customizado. O GoogleLogin fica transparente mas **recebe os cliques**, disparando o fluxo FedCM nativo do navegador (sem popup). O botão customizado fica visível por baixo, mantendo o design system.
-
-1. Botão customizado visível (SVG Google + texto "Continuar com Google")
-2. `<GoogleLogin>` com `use_fedcm_for_prompt` posicionado em `absolute inset-0` sobre o botão
-3. FedCM usa o seletor nativo do navegador — zero popups, zero erro COOP
-
-### Padrão Estabelecido
-- **FedCM obrigatório**: Sempre usar `use_fedcm_for_prompt` com `<GoogleLogin>`
-- **Overlay transparente**: Para botões customizados, posicionar GoogleLogin como overlay absoluto (não usar `sr-only` nem `pointer-events-none`)
-- **Nunca usar `useGoogleLogin`**: Abre popup que é bloqueado por COOP
-
-### Resultado
-- ✅ Erro COOP eliminado completamente
-- ✅ Botão funciona e dispara login Google via FedCM
-- ✅ Design system preservado (visual customizado)
-- ✅ 6/6 testes unitários passando
-
-### Arquivos Alterados
-- `store/src/components/GoogleLoginButton.tsx` — Overlay transparente com GoogleLogin + FedCM
-- `store/src/components/GoogleLoginButton.test.tsx` — Mock atualizado para GoogleLogin
-
----
-
 ## Google Shopping Product Feed — GS.01 a GS.04 (2026-05-19)
 
 ### Problema Identificado

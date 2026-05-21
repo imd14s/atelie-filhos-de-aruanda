@@ -1,14 +1,12 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import GoogleLoginButton from './GoogleLoginButton';
+import { CredentialResponse } from '@react-oauth/google';
 
-const mockGoogleLoginProps = jest.fn();
+const mockLogin = jest.fn();
 
 jest.mock('@react-oauth/google', () => ({
-  GoogleLogin: (props: Record<string, unknown>) => {
-    mockGoogleLoginProps(props);
-    return <div data-testid="mock-google-login">Google Login</div>;
-  },
+  useGoogleLogin: () => mockLogin,
 }));
 
 describe('GoogleLoginButton Component', () => {
@@ -87,7 +85,7 @@ describe('GoogleLoginButton Component', () => {
     expect(svg).toBeInTheDocument();
   });
 
-  it('should render GoogleLogin component with FedCM enabled and correct callbacks', () => {
+  it('should call login function when button is clicked', () => {
     render(
       <GoogleLoginButton
         onSuccess={mockOnSuccess}
@@ -96,10 +94,8 @@ describe('GoogleLoginButton Component', () => {
       />
     );
 
-    expect(mockGoogleLoginProps).toHaveBeenCalledTimes(1);
-    const props = mockGoogleLoginProps.mock.calls[0][0];
-    expect(props.use_fedcm_for_prompt).toBe(true);
-    expect(props.onSuccess).toBe(mockOnSuccess);
-    expect(screen.getByTestId('mock-google-login')).toBeInTheDocument();
+    const button = screen.getByTestId('google-login-button-wrapper').querySelector('button');
+    fireEvent.click(button!);
+    expect(mockLogin).toHaveBeenCalledTimes(1);
   });
 });

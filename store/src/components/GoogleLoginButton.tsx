@@ -1,5 +1,5 @@
 import React from 'react';
-import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
+import { useGoogleLogin, CredentialResponse } from '@react-oauth/google';
 import Button from './ui/Button';
 
 interface GoogleLoginButtonProps {
@@ -9,25 +9,28 @@ interface GoogleLoginButtonProps {
 }
 
 /**
- * GoogleLoginButton - Custom styled wrapper for Google login button.
- * Renders a custom button matching the project design system with a
- * transparent GoogleLogin component positioned on top to capture clicks.
- * Uses FedCM (Federated Credential Management) to avoid popup windows
- * and Cross-Origin-Opener-Policy errors.
- *
- * @param onSuccess - Callback executed when Google login succeeds with credential response
- * @param onError - Callback executed when Google login fails with error object
- * @param isLoading - Loading state that disables the button during authentication
- * @returns Styled Google login button component with FedCM flow
+ * GoogleLoginButton - Custom wrapper for Google login button
+ * Uses the useGoogleLogin hook to trigger OAuth flow on click
+ * while maintaining the project's design system styling.
+ * 
+ * @param onSuccess - Callback executed when Google login succeeds
+ * @param onError - Callback executed when Google login fails
+ * @param isLoading - Loading state to disable button during authentication
+ * @returns Styled Google login button component
  */
 const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
   onSuccess,
   onError,
   isLoading,
 }) => {
+  const login = useGoogleLogin({
+    onSuccess,
+    onError: () => onError(new Error('Google login failed')),
+  });
+
   return (
     <div
-      className="w-full relative"
+      className="w-full"
       data-testid="google-login-button-wrapper"
     >
       <Button
@@ -36,6 +39,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
         disabled={isLoading}
         className="w-full py-4 relative"
         aria-label="Fazer login com Google"
+        onClick={login}
       >
         <div className="flex items-center justify-center gap-3">
           <svg
@@ -67,20 +71,6 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
           </span>
         </div>
       </Button>
-
-      <div className="absolute inset-0 z-10">
-        <GoogleLogin
-          onSuccess={onSuccess}
-          onError={() => onError(new Error('Google login failed'))}
-          use_fedcm_for_prompt
-          text="continue_with"
-          shape="rectangular"
-          width="100%"
-          size="large"
-          theme="outline"
-          locale="pt_BR"
-        />
-      </div>
     </div>
   );
 };
