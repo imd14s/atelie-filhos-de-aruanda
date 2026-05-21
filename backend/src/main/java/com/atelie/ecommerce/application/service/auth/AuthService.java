@@ -268,6 +268,10 @@ throw exception;
 
 		User user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
 			log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", resolvedEmail);
+			// Placeholder para satisfazer @NotNull password no schema. Usuários
+			// criados via OAuth nunca usam essa senha — o sinal canônico de
+			// "conta Google" é `googleId != null`, não o prefixo. Não use o prefixo
+			// para detecção de origem.
 			User newUser = User.builder().name(resolvedName).email(resolvedEmail)
 					.password(passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID())).role(Role.CUSTOMER)
 					.emailVerified(true).active(true).build();
