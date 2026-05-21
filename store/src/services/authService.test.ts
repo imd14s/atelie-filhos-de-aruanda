@@ -20,6 +20,10 @@ jest.mock('./cartService', () => ({
 describe('authService', () => {
     beforeEach(() => {
         jest.clearAllMocks();
+        // Garante isolamento entre testes: localStorage persiste entre testes
+        // por padrão no jsdom, e o fetchMe agora consulta `user`/`token` para
+        // decidir se vale a pena chamar /users/profile.
+        localStorage.clear();
     });
 
     it('should call register endpoint with user data', async () => {
@@ -53,6 +57,11 @@ describe('authService', () => {
     });
 
     it('should handle fetchMe success and update session', async () => {
+        // Simula cenário real: usuário com sessão prévia (localStorage.user
+        // persistido após login). force=true revalida o perfil via API.
+        const previousUser = { id: 'previous', email: 'test@example.com', name: 'Previous', role: 'USER', emailVerified: true };
+        localStorage.setItem('user', JSON.stringify(previousUser));
+
         const userData = { id: 'user-123', email: 'test@example.com', name: 'Test', role: 'USER', emailVerified: true };
         (api.get as jest.Mock).mockResolvedValueOnce({ data: userData });
 
@@ -61,6 +70,30 @@ describe('authService', () => {
         expect(api.get).toHaveBeenCalledWith('/users/profile');
         expect(result?.id).toBe('user-123');
         expect(authService.isAuthenticated()).toBe(true);
+    });
+
+    it('should skip API call when no auth artifact in storage (anonymous visitor)', async () => {
+        // Sem localStorage.user nem localStorage.token → tratamos como anônimo
+        // e evitamos um 401 garantido em /users/profile. Comportamento que
+        // elimina ruído no console em toda visita anônima ao site.
+        const result = await authService.fetchMe(true);
+
+        expect(api.get).not.toHaveBeenCalled();
+        expect(result).toBeNull();
+        expect(authService.isAuthenticated()).toBe(false);
+    });
+
+    it('should still call API when only localStorage.token exists (OAuth in flight)', async () => {
+        // Caso de borda: após OAuth o token pode estar setado antes do user.
+        // Nesse caso ainda vale chamar a API para hidratar o perfil.
+        localStorage.setItem('token', 'oauth-token-pending-profile');
+        const userData = { id: 'oauth-user', email: 'oauth@example.com', name: 'OAuth', role: 'USER', emailVerified: true };
+        (api.get as jest.Mock).mockResolvedValueOnce({ data: userData });
+
+        const result = await authService.fetchMe(true);
+
+        expect(api.get).toHaveBeenCalledWith('/users/profile');
+        expect(result?.id).toBe('oauth-user');
     });
 
 it('should handle logout and clear session', async () => {
