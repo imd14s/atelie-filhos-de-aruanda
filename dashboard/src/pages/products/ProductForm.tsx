@@ -663,7 +663,7 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
         category: finalCategoryId,
         active: true,
         // Campos raiz obrigatórios no ProductCreateRequest — derivados da variante principal
-        name: parentVariant?.title || finalVariants[0]?.title || '',
+        title: parentVariant?.title || finalVariants[0]?.title || '',
         description: parentVariant?.description || finalVariants[0]?.description || '',
         price: parentVariant?.price ?? finalVariants[0]?.price ?? 0,
         originalPrice: parentVariant?.originalPrice ?? finalVariants[0]?.originalPrice ?? null,
