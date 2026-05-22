@@ -355,8 +355,10 @@ export function ProductsPage() {
                       // listagem queremos um preview de texto puro, então removemos
                       // as tags. O HTML é preservado intacto no detalhe do produto.
                       const description = rawDescription.replace(/<[^>]*>/g, '').trim() || "Sem descrição";
-                      const sku = variant?.sku;
-                      const price = variant?.price;
+              const sku = variant?.sku;
+              const color = variant?.color;
+              const size = variant?.size;
+              const price = variant?.price;
 
                       return (
                         <tr key={item.displayId} className={clsx("hover:bg-gray-50 transition", isVariantMode && !isMainVariant && "bg-indigo-50/20")}>
@@ -396,11 +398,22 @@ export function ProductsPage() {
         >
           {hasIntegrityError ? `ERRO: ${title}` : title}
         </p>
-        {sku && (
-          <span data-testid="product-sku" className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">
-            {sku}
-          </span>
-        )}
+                    {sku && (
+                      <span data-testid="product-sku" className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">
+                        {sku}
+                      </span>
+                    )}
+                    {color && (
+                      <span className="text-[10px] bg-purple-100 text-purple-600 px-1.5 py-0.5 rounded font-medium flex items-center gap-1">
+                        <span className="w-2 h-2 rounded-full bg-purple-400" />
+                        {color}
+                      </span>
+                    )}
+                    {size && (
+                      <span className="text-[10px] bg-amber-100 text-amber-600 px-1.5 py-0.5 rounded font-medium">
+                        {size}
+                      </span>
+                    )}
                                 </div>
                                 <p className="text-xs text-gray-500 truncate max-w-[250px]">
                                   {hasIntegrityError ? "Verifique as configurações deste produto selecionando uma nova variante pai." : description}
