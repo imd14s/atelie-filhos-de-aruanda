@@ -63,6 +63,63 @@ Este erro aparece no console quando `google.accounts.id.initialize()` valida a o
 
 ---
 
+## ⚠️ ATUALIZAÇÃO CRÍTICA — Google Login NÃO funciona na branch `dev` (2026-05-21)
+
+**A "solução v4" descrita acima E o subsequente GL.05 (GSI programático) NÃO restauraram o login Google end-to-end.** O fluxo continua falhando com 403 no endpoint `gsi/status` mesmo após:
+- Remover o iframe `<GoogleLogin>` sr-only (GL.05, commit `3d3c60f11`)
+- Configurar `use_fedcm_for_prompt: false` (visível na URL como `has_opted_out_fedcm=true`)
+
+Todos os fluxos baseados em `google.accounts.id.*` (GSI / FedCM) consultam `accounts.google.com/gsi/status?client_id=...` e esse endpoint impõe origin authorization mais estrita do que a popup OAuth tradicional. O 403 não some sem que o Google Cloud Console autorize a origem **especificamente para o uso de GSI**.
+
+### Referência de versão estável: branch `aruanda_versão_0.2`
+
+A **última versão comprovadamente funcional do login Google** está na branch `aruanda_versão_0.2` (último commit conhecido: `abf595357`). Ela usa um fluxo arquiteturalmente diferente, que evita inteiramente os endpoints GSI/FedCM.
+
+### Diferenças fundamentais v0.2 ↔ atual
+
+| Aspecto | v0.2 (`frontend/`) — FUNCIONA | atual (`store/`) — FALHA |
+|---|---|---|
+| Hook usado | `useGoogleLogin({ onSuccess, onError })` | `google.accounts.id.initialize` + `prompt()` |
+| Mecanismo | Popup OAuth 2.0 implícito | GSI / FedCM API |
+| Token retornado | `TokenResponse { access_token }` | `CredentialResponse { credential: id_token }` |
+| Dados do usuário | Frontend chama `fetch("https://www.googleapis.com/oauth2/v3/userinfo")` com o access_token e envia `{email,name,picture,googleId,accessToken}` ao backend | id_token JWT já contém os claims (sub, email, etc) |
+| Endpoint backend | `POST /auth/google` | `POST /auth/sessions/google` |
+| DTO backend | `GoogleLoginRequest { accessToken, email, name, picture, googleId }` | `GoogleLoginRequest { idToken }` |
+| Validação backend | Confia nos dados pré-buscados (access_token é opcionalmente validado via tokeninfo) | Valida o id_token JWT via Google API |
+| Requests para `gsi/*` | ❌ Nenhum | ✅ `gsi/status`, `gsi/button` (estes 403) |
+| Depende de FedCM | ❌ Não | ✅ Sim (mesmo com `use_fedcm_for_prompt:false`, GSI ainda consulta `gsi/status`) |
+| Origin requirement | Popup OAuth — leniente | GSI — estrito por endpoint |
+
+### Por que v0.2 funciona e atual falha
+
+O fluxo v0.2 só fala com `accounts.google.com/o/oauth2/v2/auth` (popup OAuth padrão) e `www.googleapis.com/oauth2/v3/userinfo` (REST do Google). Esses endpoints respeitam a origin authorization básica do OAuth Client. Não há iframe, não há FedCM, não há `gsi/*`.
+
+O fluxo atual abandonou o popup pra contornar um erro COOP, mas a alternativa escolhida (GSI/FedCM) trouxe requisitos mais estritos: o GSI faz background calls a `gsi/status` que **sempre** falham com 403 quando a origin não tem a permissão GSI específica no Cloud Console — independentemente de `use_fedcm_for_prompt:false`.
+
+### Arquivos da v0.2 (referência rápida)
+
+- `frontend/src/components/AuthModal.tsx` — `GoogleLoginButton` interno usa `useGoogleLogin` (popup), `handleGoogleSuccess` chama `oauth2/v3/userinfo` + `authService.googleLoginWithUserInfo`
+- `frontend/src/services/authService.ts` — `googleLoginWithUserInfo(userInfo, accessToken)` posta em `/auth/google`
+- `backend/.../api/auth/AuthController.java` — `@PostMapping("/google")` recebe `GoogleLoginRequest`
+- `backend/.../api/auth/dto/GoogleLoginRequest.java` — DTO com `email, name, picture, googleId, accessToken, idToken` (compat)
+
+### Diretriz para futuro
+
+Se o objetivo é **restaurar o login Google funcional**, a alternativa testada e estável é portar o approach v0.2 para a estrutura atual:
+1. Voltar a usar `useGoogleLogin` no `GoogleLoginButton.tsx` (popup OAuth)
+2. No `AuthModal.handleGoogleSuccess`, buscar userinfo via fetch e enviar payload completo
+3. Restaurar/adicionar endpoint `POST /auth/google` no backend recebendo `{email,name,picture,googleId,accessToken}` (ou rename `/auth/sessions/google` para aceitar esse contrato)
+4. Resolver o erro COOP original (motivação da troca) com header server-side: `Cross-Origin-Opener-Policy: same-origin-allow-popups` no Vite dev server e em produção, em vez de trocar o fluxo OAuth inteiro
+
+**O erro COOP é problema de configuração de header, não exige mudar o fluxo de autenticação.** Foi essa decisão arquitetural (em `31800cef6` → `4830880ff`) que introduziu a regressão de origin GSI.
+
+### Status atual (2026-05-21)
+- `dev` branch: fluxo GSI quebrado (403 em `gsi/status`)
+- `aruanda_versão_0.2` branch: fluxo popup OAuth — última versão estável de referência
+- Para restauração rápida: portar approach v0.2 conforme diretriz acima
+
+---
+
 ## Google Shopping Product Feed — GS.01 a GS.04 (2026-05-19)
 
 ### Problema Identificado

@@ -14,6 +14,13 @@ Este é o ponto de entrada único e a bússola para o desenvolvimento deste soft
 8. **Integridade de Mídia:** O sistema garante atomicidade e unicidade de capa (isCover) por variante via flush manual no ProductService.
 9. **Arquitetura Protegida:** O **ArchUnit** valida as camadas e impede o vazamento de classes de infraestrutura na API.
 
+## 📌 Branch de Referência Estável
+A branch **`aruanda_versão_0.2`** (último commit `abf595357`) é a **última versão comprovadamente estável** do projeto e deve ser consultada quando funcionalidades atuais regredirem. Em particular, ela contém o **fluxo Google Login funcional** (popup OAuth + endpoint `POST /auth/google`), antes da migração para GSI/FedCM que introduziu regressão de origin. Ver detalhes em `docs/MEMORIA.md` na seção "ATUALIZAÇÃO CRÍTICA — Google Login NÃO funciona".
+
+- Inspecionar: `git show aruanda_versão_0.2:<caminho>`
+- Listar arquivos: `git ls-tree -r aruanda_versão_0.2 -- <pasta>`
+- Estrutura difere: v0.2 usa `frontend/` no lugar de `store/`
+
 ## 🗺️ Mapas de Contexto
 Identifique a área de atuação e leia o respective mapa:
 
