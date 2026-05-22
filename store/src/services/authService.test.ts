@@ -132,11 +132,58 @@ it('should handle logout and clear session', async () => {
         expect(api.post).toHaveBeenCalledWith('/auth/password-reset/requests', { email: 'test@example.com' });
     });
 
-    it('should call resetPassword endpoint with token and new password', async () => {
-        (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
-        
-        await authService.resetPassword('valid-token', 'newPassword123');
-        
-        expect(api.post).toHaveBeenCalledWith('/auth/password-reset/confirm', { token: 'valid-token', newPassword: 'newPassword123' });
+  it('should call resetPassword endpoint with token and new password', async () => {
+    (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
+
+    await authService.resetPassword('valid-token', 'newPassword123');
+
+    expect(api.post).toHaveBeenCalledWith('/auth/password-reset/confirm', { token: 'valid-token', newPassword: 'newPassword123' });
+  });
+
+  it('[CF] should complete Google login even when cart migration fails', async () => {
+    const loginData = { id: 'g-user-1', email: 'g@test.com', name: 'G', token: 't', role: 'USER', emailVerified: true };
+    (api.post as jest.Mock).mockResolvedValueOnce({ data: loginData });
+    (cartService.migrate as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
+
+    const result = await authService.googleLoginWithIdToken('fake-id-token');
+
+    expect(result).toEqual(loginData);
+    expect(authService.getUser()?.id).toBe('g-user-1');
+    expect(authService.isAuthenticated()).toBe(true);
+    const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+    expect(storedUser.id).toBe('g-user-1');
+  });
+
+  it('[CF] should call setSession before cart migration on Google login', async () => {
+    const loginData = { id: 'g-user-2', email: 'g2@test.com', name: 'G2', token: 't2', role: 'USER', emailVerified: true };
+    (api.post as jest.Mock).mockResolvedValueOnce({ data: loginData });
+
+    const callOrder: string[] = [];
+    const originalSetSession = authService.setSession.bind(authService);
+    jest.spyOn(authService, 'setSession').mockImplementation((data) => {
+      callOrder.push('setSession');
+      originalSetSession(data);
     });
+    (cartService.migrate as jest.Mock).mockImplementationOnce(async () => {
+      callOrder.push('migrate');
+    });
+
+    await authService.googleLoginWithIdToken('fake-id-token');
+
+    expect(callOrder).toEqual(['setSession', 'migrate']);
+  });
+
+  it('[CF] should complete email login even when cart migration fails', async () => {
+    const loginData = { id: 'e-user-1', email: 'e@test.com', name: 'E', token: 't', role: 'USER', emailVerified: true };
+    (api.post as jest.Mock).mockResolvedValueOnce({ data: loginData });
+    (cartService.migrate as jest.Mock).mockRejectedValueOnce(new Error('Server error 500'));
+
+    const result = await authService.login('e@test.com', 'password');
+
+    expect(result).toEqual(loginData);
+    expect(authService.getUser()?.id).toBe('e-user-1');
+    expect(authService.isAuthenticated()).toBe(true);
+    const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+    expect(storedUser.id).toBe('e-user-1');
+  });
 });

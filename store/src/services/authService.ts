@@ -60,14 +60,20 @@ export const authService = {
         authService.setSession(response.data);
 
         // Migrate guest cart to logged in user
-        await cartService.migrate(response.data.id);
+        try {
+          await cartService.migrate(response.data.id);
+        } catch (migrateError) {
+          // Cart migration failure MUST NOT invalidate the login.
+          // The user is already authenticated (setSession executed).
+          console.warn('[authService] Cart migration failed after login:', migrateError);
+        }
 
         window.dispatchEvent(new Event('auth-changed'));
         return response.data;
       }
       throw new Error("Invalid login response");
     } catch (error) {
-  console.error("[authService] Login error:", error);
+      console.error("[authService] Login error:", error);
       throw error;
     }
   },
@@ -76,27 +82,31 @@ export const authService = {
      * Login with Google - uses idToken (OIDC) validated by backend.
      * Backend validates the token with Google API before trusting the data.
      */
-    googleLoginWithIdToken: async (idToken: string): Promise<User> => {
+  googleLoginWithIdToken: async (idToken: string): Promise<User> => {
+    try {
+      const response = await api.post('/auth/sessions/google', { idToken });
+
+      if (response.data) {
+        authService.setSession(response.data);
+
+        // Migrate cart
         try {
-            const response = await api.post('/auth/sessions/google', {
-                idToken,
-            });
-
-            if (response.data) {
-                authService.setSession(response.data);
-
-                // Migrate cart
-                await cartService.migrate(response.data.id);
-
-                window.dispatchEvent(new Event('auth-changed'));
-                return response.data;
-            }
-            throw new Error("Invalid Google login response");
-        } catch (error) {
-  console.error('[authService] Google Login error:', error);
-            throw error;
+          await cartService.migrate(response.data.id);
+        } catch (migrateError) {
+          // Cart migration failure MUST NOT invalidate the login.
+          // The user is already authenticated (setSession executed).
+          console.warn('[authService] Cart migration failed after Google login:', migrateError);
         }
-    },
+
+        window.dispatchEvent(new Event('auth-changed'));
+        return response.data;
+      }
+      throw new Error("Invalid Google login response");
+    } catch (error) {
+      console.error('[authService] Google Login error:', error);
+      throw error;
+    }
+  },
     
   fetchMe: async (force = false): Promise<User | null> => {
     // Return cached user if already initialized and not forcing refresh
