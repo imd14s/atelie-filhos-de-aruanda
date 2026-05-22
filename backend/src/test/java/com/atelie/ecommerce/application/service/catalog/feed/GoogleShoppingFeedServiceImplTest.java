@@ -141,6 +141,10 @@ class GoogleShoppingFeedServiceImplTest {
                     "Link must follow /produto/{productId}?variant={variantId} pattern");
             assertTrue(result.contains("<g:image_link>https://cdn.example.com/vela.jpg</g:image_link>"),
                     "Image link must be the main (cover) image");
+            assertTrue(result.contains("<g:shipping>"), "Item must contain shipping block");
+            assertTrue(result.contains("<g:country>BR</g:country>"), "Shipping country must be BR");
+            assertTrue(result.contains("<g:service>Frete</g:service>"), "Shipping service must be 'Frete'");
+            assertTrue(result.contains("<g:price>15.00 BRL</g:price>"), "Shipping price must be 15.00 BRL");
         }
 
         /**

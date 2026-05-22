@@ -39,6 +39,9 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
     private static final String AVAILABILITY_IN_STOCK = "in stock";
     private static final String AVAILABILITY_OUT_OF_STOCK = "out of stock";
     private static final String CURRENCY = "BRL";
+    private static final String SHIPPING_COUNTRY = "BR";
+    private static final String SHIPPING_SERVICE = "Frete";
+    private static final BigDecimal SHIPPING_PRICE = new BigDecimal("15.00");
 
     private final ProductGateway productGateway;
     private final GoogleShoppingFeedProperties feedProperties;
@@ -154,6 +157,8 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
             writeElement(writer, "g:size", variant.getSize());
         }
 
+        writeShippingBlock(writer);
+
         writer.writeEndElement(); // item
     }
 
@@ -246,6 +251,19 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
             return;
         }
         writeElement(writer, "g:additional_image_link", String.join(",", additionalUrls));
+    }
+
+    /**
+     * Writes a fixed shipping block for Google Shopping with country, service and price.
+     * @param writer the XML stream writer
+     * @throws Exception if XML writing fails
+     */
+    private void writeShippingBlock(XMLStreamWriter writer) throws Exception {
+        writer.writeStartElement("g:shipping");
+        writeElement(writer, "g:country", SHIPPING_COUNTRY);
+        writeElement(writer, "g:service", SHIPPING_SERVICE);
+        writeElement(writer, "g:price", formatPrice(SHIPPING_PRICE));
+        writer.writeEndElement();
     }
 
     /**
