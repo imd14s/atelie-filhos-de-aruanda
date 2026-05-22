@@ -9,27 +9,13 @@ interface GoogleLoginButtonProps {
 }
 
 /**
- * handleGooglePrompt - Triggers the native Google FedCM credential prompt.
- * Requires a user gesture (click) to activate the browser's native
- * credential selector. Falls back silently if GSI is not loaded yet.
- *
- * @returns void
- */
-const handleGooglePrompt = () => {
-  const gsiPrompt = (window as unknown as {
-    google?: { accounts?: { id?: { prompt?: (callback?: unknown) => void } } };
-  }).google?.accounts?.id?.prompt;
-  if (gsiPrompt) {
-    gsiPrompt(undefined);
-  }
-};
-
-/**
  * GoogleLoginButton - Custom styled wrapper for Google login button.
  * Renders a visible custom button matching the project design system and
  * a hidden GoogleLogin component (sr-only) that initializes the GSI SDK.
- * When the user clicks the visible button, handleGooglePrompt triggers
- * the native FedCM credential prompt (no popup, no COOP error).
+ * When the user clicks the visible button, it triggers the native FedCM
+ * credential prompt (no popup, no COOP error). If the GSI SDK is not
+ * available (e.g., slow network, tracker blocker, empty client ID), it
+ * calls onError with a friendly message.
  *
  * @param onSuccess - Callback executed when Google login succeeds with credential response
  * @param onError - Callback executed when Google login fails with error object
@@ -42,8 +28,15 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
   isLoading,
 }) => {
   const handleClick = useCallback(() => {
-    handleGooglePrompt();
-  }, []);
+    const gsiPrompt = (window as unknown as {
+      google?: { accounts?: { id?: { prompt?: (callback?: unknown) => void } } };
+    }).google?.accounts?.id?.prompt;
+    if (!gsiPrompt) {
+      onError(new Error('Google Sign-In indisponível. Recarregue a página ou desative bloqueadores de script.'));
+      return;
+    }
+    gsiPrompt(undefined);
+  }, [onError]);
 
   return (
     <div
