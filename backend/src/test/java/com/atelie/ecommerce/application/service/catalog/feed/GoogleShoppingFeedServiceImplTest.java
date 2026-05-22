@@ -254,9 +254,9 @@ class GoogleShoppingFeedServiceImplTest {
 
             String result = feedService.generateFeed();
 
-            assertTrue(result.contains("<g:price>25.00 BRL</g:price>"), "Price must be present");
-            assertTrue(result.contains("<g:sale_price>40.00 BRL</g:sale_price>"),
-                    "Sale price (originalPrice) must be present when originalPrice > price");
+            assertTrue(result.contains("<g:price>40.00 BRL</g:price>"), "g:price must be the original (higher) price per Google Shopping spec");
+            assertTrue(result.contains("<g:sale_price>25.00 BRL</g:sale_price>"),
+                    "g:sale_price must be the discounted (lower) price per Google Shopping spec");
         }
 
         /**

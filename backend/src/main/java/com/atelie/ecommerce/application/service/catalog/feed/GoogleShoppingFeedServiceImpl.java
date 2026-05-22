@@ -127,10 +127,11 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
         writeAdditionalImageLinks(writer, product);
         writeElement(writer, "g:condition", CONDITION_NEW);
         writeElement(writer, "g:availability", resolveAvailability(variant));
-        writeElement(writer, "g:price", formatPrice(variant.getPrice()));
-
         if (variant.getOriginalPrice() != null && variant.getOriginalPrice().compareTo(variant.getPrice()) > 0) {
-            writeElement(writer, "g:sale_price", formatPrice(variant.getOriginalPrice()));
+            writeElement(writer, "g:price", formatPrice(variant.getOriginalPrice()));
+            writeElement(writer, "g:sale_price", formatPrice(variant.getPrice()));
+        } else {
+            writeElement(writer, "g:price", formatPrice(variant.getPrice()));
         }
 
         writeElement(writer, "g:brand", feedProperties.getBrand());
