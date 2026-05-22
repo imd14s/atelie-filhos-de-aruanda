@@ -1,5 +1,6 @@
-import React, { useCallback } from 'react';
-import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
+import React, { useCallback, useEffect } from 'react';
+import { CredentialResponse } from '@react-oauth/google';
+import { VITE_GOOGLE_CLIENT_ID } from '../config/env';
 import Button from './ui/Button';
 
 interface GoogleLoginButtonProps {
@@ -8,34 +9,68 @@ interface GoogleLoginButtonProps {
   isLoading: boolean;
 }
 
+interface GsiId {
+  initialize: (config: {
+    client_id: string;
+    callback: (response: CredentialResponse) => void;
+    use_fedcm_for_prompt?: boolean;
+  }) => void;
+  prompt: (callback?: unknown) => void;
+}
+
+type WindowWithGsi = { google?: { accounts?: { id?: GsiId } } };
+
 /**
- * GoogleLoginButton - Custom styled wrapper for Google login button.
- * Renders a visible custom button matching the project design system and
- * a hidden GoogleLogin component (sr-only) that initializes the GSI SDK.
- * When the user clicks the visible button, it triggers the native FedCM
- * credential prompt (no popup, no COOP error). If the GSI SDK is not
- * available (e.g., slow network, tracker blocker, empty client ID), it
- * calls onError with a friendly message.
+ * GoogleLoginButton — Custom-styled trigger for Google Identity Services.
  *
- * @param onSuccess - Callback executed when Google login succeeds with credential response
- * @param onError - Callback executed when Google login fails with error object
- * @param isLoading - Loading state that disables the button during authentication
- * @returns Styled Google login button component with FedCM flow
+ * Initializes GSI programmatically and triggers the One-Tap prompt on click.
+ * No hidden `<GoogleLogin>` iframe (which would 403 on `gsi/button` when the
+ * origin is not authorized for iframe embedding) and `use_fedcm_for_prompt:
+ * false` keeps the flow working even when the browser disables FedCM.
+ *
+ * @param onSuccess - Called with CredentialResponse when GSI returns an id_token.
+ * @param onError - Called with Error when the GSI script is missing at click time.
+ * @param isLoading - Disables the button while a parent flow is in progress.
  */
 const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
   onSuccess,
   onError,
   isLoading,
 }) => {
+  useEffect(() => {
+    if (!VITE_GOOGLE_CLIENT_ID) return undefined;
+    let cancelled = false;
+    let attempts = 0;
+    const interval = window.setInterval(() => {
+      if (cancelled) return;
+      attempts += 1;
+      const gsi = (window as unknown as WindowWithGsi).google?.accounts?.id;
+      if (gsi) {
+        window.clearInterval(interval);
+        gsi.initialize({
+          client_id: VITE_GOOGLE_CLIENT_ID,
+          callback: (response: CredentialResponse) => {
+            if (response.credential) onSuccess(response);
+          },
+          use_fedcm_for_prompt: false,
+        });
+      } else if (attempts >= 50) {
+        window.clearInterval(interval);
+      }
+    }, 100);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [onSuccess]);
+
   const handleClick = useCallback(() => {
-    const gsiPrompt = (window as unknown as {
-      google?: { accounts?: { id?: { prompt?: (callback?: unknown) => void } } };
-    }).google?.accounts?.id?.prompt;
-    if (!gsiPrompt) {
+    const gsi = (window as unknown as WindowWithGsi).google?.accounts?.id;
+    if (!gsi?.prompt) {
       onError(new Error('Google Sign-In indisponível. Recarregue a página ou desative bloqueadores de script.'));
       return;
     }
-    gsiPrompt(undefined);
+    gsi.prompt();
   }, [onError]);
 
   return (
@@ -81,18 +116,6 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
           </span>
         </div>
       </Button>
-
-      <div className="sr-only">
-        <GoogleLogin
-          onSuccess={onSuccess}
-          onError={() => onError(new Error('Google login failed'))}
-          use_fedcm_for_button
-          text="signin_with"
-          shape="rectangular"
-          theme="outline"
-          size="large"
-        />
-      </div>
     </div>
   );
 };
