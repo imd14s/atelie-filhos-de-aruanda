@@ -47,10 +47,21 @@ export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetPare
                                 className="text-gray-900 font-medium bg-transparent border-none p-0 focus:ring-0 w-full cursor-default"
                                 value={variant.title || [variant.size, variant.color].filter(Boolean).join(' - ') || 'Sem atributos'}
                             />
-                            <div className="flex gap-2 items-center">
-                                <span className="text-gray-500 text-xs">
-                                    {variant.stock} unidades
-                                </span>
+                <div className="flex gap-2 items-center">
+                  {variant.color && (
+                    <span className="bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded text-[10px] font-medium flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full bg-purple-400" />
+                      {variant.color}
+                    </span>
+                  )}
+                  {variant.size && (
+                    <span className="bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded text-[10px] font-medium">
+                      {variant.size}
+                    </span>
+                  )}
+                  <span className="text-gray-500 text-xs">
+                    {variant.stock} unidades
+                  </span>
                                 {(variant.weight || 0) > 0 && (
                                     <span className="text-gray-400 text-[10px] bg-gray-50 px-1 border rounded">
                                         {variant.weight}g | {variant.height}x{variant.width}x{variant.length}cm
