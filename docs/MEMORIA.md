@@ -4,6 +4,57 @@ Este documento registra a implementação completa do feed XML RSS 2.0 para Goog
 
 ---
 
+## Fix - ReferenceError "p is not defined" no BlogPostForm ao associar produtos (2026-05-22)
+
+### Problema Identificado
+Ao abrir a tela de criação/edição de artigo no Dashboard Admin e tentar associar um produto, a UI quebrava com:
+```
+Uncaught ReferenceError: p is not defined
+    at BlogPostForm.tsx:460:73
+    at Array.some (<anonymous>)
+    at BlogPostForm.tsx:460:55
+    at Array.map (<anonymous>)
+```
+O React desmontava o componente porque o callback de `.filter()` referenciava uma variável inexistente.
+
+### Causa Raiz
+Resíduo de uma renomeação parcial do parâmetro `p` → `product` em `dashboard/src/pages/blog/BlogPostForm.tsx`. Duas linhas ficaram inconsistentes:
+
+- **Linha 458 (antes):** `.filter((_product) => !productSearchTerm || p.title?.toLowerCase().includes(...))`
+  - Parâmetro renomeado para `_product` (prefixo `_` indicando não-uso), mas o corpo continuou usando `p.title`. `p` não existia no escopo.
+- **Linha 460 (antes):** `selectedProducts.some(product => p.id === product.id)`
+  - O callback do `.some()` recebia `product`, sombreando o `product` do `.map()` externo. O corpo usava `p.id`, também inexistente.
+
+O `.filter()` era avaliado a cada render do `.map()`, então o erro aparecia imediatamente ao abrir a seção de produtos com lista carregada.
+
+### Solução Adotada
+Restaurar a consistência semântica das duas linhas, eliminando o sombreamento:
+
+```tsx
+.filter((product) => !productSearchTerm || product.title?.toLowerCase().includes(productSearchTerm.toLowerCase()))
+.map((product) => {
+  const isSelected = selectedProducts.some((selectedProduct) => selectedProduct.id === product.id);
+  // ...
+})
+```
+
+- `.filter()`: parâmetro `product` (usado no corpo).
+- `.some()`: parâmetro renomeado para `selectedProduct` para evitar sombrear o `product` do `.map()` externo — comparação fica explícita: `selectedProduct.id === product.id`.
+
+### Padrão Estabelecido
+- **Renomeações de parâmetros em arrow-functions encadeadas exigem inspeção de TODO o escopo lexical interno.** Find-and-replace cego em arquivos com vários callbacks aninhados (`.filter`, `.map`, `.some`, `.find`) deixa referências órfãs que só explodem em runtime — TypeScript não pega porque `p` pode ser válido em outro escopo.
+- **Evitar sombreamento de parâmetros** em callbacks aninhados que iteram sobre coleções diferentes. Use nomes descritivos (`selectedProduct`, `originalProduct`) em vez de reusar `product` em múltiplos níveis.
+- **Avisos do TS/ESLint sobre parâmetros não usados (`_product`)** são um sinal forte de que uma renomeação ficou pela metade — verificar se o corpo do callback realmente não precisa do parâmetro.
+
+### Validação
+- Testes do blog passam: `BlogPostFlow.test.tsx`, `BlogPostVideoDDT.test.tsx`, `BlogCategoryFlow.test.tsx`, `BlogCategoryFormDDT.test.tsx`.
+- Falhas em `ProductsPage.test.tsx` e `ProductForm.test.tsx` no momento da correção são pré-existentes na `dev` (não relacionadas).
+
+### Nota — Warning `Unrecognized feature: 'web-share'` (RichTextEditor.tsx:35)
+Aparece junto com o erro mas é **independente e benigno**. Origina de um `<iframe>` interno do editor que declara `allow="web-share"` (uma Permissions Policy), mas o navegador ainda não reconhece a feature em todos os contextos. **Não bloqueia a UI** — é só ruído no console. Não deve ser confundido com o bug real.
+
+---
+
 ## Fix - Google Login Cross-Origin-Opener-Policy Error (2026-05-21)
 
 ### Problema Identificado

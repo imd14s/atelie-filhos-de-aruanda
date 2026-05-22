@@ -455,9 +455,9 @@ export function BlogPostForm() {
               <div className="p-8 text-center text-sm text-gray-500 italic">Nenhum produto encontrado.</div>
             ) : (
               allProducts
-                .filter((_product) => !productSearchTerm || p.title?.toLowerCase().includes(productSearchTerm.toLowerCase()))
+                .filter((product) => !productSearchTerm || product.title?.toLowerCase().includes(productSearchTerm.toLowerCase()))
                 .map((product) => {
-                  const isSelected = selectedProducts.some(product => p.id === product.id);
+                  const isSelected = selectedProducts.some((selectedProduct) => selectedProduct.id === product.id);
                   return (
                     <label key={product.id} className="flex items-center p-3 hover:bg-white cursor-pointer transition-colors group">
                       <input
