@@ -149,4 +149,27 @@ describe('GoogleLoginButton Component', () => {
 
     expect(mockPrompt).not.toHaveBeenCalled();
   });
+
+  it('should call onError when GSI SDK is not loaded', () => {
+    const windowWithGoogle = window as unknown as {
+      google?: unknown;
+    };
+    delete windowWithGoogle.google;
+
+    render(
+      <GoogleLoginButton
+        onSuccess={mockOnSuccess}
+        onError={mockOnError}
+        isLoading={false}
+      />
+    );
+
+    const button = screen.getByTestId('google-login-button-wrapper').querySelector('button');
+    fireEvent.click(button!);
+
+    expect(mockOnError).toHaveBeenCalledTimes(1);
+    expect(mockOnError).toHaveBeenCalledWith(
+      new Error('Google Sign-In indisponível. Recarregue a página ou desative bloqueadores de script.')
+    );
+  });
 });
