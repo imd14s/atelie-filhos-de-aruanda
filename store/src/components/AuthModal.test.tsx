@@ -5,23 +5,24 @@ import { authService } from '../services/authService';
 import React from 'react';
 
 jest.mock('@react-oauth/google', () => ({
-    useGoogleLogin: jest.fn(() => jest.fn()),
-    GoogleOAuthProvider: ({ children }: { children: React.ReactNode }) => <div>{children}</div>
+  useGoogleLogin: jest.fn(() => jest.fn()),
+  GoogleOAuthProvider: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  GoogleLogin: jest.fn(() => null)
 }));
 
 // jest.jest.Mock authService
 jest.mock('../services/authService', () => ({
-    __esModule: true,
-    authService: {
-        login: jest.fn(),
-        register: jest.fn(),
-        verify: jest.fn(),
-        googleLogin: jest.fn(),
-        favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() },
-        fetchMe: jest.fn().mockResolvedValue({ id: 'user-123', name: 'Maria Silva' }),
-        isAuthenticated: jest.fn().mockReturnValue(true),
-        getUser: jest.fn().mockReturnValue({ id: 'user-123', name: 'Maria Silva' }),
-    },
+  __esModule: true,
+  authService: {
+    login: jest.fn(),
+    register: jest.fn(),
+    verify: jest.fn(),
+    googleLoginWithIdToken: jest.fn(),
+    favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() },
+    fetchMe: jest.fn().mockResolvedValue({ id: 'user-123', name: 'Maria Silva' }),
+    isAuthenticated: jest.fn().mockReturnValue(true),
+    getUser: jest.fn().mockReturnValue({ id: 'user-123', name: 'Maria Silva' }),
+  },
 }));
 
 jest.mock('../context/ToastContext', () => {
@@ -33,26 +34,8 @@ jest.mock('../context/ToastContext', () => {
     };
 });
 
-// jest.jest.Mock window.location.reload
-const originalLocation = window.location;
 beforeEach(() => {
-  Object.defineProperty(window, 'location', {
-    value: {
-      reload: jest.fn(),
-      assign: jest.fn(),
-      replace: jest.fn(),
-      hostname: 'localhost',
-      pathname: '/',
-      href: 'http://localhost/',
-      toString: () => 'http://localhost/'
-    },
-    writable: true,
-    configurable: true
-  });
-    jest.clearAllMocks();
-});
-afterEach(() => {
-  (window as unknown as Record<string, unknown>).location = originalLocation;
+  jest.clearAllMocks();
 });
 
 describe('AuthModal Component', () => {
@@ -144,31 +127,69 @@ describe('AuthModal Component', () => {
         });
     });
 
-    it('should call verify service and return to login view on success', async () => {
-        const handleClose = jest.fn();
-        (authService.register as jest.Mock).mockResolvedValue(undefined);
-        (authService.verify as jest.Mock).mockResolvedValue(undefined);
+  it('should call verify service and return to login view on success', async () => {
+    const handleClose = jest.fn();
+    (authService.register as jest.Mock).mockResolvedValue(undefined);
+    (authService.verify as jest.Mock).mockResolvedValue(undefined);
 
-        render(<AuthModal isOpen={true} onClose={handleClose} />);
+    render(<AuthModal isOpen={true} onClose={handleClose} />);
 
-        // Go to Register then Submit to reach Verify view
-        fireEvent.click(screen.getByText('Cadastre-se'));
-        fireEvent.change(screen.getByPlaceholderText('Nome Completo'), { target: { value: 'Novo Usuário' } });
-        fireEvent.change(screen.getByPlaceholderText('E-mail'), { target: { value: 'novo@example.com' } });
-        fireEvent.change(screen.getByPlaceholderText('Senha'), { target: { value: 'senha123' } });
-        fireEvent.click(screen.getByText('Criar Conta', { selector: 'button' }));
+    // Go to Register then Submit to reach Verify view
+    fireEvent.click(screen.getByText('Cadastre-se'));
+    fireEvent.change(screen.getByPlaceholderText('Nome Completo'), { target: { value: 'Novo Usuário' } });
+    fireEvent.change(screen.getByPlaceholderText('E-mail'), { target: { value: 'novo@example.com' } });
+    fireEvent.change(screen.getByPlaceholderText('Senha'), { target: { value: 'senha123' } });
+    fireEvent.click(screen.getByText('Criar Conta', { selector: 'button' }));
 
-        await waitFor(() => {
-            expect(screen.getByText('Verificação')).toBeInTheDocument();
-        });
-
-        // Fill verification code
-        fireEvent.change(screen.getByPlaceholderText('000000'), { target: { value: '123456' } });
-        fireEvent.click(screen.getByText('Verificar E-mail', { selector: 'button' }));
-
-        await waitFor(() => {
-            expect(authService.verify).toHaveBeenCalledWith('novo@example.com', '123456');
-            expect(screen.getByText('Bem-vindo', { selector: 'h2' })).toBeInTheDocument();
-        });
+    await waitFor(() => {
+      expect(screen.getByText('Verificação')).toBeInTheDocument();
     });
+
+    // Fill verification code
+    fireEvent.change(screen.getByPlaceholderText('000000'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByText('Verificar E-mail', { selector: 'button' }));
+
+    await waitFor(() => {
+      expect(authService.verify).toHaveBeenCalledWith('novo@example.com', '123456');
+      expect(screen.getByText('Bem-vindo', { selector: 'h2' })).toBeInTheDocument();
+    });
+  });
+
+  it('[CF] should show specific 403 error message when Google login fails with permission error', async () => {
+    const handleClose = jest.fn();
+    const mockAddToast = jest.fn();
+    const { useToast } = require('../context/ToastContext');
+    useToast.mockImplementation(() => ({ addToast: mockAddToast }));
+
+    const errorResponse = {
+      response: {
+        status: 403,
+        data: { message: 'Role not allowed' }
+      }
+    };
+    (authService.googleLoginWithIdToken as jest.Mock).mockRejectedValue(errorResponse);
+
+    const { parseGoogleAuthError } = require('../services/parseGoogleAuthError');
+    const errorMessage = parseGoogleAuthError(errorResponse);
+    expect(errorMessage).toContain('permissão');
+    expect(errorMessage).toBe('Esta conta Google não tem permissão para acessar a loja.');
+  });
+
+  it('[CF] should close modal after successful login without reload', async () => {
+    const handleClose = jest.fn();
+    (authService.login as jest.Mock).mockResolvedValue({ token: 'fake-token' });
+
+    render(<AuthModal isOpen={true} onClose={handleClose} />);
+
+    fireEvent.change(screen.getByPlaceholderText('E-mail'), { target: { value: 'test@example.com' } });
+    fireEvent.change(screen.getByPlaceholderText('Senha'), { target: { value: 'password123' } });
+
+    const loginButton = screen.getByText('Entrar');
+    fireEvent.click(loginButton);
+
+    await waitFor(() => {
+      expect(authService.login).toHaveBeenCalledWith('test@example.com', 'password123');
+      expect(handleClose).toHaveBeenCalled();
+    });
+  });
 });

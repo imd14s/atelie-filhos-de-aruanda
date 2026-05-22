@@ -6,6 +6,7 @@ import Button from "./ui/Button";
 import { Input } from "./ui/Input";
 import { useToast } from "../context/ToastContext";
 import GoogleLoginButton from "./GoogleLoginButton";
+import { parseGoogleAuthError } from "../services/parseGoogleAuthError";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -27,30 +28,29 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
     if (!isOpen) return null;
 
-    const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
-        setLoading(true);
-        try {
-            const idToken = credentialResponse.credential;
-            if (!idToken) {
-                addToast("Falha ao obter credencial do Google.", "error");
-                return;
-            }
-            await authService.googleLoginWithIdToken(idToken);
-            addToast("Login realizado com sucesso!", "success");
-            onClose();
-            window.location.reload();
-} catch (error) {
-  console.error("[Google Login] Erro:", error);
-      addToast("Falha ao entrar com Google. Tente novamente.", "error");
-        } finally {
-            setLoading(false);
-        }
-    };
+const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
+  setLoading(true);
+  try {
+    const idToken = credentialResponse.credential;
+    if (!idToken) {
+      addToast("Falha ao obter credencial do Google.", "error");
+      return;
+    }
+    await authService.googleLoginWithIdToken(idToken);
+    addToast("Login realizado com sucesso!", "success");
+    onClose();
+  } catch (error) {
+    console.error("[Google Login] Erro:", error);
+    addToast(parseGoogleAuthError(error), "error");
+  } finally {
+    setLoading(false);
+  }
+};
 
 const handleGoogleError = (error: unknown) => {
   console.error("[Google Login] Erro OAuth:", error);
-        addToast("Falha ao autenticar com Google. Tente novamente.", "error");
-    };
+  addToast(parseGoogleAuthError(error), "error");
+};
 
     const resetState = () => {
         setView("LOGIN");
