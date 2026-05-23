@@ -56,7 +56,9 @@ class ShippingControllerDDTTest {
 		mockMvc.perform(post("/api/shipping/quotes").contentType(MediaType.APPLICATION_JSON).content(requestBody))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.provider").value("MELHOR_ENVIO"))
 				.andExpect(jsonPath("$.eligible").value(true)).andExpect(jsonPath("$.shippingCost").value(15.00))
-				.andExpect(jsonPath("$.options.length()").value(2));
+				.andExpect(jsonPath("$.options.length()").value(2))
+				.andExpect(jsonPath("$.options[0].name").value("Normal"))
+				.andExpect(jsonPath("$.options[1].name").value("Expressa"));
 	}
 
 	@Test

@@ -56,7 +56,7 @@ public class ShippingController {
 	}
 
 	private ShippingOptionResponse toOptionResponse(ShippingOptionVO optionValue) {
-		return ShippingOptionResponse.builder().identifier(optionValue.id()).title(optionValue.name()).price(optionValue.price())
+		return ShippingOptionResponse.builder().identifier(optionValue.id()).name(optionValue.name()).price(optionValue.price())
 				.deliveryTime(optionValue.deliveryTime()).freeShipping(optionValue.freeShipping()).providerCode(optionValue.providerCode())
 				.build();
 	}

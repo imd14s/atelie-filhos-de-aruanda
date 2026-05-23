@@ -124,14 +124,16 @@ public class MelhorEnvioAuthService {
 	}
 
 	/**
-	 * Returns the base URL based on the current mode.
+	 * Returns the Melhor Envio base URL.
+	 *
+	 * <p>Decisão arquitetural: o sandbox público do Melhor Envio exige um token próprio
+	 * (distinto do de produção). Como mantemos apenas um {@code MELHORENVIO_API_KEY} no
+	 * {@code .env}, todos os perfis (dev/prod) consultam a API de produção.
 	 *
 	 * @param providerName Ignored for now
-	 * @return The base URL
+	 * @return The Melhor Envio production base URL
 	 */
 	public String getBaseUrl(String providerName) {
-		return "sandbox".equalsIgnoreCase(mode)
-				? "https://sandbox.melhorenvio.com.br"
-				: "https://www.melhorenvio.com.br";
+		return "https://www.melhorenvio.com.br";
 	}
 }
