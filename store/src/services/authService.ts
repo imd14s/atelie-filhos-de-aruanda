@@ -154,9 +154,21 @@ export const authService = {
         isInitialized = true;
         window.dispatchEvent(new Event('auth-changed'));
         return null;
-      } catch {
-        // On error (401, 404, network), check if we have cached data
-        // Don't clear localStorage on network errors - user might be offline
+      } catch (profileError) {
+        // 401/403: sessão realmente inválida — limpamos cache para que chamadas
+        // subsequentes (cart, favorites, addresses) não disparem 401 em cascata
+        // e abram o AuthModal automaticamente via interceptor de api.ts.
+        const axiosError = profileError as { response?: { status?: number } };
+        const status = axiosError.response?.status;
+        if (status === 401 || status === 403) {
+          currentUser = null;
+          localStorage.removeItem('user');
+          localStorage.removeItem('token');
+          isInitialized = true;
+          window.dispatchEvent(new Event('auth-changed'));
+          return null;
+        }
+        // Erro de rede/timeout: preserva cache pois o usuário pode estar offline.
         const cachedUser = initializeUserFromStorage();
         if (cachedUser) {
           currentUser = cachedUser;

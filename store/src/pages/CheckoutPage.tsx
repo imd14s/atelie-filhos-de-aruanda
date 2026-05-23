@@ -148,6 +148,15 @@ const CheckoutPage: React.FC = () => {
 
     const total = subtotal + (currentShipping?.price || 0) - discount - pixDiscount;
 
+    /**
+     * Calcula opções de frete para o CEP informado e ajusta o frete atualmente selecionado.
+     * Espera: string CEP (>= 8 dígitos) e lê itens do cart via cartService.
+     * Retorna: void (atualiza shippingOptions, currentShipping e configMissing.shipping).
+     *
+     * Usa updater funcional em setCurrentShipping para NÃO depender de `currentShipping`
+     * no array de deps — caso contrário a identidade do callback mudaria a cada cálculo
+     * e qualquer useEffect que o tivesse como dep entraria em loop infinito.
+     */
     const handleCalculateShipping = useCallback(async (targetCep: string) => {
         if (!targetCep || targetCep.length < 8) return;
         setShippingLoading(true);
@@ -163,20 +172,19 @@ const CheckoutPage: React.FC = () => {
                 setShippingOptions(options);
             }
 
-            if (currentShipping) {
-                const stillAvailable = options.find(order => order.provider === currentShipping.provider);
-                if (stillAvailable) setCurrentShipping(stillAvailable);
-                else setCurrentShipping(null);
-            } else if (options.length > 0) {
-                // Seleciona o primeiro por padrão
-                setCurrentShipping(options[0]);
-            }
- } catch (shippingError) {
- console.error(shippingError);
- } finally {
- setShippingLoading(false);
+            setCurrentShipping(prevShipping => {
+                if (prevShipping) {
+                    const stillAvailable = options.find(order => order.provider === prevShipping.provider);
+                    return stillAvailable ?? null;
+                }
+                return options.length > 0 ? options[0] : null;
+            });
+        } catch (shippingError) {
+            console.error(shippingError);
+        } finally {
+            setShippingLoading(false);
         }
-    }, [currentShipping]);
+    }, []);
 
     const handleSelectAddress = useCallback((addr: Address) => {
         const normalizedCep = addr.zipCode.replace(/\D/g, '');
@@ -197,79 +205,84 @@ const CheckoutPage: React.FC = () => {
         handleCalculateShipping(normalizedCep);
     }, [handleCalculateShipping]);
 
-    useEffect(() => {
-        const initCheckout = async () => {
-            // Recarregar dados do usuário da API para garantir que temos o perfil completo
-            const updatedUser = await authService.fetchMe(true);
-            const user = updatedUser || JSON.parse(localStorage.getItem('user') || '{}');
+    /**
+     * Inicializa o checkout: carrega usuário, carrinho, endereços, cartões e calcula
+     * frete inicial. Espera: nada (lê de location.state e localStorage). Retorna: void.
+     *
+     * Estável via useCallback: depende apenas de callbacks já estáveis e do CEP vindo
+     * da navegação. Mudanças subsequentes de CEP digitado pelo usuário são tratadas
+     * em handleInputChange (que chama handleCalculateShipping diretamente).
+     */
+    const initCheckout = useCallback(async () => {
+        // Recarregar dados do usuário da API para garantir que temos o perfil completo
+        const updatedUser = await authService.fetchMe(true);
+        const checkoutUser = updatedUser || JSON.parse(localStorage.getItem('user') || '{}');
 
-            const currentCart = await cartService.get();
-            setCart(currentCart);
+        const currentCart = await cartService.get();
+        setCart(currentCart);
 
-            // GA4: Evento begin_checkout
-            if (currentCart.length > 0) {
-                const cartTotal = currentCart.reduce((accumulated: number, item: CartItem) => accumulated + (item.price * item.quantity), 0);
-                trackBeginCheckout(
-                    currentCart.map((item: CartItem) => ({
-                        item_id: item.id,
-                        item_name: item.name,
-                        price: item.price,
-                        quantity: item.quantity,
-                    })),
-                    cartTotal,
-                );
-            }
+        // GA4: Evento begin_checkout
+        if (currentCart.length > 0) {
+            const cartTotal = currentCart.reduce((accumulated: number, item: CartItem) => accumulated + (item.price * item.quantity), 0);
+            trackBeginCheckout(
+                currentCart.map((item: CartItem) => ({
+                    item_id: item.id,
+                    item_name: item.name,
+                    price: item.price,
+                    quantity: item.quantity,
+                })),
+                cartTotal,
+            );
+        }
 
-            if (user.id) {
-                const nameParts = user.name ? user.name.split(' ') : [];
-                setFormData(prev => ({
-                    ...prev,
-                    email: user.email || prev.email,
-                    nome: nameParts[0] || prev.nome,
-                    sobrenome: nameParts.slice(1).join(' ') || prev.sobrenome,
-                    telefone: user.cellphone || prev.telefone,
-                    tipoDocumento: (user.documentType as 'CPF' | 'CNPJ') || prev.tipoDocumento,
-                    documento: user.document || prev.documento
-                }));
+        if (checkoutUser.id) {
+            const nameParts = checkoutUser.name ? checkoutUser.name.split(' ') : [];
+            setFormData(prev => ({
+                ...prev,
+                email: checkoutUser.email || prev.email,
+                nome: nameParts[0] || prev.nome,
+                sobrenome: nameParts.slice(1).join(' ') || prev.sobrenome,
+                telefone: checkoutUser.cellphone || prev.telefone,
+                tipoDocumento: (checkoutUser.documentType as 'CPF' | 'CNPJ') || prev.tipoDocumento,
+                documento: checkoutUser.document || prev.documento
+            }));
 
-                try {
-                    const addresses = await authService.address.get();
-                    setSavedAddresses(addresses);
-                    if (addresses.length > 0) {
-                        setIsAddingNewAddress(false);
-                        // Seleciona o padrão se existir, senão o primeiro
- const defaultAddress = addresses.find((addr) => addr.isDefault);
- if (defaultAddress) {
- handleSelectAddress(defaultAddress);
- } else {
-                            handleSelectAddress(addresses[0]);
-                        }
+            try {
+                const addresses = await authService.address.get();
+                setSavedAddresses(addresses);
+                if (addresses.length > 0) {
+                    setIsAddingNewAddress(false);
+                    // Seleciona o padrão se existir, senão o primeiro
+                    const defaultAddress = addresses.find((addr) => addr.isDefault);
+                    if (defaultAddress) {
+                        handleSelectAddress(defaultAddress);
+                    } else {
+                        handleSelectAddress(addresses[0]);
                     }
-
-                    const cards = await authService.cards.get() as Card[];
-                    setSavedCards(cards);
-                    if (cards.length > 0) {
-                        setIsAddingNewCard(false);
-                        setSelectedCardId(cards[0].id);
-                    }
-                } catch (addrLoadError) {
-  console.error(addrLoadError);
                 }
-            }
 
-            if (formData.cep && formData.cep.length === 8 && currentCart.length > 0) {
-                handleCalculateShipping(formData.cep);
-            } else if (cep) {
-                handleCalculateShipping(cep);
+                const cards = await authService.cards.get() as Card[];
+                setSavedCards(cards);
+                if (cards.length > 0) {
+                    setIsAddingNewCard(false);
+                    setSelectedCardId(cards[0].id);
+                }
+            } catch (addrLoadError) {
+                console.error(addrLoadError);
             }
-        };
+        }
 
+        if (cep) {
+            handleCalculateShipping(cep);
+        }
+    }, [cep, handleCalculateShipping, handleSelectAddress]);
+
+    useEffect(() => {
+        initCheckout();
         const handleCartChange = () => initCheckout();
         window.addEventListener('cart-updated', handleCartChange);
-        initCheckout();
-
         return () => window.removeEventListener('cart-updated', handleCartChange);
-    }, [cep, formData.cep, handleCalculateShipping, handleSelectAddress]);
+    }, [initCheckout]);
 
     // Scroll para o topo da mensagem de sucesso quando o pedido for criado
     useEffect(() => {
@@ -525,12 +538,15 @@ cardFormRef.current = null;
         validateCurrentCoupon(couponCode);
     };
 
-    // Reatividade: Re-validar cupom automaticamente se o carrinho mudar
+    // Reatividade: Re-validar cupom automaticamente se o subtotal ou quantidade de itens mudar.
+    // NÃO incluir validateCurrentCoupon nas deps: sua identidade muda a cada referência nova
+    // de `cart` no useCallback original, o que dispararia re-validações redundantes a cada render.
     useEffect(() => {
         if (appliedCoupon) {
             validateCurrentCoupon(appliedCoupon.code);
         }
-    }, [subtotal, cart.length, appliedCoupon, validateCurrentCoupon]); // Re-valida se o total ou qte de itens mudar
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [subtotal, cart.length, appliedCoupon?.code]);
 
     const handleInputChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = event.target;

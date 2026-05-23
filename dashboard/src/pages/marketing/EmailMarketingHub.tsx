@@ -524,16 +524,22 @@ const templatesContent = templatesRes.data.content || [];
     setTemplates(normalizedTemplates);
     setSignatures(normalizedSignatures);
 
-            if (normalizedSignatures.length > 0 && !selectedSignatureId) {
-                // handleSelectSignature is defined below, so we need to move its definition up or use it carefully
-                // But wait, handleselectsignature just sets state.
-                setSelectedSignatureId(normalizedSignatures[0].id || null);
-                setSignatureForm(normalizedSignatures[0]);
+            // Usa updater funcional para checar selectedSignatureId atual sem precisar
+            // dele no array de deps — evitar dep instável que reidentifica o callback
+            // e provoca chamadas duplicadas ao /marketing/email-templates e /marketing/signatures.
+            if (normalizedSignatures.length > 0) {
+                setSelectedSignatureId(prevSelected => {
+                    if (!prevSelected) {
+                        setSignatureForm(normalizedSignatures[0]);
+                        return normalizedSignatures[0].id || null;
+                    }
+                    return prevSelected;
+                });
             }
         } catch (error) {
             console.error('Error loading design data:', error);
         }
-    }, [selectedSignatureId]);
+    }, []);
 
     const handleSaveTemplate = async () => {
         if (!editingTemplate) return;

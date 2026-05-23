@@ -4,6 +4,64 @@ Este documento registra a implementação completa do feed XML RSS 2.0 para Goog
 
 ---
 
+## Fix - Loop infinito no CheckoutPage causando "DDoS" e AuthModal abrindo sozinho (2026-05-23)
+
+### Problema Identificado
+Ao abrir a página de checkout (Store), o frontend disparava chamadas em loop contra a API (`/users/profile`, `/cart`, `/addresses`, `/customer/cards`, `/shipping/quotes`) — comportamento que parecia um ataque DDoS interno. Sintomas observáveis:
+- Modal de login (`AuthModal`) abria e reabria sozinho a cada ~3 segundos.
+- Ao clicar em uma opção de frete diferente, o loop se intensificava.
+- Em sessões com cookie expirado, o problema era crítico (401 em cascata).
+
+### Causa Raiz
+Cadeia de dependências cíclica em `store/src/pages/CheckoutPage.tsx` entre dois `useCallback` e o `useEffect` de inicialização:
+
+```tsx
+// (ANTES) — instável
+const handleCalculateShipping = useCallback(async (targetCep) => {
+    // ...
+    setCurrentShipping(options[0]);     // muda currentShipping
+}, [currentShipping]);                   // depende dele → identidade muda
+
+const handleSelectAddress = useCallback((addr) => {
+    handleCalculateShipping(...);
+}, [handleCalculateShipping]);            // cascata: muda junto
+
+useEffect(() => {
+    const initCheckout = async () => { /* várias chamadas API */ };
+    initCheckout();
+    // ...
+}, [cep, formData.cep, handleCalculateShipping, handleSelectAddress]);
+//        deps instáveis → loop infinito
+```
+
+A cada ciclo:
+1. `initCheckout` chamava `fetchMe(true)`, `cartService.get()`, `address.get()`, `cards.get()`, `calculateShipping()`.
+2. `handleSelectAddress(default)` → `handleCalculateShipping(cep)` → `setCurrentShipping(...)`.
+3. `currentShipping` mudava → `handleCalculateShipping` ganhava nova identidade.
+4. `handleSelectAddress` também (depende dela).
+5. `useEffect` detectava mudança de deps → rodava de novo → volta ao passo 1.
+
+Agravante em `store/src/services/authService.ts`: o `fetchMe()` no catch de 401 **preservava** o user em localStorage (lógica antiga para "offline"). Resultado: cada nova chamada autenticada (`/cart`, `/addresses`, etc.) também 401, e o interceptor de `api.ts` disparava `open-auth-modal` repetidamente — modal "abrindo sozinho".
+
+### Solução Adotada
+1. **`handleCalculateShipping`**: trocar a leitura direta de `currentShipping` por updater funcional (`setCurrentShipping(prev => ...)`) e remover `currentShipping` das deps. Callback agora tem deps `[]` → identidade estável.
+2. **`initCheckout` movido para `useCallback`** com deps `[cep, handleCalculateShipping, handleSelectAddress]` (todas estáveis). Removida dependência de `formData.cep` no efeito — mudanças de CEP digitado pelo usuário já são tratadas em `handleInputChange` (que chama `handleCalculateShipping` diretamente).
+3. **`useEffect` de init**: deps reduzidas para `[initCheckout]` (estável). Listener de `cart-updated` mantido dentro do mesmo effect.
+4. **Re-validação de cupom**: deps trocadas de `[subtotal, cart.length, appliedCoupon, validateCurrentCoupon]` para `[subtotal, cart.length, appliedCoupon?.code]` com `eslint-disable-next-line react-hooks/exhaustive-deps` comentado. Evita re-validações redundantes a cada novo `cart`.
+5. **`authService.fetchMe`**: alinhar política em 401/403 do `/users/profile` — agora limpa `user` e `token` do localStorage e dispara `auth-changed`, ao invés de manter cache obsoleto. Erros de rede/timeout continuam preservando cache (cobertura offline). Resolve a cascata de 401s subsequentes que abriam o modal.
+6. **Bônus — `dashboard/src/pages/marketing/EmailMarketingHub.tsx`**: `loadDesignData` tinha `[selectedSignatureId]` em deps mas também chamava `setSelectedSignatureId` internamente, dobrando as chamadas a `/marketing/email-templates` e `/marketing/signatures`. Corrigido com updater funcional, deps `[]`.
+
+### Como Verificar
+- Abrir DevTools → Network ao entrar em `/checkout` com sessão válida: deve disparar `/users/profile`, `/cart`, `/addresses`, `/customer/cards`, `/shipping/quotes` **uma única vez** cada.
+- Clicar em opção de frete diferente: **não** dispara nova chamada a `/users/profile` nem `/cart` (apenas o rádio muda visualmente).
+- Limpar cookies/localStorage do site, recarregar `/`: nenhum 401 em `/cart`, `/addresses`, `/customer/cards` — `fetchMe` já limpa tudo após 401 em `/users/profile`.
+- AuthModal: só abre via ação explícita (clique em "Entrar", `Finalizar Pedido` sem login etc.), nunca espontaneamente.
+
+### Lição Aprendida
+**Nunca passe `useCallback` para o array de deps de um `useEffect` se o próprio callback depender de estado que ele mesmo altera.** Use o setter funcional (`setX(prev => ...)`) para quebrar a cadeia. Se o callback **precisa** ler estado para decidir, mova para `useRef` ou desestruture a deps em valores escalares estáveis.
+
+---
+
 ## Fix - ReferenceError "p is not defined" no BlogPostForm ao associar produtos (2026-05-22)
 
 ### Problema Identificado
