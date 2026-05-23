@@ -4,6 +4,40 @@ Este documento registra a implementação completa do feed XML RSS 2.0 para Goog
 
 ---
 
+## Fix - Aba "Assinaturas" sem editar/excluir funcionais (2026-05-23)
+
+### Problema Identificado
+Na aba *Criação → Assinaturas Digitais* do EmailMarketingHub, o usuário não conseguia editar nem excluir uma assinatura listada à esquerda.
+
+### Causa Raiz
+O item da lista era um `<button>` que envolvia toda a área clicável. Dentro dele havia um `<div>` com um `<Trash2>` exibindo um `onClick` para deletar — mas:
+1. HTML proíbe aninhar elementos interativos (button dentro de button); o React render era válido mas o handler aninhado tinha comportamento imprevisível em alguns browsers/touch.
+2. O ícone de lixeira ficava com `opacity-0 group-hover:opacity-100`, invisível no estado padrão e inacessível em dispositivos sem hover.
+3. Quando a assinatura já estava selecionada, o slot mostrava apenas um `CheckCircle` e o ícone de delete sumia completamente.
+4. Não existia botão visível de "Editar" — a seleção do card carregava o form, mas o usuário não tinha como saber.
+
+### Solução Adotada
+Reescrito o item da lista em `dashboard/src/pages/marketing/EmailMarketingHub.tsx`:
+- O wrapper externo virou `<div>`. Dentro, três áreas separadas: um `<button type="button">` para selecionar (texto/identificação), um botão Editar (`<Edit2>`) e um botão Excluir (`<Trash2>`).
+- Os botões Editar/Excluir agora ficam **sempre visíveis** (removido `opacity-0`), com `aria-label` e `data-testid`.
+- O `CheckCircle` indicador de seleção é exibido junto, não substituindo os botões.
+- Editar chama o mesmo `handleSelectSignature` (que carrega o form no painel direito); o submit posterior dispara PUT em `/marketing/signatures/{id}`.
+- Excluir chama `handleDeleteSignature(id)`, que pede `confirm` e faz DELETE.
+
+### Testes
+`dashboard/src/pages/marketing/EmailMarketingHub.test.tsx` ganhou 4 novos casos:
+1. Clicar em editar carrega os campos no form (busca por `findByDisplayValue('Everson')`).
+2. Submeter o form após editar dispara PUT em `/marketing/signatures/{id}` (não POST).
+3. Clicar em excluir abre `window.confirm` e, ao aceitar, faz DELETE.
+4. Recusar o confirm não chama DELETE.
+
+Resultado: 7/7 do EmailMarketingHub. Suíte dashboard global: 245 passed / 12 failed (era 241/12). Zero regressões.
+
+### Lição Aprendida
+**Botões interativos não devem ser aninhados dentro de outro elemento clicável** — o resultado é UX inconsistente entre browsers e quebra em screen readers. Quando um cartão precisa ser clicável **e** ter ações inline, separar em `<div>` (área principal com `<button>` próprio) + slots independentes para ações secundárias é a forma correta.
+
+---
+
 ## Fix - EmailMarketingHub: logo órfã e gatilho sem seletor de template (2026-05-23)
 
 ### Problemas Identificados
