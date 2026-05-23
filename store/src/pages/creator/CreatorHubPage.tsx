@@ -22,16 +22,32 @@ const AffiliateHubPage: React.FC = () => {
   const [coupon, setCoupon] = useState<AffiliateCoupon | null>(null);
   const [commissions, setCommissions] = useState<AffiliateCommission[]>([]);
 
-  const [loading, setLoading] = useState<boolean>(true);
+const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'dashboard' | 'coupons' | 'commissions'>('dashboard');
   const [isSendingSupport, setIsSendingSupport] = useState<boolean>(false);
   const { addToast } = useToast();
 
+  const handleSendSupport = useCallback(async () => {
+    if (!affiliate?.id) return;
+    setIsSendingSupport(true);
+    try {
+      await creatorService.sendSupportMessage({
+        affiliateId: affiliate.id,
+        message: 'Preciso de ajuda com...',
+      });
+      addToast('Mensagem enviada com sucesso!', 'success');
+    } catch {
+      addToast('Erro ao enviar mensagem. Tente novamente.', 'error');
+    } finally {
+      setIsSendingSupport(false);
+    }
+  }, [affiliate?.id, addToast]);
+
   useEffect(() => {
     const fetchData = async () => {
       if (!affiliate || affiliate.status !== 'APPROVED') return;
-      
+
       setLoading(true);
       setError(null);
 
@@ -91,35 +107,19 @@ const AffiliateHubPage: React.FC = () => {
     );
   }
 
-  const handleShare = () => {
-    if (navigator.share && coupon) {
-      navigator.share({
-        title: 'Meu Cupom de Desconto',
-        text: `Use meu cupom ${coupon.code} e ganhe desconto!`,
-        url: window.location.href,
-      }).catch(console.error);
-    } else {
-      addToast('Compartilhamento não suportado neste navegador.', 'info');
-    }
-  };
+const handleShare = () => {
+  if (navigator.share && coupon) {
+    navigator.share({
+      title: 'Meu Cupom de Desconto',
+      text: `Use meu cupom ${coupon.code} e ganhe desconto!`,
+      url: window.location.href,
+    }).catch(console.error);
+  } else {
+    addToast('Compartilhamento não suportado neste navegador.', 'info');
+  }
+};
 
-  const handleSendSupport = useCallback(async () => {
-    if (!affiliate?.id) return;
-    setIsSendingSupport(true);
-    try {
-      await creatorService.sendSupportMessage({
-        affiliateId: affiliate.id,
-        message: 'Preciso de ajuda com...',
-      });
-      addToast('Mensagem enviada com sucesso!', 'success');
-    } catch {
-      addToast('Erro ao enviar mensagem. Tente novamente.', 'error');
-    } finally {
-      setIsSendingSupport(false);
-    }
-  }, [affiliate?.id, addToast]);
-
-  return (
+return (
     <>
       <SEO
         title="Central do Afiliado | Ateliê Filhos de Aruanda"
