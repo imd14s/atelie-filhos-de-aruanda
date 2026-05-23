@@ -44,4 +44,8 @@ backend/logs/java_error_in_*.log
 bin/
 .dev-logs/
 terminal_erro.md
+backend/uploads/
+
+# --- AI tooling local outputs ---
+.opencode/
 
