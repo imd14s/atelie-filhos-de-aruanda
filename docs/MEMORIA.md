@@ -4,6 +4,53 @@ Este documento registra a implementação completa do feed XML RSS 2.0 para Goog
 
 ---
 
+## Reset - Consolidação Flyway V1..V72 → V1 único (2026-05-23)
+
+### Problema Identificado
+Ao tentar criar uma assinatura de e-mail no dashboard (`POST /api/marketing/signatures`), o backend retornava 409 Conflict com SQL error:
+```
+null value in column "name" of relation "email_signatures" violates not-null constraint
+```
+
+O formulário do frontend estava completo. A causa estava no banco: a tabela `email_signatures` tinha **duas colunas NOT NULL** — `name` (legada) e `title` (atual). A entidade JPA escreve apenas em `title` (`@Column(name = "title") private String name`), deixando `name` como `NULL`.
+
+### Causa Raiz
+1. A migration `V61__rename_email_signatures_name_to_title.sql` existia na codebase mas **não constava no `flyway_schema_history`** do banco local — provavelmente o ddl-auto=update do Hibernate criou `title` antes da V61 rodar, e o Flyway pulou V61 (`out-of-order=true` ou registro removido).
+2. Nenhum teste detectava: o `EmailSignatureControllerDDTTest` mocka o `EmailSignatureService` com `@MockBean`, então o caminho real até o banco nunca é exercitado.
+3. Não existia `EmailMarketingHub.test.tsx` no dashboard.
+4. E2E só selecionava assinaturas existentes; nenhum spec criava uma nova.
+
+### Solução Adotada — Reset de Baseline
+Em vez de adicionar uma V73 corretiva, **consolidamos todas as 37 migrations aplicadas (V1 + V2 + V35..V72) em um único `V1__init_schema.sql`** representando o schema final, com a coluna legada já removida. Autorizado pelo usuário em ambiente dev.
+
+**Passos executados:**
+1. `ALTER TABLE email_signatures DROP COLUMN IF EXISTS name` no banco vivo para limpar resíduo da V61 pulada.
+2. `pg_dump --schema-only --no-owner --no-privileges --exclude-table=flyway_schema_history` gerou o schema completo (58 tabelas, 1 extensão pgcrypto, ~2.5k linhas).
+3. Sanitização: remoção das diretivas psql-only (`\restrict`, `\unrestrict`) e dos `SET` iniciais que o Flyway não interpreta.
+4. Substituição do `V1__init_schema.sql` antigo (que já era um consolidado V1-V34) pelo novo consolidado V1-V72.
+5. `git rm` de todas as 36 migrations entre V2 e V72.
+6. `docker compose down`, `docker volume rm ateliefilhosdearuanda-_ecommerce_postgres_data`, `docker compose build backend`, `docker compose up -d`.
+7. Flyway aplicou apenas a nova V1; backend subiu sem erros.
+
+### Validação
+- `flyway_schema_history` após reset:
+  ```
+  version=1 | description="init schema" | success=true
+  ```
+- `\d email_signatures`: apenas coluna `title` NOT NULL, sem `name`.
+- `POST /api/marketing/signatures` com payload completo → **HTTP 201 Created**, registro persistido com `title=Assinatura Principal`.
+- Backend: `mvn test -Dtest=EmailSignatureControllerDDTTest` → 8/8 testes verdes.
+- Store: 139 passed / 36 failed (idêntico ao baseline antes do reset).
+- Dashboard: 238 passed / 12 failed (idêntico ao baseline antes do reset).
+
+### Como Replicar em Outros Ambientes
+Quem clonar a branch precisará dropar o `flyway_schema_history` e o volume existente — o Flyway recusa aplicar V1 num banco que tenha versões > 1 registradas como aplicadas. Em prod isso exigiria `flyway repair` ou cópia manual do `installed_rank` máximo para 1.
+
+### Lição Aprendida
+**Tests com `@MockBean` em DDTs de controller não detectam schema drift.** A pirâmide de testes do projeto (DB > backend tests > backend > frontend tests > frontend) só funciona se houver pelo menos uma camada que exercite a persistência real — por exemplo, `@SpringBootTest` com Testcontainers ou TestRestTemplate batendo no banco H2 com migrations Flyway aplicadas. Considerar adicionar essa camada de integração para fluxos críticos (criar/salvar/deletar entidades de domínio).
+
+---
+
 ## Fix - Loop infinito no CheckoutPage causando "DDoS" e AuthModal abrindo sozinho (2026-05-23)
 
 ### Problema Identificado

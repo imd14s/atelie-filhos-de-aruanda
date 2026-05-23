@@ -1,642 +1,2597 @@
 -- =============================================================================
 -- V1__init_schema.sql
--- SCHEMA DEFINITIVO E SINCRONIZADO (CONSOLIDADO V1-V34)
--- Corrigido para evitar SchemaManagementException (Hibernate 6)
--- Versão Finalizada após Auditoria de Entidades
+-- SCHEMA CONSOLIDADO V1-V72 (incluindo V61 corretiva)
+--
+-- Reset de baseline: este arquivo substitui o histórico anterior de 37
+-- migrations (V1 + V2 + V35..V72) e representa o estado atual do schema
+-- como dumpado do banco dev em 2026-05-23, já com a coluna legada
+-- `email_signatures.name` removida (intenção da V61, que havia sido
+-- pulada no histórico do Flyway local).
+--
+-- Para aplicar: dropar o banco e reiniciar o backend — o Flyway recriará
+-- tudo a partir desta única migration.
 -- =============================================================================
 
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- 1. CONFIGURAÇÕES E SISTEMA
-CREATE TABLE system_config (
-    config_key VARCHAR(100) PRIMARY KEY,
-    config_value TEXT,
-    config_json TEXT, -- String no Java
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+--
+-- Name: pgcrypto; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
+
+
+--
+-- Name: EXTENSION pgcrypto; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON EXTENSION pgcrypto IS 'cryptographic functions';
+
+
+
+
+--
+-- Name: abandoned_cart_configs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.abandoned_cart_configs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    active boolean DEFAULT false NOT NULL,
+    enabled boolean DEFAULT false,
+    wait_time_minutes integer DEFAULT 60 NOT NULL,
+    email_template_id uuid,
+    max_reminders integer DEFAULT 1 NOT NULL,
+    coupon_id uuid,
+    triggers json,
+    metadata json,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE feature_flags (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    key VARCHAR(255) NOT NULL UNIQUE,
-    flag_key VARCHAR(255) UNIQUE, 
-    description VARCHAR(512),
-    active BOOLEAN NOT NULL DEFAULT FALSE,
-    enabled BOOLEAN DEFAULT FALSE, 
-    value_json TEXT,
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: affiliate_commissions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.affiliate_commissions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    affiliate_id uuid NOT NULL,
+    order_id uuid NOT NULL,
+    value numeric(19,2) NOT NULL,
+    status character varying(20) DEFAULT 'PENDING'::character varying NOT NULL,
+    available_at timestamp without time zone,
+    paid_at timestamp without time zone,
+    cancelled_at timestamp without time zone,
+    cancellation_reason text,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT chk_commission_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'AVAILABLE'::character varying, 'PAID'::character varying, 'CANCELLED'::character varying])::text[]))),
+    CONSTRAINT chk_commission_value CHECK ((value >= (0)::numeric))
 );
 
-CREATE TABLE configuracoes_ia (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    nome_ia VARCHAR(255) NOT NULL,
-    api_key VARCHAR(255) NOT NULL,
-    pre_prompt TEXT,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: TABLE affiliate_commissions; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.affiliate_commissions IS 'Registro de comissões geradas por vendas de afiliados.';
+
+
+--
+-- Name: affiliate_coupons; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.affiliate_coupons (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    affiliate_id uuid NOT NULL,
+    coupon_id uuid NOT NULL,
+    discount_percentage numeric(5,2) DEFAULT 5.00 NOT NULL,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT chk_discount_percentage CHECK (((discount_percentage >= (0)::numeric) AND (discount_percentage <= (5)::numeric)))
 );
 
--- 2. USUÁRIOS E SEGURANÇA
-CREATE TABLE users (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(255) NOT NULL,
-    email VARCHAR(255) NOT NULL UNIQUE,
-    password VARCHAR(255),
-    role VARCHAR(20) NOT NULL DEFAULT 'CUSTOMER',
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    email_verified BOOLEAN NOT NULL DEFAULT FALSE,
-    verification_token VARCHAR(255),
-    reset_password_token VARCHAR(255),
-    reset_password_expires_at TIMESTAMP,
-    mp_customer_id VARCHAR(100),
-    photo_url VARCHAR(512),
-    google_id VARCHAR(255),
-    subscribed_newsletter BOOLEAN DEFAULT FALSE,
-    cellphone VARCHAR(20),
-    document VARCHAR(20),     -- Novo Campo
-    document_type VARCHAR(20), -- Novo Campo
-    birth_date DATE,
-    gender VARCHAR(20),
-    verification_sent_at TIMESTAMP,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(), -- LocalDateTime
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()  -- LocalDateTime
+
+--
+-- Name: TABLE affiliate_coupons; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.affiliate_coupons IS 'Vínculos de cupons específicos para cada afiliado.';
+
+
+--
+-- Name: affiliate_support_messages; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.affiliate_support_messages (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    affiliate_id uuid NOT NULL,
+    message text NOT NULL,
+    response text,
+    status character varying(20) DEFAULT 'PENDING'::character varying NOT NULL,
+    responded_at timestamp without time zone,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT chk_support_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'ANSWERED'::character varying, 'CLOSED'::character varying])::text[])))
 );
 
-CREATE TABLE user_addresses (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    label VARCHAR(255) NOT NULL,
-    street VARCHAR(255) NOT NULL,
-    number VARCHAR(128) NOT NULL,
-    complement VARCHAR(255),
-    neighborhood VARCHAR(255) NOT NULL,
-    city VARCHAR(255) NOT NULL,
-    state VARCHAR(2) NOT NULL,
-    zip_code VARCHAR(10) NOT NULL,
-    is_default BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: affiliates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.affiliates (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    status character varying(20) DEFAULT 'PENDING'::character varying NOT NULL,
+    code character varying(20) NOT NULL,
+    commission_rate numeric(5,2) DEFAULT 10.00 NOT NULL,
+    applied_at timestamp without time zone,
+    approved_at timestamp without time zone,
+    rejected_at timestamp without time zone,
+    suspended_at timestamp without time zone,
+    rejection_reason text,
+    suspension_reason text,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    bank_code character varying(10),
+    bank_agency character varying(20),
+    bank_account character varying(30),
+    bank_account_type character varying(20),
+    pix_key character varying(255),
+    name character varying(255) NOT NULL,
+    email character varying(255) NOT NULL,
+    CONSTRAINT chk_commission_rate CHECK (((commission_rate >= (0)::numeric) AND (commission_rate <= (50)::numeric))),
+    CONSTRAINT chk_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'SUSPENDED'::character varying])::text[])))
 );
 
--- 3. CATÁLOGO E PRODUTOS
-CREATE TABLE categories (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(255) NOT NULL UNIQUE,
-    slug VARCHAR(255) UNIQUE,
-    description TEXT,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: TABLE affiliates; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.affiliates IS 'Tabela que armazena os perfis de Afiliados do programa de parcerias.';
+
+
+--
+-- Name: COLUMN affiliates.bank_code; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.affiliates.bank_code IS 'Código do banco (ex: 001 para BB, 237 para Bradesco)';
+
+
+--
+-- Name: COLUMN affiliates.bank_agency; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.affiliates.bank_agency IS 'Número da agência bancária';
+
+
+--
+-- Name: COLUMN affiliates.bank_account; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.affiliates.bank_account IS 'Número da conta com dígito';
+
+
+--
+-- Name: COLUMN affiliates.bank_account_type; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.affiliates.bank_account_type IS 'Tipo de conta (CHECKING, SAVINGS)';
+
+
+--
+-- Name: COLUMN affiliates.pix_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.affiliates.pix_key IS 'Chave PIX principal para pagamentos';
+
+
+--
+-- Name: COLUMN affiliates.name; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.affiliates.name IS 'Nome do afiliado para exibição';
+
+
+--
+-- Name: COLUMN affiliates.email; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.affiliates.email IS 'E-mail do afiliado para contato';
+
+
+--
+-- Name: analytics_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.analytics_events (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    event_type character varying(100) NOT NULL,
+    product_id uuid,
+    user_id uuid,
+    session_id character varying(255),
+    device_type character varying(255),
+    browser character varying(512),
+    country character varying(100),
+    state character varying(100),
+    city character varying(100),
+    metadata jsonb,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    variant_id uuid
 );
 
-CREATE TABLE products (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    alert_enabled BOOLEAN NOT NULL DEFAULT FALSE,
-    parent_variant_id UUID,
-    last_notified_price DECIMAL(19,2),
-    slug VARCHAR(255) UNIQUE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: audit_logs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.audit_logs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    performed_by_user_id character varying(255),
+    performed_by_user_name character varying(255),
+    performed_by_user_email character varying(255),
+    action character varying(255) NOT NULL,
+    resource character varying(255) NOT NULL,
+    resource_id character varying(255),
+    details text,
+    ip_address character varying(45),
+    tenant_id character varying(255),
+    "timestamp" timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE product_variants (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    sku VARCHAR(255) NOT NULL UNIQUE,
-    gtin VARCHAR(255),
-    name VARCHAR(255),
-    description TEXT,
-    price DECIMAL(19,2),
-    original_price DECIMAL(19,2),
-    stock_quantity INTEGER NOT NULL DEFAULT 0,
-    weight DECIMAL(19,2),
-    height DECIMAL(19,2),
-    width DECIMAL(19,2),
-    length DECIMAL(19,2),
-    color VARCHAR(255),
-    size VARCHAR(255),
-    is_main BOOLEAN NOT NULL DEFAULT FALSE,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: blog_categories; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.blog_categories (
+    id uuid NOT NULL,
+    slug character varying(100) NOT NULL,
+    parent_id uuid,
+    active boolean DEFAULT true,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    title character varying(255) NOT NULL
 );
 
-CREATE TABLE product_media (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    variant_id UUID REFERENCES product_variants(id) ON DELETE SET NULL,
-    url VARCHAR(512) NOT NULL,
-    type VARCHAR(100) NOT NULL DEFAULT 'IMAGE', -- IMAGE, VIDEO (V2: VARCHAR 20 -> 100)
-    is_cover BOOLEAN NOT NULL DEFAULT FALSE,
-    sort_order INTEGER NOT NULL DEFAULT 0,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: blog_comments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.blog_comments (
+    id uuid NOT NULL,
+    post_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    content text NOT NULL,
+    status character varying(20) DEFAULT 'PENDING'::character varying,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    reply text,
+    replied_at timestamp without time zone
 );
 
--- 4. VENDAS E CHECKOUT
-CREATE TABLE orders (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
-    customer_name VARCHAR(255),
-    customer_email VARCHAR(255),
-    customer_phone VARCHAR(50), -- V2: VARCHAR 20 -> 50
-    customer_document VARCHAR(255),
-    status VARCHAR(100) NOT NULL, -- V2: VARCHAR 50 -> 100
-    total_amount DECIMAL(19,2) NOT NULL,
-    payment_method VARCHAR(100),
-    discount DECIMAL(19,2),
-    source VARCHAR(255), -- V2: VARCHAR 50 -> 255
-    external_id VARCHAR(255),
-    utm_source VARCHAR(255),
-    utm_medium VARCHAR(255),
-    utm_campaign VARCHAR(255),
-    shipping_street VARCHAR(255),
-    shipping_number VARCHAR(128),
-    shipping_complement VARCHAR(255),
-    shipping_neighborhood VARCHAR(255),
-    shipping_city VARCHAR(255),
-    shipping_state VARCHAR(2),
-    shipping_zip_code VARCHAR(10),
-    shipping_cost DECIMAL(19,2),
-    shipping_provider VARCHAR(255),
-    shipping_service_id VARCHAR(255),
-    label_url_me VARCHAR(512),
-    label_url_custom VARCHAR(512),
-    invoice_url VARCHAR(512),
-    tracking_code VARCHAR(100),
-    shipping_id_external VARCHAR(255),
-    document_expiry_date TIMESTAMP,
-    cancel_reason VARCHAR(500),
-    payment_external_id VARCHAR(255),
-    refund_id VARCHAR(255),
-    reverse_tracking_code VARCHAR(100),
-    installments INTEGER,
-    coupon_code VARCHAR(100),
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: blog_post_products; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.blog_post_products (
+    id uuid NOT NULL,
+    post_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    "position" integer DEFAULT 0
 );
 
-CREATE TABLE order_items (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-    product_name VARCHAR(255) NOT NULL,
-    product_sku VARCHAR(255),
-    product_image_url VARCHAR(512),
-    product_id UUID REFERENCES products(id) ON DELETE SET NULL,
-    variant_id UUID REFERENCES product_variants(id) ON DELETE SET NULL,
-    quantity INTEGER NOT NULL,
-    unit_price DECIMAL(19,2) NOT NULL,
-    total_price DECIMAL(19,2) NOT NULL,
-    discount DECIMAL(19,2)
+
+--
+-- Name: blog_posts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.blog_posts (
+    id uuid NOT NULL,
+    title character varying(255) NOT NULL,
+    slug character varying(255) NOT NULL,
+    content text NOT NULL,
+    video_url character varying(255),
+    category_id uuid NOT NULL,
+    product_id uuid,
+    active boolean DEFAULT true,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    cover_image_url character varying(500)
 );
 
-CREATE TABLE carts (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+
+--
+-- Name: cart_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cart_items (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    cart_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    variant_id uuid,
+    quantity integer NOT NULL,
+    added_at timestamp without time zone DEFAULT now(),
+    CONSTRAINT cart_items_quantity_check CHECK ((quantity > 0))
 );
 
-CREATE TABLE cart_items (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    cart_id UUID NOT NULL REFERENCES carts(id) ON DELETE CASCADE,
-    product_id UUID NOT NULL REFERENCES products(id),
-    variant_id UUID REFERENCES product_variants(id),
-    quantity INTEGER NOT NULL CHECK (quantity > 0),
-    added_at TIMESTAMP DEFAULT NOW()
+
+--
+-- Name: carts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.carts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now()
 );
 
--- 5. PROVEDORES E INTEGRAÇÕES (RESOLVE ERRO 500)
-CREATE TABLE service_providers (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    service_type VARCHAR(40) NOT NULL,
-    code VARCHAR(80) NOT NULL,
-    name VARCHAR(160) NOT NULL,
-    description VARCHAR(512),
-    enabled BOOLEAN NOT NULL DEFAULT TRUE,
-    priority INTEGER NOT NULL DEFAULT 0,
-    driver_key VARCHAR(160) NOT NULL,
-    health_enabled BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    CONSTRAINT ux_service_providers_type_code UNIQUE (service_type, code)
+
+--
+-- Name: categories; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.categories (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name character varying(255) NOT NULL,
+    slug character varying(255),
+    description text,
+    active boolean DEFAULT true NOT NULL,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE service_provider_configs (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    provider_id UUID REFERENCES service_providers(id) ON DELETE CASCADE,
-    environment VARCHAR(20) NOT NULL,
-    config_json JSON NOT NULL,
-    secrets_ref VARCHAR(200),
-    version INTEGER NOT NULL DEFAULT 1,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: configuracoes_ia; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.configuracoes_ia (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    nome_ia character varying(255) NOT NULL,
+    pre_prompt text,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE service_routing_rules (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    service_type VARCHAR(40) NOT NULL,
-    provider_code VARCHAR(80) NOT NULL,
-    enabled BOOLEAN NOT NULL DEFAULT TRUE,
-    priority INTEGER NOT NULL DEFAULT 0,
-    match_json JSONB NOT NULL DEFAULT '{}',
-    behavior_json JSONB,
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: coupon_products; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.coupon_products (
+    coupon_id uuid NOT NULL,
+    product_id uuid NOT NULL
 );
 
-CREATE TABLE payment_providers (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(255),
-    enabled BOOLEAN DEFAULT FALSE,
-    config JSONB,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+
+--
+-- Name: coupon_usages; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.coupon_usages (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    coupon_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    order_id uuid NOT NULL,
+    used_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE shipping_providers (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(255),
-    enabled BOOLEAN DEFAULT FALSE,
-    config JSONB,
-    rules JSONB,
-    headers JSONB,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+
+--
+-- Name: coupons; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.coupons (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    code character varying(100) NOT NULL,
+    type character varying(50) NOT NULL,
+    value numeric(38,2) NOT NULL,
+    start_date timestamp without time zone,
+    end_date timestamp without time zone,
+    usage_limit integer,
+    usage_limit_per_user integer,
+    min_purchase_value numeric(38,2),
+    owner_id uuid,
+    used_count integer DEFAULT 0,
+    active boolean DEFAULT true NOT NULL,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL,
+    is_public boolean,
+    requires_subscription boolean
 );
 
-CREATE TABLE marketplace_integrations (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    platform VARCHAR(50),
-    provider VARCHAR(50) UNIQUE, 
-    account_name VARCHAR(255),
-    external_seller_id VARCHAR(255),
-    encrypted_credentials TEXT,
-    auth_payload TEXT,
-    api_key TEXT,
-    api_secret TEXT,
-    access_token TEXT,
-    refresh_token TEXT,
-    expires_at TIMESTAMP,
-    active BOOLEAN DEFAULT TRUE,
-    is_active BOOLEAN DEFAULT TRUE, 
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+
+--
+-- Name: customer_messages; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.customer_messages (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name character varying(255) NOT NULL,
+    email character varying(255) NOT NULL,
+    subject character varying(255) NOT NULL,
+    message text NOT NULL,
+    reply text,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    replied_at timestamp without time zone,
+    replied boolean DEFAULT false NOT NULL
 );
 
-CREATE TABLE product_integrations (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    integration_id UUID NOT NULL REFERENCES marketplace_integrations(id) ON DELETE CASCADE,
-    external_product_id VARCHAR(255),
-    sku_external VARCHAR(255),
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: email_campaigns; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.email_campaigns (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name character varying(255) NOT NULL,
+    subject character varying(255) NOT NULL,
+    content text NOT NULL,
+    status character varying(50) DEFAULT 'PENDING'::character varying NOT NULL,
+    total_recipients integer DEFAULT 0,
+    sent_count integer DEFAULT 0,
+    audience character varying(255),
+    signature_id uuid,
+    scheduled_at timestamp without time zone,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE product_marketplaces (
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    provider_id UUID NOT NULL REFERENCES service_providers(id) ON DELETE CASCADE,
-    PRIMARY KEY (product_id, provider_id)
+
+--
+-- Name: email_configs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.email_configs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    mail_host character varying(255) NOT NULL,
+    mail_port integer NOT NULL,
+    mail_username character varying(255),
+    mail_sender_address character varying(255) NOT NULL,
+    mail_sender_name character varying(255) NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE fiscal_integrations (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    provider_name VARCHAR(50) NOT NULL UNIQUE,
-    api_key TEXT NOT NULL,
-    api_url VARCHAR(255),
-    settings_json JSON DEFAULT '{}',
-    active BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: email_queue; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.email_queue (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    recipient character varying(255) NOT NULL,
+    subject character varying(255) NOT NULL,
+    content text NOT NULL,
+    priority character varying(20) NOT NULL,
+    status character varying(20) NOT NULL,
+    type character varying(50),
+    scheduled_at timestamp without time zone,
+    sent_at timestamp without time zone,
+    last_attempt_at timestamp without time zone,
+    retry_count integer DEFAULT 0,
+    last_error text,
+    campaign_id uuid,
+    signature_id uuid,
+    created_at timestamp without time zone DEFAULT now()
 );
 
--- 6. ASSINATURAS
-CREATE TABLE subscription_plans (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    type VARCHAR(255) NOT NULL,
-    name VARCHAR(255) NOT NULL,
-    description TEXT,
-    detailed_description TEXT,
-    image_url VARCHAR(500),
-    base_price DECIMAL(10,2),
-    min_products INTEGER DEFAULT 1,
-    max_products INTEGER DEFAULT 10,
-    is_coupon_pack BOOLEAN DEFAULT FALSE,
-    coupon_bundle_count INTEGER DEFAULT 0,
-    coupon_discount_percentage DECIMAL(5,2) DEFAULT 0,
-    coupon_validity_days INTEGER DEFAULT 0,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+
+--
+-- Name: email_signatures; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.email_signatures (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    owner_name character varying(255),
+    role character varying(255),
+    store_name character varying(255),
+    whatsapp character varying(255),
+    email character varying(255),
+    store_url character varying(255),
+    logo_url text,
+    motto character varying(255),
+    is_default boolean DEFAULT false,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    title character varying(255) NOT NULL,
+    updated_at timestamp(6) without time zone
 );
 
-CREATE TABLE subscription_frequency_rules (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    plan_id UUID NOT NULL REFERENCES subscription_plans(id) ON DELETE CASCADE,
-    frequency VARCHAR(255) NOT NULL,
-    discount_percentage DECIMAL(5,2)
+
+--
+-- Name: email_templates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.email_templates (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    slug character varying(100),
+    name character varying(255) NOT NULL,
+    subject character varying(255) NOT NULL,
+    content text NOT NULL,
+    signature_id uuid,
+    automation_type character varying(50),
+    automation_description text,
+    is_active boolean DEFAULT true,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE subscription_plan_products (
-    plan_id UUID NOT NULL REFERENCES subscription_plans(id) ON DELETE CASCADE,
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    quantity INTEGER NOT NULL DEFAULT 1,
-    PRIMARY KEY (plan_id, product_id)
+
+--
+-- Name: feature_flags; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.feature_flags (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    key character varying(255) NOT NULL,
+    flag_key character varying(255),
+    description character varying(512),
+    active boolean DEFAULT false NOT NULL,
+    enabled boolean DEFAULT false,
+    value_json text,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE subscriptions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id),
-    plan_id UUID NOT NULL REFERENCES subscription_plans(id),
-    frequency VARCHAR(255) NOT NULL,
-    status VARCHAR(50) NOT NULL DEFAULT 'ACTIVE',
-    total_price DECIMAL(10,2) NOT NULL,
-    plan_name VARCHAR(255) NOT NULL,
-    next_billing_at TIMESTAMP NOT NULL,
-    last_billing_at TIMESTAMP,
-    card_token VARCHAR(500),
-    shipping_address_id UUID REFERENCES user_addresses(id),
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+
+--
+-- Name: fiscal_integrations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.fiscal_integrations (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    provider_name character varying(50) NOT NULL,
+    api_url character varying(255),
+    settings_json json DEFAULT '{}'::json,
+    active boolean DEFAULT false NOT NULL,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE subscription_items (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    subscription_id UUID NOT NULL REFERENCES subscriptions(id) ON DELETE CASCADE,
-    product_id UUID NOT NULL REFERENCES products(id),
-    variant_id UUID REFERENCES product_variants(id),
-    quantity INTEGER NOT NULL,
-    unit_price DECIMAL(10,2) NOT NULL
+
+--
+-- Name: inventory_movements; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.inventory_movements (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    product_id uuid NOT NULL,
+    variant_id uuid,
+    quantity integer NOT NULL,
+    reason text,
+    reference_id character varying(255),
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    movement_type character varying(255) NOT NULL,
+    CONSTRAINT inventory_movements_movement_type_check CHECK (((movement_type)::text = ANY ((ARRAY['IN'::character varying, 'OUT'::character varying, 'RESERVED'::character varying])::text[])))
 );
 
-CREATE TABLE product_subscriptions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id),
-    product_id UUID NOT NULL REFERENCES products(id),
-    frequency_days INTEGER NOT NULL,
-    next_delivery DATE NOT NULL,
-    status VARCHAR(50) NOT NULL DEFAULT 'ACTIVE',
-    price DECIMAL(10,2) NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+
+--
+-- Name: media_assets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.media_assets (
+    id bigint NOT NULL,
+    type character varying(16) NOT NULL,
+    storage_key character varying(512) NOT NULL,
+    original_filename character varying(255),
+    mime_type character varying(128) NOT NULL,
+    size_bytes bigint NOT NULL,
+    checksum_sha256 character varying(64),
+    is_public boolean DEFAULT true NOT NULL,
+    created_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
--- 7. MARKETING E E-MAIL
-CREATE TABLE coupons (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    code VARCHAR(100) NOT NULL UNIQUE,
-    type VARCHAR(50) NOT NULL,
-    value DECIMAL(19,2) NOT NULL,
-    start_date TIMESTAMP,
-    end_date TIMESTAMP,
-    usage_limit INTEGER,
-    usage_limit_per_user INTEGER,
-    min_purchase_value DECIMAL(19,2),
-    owner_id UUID,
-    used_count INTEGER DEFAULT 0,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: media_assets_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.media_assets_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: media_assets_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.media_assets_id_seq OWNED BY public.media_assets.id;
+
+
+--
+-- Name: newsletter_subscribers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.newsletter_subscribers (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    email character varying(255) NOT NULL,
+    email_verified boolean DEFAULT false NOT NULL,
+    verification_token character varying(255),
+    active boolean DEFAULT true NOT NULL,
+    subscribed_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE coupon_products (
-    coupon_id UUID NOT NULL REFERENCES coupons(id) ON DELETE CASCADE,
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE
+
+--
+-- Name: order_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.order_items (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    order_id uuid NOT NULL,
+    product_name character varying(255) NOT NULL,
+    product_sku character varying(255),
+    product_image_url character varying(512),
+    product_id uuid,
+    variant_id uuid,
+    quantity integer NOT NULL,
+    unit_price numeric(38,2) NOT NULL,
+    total_price numeric(38,2) NOT NULL,
+    discount numeric(38,2)
 );
 
-CREATE TABLE coupon_usages (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    coupon_id UUID NOT NULL REFERENCES coupons(id) ON DELETE CASCADE,
-    user_id UUID NOT NULL,
-    order_id UUID NOT NULL,
-    used_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: orders; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.orders (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid,
+    customer_name character varying(255),
+    customer_email character varying(255),
+    customer_phone character varying(50),
+    customer_document character varying(255),
+    status character varying(100) NOT NULL,
+    total_amount numeric(38,2) NOT NULL,
+    payment_method character varying(100),
+    discount numeric(38,2),
+    source character varying(255),
+    external_id character varying(255),
+    utm_source character varying(255),
+    utm_medium character varying(255),
+    utm_campaign character varying(255),
+    shipping_street character varying(255),
+    shipping_number character varying(128),
+    shipping_complement character varying(255),
+    shipping_neighborhood character varying(255),
+    shipping_city character varying(255),
+    shipping_state character varying(2),
+    shipping_zip_code character varying(10),
+    shipping_cost numeric(38,2),
+    shipping_provider character varying(255),
+    shipping_service_id character varying(255),
+    label_url_me character varying(512),
+    label_url_custom character varying(512),
+    invoice_url character varying(512),
+    tracking_code character varying(100),
+    shipping_id_external character varying(255),
+    document_expiry_date timestamp without time zone,
+    cancel_reason character varying(500),
+    payment_external_id character varying(255),
+    refund_id character varying(255),
+    reverse_tracking_code character varying(100),
+    installments integer,
+    coupon_code character varying(100),
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL,
+    customer_document_encrypted text,
+    order_number character varying(255)
 );
 
-CREATE TABLE abandoned_cart_configs (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    active BOOLEAN NOT NULL DEFAULT FALSE,
-    enabled BOOLEAN DEFAULT FALSE, 
-    wait_time_minutes INTEGER NOT NULL DEFAULT 60,
-    email_template_id UUID,
-    max_reminders INTEGER NOT NULL DEFAULT 1,
-    coupon_id UUID REFERENCES coupons(id) ON DELETE SET NULL,
-    triggers JSON,
-    metadata JSON,
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: product_favorites; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.product_favorites (
+    user_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    variant_id uuid DEFAULT '00000000-0000-0000-0000-000000000000'::uuid NOT NULL
 );
 
-CREATE TABLE email_configs (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    mail_host VARCHAR(255) NOT NULL,
-    mail_port INTEGER NOT NULL,
-    mail_username VARCHAR(255),
-    mail_password VARCHAR(255),
-    mail_sender_address VARCHAR(255) NOT NULL,
-    mail_sender_name VARCHAR(255) NOT NULL,
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: product_media; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.product_media (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    product_id uuid NOT NULL,
+    variant_id uuid,
+    url character varying(512) NOT NULL,
+    type character varying(100) DEFAULT 'IMAGE'::character varying NOT NULL,
+    is_cover boolean DEFAULT false NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    created_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE email_signatures (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(255) NOT NULL,
-    owner_name VARCHAR(255),
-    role VARCHAR(255),
-    store_name VARCHAR(255),
-    whatsapp VARCHAR(255),
-    email VARCHAR(255),
-    store_url VARCHAR(255),
-    logo_url TEXT,
-    motto VARCHAR(255),
-    is_default BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: product_questions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.product_questions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    question text NOT NULL,
+    answer text,
+    status character varying(20) DEFAULT 'PENDING'::character varying NOT NULL,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    answered_at timestamp without time zone
 );
 
-CREATE TABLE email_templates (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    slug VARCHAR(100) NOT NULL UNIQUE,
-    name VARCHAR(255) NOT NULL,
-    subject VARCHAR(255) NOT NULL,
-    content TEXT NOT NULL,
-    signature_id UUID REFERENCES email_signatures(id),
-    automation_type VARCHAR(50),
-    automation_description TEXT,
-    is_active BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: product_subscriptions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.product_subscriptions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    frequency_days integer NOT NULL,
+    next_delivery date NOT NULL,
+    status character varying(50) DEFAULT 'ACTIVE'::character varying NOT NULL,
+    price numeric(38,2) NOT NULL,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now()
 );
 
-CREATE TABLE email_campaigns (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(255) NOT NULL,
-    subject VARCHAR(255) NOT NULL,
-    content TEXT NOT NULL,
-    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
-    total_recipients INTEGER DEFAULT 0,
-    sent_count INTEGER DEFAULT 0,
-    audience VARCHAR(255),
-    signature_id UUID REFERENCES email_signatures(id),
-    scheduled_at TIMESTAMP,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: product_variants; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.product_variants (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    product_id uuid NOT NULL,
+    sku character varying(255) NOT NULL,
+    gtin character varying(255),
+    name character varying(255),
+    description text,
+    price numeric(38,2),
+    original_price numeric(38,2),
+    stock integer DEFAULT 0 NOT NULL,
+    weight numeric(38,2),
+    height numeric(38,2),
+    width numeric(38,2),
+    length numeric(38,2),
+    color character varying(255),
+    size character varying(255),
+    is_main boolean DEFAULT false NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL,
+    slug character varying(255),
+    last_notified_price numeric(38,2),
+    title character varying(255)
 );
 
-CREATE TABLE newsletter_subscribers (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    email VARCHAR(255) NOT NULL UNIQUE,
-    email_verified BOOLEAN NOT NULL DEFAULT FALSE,
-    verification_token VARCHAR(255),
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    subscribed_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: product_view_history; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.product_view_history (
+    user_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    viewed_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE email_queue (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    recipient VARCHAR(255) NOT NULL,
-    subject VARCHAR(255) NOT NULL,
-    content TEXT NOT NULL,
-    priority VARCHAR(20) NOT NULL,
-    status VARCHAR(20) NOT NULL,
-    type VARCHAR(50),
-    scheduled_at TIMESTAMP,
-    sent_at TIMESTAMP,
-    last_attempt_at TIMESTAMP,
-    retry_count INTEGER DEFAULT 0,
-    last_error TEXT,
-    campaign_id UUID,
-    signature_id UUID,
-    created_at TIMESTAMP DEFAULT NOW()
+
+--
+-- Name: products; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.products (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    category_id uuid,
+    active boolean DEFAULT true NOT NULL,
+    alert_enabled boolean DEFAULT false NOT NULL,
+    parent_variant_id uuid,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL,
+    last_notified_price numeric(38,2)
 );
 
--- 8. ESTOQUE, REVIEWS E ANALYTICS
-CREATE TABLE inventory_movements (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    product_id UUID NOT NULL REFERENCES products(id),
-    variant_id UUID,
-    type VARCHAR(100) NOT NULL, -- V2: VARCHAR 50 -> 100
-    quantity INTEGER NOT NULL,
-    reason TEXT,
-    reference_id VARCHAR(255),
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: review_media; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.review_media (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    review_id uuid NOT NULL,
+    url character varying(512) NOT NULL,
+    type character varying(100) DEFAULT 'IMAGE'::character varying NOT NULL,
+    created_at timestamp without time zone DEFAULT now()
 );
 
-CREATE TABLE reviews (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
-    order_id UUID REFERENCES orders(id) ON DELETE SET NULL,
-    rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
-    comment VARCHAR(300),
-    reply TEXT, 
-    status VARCHAR(20) NOT NULL DEFAULT 'PENDING', 
-    ai_moderation_score DECIMAL(3,2),
-    user_name VARCHAR(255),
-    user_email VARCHAR(255),
-    product_name VARCHAR(255),
-    product_sku VARCHAR(255),
-    product_image_url VARCHAR(512),
-    is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
-    active BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: reviews; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.reviews (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    product_id uuid NOT NULL,
+    user_id uuid,
+    order_id uuid,
+    rating integer NOT NULL,
+    comment character varying(300),
+    reply text,
+    status character varying(20) DEFAULT 'PENDING'::character varying NOT NULL,
+    ai_moderation_score numeric(38,2),
+    user_name character varying(255),
+    user_email character varying(255),
+    product_name character varying(255),
+    product_sku character varying(255),
+    product_image_url character varying(512),
+    is_anonymous boolean DEFAULT false NOT NULL,
+    active boolean DEFAULT false NOT NULL,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    user_photo_url character varying(512),
+    CONSTRAINT reviews_rating_check CHECK (((rating >= 1) AND (rating <= 5)))
 );
 
-CREATE TABLE review_media (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    review_id UUID NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
-    url VARCHAR(512) NOT NULL,
-    type VARCHAR(100) NOT NULL DEFAULT 'IMAGE', -- V2: VARCHAR 20 -> 100
-    created_at TIMESTAMP DEFAULT NOW()
+
+--
+-- Name: service_provider_configs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.service_provider_configs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    provider_id uuid,
+    environment character varying(20) NOT NULL,
+    config_json json NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE analytics_events (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    event_type VARCHAR(100) NOT NULL, -- V2: VARCHAR 50 -> 100
-    product_id UUID REFERENCES products(id) ON DELETE SET NULL,
-    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
-    session_id VARCHAR(255),
-    device_type VARCHAR(255), -- V2: VARCHAR 50 -> 255
-    browser VARCHAR(512), -- V2: VARCHAR 50 -> 512
-    country VARCHAR(100),
-    state VARCHAR(100),
-    city VARCHAR(100),
-    metadata JSONB, -- AnalyticsEventEntity tem columnDefinition = "jsonb"
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: service_providers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.service_providers (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    service_type character varying(40) NOT NULL,
+    code character varying(80) NOT NULL,
+    name character varying(160) NOT NULL,
+    description character varying(512),
+    enabled boolean DEFAULT true NOT NULL,
+    priority integer DEFAULT 0 NOT NULL,
+    driver_key character varying(160) NOT NULL,
+    health_enabled boolean DEFAULT true NOT NULL,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE audit_logs (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    performed_by_user_id VARCHAR(255), 
-    performed_by_user_name VARCHAR(255), 
-    performed_by_user_email VARCHAR(255), 
-    action VARCHAR(255) NOT NULL,
-    resource VARCHAR(255) NOT NULL, 
-    resource_id VARCHAR(255),
-    details TEXT,
-    ip_address VARCHAR(45),
-    tenant_id VARCHAR(255),
-    timestamp TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: service_routing_rules; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.service_routing_rules (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    service_type character varying(40) NOT NULL,
+    provider_code character varying(80) NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    priority integer DEFAULT 0 NOT NULL,
+    match_json jsonb DEFAULT '{}'::jsonb NOT NULL,
+    behavior_json jsonb,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL,
+    rule_id uuid NOT NULL
 );
 
-CREATE TABLE customer_messages (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(255) NOT NULL,
-    email VARCHAR(255) NOT NULL,
-    subject VARCHAR(255) NOT NULL,
-    message TEXT NOT NULL,
-    reply TEXT,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    replied_at TIMESTAMP,
-    replied BOOLEAN NOT NULL DEFAULT FALSE
+
+--
+-- Name: shipping_providers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.shipping_providers (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name character varying(255),
+    enabled boolean DEFAULT false,
+    config jsonb,
+    rules jsonb,
+    headers jsonb,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now()
 );
 
-CREATE TABLE media_assets (
-    id BIGSERIAL PRIMARY KEY,
-    type VARCHAR(16) NOT NULL,
-    storage_key VARCHAR(512) NOT NULL UNIQUE,
-    original_filename VARCHAR(255),
-    mime_type VARCHAR(128) NOT NULL,
-    size_bytes BIGINT NOT NULL,
-    checksum_sha256 VARCHAR(64),
-    is_public BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+
+--
+-- Name: staff_notification_configs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.staff_notification_configs (
+    id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    event_type character varying(50) NOT NULL,
+    enabled boolean DEFAULT true,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE product_questions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id),
-    product_id UUID NOT NULL REFERENCES products(id),
-    question TEXT NOT NULL,
-    answer TEXT,
-    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    answered_at TIMESTAMP
+
+--
+-- Name: subscription_address_history; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.subscription_address_history (
+    id uuid NOT NULL,
+    address_id uuid NOT NULL,
+    cep character varying(255) NOT NULL,
+    city character varying(255),
+    is_current boolean,
+    state character varying(255),
+    street character varying(255),
+    subscription_id uuid NOT NULL,
+    used_at timestamp(6) without time zone NOT NULL
 );
 
-CREATE TABLE product_favorites (
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (user_id, product_id)
+
+--
+-- Name: subscription_coupons; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.subscription_coupons (
+    id uuid NOT NULL,
+    active boolean NOT NULL,
+    code character varying(255) NOT NULL,
+    created_at timestamp(6) without time zone,
+    discount_fixed numeric(38,2),
+    discount_percentage numeric(38,2),
+    expires_at timestamp(6) without time zone,
+    max_usage_count integer,
+    usage_count integer,
+    used_at timestamp(6) without time zone,
+    validity_days integer,
+    subscription_id uuid NOT NULL
 );
 
-CREATE TABLE product_view_history (
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    viewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (user_id, product_id)
+
+--
+-- Name: subscription_customizations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.subscription_customizations (
+    id uuid NOT NULL,
+    base_price numeric(38,2),
+    calculated_total numeric(38,2),
+    created_at timestamp(6) without time zone,
+    discount_amount numeric(38,2),
+    frequency character varying(255),
+    notes character varying(255),
+    quantity integer,
+    selected_product_ids text,
+    shipping_cost numeric(38,2),
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    plan_id uuid NOT NULL,
+    template_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    CONSTRAINT subscription_customizations_status_check CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'CONFIRMED'::character varying, 'ACTIVE'::character varying, 'CANCELLED'::character varying])::text[])))
 );
 
--- 9. ÍNDICES E PERFORMANCE
-CREATE INDEX idx_products_slug ON products(slug);
-CREATE INDEX idx_products_category ON products(category_id);
-CREATE INDEX idx_variants_sku ON product_variants(sku);
-CREATE INDEX idx_users_email ON users(email);
-CREATE INDEX idx_orders_user ON orders(user_id);
-CREATE INDEX idx_orders_status ON orders(status);
-CREATE INDEX idx_order_items_order ON order_items(order_id);
-CREATE INDEX idx_analytics_created ON analytics_events(created_at);
-CREATE INDEX idx_email_queue_status ON email_queue(status);
-CREATE INDEX idx_reviews_product ON reviews(product_id);
-CREATE INDEX idx_inventory_product ON inventory_movements(product_id);
 
--- Constraints de Unicidade Críticas
-CREATE UNIQUE INDEX idx_product_variant_main ON product_variants (product_id) WHERE (is_main = true);
-CREATE UNIQUE INDEX idx_product_media_cover ON product_media (variant_id) WHERE (is_cover = true);
+--
+-- Name: subscription_frequency_rules; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.subscription_frequency_rules (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    plan_id uuid NOT NULL,
+    frequency character varying(255) NOT NULL,
+    discount_percentage numeric(38,2)
+);
+
+
+--
+-- Name: subscription_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.subscription_items (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    subscription_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    variant_id uuid,
+    quantity integer NOT NULL,
+    unit_price numeric(38,2) NOT NULL
+);
+
+
+--
+-- Name: subscription_plan_products; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.subscription_plan_products (
+    plan_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    quantity integer DEFAULT 1 NOT NULL,
+    price numeric(38,2)
+);
+
+
+--
+-- Name: subscription_plan_templates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.subscription_plan_templates (
+    id uuid NOT NULL,
+    active boolean NOT NULL,
+    allow_customization boolean,
+    available_frequencies text,
+    base_price numeric(38,2),
+    created_at timestamp(6) without time zone,
+    description character varying(255),
+    max_products integer,
+    min_products integer,
+    pre_selected_product_ids text,
+    require_approval boolean,
+    updated_at timestamp(6) without time zone,
+    plan_id uuid NOT NULL
+);
+
+
+--
+-- Name: subscription_plans; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.subscription_plans (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    type character varying(255) NOT NULL,
+    name character varying(255) NOT NULL,
+    description text,
+    detailed_description text,
+    image_url character varying(500),
+    base_price numeric(38,2),
+    min_products integer DEFAULT 1,
+    max_products integer DEFAULT 10,
+    is_coupon_pack boolean DEFAULT false,
+    coupon_bundle_count integer DEFAULT 0,
+    coupon_discount_percentage numeric(38,2) DEFAULT 0,
+    coupon_validity_days integer DEFAULT 0,
+    active boolean DEFAULT true NOT NULL,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now(),
+    content_type character varying(255)
+);
+
+
+--
+-- Name: subscription_shipping_configs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.subscription_shipping_configs (
+    id uuid NOT NULL,
+    admin_pays_shipping boolean,
+    created_at timestamp(6) without time zone,
+    estimated_delivery_days integer,
+    include_in_total boolean,
+    label_url character varying(255),
+    shipping_cost numeric(38,2),
+    shipping_provider character varying(255),
+    shipping_service_id character varying(255),
+    tracking_code character varying(255),
+    updated_at timestamp(6) without time zone,
+    subscription_id uuid NOT NULL
+);
+
+
+--
+-- Name: subscriptions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.subscriptions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    plan_id uuid NOT NULL,
+    frequency character varying(255) NOT NULL,
+    status character varying(50) DEFAULT 'ACTIVE'::character varying NOT NULL,
+    total_price numeric(38,2) NOT NULL,
+    plan_name character varying(255) NOT NULL,
+    next_billing_at timestamp without time zone NOT NULL,
+    last_billing_at timestamp without time zone,
+    card_token character varying(500),
+    shipping_address_id uuid,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now(),
+    cancel_at_period_end boolean,
+    cancelled_at timestamp(6) without time zone,
+    current_period_end timestamp(6) without time zone,
+    current_period_start timestamp(6) without time zone,
+    dynamic_address_id uuid,
+    mercado_pago_subscription_id character varying(255),
+    payment_status character varying(255),
+    use_dynamic_address boolean
+);
+
+
+--
+-- Name: system_config; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.system_config (
+    config_key character varying(100) NOT NULL,
+    config_value text,
+    config_json text,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: user_addresses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_addresses (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    label character varying(255) NOT NULL,
+    street character varying(255) NOT NULL,
+    number character varying(128) NOT NULL,
+    complement character varying(255),
+    neighborhood character varying(255) NOT NULL,
+    city character varying(255) NOT NULL,
+    state character varying(2) NOT NULL,
+    zip_code character varying(10) NOT NULL,
+    is_default boolean DEFAULT false,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: users; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.users (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name character varying(255) NOT NULL,
+    email character varying(255) NOT NULL,
+    password character varying(255),
+    role character varying(20) DEFAULT 'CUSTOMER'::character varying NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    email_verified boolean DEFAULT false NOT NULL,
+    verification_token character varying(255),
+    reset_password_token character varying(255),
+    reset_password_expires_at timestamp without time zone,
+    mp_customer_id character varying(100),
+    photo_url character varying(512),
+    google_id character varying(255),
+    subscribed_newsletter boolean DEFAULT false,
+    cellphone character varying(20),
+    document character varying(20),
+    document_type character varying(20),
+    birth_date date,
+    gender character varying(20),
+    verification_sent_at timestamp without time zone,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL,
+    document_encrypted text,
+    login_attempts integer,
+    login_locked_until timestamp(6) without time zone,
+    verification_code_attempts integer,
+    verification_code_locked_until timestamp(6) without time zone
+);
+
+
+--
+-- Name: media_assets id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_assets ALTER COLUMN id SET DEFAULT nextval('public.media_assets_id_seq'::regclass);
+
+
+--
+-- Name: abandoned_cart_configs abandoned_cart_configs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.abandoned_cart_configs
+    ADD CONSTRAINT abandoned_cart_configs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: analytics_events analytics_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.analytics_events
+    ADD CONSTRAINT analytics_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: audit_logs audit_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_logs
+    ADD CONSTRAINT audit_logs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: blog_categories blog_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_categories
+    ADD CONSTRAINT blog_categories_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: blog_categories blog_categories_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_categories
+    ADD CONSTRAINT blog_categories_slug_key UNIQUE (slug);
+
+
+--
+-- Name: blog_comments blog_comments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_comments
+    ADD CONSTRAINT blog_comments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: blog_post_products blog_post_products_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_post_products
+    ADD CONSTRAINT blog_post_products_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: blog_post_products blog_post_products_post_id_product_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_post_products
+    ADD CONSTRAINT blog_post_products_post_id_product_id_key UNIQUE (post_id, product_id);
+
+
+--
+-- Name: blog_posts blog_posts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_posts
+    ADD CONSTRAINT blog_posts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: blog_posts blog_posts_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_posts
+    ADD CONSTRAINT blog_posts_slug_key UNIQUE (slug);
+
+
+--
+-- Name: cart_items cart_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cart_items
+    ADD CONSTRAINT cart_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: carts carts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.carts
+    ADD CONSTRAINT carts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: carts carts_user_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.carts
+    ADD CONSTRAINT carts_user_id_key UNIQUE (user_id);
+
+
+--
+-- Name: categories categories_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.categories
+    ADD CONSTRAINT categories_name_key UNIQUE (name);
+
+
+--
+-- Name: categories categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.categories
+    ADD CONSTRAINT categories_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: categories categories_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.categories
+    ADD CONSTRAINT categories_slug_key UNIQUE (slug);
+
+
+--
+-- Name: configuracoes_ia configuracoes_ia_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.configuracoes_ia
+    ADD CONSTRAINT configuracoes_ia_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: coupon_usages coupon_usages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coupon_usages
+    ADD CONSTRAINT coupon_usages_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: coupons coupons_code_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coupons
+    ADD CONSTRAINT coupons_code_key UNIQUE (code);
+
+
+--
+-- Name: coupons coupons_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coupons
+    ADD CONSTRAINT coupons_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: affiliate_commissions creator_commissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_commissions
+    ADD CONSTRAINT creator_commissions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: affiliate_coupons creator_coupons_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_coupons
+    ADD CONSTRAINT creator_coupons_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: affiliate_support_messages creator_support_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_support_messages
+    ADD CONSTRAINT creator_support_messages_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: affiliates creators_code_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliates
+    ADD CONSTRAINT creators_code_key UNIQUE (code);
+
+
+--
+-- Name: affiliates creators_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliates
+    ADD CONSTRAINT creators_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: customer_messages customer_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.customer_messages
+    ADD CONSTRAINT customer_messages_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: email_campaigns email_campaigns_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_campaigns
+    ADD CONSTRAINT email_campaigns_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: email_configs email_configs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_configs
+    ADD CONSTRAINT email_configs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: email_queue email_queue_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_queue
+    ADD CONSTRAINT email_queue_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: email_signatures email_signatures_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_signatures
+    ADD CONSTRAINT email_signatures_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: email_templates email_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_templates
+    ADD CONSTRAINT email_templates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: email_templates email_templates_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_templates
+    ADD CONSTRAINT email_templates_slug_key UNIQUE (slug);
+
+
+--
+-- Name: feature_flags feature_flags_flag_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.feature_flags
+    ADD CONSTRAINT feature_flags_flag_key_key UNIQUE (flag_key);
+
+
+--
+-- Name: feature_flags feature_flags_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.feature_flags
+    ADD CONSTRAINT feature_flags_key_key UNIQUE (key);
+
+
+--
+-- Name: feature_flags feature_flags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.feature_flags
+    ADD CONSTRAINT feature_flags_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: fiscal_integrations fiscal_integrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.fiscal_integrations
+    ADD CONSTRAINT fiscal_integrations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: fiscal_integrations fiscal_integrations_provider_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.fiscal_integrations
+    ADD CONSTRAINT fiscal_integrations_provider_name_key UNIQUE (provider_name);
+
+
+--
+-- Name: inventory_movements inventory_movements_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_movements
+    ADD CONSTRAINT inventory_movements_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: media_assets media_assets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_assets
+    ADD CONSTRAINT media_assets_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: media_assets media_assets_storage_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_assets
+    ADD CONSTRAINT media_assets_storage_key_key UNIQUE (storage_key);
+
+
+--
+-- Name: newsletter_subscribers newsletter_subscribers_email_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.newsletter_subscribers
+    ADD CONSTRAINT newsletter_subscribers_email_key UNIQUE (email);
+
+
+--
+-- Name: newsletter_subscribers newsletter_subscribers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.newsletter_subscribers
+    ADD CONSTRAINT newsletter_subscribers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: order_items order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: orders orders_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: product_favorites product_favorites_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_favorites
+    ADD CONSTRAINT product_favorites_pkey PRIMARY KEY (user_id, product_id, variant_id);
+
+
+--
+-- Name: product_media product_media_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_media
+    ADD CONSTRAINT product_media_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: product_questions product_questions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_questions
+    ADD CONSTRAINT product_questions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: product_subscriptions product_subscriptions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_subscriptions
+    ADD CONSTRAINT product_subscriptions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: product_variants product_variants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_variants
+    ADD CONSTRAINT product_variants_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: product_variants product_variants_sku_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_variants
+    ADD CONSTRAINT product_variants_sku_key UNIQUE (sku);
+
+
+--
+-- Name: product_view_history product_view_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_view_history
+    ADD CONSTRAINT product_view_history_pkey PRIMARY KEY (user_id, product_id);
+
+
+--
+-- Name: products products_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: review_media review_media_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review_media
+    ADD CONSTRAINT review_media_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: reviews reviews_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: service_provider_configs service_provider_configs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.service_provider_configs
+    ADD CONSTRAINT service_provider_configs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: service_providers service_providers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.service_providers
+    ADD CONSTRAINT service_providers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: service_routing_rules service_routing_rules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.service_routing_rules
+    ADD CONSTRAINT service_routing_rules_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: shipping_providers shipping_providers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.shipping_providers
+    ADD CONSTRAINT shipping_providers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: staff_notification_configs staff_notification_configs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_notification_configs
+    ADD CONSTRAINT staff_notification_configs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: subscription_address_history subscription_address_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_address_history
+    ADD CONSTRAINT subscription_address_history_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: subscription_coupons subscription_coupons_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_coupons
+    ADD CONSTRAINT subscription_coupons_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: subscription_customizations subscription_customizations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_customizations
+    ADD CONSTRAINT subscription_customizations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: subscription_frequency_rules subscription_frequency_rules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_frequency_rules
+    ADD CONSTRAINT subscription_frequency_rules_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: subscription_items subscription_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_items
+    ADD CONSTRAINT subscription_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: subscription_plan_products subscription_plan_products_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_plan_products
+    ADD CONSTRAINT subscription_plan_products_pkey PRIMARY KEY (plan_id, product_id);
+
+
+--
+-- Name: subscription_plan_templates subscription_plan_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_plan_templates
+    ADD CONSTRAINT subscription_plan_templates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: subscription_plans subscription_plans_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_plans
+    ADD CONSTRAINT subscription_plans_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: subscription_shipping_configs subscription_shipping_configs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_shipping_configs
+    ADD CONSTRAINT subscription_shipping_configs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: subscriptions subscriptions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscriptions
+    ADD CONSTRAINT subscriptions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: system_config system_config_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.system_config
+    ADD CONSTRAINT system_config_pkey PRIMARY KEY (config_key);
+
+
+--
+-- Name: subscription_shipping_configs uk_c2qg6w654hfkckljte5c7dmme; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_shipping_configs
+    ADD CONSTRAINT uk_c2qg6w654hfkckljte5c7dmme UNIQUE (subscription_id);
+
+
+--
+-- Name: affiliate_coupons uk_creator_coupon; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_coupons
+    ADD CONSTRAINT uk_creator_coupon UNIQUE (affiliate_id, coupon_id);
+
+
+--
+-- Name: affiliates uk_creator_user; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliates
+    ADD CONSTRAINT uk_creator_user UNIQUE (user_id);
+
+
+--
+-- Name: subscription_coupons uk_fnpdudyp5mcknhp4oaxvs3tgf; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_coupons
+    ADD CONSTRAINT uk_fnpdudyp5mcknhp4oaxvs3tgf UNIQUE (code);
+
+
+--
+-- Name: staff_notification_configs uk_user_event; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_notification_configs
+    ADD CONSTRAINT uk_user_event UNIQUE (user_id, event_type);
+
+
+--
+-- Name: staff_notification_configs uksjjyxl9c8rc47f3wkeb34y4d6; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_notification_configs
+    ADD CONSTRAINT uksjjyxl9c8rc47f3wkeb34y4d6 UNIQUE (user_id, event_type);
+
+
+--
+-- Name: user_addresses user_addresses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_addresses
+    ADD CONSTRAINT user_addresses_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: users users_email_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_email_key UNIQUE (email);
+
+
+--
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: service_providers ux_service_providers_type_code; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.service_providers
+    ADD CONSTRAINT ux_service_providers_type_code UNIQUE (service_type, code);
+
+
+--
+-- Name: idx_analytics_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_analytics_created ON public.analytics_events USING btree (created_at);
+
+
+--
+-- Name: idx_analytics_events_variant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_analytics_events_variant_id ON public.analytics_events USING btree (variant_id);
+
+
+--
+-- Name: idx_blog_categories_slug; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_blog_categories_slug ON public.blog_categories USING btree (slug);
+
+
+--
+-- Name: idx_blog_comments_post; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_blog_comments_post ON public.blog_comments USING btree (post_id);
+
+
+--
+-- Name: idx_blog_comments_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_blog_comments_status ON public.blog_comments USING btree (status);
+
+
+--
+-- Name: idx_blog_posts_category; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_blog_posts_category ON public.blog_posts USING btree (category_id);
+
+
+--
+-- Name: idx_blog_posts_slug; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_blog_posts_slug ON public.blog_posts USING btree (slug);
+
+
+--
+-- Name: idx_creator_commissions_creator_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_creator_commissions_creator_id ON public.affiliate_commissions USING btree (affiliate_id);
+
+
+--
+-- Name: idx_creator_commissions_order_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_creator_commissions_order_id ON public.affiliate_commissions USING btree (order_id);
+
+
+--
+-- Name: idx_creator_commissions_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_creator_commissions_status ON public.affiliate_commissions USING btree (status);
+
+
+--
+-- Name: idx_creator_coupons_creator_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_creator_coupons_creator_id ON public.affiliate_coupons USING btree (affiliate_id);
+
+
+--
+-- Name: idx_creator_support_creator_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_creator_support_creator_id ON public.affiliate_support_messages USING btree (affiliate_id);
+
+
+--
+-- Name: idx_creator_support_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_creator_support_status ON public.affiliate_support_messages USING btree (status);
+
+
+--
+-- Name: idx_creators_code; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_creators_code ON public.affiliates USING btree (code);
+
+
+--
+-- Name: idx_creators_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_creators_status ON public.affiliates USING btree (status);
+
+
+--
+-- Name: idx_creators_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_creators_user_id ON public.affiliates USING btree (user_id);
+
+
+--
+-- Name: idx_email_queue_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_email_queue_status ON public.email_queue USING btree (status);
+
+
+--
+-- Name: idx_inventory_product; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_inventory_product ON public.inventory_movements USING btree (product_id);
+
+
+--
+-- Name: idx_order_items_order; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_order_items_order ON public.order_items USING btree (order_id);
+
+
+--
+-- Name: idx_orders_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_orders_created ON public.orders USING btree (created_at);
+
+
+--
+-- Name: idx_orders_order_number; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_orders_order_number ON public.orders USING btree (order_number);
+
+
+--
+-- Name: idx_orders_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_orders_status ON public.orders USING btree (status);
+
+
+--
+-- Name: idx_orders_user; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_orders_user ON public.orders USING btree (user_id);
+
+
+--
+-- Name: idx_product_media_cover; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_product_media_cover ON public.product_media USING btree (variant_id) WHERE (is_cover = true);
+
+
+--
+-- Name: idx_product_variant_main; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_product_variant_main ON public.product_variants USING btree (product_id) WHERE (is_main = true);
+
+
+--
+-- Name: idx_products_category; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_products_category ON public.products USING btree (category_id);
+
+
+--
+-- Name: idx_reviews_product; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_reviews_product ON public.reviews USING btree (product_id);
+
+
+--
+-- Name: idx_subscription_address_history_subscription_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_subscription_address_history_subscription_id ON public.subscription_address_history USING btree (subscription_id);
+
+
+--
+-- Name: idx_subscription_coupons_subscription_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_subscription_coupons_subscription_id ON public.subscription_coupons USING btree (subscription_id);
+
+
+--
+-- Name: idx_subscription_customizations_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_subscription_customizations_user_id ON public.subscription_customizations USING btree (user_id);
+
+
+--
+-- Name: idx_subscription_plan_templates_plan_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_subscription_plan_templates_plan_id ON public.subscription_plan_templates USING btree (plan_id);
+
+
+--
+-- Name: idx_users_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_users_email ON public.users USING btree (email);
+
+
+--
+-- Name: idx_variants_active; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_variants_active ON public.product_variants USING btree (active);
+
+
+--
+-- Name: idx_variants_product; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_variants_product ON public.product_variants USING btree (product_id);
+
+
+--
+-- Name: idx_variants_sku; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_variants_sku ON public.product_variants USING btree (sku);
+
+
+--
+-- Name: abandoned_cart_configs abandoned_cart_configs_coupon_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.abandoned_cart_configs
+    ADD CONSTRAINT abandoned_cart_configs_coupon_id_fkey FOREIGN KEY (coupon_id) REFERENCES public.coupons(id) ON DELETE SET NULL;
+
+
+--
+-- Name: analytics_events analytics_events_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.analytics_events
+    ADD CONSTRAINT analytics_events_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE SET NULL;
+
+
+--
+-- Name: analytics_events analytics_events_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.analytics_events
+    ADD CONSTRAINT analytics_events_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: blog_categories blog_categories_parent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_categories
+    ADD CONSTRAINT blog_categories_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES public.blog_categories(id);
+
+
+--
+-- Name: blog_comments blog_comments_post_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_comments
+    ADD CONSTRAINT blog_comments_post_id_fkey FOREIGN KEY (post_id) REFERENCES public.blog_posts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: blog_comments blog_comments_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_comments
+    ADD CONSTRAINT blog_comments_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: blog_post_products blog_post_products_post_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_post_products
+    ADD CONSTRAINT blog_post_products_post_id_fkey FOREIGN KEY (post_id) REFERENCES public.blog_posts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: blog_posts blog_posts_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_posts
+    ADD CONSTRAINT blog_posts_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.blog_categories(id);
+
+
+--
+-- Name: blog_posts blog_posts_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_posts
+    ADD CONSTRAINT blog_posts_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE SET NULL;
+
+
+--
+-- Name: cart_items cart_items_cart_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cart_items
+    ADD CONSTRAINT cart_items_cart_id_fkey FOREIGN KEY (cart_id) REFERENCES public.carts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: cart_items cart_items_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cart_items
+    ADD CONSTRAINT cart_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: cart_items cart_items_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cart_items
+    ADD CONSTRAINT cart_items_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+
+
+--
+-- Name: carts carts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.carts
+    ADD CONSTRAINT carts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: coupon_products coupon_products_coupon_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coupon_products
+    ADD CONSTRAINT coupon_products_coupon_id_fkey FOREIGN KEY (coupon_id) REFERENCES public.coupons(id) ON DELETE CASCADE;
+
+
+--
+-- Name: coupon_products coupon_products_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coupon_products
+    ADD CONSTRAINT coupon_products_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: coupon_usages coupon_usages_coupon_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coupon_usages
+    ADD CONSTRAINT coupon_usages_coupon_id_fkey FOREIGN KEY (coupon_id) REFERENCES public.coupons(id) ON DELETE CASCADE;
+
+
+--
+-- Name: email_campaigns email_campaigns_signature_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_campaigns
+    ADD CONSTRAINT email_campaigns_signature_id_fkey FOREIGN KEY (signature_id) REFERENCES public.email_signatures(id);
+
+
+--
+-- Name: email_templates email_templates_signature_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_templates
+    ADD CONSTRAINT email_templates_signature_id_fkey FOREIGN KEY (signature_id) REFERENCES public.email_signatures(id);
+
+
+--
+-- Name: subscription_customizations fk10hdq7pc20ofkc9dg0kskpej4; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_customizations
+    ADD CONSTRAINT fk10hdq7pc20ofkc9dg0kskpej4 FOREIGN KEY (plan_id) REFERENCES public.subscription_plans(id);
+
+
+--
+-- Name: subscription_customizations fk3ma5yko380jde7xm3qsrood9e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_customizations
+    ADD CONSTRAINT fk3ma5yko380jde7xm3qsrood9e FOREIGN KEY (template_id) REFERENCES public.subscription_plan_templates(id);
+
+
+--
+-- Name: affiliate_commissions fk_commission_creator; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_commissions
+    ADD CONSTRAINT fk_commission_creator FOREIGN KEY (affiliate_id) REFERENCES public.affiliates(id) ON DELETE CASCADE;
+
+
+--
+-- Name: affiliate_commissions fk_commission_order; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_commissions
+    ADD CONSTRAINT fk_commission_order FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+
+
+--
+-- Name: affiliate_coupons fk_creator_coupon_coupon; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_coupons
+    ADD CONSTRAINT fk_creator_coupon_coupon FOREIGN KEY (coupon_id) REFERENCES public.coupons(id) ON DELETE CASCADE;
+
+
+--
+-- Name: affiliate_coupons fk_creator_coupon_creator; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_coupons
+    ADD CONSTRAINT fk_creator_coupon_creator FOREIGN KEY (affiliate_id) REFERENCES public.affiliates(id) ON DELETE CASCADE;
+
+
+--
+-- Name: affiliates fk_creator_user; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliates
+    ADD CONSTRAINT fk_creator_user FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: staff_notification_configs fk_staff_notif_user; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_notification_configs
+    ADD CONSTRAINT fk_staff_notif_user FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: affiliate_support_messages fk_support_creator; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_support_messages
+    ADD CONSTRAINT fk_support_creator FOREIGN KEY (affiliate_id) REFERENCES public.affiliates(id) ON DELETE CASCADE;
+
+
+--
+-- Name: subscription_coupons fka08buwgrepix1lbkpiu5x6h4o; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_coupons
+    ADD CONSTRAINT fka08buwgrepix1lbkpiu5x6h4o FOREIGN KEY (subscription_id) REFERENCES public.subscriptions(id);
+
+
+--
+-- Name: subscription_shipping_configs fkf53u6p29kklpnm6s3xejo52kx; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_shipping_configs
+    ADD CONSTRAINT fkf53u6p29kklpnm6s3xejo52kx FOREIGN KEY (subscription_id) REFERENCES public.subscriptions(id);
+
+
+--
+-- Name: subscription_customizations fkp61xtqk831ui4b0dplu7ua1ec; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_customizations
+    ADD CONSTRAINT fkp61xtqk831ui4b0dplu7ua1ec FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: analytics_events fkppt78grm2gvk31nc9xmb3lwqv; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.analytics_events
+    ADD CONSTRAINT fkppt78grm2gvk31nc9xmb3lwqv FOREIGN KEY (variant_id) REFERENCES public.product_variants(id);
+
+
+--
+-- Name: subscription_plan_templates fkrhggkuuwmo2jxagbehirtk0g0; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_plan_templates
+    ADD CONSTRAINT fkrhggkuuwmo2jxagbehirtk0g0 FOREIGN KEY (plan_id) REFERENCES public.subscription_plans(id);
+
+
+--
+-- Name: inventory_movements inventory_movements_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_movements
+    ADD CONSTRAINT inventory_movements_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: order_items order_items_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+
+
+--
+-- Name: order_items order_items_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE SET NULL;
+
+
+--
+-- Name: order_items order_items_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE SET NULL;
+
+
+--
+-- Name: orders orders_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: product_favorites product_favorites_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_favorites
+    ADD CONSTRAINT product_favorites_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_favorites product_favorites_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_favorites
+    ADD CONSTRAINT product_favorites_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_media product_media_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_media
+    ADD CONSTRAINT product_media_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_media product_media_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_media
+    ADD CONSTRAINT product_media_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE SET NULL;
+
+
+--
+-- Name: product_questions product_questions_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_questions
+    ADD CONSTRAINT product_questions_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_questions product_questions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_questions
+    ADD CONSTRAINT product_questions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: product_subscriptions product_subscriptions_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_subscriptions
+    ADD CONSTRAINT product_subscriptions_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_subscriptions product_subscriptions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_subscriptions
+    ADD CONSTRAINT product_subscriptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: product_variants product_variants_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_variants
+    ADD CONSTRAINT product_variants_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_view_history product_view_history_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_view_history
+    ADD CONSTRAINT product_view_history_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: product_view_history product_view_history_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_view_history
+    ADD CONSTRAINT product_view_history_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: products products_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE SET NULL;
+
+
+--
+-- Name: review_media review_media_review_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review_media
+    ADD CONSTRAINT review_media_review_id_fkey FOREIGN KEY (review_id) REFERENCES public.reviews(id) ON DELETE CASCADE;
+
+
+--
+-- Name: reviews reviews_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE SET NULL;
+
+
+--
+-- Name: reviews reviews_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: reviews reviews_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_provider_configs service_provider_configs_provider_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.service_provider_configs
+    ADD CONSTRAINT service_provider_configs_provider_id_fkey FOREIGN KEY (provider_id) REFERENCES public.service_providers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: subscription_frequency_rules subscription_frequency_rules_plan_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_frequency_rules
+    ADD CONSTRAINT subscription_frequency_rules_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES public.subscription_plans(id) ON DELETE CASCADE;
+
+
+--
+-- Name: subscription_items subscription_items_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_items
+    ADD CONSTRAINT subscription_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: subscription_items subscription_items_subscription_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_items
+    ADD CONSTRAINT subscription_items_subscription_id_fkey FOREIGN KEY (subscription_id) REFERENCES public.subscriptions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: subscription_items subscription_items_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_items
+    ADD CONSTRAINT subscription_items_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE SET NULL;
+
+
+--
+-- Name: subscription_plan_products subscription_plan_products_plan_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_plan_products
+    ADD CONSTRAINT subscription_plan_products_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES public.subscription_plans(id) ON DELETE CASCADE;
+
+
+--
+-- Name: subscription_plan_products subscription_plan_products_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscription_plan_products
+    ADD CONSTRAINT subscription_plan_products_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+
+
+--
+-- Name: subscriptions subscriptions_plan_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscriptions
+    ADD CONSTRAINT subscriptions_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES public.subscription_plans(id);
+
+
+--
+-- Name: subscriptions subscriptions_shipping_address_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscriptions
+    ADD CONSTRAINT subscriptions_shipping_address_id_fkey FOREIGN KEY (shipping_address_id) REFERENCES public.user_addresses(id);
+
+
+--
+-- Name: subscriptions subscriptions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.subscriptions
+    ADD CONSTRAINT subscriptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: user_addresses user_addresses_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_addresses
+    ADD CONSTRAINT user_addresses_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+
