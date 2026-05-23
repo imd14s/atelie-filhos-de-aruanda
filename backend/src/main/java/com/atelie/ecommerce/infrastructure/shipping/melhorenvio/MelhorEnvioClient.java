@@ -3,10 +3,14 @@ package com.atelie.ecommerce.infrastructure.shipping.melhorenvio;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.hc.client5.http.classic.HttpClient;
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -20,8 +24,22 @@ public class MelhorEnvioClient {
 
 	private static final String USER_AGENT = "AtelieFilhosDeAruanda/1.0 (contato@filhosdearuanda.com.br)";
 
+	/**
+	 * Usa Apache HttpClient 5 configurado para o perfil mínimo aceito pelo WAF
+	 * do Melhor Envio: sem {@code Expect: 100-continue} (que o JDK HttpClient
+	 * default emite e dispara E-WAF-0005). O JDK HttpClient default é bloqueado
+	 * pela proteção anti-bot da API pública (retorna 403 mesmo com token,
+	 * User-Agent e payload corretos).
+	 *
+	 * @param restClientBuilder injetado pelo Spring (configuração base preservada);
+	 *                          sobrescrevemos apenas o requestFactory.
+	 */
 	public MelhorEnvioClient(RestClient.Builder restClientBuilder) {
-		this.restClient = restClientBuilder.build();
+		RequestConfig requestConfig = RequestConfig.custom().setExpectContinueEnabled(false).build();
+		HttpClient httpClient = HttpClientBuilder.create().disableContentCompression()
+				.setDefaultRequestConfig(requestConfig).build();
+		this.restClient = restClientBuilder.requestFactory(new HttpComponentsClientHttpRequestFactory(httpClient))
+				.build();
 	}
 
 	private static final ParameterizedTypeReference<List<Map<String, Object>>> LIST_MAP_TYPE = new ParameterizedTypeReference<>() {

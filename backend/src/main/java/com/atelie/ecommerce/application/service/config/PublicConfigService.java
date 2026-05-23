@@ -1,23 +1,30 @@
 package com.atelie.ecommerce.application.service.config;
 
 import java.util.List;
+import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
 import com.atelie.ecommerce.application.service.config.dto.MercadoPagoConfigResponse;
 import com.atelie.ecommerce.domain.config.SystemConfig;
+import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Service
 public class PublicConfigService {
 
-	private final SystemConfigService systemConfigService;
-	private final ObjectMapper objectMapper;
+	private static final Logger log = LoggerFactory.getLogger(PublicConfigService.class);
+	private static final String PROVIDER_CODE = "MERCADO_PAGO";
+	private static final String CONFIG_ENVIRONMENT = "PRODUCTION";
 
-	@Value("${app.mercadopago.mode:sandbox}")
-	private String mode;
+	private final SystemConfigService systemConfigService;
+	private final ServiceProviderConfigGateway providerConfigGateway;
+	private final ObjectMapper objectMapper;
 
 	@Value("${app.mercadopago.sandbox.public-key:}")
 	private String sandboxPublicKey;
@@ -25,13 +32,14 @@ public class PublicConfigService {
 	@Value("${app.mercadopago.production.public-key:}")
 	private String productionPublicKey;
 
-	public PublicConfigService(SystemConfigService systemConfigService, ObjectMapper objectMapper) {
+	public PublicConfigService(SystemConfigService systemConfigService,
+			ServiceProviderConfigGateway providerConfigGateway, ObjectMapper objectMapper) {
 		this.systemConfigService = systemConfigService;
+		this.providerConfigGateway = providerConfigGateway;
 		this.objectMapper = objectMapper;
 	}
 
 	public AnalyticsConfigResponse getAnalyticsConfig() {
-		// Fonte da Verdade (DDT): Usar o método renomeado para evitar colisões
 		List<SystemConfig> allConfigs = systemConfigService.getAllCurrentSystemConfigsAsList();
 
 		boolean ga4Enabled = allConfigs.stream().filter(config -> "GA4_ENABLED".equals(config.configKey()))
@@ -49,10 +57,57 @@ public class PublicConfigService {
 		return new AnalyticsConfigResponse(ga4Enabled, ga4MeasurementId, adsEnabled, adsConversionId);
 	}
 
+	/**
+	 * Builds the public Mercado Pago configuration consumed by the storefront.
+	 *
+	 * <p>Hybrid contract:
+	 * <ul>
+	 *   <li><b>publicKey</b> is read from the {@code .env} (sensitive credential).</li>
+	 *   <li><b>mode</b> and method flags come from
+	 *       {@code service_provider_configs.config_json} for {@code MERCADO_PAGO/PRODUCTION},
+	 *       so the admin Dashboard controls them.</li>
+	 * </ul>
+	 *
+	 * <p>Returns a disabled response when the provider config is missing, the JSON is
+	 * malformed or the public key for the requested {@code mode} is not configured.
+	 *
+	 * @return the public Mercado Pago configuration projection.
+	 */
 	public MercadoPagoConfigResponse getMercadoPagoPublicKey() {
-		String activePublicKey = "sandbox".equalsIgnoreCase(mode) ? sandboxPublicKey : productionPublicKey;
+		Optional<String> configJson = providerConfigGateway.findConfigJson(PROVIDER_CODE, CONFIG_ENVIRONMENT);
 
-		boolean disabled = (activePublicKey == null || activePublicKey.isBlank());
-		return new MercadoPagoConfigResponse(disabled, disabled ? null : activePublicKey);
+		if (configJson.isEmpty()) {
+			log.warn("[MP-PUBLIC] Configuração ausente para {}", PROVIDER_CODE);
+			return MercadoPagoConfigResponse.asDisabled();
+		}
+
+		JsonNode root;
+		try {
+			root = objectMapper.readTree(configJson.get());
+		} catch (Exception parseException) {
+			log.warn("[MP-PUBLIC] JSON inválido em service_provider_configs: {}", parseException.getMessage());
+			return MercadoPagoConfigResponse.asDisabled();
+		}
+
+		String mode = root.path("mode").asText("production").toLowerCase();
+		String publicKey = "sandbox".equals(mode) ? sandboxPublicKey : productionPublicKey;
+
+		if (publicKey == null || publicKey.isBlank()) {
+			log.warn("[MP-PUBLIC] publicKey ausente no .env para mode={}. Retornando disabled.", mode);
+			return MercadoPagoConfigResponse.asDisabled();
+		}
+
+		JsonNode methodsNode = root.path("methods").path("enabled");
+		JsonNode pixNode = methodsNode.path("pix");
+		JsonNode cardNode = methodsNode.path("card");
+
+		boolean pixActive = pixNode.path("active").asBoolean(false);
+		double pixDiscountPercent = pixNode.path("discountPercent").asDouble(0.0);
+		boolean cardActive = cardNode.path("active").asBoolean(false);
+		int maxInstallments = cardNode.path("maxInstallments").asInt(0);
+		int interestFree = cardNode.path("interestFree").asInt(0);
+
+		return new MercadoPagoConfigResponse(false, publicKey, pixActive, pixDiscountPercent, cardActive,
+				maxInstallments, interestFree);
 	}
 }

@@ -135,6 +135,60 @@ Na aba *Criação → Templates* do EmailMarketingHub, o PUT `/api/marketing/ema
 **Toda entidade com campos gerados automaticamente (`slug`, `createdAt`) precisa de proteção contra overwrite nulo no gateway de persistência.** O padrão é: ao salvar com ID existente, buscar a entidade previamente e copiar campos imutáveis/gerados. Esse foi o segundo bug com a mesma raiz (primeiro: `createdAt` da assinatura). Considerar generalizar esse padrão em um método utilitário no gateway base.
 
 **Validation Groups do Bean Validation são a forma idiomática de diferenciar contratos de criação vs edição em um único DTO.** Evita duplicação de classes e mantém o controller limpo com `@Validated(Group.class)`.
+---
+
+## Fix - Checkout: provedores de pagamento e frete não exibiam (2026-05-23)
+
+### Problema Identificado
+Na loja, na finalização do pedido:
+1. Nenhum método de pagamento aparecia ("Nenhum método de pagamento disponível").
+2. No frete, só o J3 Flex era listado — Melhor Envio sumiu.
+
+### Causa Raiz
+Regressão de contrato entre Backend e Frontend introduzida em refatoração para Clean Architecture (Records strongly-typed). O Dashboard salvava as flags no banco (`service_provider_configs.config_json`), mas:
+
+1. **Pagamento:** `PublicConfigService.getMercadoPagoPublicKey()` foi simplificado a ler apenas `app.mercadopago.{mode}.public-key` do `application.yml`. Não consultava mais `service_provider_configs` — então `pixActive`/`cardActive` nunca chegavam ao frontend (que ainda esperava esses campos como em v0.2). Resultado: ambos `false` por default → "Nenhum método disponível".
+2. **Frete - field naming:** `ShippingOptionResponse` expunha o campo como `title`. Frontend (`orderService.ts:117`) lia `opt.name` → `option.provider` ficava `undefined`. Mesmo se o backend retornasse múltiplas opções, a UI rendrizaria sem nome.
+3. **Frete - Melhor Envio falhando:** A request voltava `Unauthenticated` da API. Investigação direta provou que: (a) o token `MELHORENVIO_API_KEY` no `.env` é de **produção**, mas `application-dev.yml` força `app.melhorenvio.mode: sandbox`, levando o `MelhorEnvioAuthService.getBaseUrl()` a apontar para `sandbox.melhorenvio.com.br` — que rejeita o token. (b) O `zipCode` (CEP origem) estava vazio no `config_json` do MELHOR_ENVIO, gerando payload `from={postal_code=}`.
+
+### Por que os testes do backend passavam mesmo assim
+- `PublicConfigServiceDDTTest` validava apenas `disabled` e `publicKey` — não cobria `pixActive`/`cardActive`.
+- `ShippingControllerDDTTest` só checava `$.options.length()`, nunca `$.options[].name`.
+- Em ambos os controller tests, `ShippingService` e `PublicConfigService` eram `@MockBean` — a integração real com banco/API externa nunca era exercitada. Não havia **contract test**.
+
+### Solução Adotada (TDD)
+Hierarquia respeitada: testes Backend → Backend → Frontend (frontend já estava no contrato v0.2, não precisou tocar).
+
+**Pagamento:**
+- `MercadoPagoConfigResponse` expandido para `record(boolean disabled, String publicKey, boolean pixActive, double pixDiscountPercent, boolean cardActive, int maxInstallments, int interestFree)` + factory `asDisabled()`.
+- `PublicConfigService.getMercadoPagoPublicKey()` agora injeta `ServiceProviderConfigGateway`, lê `MERCADO_PAGO/PRODUCTION` do banco, extrai `mode` + flags do JSON e combina com `publicKey` do `.env` (sensível). Disabled se config ausente, JSON inválido ou publicKey vazia.
+- `PublicConfigServiceDDTTest` ganhou T04-T09 cobrindo: PIX/Card ativos prod, sandbox via JSON, config ausente, publicKey ausente, JSON malformado, `methods.enabled` ausente.
+
+**Frete:**
+- `ShippingOptionResponse`: `title` → `name` (campo + getter/setter + builder).
+- `ShippingController.toOptionResponse`: `.title()` → `.name()`.
+- `ShippingControllerDDTTest` agora valida `$.options[0].name` e `$.options[1].name`.
+
+**Melhor Envio:**
+- `MelhorEnvioAuthService.getBaseUrl()` sempre retorna produção (`https://www.melhorenvio.com.br`) — sandbox público do ME exige token próprio, e mantemos apenas um `.env`. Decisão do usuário.
+- `MelhorEnvioClient` migrado de JDK HttpClient default → Apache HttpClient 5 (adicionada dep `httpcomponents.client5:httpclient5` no `pom.xml`) com `setExpectContinueEnabled(false)` e `disableContentCompression()`. Motivo: JDK HttpClient default era bloqueado pelo WAF do ME (HTTP 403 mesmo com token correto).
+
+### Validação End-to-End
+- 15 testes do `PublicConfigServiceDDTTest` + `PublicConfigControllerIntegrationTest` ✅
+- 27 testes do shipping (`ShippingControllerDDTTest` + `ShippingServiceDDTTest` + `ShippingDDTTest`) ✅
+- Suíte completa: 3767 tests, 0 falhas relacionadas (a única falha em `JpaUserRepositoryTest.constraints_Ddt[4]` é **pré-existente em `dev`**, sem relação com este fix — confirmado via stash).
+- Curl real contra backend rodando: `GET /api/config/public/mercado-pago/public-key` retorna `{disabled, publicKey, pixActive, pixDiscountPercent, cardActive, maxInstallments, interestFree}` ✅
+- Curl real `POST /api/shipping/quotes` retorna `options[].name` (não `.title`) ✅
+
+### Pendência aberta (não bloqueia o fix das regressões)
+- **Melhor Envio retorna E-WAF-0005 mesmo com Apache HC 5 ajustado.** A API pública do ME tem proteção WAF (provavelmente TLS fingerprinting/JA3) que difere entre clientes. `curl` externo com o mesmo token, headers e payload retorna 200 + 15 opções; Apache HC 5 (sem Expect, sem compression) ainda recebe 403. Para resolver, opções: (a) usar uma lib que mimicke browser TLS (cycletls, mitmproxy-style), (b) usar OkHttp com ALPN configurado, (c) chamar via subprocess `curl`, (d) contatar suporte do Melhor Envio para liberar o User-Agent específico. **Não é regressão deste sprint — era um bug latente já antes**, só ficou visível porque o caminho agora está limpo (token estava válido, URL correta, payload completo).
+- **`zipCode` origem do MELHOR_ENVIO no banco continua vazio.** Conforme decisão do usuário, admin preenche via Dashboard. Sem isso, Melhor Envio falha mesmo se o WAF for resolvido.
+
+### Lições Aprendidas
+1. **Records simplificados removem campos silenciosamente.** O DTO `MercadoPagoConfigResponse(boolean, String)` removeu os campos que o frontend ainda consumia. Sem **contract test**, a regressão passou desapercebida.
+2. **`@MockBean` em controller tests não cobrem contrato real.** `ShippingControllerDDTTest` mockava `ShippingService` e só checava `length()` — nunca pegou o `title` vs `name`. Para fluxos críticos, validar **nomes de campos** do JSON, não só estrutura.
+3. **Cliente HTTP do Spring Boot 3.x importa para integrações externas.** O JDK HttpClient default (introdução nova) é detectado por WAFs anti-bot. Apache HC 5 é mais "amigável" mas ainda pode ser bloqueado por TLS fingerprinting (JA3) — projetos com integrações externas devem testar contra a API real, não só mock.
+4. **Princípio do projeto:** credencial sensível → `.env`; configuração (toggles, regras, modes) → `service_provider_configs.config_json` no banco. O backend deve combinar as duas fontes ao expor o config público.
 
 ---
 

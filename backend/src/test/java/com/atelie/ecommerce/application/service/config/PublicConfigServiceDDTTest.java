@@ -1,9 +1,14 @@
 package com.atelie.ecommerce.application.service.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +23,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
 import com.atelie.ecommerce.application.service.config.dto.MercadoPagoConfigResponse;
 import com.atelie.ecommerce.domain.config.SystemConfig;
+import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 @DisplayName("DDT: PublicConfigService - Fonte da Verdade")
@@ -26,15 +32,19 @@ class PublicConfigServiceDDTTest {
 	private PublicConfigService service;
 
 	@Mock
-	private com.atelie.ecommerce.application.service.config.SystemConfigService systemConfigService;
+	private SystemConfigService systemConfigService;
 
 	@Mock
-	private ObjectMapper objectMapper;
+	private ServiceProviderConfigGateway configGateway;
+
+	private final ObjectMapper objectMapper = new ObjectMapper();
 
 	@BeforeEach
 	void setUp() {
 		MockitoAnnotations.openMocks(this);
-		service = new PublicConfigService(systemConfigService, objectMapper);
+		service = new PublicConfigService(systemConfigService, configGateway, objectMapper);
+		ReflectionTestUtils.setField(service, "sandboxPublicKey", "TEST-SANDBOX-KEY");
+		ReflectionTestUtils.setField(service, "productionPublicKey", "APP_USR-PROD-KEY");
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -64,38 +74,111 @@ class PublicConfigServiceDDTTest {
 						null, false, null)));
 	}
 
-	@ParameterizedTest(name = "{0}")
-	@MethodSource("provideMPScenarios")
-	void getMercadoPagoPublicKey_Scenarios(MPScenario scenario) {
-		// Injetando valores via ReflectionTestUtils (Spring @Value)
-		ReflectionTestUtils.setField(service, "mode", scenario.mode());
-		ReflectionTestUtils.setField(service, "sandboxPublicKey", scenario.sandboxKey());
-		ReflectionTestUtils.setField(service, "productionPublicKey", scenario.productionKey());
+	@DisplayName("T04: PIX e Card ativos no banco com mode=production retornam publicKey de produção")
+	@org.junit.jupiter.api.Test
+	void getMercadoPagoPublicKey_PixAndCardActiveProduction() {
+		String configJson = """
+				{
+				  "mode": "production",
+				  "methods": {
+				    "enabled": {
+				      "pix":  {"active": true,  "discountPercent": 5},
+				      "card": {"active": true,  "maxInstallments": 12, "interestFree": 3},
+				      "boleto": {"active": false}
+				    }
+				  }
+				}
+				""";
+		when(configGateway.findConfigJson(eq("MERCADO_PAGO"), eq("PRODUCTION"))).thenReturn(Optional.of(configJson));
 
 		MercadoPagoConfigResponse response = service.getMercadoPagoPublicKey();
 
-		assertEquals(scenario.expectedDisabled(), response.disabled());
-		assertEquals(scenario.expectedKey(), response.publicKey());
+		assertFalse(response.disabled());
+		assertEquals("APP_USR-PROD-KEY", response.publicKey());
+		assertTrue(response.pixActive());
+		assertEquals(5.0, response.pixDiscountPercent());
+		assertTrue(response.cardActive());
+		assertEquals(12, response.maxInstallments());
+		assertEquals(3, response.interestFree());
 	}
 
-	static Stream<Arguments> provideMPScenarios() {
-		return Stream.of(
-				Arguments.of(new MPScenario("T04: MP Produção Ativo", "production", "SB-OLD", "PK-PROD-123", false,
-						"PK-PROD-123")),
-				Arguments.of(new MPScenario("T05: MP Sandbox Ativo", "sandbox", "PK-SAND-456", "PK-PROD-OLD", false,
-						"PK-SAND-456")),
-				Arguments.of(new MPScenario("T06: MP Produção mas Chave Vazia (Disabled)", "production", "PK-SAND-456",
-						"  ", true, null)),
-				Arguments.of(new MPScenario("T07: MP Sandbox mas Chave Nula (Disabled)", "sandbox", null, "PK-PROD-789",
-						true, null)));
+	@DisplayName("T05: mode=sandbox no banco devolve publicKey de sandbox")
+	@org.junit.jupiter.api.Test
+	void getMercadoPagoPublicKey_SandboxMode() {
+		String configJson = """
+				{
+				  "mode": "sandbox",
+				  "methods": {
+				    "enabled": {
+				      "pix":  {"active": true,  "discountPercent": 10},
+				      "card": {"active": false}
+				    }
+				  }
+				}
+				""";
+		when(configGateway.findConfigJson(eq("MERCADO_PAGO"), eq("PRODUCTION"))).thenReturn(Optional.of(configJson));
+
+		MercadoPagoConfigResponse response = service.getMercadoPagoPublicKey();
+
+		assertFalse(response.disabled());
+		assertEquals("TEST-SANDBOX-KEY", response.publicKey());
+		assertTrue(response.pixActive());
+		assertEquals(10.0, response.pixDiscountPercent());
+		assertFalse(response.cardActive());
+	}
+
+	@DisplayName("T06: Config ausente no banco devolve disabled=true")
+	@org.junit.jupiter.api.Test
+	void getMercadoPagoPublicKey_ConfigMissing_Disabled() {
+		when(configGateway.findConfigJson(eq("MERCADO_PAGO"), eq("PRODUCTION"))).thenReturn(Optional.empty());
+
+		MercadoPagoConfigResponse response = service.getMercadoPagoPublicKey();
+
+		assertTrue(response.disabled());
+		assertNull(response.publicKey());
+		assertFalse(response.pixActive());
+		assertFalse(response.cardActive());
+	}
+
+	@DisplayName("T07: publicKey ausente no .env para o mode pedido devolve disabled=true")
+	@org.junit.jupiter.api.Test
+	void getMercadoPagoPublicKey_KeyMissing_Disabled() {
+		ReflectionTestUtils.setField(service, "sandboxPublicKey", "");
+		String configJson = "{\"mode\":\"sandbox\",\"methods\":{\"enabled\":{\"pix\":{\"active\":true}}}}";
+		when(configGateway.findConfigJson(eq("MERCADO_PAGO"), eq("PRODUCTION"))).thenReturn(Optional.of(configJson));
+
+		MercadoPagoConfigResponse response = service.getMercadoPagoPublicKey();
+
+		assertTrue(response.disabled());
+	}
+
+	@DisplayName("T08: JSON inválido no banco devolve disabled=true sem propagar exceção")
+	@org.junit.jupiter.api.Test
+	void getMercadoPagoPublicKey_MalformedJson_Disabled() {
+		when(configGateway.findConfigJson(eq("MERCADO_PAGO"), eq("PRODUCTION"))).thenReturn(Optional.of("{ not json"));
+
+		MercadoPagoConfigResponse response = service.getMercadoPagoPublicKey();
+
+		assertTrue(response.disabled());
+	}
+
+	@DisplayName("T09: methods.enabled ausente no JSON mantém disabled=false porém todos flags false")
+	@org.junit.jupiter.api.Test
+	void getMercadoPagoPublicKey_NoMethodsNode_AllFlagsFalse() {
+		String configJson = "{\"mode\":\"production\"}";
+		when(configGateway.findConfigJson(eq("MERCADO_PAGO"), eq("PRODUCTION"))).thenReturn(Optional.of(configJson));
+
+		MercadoPagoConfigResponse response = service.getMercadoPagoPublicKey();
+
+		assertFalse(response.disabled());
+		assertEquals("APP_USR-PROD-KEY", response.publicKey());
+		assertFalse(response.pixActive());
+		assertFalse(response.cardActive());
+		assertEquals(0.0, response.pixDiscountPercent());
 	}
 
 	record AnalyticsScenario(String description,
 			java.util.List<com.atelie.ecommerce.domain.config.SystemConfig> systemConfigs, boolean ga4Enabled,
 			String ga4MeasurementId, boolean adsEnabled, String adsConversionId) {
-	}
-
-	record MPScenario(String description, String mode, String sandboxKey, String productionKey,
-			boolean expectedDisabled, String expectedKey) {
 	}
 }

@@ -38,15 +38,21 @@ class PublicConfigControllerIntegrationTest {
 	private PaymentService paymentService;
 
 	@Test
-	@DisplayName("[CF] Get Mercado Pago public key should return public key")
+	@DisplayName("[CF] Get Mercado Pago public key should return public key and method flags")
 	void getMercadoPagoPublicKey_ShouldReturnKey() throws Exception {
-		MercadoPagoConfigResponse mockResponse = new MercadoPagoConfigResponse(false, "MP_PUBLIC_KEY");
+		MercadoPagoConfigResponse mockResponse = new MercadoPagoConfigResponse(false, "MP_PUBLIC_KEY", true, 5.0, true,
+				12, 3);
 
 		when(publicConfigService.getMercadoPagoPublicKey()).thenReturn(mockResponse);
 
 		mockMvc.perform(get("/api/config/public/mercado-pago/public-key")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.publicKey").value("MP_PUBLIC_KEY"))
-				.andExpect(jsonPath("$.disabled").value(false));
+				.andExpect(jsonPath("$.disabled").value(false))
+				.andExpect(jsonPath("$.pixActive").value(true))
+				.andExpect(jsonPath("$.pixDiscountPercent").value(5.0))
+				.andExpect(jsonPath("$.cardActive").value(true))
+				.andExpect(jsonPath("$.maxInstallments").value(12))
+				.andExpect(jsonPath("$.interestFree").value(3));
 	}
 
 	@Test
@@ -104,7 +110,7 @@ class PublicConfigControllerIntegrationTest {
 	@Test
 	@DisplayName("[SA] Public endpoints should be accessible without authentication")
 	void publicEndpoints_Unauthenticated_ShouldSucceed() throws Exception {
-		MercadoPagoConfigResponse mockResponse = new MercadoPagoConfigResponse(true, "TEST_KEY");
+		MercadoPagoConfigResponse mockResponse = MercadoPagoConfigResponse.asDisabled();
 		when(publicConfigService.getMercadoPagoPublicKey()).thenReturn(mockResponse);
 
 		mockMvc.perform(get("/api/config/public/mercado-pago/public-key")).andExpect(status().isOk());

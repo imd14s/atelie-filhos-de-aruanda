@@ -6,13 +6,14 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * DTO para representação profissional de uma opção de frete. Padronizado em
- * CamelCase para integração com o Ateliê.
+ * CamelCase para integração com o Ateliê. O contrato com o frontend usa o campo
+ * {@code name} (e não {@code title}) para o nome exibível do serviço de frete.
  */
 public class ShippingOptionResponse {
 
 	@JsonProperty("id")
 	private String identifier;
-	private String title;
+	private String name;
 	private BigDecimal price;
 	private Integer deliveryTime;
 	private boolean freeShipping;
@@ -21,10 +22,10 @@ public class ShippingOptionResponse {
 	public ShippingOptionResponse() {
 	}
 
-	public ShippingOptionResponse(String identifier, String title, BigDecimal price, Integer deliveryTime,
+	public ShippingOptionResponse(String identifier, String name, BigDecimal price, Integer deliveryTime,
 			boolean freeShipping, String providerCode) {
 		this.identifier = identifier;
-		this.title = title;
+		this.name = name;
 		this.price = price;
 		this.deliveryTime = deliveryTime;
 		this.freeShipping = freeShipping;
@@ -39,12 +40,12 @@ public class ShippingOptionResponse {
 		this.identifier = identifier;
 	}
 
-	public String getTitle() {
-		return title;
+	public String getName() {
+		return name;
 	}
 
-	public void setTitle(String title) {
-		this.title = title;
+	public void setName(String name) {
+		this.name = name;
 	}
 
 	public BigDecimal getPrice() {
@@ -85,7 +86,7 @@ public class ShippingOptionResponse {
 
 	public static class ShippingOptionResponseBuilder {
 		private String identifier;
-		private String title;
+		private String name;
 		private BigDecimal price;
 		private Integer deliveryTime;
 		private boolean freeShipping;
@@ -102,8 +103,8 @@ public class ShippingOptionResponse {
 			return this;
 		}
 
-		public ShippingOptionResponseBuilder title(String title) {
-			this.title = title;
+		public ShippingOptionResponseBuilder name(String name) {
+			this.name = name;
 			return this;
 		}
 
@@ -128,7 +129,7 @@ public class ShippingOptionResponse {
 		}
 
 		public ShippingOptionResponse build() {
-			return new ShippingOptionResponse(identifier, title, price, deliveryTime, freeShipping, providerCode);
+			return new ShippingOptionResponse(identifier, name, price, deliveryTime, freeShipping, providerCode);
 		}
 	}
 }
