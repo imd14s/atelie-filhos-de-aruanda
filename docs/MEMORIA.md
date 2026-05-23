@@ -3500,3 +3500,40 @@ getAll: async (): Promise<PaymentProvider[]> => {
 3. **Nomenclatura consistente**: Usar nomes descritivos e consistentes (`provider`, `item`, `environment`)
 4. **Documentação JSDoc**: Adicionar comentários explicando funções e parâmetros
 5. **Testes são fonte de verdade**: Os testes E2E guiam as correções necessárias
+
+---
+
+## Fix - Edição e exclusão de assinatura de e-mail falham (2026-05-23)
+
+### Problema Identificado
+1. **Edição (PUT) de assinatura falha com 409**: O `EmailSignatureRequest.toDomain()` não inclui `createdAt`. O MapStruct mapper ao converter `domain → entity` deixa `createdAt = null`. O Hibernate gera `SET created_at=NULL` no UPDATE, violando a constraint `NOT NULL`. O `@PrePersist` só roda em INSERT, não em UPDATE.
+2. **Exclusão (DELETE) de assinatura falha com 409**: As FKs `email_templates.signature_id` e `email_campaigns.signature_id` referenciam a assinatura sem `ON DELETE SET NULL` nem `CASCADE`. O `EmailSignatureService.delete()` não desvincula os templates/campaigns antes de deletar.
+
+### Causa Raiz
+1. **createdAt NULL**: Fluxo PUT → `request.toDomain(entityId)` (sem createdAt) → `mapper.toEntity(domain)` (MapStruct não mapeia createdAt porque domain veio null) → `repository.save(entity)` com `createdAt=null` → SQL `SET created_at=NULL` → violation.
+2. **FK violation**: Fluxo DELETE → `signatureGateway.deleteById(id)` → SQL `DELETE FROM email_signatures WHERE id=?` → FK constraint violation das tabelas `email_templates` e `email_campaigns`.
+
+### Correções Aplicadas
+1. **EmailSignaturePersistenceGateway.save()**: Antes de `repository.save()`, busca a entity existente (se houver ID) e preserva o `createdAt` na nova entity.
+2. **JpaEmailTemplateRepository, JpaEmailCampaignRepository, JpaEmailQueueRepository**: Adicionados métodos `@Modifying @Query("UPDATE ... SET signatureId = NULL WHERE signatureId = :signatureId")`.
+3. **EmailSignatureService.delete()**: Antes de `deleteById()`, chama `clearSignatureId()` nos 3 repositórios para desvincular a assinatura de templates, campaigns e queue.
+
+### Arquivos Modificados
+- `backend/.../infrastructure/persistence/marketing/EmailSignaturePersistenceGateway.java`
+- `backend/.../infrastructure/persistence/marketing/JpaEmailTemplateRepository.java`
+- `backend/.../infrastructure/persistence/marketing/JpaEmailCampaignRepository.java`
+- `backend/.../infrastructure/persistence/marketing/JpaEmailQueueRepository.java`
+- `backend/.../application/service/marketing/EmailSignatureService.java`
+
+### Testes Adicionados
+- `EmailSignatureServiceTest.java` - 6 testes (save, findById, delete com FK, delete sem logo, delete notFound)
+- `EmailSignaturePersistenceGatewayTest.java` - 4 testes (update preserva createdAt, create não busca entity, deleteById, findById)
+
+### Validação
+- Backend: 150 testes relacionados a email passaram (0 falhas)
+- Dashboard: 257 passed / 0 failed / 1 skipped
+- Typecheck e lint: sem novas violações
+
+### Lição Aprendida
+1. **@PrePersist não roda em UPDATE**: Quando uma entity detached é reanexada via `repository.save()`, o `@PrePersist` NÃO é chamado — só `@PreUpdate`. Campos como `createdAt` que só são setados em `@PrePersist` precisam ser preservados manualmente no fluxo de update.
+2. **FK sem ON DELETE policy**: Sempre que uma entidade é referenciada por FKs em outras tabelas, o service de delete deve desvincular (SET NULL) ou verificar dependências ANTES de chamar `deleteById()`. Não confiar que o banco resolverá sozinho.
