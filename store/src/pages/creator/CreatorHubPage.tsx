@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserCircle, TrendingUp, DollarSign, FileText, Share2, MessageCircle, AlertTriangle, ChevronLeft } from 'lucide-react';
 import { useCreatorAuth } from '../../hooks/useCreatorAuth';
@@ -12,6 +12,7 @@ import { AffiliateCommission } from '@/types'
 import SEO from '../../components/SEO';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
+import { useToast } from '../../context/ToastContext';
 
 const AffiliateHubPage: React.FC = () => {
   const navigate = useNavigate();
@@ -24,6 +25,8 @@ const AffiliateHubPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'dashboard' | 'coupons' | 'commissions'>('dashboard');
+  const [isSendingSupport, setIsSendingSupport] = useState<boolean>(false);
+  const { addToast } = useToast();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -96,9 +99,25 @@ const AffiliateHubPage: React.FC = () => {
         url: window.location.href,
       }).catch(console.error);
     } else {
-      alert('Compartilhamento não suportado neste navegador');
+      addToast('Compartilhamento não suportado neste navegador.', 'info');
     }
   };
+
+  const handleSendSupport = useCallback(async () => {
+    if (!affiliate?.id) return;
+    setIsSendingSupport(true);
+    try {
+      await creatorService.sendSupportMessage({
+        affiliateId: affiliate.id,
+        message: 'Preciso de ajuda com...',
+      });
+      addToast('Mensagem enviada com sucesso!', 'success');
+    } catch {
+      addToast('Erro ao enviar mensagem. Tente novamente.', 'error');
+    } finally {
+      setIsSendingSupport(false);
+    }
+  }, [affiliate?.id, addToast]);
 
   return (
     <>
@@ -196,38 +215,40 @@ const AffiliateHubPage: React.FC = () => {
                   onShare={handleShare}
                 />
 
-                <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-100">
-                  <h3 className="text-lg font-playfair font-bold text-[#0f2A44] mb-4">Ações Rápidas</h3>
-                  <div className="space-y-3">
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start"
-                      onClick={() => setActiveTab('coupons')}
-                    >
-                      <Share2 size={18} />
-                      Compartilhar Cupom
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start"
-                      onClick={() => setActiveTab('commissions')}
-                    >
-                      <DollarSign size={18} />
-                      Ver Comissões
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start"
-                      onClick={() => creatorService.sendSupportMessage({
-                        affiliateId: affiliate?.id || '',
-                        message: 'Preciso de ajuda com...'
-                      }).then(() => alert('Mensagem enviada!')).catch(console.error)}
-                    >
-                      <MessageCircle size={18} />
-                      Falar com Suporte
-                    </Button>
-                  </div>
-                </div>
+<div className="bg-white rounded-lg shadow-sm p-6 border border-gray-100">
+          <h3 className="text-lg font-playfair font-bold text-[#0f2A44] mb-4">Ações Rápidas</h3>
+          <div className="space-y-3">
+            <Button
+              variant="outline"
+              className="w-full justify-start"
+              onClick={() => setActiveTab('coupons')}
+              aria-label="Ver meus cupons de afiliado"
+            >
+              <Share2 size={18} aria-hidden="true" />
+              Meus Cupons
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full justify-start"
+              onClick={() => setActiveTab('commissions')}
+              aria-label="Ver extrato de comissões"
+            >
+              <DollarSign size={18} aria-hidden="true" />
+              Ver Comissões
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full justify-start"
+              onClick={handleSendSupport}
+              isLoading={isSendingSupport}
+              disabled={isSendingSupport}
+              aria-label="Enviar mensagem para o suporte do afiliado"
+            >
+              <MessageCircle size={18} aria-hidden="true" />
+              Falar com Suporte
+            </Button>
+          </div>
+        </div>
               </div>
             </div>
           )}
