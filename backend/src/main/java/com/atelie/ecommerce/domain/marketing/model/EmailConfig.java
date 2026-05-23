@@ -13,8 +13,7 @@ public class EmailConfig {
  private UUID id;
 	private String mailHost;
 	private Integer mailPort;
-	private String mailUsername;
-	private String mailSenderAddress;
+    private String mailSenderAddress;
 	private String mailSenderName;
 	private LocalDateTime updatedAt;
 }

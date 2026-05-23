@@ -26,10 +26,7 @@ public class EmailConfigEntity {
 	@Column(name = "mail_port", nullable = false)
 	private Integer mailPort;
 
-	@Column(name = "mail_username")
-	private String mailUsername;
-
-	@Column(name = "mail_sender_address", nullable = false)
+    @Column(name = "mail_sender_address", nullable = false)
 	private String mailSenderAddress;
 
 	@Column(name = "mail_sender_name", nullable = false)

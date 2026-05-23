@@ -35,17 +35,17 @@ public class EmailConfigService {
 	public EmailConfig toDomain(EmailConfigEntity entity) {
 		if (entity == null)
 			return null;
-		return EmailConfig.builder().id(entity.getId()).mailHost(entity.getMailHost()).mailPort(entity.getMailPort())
-				.mailUsername(entity.getMailUsername()).mailSenderAddress(entity.getMailSenderAddress())
+        return EmailConfig.builder().id(entity.getId()).mailHost(entity.getMailHost()).mailPort(entity.getMailPort())
+                .mailSenderAddress(entity.getMailSenderAddress())
 				.mailSenderName(entity.getMailSenderName()).updatedAt(entity.getUpdatedAt()).build();
 	}
 
 	public EmailConfigEntity toEntity(EmailConfig config) {
 		if (config == null)
 			return null;
-		return EmailConfigEntity.builder().id(config.getId()).mailHost(config.getMailHost())
-				.mailPort(config.getMailPort()).mailUsername(config.getMailUsername())
-				.mailSenderAddress(config.getMailSenderAddress()).mailSenderName(config.getMailSenderName())
+        return EmailConfigEntity.builder().id(config.getId()).mailHost(config.getMailHost())
+                .mailPort(config.getMailPort())
+                .mailSenderAddress(config.getMailSenderAddress()).mailSenderName(config.getMailSenderName())
 				.updatedAt(config.getUpdatedAt()).build();
 	}
 }

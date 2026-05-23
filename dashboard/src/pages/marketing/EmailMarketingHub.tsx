@@ -73,12 +73,11 @@ interface Signature {
 }
 
 interface SMTPConfig {
-    id: string;
-    mailHost: string;
-    mailPort: number;
-    mailUsername: string;
-    mailSenderAddress: string;
-    mailSenderName: string;
+  id: string;
+  mailHost: string;
+  mailPort: number;
+  mailSenderAddress: string;
+  mailSenderName: string;
 }
 
 const AUTOMATION_TYPES = [
@@ -341,11 +340,13 @@ const DEFAULT_TEMPLATES: Record<string, { subject: string, content: string }> = 
 };
 
 const SMTP_PROVIDERS = [
-    { name: 'Gmail', host: 'smtp.gmail.com', port: 587 },
-    { name: 'Outlook', host: 'smtp-mail.outlook.com', port: 587 },
-    { name: 'SendGrid', host: 'smtp.sendgrid.net', port: 587 },
-    { name: 'SES', host: 'email-smtp.us-east-1.amazonaws.com', port: 587 },
-    { name: 'Custom', host: '', port: 587 }
+  { name: 'Gmail', host: 'smtp.gmail.com', port: 587 },
+  { name: 'Outlook', host: 'smtp-mail.outlook.com', port: 587 },
+  { name: 'SendGrid', host: 'smtp.sendgrid.net', port: 587 },
+  { name: 'Mailgun', host: 'smtp.mailgun.org', port: 587 },
+  { name: 'AWS SES', host: 'email-smtp.us-east-1.amazonaws.com', port: 587 },
+  { name: 'Mailtrap', host: 'sandbox.smtp.mailtrap.io', port: 2525 },
+  { name: 'Personalizado', host: '', port: 587 }
 ];
 
 import { getImageUrl } from '../../utils/imageUtils';
@@ -413,15 +414,14 @@ export default function EmailMarketingHub() {
         motto: 'Arte e Espiritualidade guiando nossos caminhos.'
     });
 
-    // --- State: Config (SMTP) ---
-    const [smtpConfig, setSmtpConfig] = useState<SMTPConfig>({
-        id: '',
-        mailHost: '',
-        mailPort: 587,
-        mailUsername: '',
-        mailSenderAddress: '',
-        mailSenderName: ''
-    });
+// --- State: Config (SMTP) ---
+const [smtpConfig, setSmtpConfig] = useState<SMTPConfig>({
+  id: '',
+  mailHost: '',
+  mailPort: 587,
+  mailSenderAddress: '',
+  mailSenderName: ''
+});
     const [isSavingSMTP, setIsSavingSMTP] = useState(false);
 
     // --- Utils ---
@@ -891,34 +891,31 @@ const loadCampaigns = useCallback(async () => {
         );
     };
 
-    // --- Logic: Config (SMTP) ---
-    const loadSMTPConfigs = useCallback(async () => {
-        try {
-            const _response = await api.get('/marketing/email-settings');
-            if (res.data) {
-                // Normalizar SMTP configs para evitar warnings de "controlled to uncontrolled" no React
-                const normalized = {
-                    ...res.data,
-                    mailHost: res.data.mailHost || '',
-                    mailUsername: res.data.mailUsername || '',
-                    mailPassword: res.data.mailPassword || '',
-                    mailSenderAddress: res.data.mailSenderAddress || '',
-                    mailSenderName: res.data.mailSenderName || ''
-                };
-                setSmtpConfig(normalized);
-            }
-        } catch (error) {
-            console.error('Error loading SMTP configs:', error);
-        }
-    }, []);
+// --- Logic: Config (SMTP) ---
+const loadSMTPConfigs = useCallback(async () => {
+  try {
+    const response = await api.get('/marketing/email-settings');
+    if (response.data) {
+      const normalized = {
+        ...response.data,
+        mailHost: response.data.mailHost || '',
+        mailSenderAddress: response.data.mailSenderAddress || '',
+        mailSenderName: response.data.mailSenderName || ''
+      };
+      setSmtpConfig(normalized);
+    }
+  } catch (error) {
+    console.error('Error loading SMTP configs:', error);
+  }
+}, []);
 
-    const handleApplyProvider = (_product: typeof SMTP_PROVIDERS[0]) => {
-        if (p.name === 'Custom') {
-            setSmtpConfig(prev => ({ ...prev, mailHost: '', mailPort: 587 }));
-        } else {
-            setSmtpConfig(prev => ({ ...prev, mailHost: p.host, mailPort: p.port }));
-        }
-    };
+const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
+  if (provider.name === 'Personalizado') {
+    setSmtpConfig(prev => ({ ...prev, mailHost: '', mailPort: 587 }));
+  } else {
+    setSmtpConfig(prev => ({ ...prev, mailHost: provider.host, mailPort: provider.port }));
+  }
+};
 
     const handleSaveSMTP = async (event: React.FormEvent) => {
         event.preventDefault();
@@ -1838,29 +1835,25 @@ const loadCampaigns = useCallback(async () => {
 
                         <div className="space-y-6">
                             <h3 className="font-bold text-gray-400 text-[10px] uppercase tracking-widest border-b pb-2">Servidor</h3>
-                            <div className="grid grid-cols-3 gap-3">
-                                <div className="col-span-2">
-                                    <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Host</label>
-                                    <input className="w-full px-3 py-2 border rounded-xl" placeholder="smtp.servidor.com" value={smtpConfig.mailHost} onChange={event => setSmtpConfig({ ...smtpConfig, mailHost: event.target.value })} />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Porta</label>
-                                    <input type="number" className="w-full px-3 py-2 border rounded-xl text-center" value={smtpConfig.mailPort} onChange={event => setSmtpConfig({ ...smtpConfig, mailPort: parseInt(event.target.value) })} />
-                                </div>
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Usuário / API Key</label>
-                                <input className="w-full px-3 py-2 border rounded-xl" value={smtpConfig.mailUsername} onChange={event => setSmtpConfig({ ...smtpConfig, mailUsername: event.target.value })} />
-                            </div>
-                            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
-                                <p className="text-[10px] font-black text-amber-800 uppercase flex items-center gap-1.5 mb-1">
-                                    <Lock size={12} /> Segurança de Credenciais
-                                </p>
-                                <p className="text-[11px] text-amber-700 leading-tight">
-                                    Por medida de segurança, a <b>Senha / Token</b> de conexão não é salva no banco de dados. 
-                                    Configure-a no arquivo <code className="bg-amber-100 px-1 rounded">.env</code> (MAIL_PASSWORD) do servidor.
-                                </p>
-                            </div>
+<div className="grid grid-cols-3 gap-3">
+  <div className="col-span-2">
+    <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Host</label>
+    <input className="w-full px-3 py-2 border rounded-xl" placeholder="smtp.servidor.com" value={smtpConfig.mailHost} onChange={event => setSmtpConfig({ ...smtpConfig, mailHost: event.target.value })} />
+  </div>
+  <div>
+    <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Porta</label>
+    <input type="number" className="w-full px-3 py-2 border rounded-xl text-center" value={smtpConfig.mailPort} onChange={event => setSmtpConfig({ ...smtpConfig, mailPort: parseInt(event.target.value) })} />
+  </div>
+</div>
+<div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+  <p className="text-[10px] font-black text-amber-800 uppercase flex items-center gap-1.5 mb-1">
+    <Lock size={12} /> Credenciais no Servidor
+  </p>
+  <p className="text-[11px] text-amber-700 leading-tight">
+    Por segurança, <b>Usuário e Senha</b> de conexão não são salvos no banco de dados.
+    Configure-os no arquivo <code className="bg-amber-100 px-1 rounded">.env</code> (<code>MAIL_USERNAME</code> e <code>MAIL_PASSWORD</code>) do servidor.
+  </p>
+</div>
                         </div>
                     </div>
 
