@@ -218,35 +218,46 @@ return (
 <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-100">
           <h3 className="text-lg font-playfair font-bold text-[#0f2A44] mb-4">Ações Rápidas</h3>
           <div className="space-y-3">
-            <Button
-              variant="outline"
-              className="w-full justify-start"
+            <button
               onClick={() => setActiveTab('coupons')}
               aria-label="Ver meus cupons de afiliado"
+              className="w-full flex items-center gap-3 p-3 rounded-lg bg-gray-50 hover:bg-[#0f2A44]/5 hover:shadow-sm transition-all text-left group"
             >
-              <Share2 size={18} aria-hidden="true" />
-              Meus Cupons
-            </Button>
-            <Button
-              variant="outline"
-              className="w-full justify-start"
+              <div className="w-10 h-10 rounded-full flex items-center justify-center bg-blue-50 text-blue-500 flex-shrink-0">
+                <Share2 size={20} aria-hidden="true" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-800 group-hover:text-[#0f2A44]">Meus Cupons</p>
+                <p className="text-xs text-gray-500 truncate">Gerenciar e compartilhar cupom</p>
+              </div>
+            </button>
+            <button
               onClick={() => setActiveTab('commissions')}
               aria-label="Ver extrato de comissões"
+              className="w-full flex items-center gap-3 p-3 rounded-lg bg-gray-50 hover:bg-[#0f2A44]/5 hover:shadow-sm transition-all text-left group"
             >
-              <DollarSign size={18} aria-hidden="true" />
-              Ver Comissões
-            </Button>
-            <Button
-              variant="outline"
-              className="w-full justify-start"
+              <div className="w-10 h-10 rounded-full flex items-center justify-center bg-green-50 text-green-500 flex-shrink-0">
+                <DollarSign size={20} aria-hidden="true" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-800 group-hover:text-[#0f2A44]">Ver Comissões</p>
+                <p className="text-xs text-gray-500 truncate">Extrato de ganhos e pagamentos</p>
+              </div>
+            </button>
+            <button
               onClick={handleSendSupport}
-              isLoading={isSendingSupport}
               disabled={isSendingSupport}
               aria-label="Enviar mensagem para o suporte do afiliado"
+              className="w-full flex items-center gap-3 p-3 rounded-lg bg-gray-50 hover:bg-[#0f2A44]/5 hover:shadow-sm transition-all text-left group disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <MessageCircle size={18} aria-hidden="true" />
-              Falar com Suporte
-            </Button>
+              <div className="w-10 h-10 rounded-full flex items-center justify-center bg-purple-50 text-purple-500 flex-shrink-0">
+                {isSendingSupport ? <Spinner size={20} /> : <MessageCircle size={20} aria-hidden="true" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-800 group-hover:text-[#0f2A44]">Falar com Suporte</p>
+                <p className="text-xs text-gray-500 truncate">Tire dúvidas ou peça ajuda</p>
+              </div>
+            </button>
           </div>
         </div>
               </div>
