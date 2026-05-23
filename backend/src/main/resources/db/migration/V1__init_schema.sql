@@ -449,7 +449,6 @@ CREATE TABLE public.email_configs (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     mail_host character varying(255) NOT NULL,
     mail_port integer NOT NULL,
-    mail_username character varying(255),
     mail_sender_address character varying(255) NOT NULL,
     mail_sender_name character varying(255) NOT NULL,
     updated_at timestamp without time zone DEFAULT now() NOT NULL

@@ -4,6 +4,64 @@ Este documento registra a implementação completa do feed XML RSS 2.0 para Goog
 
 ---
 
+## Fix - SMTP: credenciais no .env, página duplicada deletada, motores corrigidos (2026-05-23)
+
+### Problema Identificado
+Na configuração SMTP do dashboard:
+1. O campo "Usuário / API Key" (`mailUsername`) era salvo no banco, mas a senha já vinha do `.env` — inconsistência de segurança (username exposto no banco, password não).
+2. Existiam **duas páginas duplicadas** configurando SMTP: `EmailMarketingHub.tsx` (funcional) e `EmailSettingsPage.tsx` (completamente quebrada por bugs de variável — `e`/`p` em vez de `_event`/`_product`).
+3. `handleApplyProvider` no Hub usava variável `p` inexistente — selecionar um motor (Gmail, Outlook, etc.) **não preenchia** host e porta.
+4. `loadSMTPConfigs` no Hub usava `res.data` em vez de `response.data` — configuração salva nunca era carregada.
+5. Lista de motores incompleta no Hub (faltava Mailgun, Mailtrap) e inconsistente entre as duas páginas.
+
+### Solução Adotada
+
+**1. Username e password vêm exclusivamente do `.env`**
+- Removido `mailUsername` do domínio (`EmailConfig.java`), entidade JPA (`EmailConfigEntity`), service mappers, schema SQL.
+- `EmailService.createDynamicMailSender()` agora lê username via `configService.get("spring.mail.username", "")` — mesma abordagem já usada para password.
+- Variáveis `MAIL_USERNAME` e `MAIL_PASSWORD` no `.env` são mapeadas para `spring.mail.username` e `spring.mail.password` no `application.yml`.
+
+**2. Página duplicada deletada**
+- `EmailSettingsPage.tsx` removida — não era importada em nenhuma rota (órfã) e estava inteiramente quebrada.
+
+**3. Bugs de variável corrigidos no Hub**
+- `loadSMTPConfigs`: `_response` → `response` (corpo usava `res` inexistente).
+- `handleApplyProvider`: `_product` → `provider` (corpo usava `p` inexistente).
+- `"Custom"` → `"Personalizado"` (alinhado com o novo nome do provider).
+
+**4. Lista de motores sincronizada**
+- Adicionados Mailgun (`smtp.mailgun.org:587`) e Mailtrap (`sandbox.smtp.mailtrap.io:2525`).
+- Renomeados "SES" → "AWS SES", "Custom" → "Personalizado".
+
+**5. UI atualizada**
+- Campo "Usuário / API Key" removido do formulário.
+- Aviso de segurança atualizado: agora menciona **ambos** `MAIL_USERNAME` e `MAIL_PASSWORD` no `.env`.
+
+### Arquivos Alterados
+- `backend/.../domain/marketing/model/EmailConfig.java` — removido `mailUsername`
+- `backend/.../infrastructure/persistence/marketing/entity/EmailConfigEntity.java` — removido `mailUsername` + `@Column`
+- `backend/.../application/service/marketing/EmailConfigService.java` — removido `mailUsername` dos mappers
+- `backend/.../application/service/marketing/EmailService.java` — username lido do `DynamicConfigService`
+- `backend/.../resources/db/migration/V1__init_schema.sql` — removido `mail_username` do CREATE TABLE
+- `dashboard/src/pages/marketing/EmailMarketingHub.tsx` — bugs corrigidos, `mailUsername` removido, motores sincronizados, aviso atualizado
+
+### Arquivo Deletado
+- `dashboard/src/pages/settings/EmailSettingsPage.tsx`
+
+### Validação
+- Backend: `EmailConfig*` tests → 6/6 passando
+- Backend: compilação limpa
+- Dashboard typecheck: 0 erros
+- Dashboard lint (Hub): 0 erros
+
+### Branch
+`fix/smtp-username-env` (worktree `../fix-smtp-username-env`) a partir de `dev`.
+
+### Lição Aprendida
+**Credenciais de autenticação SMTP (username e password) nunca devem ser armazenadas no banco de dados.** O padrão correto é ler ambas do ambiente (`DynamicConfigService`), que consulta `system_config` no banco e faz fallback para `Environment.getProperty()` (`.env`). Isso mantém a separação entre configuração dinâmica (host, porta, remetente) e segredos (credenciais de autenticação).
+
+---
+
 ## Fix - EmailTemplate PUT sobrescrevia slug/createdAt e exigia campos obrigatórios na edição (2026-05-23)
 
 ### Problema Identificado
