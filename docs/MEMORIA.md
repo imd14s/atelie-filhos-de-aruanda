@@ -4,6 +4,51 @@ Este documento registra a implementação completa do feed XML RSS 2.0 para Goog
 
 ---
 
+## Fix - EmailMarketingHub: logo órfã e gatilho sem seletor de template (2026-05-23)
+
+### Problemas Identificados
+1. **Mídia órfã ao salvar assinatura.** Ao alterar a logo no formulário de assinatura (`dashboard/src/pages/marketing/EmailMarketingHub.tsx`), o `handleLogoUpload` chamava `MediaService.upload` imediatamente no `onChange` do input file. Se o usuário trocasse a logo várias vezes ou nunca clicasse em "Salvar Assinatura", cada arquivo era persistido no storage sem nenhuma entidade apontando para ele — mídia órfã.
+2. **Gatilhos de automação não permitiam associar templates existentes.** Cada gatilho (`USER_VERIFY`, `ORDER_CONFIRM`, etc.) só oferecia botão "CONFIGURAR" que redirecionava para a aba Templates. Sem um seletor, era impossível associar um template já criado a um gatilho. Pior: a busca usava `templates.find(t => t.slug === type.id)` mas o backend nunca devolve `slug` — apenas `automationType`. Resultado: `slug` ficava sempre vazio no frontend e todo gatilho exibia "Padrão do Sistema (Fallback)" mesmo com templates configurados.
+
+### Causa Raiz
+1. Upload imediato (não diferido) — antipadrão. O `ProductForm` do mesmo dashboard usa upload diferido: o arquivo fica em `pendingMedia` no estado, e o upload só acontece dentro do `handleSave` (linhas 607-631 do ProductForm).
+2. Migração parcial do nome do campo: o backend usa `automationType` (enum), mas o frontend manteve um `slug` legado que não existe na response. O `normalizedTemplates` em `loadDesignData` lia `_template.slug || ''` → sempre vazio. Toda a UI de gatilhos dependia desse campo fantasma.
+
+### Solução Adotada
+**Bug 1 — Upload diferido do logo:**
+- Adicionados estados `pendingLogoFile: File | null` e `pendingLogoPreview: string | null`.
+- `handleLogoUpload`: deixou de ser async; agora apenas gera `URL.createObjectURL(file)` para preview, guarda o File no estado e seta `signatureForm.logoUrl` para o blob URL.
+- `handleSaveSignature`: se houver `pendingLogoFile`, chama `MediaService.upload(file, onProgress)` ANTES do POST/PUT da assinatura. Só com a URL real em mãos faz o request da entidade. Em sucesso, revoga o blob URL e limpa o pending.
+- `handleNewSignature` e `handleSelectSignature` chamam `clearPendingLogo()` para evitar vazamento de blob entre seleções.
+- Default `logoUrl` mudou de `https://via.placeholder.com/150` (servidor caído) para string vazia.
+- Suporte a PUT (update) adicionado: `selectedSignatureId` decide entre POST (criar) e PUT (atualizar).
+
+**Bug 2 — Seletor de template no gatilho:**
+- Interface `EmailTemplate`: removido `slug`, `automationType` virou obrigatório (string).
+- `loadDesignData` normalizer: removida a linha `slug: _template.slug || ''`.
+- `handleSaveTemplate` e `handleCreateTemplate`: usam `editingTemplate.automationType` / `newTemplate.automationType` direto, sem o `automationType: editingTemplate.slug` redundante.
+- `newTemplate` initial state: campo `slug` substituído por `automationType`.
+- Tabela de gatilhos: a busca virou `templates.find(t => t.automationType === type.id)`.
+- Nova função `handleAssignTemplateToTrigger(templateId, triggerId)`: PUT no template alvo definindo `automationType = triggerId`.
+- Coluna "Template Selecionado" substituída por um `<select data-testid="trigger-select-<TYPE_ID>">` listando todos os templates não-vinculados a OUTROS gatilhos do AUTOMATION_TYPES. Opção vazia = "Padrão do sistema".
+- Botão "Configurar" virou "CRIAR NOVO" (quando não há template) ou "EDITAR TEMPLATE" (quando há) — ambos navegam para o form de template já populado.
+- Bug colateral corrigido: na coluna "Assinatura", a busca era `signatures.find(_service => s.id === currentTpl.signatureId)` (`s.id` inexistente). Trocado por `_sig.id`.
+
+### Testes
+Novo arquivo `dashboard/src/pages/marketing/EmailMarketingHub.test.tsx` cobrindo os dois cenários críticos:
+1. `handleLogoUpload` NÃO chama `MediaService.upload` ao selecionar arquivo.
+2. Ao submeter o form de assinatura com logo pendente, `MediaService.upload` é chamado UMA vez e o POST recebe a URL final.
+3. O `<select>` do gatilho `USER_VERIFY` renderiza templates disponíveis e dispara PUT com `automationType: 'USER_VERIFY'` ao mudar.
+
+Resultado: 3/3 passando. Suíte dashboard global: 241 passed / 12 failed (era 238/12). Zero regressões.
+
+### Lição Aprendida
+**Uploads de mídia devem ser sempre diferidos até o save da entidade dona.** O padrão correto é guardar `File` em estado local + preview via `URL.createObjectURL`, e fazer upload só dentro do handleSave. Caso o save falhe, dá para opcionalmente deletar a mídia recém-upada; caso o usuário nunca submeta (mais comum), o storage nunca foi tocado.
+
+**Migrações de nome de campo precisam ir até o último uso.** Renomear `slug` → `automationType` no backend sem remover `slug` do frontend gerou um campo fantasma sempre vazio. ESLint/TS não detectaram porque o tipo TS aceitava ambos. Regra prática: ao mudar contrato API, gerar tipos do backend (OpenAPI) ou usar tipo estrito derivado da response.
+
+---
+
 ## Reset - Consolidação Flyway V1..V72 → V1 único (2026-05-23)
 
 ### Problema Identificado

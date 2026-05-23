@@ -35,12 +35,14 @@ interface EmailQueued {
 
 interface EmailTemplate {
     id: string;
-    slug: string;
     name: string;
     subject: string;
     content: string;
     signatureId: string | null;
-    automationType?: string;
+    // Identifica o gatilho/evento ao qual este template responde. É o único
+    // campo que liga template ↔ gatilho — o `slug` antigo não existe no
+    // backend (o response devolve apenas automationType).
+    automationType: string;
     active: boolean;
 }
 
@@ -367,7 +369,7 @@ export default function EmailMarketingHub() {
     const [isCreatingTemplate, setIsCreatingTemplate] = useState(false);
     const [newTemplate, setNewTemplate] = useState({
         name: '',
-        slug: '',
+        automationType: '',
         subject: '',
         content: '',
         signatureId: null as string | null,
@@ -393,6 +395,11 @@ export default function EmailMarketingHub() {
     const [isSavingSignature, setIsSavingSignature] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
+    // Upload diferido (mesmo padrão do ProductForm): segura o File no estado e só
+    // sobe pro storage no momento do save da assinatura, evitando mídia órfã caso
+    // o usuário troque a logo e nunca clique em salvar.
+    const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null);
+    const [pendingLogoPreview, setPendingLogoPreview] = useState<string | null>(null);
     const [selectedSignatureId, setSelectedSignatureId] = useState<string | null>(null);
     const [signatureForm, setSignatureForm] = useState<Signature>({
         name: 'Assinatura Principal',
@@ -402,7 +409,7 @@ export default function EmailMarketingHub() {
         whatsapp: '',
         email: '',
         storeUrl: 'https://www.atelie.com.br',
-        logoUrl: 'https://via.placeholder.com/150',
+        logoUrl: '',
         motto: 'Arte e Espiritualidade guiando nossos caminhos.'
     });
 
@@ -502,7 +509,6 @@ const templatesContent = templatesRes.data.content || [];
       subject: _template.subject || '',
       content: _template.content || '',
       automationType: _template.automationType || '',
-      slug: _template.slug || '',
       signatureId: _template.signatureId || null,
       active: _template.active ?? true
     }));
@@ -544,13 +550,9 @@ const templatesContent = templatesRes.data.content || [];
     const handleSaveTemplate = async () => {
         if (!editingTemplate) return;
         setIsSavingTemplate(true);
-        const payload = {
-            ...editingTemplate,
-            automationType: editingTemplate.slug,
-        };
         try {
-            await api.put(`/marketing/email-templates/${editingTemplate.id}`, payload);
-            setTemplates(prev => prev.map(_template => _template.id === editingTemplate.id ? { ...editingTemplate, ...payload } as EmailTemplate : _template));
+            await api.put(`/marketing/email-templates/${editingTemplate.id}`, editingTemplate);
+            setTemplates(prev => prev.map(_template => _template.id === editingTemplate.id ? editingTemplate : _template));
             setEditingTemplate(null);
             alert('Template salvo com sucesso!');
         } catch (error: unknown) {
@@ -565,7 +567,7 @@ const templatesContent = templatesRes.data.content || [];
     const handleCreateTemplate = async (event: React.FormEvent) => {
         event.preventDefault();
 
-        if (!newTemplate.slug) {
+        if (!newTemplate.automationType) {
             alert('Por favor, selecione um Tipo de Automação');
             return;
         }
@@ -573,14 +575,13 @@ const templatesContent = templatesRes.data.content || [];
         setIsSavingTemplate(true);
         const payload = {
             ...newTemplate,
-            automationType: newTemplate.slug,
             signatureId: newTemplate.signatureId || null
         };
         try {
             const response = await api.post('/marketing/email-templates', payload);
             setTemplates(prev => [...prev, response.data]);
             setIsCreatingTemplate(false);
-            setNewTemplate({ name: '', slug: '', subject: '', content: '', signatureId: null, active: true });
+            setNewTemplate({ name: '', automationType: '', subject: '', content: '', signatureId: null, active: true });
             alert('Template criado com sucesso!');
         } catch (error: unknown) {
             const axiosError = error as { response?: { data?: { detail?: string; message?: string } } };
@@ -599,6 +600,31 @@ const templatesContent = templatesRes.data.content || [];
             if (editingTemplate?.id === id) setEditingTemplate(null);
         } catch (error) {
             console.error('Error deleting template:', error);
+        }
+    };
+
+    /**
+     * Associa um template existente a um gatilho de automação.
+     * Espera: id do template alvo (vazio = nenhum) e id do gatilho (USER_VERIFY, etc).
+     * Retorna: void. Faz PUT no template alvo trocando seu automationType para o
+     * gatilho informado e recarrega a lista. Se o template alvo já é o atual do
+     * gatilho, ignora silenciosamente.
+     */
+    const handleAssignTemplateToTrigger = async (templateId: string, triggerId: string) => {
+        if (!templateId) return;
+        const target = templates.find(_template => _template.id === templateId);
+        if (!target || target.automationType === triggerId) return;
+
+        try {
+            const payload = { ...target, automationType: triggerId };
+            await api.put(`/marketing/email-templates/${templateId}`, payload);
+            setTemplates(prev => prev.map(_template =>
+                _template.id === templateId ? { ..._template, automationType: triggerId } : _template
+            ));
+        } catch (error: unknown) {
+            const axiosError = error as { response?: { data?: { detail?: string; message?: string } } };
+            console.error('Error assigning template to trigger:', axiosError.response?.data || error);
+            alert(`Erro ao associar template: ${axiosError.response?.data?.detail || axiosError.response?.data?.message || 'Erro desconhecido'}`);
         }
     };
 
@@ -691,12 +717,20 @@ const loadCampaigns = useCallback(async () => {
     };
 
     // --- Logic: Design (Signatures) ---
+    const clearPendingLogo = () => {
+        if (pendingLogoPreview) URL.revokeObjectURL(pendingLogoPreview);
+        setPendingLogoFile(null);
+        setPendingLogoPreview(null);
+    };
+
     const handleSelectSignature = (_signature: Signature) => {
+        clearPendingLogo();
         setSelectedSignatureId(_signature.id || null);
         setSignatureForm(_signature);
     };
 
     const handleNewSignature = () => {
+        clearPendingLogo();
         setSelectedSignatureId(null);
         setSignatureForm({
             name: 'Nova Assinatura',
@@ -706,16 +740,42 @@ const loadCampaigns = useCallback(async () => {
             whatsapp: '',
             email: '',
             storeUrl: 'https://www.atelie.com.br',
-            logoUrl: 'https://via.placeholder.com/150',
+            logoUrl: '',
             motto: ''
         });
     }
 
+    /**
+     * Salva a assinatura. Se houver logo pendente, faz upload primeiro e só
+     * então envia o POST/PUT — espelhando o padrão do ProductForm. Evita que
+     * uma mídia seja persistida no storage quando o save da assinatura falha
+     * ou nunca acontece (usuário troca a logo e sai da tela sem salvar).
+     * Espera: evento de submit do form. Retorna: void.
+     */
     const handleSaveSignature = async (event: React.FormEvent) => {
         event.preventDefault();
         setIsSavingSignature(true);
+        let finalLogoUrl = signatureForm.logoUrl;
         try {
-            await api.post('/marketing/signatures', signatureForm);
+            if (pendingLogoFile) {
+                setIsUploading(true);
+                setUploadProgress(0);
+                const response = await MediaService.upload(pendingLogoFile, (_progress) => setUploadProgress(_progress));
+                finalLogoUrl = response.url;
+                setIsUploading(false);
+                setUploadProgress(0);
+            }
+
+            const payload: Signature = { ...signatureForm, logoUrl: finalLogoUrl };
+            if (selectedSignatureId) {
+                await api.put(`/marketing/signatures/${selectedSignatureId}`, payload);
+            } else {
+                await api.post('/marketing/signatures', payload);
+            }
+
+            if (pendingLogoPreview) URL.revokeObjectURL(pendingLogoPreview);
+            setPendingLogoFile(null);
+            setPendingLogoPreview(null);
             loadDesignData();
             alert('Assinatura salva!');
         } catch (error: unknown) {
@@ -724,6 +784,8 @@ const loadCampaigns = useCallback(async () => {
             alert(`Erro ao salvar assinatura: ${axiosError.response?.data?.detail || axiosError.response?.data?.message || 'Erro desconhecido'}`);
         } finally {
             setIsSavingSignature(false);
+            setIsUploading(false);
+            setUploadProgress(0);
         }
     };
 
@@ -738,20 +800,23 @@ const loadCampaigns = useCallback(async () => {
         }
     };
 
-    const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        if (event.target.files && event.target.files[0]) {
-            setIsUploading(true);
-            setUploadProgress(0);
-            try {
-                const response = await MediaService.upload(event.target.files[0], (_progress) => setUploadProgress(_progress));
-                setSignatureForm(prev => ({ ...prev, logoUrl: response.url }));
-            } catch (error) {
-                console.error("Upload failed", error);
-            } finally {
-                setIsUploading(false);
-                setUploadProgress(0);
-            }
-        }
+    /**
+     * Trata a seleção de uma nova imagem de logo. NÃO faz upload imediato —
+     * apenas registra o File e gera um blob URL para preview. O upload real
+     * acontece no handleSaveSignature, garantindo que arquivos descartados
+     * (usuário troca e não salva) nunca cheguem ao storage.
+     * Espera: evento de change do input file. Retorna: void.
+     */
+    const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        if (pendingLogoPreview) URL.revokeObjectURL(pendingLogoPreview);
+
+        const previewUrl = URL.createObjectURL(file);
+        setPendingLogoFile(file);
+        setPendingLogoPreview(previewUrl);
+        setSignatureForm(prev => ({ ...prev, logoUrl: previewUrl }));
     };
 
 
@@ -1075,7 +1140,7 @@ const loadCampaigns = useCallback(async () => {
                                 <div className="flex justify-between items-start">
                                     <div>
                                         <h4 className="font-bold text-gray-800">{_templateItem.name}</h4>
-                                        <span className="text-[10px] uppercase font-bold text-gray-400 tracking-tighter">{_templateItem.slug}</span>
+                                        <span className="text-[10px] uppercase font-bold text-gray-400 tracking-tighter">{_templateItem.automationType}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <button onClick={(event) => { event.stopPropagation(); handleDeleteTemplate(_templateItem.id); }} className="opacity-0 group-hover:opacity-100 p-1 text-red-400 hover:text-red-600 transition">
@@ -1104,26 +1169,24 @@ const loadCampaigns = useCallback(async () => {
                                             <select
                                                 id="automation-type-select"
                                                 className="w-full p-4 border-2 rounded-xl bg-gray-50 outline-none focus:border-indigo-600 font-bold text-sm text-gray-700 transition-all"
-                                                value={newTemplate.slug || ""}
+                                                value={newTemplate.automationType || ""}
                                                 onChange={event => {
                                                     const typeId = event.target.value;
                                                     const selected = AUTOMATION_TYPES.find(_type => _type.id === typeId);
                                                     const defaults = DEFAULT_TEMPLATES[typeId] || { subject: '', content: '' };
 
-                                                    // Se já tiver conteúdo, avisa o usuário (Exceto se for a primeira seleção)
-                                                    if (newTemplate.slug && newTemplate.content && newTemplate.content.length > 50) {
+                                                    if (newTemplate.automationType && newTemplate.content && newTemplate.content.length > 50) {
                                                         if (!confirm('Trocar o tipo de automação irá carregar o modelo padrão e substituir seu texto atual. Continuar?')) return;
                                                     }
 
                                                     setNewTemplate(prev => ({
                                                         ...prev,
-                                                        slug: typeId,
+                                                        automationType: typeId,
                                                         name: selected?.label || '',
                                                         subject: defaults.subject,
                                                         content: defaults.content
                                                     }));
 
-                                                    // Limpa erro de validação HTML5 ao selecionar algo válido
                                                     event.target.setCustomValidity("");
                                                 }}
                                                 required
@@ -1215,10 +1278,10 @@ const loadCampaigns = useCallback(async () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-[10px] font-bold text-gray-400 uppercase">Slug Identificador</label>
+                                            <label className="text-[10px] font-bold text-gray-400 uppercase">Tipo de Automação</label>
                                             <input
                                                 className="w-full px-4 py-3 border rounded-xl bg-gray-50 text-gray-500 text-sm font-bold uppercase"
-                                                value={editingTemplate.slug}
+                                                value={editingTemplate.automationType}
                                                 readOnly
                                             />
                                         </div>
@@ -1467,8 +1530,16 @@ const loadCampaigns = useCallback(async () => {
                                 </thead>
                                 <tbody className="divide-y">
                                     {AUTOMATION_TYPES.map(type => {
-                                        const currentTpl = templates.find(_template => _template.slug === type.id);
+                                        const currentTpl = templates.find(_template => _template.automationType === type.id);
                                         const isStaffType = type.isStaff;
+                                        // Templates elegíveis para serem associados a este gatilho:
+                                        // todos os não-staff disponíveis, excluindo os já vinculados
+                                        // a OUTROS gatilhos (mantém o atual visível como selecionado).
+                                        const eligibleTemplates = templates.filter(_template =>
+                                            !_template.automationType ||
+                                            _template.automationType === type.id ||
+                                            !AUTOMATION_TYPES.some(_other => _other.id === _template.automationType && _other.id !== type.id)
+                                        );
 
                                         return (
                                             <tr key={type.id} className="hover:bg-gray-50/50 transition-colors">
@@ -1489,12 +1560,18 @@ const loadCampaigns = useCallback(async () => {
                                                 <td className="px-6 py-4">
                                                     {isStaffType ? (
                                                         <span className="text-xs text-gray-400 italic">Template de Segurança Fixo</span>
-                                                    ) : currentTpl ? (
-                                                        <div className="flex items-center gap-2 text-indigo-600 font-bold text-xs ring-1 ring-indigo-100 bg-indigo-50 w-fit px-2 py-1 rounded-lg">
-                                                            <CheckCircle size={12} /> {currentTpl.name}
-                                                        </div>
                                                     ) : (
-                                                        <span className="text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded-lg font-medium">Padrão do Sistema (Fallback)</span>
+                                                        <select
+                                                            data-testid={`trigger-select-${type.id}`}
+                                                            value={currentTpl?.id || ''}
+                                                            onChange={event => handleAssignTemplateToTrigger(event.target.value, type.id)}
+                                                            className="text-xs px-2 py-1 rounded-lg border border-gray-200 bg-white font-medium text-gray-700 focus:border-indigo-500 outline-none"
+                                                        >
+                                                            <option value="">— Padrão do sistema —</option>
+                                                            {eligibleTemplates.map(template => (
+                                                                <option key={template.id} value={template.id}>{template.name}</option>
+                                                            ))}
+                                                        </select>
                                                     )}
                                                 </td>
                                                 <td className="px-6 py-4">
@@ -1502,7 +1579,7 @@ const loadCampaigns = useCallback(async () => {
                                                         <span className="text-xs text-gray-300">-</span>
                                                     ) : currentTpl?.signatureId ? (
                                                         <span className="text-xs font-bold text-gray-700">
-                                                            {signatures.find(_service => s.id === currentTpl.signatureId)?.name || 'Carregando...'}
+                                                            {signatures.find(_sig => _sig.id === currentTpl.signatureId)?.name || 'Carregando...'}
                                                         </span>
                                                     ) : (
                                                         <span className="text-xs text-gray-400">Sem assinatura</span>
@@ -1515,7 +1592,7 @@ const loadCampaigns = useCallback(async () => {
                                                     )} />
                                                 </td>
                                                 <td className="px-6 py-4 text-right">
-                                                    <button 
+                                                    <button
                                                         onClick={() => {
                                                             if (isStaffType) {
                                                                 navigate('/marketing/staff-notifications');
@@ -1528,7 +1605,7 @@ const loadCampaigns = useCallback(async () => {
                                                                 setIsCreatingTemplate(true);
                                                                 setNewTemplate(prev => ({
                                                                     ...prev,
-                                                                    slug: type.id,
+                                                                    automationType: type.id,
                                                                     name: type.label,
                                                                     subject: DEFAULT_TEMPLATES[type.id]?.subject || '',
                                                                     content: DEFAULT_TEMPLATES[type.id]?.content || ''
@@ -1541,7 +1618,7 @@ const loadCampaigns = useCallback(async () => {
                                                             isStaffType ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-gray-100 text-indigo-600 hover:bg-indigo-600 hover:text-white"
                                                         )}
                                                     >
-                                                        {isStaffType ? 'GERENCIAR EQUIPE' : (currentTpl ? 'PERSONALIZAR' : 'CONFIGURAR')}
+                                                        {isStaffType ? 'GERENCIAR EQUIPE' : (currentTpl ? 'EDITAR TEMPLATE' : 'CRIAR NOVO')}
                                                     </button>
                                                 </td>
                                             </tr>
