@@ -89,9 +89,10 @@ const [parentVariantId, setParentVariantId] = useState<string | undefined>(undef
     length: ''
   });
 
-  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+const [isSaving, setIsSaving] = useState(false);
+const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+const [isCreatingCategory, setIsCreatingCategory] = useState(false);
 
 const { register, handleSubmit, reset, setValue, watch, control, formState: { errors } } = useForm<FormData>({
   resolver: zodResolver(schema) as unknown as Resolver<FormData>,
@@ -117,17 +118,20 @@ const loadCategories = useCallback(async () => {
 }, []);
 
 const handleCreateCategory = useCallback(async (name: string): Promise<string> => {
+  setIsCreatingCategory(true);
   try {
     const createdCategory = await CategoryService.create({ name, active: true });
-    
+
     // Adiciona a categoria criada na lista localmente (sem re-fetch)
     setCategories(prev => [...prev, createdCategory]);
-    
+
     return createdCategory.id;
   } catch (error) {
     const err = error as { response?: { status?: number }; message?: string };
     addToast(`Erro ao criar categoria: ${err.message || 'Tente novamente'}`, 'error');
     throw error;
+  } finally {
+    setIsCreatingCategory(false);
   }
 }, [addToast]);
 
@@ -882,6 +886,7 @@ const errorObj = error as Error;
         onCreateCategory={handleCreateCategory}
         error={errors.category?.message}
         testId="category-select"
+        isLoading={isCreatingCategory}
       />
     );
   }}
