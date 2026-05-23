@@ -47,21 +47,21 @@ describe('BlogCategoryFlow DDT (Dashboard)', () => {
    */
   it('deve realizar o fluxo completo de gestão de categorias conforme cenário solicitado', async () => {
     // 1. Criar "Categoria A"
-    (BlogService.createCategory as jest.Mock).mockResolvedValue({ id: 'id-a', name: 'Categoria A' });
+    (BlogService.createCategory as jest.Mock).mockResolvedValue({ id: 'id-a', title: 'Categoria A' });
     renderComponent();
     
     fireEvent.change(screen.getByLabelText(/Nome da Categoria/i), { target: { value: 'Categoria A' } });
     fireEvent.click(screen.getByText(/Salvar Categoria/i));
 
     await waitFor(() => {
-      expect(BlogService.createCategory).toHaveBeenCalledWith(expect.objectContaining({ name: 'Categoria A' }));
+      expect(BlogService.createCategory).toHaveBeenCalledWith(expect.objectContaining({ title: 'Categoria A' }));
     });
     
     cleanup(); // Reset for next step
 
     // 2. Criar "Sub-categoria A" vinculada a A
-    (BlogService.getCategories as jest.Mock).mockResolvedValue([{ id: 'id-a', name: 'Categoria A', active: true }]);
-    (BlogService.createCategory as jest.Mock).mockResolvedValue({ id: 'id-sub-a', name: 'Sub-categoria A', parentId: 'id-a' });
+    (BlogService.getCategories as jest.Mock).mockResolvedValue([{ id: 'id-a', title: 'Categoria A', active: true }]);
+    (BlogService.createCategory as jest.Mock).mockResolvedValue({ id: 'id-sub-a', title: 'Sub-categoria A', parentId: 'id-a' });
     renderComponent();
 
     await waitFor(() => screen.getByLabelText(/Categoria Pai/i));
@@ -71,7 +71,7 @@ describe('BlogCategoryFlow DDT (Dashboard)', () => {
 
     await waitFor(() => {
       expect(BlogService.createCategory).toHaveBeenCalledWith(expect.objectContaining({ 
-        name: 'Sub-categoria A', 
+        title: 'Sub-categoria A', 
         parentId: 'id-a' 
       }));
     });
@@ -80,7 +80,7 @@ describe('BlogCategoryFlow DDT (Dashboard)', () => {
 
     // 4. Editar "Categoria C" (Mudar nome para Sub-Categoria C)
     (BlogService.getCategories as jest.Mock).mockResolvedValue([
-        { id: 'id-c', name: 'Categoria C', active: true }
+        { id: 'id-c', title: 'Categoria C', active: true }
     ]);
     (BlogService.updateCategory as jest.Mock).mockResolvedValue({});
     renderComponent({ id: 'id-c' });
@@ -91,7 +91,7 @@ describe('BlogCategoryFlow DDT (Dashboard)', () => {
 
     await waitFor(() => {
       expect(BlogService.updateCategory).toHaveBeenCalledWith('id-c', expect.objectContaining({ 
-        name: 'Sub-Categoria C' 
+        title: 'Sub-Categoria C' 
       }));
     });
 
@@ -99,8 +99,8 @@ describe('BlogCategoryFlow DDT (Dashboard)', () => {
 
     // 5. Editar "Categoria B" (Vincular a A)
     (BlogService.getCategories as jest.Mock).mockResolvedValue([
-        { id: 'id-a', name: 'Categoria A', active: true },
-        { id: 'id-b', name: 'Categoria B', active: true }
+        { id: 'id-a', title: 'Categoria A', active: true },
+        { id: 'id-b', title: 'Categoria B', active: true }
     ]);
     (BlogService.updateCategory as jest.Mock).mockResolvedValue({});
     renderComponent({ id: 'id-b' });

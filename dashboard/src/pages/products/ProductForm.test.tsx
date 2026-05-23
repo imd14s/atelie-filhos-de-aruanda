@@ -913,7 +913,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn')); // Add first success
         const saveBtn = screen.getByRole('button', { name: /Salvar Produto/i });
         fireEvent.click(saveBtn);
         await waitFor(() => {
-            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Este SKU já está em uso/i), 'error');
+            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Conflito de dados:\s*sku already exists/i), 'error');
         });
     });
 
@@ -1122,7 +1122,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
         fireEvent.click(screen.getByText('Salvar Produto'));
 
         await waitFor(() => {
-            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/O link \(slug\) deste produto já existe/i), 'error');
+            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Conflito de dados:\s*slug/i), 'error');
         });
     });
 
@@ -1145,7 +1145,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         fireEvent.click(screen.getByText('Salvar Produto'));
         await waitFor(() => {
-            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Conflito com a categoria selecionada/i), 'error');
+            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Conflito de dados:\s*categoria/i), 'error');
         });
     });
 

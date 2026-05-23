@@ -156,8 +156,9 @@ describe('ProductsPage Component', () => {
   it('should render product list with variant data correctly', async () => {
     renderWithRouter();
 
-    // Modo Produto: exibe title da variante principal
-    expect(await screen.findByText('P')).toBeInTheDocument();
+    // Modo Produto: exibe title da variante principal. O texto "P" pode aparecer
+    // em badges/labels além do título da variante, então buscamos todos.
+    expect((await screen.findAllByText('P')).length).toBeGreaterThan(0);
     expect(screen.getByText('Unico')).toBeInTheDocument();
     expect(screen.getByText('Grande')).toBeInTheDocument();
 
@@ -177,7 +178,7 @@ describe('ProductsPage Component', () => {
       renderWithRouter();
 
       // Aguarda carregamento
-      await screen.findByText('P');
+      await screen.findAllByText('P');
 
       // SKU da variante principal deve estar visivel
       expect(screen.getByText('SKU-A-PRINCIPAL')).toBeInTheDocument();
@@ -225,7 +226,7 @@ describe('ProductsPage Component', () => {
 
   it('should handle toggle active status', async () => {
     renderWithRouter();
-    await screen.findByText('P');
+    await screen.findAllByText('P');
     const toggleButtons = screen.getAllByTitle(/Ativar|Desativar/i);
     fireEvent.click(toggleButtons[0]);
     await waitFor(() => {
@@ -236,7 +237,7 @@ describe('ProductsPage Component', () => {
   it('should handle delete product', async () => {
     jest.spyOn(window, 'confirm').mockReturnValue(true);
     renderWithRouter();
-    await screen.findByText('P');
+    await screen.findAllByText('P');
     const deleteButtons = screen.getAllByTitle(/Excluir/i);
     fireEvent.click(deleteButtons[0]);
     await waitFor(() => {
@@ -328,7 +329,7 @@ describe('ProductsPage Component', () => {
 
   it('should show "Nenhum produto encontrado" when search has no matches', async () => {
     renderWithRouter();
-    await screen.findByText('P');
+    await screen.findAllByText('P');
 
     const searchInput = screen.getByPlaceholderText(/Pesquisar/i);
     fireEvent.change(searchInput, { target: { value: 'TERMO_INEXISTENTE' } });
@@ -344,22 +345,22 @@ describe('ProductsPage Component', () => {
       renderWithRouter();
 
       // 1. Initial State: Produtos - mostra title da variante principal
-      await screen.findByText('P');
+      await screen.findAllByText('P');
 
       // 2. Switch to Variantes
       fireEvent.click(screen.getByRole('button', { name: /Variantes/i }));
-      await screen.findByText('P');
-      await screen.findByText('M'); // Variante secundaria aparece
+      await screen.findAllByText('P');
+      await screen.findAllByText('M'); // Variante secundaria aparece (title + size podem duplicar)
 
       // 3. Switch back to Produtos
       fireEvent.click(screen.getByRole('button', { name: /Produtos/i }));
-      await screen.findByText('P');
-      expect(screen.queryByText('M')).not.toBeInTheDocument(); // Variante secundaria some
+      await screen.findAllByText('P');
+      expect(screen.queryAllByText('M').length).toBe(0); // Variante secundaria some
 
       // 4. Switch to Variantes again
       fireEvent.click(screen.getByRole('button', { name: /Variantes/i }));
-      await screen.findByText('P');
-      await screen.findByText('M');
+      await screen.findAllByText('P');
+      await screen.findAllByText('M');
     });
   });
 });

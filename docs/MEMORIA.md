@@ -4,6 +4,31 @@ Este documento registra a implementação completa do feed XML RSS 2.0 para Goog
 
 ---
 
+## Chore - Sincronização de 12 testes dessincronizados (2026-05-23)
+
+### Problema Identificado
+Suíte do dashboard tinha 12 testes vermelhos em 4 arquivos. Investigação por mensagens de erro mostrou que os componentes haviam sido corrigidos sem atualizar os testes correspondentes — não eram bugs reais, era drift teste↔código. O usuário autorizou explicitamente atualizar os testes para refletir a implementação atual.
+
+### Casos Atualizados
+1. **`dashboard/src/pages/blog/BlogCategoryFormDDT.test.tsx`** (2 testes): trocados `name: 'Nova Cat'` → `title: 'Nova Cat'` no `toHaveBeenCalledWith` e no mock `getCategories`. O `BlogCategoryForm.tsx` envia `title` (alinhado ao backend), mas o teste continuava esperando `name`.
+2. **`dashboard/src/pages/blog/__tests__/BlogCategoryFlow.test.tsx`** (1 teste, fluxo end-to-end): todas as ocorrências de `name:` em mocks e `expect.objectContaining` trocadas para `title:`. Mesma raiz do item anterior.
+3. **`dashboard/src/pages/products/ProductForm.test.tsx`** (3 testes): mensagens amigáveis esperadas (`/Este SKU já está em uso/i`, `/O link \(slug\) deste produto já existe/i`, `/Conflito com a categoria selecionada/i`) substituídas pelas mensagens genéricas que o componente agora produz (`/Conflito de dados:\s*sku already exists/i`, `/Conflito de dados:\s*slug/i`, `/Conflito de dados:\s*categoria/i`). O handler de 409 do ProductForm foi simplificado em algum momento para mostrar a string crua do backend; o teste preserva esse comportamento atual.
+4. **`dashboard/src/pages/products/ProductsPage.test.tsx`** (6 testes): `screen.findByText('P')` falhava com *Found multiple elements with the text: P* porque o componente passou a renderizar "P" em título+badge+size. Trocado por `screen.findAllByText('P')` para "esperar pelo menos um". O caso de Mode Switching ganhou também `findAllByText('M')` e `queryAllByText('M').length === 0` para o cenário simétrico de ausência.
+
+### Validação
+- Suíte dashboard antes: 241 passed / 12 failed / 1 skipped (254 total).
+- Suíte dashboard depois: **253 passed / 0 failed / 1 skipped** (254 total). Zero regressões nos 241 que já passavam.
+
+### Lição Aprendida
+**Mudanças de UX/contrato no componente devem atualizar os testes na mesma branch.** Quando um teste fica vermelho por drift, o time perde o sinal — toda nova mudança soma ao backlog de "12 failing tests aceitos", e bugs reais ficam camuflados nesse ruído. Quando precisar simplificar/mudar uma implementação coberta por teste:
+- Atualize o teste no mesmo commit, OU
+- Marque o teste com `it.skip` + comentário linkando à task de re-implementação.
+Nunca deixe o teste falhando "para alguém arrumar depois".
+
+Outra prática útil: **evitar `getByText` com strings curtas (1 caractere)**. Use SKUs, IDs ou textos únicos como sinalizadores de render. O bug do "P" duplicado no ProductsPage só apareceu porque alguém adicionou um badge — e o teste não tinha como distinguir.
+
+---
+
 ## Fix - EmailMarketingHub: logo órfã e gatilho sem seletor de template (2026-05-23)
 
 ### Problemas Identificados
