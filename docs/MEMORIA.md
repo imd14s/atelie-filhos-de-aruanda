@@ -4,6 +4,82 @@ Este documento registra a implementação completa do feed XML RSS 2.0 para Goog
 
 ---
 
+## Fix - EmailTemplate PUT sobrescrevia slug/createdAt e exigia campos obrigatórios na edição (2026-05-23)
+
+### Problema Identificado
+Na aba *Criação → Templates* do EmailMarketingHub, o PUT `/api/marketing/email-templates/{id}`:
+1. Sobrescrevia `slug` (gerado em `@PrePersist`) e `createdAt` para `null` — mesmo bug da assinatura.
+2. Exigia TODOS os campos obrigatórios (`name`, `subject`, `content`, `automationType`) na edição, impedindo atualização parcial (ex: só trocar `name` ou `active`).
+
+### Causa Raiz
+1. `EmailTemplateController.update()` chamava `templateService.saveTemplate(request.toDomain(id))` — o mapper MapStruct gerava domínio com `slug=null` e `createdAt=null`, e o gateway persistia isso sobrescrevendo os valores originais.
+2. `EmailTemplateRequest` tinha `@NotBlank`/`@NotNull` sem `groups` — aplicados igualmente em POST e PUT, sem distinção entre criação (campos obrigatórios) e edição (campos opcionais para merge parcial).
+
+### Solução Adotada — Validation Groups + merge parcial no Service
+
+**1. Validation Groups no DTO** (`EmailTemplateRequest.java`):
+- Criadas interfaces internas `Create` e `Update`.
+- `@NotBlank` em `name`, `subject`, `content` e `@NotNull` em `automationType` agora têm `groups = Create.class`.
+- PUT não valida esses campos — permitem null para merge parcial.
+
+**2. Controller com `@Validated` por grupo** (`EmailTemplateController.java`):
+- `POST` → `@Validated(Create.class)` — exige campos obrigatórios.
+- `PUT` → `@Validated(Update.class)` — não exige campos de criação.
+
+**3. Novo `updateTemplate()` no Service** (`EmailTemplateService.java`):
+- Busca entidade existente pelo ID.
+- Faz merge campo-a-campo: `name`, `subject`, `content` só sobrescrevem se não-null no request.
+- `automationType` é **imutável após criação** — sempre preserva o valor existente.
+- `signatureId` e `automationDescription` sempre sobrescritos (permite unset explícito).
+- `active` sempre sobrescrito (default `false` no record → desativa se não enviado).
+
+**4. Preserva `slug` e `createdAt` no Gateway** (`EmailTemplatePersistenceGateway.java`):
+- Antes de salvar, busca entidade existente se ID está presente.
+- Copia `slug` e `createdAt` do existente para o domínio que será persistido.
+- Mesmo padrão adotado no fix de assinaturas.
+
+### Decisões
+- **Validation Groups sobre DTOs separados**: Menos duplicação, controller usa `@Validated` por endpoint.
+- **`automationType` imutável na edição**: É o gatilho de automação vinculado ao template — não faz sentido trocar depois de criado.
+- **`signatureId`/`active` sempre sobrescritos**: Permitem unset explícito (`signatureId: null`) e toggle de ativação.
+
+### Testes
+**EmailTemplateControllerTest** (13 testes, 0 falhas):
+- Criar template com payload completo → 201.
+- Editar template com apenas `name` + `active` → 200 (merge parcial).
+- Editar template sem `automationType` → 200 (preserva original).
+- POST com campo obrigatório faltando → 4xx (validation group `Create`).
+
+**EmailTemplateServiceTest** (8 testes, 0 falhas):
+- `updateTemplate` faz merge de campos não-nulos.
+- `updateTemplate` preserva `automationType` original quando null no request.
+- `updateTemplate` lança `NoSuchElementException` quando template não encontrado.
+
+### Validação
+- Backend: `mvn test -Dtest="EmailTemplate*" -Dspring.profiles.active=test` → 21/21 passando.
+- Backend: `mvn test -Dtest="EmailTemplate*,EmailSignature*"` → 44/44 passando.
+- Dashboard typecheck: 0 erros.
+- Dashboard lint: 0 erros novos (53 pré-existentes em arquivos não-relacionados).
+- Único falha no full test suite: `JpaUserRepositoryTest.constraints_Ddt` — pré-existente na `dev`, não causado por nossas mudanças.
+
+### Arquivos Alterados
+- `backend/.../application/dto/marketing/EmailTemplateRequest.java` — Create/Update validation groups
+- `backend/.../api/marketing/EmailTemplateController.java` — @Validated(Create/Update.class)
+- `backend/.../application/service/marketing/EmailTemplateService.java` — novo updateTemplate() com merge
+- `backend/.../infrastructure/persistence/marketing/EmailTemplatePersistenceGateway.java` — preserva slug + createdAt
+- `backend/.../api/marketing/EmailTemplateControllerTest.java` — cenários de edição parcial + validation groups
+- `backend/.../application/service/marketing/EmailTemplateServiceTest.java` — testes de merge updateTemplate
+
+### Branch
+`fix/template-edit-validation` (worktree `../fix-template-edit-validation`) a partir de `dev`.
+
+### Lição Aprendida
+**Toda entidade com campos gerados automaticamente (`slug`, `createdAt`) precisa de proteção contra overwrite nulo no gateway de persistência.** O padrão é: ao salvar com ID existente, buscar a entidade previamente e copiar campos imutáveis/gerados. Esse foi o segundo bug com a mesma raiz (primeiro: `createdAt` da assinatura). Considerar generalizar esse padrão em um método utilitário no gateway base.
+
+**Validation Groups do Bean Validation são a forma idiomática de diferenciar contratos de criação vs edição em um único DTO.** Evita duplicação de classes e mantém o controller limpo com `@Validated(Group.class)`.
+
+---
+
 ## Chore - Sincronização de 12 testes dessincronizados (2026-05-23)
 
 ### Problema Identificado

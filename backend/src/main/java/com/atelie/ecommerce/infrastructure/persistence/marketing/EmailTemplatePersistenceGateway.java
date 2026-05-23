@@ -44,11 +44,17 @@ public class EmailTemplatePersistenceGateway implements EmailTemplateGateway {
 		return repository.findByAutomationTypeAndActiveIsTrue(automationType).map(mapper::toDomain);
 	}
 
-	@Override
-	public EmailTemplate save(EmailTemplate emailTemplate) {
-		EmailTemplateEntity entity = mapper.toEntity(emailTemplate);
-		return mapper.toDomain(repository.save(entity));
-	}
+    @Override
+    public EmailTemplate save(EmailTemplate emailTemplate) {
+        EmailTemplateEntity entity = mapper.toEntity(emailTemplate);
+        if (emailTemplate.getId() != null) {
+            repository.findById(emailTemplate.getId()).ifPresent(existing -> {
+                entity.setSlug(existing.getSlug());
+                entity.setCreatedAt(existing.getCreatedAt());
+            });
+        }
+        return mapper.toDomain(repository.save(entity));
+    }
 
 	@Override
 	public void deleteById(UUID templateId) {

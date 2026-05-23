@@ -19,40 +19,60 @@ import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 @RequiredArgsConstructor
 public class EmailTemplateService {
 
-	private final EmailTemplateGateway templateGateway;
-	private final com.atelie.ecommerce.domain.media.MediaCleanupRegistrar mediaCleanupRegistrar;
+    private final EmailTemplateGateway templateGateway;
+    private final com.atelie.ecommerce.domain.media.MediaCleanupRegistrar mediaCleanupRegistrar;
 
-	public List<EmailTemplate> getAllTemplates() {
-		return templateGateway.findAll();
-	}
+    public List<EmailTemplate> getAllTemplates() {
+        return templateGateway.findAll();
+    }
 
-	public Page<EmailTemplate> getAllTemplates(Pageable pageable) {
-		return templateGateway.findAll(pageable);
-	}
+    public Page<EmailTemplate> getAllTemplates(Pageable pageable) {
+        return templateGateway.findAll(pageable);
+    }
 
-	public EmailTemplate getTemplateById(UUID templateId) {
-		return templateGateway.findById(templateId)
-				.orElseThrow(() -> new NoSuchElementException("Template não encontrado."));
-	}
+    public EmailTemplate getTemplateById(UUID templateId) {
+        return templateGateway.findById(templateId)
+                .orElseThrow(() -> new NoSuchElementException("Template não encontrado."));
+    }
 
-	public EmailTemplate getByAutomationType(AutomationType type) {
-		return templateGateway.findByAutomationTypeAndActiveIsTrue(type).orElse(null);
-	}
+    public EmailTemplate getByAutomationType(AutomationType type) {
+        return templateGateway.findByAutomationTypeAndActiveIsTrue(type).orElse(null);
+    }
 
-	@Transactional
-	public EmailTemplate saveTemplate(EmailTemplate template) {
-		return templateGateway.save(template);
-	}
+    @Transactional
+    public EmailTemplate saveTemplate(EmailTemplate template) {
+        return templateGateway.save(template);
+    }
 
-	@Transactional
-	public void deleteTemplate(UUID templateId) {
-		EmailTemplate template = templateGateway.findById(templateId).orElse(null);
-		java.util.Set<String> mediaUrls = template == null
-				? java.util.Collections.emptySet()
-				: com.atelie.ecommerce.domain.media.RichTextMediaCollector.collect(template.getContent());
+    @Transactional
+    public EmailTemplate updateTemplate(UUID templateId, EmailTemplate partialUpdate) {
+        EmailTemplate existing = getTemplateById(templateId);
 
-		templateGateway.deleteById(templateId);
+        if (partialUpdate.getName() != null) {
+            existing.setName(partialUpdate.getName());
+        }
+        if (partialUpdate.getSubject() != null) {
+            existing.setSubject(partialUpdate.getSubject());
+        }
+        if (partialUpdate.getContent() != null) {
+            existing.setContent(partialUpdate.getContent());
+        }
+        existing.setSignatureId(partialUpdate.getSignatureId());
+        existing.setAutomationDescription(partialUpdate.getAutomationDescription());
+        existing.setActive(partialUpdate.isActive());
 
-		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
-	}
+        return templateGateway.save(existing);
+    }
+
+    @Transactional
+    public void deleteTemplate(UUID templateId) {
+        EmailTemplate template = templateGateway.findById(templateId).orElse(null);
+        java.util.Set<String> mediaUrls = template == null
+                ? java.util.Collections.emptySet()
+                : com.atelie.ecommerce.domain.media.RichTextMediaCollector.collect(template.getContent());
+
+        templateGateway.deleteById(templateId);
+
+        mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
+    }
 }
