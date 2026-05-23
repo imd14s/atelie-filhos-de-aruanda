@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import CreatableSelect from 'react-select/creatable';
 import type { Category } from '../../types/category';
 
@@ -19,22 +19,23 @@ interface CreatableCategorySelectProps {
 }
 
 export function CreatableCategorySelect({ categories, value, onChange, onCreateCategory, error, testId, isLoading = false }: CreatableCategorySelectProps) {
-  const [localOptions, setLocalOptions] = useState<CategoryOption[]>([]);
+  const [extraOptions, setExtraOptions] = useState<CategoryOption[]>([]);
 
-  useEffect(() => {
-    const mapped = categories.map((cat) => ({
-      value: cat.id,
-      label: cat.name,
-      isNew: false,
-    }));
-    setLocalOptions(mapped);
-  }, [categories]);
+  const baseOptions = useMemo(() => categories.map((cat) => ({
+    value: cat.id,
+    label: cat.name,
+    isNew: false,
+  })), [categories]);
 
-  const selectedOption = (value && value.trim().length > 0)
-    ? (value.startsWith('NEW_')
-      ? { value, label: value.replace('NEW_', ''), isNew: true }
-      : localOptions.find((opt) => opt.value === value) || null)
-    : null;
+  const localOptions = useMemo(() => [...baseOptions, ...extraOptions], [baseOptions, extraOptions]);
+
+  const selectedOption = useMemo(() => {
+    if (!value || value.trim().length === 0) return null;
+    if (value.startsWith('NEW_')) {
+      return { value, label: value.replace('NEW_', ''), isNew: true };
+    }
+    return localOptions.find((opt) => opt.value === value) || null;
+  }, [value, localOptions]);
 
   const handleChange = (newValue: unknown) => {
     if (!newValue) {
@@ -55,21 +56,21 @@ export function CreatableCategorySelect({ categories, value, onChange, onCreateC
 
     const tempValue = `NEW_${inputValue}`;
     const tempOption: CategoryOption = { value: tempValue, label: inputValue, isNew: true };
-    setLocalOptions((prev) => [...prev, tempOption]);
+    setExtraOptions((prev) => [...prev, tempOption]);
     onChange(tempValue, inputValue);
 
     try {
       const categoryId = await onCreateCategory(inputValue);
-      setLocalOptions((prev) => {
+      setExtraOptions((prev) => {
         const withoutTemp = prev.filter((opt) => opt.value !== tempValue);
-        if (!withoutTemp.some((opt) => opt.value === categoryId)) {
+        if (!baseOptions.some((opt) => opt.value === categoryId) && !withoutTemp.some((opt) => opt.value === categoryId)) {
           withoutTemp.push({ value: categoryId, label: inputValue, isNew: false });
         }
         return withoutTemp;
       });
       onChange(categoryId);
     } catch {
-      setLocalOptions((prev) => prev.filter((opt) => opt.value !== tempValue));
+      setExtraOptions((prev) => prev.filter((opt) => opt.value !== tempValue));
       onChange('');
     }
   };

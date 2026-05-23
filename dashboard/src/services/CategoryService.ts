@@ -29,15 +29,23 @@ export const CategoryService = {
     return mapped;
   },
 
-    create: async (payload: { name: string; active: boolean }): Promise<Category> => {
-        const { data } = await api.post<Category>('/categories', payload);
-        return data;
-    },
+  create: async (payload: { name: string; active: boolean }): Promise<Category> => {
+    const { data } = await api.post<CategoryResponse>('/categories', payload);
+    return {
+      id: data.categoryId,
+      name: data.name,
+      active: data.active,
+    };
+  },
 
-    update: async (id: string, payload: { name: string; active: boolean }): Promise<Category> => {
-        const { data } = await api.put<Category>(`/categories/${id}`, payload);
-        return data;
-    },
+  update: async (id: string, payload: { name: string; active: boolean }): Promise<Category> => {
+    const { data } = await api.put<CategoryResponse>(`/categories/${id}`, payload);
+    return {
+      id: data.categoryId,
+      name: data.name,
+      active: data.active,
+    };
+  },
 
     delete: async (id: string): Promise<void> => {
         await api.delete(`/categories/${id}`);
