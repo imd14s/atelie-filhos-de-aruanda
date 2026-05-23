@@ -92,7 +92,8 @@ const [parentVariantId, setParentVariantId] = useState<string | undefined>(undef
 const [isGeneratingAI, setIsGeneratingAI] = useState(false);
 const [isSaving, setIsSaving] = useState(false);
 const [uploadStatus, setUploadStatus] = useState<string | null>(null);
-const [isCreatingCategory, setIsCreatingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState<string | null>(null);
+  const [isCreatingCategory, setIsCreatingCategory] = useState(false);
 
 const { register, handleSubmit, reset, setValue, watch, control, formState: { errors } } = useForm<FormData>({
   resolver: zodResolver(schema) as unknown as Resolver<FormData>,
@@ -117,23 +118,37 @@ const loadCategories = useCallback(async () => {
   }
 }, []);
 
-const handleCreateCategory = useCallback(async (name: string): Promise<string> => {
-  setIsCreatingCategory(true);
-  try {
-    const createdCategory = await CategoryService.create({ name, active: true });
-
-    // Adiciona a categoria criada na lista localmente (sem re-fetch)
-    setCategories(prev => [...prev, createdCategory]);
-
-    return createdCategory.id;
-  } catch (error) {
-    const err = error as { response?: { status?: number }; message?: string };
-    addToast(`Erro ao criar categoria: ${err.message || 'Tente novamente'}`, 'error');
-    throw error;
-  } finally {
-    setIsCreatingCategory(false);
-  }
-}, [addToast]);
+  const handleCreateCategory = useCallback(async (name: string): Promise<string> => {
+    setIsCreatingCategory(true);
+    try {
+      const createdCategory = await CategoryService.create({ name, active: true });
+      setCategories(prev => [...prev, createdCategory]);
+      setNewCategoryName(null);
+      return createdCategory.id;
+    } catch (exception: unknown) {
+      const axiosErr = exception as { response?: { status?: number }; message?: string };
+      if (axiosErr.response?.status === 409) {
+        const freshCategories = await CategoryService.getAll();
+        setCategories(freshCategories);
+        const existing = freshCategories.find(
+          (category) => category.name.toLowerCase() === name.toLowerCase()
+        );
+        if (existing) {
+          setNewCategoryName(null);
+          setValue('category', existing.id);
+          return existing.id;
+        } else {
+          addToast('Categoria já existe mas não foi encontrada. Selecione manualmente.', 'error');
+          throw exception;
+        }
+      } else {
+        addToast('Erro ao criar a nova categoria. Tente novamente.', 'error');
+        throw exception;
+      }
+    } finally {
+      setIsCreatingCategory(false);
+    }
+  }, [addToast, setValue]);
 
   const loadProduct = useCallback(async () => {
     if (!id) return;
@@ -554,10 +569,42 @@ const handleCreateCategory = useCallback(async (name: string): Promise<string> =
   };
 
 
-const onSubmit: SubmitHandler<FormData> = async (data) => {
-  setIsSaving(true);
-  try {
-    const finalCategoryId = data.category;
+  const onSubmit: SubmitHandler<FormData> = async (data) => {
+    setIsSaving(true);
+    try {
+      let finalCategoryId = data.category;
+
+      if (finalCategoryId.startsWith('NEW_') && newCategoryName) {
+        try {
+          const createdCat = await CategoryService.create({ name: newCategoryName, active: true });
+          finalCategoryId = createdCat.id;
+          setCategories(prev => [...prev, createdCat]);
+          setNewCategoryName(null);
+          setValue('category', createdCat.id);
+        } catch (exception: unknown) {
+          const axiosErr = exception as { response?: { status?: number } };
+          if (axiosErr.response?.status === 409) {
+            const freshCategories = await CategoryService.getAll();
+            setCategories(freshCategories);
+            const existing = freshCategories.find(
+              (category) => category.name.toLowerCase() === newCategoryName.toLowerCase()
+            );
+            if (existing) {
+              finalCategoryId = existing.id;
+              setNewCategoryName(null);
+              setValue('category', existing.id);
+            } else {
+              addToast('Categoria já existe mas não foi encontrada. Selecione manualmente.', 'error');
+              setIsSaving(false);
+              return;
+            }
+          } else {
+            addToast('Erro ao criar a nova categoria. Tente novamente.', 'error');
+            setIsSaving(false);
+            return;
+          }
+        }
+      }
 
     // Submit ONLY explicitly added variants
       const finalVariants = [...variants];
@@ -876,18 +923,23 @@ const errorObj = error as Error;
   control={control}
   render={({ field }) => {
     return (
-      <CreatableCategorySelect
-        key={id || 'new'}
-        categories={categories}
-        value={field.value}
-        onChange={(val) => {
-          field.onChange(val || '');
-        }}
-        onCreateCategory={handleCreateCategory}
-        error={errors.category?.message}
-        testId="category-select"
-        isLoading={isCreatingCategory}
-      />
+          <CreatableCategorySelect
+            key={id || 'new'}
+            categories={categories}
+            value={field.value}
+            onChange={(val, newName) => {
+              field.onChange(val || '');
+              if (val && val.startsWith('NEW_') && newName) {
+                setNewCategoryName(newName);
+              } else if (!val || !val.startsWith('NEW_')) {
+                setNewCategoryName(null);
+              }
+            }}
+            onCreateCategory={handleCreateCategory}
+            error={errors.category?.message}
+            testId="category-select"
+            isLoading={isCreatingCategory}
+          />
     );
   }}
 />

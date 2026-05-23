@@ -1,5 +1,12 @@
+import { useState, useEffect } from 'react';
 import CreatableSelect from 'react-select/creatable';
 import type { Category } from '../../types/category';
+
+interface CategoryOption {
+  value: string;
+  label: string;
+  isNew: boolean;
+}
 
 interface CreatableCategorySelectProps {
   categories: Category[];
@@ -12,18 +19,21 @@ interface CreatableCategorySelectProps {
 }
 
 export function CreatableCategorySelect({ categories, value, onChange, onCreateCategory, error, testId, isLoading = false }: CreatableCategorySelectProps) {
-  // Map our categories to react-select options format
-  const options = categories.map((cat) => ({
-    value: cat.id,
-    label: cat.name,
-    isNew: false
-  }));
+  const [localOptions, setLocalOptions] = useState<CategoryOption[]>([]);
 
-  // Find the selected option. If it's a new category (starts with NEW_), construct a temporary option
+  useEffect(() => {
+    const mapped = categories.map((cat) => ({
+      value: cat.id,
+      label: cat.name,
+      isNew: false,
+    }));
+    setLocalOptions(mapped);
+  }, [categories]);
+
   const selectedOption = (value && value.trim().length > 0)
     ? (value.startsWith('NEW_')
       ? { value, label: value.replace('NEW_', ''), isNew: true }
-      : options.find((opt) => opt.value === value) || null)
+      : localOptions.find((opt) => opt.value === value) || null)
     : null;
 
   const handleChange = (newValue: unknown) => {
@@ -34,35 +44,36 @@ export function CreatableCategorySelect({ categories, value, onChange, onCreateC
 
     const val = newValue as { value: string; label: string; __isNew__?: boolean };
     if (val.__isNew__) {
-      // Should not happen - onCreateOption handles new categories
-      console.warn('New category selected but onCreateOption not called');
+      onChange(`NEW_${val.label}`, val.label);
     } else {
-      // The user selected an existing category
       onChange(val.value);
     }
   };
 
-  // Handle creation of new category
   const handleCreateOption = async (inputValue: string) => {
-    if (!onCreateCategory) {
-      console.warn('onCreateCategory not provided, cannot create category');
-      return;
-    }
+    if (!onCreateCategory) return;
+
+    const tempValue = `NEW_${inputValue}`;
+    const tempOption: CategoryOption = { value: tempValue, label: inputValue, isNew: true };
+    setLocalOptions((prev) => [...prev, tempOption]);
+    onChange(tempValue, inputValue);
 
     try {
-      // Call the parent's create function
       const categoryId = await onCreateCategory(inputValue);
-      // Update the select with the new category ID
+      setLocalOptions((prev) => {
+        const withoutTemp = prev.filter((opt) => opt.value !== tempValue);
+        if (!withoutTemp.some((opt) => opt.value === categoryId)) {
+          withoutTemp.push({ value: categoryId, label: inputValue, isNew: false });
+        }
+        return withoutTemp;
+      });
       onChange(categoryId);
-    } catch (error) {
-      console.error('Failed to create category:', error);
-      // On error, clear the selection
+    } catch {
+      setLocalOptions((prev) => prev.filter((opt) => opt.value !== tempValue));
       onChange('');
     }
   };
 
-  // Rule: Only allow creating a new category if the typed name has at least 3 characters
-  // and it doesn't already exist in the options list
   const isValidNewOption = (inputValue: string, _selectValue: unknown, selectOptions: readonly unknown[]) => {
     if (inputValue.trim().length < 3) return false;
     const exactMatch = selectOptions.some(
@@ -76,7 +87,6 @@ export function CreatableCategorySelect({ categories, value, onChange, onCreateC
 
   return (
     <div className="w-full">
-      {/* Hidden input for test compatibility if needed */}
       <input
         type="text"
         style={{ opacity: 0, position: 'absolute', pointerEvents: 'none' }}
@@ -89,10 +99,10 @@ export function CreatableCategorySelect({ categories, value, onChange, onCreateC
       <CreatableSelect
         inputId="product-category-select"
         isClearable
-        options={options}
+        options={localOptions}
         value={selectedOption}
         onChange={handleChange as (newValue: unknown) => void}
-        onCreateOption={handleCreateOption}
+        onCreateOption={onCreateCategory ? handleCreateOption : undefined}
         isValidNewOption={isValidNewOption}
         formatCreateLabel={(inputValue) => `Adicionar "${inputValue}"`}
         placeholder="Selecione ou digite para adicionar uma categoria..."
