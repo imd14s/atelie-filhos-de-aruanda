@@ -32,8 +32,8 @@ describe('BlogCategoryForm DDT', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (BlogService.getCategories as jest.Mock).mockResolvedValue([
-      { id: '1', name: 'Tecnologia', slug: 'tecnologia', active: true },
-      { id: '2', name: 'Culinária', slug: 'culinaria', active: true },
+      { id: '1', title: 'Tecnologia', slug: 'tecnologia', active: true },
+      { id: '2', title: 'Culinária', slug: 'culinaria', active: true },
     ]);
   });
 
@@ -64,7 +64,7 @@ describe('BlogCategoryForm DDT', () => {
 
     await waitFor(() => {
       expect(BlogService.createCategory).toHaveBeenCalledWith(expect.objectContaining({
-        name: 'Nova Cat',
+        title: 'Nova Cat',
         active: true
       }));
       expect(mockOnSuccess).toHaveBeenCalled();
