@@ -207,8 +207,8 @@ class GoogleShoppingFeedServiceImplTest {
 
             String result = feedService.generateFeed();
 
-            assertTrue(result.contains("<g:identifier_exists>FALSE</g:identifier_exists>"),
-                    "identifier_exists must be FALSE when GTIN is null");
+            assertTrue(result.contains("<g:identifier_exists>no</g:identifier_exists>"),
+                    "identifier_exists must be 'no' (lowercase) when GTIN is null, per Google spec");
         }
 
         /**
@@ -233,8 +233,8 @@ class GoogleShoppingFeedServiceImplTest {
             String result = feedService.generateFeed();
 
             assertTrue(result.contains("<g:gtin>2000000000001</g:gtin>"), "GTIN must be present");
-            assertTrue(result.contains("<g:identifier_exists>TRUE</g:identifier_exists>"),
-                    "identifier_exists must be TRUE when GTIN is present");
+            assertTrue(result.contains("<g:identifier_exists>yes</g:identifier_exists>"),
+                    "identifier_exists must be 'yes' (lowercase) when GTIN is present, per Google spec");
         }
 
         /**
@@ -401,13 +401,49 @@ class GoogleShoppingFeedServiceImplTest {
 
             String result = feedService.generateFeed();
 
-            assertTrue(result.contains("<g:availability>out of stock</g:availability>"),
-                    "Availability must be 'out of stock' when stock is 0");
+            assertTrue(result.contains("<g:availability>out_of_stock</g:availability>"),
+                    "Availability must be 'out_of_stock' (underscored) when stock is 0, per Google spec");
+        }
+
+        /**
+         * [BC04] Multiple non-main media generate one <g:additional_image_link> element per URL.
+         * Expects: repeated elements, NOT a single comma-separated value. Capped at 10 per Google spec.
+         */
+        @Test
+        @DisplayName("BC04: additional_image_link is one element per URL (not comma-separated)")
+        void generateFeed_MultipleMedia_RepeatedAdditionalImageLinkElements() {
+            UUID productId = UUID.randomUUID();
+            UUID variantId = UUID.randomUUID();
+            ProductVariant variant = ProductVariant.builder()
+                    .id(variantId).productId(productId).title("Produto com várias fotos")
+                    .price(new BigDecimal("10.00")).stock(1).sku("MULTI-IMG")
+                    .active(true).isMain(true).build();
+            Product product = Product.builder()
+                    .id(productId).active(true).variants(List.of(variant))
+                    .media(List.of(
+                            ProductMedia.builder().url("https://cdn.example.com/main.jpg").type("IMAGE").isMain(true).build(),
+                            ProductMedia.builder().url("https://cdn.example.com/extra1.jpg").type("IMAGE").isMain(false).build(),
+                            ProductMedia.builder().url("https://cdn.example.com/extra2.jpg").type("IMAGE").isMain(false).build()
+                    ))
+                    .build();
+
+            when(productGateway.findByActiveTrue(any(Pageable.class)))
+                    .thenReturn(new PageImpl<>(List.of(product)));
+
+            String result = feedService.generateFeed();
+
+            int additionalImageCount = countOccurrences(result, "<g:additional_image_link>");
+            assertEquals(2, additionalImageCount, "Must have one element per non-main image (2), not comma-separated");
+            assertTrue(result.contains("<g:additional_image_link>https://cdn.example.com/extra1.jpg</g:additional_image_link>"),
+                    "First extra image must be its own element");
+            assertTrue(result.contains("<g:additional_image_link>https://cdn.example.com/extra2.jpg</g:additional_image_link>"),
+                    "Second extra image must be its own element");
+            assertFalse(result.contains(","), "URLs must not be joined by commas");
         }
 
         /**
          * [BC03] Stock positive sets availability to in_stock.
-         * Expects: g:availability is "in stock" when stock > 0.
+         * Expects: g:availability is "in_stock" when stock > 0.
          */
         @Test
         @DisplayName("BC03: Stock positive sets availability to in_stock")
@@ -426,8 +462,8 @@ class GoogleShoppingFeedServiceImplTest {
 
             String result = feedService.generateFeed();
 
-            assertTrue(result.contains("<g:availability>in stock</g:availability>"),
-                    "Availability must be 'in stock' when stock > 0");
+            assertTrue(result.contains("<g:availability>in_stock</g:availability>"),
+                    "Availability must be 'in_stock' (underscored) when stock > 0, per Google spec");
         }
     }
 

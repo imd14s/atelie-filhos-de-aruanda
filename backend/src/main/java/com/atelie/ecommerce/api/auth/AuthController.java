@@ -73,17 +73,13 @@ public class AuthController {
 		return ResponseEntity.ok().build();
 	}
 
-	@PostMapping("/sessions/google")
-	public ResponseEntity<LoginResponse> google(@Valid @RequestBody GoogleLoginRequest request,
-			@RequestHeader(value = "X-App-ID", defaultValue = "store") String appId, HttpServletResponse response) {
-		String idToken = request.getIdToken();
-		if (idToken == null || idToken.isBlank()) {
-			throw new IllegalArgumentException("Google ID token is required.");
-		}
-		LoginResponse loginResponse = authService.googleLogin(idToken, appId);
-		cookieHelper.addTokenCookie(response, loginResponse.getToken(), appId);
-		return ResponseEntity.ok(loginResponse);
-	}
+    @PostMapping("/sessions/google")
+    public ResponseEntity<LoginResponse> google(@Valid @RequestBody GoogleLoginRequest request,
+            @RequestHeader(value = "X-App-ID", defaultValue = "store") String appId, HttpServletResponse response) {
+        LoginResponse loginResponse = authService.googleLogin(request, appId);
+        cookieHelper.addTokenCookie(response, loginResponse.getToken(), appId);
+        return ResponseEntity.ok(loginResponse);
+    }
 
 	@PostMapping("/login")
 	public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,

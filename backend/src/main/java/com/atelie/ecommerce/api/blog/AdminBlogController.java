@@ -54,7 +54,7 @@ public class AdminBlogController {
 	@Operation(summary = "Criar nova categoria")
 	public ResponseEntity<BlogCategoryResponse> createCategory(@Valid @RequestBody BlogCategoryRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(blogMapper
-				.toResponse(blogService.createCategory(request.getName(), request.getParentId(), request.getActive())));
+				.toResponse(blogService.createCategory(request.getTitle(), request.getParentId(), request.getActive())));
 	}
 
 	@PutMapping("/categories/{id}")
@@ -62,7 +62,7 @@ public class AdminBlogController {
 	public ResponseEntity<BlogCategoryResponse> updateCategory(@PathVariable UUID id,
 			@Valid @RequestBody BlogCategoryRequest request) {
 		return ResponseEntity.ok(blogMapper.toResponse(
-				blogService.updateCategory(id, request.getName(), request.getParentId(), request.getActive())));
+				blogService.updateCategory(id, request.getTitle(), request.getParentId(), request.getActive())));
 	}
 
 	@DeleteMapping("/categories/{id}")
@@ -79,7 +79,7 @@ public class AdminBlogController {
 			@RequestParam(defaultValue = "false") boolean activeOnly, Pageable pageable) {
 		return ResponseEntity.ok(blogService.listPosts(category, activeOnly, pageable)
 				.map(postDetail -> blogMapper.toResponse(postDetail.post(), postDetail.products().stream()
-						.map(productDetail -> BlogPostProductDto.builder().productId(productDetail.productId()).position(productDetail.position())
+						.map(productDetail -> BlogPostProductDto.builder().productId(productDetail.productId()).parentProductId(productDetail.parentProductId()).position(productDetail.position())
 								.title(productDetail.title()).price(productDetail.price()).imageUrl(productDetail.imageUrl()).build())
 						.collect(Collectors.toList()))));
 	}
@@ -102,7 +102,7 @@ public class AdminBlogController {
 
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.body(blogMapper.toResponse(detail.post(), detail.products().stream()
-						.map(productDetail -> BlogPostProductDto.builder().productId(productDetail.productId()).position(productDetail.position())
+						.map(productDetail -> BlogPostProductDto.builder().productId(productDetail.productId()).parentProductId(productDetail.parentProductId()).position(productDetail.position())
 								.title(productDetail.title()).price(productDetail.price()).imageUrl(productDetail.imageUrl()).build())
 						.collect(Collectors.toList())));
 	}
@@ -126,7 +126,7 @@ public class AdminBlogController {
 
 		return ResponseEntity.ok(blogMapper.toResponse(detail.post(),
 				detail.products().stream()
-						.map(productDetail -> BlogPostProductDto.builder().productId(productDetail.productId()).position(productDetail.position())
+						.map(productDetail -> BlogPostProductDto.builder().productId(productDetail.productId()).parentProductId(productDetail.parentProductId()).position(productDetail.position())
 								.title(productDetail.title()).price(productDetail.price()).imageUrl(productDetail.imageUrl()).build())
 						.collect(Collectors.toList())));
 	}

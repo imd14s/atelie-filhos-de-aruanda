@@ -145,7 +145,8 @@ it('should handle logout and clear session', async () => {
     (api.post as jest.Mock).mockResolvedValueOnce({ data: loginData });
     (cartService.migrate as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
 
-    const result = await authService.googleLoginWithIdToken('fake-id-token');
+    const userInfo = { email: 'g@test.com', name: 'G', picture: 'https://pic.url', sub: 'google-sub-1' };
+    const result = await authService.googleLoginWithUserInfo(userInfo, 'fake-access-token');
 
     expect(result).toEqual(loginData);
     expect(authService.getUser()?.id).toBe('g-user-1');
@@ -168,9 +169,27 @@ it('should handle logout and clear session', async () => {
       callOrder.push('migrate');
     });
 
-    await authService.googleLoginWithIdToken('fake-id-token');
+    const userInfo = { email: 'g2@test.com', name: 'G2', picture: 'https://pic2.url', sub: 'google-sub-2' };
+    await authService.googleLoginWithUserInfo(userInfo, 'fake-access-token');
 
     expect(callOrder).toEqual(['setSession', 'migrate']);
+  });
+
+  it('[CF] should POST correct payload for googleLoginWithUserInfo', async () => {
+    const loginData = { id: 'g-user-3', email: 'g3@test.com', name: 'G3', token: 't3', role: 'USER', emailVerified: true };
+    (api.post as jest.Mock).mockResolvedValueOnce({ data: loginData });
+    (cartService.migrate as jest.Mock).mockResolvedValueOnce(undefined);
+
+    const userInfo = { email: 'g3@test.com', name: 'G3 User', picture: 'https://pic.url/img.png', sub: 'google-sub-3' };
+    await authService.googleLoginWithUserInfo(userInfo, 'access-token-xyz');
+
+    expect(api.post).toHaveBeenCalledWith('/auth/sessions/google', {
+      email: 'g3@test.com',
+      name: 'G3 User',
+      picture: 'https://pic.url/img.png',
+      googleId: 'google-sub-3',
+      accessToken: 'access-token-xyz',
+    });
   });
 
   it('[CF] should complete email login even when cart migration fails', async () => {

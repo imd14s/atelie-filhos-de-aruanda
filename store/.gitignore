@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Test / build artifacts (Playwright, Jest, lint, typecheck, audit dumps)
+test-results/
+test-results.json/
+playwright-report/
+coverage/
+audit_results_*.json
+lint-results*.json
+typecheck_output*.txt

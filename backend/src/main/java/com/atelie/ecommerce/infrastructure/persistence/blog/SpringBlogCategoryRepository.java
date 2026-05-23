@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.infrastructure.persistence.blog;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -17,4 +18,6 @@ public interface SpringBlogCategoryRepository extends JpaRepository<BlogCategory
 	List<BlogCategoryEntity> findByParentId(UUID parentId);
 
 	List<BlogCategoryEntity> findByParentIdAndActive(UUID parentId, boolean active);
+
+	Optional<BlogCategoryEntity> findBySlug(String slug);
 }

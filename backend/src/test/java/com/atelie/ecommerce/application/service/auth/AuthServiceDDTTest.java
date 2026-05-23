@@ -27,6 +27,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.atelie.ecommerce.application.dto.auth.GoogleLoginRequest;
 import com.atelie.ecommerce.application.dto.auth.LoginResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.audit.AuditService;
@@ -245,7 +246,78 @@ class AuthServiceDDTTest {
 		}
 	}
 
-	// --- REGISTRATION SCENARIOS ---
+    // --- GOOGLE LOGIN WITH REQUEST DTO SCENARIOS ---
+
+    private record GoogleLoginRequestScenario(String id, String description, String accessToken, String idToken, String email, String appId, String userSetup, Class<? extends Throwable> expectedException) {
+    }
+
+    static Stream<Arguments> googleLoginRequestScenarios() {
+        return Stream.of(
+                Arguments.of(new GoogleLoginRequestScenario("CF01", "[CF] Novo usuario via accessToken", "valid-at", null, "test@gmail.com", "store", "new", null)),
+                Arguments.of(new GoogleLoginRequestScenario("CF02", "[CF] Usuario existente via accessToken", "valid-at", null, "test@gmail.com", "store", "existingCustomer", null)),
+                Arguments.of(new GoogleLoginRequestScenario("CF03", "[CF] Fallback idToken", null, "valid-idt", "test@gmail.com", "store", "new", null)),
+                Arguments.of(new GoogleLoginRequestScenario("FE01", "[FE] Nenhum token fornecido", null, null, "test@gmail.com", "store", "none", IllegalArgumentException.class)),
+                Arguments.of(new GoogleLoginRequestScenario("FE02", "[FE] AccessToken invalido", "bad-at", null, "test@gmail.com", "store", "none", IllegalArgumentException.class)),
+                Arguments.of(new GoogleLoginRequestScenario("SA01", "[SA] Admin na Store via accessToken", "valid-at", null, "test@gmail.com", "store", "existingAdmin", AccessDeniedException.class)),
+                Arguments.of(new GoogleLoginRequestScenario("BC01", "[BC] Email em branco no accessToken", "valid-at", null, "", "store", "blankEmail", IllegalArgumentException.class)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("googleLoginRequestScenarios")
+    void googleLogin_RequestDTODDT(GoogleLoginRequestScenario scenario) {
+        setupGoogleLoginRequest(scenario.userSetup(), scenario.accessToken(), scenario.idToken());
+
+        GoogleLoginRequest request = new GoogleLoginRequest();
+        request.setAccessToken(scenario.accessToken());
+        request.setIdToken(scenario.idToken());
+        request.setEmail(scenario.email());
+        request.setName("Google User");
+        request.setGoogleId("google-id");
+
+        if (scenario.expectedException() != null) {
+            assertThrows(scenario.expectedException(), () -> authService.googleLogin(request, scenario.appId()));
+        } else {
+            LoginResponse response = authService.googleLogin(request, scenario.appId());
+            assertNotNull(response);
+            assertNotNull(response.getToken());
+        }
+    }
+
+    private void setupGoogleLoginRequest(String setup, String accessToken, String idToken) {
+        if ("none".equals(setup)) {
+            if (accessToken != null && !accessToken.isBlank()) {
+                when(googleAuthService.fetchUserInfoByAccessToken(accessToken)).thenThrow(new IllegalArgumentException("Invalid"));
+            }
+            if (idToken != null && !idToken.isBlank()) {
+                when(googleAuthService.validateIdToken(idToken)).thenThrow(new IllegalArgumentException("Invalid"));
+            }
+            return;
+        }
+
+        GoogleUserInfo info = new GoogleUserInfo("google-id", "test@gmail.com", "Google User", null, true);
+        if ("blankEmail".equals(setup)) {
+            info = new GoogleUserInfo("google-id", "", "Google User", null, true);
+        }
+
+        if (accessToken != null && !accessToken.isBlank()) {
+            when(googleAuthService.fetchUserInfoByAccessToken(accessToken)).thenReturn(info);
+        }
+        if (idToken != null && !idToken.isBlank()) {
+            when(googleAuthService.validateIdToken(idToken)).thenReturn(info);
+        }
+        when(tokenProvider.generateToken(any())).thenReturn("jwt");
+
+        switch (setup) {
+            case "new" -> {
+                when(userRepository.findByEmail("test@gmail.com")).thenReturn(Optional.empty());
+                when(passwordEncoder.encode(anyString())).thenReturn("encoded");
+            }
+            case "existingAdmin" -> when(userRepository.findByEmail("test@gmail.com")).thenReturn(Optional.of(adminUser));
+            case "existingCustomer" -> when(userRepository.findByEmail("test@gmail.com")).thenReturn(Optional.of(customerUser));
+        }
+    }
+
+    // --- REGISTRATION SCENARIOS ---
 
 	private record RegisterScenario(String id, String description, String email, String password, String name,
 			String role, boolean userExists, boolean isVerified, boolean isCooldown, Class<? extends Throwable> expectedException) {

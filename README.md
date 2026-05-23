@@ -36,3 +36,10 @@ npm run lint  # em frontend/ ou dashboard-admin/
 ```
 
 📚 **Leia mais:** [PIPELINE_VALIDACAO.md](./PIPELINE_VALIDACAO.md)
+
+
+### para testa google shopping
+
+bash```
+curl -i 'http://localhost:8000/api/products/feed/google-shopping'
+```

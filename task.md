@@ -918,3 +918,304 @@ Após W.01-W.08 mergeadas:
 cd backend && mvn -q compile -DskipTests 2>&1 | grep -E "WARNING|warning:" | wc -l
 ```
 Aceitação: número ≤ ao número atual de warnings **não relacionados a estas tasks**. Idealmente, zero warnings dos arquivos auditados.
+
+---
+
+# 🔐 FEATURE: Correções do Fluxo Google Login (Store) ✅ CONCLUÍDA (2026-05-21)
+
+## Status final
+- ✅ GL.01 mergeada em `dev` (commit de merge: `Merge fix/google-login-cart-migrate-inconsistent-state`)
+- ✅ GL.02 mergeada em `dev` (commit de merge: `Merge fix/gl02-gsi-error-feedback`)
+- ✅ GL.03 mergeada em `dev` (commit `17f8068bf - fix(auth): remove SPA anti-pattern + add specific error messages in AuthModal`)
+- ✅ GL.04 mergeada em `dev` (commit de merge: `Merge chore/google-auth-cleanup-dead-code`)
+- ✅ **GL.05** mergeada em `dev` (commit `3d3c60f11`) — fix regressão: removido `<GoogleLogin>` sr-only que causava 403 em `gsi/button`; GSI inicializado programaticamente com `use_fedcm_for_prompt: false` (independe de FedCM browser-side).
+
+Validação pós-merge: 40 testes Jest (`authService` + `GoogleLoginButton` + `AuthModal` + `parseGoogleAuthError`) + `AuthServiceDDTTest` (33 testes backend) — todos passando + BUILD SUCCESS.
+
+## TAREFA GL.05 — Drop iframe sr-only + GSI programático ✅
+
+### Branch: `fix/gl05-gsi-programmatic` (mergeada e deletada)
+### Worktree: `../fix-gl05-gsi-programmatic` (removido)
+### Prioridade: ALTA (🔴 fix de regressão — três erros 403 no console + falha completa quando FedCM disabled)
+
+### Contexto
+Após `4830880ff fix: resolve Google login COOP error with sr-only GoogleLogin + FedCM`, o `<GoogleLogin>` em sr-only continuou montando o iframe oficial `accounts.google.com/gsi/button`. Esse endpoint impõe checagem de origin estrita (mais estrita que o popup OAuth implícito anterior), produzindo `403 origin not allowed` em todo mount. Além disso, o click handler passou a chamar `google.accounts.id.prompt()` que por padrão exige FedCM — bloqueado nativamente pelo Chrome após 3 dismissals ou via `chrome://settings/content/federatedIdentityApi`.
+
+### Mudanças
+- `store/src/components/GoogleLoginButton.tsx`:
+  - Removida importação de `GoogleLogin`.
+  - `useEffect` espera o script GSI carregar (poll 100ms até 5s) e chama `google.accounts.id.initialize({ client_id, callback, use_fedcm_for_prompt: false })`.
+  - `handleClick` chama `google.accounts.id.prompt()` direto; cai no fallback `onError` da GL.02 se o SDK não estiver presente.
+  - Renderiza apenas o `<Button>` custom; nenhum iframe Google é renderizado.
+- `store/src/components/GoogleLoginButton.test.tsx` reescrito sem mock de `@react-oauth/google`:
+  - 4 testes de render preservados
+  - `[CF]` initialize com `use_fedcm_for_prompt: false`
+  - `[CF]` callback forward com credential
+  - `[FE]` callback ignorado quando sem credential
+  - `prompt` chamado no click, não chamado quando disabled
+  - `[FE]` `onError` quando `window.google` ausente
+
+
+## Objetivo
+Resolver 4 problemas identificados na auditoria do fluxo `Google Login` da Store (POST `/api/auth/sessions/google` + `GoogleLoginButton` + `AuthModal`): 1 bug funcional grave, 2 melhorias de UX, 1 limpeza de dead code no backend.
+
+## Auditoria Realizada (2026-05-21)
+
+| # | Severidade | Local | Tipo |
+|---|---|---|---|
+| GL.01 | 🔴 Bug funcional | `store/src/services/authService.ts:79-99` | Falha em `cartService.migrate` re-throw deixa o usuário logado em localStorage mas vê toast "falha" — estado inconsistente |
+| GL.02 | 🟡 UX + code smell | `store/src/components/GoogleLoginButton.tsx` | Clique sem feedback quando GSI SDK não carregou; acoplamento implícito entre Button custom e `<GoogleLogin>` oculto via singleton GSI |
+| GL.03 | 🟡 UX + anti-padrão | `store/src/components/AuthModal.tsx` | `window.location.reload()` pós-login (anti-padrão SPA) + mensagem de erro genérica sem distinguir 401/403/422/500/ERR_NETWORK |
+| GL.04 | 🟢 Limpeza backend | `backend/.../GoogleAuthUrlResponse.java` + `backend/.../AuthService.java:271` | DTO `GoogleAuthUrlResponse` órfão (Javadoc declara endpoint que não existe); password prefix `"GOOGLE_OAUTH_"` hardcoded sem comentário |
+
+## Princípios das Tarefas
+
+⚠️ **REGRA ESTRITA: NENHUMA TAREFA DEPENDE DE OUTRA PARA SER VALIDADA.**
+
+Cada tarefa abaixo:
+- Modifica **arquivos isolados** entre tarefas (sem sobreposição — confirmado abaixo).
+- É validada **isoladamente** com testes Jest específicos (frontend) ou `mvn test` (backend).
+- Pode ser executada por agentes diferentes em paralelo, em worktrees independentes a partir de `dev`.
+- Critério de aceitação: testes novos passando + testes existentes preservados + zero regressões.
+- Segue padrão DDT/teste de regressão: adicionar teste que falha sem o fix.
+
+**Matriz de arquivos por tarefa (sem sobreposição):**
+
+| Tarefa | Arquivos modificados |
+|---|---|
+| GL.01 | `store/src/services/authService.ts`, `store/src/services/authService.test.ts` |
+| GL.02 | `store/src/components/GoogleLoginButton.tsx`, `store/src/components/GoogleLoginButton.test.tsx` |
+| GL.03 | `store/src/components/AuthModal.tsx`, `store/src/components/AuthModal.test.tsx`, **novo** `store/src/services/parseGoogleAuthError.ts`, **novo** `store/src/services/parseGoogleAuthError.test.ts` |
+| GL.04 | **deletar** `backend/.../GoogleAuthUrlResponse.java`, `backend/.../AuthService.java` (1 linha + comentário) |
+
+---
+
+## TAREFA GL.01 — Fix inconsistência de estado quando `cartService.migrate` falha ✅
+
+### Branch sugerida: `fix/google-login-cart-migrate-inconsistent-state` (mergeada e deletada)
+### Worktree: `../fix-google-login-cart-migrate` (removido)
+### Prioridade: ALTA (🔴 bug funcional grave)
+### Resultado: bug pattern aplicado também em `login()` (email/senha) — mesma classe de bug, escopo expandido. 12 testes Jest passando.
+
+### Contexto do bug
+`authService.googleLoginWithIdToken` chama `setSession(response.data)` ANTES de `await cartService.migrate(...)`. Se a migrate falha (rede, conflito de carrinho, 5xx no backend), a exceção é re-thrown pelo catch externo. Mas `setSession` JÁ gravou `localStorage.user` e `currentUser` em memória. O `AuthModal.handleGoogleSuccess` então mostra `"Falha ao entrar com Google. Tente novamente"` — porém o usuário está logado de fato. Recarregar a página confirma o login mas a UX é confusa.
+
+### Mudanças
+1. Em `store/src/services/authService.ts:79-99`, envolver `cartService.migrate(...)` em try/catch interno:
+   ```ts
+   if (response.data) {
+     authService.setSession(response.data);
+     try {
+       await cartService.migrate(response.data.id);
+     } catch (migrateError) {
+       // Falha de migração de carrinho NÃO deve invalidar o login. O usuário
+       // já está autenticado (setSession executou). Logamos para telemetria
+       // e seguimos retornando o user.
+       console.warn('[authService] Cart migration failed after Google login:', migrateError);
+     }
+     window.dispatchEvent(new Event('auth-changed'));
+     return response.data;
+   }
+   ```
+2. Em `store/src/services/authService.test.ts`, adicionar 2 cenários:
+   - **[CF] `should complete Google login even when cart migration fails`** — mock `cartService.migrate` para lançar erro, assertar que `googleLoginWithIdToken` retorna o user (não rejeita) e que `localStorage.user` está populado.
+   - **[CF] `should call setSession before cart migration`** — verifica ordem (setSession antes de migrate) para garantir que o estado é gravado independente do resultado da migrate.
+
+### Validação independente
+```bash
+cd ../fix-google-login-cart-migrate/store
+npx jest src/services/authService.test.ts
+```
+Aceitação: testes existentes continuam passando + 2 testes novos passando + ao reverter o try/catch interno, os 2 novos testes falham (verificação de regressão).
+
+---
+
+## TAREFA GL.02 — Fix feedback de erro quando GSI SDK não disponível ✅
+
+### Branch usada: `fix/gl02-gsi-error-feedback` (sufixo divergente do sugerido — mergeada e deletada)
+### Worktree: `../gl02-fix-gsi-error-feedback` (removido)
+### Prioridade: MÉDIA (🟡 UX bug)
+### Resultado: 9 testes Jest passando (incluindo regressão `should call onError when GSI SDK is not loaded`).
+
+### Contexto do bug
+`GoogleLoginButton.tsx:18-25` define `handleGooglePrompt()` que retorna silenciosamente se `window.google.accounts.id.prompt` é `undefined`. Cenários onde isso acontece:
+- Rede lenta — script `accounts.google.com/gsi/client` ainda não carregou
+- Bloqueador de tracker bloqueou o script (uBlock Origin, Brave Shield agressivo)
+- Erro de inicialização do `GoogleOAuthProvider` (env `VITE_GOOGLE_CLIENT_ID` vazio)
+
+Em todos os casos, o usuário clica e **nada acontece** — sem toast, sem indicação de problema, sem callback.
+
+### Mudanças
+1. Em `store/src/components/GoogleLoginButton.tsx:18-25`, transformar `handleGooglePrompt` para receber o `onError` callback e chamar quando GSI não estiver disponível:
+   ```ts
+   const handleClick = useCallback(() => {
+     const gsiPrompt = (window as unknown as {
+       google?: { accounts?: { id?: { prompt?: (cb?: unknown) => void } } };
+     }).google?.accounts?.id?.prompt;
+     if (!gsiPrompt) {
+       onError(new Error('Google Sign-In indisponível. Recarregue a página ou desative bloqueadores de script.'));
+       return;
+     }
+     gsiPrompt(undefined);
+   }, [onError]);
+   ```
+2. Em `store/src/components/GoogleLoginButton.test.tsx`, adicionar 2 cenários:
+   - **[FE] `should call onError when GSI SDK is not loaded`** — assegurar que `window.google` é `undefined`, click no botão, verify `onError` foi chamado com mensagem amigável.
+   - **[CF] `should call gsiPrompt when SDK is available`** — mock `window.google.accounts.id.prompt`, click, verify foi chamado.
+
+### Validação independente
+```bash
+cd ../fix-google-login-button-gsi-fallback/store
+npx jest src/components/GoogleLoginButton.test.tsx
+```
+Aceitação: testes existentes preservados + 2 novos passando + ao reverter o `if (!gsiPrompt)` guard, o teste `should call onError when GSI SDK is not loaded` falha.
+
+---
+
+## TAREFA GL.03 — Fix anti-padrão SPA + mensagens de erro específicas no AuthModal ✅
+
+### Branch: já integrada em `dev` via commit direto `17f8068bf` (sem worktree separada — implementação prévia já merged)
+### Prioridade: MÉDIA (🟡 UX + anti-padrão)
+### Resultado: `parseGoogleAuthError` + testes (12 cenários) + `AuthModal.test.tsx` (6 cenários) — 18 testes passando. `window.location.reload()` removido do `handleGoogleSuccess`.
+
+### Contexto do bug
+- `AuthModal.tsx:41` faz `window.location.reload()` após login Google bem-sucedido — anti-padrão SPA. O `setSession` + dispatch de `auth-changed` já é suficiente para sincronizar UIContext/FavoritesContext.
+- `AuthModal.tsx:44` mostra mensagem genérica para qualquer erro: `"Falha ao entrar com Google. Tente novamente"`. Não distingue:
+  - `401` (token inválido/expirado pelo Google)
+  - `403` (role incompatível — ADMIN tentando logar via store)
+  - `422` (email não verificado pelo Google)
+  - `500` (config errada do backend — client_id inválido)
+  - `ERR_NETWORK` (backend offline)
+
+### Mudanças
+
+#### 1. Criar utility de parse de erro: `store/src/services/parseGoogleAuthError.ts`
+```ts
+import type { AxiosError } from 'axios';
+
+/**
+ * Mapeia erros do fluxo Google Login para mensagens amigáveis específicas
+ * por status HTTP. Espelha o padrão usado em `dashboard/.../AuthService.ts`.
+ *
+ * @param error Erro capturado do try/catch (Axios, Error genérico ou unknown).
+ * @returns Mensagem em pt-BR pronta para exibir em toast/alerta.
+ */
+export function parseGoogleAuthError(error: unknown): string {
+  const axiosErr = error as AxiosError<{ message?: string; detail?: string }>;
+  const status = axiosErr?.response?.status;
+  const backendMsg = axiosErr?.response?.data?.message ?? axiosErr?.response?.data?.detail;
+
+  if (axiosErr?.code === 'ERR_NETWORK') {
+    return 'Não foi possível conectar ao servidor. Verifique sua conexão.';
+  }
+  if (status === 401) return 'Credencial do Google inválida ou expirada. Tente novamente.';
+  if (status === 403) return 'Esta conta Google não tem permissão para acessar a loja.';
+  if (status === 422) return backendMsg || 'Conta Google sem email verificado.';
+  if (status && status >= 500) return 'Erro interno no servidor. Tente novamente em instantes.';
+  return backendMsg || 'Falha ao entrar com Google. Tente novamente.';
+}
+```
+
+#### 2. Criar testes da utility: `store/src/services/parseGoogleAuthError.test.ts`
+- Mínimo 6 cenários: ERR_NETWORK, 401, 403, 422 com msg backend, 500, fallback genérico (sem status). Cada teste verifica a mensagem retornada.
+
+#### 3. Em `store/src/components/AuthModal.tsx`:
+- Remover `window.location.reload()` da linha 41 (o `auth-changed` event já existe).
+- Importar e usar `parseGoogleAuthError` em `handleGoogleSuccess` catch:
+  ```ts
+  catch (error) {
+    console.error("[Google Login] Erro:", error);
+    addToast(parseGoogleAuthError(error), "error");
+  }
+  ```
+- Mesma substituição em `handleGoogleError` se aplicável.
+
+#### 4. Em `store/src/components/AuthModal.test.tsx`:
+- Adicionar 2 cenários:
+  - **[CF] `should show 403 message when backend rejects role`** — mock `googleLoginWithIdToken` lançando erro com `response.status = 403`, click no botão, verify toast contém "permissão".
+  - **[CF] `should NOT call window.location.reload after successful login`** — spy em `window.location.reload`, simular sucesso, assertar `not.toHaveBeenCalled()`.
+
+### Validação independente
+```bash
+cd ../fix-auth-modal-google-error-parsing/store
+npx jest src/services/parseGoogleAuthError.test.ts src/components/AuthModal.test.tsx
+```
+Aceitação: 6+ testes novos em parseGoogleAuthError + 2 novos em AuthModal + testes existentes preservados.
+
+---
+
+## TAREFA GL.04 — Limpeza backend: deletar `GoogleAuthUrlResponse` + documentar password prefix ✅
+
+### Branch sugerida: `chore/google-auth-cleanup-dead-code` (mergeada e deletada)
+### Worktree: `../chore-google-auth-cleanup` (removido)
+### Prioridade: BAIXA (🟢 limpeza)
+### Resultado: DTO órfão removido, comentário do prefixo `GOOGLE_OAUTH_` adicionado. `AuthServiceDDTTest` (33 testes) + `mvn compile` BUILD SUCCESS.
+
+### Contexto
+- **Dead code:** `GoogleAuthUrlResponse.java` é uma DTO sem nenhum caller no projeto. O Javadoc afirma que ela é "Contrato de saída do endpoint: GET /auth/google/url" — esse endpoint **não existe** no `AuthController` nem em qualquer outro controller. Sugere implementação incompleta de fluxo server-side OAuth redirect que foi abandonada. Manter o arquivo confunde futuros leitores.
+- **Documentação ausente:** Em `AuthService.googleLogin` (linha ~271), usuários criados via Google recebem `password = "GOOGLE_OAUTH_" + UUID.randomUUID()` (hash via BCrypt). Esse prefixo não é usado em lugar nenhum para detectar contas Google (o sinal correto é `googleId != null`). Adicionar comentário explicando que é apenas placeholder para `@NotNull`.
+
+### Mudanças
+
+#### 1. Deletar dead code
+- Remover `backend/src/main/java/com/atelie/ecommerce/application/dto/auth/GoogleAuthUrlResponse.java`.
+- Confirmar com `grep -r "GoogleAuthUrlResponse" backend/src` → saída vazia antes de mergear.
+
+#### 2. Comentar prefixo de senha em `AuthService.java`
+- Localizar a linha (próximo a 271):
+  ```java
+  .password(passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID()))
+  ```
+- Adicionar comentário imediatamente acima:
+  ```java
+  // Placeholder para satisfazer @NotNull password no schema. Usuários
+  // criados via OAuth nunca usam essa senha — o sinal canônico de
+  // "conta Google" é `googleId != null`, não o prefixo. Não use o prefixo
+  // para detecção de origem.
+  ```
+
+### Validação independente
+```bash
+cd ../chore-google-auth-cleanup/backend
+mvn compile -DskipTests
+grep -r "GoogleAuthUrlResponse" src/main/java src/test/java
+mvn test -Dtest='AuthServiceDDTTest'
+```
+Aceitação:
+- `BUILD SUCCESS` no compile
+- `grep` retorna 0 ocorrências (dead code removido)
+- `AuthServiceDDTTest` continua passando (zero regressão funcional — só limpeza)
+
+---
+
+## Ordem de Execução das Tarefas Google Login
+
+⚠️ **GL.01-GL.04 não dependem entre si** (regra estrita).
+
+Recomendação operacional (não bloqueante):
+- **GL.01 (bug grave)** e **GL.02 (UX)**: paralelizáveis imediatamente, atacam arquivos completamente diferentes.
+- **GL.03**: paralelizável com GL.01 e GL.02 (toca AuthModal + cria 2 arquivos novos — nenhuma sobreposição).
+- **GL.04 (limpeza backend)**: paralelizável com tudo (toca apenas backend Java).
+- Cada agente: 1 worktree a partir de `dev`, 1 branch, validação isolada via Jest (GL.01-03) ou Maven (GL.04).
+
+## Validação Final (opcional, integradora)
+Após todas as TAREFAS GL.01-GL.04 mergeadas em `dev`:
+```bash
+# Frontend
+cd store && npx jest src/services/authService src/components/GoogleLoginButton src/components/AuthModal src/services/parseGoogleAuthError
+
+# Backend
+cd ../backend && mvn test -Dtest='AuthServiceDDTTest,GoogleAuthServiceDDTTest'
+
+# Smoke test E2E (manual no browser)
+# 1. Anônimo → clicar "Continuar com Google" → fluxo FedCM dispara
+# 2. Forçar erro (ex: 403) → toast mostra mensagem específica, não genérica
+# 3. Sucesso → modal fecha SEM reload, navegação SPA fluida
+# 4. Bloqueador de tracker ativo → toast "Google Sign-In indisponível..."
+```
+Aceitação:
+- Todos os testes Jest passando
+- Testes do backend `AuthServiceDDTTest` + `GoogleAuthServiceDDTTest` passando
+- Smoke test E2E manual com 4 cenários passando
+- `grep -r "GoogleAuthUrlResponse" backend/src` retorna vazio
+- `grep "window.location.reload" store/src/components/AuthModal.tsx` retorna vazio

@@ -16,8 +16,8 @@ jest.mock('react-router-dom', () => ({
 }));
 
 const mockCategories = [
-  { id: 'cat1', name: 'Espiritualidade', slug: 'espiritualidade', active: true, createdAt: '', updatedAt: '' },
-  { id: 'cat2', name: 'Curiosidades', slug: 'curiosidades', active: true, createdAt: '', updatedAt: '' }
+  { id: 'cat1', title: 'Espiritualidade', slug: 'espiritualidade', active: true, createdAt: '', updatedAt: '' },
+  { id: 'cat2', title: 'Curiosidades', slug: 'curiosidades', active: true, createdAt: '', updatedAt: '' }
 ];
 
 const mockPosts = [
@@ -27,7 +27,6 @@ const mockPosts = [
     slug: 'artigo-1',
     content: '<p>Conteudo 1</p>',
     categoryId: 'cat1',
-    categoryName: 'Espiritualidade',
     createdAt: '2026-03-30T10:00:00Z',
     active: true
   }

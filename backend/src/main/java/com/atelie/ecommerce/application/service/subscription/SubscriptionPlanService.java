@@ -15,6 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.atelie.ecommerce.application.service.subscription.SubscriptionPriceCalculator.PriceBreakdown;
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionPlanGateway;
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
@@ -27,6 +28,7 @@ public class SubscriptionPlanService {
 
 	private final SubscriptionPlanGateway planGateway;
 	private final MediaGateway mediaGateway;
+	private final MediaCleanupRegistrar mediaCleanupRegistrar;
 	private final SubscriptionPriceCalculator priceCalculator;
 	private final JpaSubscriptionPlanTemplateRepository templateRepository;
 	private final com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository planRepository;
@@ -51,8 +53,11 @@ public class SubscriptionPlanService {
 	@Transactional
 	public SubscriptionPlan savePlan(SubscriptionPlan domain, MultipartFile image) {
 
+		String oldImageUrl = null;
 		if (domain.getId() == null) {
 			domain.setId(UUID.randomUUID());
+		} else {
+			oldImageUrl = planGateway.findById(domain.getId()).map(SubscriptionPlan::getImageUrl).orElse(null);
 		}
 
 		if (image != null && !image.isEmpty()) {
@@ -73,13 +78,30 @@ public class SubscriptionPlanService {
 			});
 		}
 
-		return planGateway.save(domain);
+		SubscriptionPlan saved = planGateway.save(domain);
+
+		if (image != null && !image.isEmpty() && oldImageUrl != null && !oldImageUrl.isBlank()
+				&& !oldImageUrl.equals(saved.getImageUrl())) {
+			mediaCleanupRegistrar.scheduleCleanup(java.util.Set.of(oldImageUrl));
+		}
+
+		return saved;
 	}
 
 	@CacheEvict(value = "subscription-plans", allEntries = true)
 	@Transactional
 	public void delete(UUID planId) {
+		SubscriptionPlan plan = planGateway.findById(planId)
+				.orElseThrow(() -> new NotFoundException("Plano não encontrado"));
+
+		java.util.Set<String> mediaUrls = new java.util.HashSet<>();
+		if (plan.getImageUrl() != null && !plan.getImageUrl().isBlank()) {
+			mediaUrls.add(plan.getImageUrl());
+		}
+
 		planGateway.deleteById(planId);
+
+		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
 	}
 
 	@Transactional(readOnly = true)

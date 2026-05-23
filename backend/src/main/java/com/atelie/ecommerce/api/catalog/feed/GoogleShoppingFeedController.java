@@ -39,7 +39,7 @@ public class GoogleShoppingFeedController {
      * Expects: GET request to /api/products/feed/google-shopping.
      * Returns: 200 OK with application/xml body and Cache-Control header.
      */
-    @GetMapping(value = "/google-shopping", produces = MediaType.APPLICATION_XML_VALUE)
+    @GetMapping("/google-shopping")
     public ResponseEntity<String> getGoogleShoppingFeed() {
         String xmlFeed = feedService.generateFeed();
         return ResponseEntity.ok()

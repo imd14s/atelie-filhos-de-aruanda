@@ -62,13 +62,13 @@ const handleCategoryClick = (event: React.MouseEvent) => {
 
       <div className="p-6 flex flex-col flex-1">
         <div className="flex items-center text-[10px] font-bold tracking-widest uppercase text-gray-400 mb-3 gap-3">
-          {(category || post.categoryName) && (
+          {category && (
             <button
               onClick={handleCategoryClick}
               className="text-[var(--dourado-suave)] hover:text-[var(--azul-profundo)] transition-colors border-r pr-3 border-gray-100"
               data-testid={`category-badge-${post.id}`}
             >
-              {category?.name || post.categoryName || 'Geral'}
+              {category.title}
             </button>
           )}
           <time dateTime={post.createdAt} className="font-lato" data-testid={`blog-date-${post.id}`}>

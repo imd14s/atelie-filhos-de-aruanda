@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Calendar,
-  Tag as TagIcon,
   MessageSquare,
   Check,
   Star
@@ -12,7 +11,6 @@ import {
 import { BlogService } from '../../services/blog.service';
 import { BlogPost, BlogComment } from '../../services/blog.service';
 import { getImageUrl } from '../../utils/imageUtils';
-import { ShareButtons } from '../../components/blog/ShareButtons';
 import { authService } from '../../services/authService';
 import { productService } from '../../services/productService'; // [NEW] Adicionado serviço de produtos
 import ProductCard from '../../components/ProductCard';
@@ -54,21 +52,21 @@ export function BlogPostPage() {
       const commentsData = await BlogService.getPostComments(data.id);
       setComments(commentsData || []);
 
-      // [NEW] Buscar detalhes completos dos produtos citados
       if (data.products && data.products.length > 0) {
         const fullProducts = await Promise.all(
-data.products.map(async (product) => {
-        try {
-          // Agora o productService.getProductById(product.productId) retorna a variante correta se o ID for de variante
-          return await productService.getProductById(product.productId);
-        } catch (error) {
-  console.error(error);
-          // Fallback básico se a busca falhar
-          return {
-            id: product.productId,
-            name: product.name || 'Produto',
-            price: product.price || 0,
-            imageUrl: product.imageUrl,
+          data.products.map(async (product) => {
+            const parentId = product.parentProductId ?? product.productId;
+            const isVariant = product.parentProductId !== undefined && product.productId !== product.parentProductId;
+            try {
+              const parent = await productService.getProductById(parentId);
+              return isVariant ? { ...parent, parentVariantId: product.productId } : parent;
+            } catch (error) {
+              console.error(error);
+              return {
+                id: parentId,
+                name: product.title,
+                price: product.price,
+                imageUrl: product.imageUrl,
                 slug: '',
                 description: '',
                 images: product.imageUrl ? [product.imageUrl] : [],
@@ -76,7 +74,8 @@ data.products.map(async (product) => {
                 categoryId: null,
                 totalReviews: 0,
                 averageRating: 0,
-                variants: []
+                variants: [],
+                parentVariantId: isVariant ? product.productId : undefined,
               } as Product;
             }
           })
@@ -208,22 +207,11 @@ if (!post) {
                   <Calendar className="w-3 h-3 mr-2 text-[var(--dourado-suave)]" />
                   {new Date(post.createdAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </span>
-                {post.categoryName && (
-                  <span className="flex items-center px-3 py-1 border border-[var(--dourado-suave)]/20 rounded-full text-[var(--dourado-suave)]" data-testid="blog-post-category">
-                    <TagIcon className="w-3 h-3 mr-2" />
-                    {post.categoryName}
-                  </span>
-                )}
               </div>
 
               <h1 className="text-4xl md:text-6xl font-playfair font-black text-[var(--azul-profundo)] mb-10 leading-tight tracking-tight mx-auto italic" data-testid="blog-post-title">
                 {post.title}
               </h1>
-
-              {/* Share Buttons */}
-              <div className="mb-12" data-testid="share-section">
-                <ShareButtons title={post.title} url={window.location.href} />
-              </div>
 
               {/* Youtube Video Section */}
               {videoId && (

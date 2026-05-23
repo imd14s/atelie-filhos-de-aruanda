@@ -9,6 +9,7 @@ import java.util.UUID;
  */
 public class BlogPostProductDto {
     private UUID productId;
+    private UUID parentProductId;
     private Integer position;
     private String title;
     private BigDecimal price;
@@ -18,6 +19,8 @@ public class BlogPostProductDto {
 
     public UUID getProductId() { return productId; }
     public void setProductId(UUID productId) { this.productId = productId; }
+    public UUID getParentProductId() { return parentProductId; }
+    public void setParentProductId(UUID parentProductId) { this.parentProductId = parentProductId; }
     public Integer getPosition() { return position; }
     public void setPosition(Integer position) { this.position = position; }
     public String getTitle() { return title; }
@@ -31,12 +34,14 @@ public class BlogPostProductDto {
 
     public static class BlogPostProductDtoBuilder {
         private UUID productId;
+        private UUID parentProductId;
         private Integer position;
         private String title;
         private BigDecimal price;
         private String imageUrl;
 
         public BlogPostProductDtoBuilder productId(UUID productId) { this.productId = productId; return this; }
+        public BlogPostProductDtoBuilder parentProductId(UUID parentProductId) { this.parentProductId = parentProductId; return this; }
         public BlogPostProductDtoBuilder position(Integer position) { this.position = position; return this; }
         public BlogPostProductDtoBuilder title(String title) { this.title = title; return this; }
         public BlogPostProductDtoBuilder price(BigDecimal price) { this.price = price; return this; }
@@ -45,6 +50,7 @@ public class BlogPostProductDto {
         public BlogPostProductDto build() {
             BlogPostProductDto productDto = new BlogPostProductDto();
             productDto.setProductId(productId);
+            productDto.setParentProductId(parentProductId);
             productDto.setPosition(position);
             productDto.setTitle(title);
             productDto.setPrice(price);

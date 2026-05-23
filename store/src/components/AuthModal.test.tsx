@@ -5,19 +5,17 @@ import { authService } from '../services/authService';
 import React from 'react';
 
 jest.mock('@react-oauth/google', () => ({
-  useGoogleLogin: jest.fn(() => jest.fn()),
-  GoogleOAuthProvider: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  GoogleLogin: jest.fn(() => null)
+  useGoogleLogin: () => jest.fn(),
+  GoogleOAuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-// jest.jest.Mock authService
 jest.mock('../services/authService', () => ({
   __esModule: true,
   authService: {
     login: jest.fn(),
     register: jest.fn(),
     verify: jest.fn(),
-    googleLoginWithIdToken: jest.fn(),
+    googleLoginWithUserInfo: jest.fn(),
     favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() },
     fetchMe: jest.fn().mockResolvedValue({ id: 'user-123', name: 'Maria Silva' }),
     isAuthenticated: jest.fn().mockReturnValue(true),
@@ -167,7 +165,7 @@ describe('AuthModal Component', () => {
         data: { message: 'Role not allowed' }
       }
     };
-    (authService.googleLoginWithIdToken as jest.Mock).mockRejectedValue(errorResponse);
+    (authService.googleLoginWithUserInfo as jest.Mock).mockRejectedValue(errorResponse);
 
     const { parseGoogleAuthError } = require('../services/parseGoogleAuthError');
     const errorMessage = parseGoogleAuthError(errorResponse);

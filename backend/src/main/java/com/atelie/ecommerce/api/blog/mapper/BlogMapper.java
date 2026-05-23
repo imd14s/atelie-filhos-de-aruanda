@@ -16,7 +16,7 @@ public class BlogMapper {
 public BlogCategoryResponse toResponse(BlogCategory category) {
 if (category == null)
 return null;
-return BlogCategoryResponse.builder().id(category.getId()).title(category.getTitle())
+return BlogCategoryResponse.builder().id(category.getId()).title(category.getTitle()).slug(category.getSlug())
 .parentId(category.getParentId()).active(category.getActive()).createdAt(category.getCreatedAt())
 .updatedAt(category.getUpdatedAt()).build();
 }

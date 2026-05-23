@@ -16,11 +16,12 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @AllArgsConstructor
 public class BlogCategoryResponse {
 
-@JsonProperty("id")
-private UUID id;
-	private String title;
-	private UUID parentId;
-	private Boolean active;
-	private LocalDateTime createdAt;
-	private LocalDateTime updatedAt;
+    @JsonProperty("id")
+    private UUID id;
+    private String title;
+    private String slug;
+    private UUID parentId;
+    private Boolean active;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

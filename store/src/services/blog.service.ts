@@ -9,7 +9,7 @@ import api from './api';
 
 export interface BlogCategory {
     id: string;
-    name: string;
+    title: string;
     slug: string;
     parentId?: string;
     active: boolean;
@@ -19,9 +19,10 @@ export interface BlogCategory {
   
   export interface BlogPostProduct {
     productId: string;
+    parentProductId?: string;
     position: number;
-    name?: string;
-    price?: number;
+    title: string;
+    price: number;
     imageUrl?: string;
   }
   
@@ -37,7 +38,6 @@ export interface BlogCategory {
     createdAt: string;
     updatedAt: string;
     products?: BlogPostProduct[];
-    categoryName?: string;
     categoryList?: BlogCategory[];
   }
   

@@ -35,6 +35,8 @@ public interface BlogRepository {
 
 	Optional<BlogCategory> findCategoryById(UUID categoryId);
 
+	Optional<BlogCategory> findCategoryBySlug(String slug);
+
 	Page<BlogCategory> findAllCategories(boolean activeOnly, Pageable pageable);
 
 	List<BlogCategory> findAllCategories(boolean activeOnly); // Mantido para combos/listas simples

@@ -28,10 +28,9 @@ const mockPost = {
   content: '<p>Conteudo do artigo</p>',
   coverImageUrl: 'http://image.com/cover.jpg',
   createdAt: '2026-03-31T10:00:00Z',
-  categoryName: 'Religião',
   products: [
-    { productId: 'prod1', name: 'Produto 1', price: 100, imageUrl: 'img1.jpg' },
-    { productId: 'prod2', name: 'Produto 2', price: 200, imageUrl: 'img2.jpg' }
+    { productId: 'prod1', parentProductId: 'prod1', position: 0, title: 'Produto 1', price: 100, imageUrl: 'img1.jpg' },
+    { productId: 'prod2', parentProductId: 'prod2', position: 1, title: 'Produto 2', price: 200, imageUrl: 'img2.jpg' }
   ]
 };
 

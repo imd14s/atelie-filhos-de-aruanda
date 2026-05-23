@@ -4,7 +4,7 @@ import { api } from '../../api/axios';
 
 export interface BlogCategory {
     id: string;
-    name: string;
+    title: string;
     slug: string;
     parentId?: string;
     active: boolean;
@@ -13,7 +13,7 @@ export interface BlogCategory {
 }
 
 export interface BlogCategoryRequest {
-    name: string;
+    title: string;
     parentId?: string;
     active: boolean;
 }

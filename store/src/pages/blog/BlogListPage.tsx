@@ -33,7 +33,7 @@ export function BlogListPage() {
   }, [fetchInitialData]);
 
   const filteredCategories = categories.filter((category: BlogCategory) =>
-    category.name.toLowerCase().includes(categorySearch.toLowerCase())
+    category.title.toLowerCase().includes(categorySearch.toLowerCase())
   );
 
   const handleCategoryFilter = (slug: string) => {
@@ -118,7 +118,7 @@ export function BlogListPage() {
           >
             <div className="flex items-center">
               {category.parentId ? <span className="ml-4 mr-2 opacity-50 font-normal">—</span> : null}
-              {category.name}
+              {category.title}
                       </div>
                     </Link>
                   </li>

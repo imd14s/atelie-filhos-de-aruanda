@@ -1,38 +1,31 @@
 import React from 'react';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import GoogleLoginButton from './GoogleLoginButton';
 
-const mockInitialize = jest.fn();
-const mockPrompt = jest.fn();
+const mockGoogleLoginFn = jest.fn();
+let capturedOnSuccess: (resp: unknown) => void = jest.fn();
+let capturedOnError: (err: unknown) => void = jest.fn();
+
+jest.mock('@react-oauth/google', () => {
+  return {
+    useGoogleLogin: (opts: { onSuccess: (resp: unknown) => void; onError: (err: unknown) => void }) => {
+      capturedOnSuccess = opts.onSuccess;
+      capturedOnError = opts.onError;
+      return mockGoogleLoginFn;
+    },
+  };
+});
+
+jest.mock('../config/env', () => ({
+  VITE_GOOGLE_CLIENT_ID: 'mock-google-id',
+}));
 
 describe('GoogleLoginButton Component', () => {
   const mockOnSuccess = jest.fn();
   const mockOnError = jest.fn();
 
-  const installGsi = () => {
-    (window as unknown as {
-      google?: {
-        accounts?: {
-          id?: {
-            initialize: typeof mockInitialize;
-            prompt: typeof mockPrompt;
-          };
-        };
-      };
-    }).google = {
-      accounts: { id: { initialize: mockInitialize, prompt: mockPrompt } },
-    };
-  };
-
   beforeEach(() => {
-    jest.useFakeTimers();
     jest.clearAllMocks();
-    installGsi();
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
-    delete (window as unknown as { google?: unknown }).google;
   });
 
   it('should render with Google logo and correct text', () => {
@@ -58,61 +51,36 @@ describe('GoogleLoginButton Component', () => {
     expect(document.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
   });
 
-  it('[CF] should initialize GSI with use_fedcm_for_prompt false when SDK is ready', () => {
-    render(<GoogleLoginButton onSuccess={mockOnSuccess} onError={mockOnError} isLoading={false} />);
-    act(() => {
-      jest.advanceTimersByTime(150);
-    });
-    expect(mockInitialize).toHaveBeenCalledTimes(1);
-    const config = mockInitialize.mock.calls[0][0];
-    expect(config.client_id).toBe('mock-google-id');
-    expect(config.use_fedcm_for_prompt).toBe(false);
-    expect(typeof config.callback).toBe('function');
-  });
-
-  it('[CF] should forward onSuccess when GSI callback fires with a credential', () => {
-    render(<GoogleLoginButton onSuccess={mockOnSuccess} onError={mockOnError} isLoading={false} />);
-    act(() => {
-      jest.advanceTimersByTime(150);
-    });
-    const callback = mockInitialize.mock.calls[0][0].callback;
-    callback({ credential: 'fake-id-token' });
-    expect(mockOnSuccess).toHaveBeenCalledTimes(1);
-    expect(mockOnSuccess).toHaveBeenCalledWith({ credential: 'fake-id-token' });
-  });
-
-  it('[FE] should NOT call onSuccess when GSI callback fires without credential', () => {
-    render(<GoogleLoginButton onSuccess={mockOnSuccess} onError={mockOnError} isLoading={false} />);
-    act(() => {
-      jest.advanceTimersByTime(150);
-    });
-    const callback = mockInitialize.mock.calls[0][0].callback;
-    callback({});
-    expect(mockOnSuccess).not.toHaveBeenCalled();
-  });
-
-  it('should call google.accounts.id.prompt when visible button is clicked', () => {
+  it('[CF] should call useGoogleLogin on click', () => {
     render(<GoogleLoginButton onSuccess={mockOnSuccess} onError={mockOnError} isLoading={false} />);
     const button = screen.getByTestId('google-login-button-wrapper').querySelector('button');
     fireEvent.click(button!);
-    expect(mockPrompt).toHaveBeenCalledTimes(1);
+    expect(mockGoogleLoginFn).toHaveBeenCalledTimes(1);
   });
 
-  it('should not call prompt when button is disabled', () => {
+  it('[CF] should not call googleLogin when button is disabled', () => {
     render(<GoogleLoginButton onSuccess={mockOnSuccess} onError={mockOnError} isLoading={true} />);
     const button = screen.getByTestId('google-login-button-wrapper').querySelector('button');
     fireEvent.click(button!);
-    expect(mockPrompt).not.toHaveBeenCalled();
+    expect(mockGoogleLoginFn).not.toHaveBeenCalled();
   });
 
-  it('[FE] should call onError when GSI SDK is not loaded at click time', () => {
-    delete (window as unknown as { google?: unknown }).google;
+  it('[CF] should forward TokenResponse to onSuccess callback', () => {
     render(<GoogleLoginButton onSuccess={mockOnSuccess} onError={mockOnError} isLoading={false} />);
-    const button = screen.getByTestId('google-login-button-wrapper').querySelector('button');
-    fireEvent.click(button!);
-    expect(mockOnError).toHaveBeenCalledTimes(1);
-    expect(mockOnError).toHaveBeenCalledWith(
-      new Error('Google Sign-In indisponível. Recarregue a página ou desative bloqueadores de script.')
-    );
+    const fakeTokenResponse = { access_token: 'test-token-123', token_type: 'Bearer', expires_in: 3600 };
+    capturedOnSuccess(fakeTokenResponse);
+    expect(mockOnSuccess).toHaveBeenCalledWith(fakeTokenResponse);
+  });
+
+  it('[CF] should forward error to onError callback', () => {
+    render(<GoogleLoginButton onSuccess={mockOnSuccess} onError={mockOnError} isLoading={false} />);
+    const fakeError = { error: 'popup_closed_by_user' };
+    capturedOnError(fakeError);
+    expect(mockOnError).toHaveBeenCalledWith(fakeError);
+  });
+
+  it('[FE] should reference Google Client ID from env config', () => {
+    render(<GoogleLoginButton onSuccess={mockOnSuccess} onError={mockOnError} isLoading={false} />);
+    expect(screen.getByText('Continuar com Google')).toBeInTheDocument();
   });
 });

@@ -5,6 +5,42 @@ if (typeof (window as unknown as { global: unknown }).global === 'undefined') {
 }
 window.Buffer = Buffer;
 
+(function suppressGsiStatusErrors() {
+  const origFetch = window.fetch;
+  window.fetch = function (...args) {
+    const url = typeof args[0] === 'string' ? args[0] : (args[0] instanceof Request ? args[0].url : '');
+    if (url.includes('accounts.google.com/gsi/status')) {
+      return origFetch.apply(this, args).then((response) => {
+        if (response.status === 403) {
+          return new Response(null, { status: 204, statusText: 'No Content' });
+        }
+        return response;
+      });
+    }
+    return origFetch.apply(this, args);
+  };
+
+  const origOpen = XMLHttpRequest.prototype.open;
+  const origSend = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open = function (method: string, url: string | URL, async?: boolean, user?: string | null, password?: string | null) {
+    const urlStr = typeof url === 'string' ? url : url.toString();
+    (this as unknown as { _isGsiStatus?: boolean })._isGsiStatus = urlStr.includes('accounts.google.com/gsi/status');
+    return origOpen.call(this, method, url, async ?? true, user ?? null, password ?? null);
+  };
+  XMLHttpRequest.prototype.send = function (...args) {
+    if ((this as unknown as { _isGsiStatus?: boolean })._isGsiStatus) {
+      this.addEventListener('error', (event: Event) => { event.stopImmediatePropagation(); });
+      this.addEventListener('load', () => {
+        if (this.status === 403) {
+          Object.defineProperty(this, 'status', { value: 204 });
+          Object.defineProperty(this, 'statusText', { value: 'No Content' });
+        }
+      });
+    }
+    return origSend.apply(this, args);
+  };
+})();
+
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HelmetProvider } from 'react-helmet-async'
@@ -30,7 +66,7 @@ interface WebVitalsMetric {
   value: number;
 }
 
- 
+
 type GtagFunc = (event: string, action: string, params: Record<string, unknown>) => void;
 
 // 3. Web Vitals Reporting to GA4

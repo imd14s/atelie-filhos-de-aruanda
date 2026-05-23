@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.application.dto.auth.GoogleLoginRequest;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.auth.UserRepository;
@@ -252,8 +253,75 @@ throw exception;
 				token);
 	}
 
-	@Transactional
-	public com.atelie.ecommerce.application.dto.auth.LoginResponse googleLogin(String idTokenString, String appId) {
+    @Transactional
+    public com.atelie.ecommerce.application.dto.auth.LoginResponse googleLogin(GoogleLoginRequest request, String appId) {
+        GoogleUserInfo googleUser;
+
+        if (request.getAccessToken() != null && !request.getAccessToken().isBlank()) {
+            googleUser = googleAuthService.fetchUserInfoByAccessToken(request.getAccessToken());
+        } else if (request.getIdToken() != null && !request.getIdToken().isBlank()) {
+            googleUser = googleAuthService.validateIdToken(request.getIdToken());
+        } else {
+            throw new IllegalArgumentException("Google access token or ID token is required.");
+        }
+
+        if (googleUser.email() == null || googleUser.email().isBlank()) {
+            throw new IllegalArgumentException("Google email cannot be blank.");
+        }
+
+        log.info("[AuthService] Google Login received for app {}: email={} (validated)", appId, googleUser.email());
+
+        final String resolvedEmail = googleUser.email();
+        final String resolvedName = googleUser.name() != null ? googleUser.name() : "Usuário Google";
+        final String resolvedPicture = googleUser.picture();
+        final String resolvedGoogleId = googleUser.googleId();
+
+        User user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
+            log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", resolvedEmail);
+            User newUser = User.builder().name(resolvedName).email(resolvedEmail)
+                    .password(passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID())).role(Role.CUSTOMER)
+                    .emailVerified(true).active(true).build();
+            return userRepository.save(newUser);
+        });
+
+        validateAppAccess(user.getRole(), appId, resolvedEmail);
+
+        boolean changed = false;
+        if (resolvedName != null && !resolvedName.equals(user.getName())) {
+            user.setName(resolvedName);
+            changed = true;
+        }
+        if (resolvedPicture != null && (user.getPhotoUrl() == null || user.getPhotoUrl().isBlank())) {
+            user.setPhotoUrl(resolvedPicture);
+            changed = true;
+        }
+        if (resolvedGoogleId != null && (user.getGoogleId() == null || !resolvedGoogleId.equals(user.getGoogleId()))) {
+            user.setGoogleId(resolvedGoogleId);
+            changed = true;
+        }
+
+        if (changed)
+            userRepository.save(user);
+
+        UserPrincipal principal = UserPrincipal.create(user);
+        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+        String token = tokenProvider.generateToken(auth);
+
+        return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().token(token).id(user.getId())
+                .name(user.getName()).email(user.getEmail()).role(user.getRole().name())
+                .emailVerified(user.getEmailVerified()).photoUrl(user.getPhotoUrl()).googleId(user.getGoogleId())
+                .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
+                .cellphone(user.getCellphone()).document(user.getDocument()).documentType(user.getDocumentType())
+                .birthDate(user.getBirthDate()).gender(user.getGender()).build();
+    }
+
+    /**
+     * @deprecated Use {@link #googleLogin(GoogleLoginRequest, String)} instead.
+     *             Kept for backward compatibility with idToken-only callers.
+     */
+    @Deprecated
+    @Transactional
+    public com.atelie.ecommerce.application.dto.auth.LoginResponse googleLogin(String idTokenString, String appId) {
 		GoogleUserInfo googleUser = googleAuthService.validateIdToken(idTokenString);
 		if (googleUser.email() == null || googleUser.email().isBlank()) {
 			throw new IllegalArgumentException("Google email cannot be blank.");

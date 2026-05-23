@@ -14,6 +14,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionPlanGateway;
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
@@ -26,6 +27,9 @@ class SubscriptionPlanServiceTest {
 
 	@Mock
 	private MediaGateway mediaGateway;
+
+	@Mock
+	private MediaCleanupRegistrar mediaCleanupRegistrar;
 
 	@InjectMocks
 	private SubscriptionPlanService planService;
@@ -99,11 +103,38 @@ class SubscriptionPlanServiceTest {
 	@Test
 	@DisplayName("[CF] delete - Sucesso")
 	void delete_Success() {
+		SubscriptionPlan plan = createFullPlan();
+		when(planGateway.findById(PLAN_ID)).thenReturn(Optional.of(plan));
 		doNothing().when(planGateway).deleteById(PLAN_ID);
 
 		assertDoesNotThrow(() -> planService.delete(PLAN_ID));
 
 		verify(planGateway).deleteById(PLAN_ID);
+		verify(mediaCleanupRegistrar).scheduleCleanup(any());
+	}
+
+	@Test
+	@DisplayName("[FE] delete - Plano não encontrado")
+	void delete_NotFound() {
+		when(planGateway.findById(PLAN_ID)).thenReturn(Optional.empty());
+
+		assertThrows(com.atelie.ecommerce.domain.exception.NotFoundException.class,
+				() -> planService.delete(PLAN_ID));
+		verify(planGateway, never()).deleteById(any());
+		verify(mediaCleanupRegistrar, never()).scheduleCleanup(any());
+	}
+
+	@Test
+	@DisplayName("[CF] delete - Limpa imageUrl no storage")
+	void delete_WithImage_CleansUpStorage() {
+		String imageUrl = "/api/media/public/some-asset-id";
+		SubscriptionPlan plan = SubscriptionPlan.builder().id(PLAN_ID).name("Plan").type("FIXED")
+				.active(true).basePrice(BigDecimal.TEN).imageUrl(imageUrl).build();
+		when(planGateway.findById(PLAN_ID)).thenReturn(Optional.of(plan));
+
+		planService.delete(PLAN_ID);
+
+		verify(mediaCleanupRegistrar).scheduleCleanup(Set.of(imageUrl));
 	}
 
 	private SubscriptionPlan createFullPlan() {

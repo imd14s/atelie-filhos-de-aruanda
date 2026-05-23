@@ -30,7 +30,7 @@ export function BlogPostForm() {
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState<string | null>(null);
+  const [newCategoryTitle, setNewCategoryName] = useState<string | null>(null);
   const [categoryError, setCategoryError] = useState('');
   const [titleError, setTitleError] = useState('');
   const [coverError, setCoverError] = useState('');
@@ -47,60 +47,44 @@ export function BlogPostForm() {
   const [draggedItemIndex, setDraggedItemIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    fetchInitialData();
-    fetchStoreProducts();
+    loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  /**
-   * Fetches all store products and flattens them into a list of selectable variants/products.
-   */
-  const fetchStoreProducts = async () => {
+  const loadAll = async () => {
     try {
+      setInitialLoading(true);
       setLoadingProducts(true);
-      const _response = await ProductService.getAll({ size: 1000 });
-      
-      // Flatten products and their variants into a single list
+
+      const [catData, productsResp, postsData] = await Promise.all([
+        BlogService.getCategories(),
+        ProductService.getAll({ size: 1000 }),
+        isEditing ? BlogService.getPosts() : Promise.resolve(null),
+      ]);
+
+      setCategories(catData.filter(category => category.active));
+
       const flattenedProducts: Product[] = [];
-      
-      _response.content.forEach(product => {
+      productsResp.content.forEach(product => {
         if (product.variants && product.variants.length > 0) {
           product.variants.forEach(variant => {
-            // Create a pseudo-product for each variant to maintain compatibility with the form
             flattenedProducts.push({
               ...product,
-              id: variant.id || product.id, // Use variant ID if available
+              id: variant.id || product.id,
               title: `${product.title} - ${variant.title || [variant.color, variant.size].filter(Boolean).join(' / ') || variant.sku}`,
               price: variant.price,
               stock: variant.stock,
-              variants: [variant] // Keep only the specific variant
+              variants: [variant]
             } as Product);
           });
         } else {
           flattenedProducts.push(product);
         }
       });
-
       setAllProducts(flattenedProducts);
-    } catch (exception) {
-      console.error('Error fetching products:', exception);
-    } finally {
-      setLoadingProducts(false);
-    }
-  };
 
-  /**
-   * Fetches active blog categories and loads the current post data if editing.
-   */
-  const fetchInitialData = async () => {
-    try {
-      setInitialLoading(true);
-      const catData = await BlogService.getCategories();
-      setCategories(catData.filter(category => category.active));
-
-      if (isEditing) {
-        const postsData = await BlogService.getPosts();
-        const current = postsData.find(product => product.id === id);
+      if (isEditing && postsData) {
+        const current = postsData.find(post => post.id === id);
         if (current) {
           setFormData({
             title: current.title,
@@ -111,44 +95,21 @@ export function BlogPostForm() {
             active: current.active,
           });
 
-          // Fetch details for selected products (can be parent product or variant)
           if (current.products && current.products.length > 0) {
-            const productDetails = await Promise.all(
-              [...current.products].sort((aParam, bParam) => aParam.position - bParam.position).map(async (product) => {
-                try {
-                  // The service handles variant IDs naturally now that the backend is updated
-                  const _response = await ProductService.getById(product.productId);
-                  
-                  // If we fetched a parent product but the requested ID was a variant,
-                  // we might want to adjust the title/price for the UI
-                  if (_response.id !== product.productId && _response.variants) {
-                    const variant = _response.variants.find(v => v.id === product.productId);
-                    if (variant) {
-                      return {
-                        ...res,
-                        id: variant.id!,
-                        title: `${res.title} - ${variant.title || [variant.color, variant.size].filter(Boolean).join(' / ') || variant.sku}`,
-                        price: variant.price,
-                        stock: variant.stock,
-                        variants: [variant]
-                      } as Product;
-                    }
-                  }
-                  return res;
-                } catch (exception) {
-                  console.error(`Error fetching product ${product.productId}:`, exception);
-                  return null;
-                }
-              })
-            );
-            setSelectedProducts(productDetails.filter((product): product is Product => product !== null));
+            const selected = [...current.products]
+              .sort((a, b) => a.position - b.position)
+              .map(linked => flattenedProducts.find(fp => fp.id === linked.productId))
+              .filter((p): p is Product => p !== undefined);
+            setSelectedProducts(selected);
           }
         }
       }
-    } catch {
+    } catch (exception) {
+      console.error('Error loading form data:', exception);
       addToast('Erro ao carregar dados do artigo', 'error');
     } finally {
       setInitialLoading(false);
+      setLoadingProducts(false);
     }
   };
 
@@ -226,18 +187,18 @@ export function BlogPostForm() {
 
       let finalCategoryId = formData.categoryId;
 
-      if (finalCategoryId.startsWith('NEW_') && newCategoryName) {
+      if (finalCategoryId.startsWith('NEW_') && newCategoryTitle) {
         try {
           const createdCategory = await BlogService.createCategory({
-            name: newCategoryName,
+            title: newCategoryTitle,
             active: true,
           });
           finalCategoryId = createdCategory.id;
-          addToast(`Categoria "${newCategoryName}" criada!`, 'success');
+          addToast(`Categoria "${newCategoryTitle}" criada!`, 'success');
         } catch {
           const freshCategories = await BlogService.getCategories();
           const existing = freshCategories.find(
-            (category) => category.name.toLowerCase() === newCategoryName.toLowerCase()
+            (category) => category.title.toLowerCase() === newCategoryTitle.toLowerCase()
           );
           if (existing) {
             finalCategoryId = existing.id;
@@ -293,7 +254,7 @@ export function BlogPostForm() {
         };
       }
 
-      const error = err as ServerError;
+      const error = exception as ServerError;
       
       if (error.response) {
         const { status, data } = error.response;

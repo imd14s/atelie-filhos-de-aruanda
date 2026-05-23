@@ -79,7 +79,7 @@ export function BlogCategoriesPage() {
               <tr key={_categoryItem.id} className="bg-white hover:bg-gray-50/50 transition-colors">
                 <td className="px-6 py-4 font-medium text-gray-900">
                   <div className="flex items-center">
-                    {_categoryItem.name}
+                    {_categoryItem.title}
                     {_categoryItem.parentId && (
                       <span className="ml-2 text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider border border-slate-200">
                         Subcategoria

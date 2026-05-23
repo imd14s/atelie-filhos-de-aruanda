@@ -19,7 +19,7 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
 
   const [categories, setCategories] = useState<BlogCategory[]>([]);
   const [formData, setFormData] = useState<BlogCategoryRequest>({
-    name: '',
+    title: '',
     parentId: undefined,
     active: true,
   });
@@ -32,7 +32,7 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
         loadCategory();
       } else {
         setFormData({
-          name: '',
+          title: '',
           parentId: undefined,
           active: true,
         });
@@ -58,7 +58,7 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
       const current = data.find(category => category.id === id);
       if (current) {
         setFormData({
-          name: current.name,
+          title: current.title,
           parentId: current.parentId,
           active: current.active,
         });
@@ -124,8 +124,8 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
           <input
             id="category-name"
             type="text"
-            value={formData.name}
-            onChange={event => setFormData({ ...formData, name: event.target.value })}
+            value={formData.title}
+            onChange={event => setFormData({ ...formData, title: event.target.value })}
             required
             className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-white"
             placeholder="Ex: Curiosidades"
@@ -144,7 +144,7 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
           >
             <option value="">Nenhuma (Categoria Principal)</option>
             {categories.map(category => (
-              <option key={category.id} value={category.id}>{category.name}</option>
+              <option key={category.id} value={category.id}>{category.title}</option>
             ))}
           </select>
           <p className="text-xs text-gray-500 mt-1">Selecione apenas se esta for uma subcategoria.</p>

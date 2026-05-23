@@ -14,159 +14,177 @@ import jakarta.persistence.Table;
 @Table(name = "blog_categories")
 public class BlogCategoryEntity {
 
-	@Id
-	@Column(name = "id")
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID id;
 
-	@Column(nullable = false)
-	private String title;
+    @Column(nullable = false)
+    private String title;
 
-	@Column(name = "parent_id")
-	private UUID parentId;
+    @Column(name = "slug", nullable = false, unique = true)
+    private String slug;
 
-	private Boolean active;
+    @Column(name = "parent_id")
+    private UUID parentId;
 
-	@Column(name = "created_at")
-	private LocalDateTime createdAt;
+    private Boolean active;
 
-	@Column(name = "updated_at")
-	private LocalDateTime updatedAt;
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
 
-	public BlogCategoryEntity() {
-	}
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
 
-	public BlogCategoryEntity(UUID id, String title, UUID parentId, Boolean active, LocalDateTime createdAt,
-			LocalDateTime updatedAt) {
-		this.id = id;
-		this.title = title;
-		this.parentId = parentId;
-		this.active = active;
-		this.createdAt = createdAt;
-		this.updatedAt = updatedAt;
-	}
+    public BlogCategoryEntity() {
+    }
 
-	public UUID getId() {
-		return id;
-	}
+    public BlogCategoryEntity(UUID id, String title, String slug, UUID parentId, Boolean active, LocalDateTime createdAt,
+            LocalDateTime updatedAt) {
+        this.id = id;
+        this.title = title;
+        this.slug = slug;
+        this.parentId = parentId;
+        this.active = active;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+    }
 
-	public void setId(UUID id) {
-		this.id = id;
-	}
+    public UUID getId() {
+        return id;
+    }
 
-	public String getTitle() {
-		return title;
-	}
+    public void setId(UUID id) {
+        this.id = id;
+    }
 
-	public void setTitle(String title) {
-		this.title = title;
-	}
+    public String getTitle() {
+        return title;
+    }
 
-	public String getName() {
-		return title;
-	}
+    public void setTitle(String title) {
+        this.title = title;
+    }
 
-	public void setName(String name) {
-		this.title = name;
-	}
+    public String getName() {
+        return title;
+    }
 
-	public UUID getParentId() {
-		return parentId;
-	}
+    public void setName(String name) {
+        this.title = name;
+    }
 
-	public void setParentId(UUID parentId) {
-		this.parentId = parentId;
-	}
+    public String getSlug() {
+        return slug;
+    }
 
-	public Boolean getActive() {
-		return active;
-	}
+    public void setSlug(String slug) {
+        this.slug = slug;
+    }
 
-	public void setActive(Boolean active) {
-		this.active = active;
-	}
+    public UUID getParentId() {
+        return parentId;
+    }
 
-	public LocalDateTime getCreatedAt() {
-		return createdAt;
-	}
+    public void setParentId(UUID parentId) {
+        this.parentId = parentId;
+    }
 
-	public void setCreatedAt(LocalDateTime createdAt) {
-		this.createdAt = createdAt;
-	}
+    public Boolean getActive() {
+        return active;
+    }
 
-	public LocalDateTime getUpdatedAt() {
-		return updatedAt;
-	}
+    public void setActive(Boolean active) {
+        this.active = active;
+    }
 
-	public void setUpdatedAt(LocalDateTime updatedAt) {
-		this.updatedAt = updatedAt;
-	}
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
-		if (createdAt == null)
-			createdAt = LocalDateTime.now();
-		if (updatedAt == null)
-			updatedAt = LocalDateTime.now();
-		if (active == null)
-			active = true;
-	}
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
 
-	@PreUpdate
-	protected void onUpdate() {
-		updatedAt = LocalDateTime.now();
-	}
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
 
-	public static BlogCategoryEntityBuilder builder() {
-		return new BlogCategoryEntityBuilder();
-	}
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
 
-	public static class BlogCategoryEntityBuilder {
-		private UUID id;
-		private String title;
-		private UUID parentId;
-		private Boolean active;
-		private LocalDateTime createdAt;
-		private LocalDateTime updatedAt;
+    @PrePersist
+    protected void onCreate() {
+        if (id == null)
+            id = UUID.randomUUID();
+        if (createdAt == null)
+            createdAt = LocalDateTime.now();
+        if (updatedAt == null)
+            updatedAt = LocalDateTime.now();
+        if (active == null)
+            active = true;
+    }
 
-		public BlogCategoryEntityBuilder id(UUID id) {
-			this.id = id;
-			return this;
-		}
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 
-		public BlogCategoryEntityBuilder title(String title) {
-			this.title = title;
-			return this;
-		}
+    public static BlogCategoryEntityBuilder builder() {
+        return new BlogCategoryEntityBuilder();
+    }
 
-		public BlogCategoryEntityBuilder name(String name) {
-			this.title = name;
-			return this;
-		}
+    public static class BlogCategoryEntityBuilder {
+        private UUID id;
+        private String title;
+        private String slug;
+        private UUID parentId;
+        private Boolean active;
+        private LocalDateTime createdAt;
+        private LocalDateTime updatedAt;
 
-		public BlogCategoryEntityBuilder parentId(UUID parentId) {
-			this.parentId = parentId;
-			return this;
-		}
+        public BlogCategoryEntityBuilder id(UUID id) {
+            this.id = id;
+            return this;
+        }
 
-		public BlogCategoryEntityBuilder active(Boolean active) {
-			this.active = active;
-			return this;
-		}
+        public BlogCategoryEntityBuilder title(String title) {
+            this.title = title;
+            return this;
+        }
 
-		public BlogCategoryEntityBuilder createdAt(LocalDateTime createdAt) {
-			this.createdAt = createdAt;
-			return this;
-		}
+        public BlogCategoryEntityBuilder name(String name) {
+            this.title = name;
+            return this;
+        }
 
-		public BlogCategoryEntityBuilder updatedAt(LocalDateTime updatedAt) {
-			this.updatedAt = updatedAt;
-			return this;
-		}
+        public BlogCategoryEntityBuilder slug(String slug) {
+            this.slug = slug;
+            return this;
+        }
 
-		public BlogCategoryEntity build() {
-			return new BlogCategoryEntity(id, title, parentId, active, createdAt, updatedAt);
-		}
-	}
+        public BlogCategoryEntityBuilder parentId(UUID parentId) {
+            this.parentId = parentId;
+            return this;
+        }
+
+        public BlogCategoryEntityBuilder active(Boolean active) {
+            this.active = active;
+            return this;
+        }
+
+        public BlogCategoryEntityBuilder createdAt(LocalDateTime createdAt) {
+            this.createdAt = createdAt;
+            return this;
+        }
+
+        public BlogCategoryEntityBuilder updatedAt(LocalDateTime updatedAt) {
+            this.updatedAt = updatedAt;
+            return this;
+        }
+
+        public BlogCategoryEntity build() {
+            return new BlogCategoryEntity(id, title, slug, parentId, active, createdAt, updatedAt);
+        }
+    }
 }

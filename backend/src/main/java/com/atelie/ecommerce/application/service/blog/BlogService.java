@@ -49,7 +49,7 @@ public class BlogService {
 
 	// --- Categorias ---
 	@Transactional
-	public BlogCategory createCategory(String name, UUID parentId, Boolean active) {
+	public BlogCategory createCategory(String title, UUID parentId, Boolean active) {
 		if (parentId != null) {
 			BlogCategory parent = blogRepository.findCategoryById(parentId)
 					.orElseThrow(() -> new NotFoundException("Categoria pai não encontrada."));
@@ -59,14 +59,14 @@ public class BlogService {
 			}
 		}
 
-		BlogCategory category = BlogCategory.builder().name(name).parentId(parentId)
+		BlogCategory category = BlogCategory.builder().title(title).slug(toSlug(title)).parentId(parentId)
 				.active(active != null ? active : true).build();
 
 		return blogRepository.saveCategory(category);
 	}
 
 	@Transactional
-	public BlogCategory updateCategory(UUID categoryId, String name, UUID parentId, Boolean active) {
+	public BlogCategory updateCategory(UUID categoryId, String title, UUID parentId, Boolean active) {
 		BlogCategory category = blogRepository.findCategoryById(categoryId)
 				.orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
 
@@ -86,7 +86,7 @@ public class BlogService {
 			}
 		}
 
-		category.setName(name);
+		category.setTitle(title);
 		category.setParentId(parentId);
 		if (active != null) {
 			category.setActive(active);
@@ -129,9 +129,9 @@ public class BlogService {
 	}
 
   private BlogCategory getOrCreateOthersCategory() {
-    return blogRepository.findAllCategories(true).stream().filter(category -> "Outros".equalsIgnoreCase(category.getName()))
+    return blogRepository.findAllCategories(true).stream().filter(category -> "Outros".equalsIgnoreCase(category.getTitle()))
         .findFirst().orElseGet(() -> {
-					BlogCategory others = BlogCategory.builder().name("Outros").active(true).build();
+					BlogCategory others = BlogCategory.builder().title("Outros").active(true).build();
 					return blogRepository.saveCategory(others);
 				});
 	}
@@ -190,12 +190,23 @@ public class BlogService {
 	}
 
 	@Transactional(readOnly = true)
-	public Page<BlogPostDetail> listPosts(String categoryIdStr, boolean activeOnly, Pageable pageable) {
-		if (categoryIdStr != null && !categoryIdStr.trim().isEmpty()) {
-			UUID categoryId = UUID.fromString(categoryIdStr);
+	public Page<BlogPostDetail> listPosts(String categoryParam, boolean activeOnly, Pageable pageable) {
+		if (categoryParam != null && !categoryParam.trim().isEmpty()) {
+			UUID categoryId = resolveCategoryId(categoryParam.trim());
+			if (categoryId == null) {
+				return Page.empty(pageable);
+			}
 			return blogRepository.findPostsByCategory(categoryId, activeOnly, pageable).map(this::getPostDetail);
 		}
 		return blogRepository.findAllPosts(activeOnly, pageable).map(this::getPostDetail);
+	}
+
+	private UUID resolveCategoryId(String param) {
+		try {
+			return UUID.fromString(param);
+		} catch (IllegalArgumentException ignored) {
+			return blogRepository.findCategoryBySlug(param).map(BlogCategory::getId).orElse(null);
+		}
 	}
 
 	@Transactional(readOnly = true)
@@ -377,24 +388,26 @@ public class BlogService {
 	private BlogPostDetail getPostDetail(BlogPost post) {
 		List<BlogPostProduct> dbProducts = blogRepository.findProductsByPost(post.getId());
 		List<BlogPostDetail.BlogPostProductDetail> products = dbProducts.stream().map(product -> {
-			// Better approach for Record detail:
 			String name = null, imageUrl = null;
 			java.math.BigDecimal price = null;
-      	var prod = productRepository.findById(product.getProductId()).orElse(null);
-      	if (prod != null) {
-        	var mainVariant = prod.getMainVariant();
-        	name = mainVariant != null ? mainVariant.getTitle() : "Produto";
-        	price = mainVariant != null ? mainVariant.getPrice() : java.math.BigDecimal.ZERO;
-        	imageUrl = prod.getImageUrl();
-      	} else {
-        	var variant = variantRepository.findById(product.getProductId()).orElse(null);
-        	if (variant != null) {
-          	name = variant.getTitle();
-          	price = variant.getPrice();
-          	imageUrl = variant.getImageUrl();
-        	}
-      	}
-      return new BlogPostDetail.BlogPostProductDetail(product.getProductId(), product.getPosition(), name, price, imageUrl);
+			UUID parentProductId = null;
+			var prod = productRepository.findById(product.getProductId()).orElse(null);
+			if (prod != null) {
+				parentProductId = prod.getId();
+				var mainVariant = prod.getMainVariant();
+				name = mainVariant != null ? mainVariant.getTitle() : "Produto";
+				price = mainVariant != null ? mainVariant.getPrice() : java.math.BigDecimal.ZERO;
+				imageUrl = prod.getImageUrl();
+			} else {
+				var variant = variantRepository.findById(product.getProductId()).orElse(null);
+				if (variant != null) {
+					parentProductId = variant.getProductId();
+					name = variant.getTitle();
+					price = variant.getPrice();
+					imageUrl = variant.getImageUrl();
+				}
+			}
+			return new BlogPostDetail.BlogPostProductDetail(product.getProductId(), parentProductId, product.getPosition(), name, price, imageUrl);
 		}).collect(Collectors.toList());
 
 		return BlogPostDetail.builder().post(post).products(products).build();

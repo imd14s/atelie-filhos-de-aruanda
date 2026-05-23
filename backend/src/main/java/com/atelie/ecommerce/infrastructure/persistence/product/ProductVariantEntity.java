@@ -90,7 +90,7 @@ public class ProductVariantEntity {
 	@Column(name = "sku", nullable = false, unique = true)
 	private String sku;
 
-	@Column(name = "product_gtin")
+	@Column(name = "gtin")
 	private String gtin;
 
 	private BigDecimal price;

@@ -50,9 +50,10 @@ public class OrderEntity {
 	private UserEntity user;
 
 	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
 	private OrderStatus status;
 
-	@Column(name = "total_amount")
+	@Column(name = "total_amount", nullable = false)
 	private BigDecimal totalAmount;
 
 	@Column(name = "payment_method")

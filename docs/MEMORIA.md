@@ -55,6 +55,160 @@ Aparece junto com o erro mas é **independente e benigno**. Origina de um `<ifra
 
 ---
 
+## Fix - Flyway "Found more than one migration with version 71" (2026-05-22)
+
+### Problema Identificado
+Backend não subia. Stack trace em cascata: `Tomcat -> jwtAuthenticationFilter -> customUserDetailsService -> jpaUserRepositoryAdapter -> jpaUserRepository -> entityManagerFactory -> flywayInitializer`. A raiz, escondida no final do stack:
+```
+org.flywaydb.core.api.FlywayException: Found more than one migration with version 71
+Offenders:
+-> V71__drop_legacy_payment_providers_table.sql
+-> V71__drop_blog_categories_name_column.sql
+```
+
+### Causa Raiz
+Duas migrations Flyway criadas em paralelo no mesmo dia (timestamps 07:56 e 08:09) compartilhavam a versão V71. Ambas estavam *untracked* em `dev` — nenhuma foi commitada antes da outra, então o conflito só apareceu no startup quando o Flyway escaneou o diretório. Flyway requer versões únicas e aborta com FlywayException quando encontra duplicatas, e qualquer falha no `flywayInitializer` derruba toda a cadeia de beans dependentes (JPA repos, security filters, Tomcat).
+
+### Solução Adotada
+Renumerado `V71__drop_legacy_payment_providers_table.sql` → `V72__drop_legacy_payment_providers_table.sql`. Critério de desempate: `drop_blog_categories_name_column.sql` foi criado primeiro (07:56 vs 08:09) e fazia parte de um fix ativo (Blog Category 409). O drop legacy ficou como V72.
+
+### Padrão Estabelecido
+- **Migrations untracked não aparecem em outros worktrees**: ao criar worktree a partir de `dev` para fixes desse tipo, lembrar que os V* uncommitted ficam só no working tree original. Mover/copiar manualmente conforme necessário.
+- **Stack traces de bean creation no Spring Boot escondem a raiz**: a falha exibida primeiro (`jwtAuthenticationFilter`) está várias camadas acima da causa real. Sempre ler até o último `Caused by:` antes de diagnosticar.
+- **Coordenação de número de migration**: Ao criar uma nova V*, checar `ls backend/src/main/resources/db/migration/ | tail -3` ANTES de escolher o número, incluindo arquivos untracked locais. PRs paralelos devem coordenar o próximo número via comunicação direta.
+
+### Arquivos Alterados
+- `backend/src/main/resources/db/migration/V72__drop_legacy_payment_providers_table.sql` — **NOVO** (conteúdo migrado de V71)
+- `backend/src/main/resources/db/migration/V71__drop_legacy_payment_providers_table.sql` — **REMOVIDO** (era duplicata de versão)
+
+### Branch
+`fix-flyway-v71-conflict` (worktree `../fix-flyway-v71-conflict`) a partir de `dev`. Commit: `8d285e5cf`.
+
+---
+
+## Fix - Google Shopping Feed 500 Error: LazyInitializationException + HttpMediaTypeNotAcceptableException (2026-05-22)
+
+### Problema Identificado
+O endpoint `GET /api/products/feed/google-shopping` retornava 500 Internal Server Error com 2 erros distintos:
+
+1. **`HttpMediaTypeNotAcceptableException`** — Google Merchant Center crawlers enviam `Accept: */*`, mas o controller declarava `produces = MediaType.APPLICATION_XML_VALUE`, que rejeita `*/*` na content negotiation do Spring.
+
+2. **`LazyInitializationException`** — `JpaProductRepository.findByActiveTrue()` não tinha `@EntityGraph`, e `GoogleShoppingFeedServiceImpl.generateFeed()` não tinha `@Transactional`. A coleção `ProductEntity.media` (LAZY) era acessada fora da sessão Hibernate, no mapper `ProductPersistenceMapper.mapMediaToDomain()` (linha 59).
+
+### Causa Raiz
+- `@GetMapping(produces = MediaType.APPLICATION_XML_VALUE)` é restritivo: Spring só aceita requests com `Accept: application/xml`. Crawlers com `Accept: */*` são rejeitados com 406.
+- `findByActiveTrue(Pageable)` era o único método do `JpaProductRepository` sem `@EntityGraph` — `findById`, `findByIdWithLock`, `findCriticalStock`, `findByCategoryId` todos tinham.
+- Sem `@Transactional`, a sessão Hibernate fechava antes do mapper acessar coleções LAZY.
+
+### Solução Adotada
+1. **`GoogleShoppingFeedController.java`** — Removido `produces = MediaType.APPLICATION_XML_VALUE` do `@GetMapping`. O controller já seta `.contentType(MediaType.APPLICATION_XML)` no ResponseEntity, tornando `produces` redundante e causador do bug.
+2. **`GoogleShoppingFeedServiceImpl.java`** — Adicionado `@Transactional(readOnly = true)` no método `generateFeed()`.
+3. **`JpaProductRepository.java`** — Adicionado `@EntityGraph(attributePaths = {"variants", "variants.media", "category"})` em `findByActiveTrue(Pageable)`, consistente com os outros métodos do repositório.
+
+### Decisões
+- Removido `produces` em vez de adicionar `MediaType.TEXT_XML_VALUE` porque o ResponseEntity já define o content type explicitamente.
+- `@EntityGraph` com mesmos attributePaths de `findById` (`variants`, `variants.media`, `category`) para consistência.
+- NÃO adicionado fallback/base-url para domínio — deve ser configurado via `GOOGLE_SHOPPING_BASE_URL` env var.
+
+### Arquivos Alterados
+- `backend/src/main/java/com/atelie/ecommerce/api/catalog/feed/GoogleShoppingFeedController.java` — Removido `produces` do `@GetMapping`
+- `backend/src/main/java/com/atelie/ecommerce/application/service/catalog/feed/GoogleShoppingFeedServiceImpl.java` — Adicionado `@Transactional(readOnly = true)` + import
+- `backend/src/main/java/com/atelie/ecommerce/infrastructure/persistence/product/JpaProductRepository.java` — Adicionado `@EntityGraph` em `findByActiveTrue`
+
+### Branch
+`fix/google-shopping-lazy-init` (worktree: `../fix-google-shopping-lazy-init`) a partir de `origin/dev`
+
+---
+
+## Fix - Blog Category 409 Errors: JPA Mapping + Missing slug field (2026-05-21 → 2026-05-22)
+
+### Visão Geral
+Dois bugs relacionados causavam erro 409 ao criar categorias de blog:
+1. Coluna `name` não era mapeada corretamente (campo Java `title` → coluna DB `name`)
+2. Coluna `slug` (NOT NULL UNIQUE) não tinha campo correspondente no domínio
+
+### Fix #1 — Mapeamento `@Column(name = "name")`
+A entidade `BlogCategoryEntity` tinha `private String title` sem `@Column`, então o JPA mapeava para coluna `title` (que existe no banco mas está vazia), deixando `name` como null.
+
+**Solução:** Adicionado `@Column(name = "name", nullable = false)` no campo `title`.
+
+### Fix #2 — Campo `slug` faltando
+O banco tem `slug VARCHAR(100) NOT NULL UNIQUE`, mas nem `BlogCategoryEntity` nem `BlogCategory` (domínio) tinham o campo.
+
+**Solução:** Adicionado campo `slug` em todas as camadas (Entity, Domain, DTO, Service, Mapper, Repository) com geração automática via `toSlug()`.
+
+### Resultado Consolidado
+- ✅ Erro 409 eliminado
+- ✅ Criação/edição de categorias do blog funcionando
+- ✅ Criação de artigos do blog funcionando
+- ✅ 170 testes do blog passando
+- ✅ BUILD SUCCESS
+
+---
+
+## Fix - Blog Category 409 Error: Missing slug field (2026-05-22)
+
+### Problema Identificado
+Após corrigir o mapeamento da coluna `name`, ao tentar criar categorias de blog pelo dashboard, o erro 409 persistia. Os logs mostravam:
+```
+ERROR: null value in column "slug" of relation "blog_categories" violates not-null constraint
+```
+
+### Causa Raiz
+A migration `V37__create_blog_system.sql` define a coluna `slug VARCHAR(100) NOT NULL UNIQUE`, mas:
+1. `BlogCategoryEntity.java` não tinha o campo `slug`
+2. `BlogCategory.java` (domínio) não tinha o campo `slug`
+3. `BlogService.createCategory()` não gerava slug automaticamente
+4. `BlogCategoryResponse` não incluía slug na resposta
+5. Tests estavam criando `BlogCategory.builder().title("...").build()` sem slug
+
+### Solução Adotada
+1. **Adicionado campo `slug` em `BlogCategoryEntity.java`:**
+   - `@Column(name = "slug", nullable = false, unique = true)`
+   - Getter/setter, builder method, construtor atualizado
+
+2. **Adicionado campo `slug` em `BlogCategory.java` (domínio):**
+   - Getter/setter, builder method
+   - `generateSlug()` no builder para fallback se slug não for fornecido
+
+3. **Adicionado slug em `BlogService.java`:**
+   - `createCategory()`: `.slug(toSlug(name))` no builder
+   - `updateCategory()`: `category.setSlug(toSlug(name))`
+   - Método `toSlug()` já existia (usado para posts)
+
+4. **Adicionado slug em `BlogCategoryResponse.java`:**
+   - Campo `private String slug`
+
+5. **Atualizado `BlogMapper.toResponse()`:**
+   - `.slug(category.getSlug())` no builder
+
+6. **Atualizado `JpaBlogRepository.saveCategory()`:**
+   - `entity.setSlug(category.getSlug())`
+
+### Arquivos Alterados
+- `backend/src/main/java/com/atelie/ecommerce/infrastructure/persistence/blog/BlogCategoryEntity.java` — Campo slug + @Column
+- `backend/src/main/java/com/atelie/ecommerce/domain/blog/model/BlogCategory.java` — Campo slug no domínio
+- `backend/src/main/java/com/atelie/ecommerce/application/service/blog/BlogService.java` — Gera slug em create/update
+- `backend/src/main/java/com/atelie/ecommerce/application/dto/blog/BlogCategoryResponse.java` — Slug na resposta
+- `backend/src/main/java/com/atelie/ecommerce/api/blog/mapper/BlogMapper.java` — Mapeia slug
+- `backend/src/main/java/com/atelie/ecommerce/infrastructure/persistence/blog/JpaBlogRepository.java` — Set slug no save
+- `docs/MEMORIA.md` — Documentada a correção
+
+### Resultado
+- ✅ Erro 409 de slug null eliminado
+- ✅ Criação de categorias com slug automático
+- ✅ Atualização de categorias atualiza slug
+- ✅ 170 testes do blog passando
+- ✅ BUILD SUCCESS
+
+### Padrão Estabelecido
+- **Slug automático**: Sempre gerar slug a partir do título/nome se não fornecido
+- **Dominio rico**: Entidades de domínio devem incluir todos os campos do banco
+- **Builder defensivo**: `generateSlug()` no builder previne null em testes legados
+- **Mapeamento completo**: Response + Mapper + Entity + Domain devem estar sincronizados
+
+---
+
 ## Fix - Google Login Cross-Origin-Opener-Policy Error (2026-05-21)
 
 ### Problema Identificado

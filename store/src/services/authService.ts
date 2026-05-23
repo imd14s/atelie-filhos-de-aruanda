@@ -78,23 +78,27 @@ export const authService = {
     }
   },
 
-    /**
-     * Login with Google - uses idToken (OIDC) validated by backend.
-     * Backend validates the token with Google API before trusting the data.
-     */
-  googleLoginWithIdToken: async (idToken: string): Promise<User> => {
+  /**
+   * Login with Google — uses access_token from @react-oauth/google popup.
+   * The frontend already fetched the userInfo from Google and sends it
+   * to the backend. The backend validates the access_token server-side.
+   */
+  googleLoginWithUserInfo: async (userInfo: { email: string; name: string; picture: string; sub: string; }, accessToken: string): Promise<User> => {
     try {
-      const response = await api.post('/auth/sessions/google', { idToken });
+      const response = await api.post('/auth/sessions/google', {
+        email: userInfo.email,
+        name: userInfo.name,
+        picture: userInfo.picture,
+        googleId: userInfo.sub,
+        accessToken,
+      });
 
       if (response.data) {
         authService.setSession(response.data);
 
-        // Migrate cart
         try {
           await cartService.migrate(response.data.id);
         } catch (migrateError) {
-          // Cart migration failure MUST NOT invalidate the login.
-          // The user is already authenticated (setSession executed).
           console.warn('[authService] Cart migration failed after Google login:', migrateError);
         }
 

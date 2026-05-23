@@ -1,6 +1,8 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -12,12 +14,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.domain.marketing.gateway.EmailSignatureGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
+import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 
 @Service
 @RequiredArgsConstructor
 public class EmailSignatureService {
 
 	private final EmailSignatureGateway signatureGateway;
+	private final MediaCleanupRegistrar mediaCleanupRegistrar;
 
 	@Transactional
 	public EmailSignature saveSignature(EmailSignature signature) {
@@ -39,7 +43,17 @@ public class EmailSignatureService {
 
 	@Transactional
 	public void delete(UUID signatureId) {
+		EmailSignature signature = signatureGateway.findById(signatureId)
+				.orElseThrow(() -> new IllegalArgumentException("Assinatura não encontrada"));
+
+		Set<String> mediaUrls = new HashSet<>();
+		if (signature.getLogoUrl() != null && !signature.getLogoUrl().isBlank()) {
+			mediaUrls.add(signature.getLogoUrl());
+		}
+
 		signatureGateway.deleteById(signatureId);
+
+		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
 	}
 
 	public String generateHtml(EmailSignature sigData) {

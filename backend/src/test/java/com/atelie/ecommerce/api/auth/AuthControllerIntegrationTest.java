@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.api.auth;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -84,33 +85,38 @@ public class AuthControllerIntegrationTest {
 				Arguments.of("BC-EmailMalformado", new LoginRequest("notanemail", "pass123"), 422, "HIGH"));
 	}
 
-	@DisplayName("DDT: Google Login - Integração com idToken")
-	@ParameterizedTest(name = "{0}")
-	@MethodSource("provideGoogleLoginScenarios")
-	void googleLogin_DDT(String scenario, String idToken, int expectedStatus) throws Exception {
-		GoogleLoginRequest request = new GoogleLoginRequest();
-		request.setIdToken(idToken);
+    @DisplayName("DDT: Google Login - Integração com accessToken (v0.2)")
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("provideGoogleLoginScenarios")
+    void googleLogin_DDT(String scenario, String accessToken, String email, int expectedStatus) throws Exception {
+        GoogleLoginRequest request = new GoogleLoginRequest();
+        request.setAccessToken(accessToken);
+        request.setEmail(email);
+        request.setName("Google User");
+        request.setGoogleId("google-123");
 
-		if (expectedStatus == 200) {
-			given(authService.googleLogin(anyString(), anyString())).willReturn(new LoginResponse("mock-token"));
-		} else if (expectedStatus == 422) {
-			given(authService.googleLogin(anyString(), anyString()))
-					.willThrow(new IllegalArgumentException("Invalid Google ID token."));
-		}
+        if (expectedStatus == 200) {
+            given(authService.googleLogin(any(GoogleLoginRequest.class), anyString())).willReturn(new LoginResponse("mock-token"));
+        } else if (expectedStatus == 422) {
+            given(authService.googleLogin(any(GoogleLoginRequest.class), anyString()))
+                    .willThrow(new IllegalArgumentException("Invalid Google access token."));
+        }
 
-		mockMvc.perform(post("/api/auth/sessions/google").header("X-App-ID", "store")
-				.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)).with(csrf()))
-				.andExpect(status().is(expectedStatus)).andDo(result -> {
-					if (expectedStatus == 200) {
-						cookie().exists("auth_token_customer").match(result);
-					}
-				});
-	}
+        mockMvc.perform(post("/api/auth/sessions/google").header("X-App-ID", "store")
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)).with(csrf()))
+                .andExpect(status().is(expectedStatus)).andDo(result -> {
+                    if (expectedStatus == 200) {
+                        cookie().exists("auth_token_customer").match(result);
+                    }
+                });
+    }
 
-	private static Stream<Arguments> provideGoogleLoginScenarios() {
-		return Stream.of(Arguments.of("[CF] Sucesso Google", "valid-id-token", 200),
-				Arguments.of("[FE] Token Inválido", "invalid-token", 422), Arguments.of("[BC] Token Vazio", "", 422));
-	}
+    private static Stream<Arguments> provideGoogleLoginScenarios() {
+        return Stream.of(
+                Arguments.of("[CF] Sucesso Google com accessToken", "valid-access-token", "user@gmail.com", 200),
+                Arguments.of("[FE] Token Inválido", "invalid-token", "user@gmail.com", 422),
+                Arguments.of("[BC] Token Vazio", "", "user@gmail.com", 422));
+    }
 
 	@DisplayName("DDT: Registro de Cliente - Integração")
 	@ParameterizedTest(name = "{0}")

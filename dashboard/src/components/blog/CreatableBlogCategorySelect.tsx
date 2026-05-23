@@ -6,7 +6,7 @@
  * Props:
  *   categories: BlogCategory[] - The list of available blog categories.
  *   value: string - The currently selected category ID.
- *   onChange: (value: string, newCategoryName?: string) => void - Called when selection changes.
+ *   onChange: (value: string, newCategoryTitle?: string) => void - Called when selection changes.
  *   error?: string - Optional error message to display below the select.
  */
 
@@ -16,7 +16,7 @@ import type { BlogCategory } from '../../services/api/blog.service';
 interface CreatableBlogCategorySelectProps {
   categories: BlogCategory[];
   value: string;
-  onChange: (_value: string, _newCategoryName?: string) => void;
+  onChange: (_value: string, _newCategoryTitle?: string) => void;
   error?: string;
 }
 
@@ -27,7 +27,7 @@ export function CreatableBlogCategorySelect({ categories, value, onChange, error
      */
     const options = categories.map((category) => ({
         value: category.id,
-        label: category.parentId ? `— ${category.name}` : category.name,
+        label: category.parentId ? `— ${category.title}` : category.title,
         isNew: false
     }));
 

@@ -119,7 +119,8 @@ public class JpaBlogRepository implements BlogRepository {
 			entity = new BlogCategoryEntity();
 		}
 
-		entity.setName(category.getName());
+		entity.setTitle(category.getTitle());
+        entity.setSlug(category.getSlug());
 		entity.setParentId(category.getParentId());
 		entity.setActive(category.getActive());
 
@@ -135,6 +136,11 @@ public class JpaBlogRepository implements BlogRepository {
 	@Override
 	public Optional<BlogCategory> findCategoryById(UUID recordId) {
 		return categoryRepository.findById(recordId).map(blogMapper::toDomain);
+	}
+
+	@Override
+	public Optional<BlogCategory> findCategoryBySlug(String slug) {
+		return categoryRepository.findBySlug(slug).map(blogMapper::toDomain);
 	}
 
 	@Override

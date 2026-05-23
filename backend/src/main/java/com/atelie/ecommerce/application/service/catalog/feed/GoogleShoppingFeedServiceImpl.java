@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.domain.catalog.model.Product;
@@ -36,8 +37,9 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
     private static final String RSS_VERSION = "2.0";
     private static final String G_NAMESPACE = "http://base.google.com/ns/1.0";
     private static final String CONDITION_NEW = "new";
-    private static final String AVAILABILITY_IN_STOCK = "in stock";
-    private static final String AVAILABILITY_OUT_OF_STOCK = "out of stock";
+    private static final String AVAILABILITY_IN_STOCK = "in_stock";
+    private static final String AVAILABILITY_OUT_OF_STOCK = "out_of_stock";
+    private static final int MAX_ADDITIONAL_IMAGES = 10;
     private static final String CURRENCY = "BRL";
     private static final String SHIPPING_COUNTRY = "BR";
     private static final String SHIPPING_SERVICE = "Frete";
@@ -63,6 +65,7 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
      * Returns: well-formed XML string with rss, channel, and item elements.
      */
     @Override
+    @Transactional(readOnly = true)
     public String generateFeed() {
         try {
             Page<Product> activeProducts = productGateway.findByActiveTrue(Pageable.unpaged());
@@ -141,9 +144,9 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
 
         if (variant.getGtin() != null && !variant.getGtin().isBlank()) {
             writeElement(writer, "g:gtin", variant.getGtin());
-            writeElement(writer, "g:identifier_exists", "TRUE");
+            writeElement(writer, "g:identifier_exists", "yes");
         } else {
-            writeElement(writer, "g:identifier_exists", "FALSE");
+            writeElement(writer, "g:identifier_exists", "no");
         }
 
         writeElement(writer, "g:mpn", variant.getSku());
@@ -232,10 +235,8 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
     }
 
     /**
-     * Writes additional image links (non-cover images) as a comma-separated element.
-     * @param writer the XML stream writer
-     * @param product the parent product with media list
-     * @throws Exception if XML writing fails
+     * Writes additional image links as repeated <g:additional_image_link> elements (one per URL),
+     * capped at MAX_ADDITIONAL_IMAGES per the Google Merchant Center spec.
      */
     private void writeAdditionalImageLinks(XMLStreamWriter writer, Product product) throws Exception {
         if (product.getMedia() == null || product.getMedia().size() <= 1) {
@@ -245,12 +246,12 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
                 .filter(media -> media != null && media.getUrl() != null
                         && "IMAGE".equals(media.getType()) && !media.isMain())
                 .map(ProductMedia::getUrl)
+                .limit(MAX_ADDITIONAL_IMAGES)
                 .toList();
 
-        if (additionalUrls.isEmpty()) {
-            return;
+        for (String url : additionalUrls) {
+            writeElement(writer, "g:additional_image_link", url);
         }
-        writeElement(writer, "g:additional_image_link", String.join(",", additionalUrls));
     }
 
     /**
