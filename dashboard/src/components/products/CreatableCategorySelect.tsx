@@ -3,14 +3,15 @@ import CreatableSelect from 'react-select/creatable';
 import type { Category } from '../../types/category';
 
 interface CreatableCategorySelectProps {
-    categories: Category[];
-    value: string;
-    onChange: (_value: string, _newCategoryName?: string) => void;
-    error?: string;
-    testId?: string;
+  categories: Category[];
+  value: string;
+  onChange: (_value: string, _newCategoryName?: string) => void;
+  onCreateCategory?: (_name: string) => Promise<string>;
+  error?: string;
+  testId?: string;
 }
 
-export function CreatableCategorySelect({ categories, value, onChange, error, testId }: CreatableCategorySelectProps) {
+export function CreatableCategorySelect({ categories, value, onChange, onCreateCategory, error, testId }: CreatableCategorySelectProps) {
     // Map our categories to react-select options format
     const options = categories.map((cat) => ({
         value: cat.id,
@@ -25,21 +26,32 @@ export function CreatableCategorySelect({ categories, value, onChange, error, te
             : options.find((opt) => opt.value === value) || null)
         : null;
 
-    const handleChange = (newValue: unknown) => {
-        if (!newValue) {
-            onChange('');
-            return;
-        }
+  const handleChange = async (newValue: unknown) => {
+    if (!newValue) {
+      onChange('');
+      return;
+    }
 
-        const val = newValue as { value: string; label: string; __isNew__?: boolean };
-        if (val.__isNew__) {
-            // The user created a new category (transient)
-            onChange(`NEW_${val.label}`, val.label);
-        } else {
-            // The user selected an existing category
-            onChange(val.value);
+    const val = newValue as { value: string; label: string; __isNew__?: boolean };
+    if (val.__isNew__) {
+      // The user created a new category - create it immediately
+      if (onCreateCategory) {
+        try {
+          const categoryId = await onCreateCategory(val.label);
+          onChange(categoryId);
+        } catch (error) {
+          console.error('Failed to create category:', error);
+          onChange('');
         }
-    };
+      } else {
+        // Fallback: just mark as NEW_ if no onCreateCategory provided
+        onChange(`NEW_${val.label}`, val.label);
+      }
+    } else {
+      // The user selected an existing category
+      onChange(val.value);
+    }
+  };
 
     // Rule: Only allow creating a new category if the typed name has at least 3 characters
     // and it doesn't already exist in the options list

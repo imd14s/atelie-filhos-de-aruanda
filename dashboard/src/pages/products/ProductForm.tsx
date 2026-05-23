@@ -40,12 +40,11 @@ export function ProductForm() {
   const [editingPendingReview, setEditingPendingReview] = useState<PendingReview | null>(null);
   const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
 
-  // Step-by-step Variant states
-  const [variants, setVariants] = useState<ProductVariant[]>([]);
-  const [currentMedia, setCurrentMedia] = useState<ProductMedia[]>([]);
-  const [newCategoryName, setNewCategoryName] = useState<string | null>(null); // holds the typed name if dynamic
-  const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
-  const [parentVariantId, setParentVariantId] = useState<string | undefined>(undefined);
+// Step-by-step Variant states
+const [variants, setVariants] = useState<ProductVariant[]>([]);
+const [currentMedia, setCurrentMedia] = useState<ProductMedia[]>([]);
+const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
+const [parentVariantId, setParentVariantId] = useState<string | undefined>(undefined);
 
   // Accordion states for Mobile optimization
   const [openSections, setOpenSections] = useState({
@@ -106,16 +105,31 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
 
 
 
-  const loadCategories = useCallback(async () => {
-    try {
-      const data = await CategoryService.getAll();
-      setCategories(data);
-      return data; // Retorna as categorias para quem chamou
-    } catch (error) {
-      console.error('Erro ao carregar categorias:', error);
-      return [];
-    }
-  }, []);
+const loadCategories = useCallback(async () => {
+  try {
+    const data = await CategoryService.getAll();
+    setCategories(data);
+    return data; // Retorna as categorias para quem chamou
+  } catch (error) {
+    console.error('Erro ao carregar categorias:', error);
+    return [];
+  }
+}, []);
+
+const handleCreateCategory = useCallback(async (name: string): Promise<string> => {
+  try {
+    const createdCategory = await CategoryService.create({ name, active: true });
+    
+    // Adiciona a categoria criada na lista localmente (sem re-fetch)
+    setCategories(prev => [...prev, createdCategory]);
+    
+    return createdCategory.id;
+  } catch (error) {
+    const err = error as { response?: { status?: number }; message?: string };
+    addToast(`Erro ao criar categoria: ${err.message || 'Tente novamente'}`, 'error');
+    throw error;
+  }
+}, [addToast]);
 
   const loadProduct = useCallback(async () => {
     if (!id) return;
@@ -536,43 +550,12 @@ const { register, handleSubmit, reset, setValue, watch, control, formState: { er
   };
 
 
-  const onSubmit: SubmitHandler<FormData> = async (data) => {
-    setIsSaving(true);
-    try {
-      let finalCategoryId = data.category;
+const onSubmit: SubmitHandler<FormData> = async (data) => {
+  setIsSaving(true);
+  try {
+    const finalCategoryId = data.category;
 
-      // Handle dynamic category creation right before saving the product
-      if (finalCategoryId.startsWith('NEW_') && newCategoryName) {
-        try {
-          const createdCat = await CategoryService.create({ name: newCategoryName, active: true });
-          finalCategoryId = createdCat.id;
-        } catch (exception: unknown) {
-          const axiosErr = exception as { response?: { status?: number } };
-          if (axiosErr.response?.status === 409) {
-            // Categoria já existe — buscar pelo nome na lista atualizada
-            const freshCategories = await CategoryService.getAll();
-            setCategories(freshCategories);
-            const existing = freshCategories.find(
-              (category) => category.name.toLowerCase() === newCategoryName.toLowerCase()
-            );
-            if (existing) {
-              finalCategoryId = existing.id;
-              setNewCategoryName(null);
-              setValue('category', existing.id);
-            } else {
-              addToast('Categoria já existe mas não foi encontrada. Selecione manualmente.', 'error');
-              setIsSaving(false);
-              return;
-            }
-          } else {
-            addToast('Erro ao criar a nova categoria. Tente novamente.', 'error');
-            setIsSaving(false);
-            return;
-          }
-        }
-      }
-
-      // Submit ONLY explicitly added variants
+    // Submit ONLY explicitly added variants
       const finalVariants = [...variants];
 
       if (finalVariants.length === 0) {
@@ -882,31 +865,27 @@ const errorObj = error as Error;
                 />
               </div>
 
-              <div className="space-y-1">
-                <label htmlFor="category" className="text-xs font-black uppercase tracking-wider text-gray-500">Categoria</label>
-                <Controller
-                  name="category"
-                  control={control}
-                  render={({ field }) => {
-                    return (
-                      <CreatableCategorySelect
-                        key={id || 'new'}
-                        categories={categories}
-                        value={field.value}
-                        onChange={(val, newName) => {
-                          field.onChange(val || '');
-                          if (val && val.startsWith('NEW_') && newName) {
-                            setNewCategoryName(newName);
-                          } else if (!val || !val.startsWith('NEW_')) {
-                            setNewCategoryName(null);
-                          }
-                        }}
-                        error={errors.category?.message}
-                        testId="category-select"
-                      />
-                    );
-                  }}
-                />
+<div className="space-y-1">
+<label htmlFor="category" className="text-xs font-black uppercase tracking-wider text-gray-500">Categoria</label>
+<Controller
+  name="category"
+  control={control}
+  render={({ field }) => {
+    return (
+      <CreatableCategorySelect
+        key={id || 'new'}
+        categories={categories}
+        value={field.value}
+        onChange={(val) => {
+          field.onChange(val || '');
+        }}
+        onCreateCategory={handleCreateCategory}
+        error={errors.category?.message}
+        testId="category-select"
+      />
+    );
+  }}
+/>
               </div>
 
               <div className="col-span-1 md:col-span-2 space-y-2">
