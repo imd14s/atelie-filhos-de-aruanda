@@ -38,11 +38,16 @@ public class EmailSignaturePersistenceGateway implements EmailSignatureGateway {
 		return repository.findById(signatureId).map(mapper::toDomain);
 	}
 
-	@Override
-	public EmailSignature save(EmailSignature emailSignature) {
-		EmailSignatureEntity entity = mapper.toEntity(emailSignature);
-		return mapper.toDomain(repository.save(entity));
-	}
+    @Override
+    public EmailSignature save(EmailSignature emailSignature) {
+        EmailSignatureEntity entity = mapper.toEntity(emailSignature);
+        if (emailSignature.getId() != null) {
+            repository.findById(emailSignature.getId()).ifPresent(existing -> {
+                entity.setCreatedAt(existing.getCreatedAt());
+            });
+        }
+        return mapper.toDomain(repository.save(entity));
+    }
 
 	@Override
 	public void deleteById(UUID signatureId) {
