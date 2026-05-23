@@ -118,6 +118,115 @@ describe('EmailMarketingHub', () => {
         });
     });
 
+    describe('Signature list edit and delete', () => {
+        const existingSignature = {
+            id: 'sig-1',
+            name: 'Assinatura Principal',
+            ownerName: 'Everson',
+            role: 'Direção',
+            storeName: 'Ateliê',
+            whatsapp: '(11) 90000-0000',
+            email: 'admin@atelie.com',
+            storeUrl: 'https://www.atelie.com.br',
+            logoUrl: '',
+            motto: 'Axé'
+        };
+
+        const mockListWithOneSignature = () => {
+            (api.get as jest.Mock).mockImplementation((url: string) => {
+                if (url.includes('/marketing/signatures')) {
+                    return Promise.resolve({ data: { content: [existingSignature] } });
+                }
+                if (url.includes('/marketing/email-templates')) return Promise.resolve({ data: { content: [] } });
+                if (url.includes('/marketing/metrics')) return Promise.resolve({ data: { emailsSent: 0, verifiedUsers: 0, totalNewsletter: 0 } });
+                if (url.includes('/marketing/email-queue')) return Promise.resolve({ data: { content: [] } });
+                if (url.includes('/marketing/campaigns')) return Promise.resolve({ data: { content: [] } });
+                if (url.includes('/admin/smtp-config')) return Promise.resolve({ data: { content: [] } });
+                return Promise.resolve({ data: {} });
+            });
+        };
+
+        it('loads signature into form when edit button is clicked', async () => {
+            mockListWithOneSignature();
+            renderHub();
+            await openDesignTab();
+            await openSignaturesSubTab();
+
+            const editButton = await screen.findByTestId('signature-edit-sig-1');
+            fireEvent.click(editButton);
+
+            const ownerInput = await screen.findByDisplayValue('Everson');
+            expect(ownerInput).toBeInTheDocument();
+        });
+
+        it('submitting after edit triggers PUT with selectedSignatureId', async () => {
+            mockListWithOneSignature();
+            (MediaService.upload as jest.Mock).mockResolvedValue({ url: '' });
+            (api.put as jest.Mock).mockResolvedValue({ data: { ...existingSignature, ownerName: 'Outro Nome' } });
+
+            renderHub();
+            await openDesignTab();
+            await openSignaturesSubTab();
+
+            const editButton = await screen.findByTestId('signature-edit-sig-1');
+            fireEvent.click(editButton);
+
+            const ownerInput = await screen.findByDisplayValue('Everson') as HTMLInputElement;
+            fireEvent.change(ownerInput, { target: { value: 'Outro Nome' } });
+
+            const saveButton = await screen.findByRole('button', { name: /Salvar Assinatura/i });
+            const form = saveButton.closest('form');
+            if (!form) throw new Error('Signature form not found');
+            fireEvent.submit(form);
+
+            await waitFor(() => {
+                expect(api.put).toHaveBeenCalledWith(
+                    '/marketing/signatures/sig-1',
+                    expect.objectContaining({ ownerName: 'Outro Nome' })
+                );
+            });
+            expect(api.post).not.toHaveBeenCalledWith('/marketing/signatures', expect.anything());
+        });
+
+        it('clicking delete asks for confirmation and calls DELETE', async () => {
+            mockListWithOneSignature();
+            (api.delete as jest.Mock).mockResolvedValue({});
+            const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true);
+
+            renderHub();
+            await openDesignTab();
+            await openSignaturesSubTab();
+
+            const deleteButton = await screen.findByTestId('signature-delete-sig-1');
+            fireEvent.click(deleteButton);
+
+            await waitFor(() => {
+                expect(confirmSpy).toHaveBeenCalled();
+                expect(api.delete).toHaveBeenCalledWith('/marketing/signatures/sig-1');
+            });
+
+            confirmSpy.mockRestore();
+        });
+
+        it('cancels delete when user dismisses confirmation', async () => {
+            mockListWithOneSignature();
+            (api.delete as jest.Mock).mockResolvedValue({});
+            const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false);
+
+            renderHub();
+            await openDesignTab();
+            await openSignaturesSubTab();
+
+            const deleteButton = await screen.findByTestId('signature-delete-sig-1');
+            fireEvent.click(deleteButton);
+
+            await flushPromises();
+            expect(api.delete).not.toHaveBeenCalled();
+
+            confirmSpy.mockRestore();
+        });
+    });
+
     describe('Automation trigger template selector', () => {
         it('renders a select with existing templates and assigns on change', async () => {
             const existingTemplate = {

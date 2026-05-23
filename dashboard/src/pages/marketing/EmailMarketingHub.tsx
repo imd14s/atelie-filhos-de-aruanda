@@ -1649,24 +1649,50 @@ const loadCampaigns = useCallback(async () => {
                             <Plus size={20} /> Nova Assinatura
                         </button>
                         <div className="space-y-2">
-                            {signatures.map((_signatureItem) => (
-                                <button
-                                    key={_signatureItem.id}
-                                    onClick={() => handleSelectSignature(_signatureItem)}
-                                    className={clsx(
-                                        "w-full text-left p-4 rounded-xl border transition-all flex justify-between items-center group",
-                                        selectedSignatureId === _signatureItem.id ? 'border-indigo-600 bg-indigo-50 shadow-md' : 'bg-white border-transparent hover:border-gray-200 shadow-sm'
-                                    )}
-                                >
-                                    <div>
-                                        <p className="font-bold text-sm text-gray-700">{_signatureItem.name}</p>
-                                        <p className="text-xs text-gray-500">{_signatureItem.ownerName || 'Sem dono'}</p>
+                            {signatures.map((_signatureItem) => {
+                                const isSelected = selectedSignatureId === _signatureItem.id;
+                                return (
+                                    <div
+                                        key={_signatureItem.id}
+                                        data-testid={`signature-item-${_signatureItem.id}`}
+                                        className={clsx(
+                                            "w-full p-4 rounded-xl border transition-all flex justify-between items-center gap-2",
+                                            isSelected ? 'border-indigo-600 bg-indigo-50 shadow-md' : 'bg-white border-transparent hover:border-gray-200 shadow-sm'
+                                        )}
+                                    >
+                                        <button
+                                            type="button"
+                                            data-testid={`signature-select-${_signatureItem.id}`}
+                                            onClick={() => handleSelectSignature(_signatureItem)}
+                                            className="flex-1 min-w-0 text-left"
+                                        >
+                                            <p className="font-bold text-sm text-gray-700 truncate">{_signatureItem.name}</p>
+                                            <p className="text-xs text-gray-500 truncate">{_signatureItem.ownerName || 'Sem dono'}</p>
+                                        </button>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                            {isSelected && <CheckCircle size={16} className="text-indigo-600" aria-hidden="true" />}
+                                            <button
+                                                type="button"
+                                                data-testid={`signature-edit-${_signatureItem.id}`}
+                                                onClick={() => handleSelectSignature(_signatureItem)}
+                                                aria-label="Editar assinatura"
+                                                className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition"
+                                            >
+                                                <Edit2 size={14} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                data-testid={`signature-delete-${_signatureItem.id}`}
+                                                onClick={() => handleDeleteSignature(_signatureItem.id!)}
+                                                aria-label="Excluir assinatura"
+                                                className="p-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 transition"
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                        </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        {selectedSignatureId === _signatureItem.id ? <CheckCircle size={18} className="text-indigo-600" /> : <div className="w-18 opacity-0 group-hover:opacity-100 transition"><Trash2 size={16} className="text-red-400 hover:text-red-600" onClick={(event) => { event.stopPropagation(); handleDeleteSignature(_signatureItem.id!); }} /></div>}
-                                    </div>
-                                </button>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
 
