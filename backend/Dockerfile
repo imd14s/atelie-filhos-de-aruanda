@@ -8,7 +8,10 @@ COPY src ./src
 RUN mvn clean package -DskipTests
 
 # Run stage
-FROM eclipse-temurin:21-jre-alpine
+# Imagem Debian-based em vez de Alpine: o Conscrypt JNI requer glibc + libstdc++,
+# que não existem no musl do Alpine. Sem isso a JVM cai no JSSE padrão e o WAF
+# do Melhor Envio bloqueia o TLS handshake.
+FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8000

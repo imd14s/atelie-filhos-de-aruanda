@@ -4,6 +4,60 @@ Este documento registra a implementação completa do feed XML RSS 2.0 para Goog
 
 ---
 
+## Fix - Melhor Envio: WAF bloqueando todo cliente HTTP Java + property path errado (2026-05-23)
+
+### Problema Identificado
+Após restaurar o contrato de pagamento/frete (v0.2-aligned), o endpoint `POST /api/shipping/quotes` continuava retornando **apenas o J3 Flex**. O log mostrava `HTTP 403 E-WAF-0005: Token de autenticação não fornecido` na chamada para `https://www.melhorenvio.com.br/api/v2/me/shipment/calculate`, mesmo com token JWT válido (decodificado, scope `shipping-calculate`, validade até 2027) e headers idênticos aos da documentação oficial do ME.
+
+### Causa Raiz
+Dois bugs combinados:
+
+**1. WAF do Melhor Envio bloqueia o JSSE padrão do Java por TLS/JA3 fingerprint.**
+Provas concretas coletadas no próprio container `atelie_backend`:
+- `curl` (OpenSSL) e `wget` da mesma IP, com mesmo token, mesmos headers, mesmo payload → **HTTP 200** com 15 transportadoras.
+- JDK HttpClient (default do Spring RestClient), `SimpleClientHttpRequestFactory` (HttpURLConnection antigo) e Apache HttpClient 5 (com `expect-continue` desativado, `disableContentCompression`) → **todos retornam HTTP 403 E-WAF-0005**.
+- Conscrypt registrado como TLS provider (Security.insertProviderAt position 1) e até forçando `SSLContext` explícito via `Conscrypt.newProvider()` + `HTTP/1.1` na request → **ainda 403**.
+A documentação oficial do ME (https://docs.melhorenvio.com.br) **não menciona WAF, JA3, ou bloqueio de clientes Java**. É proteção infraestrutural não documentada, provavelmente Cloudflare-grade.
+
+**2. Property path errado para o token estático no `application.yml`.**
+O YAML expunha `melhorenvio.api-key: ${MELHORENVIO_API_KEY}` (raiz). O `MelhorEnvioAuthService` lia `@Value("${app.melhorenvio.api-key:}")`. Path desalinhado → `apiKey` ficava `""` (default vazio). Como a config no banco não tinha `accessToken`, o fallback caía no `apiKey` vazio e a chamada saía sem Bearer token.
+
+### Solução Adotada
+**MelhorEnvioClient reescrito como wrapper de subprocesso `curl`.**
+- Cada método (`calculate`, `addToCart`, `checkout`, `generatePrint`, `refreshToken`) invoca o binário `curl` via `ProcessBuilder` com `--silent --show-error --fail-with-body --max-time 30 --http1.1`.
+- Body JSON serializado por Jackson é passado via `--data-binary @-` (stdin) — evita problemas de escape de comando.
+- Token Bearer é injetado via `-H "Authorization: Bearer ..."` (só quando presente).
+- Exit code != 0 do curl vira `RuntimeException` com body completo da resposta — preservando o comportamento do antigo `RestClient.exchange`.
+- Tempo de resposta médio comparável (~400ms vs ~750ms antes). Custo de fork de processo é amortizado pela latência da rede.
+
+**Dockerfile migrado para `eclipse-temurin:21-jre` (Debian).**
+A imagem Alpine não inclui `curl`. Debian-based já tem `curl 8.18.0` (OpenSSL 3.5.5) no path padrão. Diferença de tamanho ~150MB → ~200MB, aceitável dado que é o único caminho funcional comprovado.
+
+**Path do token corrigido para `app.melhorenvio.api-key` no `application.yml`** (alinhado ao padrão `app.*` das demais credenciais — `app.mercadopago.*`, `app.security.*`, `app.fiscal.*`).
+
+### Validação End-to-End
+- **78 tests de shipping verdes** (`MelhorEnvioDriverDDTTest` 16 cenários + `ShippingControllerDDTTest` 4 + `ShippingDDTTest` 3 + `ShippingArchitectureDDTTest` 3 + `ShippingServiceDDTTest` 27 + outros).
+- **Curl real `POST /api/shipping/quotes`** com produto real (peso 100g, dimensões 100x100x98cm) e CEP destino 01001000: retorna 4 opções — `J3 Flex R$ 15`, `Jadlog .Package R$ 428,53`, `Jadlog .Package Centralizado R$ 484,44`, `Jadlog .Com R$ 576,45`. Os 15 carriers retornados pelo ME são filtrados pela config `allowedCarriers` para 3 do Melhor Envio + 1 do J3.
+- Log do backend mostra `Driver MELHOR_ENVIO retornou 3 opções de frete` (vs antes `FALHA na cotação`).
+
+### Tentativas que NÃO funcionaram (documentadas para evitar retentativas futuras)
+1. **Apache HttpClient 5** com `expect-continue=false`, `disableContentCompression`, default request config customizado: ainda 403 (WAF detecta TLS).
+2. **`SimpleClientHttpRequestFactory` (HttpURLConnection)** com timeouts (era o que v0.2 usava!): ainda 403 — confirmando que o WAF endureceu DEPOIS de v0.2, não é regressão do nosso código.
+3. **Conscrypt (BoringSSL via JNI)** registrado como Security Provider posição 1: SSL handshake passa, mas mesmo assim 403. WAF detecta sinais além do JA3 (timing, ALPN, ordem de fluxo TCP).
+4. **HTTP/1.1 forçado** no JDK HttpClient: 403.
+5. **Sandbox URL** (`sandbox.melhorenvio.com.br`): retorna 401 porque o token é de produção. Sandbox exige token próprio que não temos.
+
+### Pendência (configuração operacional, não código)
+- **`zipCode` no `service_provider_configs.config_json` do MELHOR_ENVIO precisa ser preenchido pelo admin via Dashboard.** Sem isso, o driver gera `from={postal_code=}` e o ME retorna erro de payload (independente do WAF). Conforme decisão arquitetural do usuário: config no DB, sem fallback no `.env`.
+
+### Lições Aprendidas
+1. **WAFs comerciais inspecionam muito além de User-Agent.** TLS fingerprint (JA3), timing, ALPN e padrões TCP são usados para classificar bots. Quando a doc oficial não documenta a restrição, a única evidência confiável é a **prova bit-a-bit do mesmo container** (curl funciona vs Java falha).
+2. **Subprocess `curl` é um fallback legítimo para integrações que WAFs bloqueiam.** O custo de fork é desprezível comparado à latência da rede de uma chamada externa. Vale quando: (a) a integração é pontual (não 1000 req/s); (b) o binário está no path do container; (c) a alternativa é não funcionar.
+3. **Migrar de Alpine para Debian-based Java é o caminho mais seguro** quando se precisa de bibliotecas nativas ou binários do sistema. Alpine usa musl libc, que quebra Conscrypt JNI, curl-features, libstdc++ e similares.
+4. **Property paths quebrados são silenciosos.** `@Value("${app.foo:}")` com default vazio devolve `""` quando o YAML expõe `foo:` (raiz). Sempre alinhar ao padrão `app.*` do projeto e validar via integration test que o valor chega ao bean.
+
+---
+
 ## Fix - SMTP: credenciais no .env, página duplicada deletada, motores corrigidos (2026-05-23)
 
 ### Problema Identificado
