@@ -28,6 +28,7 @@ import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService
 import com.atelie.ecommerce.application.service.affiliate.AffiliateMetricsService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 
@@ -98,24 +99,20 @@ public class AffiliateController {
 
 /**
      * Recupera os detalhes do cupom de desconto atualmente vinculado ao criador logado.
-     * Retorna 204 No Content quando o criador ainda não possui cupom.
      *
      * @param principal O usuário autenticado extraído do contexto de segurança.
-     * @return ResponseEntity contendo os dados do cupom {@link AffiliateCouponDTO}, ou 204 se inexistente.
+     * @return ResponseEntity contendo os dados do cupom {@link AffiliateCouponDTO}.
      */
     @GetMapping("/coupon")
     @Operation(summary = "Obter detalhes do cupom ativo do criador")
     public ResponseEntity<AffiliateCouponDTO> getCoupon(@AuthenticationPrincipal UserPrincipal principal) {
         Affiliate affiliate = affiliateService.findByUserId(UUID.fromString(principal.getId()));
         affiliateService.validateAccess(affiliate.getStatus(), "coupon");
+        AffiliateCoupon affiliateCoupon = affiliateCouponService.findByAffiliateId(affiliate.getId());
+        Coupon coupon = couponService.findById(affiliateCoupon.getCouponId())
+            .orElseThrow(() -> new NotFoundException("Cupom de marketing não encontrado."));
 
-        return affiliateCouponService.findByAffiliateIdOptional(affiliate.getId())
-            .map(affiliateCoupon -> {
-                Coupon coupon = couponService.findById(affiliateCoupon.getCouponId())
-                    .orElseThrow(() -> new NotFoundException("Cupom de marketing não encontrado."));
-                return ResponseEntity.ok(affiliateMapper.toAffiliateCouponDTO(affiliateCoupon, coupon));
-            })
-            .orElseGet(() -> ResponseEntity.noContent().build());
+        return ResponseEntity.ok(affiliateMapper.toAffiliateCouponDTO(affiliateCoupon, coupon));
     }
 
 	/**
