@@ -649,9 +649,10 @@ cardFormRef.current = null;
             }
         }
             
-            // 1. Salvar ou Atualizar endereço se solicitado (agenda de endereços)
-            if ((formData.saveAddress || isEditingAddress) && isAddingNewAddress && userId) {
-                // Validação local
+            // 1a. Validação dos campos obrigatórios do endereço — roda sempre que o usuário
+            // está digitando um endereço novo (não escolheu um salvo), independente de marcar
+            // "salvar". Sem isto o backend rejeita com 422 quando algum campo vem vazio.
+            if (isAddingNewAddress) {
                 const missingFields: string[] = [];
                 if (!formData.rua.trim()) missingFields.push('Rua');
                 if (!formData.numero.trim()) missingFields.push('Número');
@@ -663,7 +664,10 @@ cardFormRef.current = null;
                 if (missingFields.length > 0) {
                     throw new Error(`Preencha os campos obrigatórios do endereço: ${missingFields.join(', ')}`);
                 }
+            }
 
+            // 1b. Salvar ou Atualizar endereço se solicitado (agenda de endereços)
+            if ((formData.saveAddress || isEditingAddress) && isAddingNewAddress && userId) {
                 const normalizedState = formData.estado.trim().toUpperCase();
                 const normalizedCep = formData.cep.replace(/\D/g, '');
 
