@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.affiliate.impl;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -35,12 +36,18 @@ public class AffiliateCouponServiceImpl implements AffiliateCouponService {
 				.orElseThrow(() -> new NotFoundException("Cupom de criador não encontrado."));
 	}
 
-	@Override
-	@Transactional(readOnly = true)
-	public AffiliateCoupon findByAffiliateId(UUID affiliateId) {
-		return affiliateCouponRepository.findByAffiliateId(affiliateId)
-				.orElseThrow(() -> new NotFoundException("Cupom não encontrado para este criador."));
-	}
+ @Override
+ @Transactional(readOnly = true)
+ public AffiliateCoupon findByAffiliateId(UUID affiliateId) {
+ return affiliateCouponRepository.findByAffiliateId(affiliateId)
+ .orElseThrow(() -> new NotFoundException("Cupom não encontrado para este criador."));
+ }
+
+ @Override
+ @Transactional(readOnly = true)
+ public Optional<AffiliateCoupon> findByAffiliateIdOptional(UUID affiliateId) {
+ return affiliateCouponRepository.findByAffiliateId(affiliateId);
+ }
 
 	@Override
 	@Transactional
