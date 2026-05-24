@@ -321,7 +321,9 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 			if (mpResponse != null) {
 				result.put("status", mpResponse.get("status"));
 				result.put("status_detail", mpResponse.get("status_detail"));
-				result.put("external_id", mpResponse.get("id"));
+				// MP retorna "id" como Long; força String para o contrato downstream (PaymentService).
+				Object mpId = mpResponse.get("id");
+				result.put("external_id", mpId != null ? mpId.toString() : null);
 				result.put("card", mpResponse.get("card"));
 
 				if (mpResponse.get("point_of_interaction") instanceof Map pointOfInteraction
@@ -442,7 +444,8 @@ private Map<String, Object> executeSearch(Map<String, Object> request) {
 					&& !results.isEmpty()) {
 				// Pega o primeiro pagamento (geralmente o mais recente ou o único)
 				Map<String, Object> payment = (Map<String, Object>) results.get(0);
-				result.put("external_id", payment.get("id"));
+				Object foundId = payment.get("id");
+				result.put("external_id", foundId != null ? foundId.toString() : null);
 				result.put("status", payment.get("status"));
 				result.put("found", true);
 			} else {

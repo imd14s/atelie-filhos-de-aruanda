@@ -66,14 +66,23 @@ public class MercadoPagoCustomerClient {
 	}
 
 	public String getOrCreateCustomerId(User user) {
-		if (user.getMpCustomerId() != null && !user.getMpCustomerId().isBlank()) {
-			return user.getMpCustomerId();
-		}
-
 		String accessToken = getAccessToken();
 		if (accessToken == null)
 			return null;
 		String baseUrl = getBaseUrl();
+
+		// mp_customer_id é específico de cada conta MP (sandbox != produção).
+		// Valida que o ID cacheado ainda existe na conta atual antes de reusar;
+		// se 404, limpa e recria — evita "Customer not found" ao trocar de modo.
+		if (user.getMpCustomerId() != null && !user.getMpCustomerId().isBlank()) {
+			if (isCustomerIdValid(user.getMpCustomerId(), accessToken, baseUrl)) {
+				return user.getMpCustomerId();
+			}
+			log.warn("[MpCustomer] mp_customer_id {} não encontrado na conta {}; limpando e recriando.",
+					user.getMpCustomerId(), mode);
+			user.setMpCustomerId(null);
+			userRepository.save(user);
+		}
 
 		// Tenta buscar por email
 		try {
@@ -241,6 +250,29 @@ public class MercadoPagoCustomerClient {
 					.headers(headers -> headers.setBearerAuth(accessToken)).retrieve().toBodilessEntity();
 		} catch (Exception exception) {
 			log.error("[MpCustomer] Erro ao deletar: {}", exception.getMessage());
+		}
+	}
+
+	/**
+	 * Verifica se um mp_customer_id existe na conta MP atualmente configurada.
+	 * Retorna false apenas em 404 (customer ausente da conta); demais erros (rede,
+	 * 5xx, etc.) retornam true para não invalidar o cache em instabilidade da API.
+	 */
+	private boolean isCustomerIdValid(String customerId, String accessToken, String baseUrl) {
+		try {
+			getRestClient().get().uri(baseUrl + "/v1/customers/" + customerId)
+					.headers(headers -> headers.setBearerAuth(accessToken)).retrieve().body(JsonNode.class);
+			return true;
+		} catch (RestClientResponseException responseException) {
+			if (responseException.getStatusCode().value() == 404) {
+				return false;
+			}
+			log.warn("[MpCustomer] Falha ao validar customer {} (status {}): mantendo cache.", customerId,
+					responseException.getStatusCode());
+			return true;
+		} catch (Exception exception) {
+			log.warn("[MpCustomer] Erro ao validar customer {}: mantendo cache. {}", customerId, exception.getMessage());
+			return true;
 		}
 	}
 
