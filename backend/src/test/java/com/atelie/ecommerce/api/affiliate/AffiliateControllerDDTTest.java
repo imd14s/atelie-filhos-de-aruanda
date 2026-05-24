@@ -37,9 +37,6 @@ import com.atelie.ecommerce.domain.affiliate.repository.AffiliateRepository;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;
-import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
-import com.atelie.ecommerce.domain.marketing.model.Coupon;
-import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
@@ -73,8 +70,6 @@ public class AffiliateControllerDDTTest {
     @Autowired
     private AffiliateCouponRepository affiliateCouponRepository;
 
-    @Autowired
-    private CouponGateway couponGateway;
 
     private User affiliateUser;
     private Affiliate approvedAffiliate;
@@ -112,20 +107,13 @@ public class AffiliateControllerDDTTest {
                 .build();
         approvedAffiliate = affiliateRepository.save(approvedAffiliate);
 
-        Coupon marketingCoupon = Coupon.builder()
-                .code("AFF_COUPON_TEST")
-                .type(CouponType.PERCENTAGE)
-                .value(new BigDecimal("5.00"))
-                .active(true)
-                .usageLimit(100)
-                .usedCount(0)
-                .build();
-        marketingCoupon = couponGateway.save(marketingCoupon);
-
         AffiliateCoupon affiliateCoupon = AffiliateCoupon.builder()
                 .id(UUID.randomUUID())
                 .affiliateId(approvedAffiliate.getId())
-                .couponId(marketingCoupon.getId())
+                .code("TESTCODE")
+                .active(true)
+                .usedCount(0)
+                .usageLimitPerUser(null)
                 .discountPercentage(new BigDecimal("10.00"))
                 .build();
         affiliateCouponRepository.save(affiliateCoupon);

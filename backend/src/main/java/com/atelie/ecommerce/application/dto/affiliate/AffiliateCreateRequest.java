@@ -11,6 +11,6 @@ import jakarta.validation.constraints.NotNull;
  * usuário e do perfil de criador simultaneamente.
  */
 public record AffiliateCreateRequest(@NotBlank String name, @NotBlank @Email String email, String document,
-		@NotBlank String code, @NotNull BigDecimal commissionRate, String bankCode, String bankAgency,
-		String bankAccount, String bankAccountType, String pixKey) {
+@NotBlank String code, @NotNull BigDecimal commissionRate, BigDecimal couponDiscountPercentage, String bankCode, String bankAgency,
+String bankAccount, String bankAccountType, String pixKey) {
 }

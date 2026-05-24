@@ -31,7 +31,6 @@ import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService
 import com.atelie.ecommerce.application.service.affiliate.AffiliateMetricsService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -47,13 +46,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminAffiliateController {
 
-	private final AffiliateService affiliateService;
-	private final AffiliateCouponService affiliateCouponService;
-	private final AffiliateCommissionService commissionService;
-	private final AffiliateMetricsService metricsService;
-	private final com.atelie.ecommerce.application.service.marketing.CouponService couponService;
-	private final AffiliateMapper affiliateMapper;
-	private final AffiliateCommissionMapper commissionMapper;
+private final AffiliateService affiliateService;
+private final AffiliateCouponService affiliateCouponService;
+private final AffiliateCommissionService commissionService;
+private final AffiliateMetricsService metricsService;
+private final AffiliateMapper affiliateMapper;
+private final AffiliateCommissionMapper commissionMapper;
 
 	/**
 	 * Lista todos os criadores cadastrados com suporte a paginação e filtro por status.
@@ -93,24 +91,28 @@ public class AdminAffiliateController {
 	 * @param request     DTO contendo a taxa de comissão e configurações do cupom.
 	 * @return ResponseEntity contendo os dados do criador aprovado.
 	 */
-	@PostMapping("/{id}/approve")
-	@Operation(summary = "Aprovar solicitação de criador entity configurar taxas/cupom")
-	@Transactional
-	public ResponseEntity<AffiliateDTO> approve(@PathVariable("id") UUID affiliateId,
-			@RequestBody @Valid AffiliateApprovalRequest request) {
+@PostMapping("/{id}/approve")
+@Operation(summary = "Aprovar solicitação de criador entity configurar taxas/cupom")
+@Transactional
+public ResponseEntity<AffiliateDTO> approve(@PathVariable("id") UUID affiliateId,
+@RequestBody @Valid AffiliateApprovalRequest request) {
 
-		// 1. Aprovar o criador no domínio entity definir taxa de comissão
-		Affiliate affiliate = affiliateService.approve(affiliateId, request.commissionRate());
+// 1. Aprovar o criador no domínio entity definir taxa de comissão
+Affiliate affiliate = affiliateService.approve(affiliateId, request.commissionRate());
 
-		// 2. Vincular o cupom manualmente conforme planejado
-		if (request.couponCode() != null && !request.couponCode().isBlank()) {
-			affiliateCouponService.generateCouponForAffiliate(affiliateId, request.couponDiscountPercentage());
-		}
+// 2. Criar cupom do criador se ainda não existir (código = código do criador)
+affiliateCouponService.findByAffiliateIdOptional(affiliateId).orElseGet(() -> {
+String code = affiliate.getCode();
+java.math.BigDecimal discount = request.couponDiscountPercentage() != null
+? request.couponDiscountPercentage()
+: java.math.BigDecimal.valueOf(5.00);
+return affiliateCouponService.createAffiliateCoupon(affiliateId, code, discount);
+});
 
-		String document = affiliateService.getDocumentByUserId(affiliate.getUserId());
-		String cellphone = affiliateService.getCellphoneByUserId(affiliate.getUserId());
-		return ResponseEntity.ok(affiliateMapper.toDTO(affiliate, document, cellphone));
-	}
+String document = affiliateService.getDocumentByUserId(affiliate.getUserId());
+String cellphone = affiliateService.getCellphoneByUserId(affiliate.getUserId());
+return ResponseEntity.ok(affiliateMapper.toDTO(affiliate, document, cellphone));
+}
 
 	/**
 	 * Rejeita uma solicitação de adesão ao programa.
@@ -216,19 +218,16 @@ public class AdminAffiliateController {
 	 * @param body        Mapa contendo a nova "discountPercentage".
 	 * @return ResponseEntity contendo os detalhes atualizados do cupom.
 	 */
-	@PatchMapping("/{id}/coupon")
-	@Operation(summary = "Atualizar porcentagem de desconto do cupom do criador")
-	public ResponseEntity<AffiliateCouponDTO> updateCoupon(@PathVariable("id") UUID affiliateId,
-			@RequestBody Map<String, java.math.BigDecimal> body) {
-		java.math.BigDecimal discount = body.get("discountPercentage");
-		com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon affiliateCoupon = affiliateCouponService
-				.updateDiscountPercentage(affiliateId, discount);
-		com.atelie.ecommerce.domain.marketing.model.Coupon coupon = couponService
-				.findById(affiliateCoupon.getCouponId())
-				.orElseThrow(() -> new NotFoundException("Cupom de marketing não encontrado."));
+@PatchMapping("/{id}/coupon")
+@Operation(summary = "Atualizar porcentagem de desconto do cupom do criador")
+public ResponseEntity<AffiliateCouponDTO> updateCoupon(@PathVariable("id") UUID affiliateId,
+@RequestBody Map<String, java.math.BigDecimal> body) {
+java.math.BigDecimal discount = body.get("discountPercentage");
+com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon affiliateCoupon = affiliateCouponService
+.updateDiscountPercentage(affiliateId, discount);
 
-		return ResponseEntity.ok(affiliateMapper.toAffiliateCouponDTO(affiliateCoupon, coupon));
-	}
+return ResponseEntity.ok(affiliateMapper.toAffiliateCouponDTO(affiliateCoupon));
+}
 
 	/**
 	 * Recupera o histórico de comissões de um criador específico para fins administrativos.

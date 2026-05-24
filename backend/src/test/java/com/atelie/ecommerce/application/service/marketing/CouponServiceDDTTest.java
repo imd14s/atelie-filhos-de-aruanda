@@ -2,6 +2,7 @@ package com.atelie.ecommerce.application.service.marketing;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
@@ -27,6 +28,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
@@ -50,11 +52,14 @@ class CouponServiceDDTTest {
     @Mock
     private CouponUserUsageGateway couponUserUsageGateway;
 
-    @Mock
-    private SubscriptionValidationService subscriptionValidationService;
+	@Mock
+	private SubscriptionValidationService subscriptionValidationService;
 
-    @Mock
-    private UserPrincipal principal;
+	@Mock
+	private AffiliateCouponService affiliateCouponService;
+
+	@Mock
+	private UserPrincipal principal;
 
     @InjectMocks
     private CouponService couponService;
@@ -413,12 +418,14 @@ class CouponServiceDDTTest {
         @ParameterizedTest(name = "{0}")
         @MethodSource("validateScenarios")
         void validateDDT(ValidateTestData data) {
-            if ("NOT_FOUND".equals(data.expectedMessage())) {
-                when(couponGateway.findByCode(data.code())).thenReturn(Optional.empty());
-                assertThrows(NotFoundException.class, () ->
-                        couponService.validate(data.code(), data.userId(), data.cartTotal(), data.cartProductIds()));
-                return;
-            }
+	if ("NOT_FOUND".equals(data.expectedMessage())) {
+			when(couponGateway.findByCode(data.code())).thenReturn(Optional.empty());
+			when(affiliateCouponService.validate(eq(data.code()), eq(data.userId()), any(BigDecimal.class)))
+				.thenThrow(new NotFoundException("Cupom de afiliado não encontrado."));
+			assertThrows(NotFoundException.class, () ->
+				couponService.validate(data.code(), data.userId(), data.cartTotal(), data.cartProductIds()));
+			return;
+		}
 
             Coupon coupon = Coupon.builder()
                     .id(COUPON_ID)
@@ -490,9 +497,11 @@ class CouponServiceDDTTest {
         @Test
         @DisplayName("[FE] inactive coupon throws NotFoundException on findByCode")
         void validateInactiveCoupon() {
-            when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
-            assertThrows(NotFoundException.class, () ->
-                    couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100), null));
+	when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+		when(affiliateCouponService.validate(eq(CODE), eq(USER_ID), any(BigDecimal.class)))
+			.thenThrow(new NotFoundException("Cupom de afiliado não encontrado."));
+		assertThrows(NotFoundException.class, () ->
+			couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100), null));
         }
     }
 
@@ -735,10 +744,11 @@ class CouponServiceDDTTest {
 
         @Test
         @DisplayName("[FE] increment usage coupon not found - silent no-op")
-        void incrementUsageCouponNotFound() {
-            when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+	void incrementUsageCouponNotFound() {
+		when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+		doNothing().when(affiliateCouponService).incrementUsage(eq(CODE), eq(USER_ID), any());
 
-            couponService.incrementUsage(CODE, USER_ID);
+		couponService.incrementUsage(CODE, USER_ID);
 
             verify(couponGateway, never()).save(any());
             verify(couponUserUsageGateway, never()).incrementUsage(any(), any());
@@ -746,10 +756,11 @@ class CouponServiceDDTTest {
 
         @Test
         @DisplayName("[FE] decrement usage coupon not found - silent no-op")
-        void decrementUsageCouponNotFound() {
-            when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+	void decrementUsageCouponNotFound() {
+		when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+		doNothing().when(affiliateCouponService).decrementUsage(CODE, USER_ID);
 
-            couponService.decrementUsage(CODE, USER_ID);
+		couponService.decrementUsage(CODE, USER_ID);
 
             verify(couponGateway, never()).save(any());
             verify(couponUserUsageGateway, never()).decrementUsage(any(), any());

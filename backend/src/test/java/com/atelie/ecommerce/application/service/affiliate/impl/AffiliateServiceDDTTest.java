@@ -2,6 +2,7 @@ package com.atelie.ecommerce.application.service.affiliate.impl;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
@@ -27,12 +28,14 @@ import org.springframework.data.domain.Pageable;
 
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateCreateRequest;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateUpdateRequest;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
 import com.atelie.ecommerce.application.service.auth.PasswordResetService;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateAlreadyExistsException;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateInvalidStatusException;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateNotFoundException;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateStatusNotAllowedException;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateRepository;
 import com.atelie.ecommerce.domain.auth.UserRepository;
@@ -48,6 +51,9 @@ class AffiliateServiceDDTTest {
 
     @Mock
     private PasswordResetService passwordResetService;
+
+    @Mock
+    private AffiliateCouponService affiliateCouponService;
 
     @InjectMocks
     private AffiliateServiceImpl affiliateService;
@@ -511,18 +517,27 @@ assertThrows(AffiliateInvalidStatusException.class,
 
             when(userRepository.findByEmail("existing@atelie.com")).thenReturn(Optional.of(existingUser));
             when(userRepository.save(any(User.class))).thenReturn(existingUser);
-            when(affiliateRepository.save(any(Affiliate.class))).thenAnswer(i -> i.getArguments()[0]);
+        when(affiliateRepository.save(any(Affiliate.class))).thenAnswer(i -> i.getArguments()[0]);
+        when(affiliateCouponService.createAffiliateCoupon(any(UUID.class), anyString(), any()))
+                .thenReturn(AffiliateCoupon.builder()
+                        .id(UUID.randomUUID())
+                        .affiliateId(UUID.randomUUID())
+                        .code("AFF123")
+                        .discountPercentage(new BigDecimal("5.00"))
+                        .active(true)
+                        .usedCount(0)
+                        .build());
 
-            AffiliateCreateRequest request = new AffiliateCreateRequest(
-                    "Existing User", "existing@atelie.com", "12345678901", "AFF123",
-                    new BigDecimal("10.00"), "001", "1234", "56789",
-                    "CHECKING", "pix@key");
+        AffiliateCreateRequest request = new AffiliateCreateRequest(
+                "Existing User", "existing@atelie.com", "12345678901", "AFF123",
+                new BigDecimal("10.00"), BigDecimal.valueOf(5.00), "001", "1234", "56789",
+                "CHECKING", "pix@key");
 
-            Affiliate result = affiliateService.createFullAffiliate(request);
+        Affiliate result = affiliateService.createFullAffiliate(request);
 
-            assertNotNull(result);
-            assertEquals(AffiliateStatus.APPROVED, result.getStatus());
-            assertEquals("AFF123", result.getCode());
+        assertNotNull(result);
+        assertEquals(AffiliateStatus.APPROVED, result.getStatus());
+        assertEquals("AFF123", result.getCode());
         }
 
 @Test
@@ -535,18 +550,27 @@ newUser.setEmail("new@atelie.com");
 
 when(userRepository.findByEmail("new@atelie.com")).thenReturn(Optional.empty());
 when(userRepository.save(any(User.class))).thenReturn(newUser);
-when(affiliateRepository.save(any(Affiliate.class))).thenAnswer(i -> i.getArguments()[0]);
+        when(affiliateRepository.save(any(Affiliate.class))).thenAnswer(i -> i.getArguments()[0]);
+        when(affiliateCouponService.createAffiliateCoupon(any(UUID.class), anyString(), any()))
+                .thenReturn(AffiliateCoupon.builder()
+                        .id(UUID.randomUUID())
+                        .affiliateId(UUID.randomUUID())
+                        .code("NEWAFF")
+                        .discountPercentage(new BigDecimal("5.00"))
+                        .active(true)
+                        .usedCount(0)
+                        .build());
 
-AffiliateCreateRequest request = new AffiliateCreateRequest(
-"New User", "new@atelie.com", "12345678901", "NEWAFF",
-new BigDecimal("10.00"), "001", "1234", "56789",
-"CHECKING", "pix@key");
+        AffiliateCreateRequest request = new AffiliateCreateRequest(
+                "New User", "new@atelie.com", "12345678901", "NEWAFF",
+                new BigDecimal("10.00"), BigDecimal.valueOf(5.00), "001", "1234", "56789",
+                "CHECKING", "pix@key");
 
-Affiliate result = affiliateService.createFullAffiliate(request);
+        Affiliate result = affiliateService.createFullAffiliate(request);
 
-assertNotNull(result);
-assertEquals("NEWAFF", result.getCode());
-verify(userRepository).save(any(User.class));
+        assertNotNull(result);
+        assertEquals("NEWAFF", result.getCode());
+        verify(userRepository).save(any(User.class));
 }
 
 @Test
@@ -559,19 +583,28 @@ newUser.setEmail("new@atelie.com");
 
 when(userRepository.findByEmail("new@atelie.com")).thenReturn(Optional.empty());
 when(userRepository.save(any(User.class))).thenReturn(newUser);
-when(affiliateRepository.save(any(Affiliate.class))).thenAnswer(i -> i.getArguments()[0]);
-doThrow(new RuntimeException("Email service failed"))
-.when(passwordResetService).requestAffiliateInvite(any(), any());
+        when(affiliateRepository.save(any(Affiliate.class))).thenAnswer(i -> i.getArguments()[0]);
+        when(affiliateCouponService.createAffiliateCoupon(any(UUID.class), anyString(), any()))
+                .thenReturn(AffiliateCoupon.builder()
+                        .id(UUID.randomUUID())
+                        .affiliateId(UUID.randomUUID())
+                        .code("NEWAFF")
+                        .discountPercentage(new BigDecimal("5.00"))
+                        .active(true)
+                        .usedCount(0)
+                        .build());
+        doThrow(new RuntimeException("Email service failed"))
+                .when(passwordResetService).requestAffiliateInvite(any(), any());
 
-AffiliateCreateRequest request = new AffiliateCreateRequest(
-"New User", "new@atelie.com", "12345678901", "NEWAFF",
-new BigDecimal("10.00"), "001", "1234", "56789",
-"CHECKING", "pix@key");
+        AffiliateCreateRequest request = new AffiliateCreateRequest(
+            "New User", "new@atelie.com", "12345678901", "NEWAFF",
+            new BigDecimal("10.00"), BigDecimal.valueOf(5.00), "001", "1234", "56789",
+            "CHECKING", "pix@key");
 
-Affiliate result = affiliateService.createFullAffiliate(request);
+        Affiliate result = affiliateService.createFullAffiliate(request);
 
-assertNotNull(result);
-verify(passwordResetService).requestAffiliateInvite(any(), any());
+        assertNotNull(result);
+        verify(passwordResetService).requestAffiliateInvite(any(), any());
 }
 }
 

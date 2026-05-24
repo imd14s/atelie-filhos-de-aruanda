@@ -1,22 +1,11 @@
 export interface AffiliateCoupon {
-  id: string;
-  affiliateId: string;
-  couponId: string;
-  couponCode: string;
-  discountPercentage: number;
-  usageCount: number;
-  totalSales: number;
-  createdAt: string;
-}
-
-export interface AffiliateCouponResponse {
-  id: string;
-  affiliateId: string;
-  code: string;
-  discountPercentage: number;
-  active: boolean;
-  usageCount: number;
-  usageLimit: number;
+id: string;
+affiliateId: string;
+code: string;
+discountPercentage: number;
+active: boolean;
+usageCount: number;
+usageLimit: number | null;
 }
 
 export interface ValidateCouponRequest {

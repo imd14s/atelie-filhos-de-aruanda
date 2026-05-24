@@ -9,6 +9,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateNotFoundException;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateStatusNotAllowedException;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
@@ -21,11 +22,14 @@ class AffiliateServiceValidateAccessTest {
 	@Mock
 	private AffiliateRepository affiliateRepository;
 
+	@Mock
+	private AffiliateCouponService affiliateCouponService;
+
 	private AffiliateServiceImpl affiliateService;
 
 	@BeforeEach
 	void setUp() {
-		affiliateService = new AffiliateServiceImpl(affiliateRepository, null, null);
+		affiliateService = new AffiliateServiceImpl(affiliateRepository, null, null, affiliateCouponService);
 	}
 
 	@Test

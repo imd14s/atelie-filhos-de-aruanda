@@ -80,13 +80,16 @@ COMMENT ON TABLE public.affiliate_commissions IS 'Registro de comissões geradas
 --
 
 CREATE TABLE public.affiliate_coupons (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    affiliate_id uuid NOT NULL,
-    coupon_id uuid NOT NULL,
-    discount_percentage numeric(5,2) DEFAULT 5.00 NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    CONSTRAINT chk_discount_percentage CHECK (((discount_percentage >= (0)::numeric) AND (discount_percentage <= (5)::numeric)))
+id uuid DEFAULT gen_random_uuid() NOT NULL,
+affiliate_id uuid NOT NULL,
+code character varying(100) NOT NULL,
+discount_percentage numeric(5,2) DEFAULT 5.00 NOT NULL,
+active boolean DEFAULT true NOT NULL,
+used_count integer DEFAULT 0 NOT NULL,
+usage_limit_per_user integer,
+created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+CONSTRAINT chk_discount_percentage CHECK (((discount_percentage >= (0)::numeric) AND (discount_percentage <= (5)::numeric)))
 );
 
 
@@ -94,7 +97,20 @@ CREATE TABLE public.affiliate_coupons (
 -- Name: TABLE affiliate_coupons; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON TABLE public.affiliate_coupons IS 'Vínculos de cupons específicos para cada afiliado.';
+COMMENT ON TABLE public.affiliate_coupons IS 'Cupons exclusivos de afiliados. Tabela autossuficiente — não depende da tabela coupons.';
+
+
+--
+-- Name: affiliate_coupon_usages; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.affiliate_coupon_usages (
+id uuid DEFAULT gen_random_uuid() NOT NULL,
+affiliate_coupon_id uuid NOT NULL,
+user_id uuid NOT NULL,
+order_id uuid NOT NULL,
+used_at timestamp without time zone DEFAULT now() NOT NULL
+);
 
 
 --
@@ -1365,7 +1381,15 @@ ALTER TABLE ONLY public.affiliate_commissions
 --
 
 ALTER TABLE ONLY public.affiliate_coupons
-    ADD CONSTRAINT creator_coupons_pkey PRIMARY KEY (id);
+ADD CONSTRAINT creator_coupons_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: affiliate_coupon_usages affiliate_coupon_usages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_coupon_usages
+ADD CONSTRAINT affiliate_coupon_usages_pkey PRIMARY KEY (id);
 
 
 --
@@ -1761,11 +1785,19 @@ ALTER TABLE ONLY public.subscription_shipping_configs
 
 
 --
--- Name: affiliate_coupons uk_creator_coupon; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: affiliate_coupons uk_affiliate_coupon_affiliate; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.affiliate_coupons
-    ADD CONSTRAINT uk_creator_coupon UNIQUE (affiliate_id, coupon_id);
+ADD CONSTRAINT uk_affiliate_coupon_affiliate UNIQUE (affiliate_id);
+
+
+--
+-- Name: affiliate_coupons uk_affiliate_coupon_code; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.affiliate_coupons
+ADD CONSTRAINT uk_affiliate_coupon_code UNIQUE (code);
 
 
 --
@@ -1907,6 +1939,20 @@ CREATE INDEX idx_creator_commissions_status ON public.affiliate_commissions USIN
 --
 
 CREATE INDEX idx_creator_coupons_creator_id ON public.affiliate_coupons USING btree (affiliate_id);
+
+
+--
+-- Name: idx_affiliate_coupon_usage_coupon_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_affiliate_coupon_usage_coupon_id ON public.affiliate_coupon_usages USING btree (affiliate_coupon_id);
+
+
+--
+-- Name: idx_affiliate_coupon_usage_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_affiliate_coupon_usage_user_id ON public.affiliate_coupon_usages USING btree (user_id);
 
 
 --
@@ -2254,11 +2300,11 @@ ALTER TABLE ONLY public.affiliate_commissions
 
 
 --
--- Name: affiliate_coupons fk_creator_coupon_coupon; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: affiliate_coupon_usages fk_affiliate_coupon_usage_coupon; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.affiliate_coupons
-    ADD CONSTRAINT fk_creator_coupon_coupon FOREIGN KEY (coupon_id) REFERENCES public.coupons(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.affiliate_coupon_usages
+ADD CONSTRAINT fk_affiliate_coupon_usage_coupon FOREIGN KEY (affiliate_coupon_id) REFERENCES public.affiliate_coupons(id) ON DELETE CASCADE;
 
 
 --

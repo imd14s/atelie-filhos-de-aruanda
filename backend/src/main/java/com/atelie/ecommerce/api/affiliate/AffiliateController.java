@@ -28,8 +28,6 @@ import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService
 import com.atelie.ecommerce.application.service.affiliate.AffiliateMetricsService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.marketing.model.Coupon;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -44,13 +42,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Affiliate Dashboard", description = "Endpoints para o dashboard do criador logado")
 public class AffiliateController {
 
-	private final AffiliateService affiliateService;
-	private final AffiliateCommissionService commissionService;
-	private final AffiliateMetricsService metricsService;
-	private final AffiliateCouponService affiliateCouponService;
-	private final com.atelie.ecommerce.application.service.marketing.CouponService couponService;
-	private final AffiliateMapper affiliateMapper;
-	private final AffiliateCommissionMapper commissionMapper;
+private final AffiliateService affiliateService;
+private final AffiliateCommissionService commissionService;
+private final AffiliateMetricsService metricsService;
+private final AffiliateCouponService affiliateCouponService;
+private final AffiliateMapper affiliateMapper;
+private final AffiliateCommissionMapper commissionMapper;
 
 	/**
 	 * Recupera o perfil do criador (affiliate) associado ao usuário autenticado.
@@ -103,20 +100,16 @@ public class AffiliateController {
      * @param principal O usuário autenticado extraído do contexto de segurança.
      * @return ResponseEntity contendo os dados do cupom {@link AffiliateCouponDTO}, ou 204 se inexistente.
      */
-    @GetMapping("/coupon")
-    @Operation(summary = "Obter detalhes do cupom ativo do criador")
-    public ResponseEntity<AffiliateCouponDTO> getCoupon(@AuthenticationPrincipal UserPrincipal principal) {
-        Affiliate affiliate = affiliateService.findByUserId(UUID.fromString(principal.getId()));
-        affiliateService.validateAccess(affiliate.getStatus(), "coupon");
+@GetMapping("/coupon")
+@Operation(summary = "Obter detalhes do cupom ativo do criador")
+public ResponseEntity<AffiliateCouponDTO> getCoupon(@AuthenticationPrincipal UserPrincipal principal) {
+Affiliate affiliate = affiliateService.findByUserId(UUID.fromString(principal.getId()));
+affiliateService.validateAccess(affiliate.getStatus(), "coupon");
 
-        return affiliateCouponService.findByAffiliateIdOptional(affiliate.getId())
-            .map(affiliateCoupon -> {
-                Coupon coupon = couponService.findById(affiliateCoupon.getCouponId())
-                    .orElseThrow(() -> new NotFoundException("Cupom de marketing não encontrado."));
-                return ResponseEntity.ok(affiliateMapper.toAffiliateCouponDTO(affiliateCoupon, coupon));
-            })
-            .orElseGet(() -> ResponseEntity.noContent().build());
-    }
+return affiliateCouponService.findByAffiliateIdOptional(affiliate.getId())
+.map(affiliateCoupon -> ResponseEntity.ok(affiliateMapper.toAffiliateCouponDTO(affiliateCoupon)))
+.orElseGet(() -> ResponseEntity.noContent().build());
+}
 
 	/**
 	 * Envia uma mensagem de solicitação ou dúvida para o suporte administrativo do programa.

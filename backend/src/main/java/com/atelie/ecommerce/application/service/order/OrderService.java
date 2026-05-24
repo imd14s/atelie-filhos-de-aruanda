@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
@@ -28,7 +29,6 @@ import com.atelie.ecommerce.application.service.shipping.ShippingService;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
-import com.atelie.ecommerce.domain.affiliate.repository.AffiliateCouponRepository;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
@@ -68,9 +68,9 @@ public class OrderService {
 	private final ShippingService shippingService;
 	private final SecurityValidator securityValidator;
 
-	private final AffiliateCommissionService commissionService;
-	private final AffiliateCouponRepository affiliateCouponRepository;
-	private final AffiliateService affiliateService;
+private final AffiliateCommissionService commissionService;
+private final AffiliateCouponService affiliateCouponService;
+private final AffiliateService affiliateService;
 
 	public OrderService(OrderRepository orderRepository, UserRepository userRepository,
 			ProductRepository productRepository, ProductVariantRepository variantRepository,
@@ -78,8 +78,8 @@ public class OrderService {
 			InvoiceService invoiceService, ShippingAutomationService shippingAutomationService,
 			PaymentService paymentService, CouponService couponService,
 			StaffNotificationService staffNotificationService, ShippingService shippingService,
-			SecurityValidator securityValidator, AffiliateCommissionService commissionService,
-			AffiliateCouponRepository affiliateCouponRepository, AffiliateService affiliateService) {
+SecurityValidator securityValidator, AffiliateCommissionService commissionService,
+AffiliateCouponService affiliateCouponService, AffiliateService affiliateService) {
 		this.orderRepository = orderRepository;
 		this.userRepository = userRepository;
 		this.productRepository = productRepository;
@@ -94,9 +94,9 @@ public class OrderService {
 		this.staffNotificationService = staffNotificationService;
 		this.shippingService = shippingService;
 		this.securityValidator = securityValidator;
-		this.commissionService = commissionService;
-		this.affiliateCouponRepository = affiliateCouponRepository;
-		this.affiliateService = affiliateService;
+this.commissionService = commissionService;
+this.affiliateCouponService = affiliateCouponService;
+this.affiliateService = affiliateService;
 	}
 
 	public BigDecimal sumTotalSales() {
@@ -337,30 +337,31 @@ public class OrderService {
 		shippingAutomationService.automateShipping(order);
 	}
 
-	private void handleAffiliateCommission(Order order) {
-		couponService.findByCode(order.getCouponCode()).ifPresent(coupon -> {
-			affiliateCouponRepository.findByCouponId(coupon.getId()).ifPresent(affiliateCoupon -> {
-				try {
-					Affiliate affiliate = affiliateService.findById(affiliateCoupon.getId());
-					if (AffiliateStatus.APPROVED.equals(affiliate.getStatus())) {
-						BigDecimal shipping = order.getShippingCost() != null ? order.getShippingCost()
-								: BigDecimal.ZERO;
-						BigDecimal productSubtotal = order.getTotalAmount().subtract(shipping);
+private void handleAffiliateCommission(Order order) {
+if (order.getCouponCode() == null || order.getCouponCode().isBlank()) {
+return;
+}
+affiliateCouponService.findByCode(order.getCouponCode()).ifPresent(affiliateCoupon -> {
+try {
+Affiliate affiliate = affiliateService.findById(affiliateCoupon.getAffiliateId());
+if (AffiliateStatus.APPROVED.equals(affiliate.getStatus())) {
+BigDecimal shipping = order.getShippingCost() != null ? order.getShippingCost()
+: BigDecimal.ZERO;
+BigDecimal productSubtotal = order.getTotalAmount().subtract(shipping);
 
-						BigDecimal commissionValue = AffiliateCommission.calculateCommission(productSubtotal,
-								affiliate.getCommissionRate());
+BigDecimal commissionValue = AffiliateCommission.calculateCommission(productSubtotal,
+affiliate.getCommissionRate());
 
-						commissionService.recordCommission(affiliate.getId(), UUID.fromString(order.getId()),
-								commissionValue);
-						log.info("Comissão de R$ {} registrada para o criador {} pelo pedido {}", commissionValue,
-								affiliate.getId(), order.getId());
-					}
-				} catch (Exception exception) {
-					log.error("Falha ao registrar comissão para o criador no pedido {}", order.getId(), exception);
-				}
-			});
-		});
-	}
+commissionService.recordCommission(affiliate.getId(), UUID.fromString(order.getId()),
+commissionValue);
+log.info("Comissão de R$ {} registrada para o criador {} pelo pedido {}", commissionValue,
+affiliate.getId(), order.getId());
+}
+} catch (Exception exception) {
+log.error("Falha ao registrar comissão para o criador no pedido {}", order.getId(), exception);
+}
+});
+}
 
 	@Transactional
 	public void markAsShipped(UUID orderId, UserPrincipal principal) {

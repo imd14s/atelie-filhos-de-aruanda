@@ -16,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway;
@@ -28,10 +29,11 @@ import com.atelie.ecommerce.domain.subscription.service.SubscriptionValidationSe
 @RequiredArgsConstructor
 public class CouponService {
 
-	private final CouponGateway couponGateway;
-	private final ProductVariantRepository variantRepository;
-	private final CouponUserUsageGateway couponUserUsageGateway;
-	private final SubscriptionValidationService subscriptionValidationService;
+private final CouponGateway couponGateway;
+private final ProductVariantRepository variantRepository;
+private final CouponUserUsageGateway couponUserUsageGateway;
+private final SubscriptionValidationService subscriptionValidationService;
+private final AffiliateCouponService affiliateCouponService;
 
 	@Transactional(readOnly = true)
 	public org.springframework.data.domain.Page<Coupon> getAll(org.springframework.data.domain.Pageable pageable) {
@@ -113,10 +115,21 @@ public class CouponService {
 		return couponGateway.findMyCoupons(userId, pageable);
 	}
 
-	public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal,
-			List<String> cartProductIds) {
-		Coupon coupon = couponGateway.findByCode(code).orElseThrow(
-				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
+public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal,
+List<String> cartProductIds) {
+Optional<Coupon> regularCoupon = couponGateway.findByCode(code);
+
+if (regularCoupon.isPresent()) {
+return validateRegularCoupon(regularCoupon.get(), userId, cartTotal, cartProductIds);
+}
+
+// Fallback: check affiliate coupons
+return affiliateCouponService.validate(code, userId, cartTotal);
+}
+
+/** Validates a regular coupon from the coupons table. */
+private CouponValidationResult validateRegularCoupon(Coupon coupon, UUID userId, BigDecimal cartTotal,
+List<String> cartProductIds) {
 
 		// 1. Expiry
 		if (coupon.getEndDate() != null && coupon.getEndDate().isBefore(LocalDateTime.now())) {
@@ -202,29 +215,39 @@ public class CouponService {
 		return BigDecimal.ZERO;
 	}
 
-	@Transactional
-	public void incrementUsage(String code, UUID userId) {
-		couponGateway.findByCode(code).ifPresent(coupon -> {
-			coupon.setUsedCount((coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1);
-			couponGateway.save(coupon);
+@Transactional
+public void incrementUsage(String code, UUID userId) {
+Optional<Coupon> regularCoupon = couponGateway.findByCode(code);
+if (regularCoupon.isPresent()) {
+Coupon coupon = regularCoupon.get();
+coupon.setUsedCount((coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1);
+couponGateway.save(coupon);
 
-			if (userId != null) {
-				couponUserUsageGateway.incrementUsage(coupon.getId(), userId);
-			}
-		});
-	}
+if (userId != null) {
+couponUserUsageGateway.incrementUsage(coupon.getId(), userId);
+}
+} else {
+// Fallback: increment affiliate coupon usage
+affiliateCouponService.incrementUsage(code, userId, null);
+}
+}
 
-	@Transactional
-	public void decrementUsage(String code, UUID userId) {
-		couponGateway.findByCode(code).ifPresent(coupon -> {
-			if (coupon.getUsedCount() != null && coupon.getUsedCount() > 0) {
-				coupon.setUsedCount(coupon.getUsedCount() - 1);
-				couponGateway.save(coupon);
-			}
+@Transactional
+public void decrementUsage(String code, UUID userId) {
+Optional<Coupon> regularCoupon = couponGateway.findByCode(code);
+if (regularCoupon.isPresent()) {
+Coupon coupon = regularCoupon.get();
+if (coupon.getUsedCount() != null && coupon.getUsedCount() > 0) {
+coupon.setUsedCount(coupon.getUsedCount() - 1);
+couponGateway.save(coupon);
+}
 
-			if (userId != null) {
-				couponUserUsageGateway.decrementUsage(coupon.getId(), userId);
-			}
-		});
-	}
+if (userId != null) {
+couponUserUsageGateway.decrementUsage(coupon.getId(), userId);
+}
+} else {
+// Fallback: decrement affiliate coupon usage
+affiliateCouponService.decrementUsage(code, userId);
+}
+}
 }
