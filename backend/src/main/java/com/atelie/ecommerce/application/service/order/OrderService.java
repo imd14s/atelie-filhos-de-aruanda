@@ -170,14 +170,12 @@ public class OrderService {
 				throw new IllegalArgumentException("Quantidade deve ser positiva.");
 			}
 
-			if (variant.getStock() < itemReq.quantity()) {
-				throw new IllegalStateException("Estoque insuficiente para '" + variant.getTitle() + "'.");
-			}
-			variant.setStock(variant.getStock() - itemReq.quantity());
-			variantRepository.save(variant);
+            if (variant.getStock() < itemReq.quantity()) {
+                throw new IllegalStateException("Estoque insuficiente para '" + variant.getTitle() + "'.");
+            }
 
-			inventoryService.addMovement(finalTVariantId, MovementType.OUT, itemReq.quantity(),
-					"Sale Order " + order.getId(), order.getId());
+            inventoryService.addMovement(finalTVariantId, MovementType.OUT, itemReq.quantity(),
+                "Sale Order " + order.getId(), order.getId());
 
 			BigDecimal finalPrice = variant.getPrice() != null ? variant.getPrice() : BigDecimal.ZERO;
 			BigDecimal itemTotal = finalPrice.multiply(new BigDecimal(itemReq.quantity()));
@@ -445,18 +443,13 @@ public class OrderService {
 			this.refundOrder(orderId, principal);
 		}
 
-		for (OrderItem item : order.getItems()) {
-			if (item.getVariantId() != null) {
-				variantRepository.findById(UUID.fromString(item.getVariantId())).ifPresent(productVariant -> {
-					productVariant.setStock(productVariant.getStock() + item.getQuantity());
-					variantRepository.save(productVariant);
-
-					inventoryService.addMovement(UUID.fromString(item.getVariantId()),
-							com.atelie.ecommerce.domain.inventory.MovementType.IN, item.getQuantity(),
-							"Cancelamento do pedido " + order.getId(), order.getId());
-				});
-			}
-		}
+        for (OrderItem item : order.getItems()) {
+            if (item.getVariantId() != null) {
+                inventoryService.addMovement(UUID.fromString(item.getVariantId()),
+                    com.atelie.ecommerce.domain.inventory.MovementType.IN, item.getQuantity(),
+                    "Cancelamento do pedido " + order.getId(), order.getId());
+            }
+        }
 
 		order.setStatus(OrderStatus.CANCELED);
 		order.setCancelReason(reason);
