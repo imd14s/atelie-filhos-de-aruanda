@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.affiliate;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
@@ -10,7 +11,7 @@ public interface AffiliateCouponService {
 
  AffiliateCoupon findByAffiliateId(UUID affiliateId);
 
- boolean existsByAffiliateId(UUID affiliateId);
+ Optional<AffiliateCoupon> findByAffiliateIdOptional(UUID affiliateId);
 
  AffiliateCoupon generateCouponForAffiliate(UUID affiliateId, BigDecimal discountPercentage);
 

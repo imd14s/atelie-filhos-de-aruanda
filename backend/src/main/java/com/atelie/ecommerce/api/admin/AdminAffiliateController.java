@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.api.admin;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -100,16 +99,13 @@ public class AdminAffiliateController {
 	public ResponseEntity<AffiliateDTO> approve(@PathVariable("id") UUID affiliateId,
 			@RequestBody @Valid AffiliateApprovalRequest request) {
 
-// 1. Aprovar o criador no domínio e definir taxa de comissão
-        Affiliate affiliate = affiliateService.approve(affiliateId, request.commissionRate());
+		// 1. Aprovar o criador no domínio entity definir taxa de comissão
+		Affiliate affiliate = affiliateService.approve(affiliateId, request.commissionRate());
 
-        // 2. Gerar cupom automaticamente se ainda não existir
-        if (!affiliateCouponService.existsByAffiliateId(affiliateId)) {
-            BigDecimal discount = request.couponDiscountPercentage() != null
-                ? request.couponDiscountPercentage()
-                : BigDecimal.valueOf(5.00);
-            affiliateCouponService.generateCouponForAffiliate(affiliateId, discount);
-        }
+		// 2. Vincular o cupom manualmente conforme planejado
+		if (request.couponCode() != null && !request.couponCode().isBlank()) {
+			affiliateCouponService.generateCouponForAffiliate(affiliateId, request.couponDiscountPercentage());
+		}
 
 		String document = affiliateService.getDocumentByUserId(affiliate.getUserId());
 		String cellphone = affiliateService.getCellphoneByUserId(affiliate.getUserId());

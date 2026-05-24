@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.affiliate.impl;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -44,8 +45,8 @@ public class AffiliateCouponServiceImpl implements AffiliateCouponService {
 
  @Override
  @Transactional(readOnly = true)
- public boolean existsByAffiliateId(UUID affiliateId) {
- return affiliateCouponRepository.existsByAffiliateId(affiliateId);
+ public Optional<AffiliateCoupon> findByAffiliateIdOptional(UUID affiliateId) {
+ return affiliateCouponRepository.findByAffiliateId(affiliateId);
  }
 
 	@Override
