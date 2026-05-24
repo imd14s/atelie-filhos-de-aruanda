@@ -9,10 +9,6 @@ spring:
       ddl-auto: update
 
 app:
-  mercadopago:
-    mode: sandbox
-  melhorenvio:
-    mode: sandbox
   frontend-url: http://localhost:5173
 
   # Local storage configuration (no Cloudinary limits/costs)

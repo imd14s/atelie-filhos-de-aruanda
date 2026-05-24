@@ -55,9 +55,10 @@ class MercadoPagoPaymentDriverDDTTest {
 
 	@BeforeEach
 	void setUp() {
+		// Mode/credentials are now driven by @Value from application-test.yml
+		// (app.mercadopago.mode=sandbox). The driver no longer consumes the
+		// config Map for credentials; only operational config (webhooks, etc.).
 		config = new HashMap<>();
-		config.put("mode", "sandbox");
-		config.put("test_credentials", Map.of("accessToken", "TEST-TOKEN", "publicKey", "TEST-PUBLIC-KEY"));
 	}
 
 	// ========================================================================

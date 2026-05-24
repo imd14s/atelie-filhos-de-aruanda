@@ -33,7 +33,7 @@ public class MelhorEnvioAuthService {
 	@Value("${app.melhorenvio.api-key:}")
 	private String apiKey;
 
-	@Value("${app.melhorenvio.mode:sandbox}")
+	@Value("${app.melhorenvio.mode}")
 	private String mode;
 
 	public MelhorEnvioAuthService(MelhorEnvioClient client, JpaServiceProviderRepository providerRepo,

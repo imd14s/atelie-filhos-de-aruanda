@@ -43,6 +43,7 @@ class PublicConfigServiceDDTTest {
 	void setUp() {
 		MockitoAnnotations.openMocks(this);
 		service = new PublicConfigService(systemConfigService, configGateway, objectMapper);
+		ReflectionTestUtils.setField(service, "mode", "production");
 		ReflectionTestUtils.setField(service, "sandboxPublicKey", "TEST-SANDBOX-KEY");
 		ReflectionTestUtils.setField(service, "productionPublicKey", "APP_USR-PROD-KEY");
 	}
@@ -74,12 +75,12 @@ class PublicConfigServiceDDTTest {
 						null, false, null)));
 	}
 
-	@DisplayName("T04: PIX e Card ativos no banco com mode=production retornam publicKey de produção")
+	@DisplayName("T04: mode=production (via .env) com PIX e Card ativos no JSON retorna publicKey de produção")
 	@org.junit.jupiter.api.Test
 	void getMercadoPagoPublicKey_PixAndCardActiveProduction() {
+		// mode = "production" (setado no @BeforeEach via @Value-equivalente)
 		String configJson = """
 				{
-				  "mode": "production",
 				  "methods": {
 				    "enabled": {
 				      "pix":  {"active": true,  "discountPercent": 5},
@@ -102,12 +103,12 @@ class PublicConfigServiceDDTTest {
 		assertEquals(3, response.interestFree());
 	}
 
-	@DisplayName("T05: mode=sandbox no banco devolve publicKey de sandbox")
+	@DisplayName("T05: mode=sandbox (via .env) devolve publicKey de sandbox")
 	@org.junit.jupiter.api.Test
 	void getMercadoPagoPublicKey_SandboxMode() {
+		ReflectionTestUtils.setField(service, "mode", "sandbox");
 		String configJson = """
 				{
-				  "mode": "sandbox",
 				  "methods": {
 				    "enabled": {
 				      "pix":  {"active": true,  "discountPercent": 10},
@@ -127,7 +128,7 @@ class PublicConfigServiceDDTTest {
 		assertFalse(response.cardActive());
 	}
 
-	@DisplayName("T06: Config ausente no banco devolve disabled=true")
+	@DisplayName("T06: Config (flags) ausente no banco devolve disabled=true")
 	@org.junit.jupiter.api.Test
 	void getMercadoPagoPublicKey_ConfigMissing_Disabled() {
 		when(configGateway.findConfigJson(eq("MERCADO_PAGO"), eq("PRODUCTION"))).thenReturn(Optional.empty());
@@ -140,12 +141,11 @@ class PublicConfigServiceDDTTest {
 		assertFalse(response.cardActive());
 	}
 
-	@DisplayName("T07: publicKey ausente no .env para o mode pedido devolve disabled=true")
+	@DisplayName("T07: publicKey ausente no .env para o mode atual devolve disabled=true (não consulta DB)")
 	@org.junit.jupiter.api.Test
 	void getMercadoPagoPublicKey_KeyMissing_Disabled() {
+		ReflectionTestUtils.setField(service, "mode", "sandbox");
 		ReflectionTestUtils.setField(service, "sandboxPublicKey", "");
-		String configJson = "{\"mode\":\"sandbox\",\"methods\":{\"enabled\":{\"pix\":{\"active\":true}}}}";
-		when(configGateway.findConfigJson(eq("MERCADO_PAGO"), eq("PRODUCTION"))).thenReturn(Optional.of(configJson));
 
 		MercadoPagoConfigResponse response = service.getMercadoPagoPublicKey();
 
@@ -165,7 +165,7 @@ class PublicConfigServiceDDTTest {
 	@DisplayName("T09: methods.enabled ausente no JSON mantém disabled=false porém todos flags false")
 	@org.junit.jupiter.api.Test
 	void getMercadoPagoPublicKey_NoMethodsNode_AllFlagsFalse() {
-		String configJson = "{\"mode\":\"production\"}";
+		String configJson = "{}";
 		when(configGateway.findConfigJson(eq("MERCADO_PAGO"), eq("PRODUCTION"))).thenReturn(Optional.of(configJson));
 
 		MercadoPagoConfigResponse response = service.getMercadoPagoPublicKey();

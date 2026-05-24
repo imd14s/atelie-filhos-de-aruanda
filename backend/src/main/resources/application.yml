@@ -131,12 +131,13 @@ app:
 
   melhorenvio:
     api-key: ${MELHORENVIO_API_KEY:}
+    mode: ${MELHORENVIO_MODE}
     seller-name: "Ateliê Filhos de Aruanda"
     seller-email: "mundodearuanda@gmail.com"
     seller-cep: "03613-130"
 
-# Mercado Pago API URL (Required by Driver)
-MP_API_URL: ${MP_API_URL:https://api.mercadopago.com}
+# Mercado Pago API URL (Required by Driver) — fonte: .env (sem fallback)
+MP_API_URL: ${MP_API_URL}
 
 springdoc:
   api-docs:
