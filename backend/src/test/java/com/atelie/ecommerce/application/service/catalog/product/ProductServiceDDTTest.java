@@ -221,9 +221,7 @@ class ProductServiceDDTTest {
 				default -> fail("Operação desconhecida: " + scenario.operation());
 			}
 
-			if (scenario.expectedInventoryCalls() > 0) {
-				verify(inventoryService, times(scenario.expectedInventoryCalls())).addMovement(any(), any(), anyInt(), any(), eq("ProductService"));
-			}
+            verify(inventoryService, times(scenario.expectedInventoryCalls())).addMovement(any(), any(), anyInt(), any(), eq("ProductService"));
 
 			if (scenario.expectedException() != null) {
 				fail("Deveria ter lançado " + scenario.expectedException().getSimpleName());
@@ -346,11 +344,21 @@ class ProductServiceDDTTest {
 					Product.builder().title("P2").build(), null, null, null, 0),
 			new ServiceScenario("S_CREATE_FILES", "Criação com upload", "CREATE", 
 					Product.builder().title("P3").build(), null, null, null, 0),
-			new ServiceScenario("S_CREATE_DUPE_SKU", "SKU Duplicado no request", "CREATE", 
-					Product.builder().variants(List.of(
-						ProductVariant.builder().sku("DUPE").build(),
-						ProductVariant.builder().sku("DUPE").build()
-					)).build(), null, DuplicateResourceException.class, "duplicado", 0),
+        new ServiceScenario("S_CREATE_DUPE_SKU", "SKU Duplicado no request", "CREATE",
+                Product.builder().variants(List.of(
+                    ProductVariant.builder().sku("DUPE").build(),
+                    ProductVariant.builder().sku("DUPE").build()
+                )).build(), null, DuplicateResourceException.class, "duplicado", 0),
+        new ServiceScenario("S_CREATE_WITH_STOCK", "Criacao com estoque inicial gera movement IN", "CREATE",
+                Product.builder().title("P-COM-ESTOQUE").variants(List.of(
+                    ProductVariant.builder().sku("V-STK").stock(15).isMain(true).build()
+                )).build(), null, null, null, 1),
+        new ServiceScenario("S_CREATE_MULTI_STOCK", "Criacao multi-variante: so variantes com stock>0 geram movement", "CREATE",
+                Product.builder().title("P-MULTI").variants(List.of(
+                    ProductVariant.builder().sku("V-STK-A").stock(7).isMain(true).build(),
+                    ProductVariant.builder().sku("V-STK-B").stock(3).build(),
+                    ProductVariant.builder().sku("V-ZERO").stock(0).build()
+                )).build(), null, null, null, 2),
 
 			// --- UPDATE ---
 			new ServiceScenario("S_UPDATE_NOT_FOUND", "Update produto inexistente", "UPDATE", 

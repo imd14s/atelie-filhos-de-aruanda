@@ -140,19 +140,38 @@ if (entity.getId() == null) {
 			variantEntities.get(0).setIsMain(true);
 		}
 
-		entity.getVariants().addAll(variantEntities);
+        entity.getVariants().addAll(variantEntities);
 
-		List<ProductVariantEntity> finalVariants = new ArrayList<>(entity.getVariants());
-		prepareVariants(entity, finalVariants, true);
-		validateVariantsSku(entity, finalVariants);
-		validateVariantsSkuAgainstDatabase();
+        List<ProductVariantEntity> finalVariants = new ArrayList<>(entity.getVariants());
+        prepareVariants(entity, finalVariants, true);
+        validateVariantsSku(entity, finalVariants);
+        validateVariantsSkuAgainstDatabase();
 
-		syncImagesFromVariants(entity);
+        syncImagesFromVariants(entity);
 
-		ProductEntity saved = productGateway.save(entity);
-		log.info("Produto salvo no banco com ID: {}", saved.getId());
+        // Zera stock nas entidades antes de persistir — o stock será ajustado
+        // exclusivamente via InventoryMovement para evitar dupla escrita.
+        Map<UUID, Integer> initialStockMap = new HashMap<>();
+        for (var variantEntity : entity.getVariants()) {
+            int stock = variantEntity.getStock() != null ? variantEntity.getStock() : 0;
+            if (stock > 0) {
+                initialStockMap.put(variantEntity.getId(), stock);
+            }
+            variantEntity.setStock(0);
+        }
 
-		eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), true));
+        ProductEntity saved = productGateway.save(entity);
+        log.info("Produto salvo no banco com ID: {}", saved.getId());
+
+        for (var createdVariant : saved.getVariants()) {
+            Integer initialStock = initialStockMap.get(createdVariant.getId());
+            if (initialStock != null && initialStock > 0) {
+                inventoryService.addMovement(createdVariant.getId(), MovementType.IN, initialStock,
+                    "Estoque inicial da variante", "ProductService");
+            }
+        }
+
+        eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), true));
 
 		Map<String, String> cidMap = (images != null && images.length > 0)
 				? uploadAndMapImages(images)
@@ -401,16 +420,15 @@ updates.forEach((propertyKey, value) -> {
 					syncMedia(variant, variant.getImages(), mainUrl, null, new HashMap<>());
 				}
 
-				if (variantMap.get("stock") != null) {
-					int newStock = Integer.parseInt(variantMap.get("stock").toString());
-					int oldStock = variant.getStock() != null ? variant.getStock() : 0;
-					variant.setStock(newStock);
-					if (oldStock != newStock) {
-						movements.add(new InventoryMovementRequest(variantId,
-								newStock > oldStock ? MovementType.IN : MovementType.OUT, Math.abs(newStock - oldStock),
-								"Ajuste manual via patch", "ProductService"));
-					}
-				}
+        if (variantMap.get("stock") != null) {
+            int newStock = Integer.parseInt(variantMap.get("stock").toString());
+            int oldStock = variant.getStock() != null ? variant.getStock() : 0;
+            if (oldStock != newStock) {
+                movements.add(new InventoryMovementRequest(variantId,
+                    newStock > oldStock ? MovementType.IN : MovementType.OUT, Math.abs(newStock - oldStock),
+                    "Ajuste manual via patch", "ProductService"));
+            }
+        }
 			}
 		}
 		return movements;
@@ -440,11 +458,9 @@ updates.forEach((propertyKey, value) -> {
 			entity.setDescription(domain.getDescription());
 		if (domain.getPrice() != null)
 			entity.setPrice(domain.getPrice());
-		if (domain.getOriginalPrice() != null)
-			entity.setOriginalPrice(domain.getOriginalPrice());
-		if (domain.getStock() != null)
-			entity.setStock(domain.getStock());
-		if (domain.getWeight() != null)
+        if (domain.getOriginalPrice() != null)
+            entity.setOriginalPrice(domain.getOriginalPrice());
+        if (domain.getWeight() != null)
 			entity.setWeight(domain.getWeight());
 		if (domain.getHeight() != null)
 			entity.setHeight(domain.getHeight());
@@ -802,9 +818,12 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 				if (Boolean.TRUE.equals(variantItem.getIsMain())) {
 					existing.setParentVariantId(newVariant.getId());
 				}
-				toAdd.add(newVariant);
-				movements.add(new InventoryMovementRequest(newVariant.getId(), MovementType.IN, newVariant.getStock(),
-						"Nova variante", "ProductService"));
+            toAdd.add(newVariant);
+            int newVariantStock = variantItem.getStock() != null ? variantItem.getStock() : 0;
+            if (newVariantStock > 0) {
+                movements.add(new InventoryMovementRequest(newVariant.getId(), MovementType.IN, newVariantStock,
+                    "Nova variante", "ProductService"));
+            }
 }
 	}
 

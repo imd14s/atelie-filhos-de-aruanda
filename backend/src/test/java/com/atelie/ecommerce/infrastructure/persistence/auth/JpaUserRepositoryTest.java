@@ -57,8 +57,8 @@ class JpaUserRepositoryTest {
 						Exception.class)),
 				Arguments.of(
 						new ConstraintTestCase("Erro: Email Nulo", "User", null, "pass", "CUSTOMER", Exception.class)),
-				Arguments.of(new ConstraintTestCase("Erro: Senha Nula", "User", "jpa.user3@test.com", null, "CUSTOMER",
-						Exception.class)));
+        Arguments.of(new ConstraintTestCase("Sucesso: Senha Nula (OAuth)", "User", "jpa.user3@test.com", null, "CUSTOMER",
+            null)));
 	}
 
 	@Test
