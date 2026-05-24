@@ -246,10 +246,12 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 				mpRequest.put("payment_method_id", paymentMethodId);
 			}
 
-			if (isCardPayment) {
-				if (token != null && !token.isBlank()) {
-					mpRequest.put("token", token);
-				}
+		if (isCardPayment) {
+			if (token != null && !token.isBlank()) {
+				mpRequest.put("token", token);
+			}
+
+			mpRequest.put("binary_mode", true);
 
 				log.info("[MP-PAYMENT] Processando cartão - Token: {}, CardID: {}, PaymentMethodId: {}",
 						(token != null ? "Sim" : "Não"), (cardId != null ? cardId : "Não"), paymentMethodId);
