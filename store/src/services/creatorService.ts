@@ -57,19 +57,22 @@ export const creatorService = {
     }
   },
 
-  /**
-   * Fetches active affiliate coupon
-   * @returns Promise<AffiliateCoupon> - Coupon data
-   */
-  getCoupon: async (): Promise<AffiliateCoupon> => {
-    try {
-      const response = await api.get('/affiliate/coupon', { headers: TENANT_HEADER });
-      return response.data;
-    } catch (error) {
-  console.error('[creatorService] Error fetching coupon:', error);
-      throw error;
-    }
-  },
+ /**
+ * Fetches active affiliate coupon
+ * Returns null when affiliate has no coupon yet (404 is expected, not an error)
+ * @returns Promise<AffiliateCoupon | null> - Coupon data, or null if none exists
+ */
+ getCoupon: async (): Promise<AffiliateCoupon | null> => {
+ try {
+ const response = await api.get('/affiliate/coupon', { headers: TENANT_HEADER });
+ return response.data;
+ } catch (error) {
+ const status = (error as any)?.response?.status;
+ if (status === 404) return null;
+ console.error('[creatorService] Error fetching coupon:', error);
+ throw error;
+ }
+ },
 
   /**
    * Sends message to support

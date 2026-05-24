@@ -51,18 +51,14 @@ const [loading, setLoading] = useState<boolean>(true);
       setLoading(true);
       setError(null);
 
-      try {
-        const metricsData = await creatorService.getMetrics();
-        setMetrics(metricsData);
+ try {
+ const metricsData = await creatorService.getMetrics();
+ setMetrics(metricsData);
 
-        try {
-          const couponData = await creatorService.getCoupon();
-          setCoupon(couponData);
-        } catch (couponErr) {
-          console.warn('Erro ao buscar cupom:', couponErr);
-        }
+ const couponData = await creatorService.getCoupon();
+ setCoupon(couponData);
 
-        const commissionsData = await creatorService.getCommissions();
+ const commissionsData = await creatorService.getCommissions();
         setCommissions(commissionsData);
       } catch (error) {
         console.error(error);
