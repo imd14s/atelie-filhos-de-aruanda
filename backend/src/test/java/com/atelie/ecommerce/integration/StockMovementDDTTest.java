@@ -136,13 +136,13 @@ public class StockMovementDDTTest {
 		product = productRepository.save(product);
 		productUuid = product.getId();
 
-		ProductVariantEntity variant = ProductVariantEntity.builder().id(UUID.randomUUID()).product(product)
-				.sku("SKU-ESTOQUE-001").price(new BigDecimal("100.00")).stock(10).active(true).build();
-		variant = variantRepository.save(variant);
-		variantUuid = variant.getId();
+        ProductVariantEntity variant = ProductVariantEntity.builder().id(UUID.randomUUID()).product(product)
+            .sku("SKU-ESTOQUE-001").price(new BigDecimal("100.00")).stock(0).active(true).build();
+        variant = variantRepository.save(variant);
+        variantUuid = variant.getId();
 
-		// Registrar saldo inicial via InventoryService para auditoria
-		inventoryService.addMovement(variantUuid, MovementType.IN, 10, "Saldo Inicial Teste", "Setup");
+        // Registrar saldo inicial via InventoryService (fonte de verdade)
+        inventoryService.addMovement(variantUuid, MovementType.IN, 10, "Saldo Inicial Teste", "Setup");
 
 		// Configurar mock do gateway de pagamento
 		TransactionResult mockResult = TransactionResult.builder().status("PENDING")

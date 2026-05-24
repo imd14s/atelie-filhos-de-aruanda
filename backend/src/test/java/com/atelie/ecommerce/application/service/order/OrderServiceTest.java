@@ -117,10 +117,9 @@ class OrderServiceTest {
 				"Cidade", "ST", "12345678", new BigDecimal("15.00"), "PAC", "Correios", "pix", BigDecimal.ZERO, null,
 				null, null, null, null, "12345678909", null, 1);
 
-		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-		when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
-		when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
-		when(variantRepository.save(any(ProductVariant.class))).thenAnswer(i -> i.getArguments()[0]);
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+        when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
 
 		// Mock ShippingService.quote
 		when(shippingService.quote(anyString(), any(BigDecimal.class), nullable(String.class), anyList()))
@@ -163,10 +162,9 @@ class OrderServiceTest {
 				null, null, "12345678909", null, 1);
 
 		if (shouldSucceed) {
-			when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-			when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
-			when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
-			when(variantRepository.save(any(ProductVariant.class))).thenAnswer(i -> i.getArguments()[0]);
+            when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+            when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+            when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
 
 			when(shippingService.quote(anyString(), any(BigDecimal.class), nullable(String.class), anyList()))
 					.thenReturn(new ShippingQuoteVO("Correios", true, false, shippingCost, null,

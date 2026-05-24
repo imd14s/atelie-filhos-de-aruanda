@@ -1,6 +1,48 @@
-# 🧠 Memória do Projeto: Google Shopping Feed (2026-05-19)
+# 🧠 Memória do Projeto
 
-Este documento registra a implementação completa do feed XML RSS 2.0 para Google Shopping e a correção do bug de Schema.org na loja.
+Este documento registra bugs, soluções e lições aprendidas ao longo do desenvolvimento.
+
+---
+
+## Fix - Inventory Stock Desync: variant.stock desatualizado ao consultar inventário (2026-05-24)
+
+### Problema Identificado
+O inventário (API `/api/inventory/{variantId}`) retornava estoque 0 para variantes com `stock=10` no banco. A consulta `getStock()` sempre calculava o estoque via `SUM(inventory_movements)`, mas `ProductService.saveProduct()` nunca gerava movimentos IN iniciais para variantes com `stock > 0`. Resultado: `variant.stock = 10` no DB, mas `SUM(movements) = 0` via API.
+
+### Causa Raiz
+1. **`InventoryPersistenceGateway.getStock()`** calculava estoque exclusivamente via `SUM(movements)` — ignorava `variant.stock`.
+2. **`ProductService.saveProduct()`** persistia `variant.stock` no entity mas não gerava movimento IN correspondente.
+3. **Dupla escrita em múltiplos pontos:** `ProductService.patchVariants`, `mapVariantToEntity`, `OrderService.createOrder`, `OrderService.cancelOrder` setavam `variant.setStock()` diretamente no entity, além de criarem movimentos de inventário — quando o gateway passou a sincronizar `variant.stock` ao registrar movimentos, o stock era incrementado/decrementado duas vezes.
+
+### Solução Adotada
+**Princípio: `variant.stock` é a fonte de verdade para leitura; movimentos são audit trail. `InventoryService.addMovement()` é o único caminho para alterar stock.**
+
+1. **`InventoryPersistenceGateway.getStock()`** — lê `variant.stock` como fonte primária; fallback para `SUM(movements)` se `variant.stock` for null.
+2. **`InventoryPersistenceGateway.save()`** — ao registrar movimento, sincroniza `variant.stock` (IN incrementa, OUT decrementa).
+3. **`InventoryPersistenceGateway.decrementStockWithValidation()`** — sincroniza `variant.stock` após decremento atômico.
+4. **`ProductService.saveProduct()`** — zera `stock=0` nas entidades antes de persistir; após save, gera movimentos IN para cada variante com stock inicial > 0.
+5. **`ProductService.mapVariantToEntity()`** — removido `entity.setStock(domain.getStock())`. Stock nunca é setado diretamente no entity.
+6. **`ProductService.patchVariants()`** — removido `variant.setStock(newStock)`. Ajuste de stock é feito exclusivamente via movimento IN/OUT do delta.
+7. **`ProductService.updateVariants()`** — para novas variantes, movimento IN usa `variantItem.getStock()` (domínio) em vez de `newVariant.getStock()` (que agora é 0).
+8. **`OrderService`** — removido `variant.setStock()` + `variantRepository.save()` em `createOrder` e `cancelOrder`. `inventoryService.addMovement()` já sincroniza via gateway.
+
+### Testes
+- `ProductServiceDDTTest`: 21/21 (incluindo novos S_CREATE_WITH_STOCK e S_CREATE_MULTI_STOCK)
+- `OrderServiceTest`: 6/6
+- `StockMovementDDTTest`: 6/6 (setup corrigido: variante com stock=0, movimento IN define estoque)
+- `InventoryServiceDDTTest`: passando
+- `InventoryControllerIntegrationTest`: passando
+- `JpaUserRepositoryTest`: 7/7 (caso "Senha Nula" corrigido — password agora é nullable para OAuth)
+- Suíte completa: **3775 tests, 0 failures**
+
+### Correção Adicional — JpaUserRepositoryTest
+O caso `constraints_Ddt[4]` ("Erro: Senha Nula") falhava porque o commit `09122c211` tornou `password` nullable (suporte a OAuth Google), mas o teste ainda esperava `Exception.class`. Corrigido para caso de sucesso: `"Sucesso: Senha Nula (OAuth)"` com `expectedException = null`.
+
+### Branch
+`fix/inventory-stock-sync` (worktree `../fix-inventory-stock-sync`) a partir de `dev`.
+
+### Lição Aprendida
+**Estoque nunca deve ser alterado por dois caminhos independentes.** Se o gateway de inventário sincroniza `variant.stock` ao registrar movimentos, então nenhum outro service deve setar `variant.stock` diretamente — a dupla escrita causa desync silencioso. A regra: **todo mutação de stock passa por `InventoryService.addMovement()`**; `variant.stock` é read-only para todo código fora do gateway.
 
 ---
 
