@@ -2640,3 +2640,15 @@ ALTER TABLE ONLY public.user_addresses
 --
 
 
+--
+-- Garante que config_json do MERCADO_PAGO nunca contenha "mode".
+-- mode/credenciais MP são lidos exclusivamente do .env (app.mercadopago.mode).
+-- Em DB recém-criado este UPDATE é no-op (a tabela é vazia).
+--
+
+UPDATE public.service_provider_configs
+SET config_json = (config_json::jsonb - 'mode')::json
+WHERE provider_id IN (
+    SELECT id FROM public.service_providers WHERE code = 'MERCADO_PAGO'
+);
+
