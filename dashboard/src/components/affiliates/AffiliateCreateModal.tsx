@@ -11,18 +11,19 @@ interface AffiliateCreateModalProps {
 export function AffiliateCreateModal({ isOpen, onClose, onCreate }: AffiliateCreateModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [formData, setFormData] = useState<AffiliateCreateRequest>({
-    name: '',
-    email: '',
-    document: '',
-    code: '',
-    commissionRate: 10,
-    bankCode: '',
-    bankAgency: '',
-    bankAccount: '',
-    bankAccountType: 'CHECKING',
-    pixKey: '',
-  });
+const [formData, setFormData] = useState<AffiliateCreateRequest>({
+name: '',
+email: '',
+document: '',
+code: '',
+commissionRate: 10,
+couponDiscountPercentage: 5,
+bankCode: '',
+bankAgency: '',
+bankAccount: '',
+bankAccountType: 'CHECKING',
+pixKey: '',
+});
 
   if (!isOpen) return null;
 
@@ -59,10 +60,10 @@ export function AffiliateCreateModal({ isOpen, onClose, onCreate }: AffiliateCre
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = event.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: name === 'commissionRate' ? parseFloat(value) : value
-    }));
+setFormData(prev => ({
+...prev,
+[name]: name === 'commissionRate' || name === 'couponDiscountPercentage' ? parseFloat(value) : value
+}));
   };
 
   return (
@@ -143,19 +144,34 @@ export function AffiliateCreateModal({ isOpen, onClose, onCreate }: AffiliateCre
                   placeholder="Ex: JOAO10"
                 />
               </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 uppercase">Taxa de Comissão (%) <span className="text-red-500">*</span></label>
-                <input
-                  required
-                  type="number"
-                  name="commissionRate"
-                  value={formData.commissionRate}
-                  onChange={handleChange}
-                  min="0"
-                  max="50"
-                  className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
-                />
-              </div>
+<div className="space-y-1">
+<label className="text-xs font-medium text-gray-500 uppercase">Taxa de Comissão (%) <span className="text-red-500">*</span></label>
+<input
+required
+type="number"
+name="commissionRate"
+value={formData.commissionRate}
+onChange={handleChange}
+min="0"
+max="50"
+className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+/>
+</div>
+<div className="space-y-1">
+<label className="text-xs font-medium text-gray-500 uppercase">Desconto do Cupom (%) <span className="text-red-500">*</span></label>
+<input
+required
+type="number"
+name="couponDiscountPercentage"
+value={formData.couponDiscountPercentage}
+onChange={handleChange}
+min="0"
+max="5"
+step="0.5"
+className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+/>
+<p className="text-xs text-gray-400 mt-1">Máx. 5%. Código: <span className="font-mono font-bold text-indigo-600">{formData.code || '—'}</span></p>
+</div>
             </div>
           </section>
 

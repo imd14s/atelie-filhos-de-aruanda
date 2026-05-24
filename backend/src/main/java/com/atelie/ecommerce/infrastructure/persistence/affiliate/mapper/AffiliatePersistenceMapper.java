@@ -55,29 +55,33 @@ public class AffiliatePersistenceMapper {
 		return entity;
 	}
 
-	public AffiliateCoupon toDomain(AffiliateCouponEntity entity) {
-		if (entity == null)
-			return null;
+public AffiliateCoupon toDomain(AffiliateCouponEntity entity) {
+if (entity == null)
+return null;
 
-		return AffiliateCoupon.builder().id(entity.getId()).affiliateId(entity.getAffiliateId())
-				.couponId(entity.getCouponId()).discountPercentage(entity.getDiscountPercentage())
-				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
-	}
+return AffiliateCoupon.builder().id(entity.getId()).affiliateId(entity.getAffiliateId())
+.code(entity.getCode()).discountPercentage(entity.getDiscountPercentage()).active(entity.getActive())
+.usedCount(entity.getUsedCount()).usageLimitPerUser(entity.getUsageLimitPerUser())
+.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
+}
 
-	public AffiliateCouponEntity toEntity(AffiliateCoupon domain) {
-		if (domain == null)
-			return null;
+public AffiliateCouponEntity toEntity(AffiliateCoupon domain) {
+if (domain == null)
+return null;
 
-		AffiliateCouponEntity entity = new AffiliateCouponEntity();
-		entity.setId(domain.getId());
-		entity.setAffiliateId(domain.getAffiliateId());
-		entity.setCouponId(domain.getCouponId());
-		entity.setDiscountPercentage(domain.getDiscountPercentage());
-		entity.setCreatedAt(domain.getCreatedAt());
-		entity.setUpdatedAt(domain.getUpdatedAt());
+AffiliateCouponEntity entity = new AffiliateCouponEntity();
+entity.setId(domain.getId());
+entity.setAffiliateId(domain.getAffiliateId());
+entity.setCode(domain.getCode());
+entity.setDiscountPercentage(domain.getDiscountPercentage());
+entity.setActive(domain.getActive());
+entity.setUsedCount(domain.getUsedCount());
+entity.setUsageLimitPerUser(domain.getUsageLimitPerUser());
+entity.setCreatedAt(domain.getCreatedAt());
+entity.setUpdatedAt(domain.getUpdatedAt());
 
-		return entity;
-	}
+return entity;
+}
 
 	public AffiliateCommission toDomain(AffiliateCommissionEntity entity) {
 		if (entity == null)

@@ -11,101 +11,160 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
-import com.atelie.ecommerce.application.service.marketing.CouponService;
+import com.atelie.ecommerce.domain.affiliate.gateway.AffiliateCouponUsageGateway;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
-import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateCouponRepository;
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateRepository;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.marketing.model.Coupon;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 
+/**
+ * Implementation of {@link AffiliateCouponService}.
+ * Self-contained — does NOT depend on the generic coupons table or CouponService.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AffiliateCouponServiceImpl implements AffiliateCouponService {
 
-	private final AffiliateCouponRepository affiliateCouponRepository;
-	private final AffiliateRepository affiliateRepository;
-	private final CouponService couponService;
+private final AffiliateCouponRepository affiliateCouponRepository;
+private final AffiliateRepository affiliateRepository;
+private final AffiliateCouponUsageGateway affiliateCouponUsageGateway;
 
-	@Override
-	@Transactional(readOnly = true)
-	public AffiliateCoupon findById(UUID couponId) {
-		return affiliateCouponRepository.findById(couponId)
-				.orElseThrow(() -> new NotFoundException("Cupom de criador não encontrado."));
-	}
+@Override
+@Transactional(readOnly = true)
+public AffiliateCoupon findById(UUID id) {
+return affiliateCouponRepository.findById(id)
+.orElseThrow(() -> new NotFoundException("Cupom de criador não encontrado."));
+}
 
- @Override
- @Transactional(readOnly = true)
- public AffiliateCoupon findByAffiliateId(UUID affiliateId) {
- return affiliateCouponRepository.findByAffiliateId(affiliateId)
- .orElseThrow(() -> new NotFoundException("Cupom não encontrado para este criador."));
- }
+@Override
+@Transactional(readOnly = true)
+public AffiliateCoupon findByAffiliateId(UUID affiliateId) {
+return affiliateCouponRepository.findByAffiliateId(affiliateId)
+.orElseThrow(() -> new NotFoundException("Cupom não encontrado para este criador."));
+}
 
- @Override
- @Transactional(readOnly = true)
- public Optional<AffiliateCoupon> findByAffiliateIdOptional(UUID affiliateId) {
- return affiliateCouponRepository.findByAffiliateId(affiliateId);
- }
+@Override
+@Transactional(readOnly = true)
+public Optional<AffiliateCoupon> findByAffiliateIdOptional(UUID affiliateId) {
+return affiliateCouponRepository.findByAffiliateId(affiliateId);
+}
 
-	@Override
-	@Transactional
-	public AffiliateCoupon generateCouponForAffiliate(UUID affiliateId, BigDecimal discountPercentage) {
-		Affiliate affiliate = affiliateRepository.findById(affiliateId)
-				.orElseThrow(() -> new NotFoundException("Criador não encontrado."));
+@Override
+@Transactional(readOnly = true)
+public Optional<AffiliateCoupon> findByCode(String code) {
+return affiliateCouponRepository.findByCode(code);
+}
 
-		if (affiliate.getStatus() != AffiliateStatus.APPROVED) {
-			throw new IllegalStateException("Apenas criadores aprovados podem ter cupons ativos.");
-		}
+@Override
+@Transactional
+public AffiliateCoupon createAffiliateCoupon(UUID affiliateId, String code, BigDecimal discountPercentage) {
+if (code == null || code.isBlank()) {
+throw new IllegalArgumentException("Código do cupom é obrigatório.");
+}
 
-		if (discountPercentage.compareTo(BigDecimal.ZERO) < 0
-				|| discountPercentage.compareTo(new BigDecimal("5.00")) > 0) {
-			throw new IllegalArgumentException("O desconto do criador deve estar entre 0% e 5%.");
-		}
+if (!AffiliateCoupon.isValidDiscountPercentage(discountPercentage)) {
+throw new IllegalArgumentException("O desconto do criador deve estar entre 0% e 5%.");
+}
 
-		// Verifica se já existe um cupom para este criador
-		affiliateCouponRepository.findByAffiliateId(affiliateId).ifPresent(existing -> {
-			throw new IllegalStateException("Este criador já possui um cupom ativo.");
-		});
+if (affiliateCouponRepository.existsByAffiliateId(affiliateId)) {
+throw new IllegalStateException("Este criador já possui um cupom ativo.");
+}
 
-		// 1. Criar o cupom real no módulo de Marketing
-		String couponCode = "AFFILIATE_" + affiliate.getCode();
-		Coupon marketingCoupon = Coupon.builder().code(couponCode).type(Coupon.CouponType.PERCENTAGE)
-				.value(discountPercentage).active(true).isPublic(true) // Criadores precisam que seu cupom seja público
-																		// para compartilhamento
-				.usageLimit(null) // Sem limite total por padrão
-				.usageLimitPerUser(1) // Geralmente 1 uso por cliente para cupons de criador
-				.build();
+if (affiliateCouponRepository.findByCode(code).isPresent()) {
+throw new IllegalArgumentException("Código de cupom já existe: " + code);
+}
 
-		Coupon savedMarketingCoupon = couponService.create(marketingCoupon);
+AffiliateCoupon affiliateCoupon = AffiliateCoupon.builder()
+.id(UUID.randomUUID())
+.affiliateId(affiliateId)
+.code(code)
+.discountPercentage(discountPercentage)
+.active(true)
+.usedCount(0)
+.usageLimitPerUser(null)
+.build();
 
-		// 2. Criar o vínculo no módulo de Affiliate
-		AffiliateCoupon affiliateCoupon = AffiliateCoupon.builder().id(UUID.randomUUID()).affiliateId(affiliateId)
-				.couponId(savedMarketingCoupon.getId()).discountPercentage(discountPercentage).build();
+log.info("Criado cupom {} para o criador {}", code, affiliateId);
+return affiliateCouponRepository.save(affiliateCoupon);
+}
 
-		log.info("Gerado cupom {} para o criador {}", couponCode, affiliateId);
-		return affiliateCouponRepository.save(affiliateCoupon);
-	}
+@Override
+@Transactional
+public AffiliateCoupon updateDiscountPercentage(UUID affiliateId, BigDecimal newPercentage) {
+AffiliateCoupon affiliateCoupon = affiliateCouponRepository.findByAffiliateId(affiliateId)
+.orElseThrow(() -> new NotFoundException("Cupom não encontrado para este criador."));
 
-	@Override
-	@Transactional
-	public AffiliateCoupon updateDiscountPercentage(UUID affiliateId, BigDecimal newPercentage) {
-		AffiliateCoupon affiliateCoupon = affiliateCouponRepository.findByAffiliateId(affiliateId)
-				.orElseThrow(() -> new NotFoundException("Cupom não encontrado para este criador."));
+if (!AffiliateCoupon.isValidDiscountPercentage(newPercentage)) {
+throw new IllegalArgumentException("O desconto do criador deve estar entre 0% e 5%.");
+}
 
-		if (newPercentage.compareTo(BigDecimal.ZERO) < 0 || newPercentage.compareTo(new BigDecimal("5.00")) > 0) {
-			throw new IllegalArgumentException("O desconto do criador deve estar entre 0% e 5%.");
-		}
+affiliateCoupon.setDiscountPercentage(newPercentage);
+return affiliateCouponRepository.save(affiliateCoupon);
+}
 
-		affiliateCoupon.setDiscountPercentage(newPercentage);
+@Override
+@Transactional(readOnly = true)
+public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal) {
+AffiliateCoupon coupon = affiliateCouponRepository.findByCode(code)
+.orElseThrow(() -> new NotFoundException("Cupom não encontrado."));
 
-		// Atualiza o valor no cupom de marketing também
-		couponService.findById(affiliateCoupon.getCouponId()).ifPresent(coupon -> {
-			coupon.setValue(newPercentage);
-			couponService.update(coupon.getId(), coupon);
-		});
+if (!Boolean.TRUE.equals(coupon.getActive())) {
+return CouponValidationResult.invalid("Este cupom está inativo.");
+}
 
-		return affiliateCouponRepository.save(affiliateCoupon);
-	}
+// Anti self-use: affiliate cannot use their own coupon
+try {
+Affiliate affiliate = affiliateRepository.findById(coupon.getAffiliateId())
+.orElse(null);
+if (affiliate != null && affiliate.getUserId().equals(userId)) {
+return CouponValidationResult.invalid("Criadores não podem usar seus próprios cupons.");
+}
+} catch (Exception ignored) {
+// Allow the coupon if lookup fails
+}
+
+// Per-user usage limit
+if (coupon.getUsageLimitPerUser() != null && coupon.getUsageLimitPerUser() > 0 && userId != null) {
+int userUsageCount = affiliateCouponUsageGateway.getUsageCount(coupon.getId(), userId);
+if (userUsageCount >= coupon.getUsageLimitPerUser()) {
+return CouponValidationResult.invalid("Você atingiu o limite de uso deste cupom.");
+}
+}
+
+BigDecimal discountAmount = cartTotal.multiply(coupon.getDiscountPercentage())
+.divide(new BigDecimal("100"), 2, java.math.RoundingMode.HALF_UP);
+
+return CouponValidationResult.valid(null, discountAmount);
+}
+
+@Override
+@Transactional
+public void incrementUsage(String code, UUID userId, UUID orderId) {
+affiliateCouponRepository.findByCode(code).ifPresent(coupon -> {
+coupon.setUsedCount((coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1);
+affiliateCouponRepository.save(coupon);
+
+if (userId != null) {
+affiliateCouponUsageGateway.incrementUsage(coupon.getId(), userId, orderId);
+}
+});
+}
+
+@Override
+@Transactional
+public void decrementUsage(String code, UUID userId) {
+affiliateCouponRepository.findByCode(code).ifPresent(coupon -> {
+if (coupon.getUsedCount() != null && coupon.getUsedCount() > 0) {
+coupon.setUsedCount(coupon.getUsedCount() - 1);
+affiliateCouponRepository.save(coupon);
+}
+
+if (userId != null) {
+affiliateCouponUsageGateway.decrementUsage(coupon.getId(), userId);
+}
+});
+}
 }

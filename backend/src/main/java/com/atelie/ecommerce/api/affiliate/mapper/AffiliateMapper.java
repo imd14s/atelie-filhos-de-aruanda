@@ -82,23 +82,20 @@ public class AffiliateMapper {
 		}
 	}
 
-	/**
-	 * Converte AffiliateCoupon e detalhes do Cupom de Marketing para DTO.
-	 *
-	 * @param affiliateCoupon
-	 *            vínculo do criador
-	 * @param coupon
-	 *            detalhes do cupom no marketing
-	 * @return DTO enriquecido
-	 */
-	public AffiliateCouponDTO toAffiliateCouponDTO(
-			com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon affiliateCoupon,
-			com.atelie.ecommerce.domain.marketing.model.Coupon coupon) {
-		if (affiliateCoupon == null || coupon == null)
-			return null;
+/**
+ * Converte AffiliateCoupon self-contained para DTO.
+ *
+ * @param affiliateCoupon
+ * cupom do criador
+ * @return DTO do cupom
+ */
+public AffiliateCouponDTO toAffiliateCouponDTO(
+com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon affiliateCoupon) {
+if (affiliateCoupon == null)
+return null;
 
-		return new AffiliateCouponDTO(affiliateCoupon.getId(), affiliateCoupon.getAffiliateId(), coupon.getCode(),
-				affiliateCoupon.getDiscountPercentage(), coupon.getActive(), coupon.getUsedCount(),
-				coupon.getUsageLimit());
-	}
+return new AffiliateCouponDTO(affiliateCoupon.getId(), affiliateCoupon.getAffiliateId(),
+affiliateCoupon.getCode(), affiliateCoupon.getDiscountPercentage(), affiliateCoupon.getActive(),
+affiliateCoupon.getUsedCount(), affiliateCoupon.getUsageLimitPerUser());
+}
 }

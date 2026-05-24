@@ -36,32 +36,34 @@ class AffiliateCouponDDTTest {
 		@MethodSource("provideValidScenarios")
 		@DisplayName("[CF] {0}")
 		void createValidAffiliateCoupon(CouponScenario scenario) {
-			AffiliateCoupon coupon = AffiliateCoupon.builder().id(scenario.id()).affiliateId(scenario.affiliateId())
-					.couponId(scenario.couponId()).discountPercentage(scenario.discountPercentage())
-					.createdAt(scenario.createdAt()).updatedAt(scenario.updatedAt()).build();
+        AffiliateCoupon coupon = AffiliateCoupon.builder().id(scenario.id()).affiliateId(scenario.affiliateId())
+                .code(scenario.code()).active(scenario.active()).usedCount(scenario.usedCount())
+                .usageLimitPerUser(scenario.usageLimitPerUser()).discountPercentage(scenario.discountPercentage())
+                .createdAt(scenario.createdAt()).updatedAt(scenario.updatedAt()).build();
 
-			assertEquals(scenario.id(), coupon.getId());
-			assertEquals(scenario.affiliateId(), coupon.getAffiliateId());
-			assertEquals(scenario.couponId(), coupon.getCouponId());
-			assertEquals(scenario.discountPercentage(), coupon.getDiscountPercentage());
+        assertEquals(scenario.id(), coupon.getId());
+        assertEquals(scenario.affiliateId(), coupon.getAffiliateId());
+        assertEquals(scenario.code(), coupon.getCode());
+        assertEquals(scenario.discountPercentage(), coupon.getDiscountPercentage());
 		}
 
 		static Stream<CouponScenario> provideValidScenarios() {
-			LocalDateTime now = LocalDateTime.now();
-			return Stream.of(
-					new CouponScenario("T01: Cupom com desconto padrao 5%", UUID.randomUUID(), UUID.randomUUID(),
-							UUID.randomUUID(), new BigDecimal("5.00"), now, now),
-					new CouponScenario("T02: Cupom com desconto minimo 0%", UUID.randomUUID(), UUID.randomUUID(),
-							UUID.randomUUID(), new BigDecimal("0.00"), now, now),
-					new CouponScenario("T03: Cupom com desconto 2.5%", UUID.randomUUID(), UUID.randomUUID(),
-							UUID.randomUUID(), new BigDecimal("2.50"), now, now),
-					new CouponScenario("T04: Cupom com desconto 1%", UUID.randomUUID(), UUID.randomUUID(),
-							UUID.randomUUID(), new BigDecimal("1.00"), now, now));
+        LocalDateTime now = LocalDateTime.now();
+        return Stream.of(
+                new CouponScenario("T01: Cupom com desconto padrao 5%", UUID.randomUUID(), UUID.randomUUID(),
+                        "TESTCODE", true, 0, null, new BigDecimal("5.00"), now, now),
+                new CouponScenario("T02: Cupom com desconto minimo 0%", UUID.randomUUID(), UUID.randomUUID(),
+                        "TESTCODE", true, 0, null, new BigDecimal("0.00"), now, now),
+                new CouponScenario("T03: Cupom com desconto 2.5%", UUID.randomUUID(), UUID.randomUUID(),
+                        "TESTCODE", true, 0, null, new BigDecimal("2.50"), now, now),
+                new CouponScenario("T04: Cupom com desconto 1%", UUID.randomUUID(), UUID.randomUUID(),
+                        "TESTCODE", true, 0, null, new BigDecimal("1.00"), now, now));
 		}
 
-		record CouponScenario(String description, UUID id, UUID affiliateId, UUID couponId,
-				BigDecimal discountPercentage, LocalDateTime createdAt, LocalDateTime updatedAt) {
-		}
+        record CouponScenario(String description, UUID id, UUID affiliateId, String code, Boolean active,
+                Integer usedCount, Integer usageLimitPerUser, BigDecimal discountPercentage, LocalDateTime createdAt,
+                LocalDateTime updatedAt) {
+        }
 	}
 
 	@Nested
@@ -120,11 +122,18 @@ class AffiliateCouponDDTTest {
 			assertEquals(new BigDecimal("5.00"), AffiliateCoupon.MAX_DISCOUNT_PERCENTAGE);
 		}
 
-		@Test
-		@DisplayName("[CF] T19: defaultDiscountPercentage retorna 5%")
-		void defaultDiscountPercentageReturnsMax() {
-			assertEquals(new BigDecimal("5.00"), AffiliateCoupon.defaultDiscountPercentage());
-		}
+        @Test
+        @DisplayName("[CF] T19: defaultDiscountPercentage retorna 5%")
+        void defaultDiscountPercentageReturnsMax() {
+            assertEquals(new BigDecimal("5.00"), AffiliateCoupon.defaultDiscountPercentage());
+        }
+
+        @Test
+        @DisplayName("[BC] T19b: isValidDiscountPercentage boundary at exactly max")
+        void isValidDiscountPercentageAtBoundary() {
+            assertTrue(AffiliateCoupon.isValidDiscountPercentage(AffiliateCoupon.MAX_DISCOUNT_PERCENTAGE));
+            assertFalse(AffiliateCoupon.isValidDiscountPercentage(new BigDecimal("5.01")));
+        }
 	}
 
 	@Nested
@@ -134,11 +143,12 @@ class AffiliateCouponDDTTest {
 		@Test
 		@DisplayName("[SI] T20: Nao ha campos de texto para XSS no AffiliateCoupon")
 		void noXssFieldsInAffiliateCoupon() {
-			AffiliateCoupon coupon = AffiliateCoupon.builder().id(UUID.randomUUID()).affiliateId(UUID.randomUUID())
-					.couponId(UUID.randomUUID()).discountPercentage(new BigDecimal("5.00")).build();
+        AffiliateCoupon coupon = AffiliateCoupon.builder().id(UUID.randomUUID()).affiliateId(UUID.randomUUID())
+                .code("TESTCODE").active(true).usedCount(0).usageLimitPerUser(null)
+                .discountPercentage(new BigDecimal("5.00")).build();
 
-			assertNotNull(coupon);
-			assertEquals(new BigDecimal("5.00"), coupon.getDiscountPercentage());
+        assertNotNull(coupon);
+        assertEquals(new BigDecimal("5.00"), coupon.getDiscountPercentage());
 		}
 	}
 
@@ -150,35 +160,37 @@ class AffiliateCouponDDTTest {
 		@MethodSource("provideBoundaryScenarios")
 		@DisplayName("[BC] {0}")
 		void boundaryTests(BoundaryScenario scenario) {
-			AffiliateCoupon coupon = AffiliateCoupon.builder().id(scenario.id()).affiliateId(scenario.affiliateId())
-					.couponId(scenario.couponId()).discountPercentage(scenario.discountPercentage()).build();
+            AffiliateCoupon coupon = AffiliateCoupon.builder().id(scenario.id()).affiliateId(scenario.affiliateId())
+                    .code(scenario.code()).active(scenario.active()).usedCount(scenario.usedCount())
+                    .usageLimitPerUser(scenario.usageLimitPerUser()).discountPercentage(scenario.discountPercentage())
+                    .build();
 
 			assertEquals(scenario.id(), coupon.getId());
 			assertEquals(scenario.discountPercentage(), coupon.getDiscountPercentage());
 		}
 
-		static Stream<BoundaryScenario> provideBoundaryScenarios() {
-			return Stream.of(
-					new BoundaryScenario("T21: Todos os IDs iguais", UUID.randomUUID(), UUID.randomUUID(),
-							UUID.randomUUID(), new BigDecimal("5.00")),
-					new BoundaryScenario("T22: Desconto com muitas casas decimais", UUID.randomUUID(),
-							UUID.randomUUID(), UUID.randomUUID(), new BigDecimal("5.00000001")),
-					new BoundaryScenario("T23: Desconto zero", UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-							new BigDecimal("0.00")));
-		}
+        static Stream<BoundaryScenario> provideBoundaryScenarios() {
+            return Stream.of(
+                    new BoundaryScenario("T21: Todos os IDs iguais", UUID.randomUUID(), UUID.randomUUID(),
+                            "TESTCODE", true, 0, null, new BigDecimal("5.00")),
+                    new BoundaryScenario("T22: Desconto com muitas casas decimais", UUID.randomUUID(),
+                            UUID.randomUUID(), "TESTCODE", true, 0, null, new BigDecimal("5.00000001")),
+                    new BoundaryScenario("T23: Desconto zero", UUID.randomUUID(), UUID.randomUUID(), "TESTCODE",
+                            true, 0, null, new BigDecimal("0.00")));
+        }
 
-		record BoundaryScenario(String description, UUID id, UUID affiliateId, UUID couponId,
-				BigDecimal discountPercentage) {
-		}
+        record BoundaryScenario(String description, UUID id, UUID affiliateId, String code, Boolean active,
+                Integer usedCount, Integer usageLimitPerUser, BigDecimal discountPercentage) {
+        }
 
 		@Test
 		@DisplayName("[BC] T24: Todos os campos nulos")
 		void allFieldsNull() {
-			AffiliateCoupon coupon = AffiliateCoupon.builder().build();
-			assertNull(coupon.getId());
-			assertNull(coupon.getAffiliateId());
-			assertNull(coupon.getCouponId());
-			assertNull(coupon.getDiscountPercentage());
+        AffiliateCoupon coupon = AffiliateCoupon.builder().build();
+            assertNull(coupon.getId());
+            assertNull(coupon.getAffiliateId());
+            assertNull(coupon.getCode());
+            assertNull(coupon.getDiscountPercentage());
 		}
 	}
 
@@ -211,15 +223,15 @@ class AffiliateCouponDDTTest {
 		@Test
 		@DisplayName("[CF] T27: equals e hashCode funcionam")
 		void equalsAndHashCode() {
-			UUID id = UUID.randomUUID();
-			UUID affiliateId = UUID.randomUUID();
-			UUID couponId = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+            UUID affiliateId = UUID.randomUUID();
+            String code = "TESTCODE";
 
-			AffiliateCoupon coupon1 = AffiliateCoupon.builder().id(id).affiliateId(affiliateId).couponId(couponId)
-					.build();
+            AffiliateCoupon coupon1 = AffiliateCoupon.builder().id(id).affiliateId(affiliateId).code(code)
+                    .active(true).usedCount(0).usageLimitPerUser(null).build();
 
-			AffiliateCoupon coupon2 = AffiliateCoupon.builder().id(id).affiliateId(affiliateId).couponId(couponId)
-					.build();
+            AffiliateCoupon coupon2 = AffiliateCoupon.builder().id(id).affiliateId(affiliateId).code(code)
+                    .active(true).usedCount(0).usageLimitPerUser(null).build();
 
 			assertEquals(coupon1, coupon2);
 			assertEquals(coupon1.hashCode(), coupon2.hashCode());

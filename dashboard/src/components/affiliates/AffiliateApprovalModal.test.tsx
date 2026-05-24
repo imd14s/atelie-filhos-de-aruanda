@@ -85,18 +85,18 @@ const submitButton = screen.getByRole('button', { name: 'Aprovar Afiliado' });
     });
 
 it('deve exibir erro para desconto de cupom inválido', async () => {
-        renderApprovalModal();
+renderApprovalModal();
 
-        const discountInput = screen.getByLabelText(/Desconto do Cupom/i);
-        fireEvent.change(discountInput, { target: { value: '50' } });
+const discountInput = screen.getByLabelText(/Desconto do Cupom/i);
+fireEvent.change(discountInput, { target: { value: '50' } });
 
-        const submitButton = screen.getByRole('button', { name: 'Aprovar Afiliado' });
-        fireEvent.click(submitButton);
+const submitButton = screen.getByRole('button', { name: 'Aprovar Afiliado' });
+fireEvent.click(submitButton);
 
-        await waitFor(() => {
-            expect(screen.getByText(/O desconto do cupom deve estar entre 1% e 30%/i)).toBeInTheDocument();
-        });
-    });
+await waitFor(() => {
+expect(screen.getByText(/O desconto do cupom deve estar entre 0% e 5%/i)).toBeInTheDocument();
+});
+});
   });
 
   describe('Submissão', () => {

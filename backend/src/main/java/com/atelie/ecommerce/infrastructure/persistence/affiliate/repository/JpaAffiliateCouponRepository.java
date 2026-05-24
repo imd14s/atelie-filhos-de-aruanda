@@ -8,14 +8,22 @@ import org.springframework.stereotype.Repository;
 
 import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateCouponEntity;
 
+/**
+ * Spring Data JPA repository for {@link AffiliateCouponEntity}.
+ * Queries the self-contained {@code affiliate_coupons} table.
+ */
 @Repository
 public interface JpaAffiliateCouponRepository extends JpaRepository<AffiliateCouponEntity, UUID> {
 
-	Optional<AffiliateCouponEntity> findByAffiliateId(UUID affiliateId);
+/** Finds an affiliate coupon by the affiliate's UUID. */
+Optional<AffiliateCouponEntity> findByAffiliateId(UUID affiliateId);
 
-	Optional<AffiliateCouponEntity> findByCouponId(UUID couponId);
+/** Finds an affiliate coupon by its code (e.g. "AXE777"). */
+Optional<AffiliateCouponEntity> findByCode(String code);
 
-	boolean existsByAffiliateId(UUID affiliateId);
+/** Checks if an affiliate already has a coupon. */
+boolean existsByAffiliateId(UUID affiliateId);
 
-	void deleteByAffiliateId(UUID affiliateId);
+/** Deletes the coupon for a given affiliate. */
+void deleteByAffiliateId(UUID affiliateId);
 }

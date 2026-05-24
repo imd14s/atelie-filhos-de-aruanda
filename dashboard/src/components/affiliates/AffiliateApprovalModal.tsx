@@ -21,21 +21,19 @@ export function AffiliateApprovalModal({
   affiliate,
   onApprove,
 }: AffiliateApprovalModalProps) {
-  const [commissionRate, setCommissionRate] = useState(10);
-  const [couponDiscount, setCouponDiscount] = useState(5);
-  const [couponCode, setCouponCode] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+const [commissionRate, setCommissionRate] = useState(10);
+const [couponDiscount, setCouponDiscount] = useState(5);
+const [loading, setLoading] = useState(false);
+const [error, setError] = useState<string | null>(null);
 
   /**
    * Resets form to default values
    */
-  const resetForm = () => {
-    setCommissionRate(10);
-    setCouponDiscount(5);
-    setCouponCode('');
-    setError(null);
-  };
+const resetForm = () => {
+setCommissionRate(10);
+setCouponDiscount(5);
+setError(null);
+};
 
   /**
    * Handles modal close
@@ -57,20 +55,19 @@ export function AffiliateApprovalModal({
       return;
     }
 
-    if (couponDiscount < 1 || couponDiscount > 30) {
-      setError('O desconto do cupom deve estar entre 1% e 30%');
-      return;
-    }
+if (couponDiscount < 0 || couponDiscount > 5) {
+setError('O desconto do cupom deve estar entre 0% e 5%');
+return;
+}
 
     try {
       setLoading(true);
       setError(null);
-      await onApprove(affiliate.id, {
-        affiliateId: affiliate.id,
-        commissionRate,
-        couponDiscountPercentage: couponDiscount,
-        couponCode: couponCode || undefined,
-      });
+await onApprove(affiliate.id, {
+affiliateId: affiliate.id,
+commissionRate,
+couponDiscountPercentage: couponDiscount,
+});
       handleClose();
     } catch (exception) {
       setError('Erro ao aprovar afiliado. Tente novamente.');
@@ -119,42 +116,26 @@ export function AffiliateApprovalModal({
           </p>
         </div>
 
-      {/* Coupon Discount Configuration */}
-      <div>
-        <label htmlFor="coupon-discount" className="block text-sm font-medium text-gray-700 mb-2">
-          Desconto do Cupom (%)
-        </label>
-        <input
-          id="coupon-discount"
-          type="number"
-          min="1"
-          max="30"
-          step="0.5"
-          value={couponDiscount}
-          onChange={(event) => setCouponDiscount(Number(event.target.value))}
-          className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-        />
-        <p className="mt-1 text-xs text-gray-500">
-          Percentual de desconto que será aplicado aos clientes que usarem o cupom do afiliado.
-        </p>
-      </div>
-
-      {/* Coupon Code */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Código do Cupom
-        </label>
-        <input
-          type="text"
-          value={couponCode}
-          onChange={(event) => setCouponCode(event.target.value)}
-          placeholder="Ex: AFILIADO10"
-          className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-        />
-        <p className="mt-1 text-xs text-gray-500">
-          Código do cupom que será gerado para o afiliado.
-        </p>
-      </div>
+{/* Coupon Discount Configuration */}
+<div>
+<label htmlFor="coupon-discount" className="block text-sm font-medium text-gray-700 mb-2">
+Desconto do Cupom (%)
+</label>
+<input
+id="coupon-discount"
+type="number"
+min="0"
+max="5"
+step="0.5"
+value={couponDiscount}
+onChange={(event) => setCouponDiscount(Number(event.target.value))}
+className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+/>
+<p className="mt-1 text-xs text-gray-500">
+Percentual de desconto que será aplicado aos clientes que usarem o cupom do afiliado.
+O cupom usará o código do criador: <span className="font-mono font-bold text-indigo-700">{affiliate.code}</span>
+</p>
+</div>
 
         {/* Preview */}
         <div className="bg-gray-50 rounded-lg p-4">

@@ -18,7 +18,6 @@ import com.atelie.ecommerce.application.dto.affiliate.AffiliateDTO;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateRequest;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
-import com.atelie.ecommerce.domain.marketing.model.Coupon;
 
 class AffiliateMapperDDTTest {
 
@@ -353,34 +352,7 @@ class AffiliateMapperDDTTest {
 
         @Test
         void toAffiliateCouponDTO_NullAffiliateCoupon_ReturnsNull() {
-            Coupon coupon = Coupon.builder()
-                    .id(UUID.randomUUID())
-                    .code("TEST")
-                    .active(true)
-                    .usedCount(0)
-                    .usageLimit(100)
-                    .build();
-
-            AffiliateCouponDTO result = mapper.toAffiliateCouponDTO(null, coupon);
-            assertNull(result);
-        }
-
-        @Test
-        void toAffiliateCouponDTO_NullCoupon_ReturnsNull() {
-            com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon affiliateCoupon =
-                    com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon.builder()
-                            .id(UUID.randomUUID())
-                            .affiliateId(UUID.randomUUID())
-                            .discountPercentage(new BigDecimal("10.0"))
-                            .build();
-
-            AffiliateCouponDTO result = mapper.toAffiliateCouponDTO(affiliateCoupon, null);
-            assertNull(result);
-        }
-
-        @Test
-        void toAffiliateCouponDTO_BothNull_ReturnsNull() {
-            AffiliateCouponDTO result = mapper.toAffiliateCouponDTO(null, null);
+            AffiliateCouponDTO result = mapper.toAffiliateCouponDTO(null);
             assertNull(result);
         }
 
@@ -393,18 +365,14 @@ class AffiliateMapperDDTTest {
                     com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon.builder()
                             .id(affiliateCouponId)
                             .affiliateId(affiliateId)
+                            .code("AFFILIATE15")
                             .discountPercentage(new BigDecimal("15.0"))
+                            .active(true)
+                            .usedCount(5)
+                            .usageLimitPerUser(50)
                             .build();
 
-            Coupon coupon = Coupon.builder()
-                    .id(UUID.randomUUID())
-                    .code("AFFILIATE15")
-                    .active(true)
-                    .usedCount(5)
-                    .usageLimit(50)
-                    .build();
-
-            AffiliateCouponDTO result = mapper.toAffiliateCouponDTO(affiliateCoupon, coupon);
+            AffiliateCouponDTO result = mapper.toAffiliateCouponDTO(affiliateCoupon);
 
             assertNotNull(result);
             assertEquals(affiliateCouponId, result.id());

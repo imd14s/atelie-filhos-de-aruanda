@@ -51,10 +51,9 @@ export interface AffiliateFilters {
 }
 
 export interface AffiliateApprovalRequest {
-  affiliateId: string;
-  commissionRate: number;
-  couponDiscountPercentage: number;
-  couponCode?: string;
+affiliateId: string;
+commissionRate: number;
+couponDiscountPercentage: number;
 }
 
 export interface AffiliateCommissionUpdateRequest {
@@ -66,16 +65,17 @@ export interface AffiliateCouponUpdateRequest {
 }
 
 export interface AffiliateCreateRequest {
-  name: string;
-  email: string;
-  document?: string;
-  code: string;
-  commissionRate: number;
-  bankCode?: string;
-  bankAgency?: string;
-  bankAccount?: string;
-  bankAccountType?: string;
-  pixKey?: string;
+name: string;
+email: string;
+document?: string;
+code: string;
+commissionRate: number;
+couponDiscountPercentage?: number;
+bankCode?: string;
+bankAgency?: string;
+bankAccount?: string;
+bankAccountType?: string;
+pixKey?: string;
 }
 
 export interface PaginatedResponse<T> {

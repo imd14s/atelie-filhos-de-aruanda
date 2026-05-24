@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateCreateRequest;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateUpdateRequest;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.application.service.auth.PasswordResetService;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateAlreadyExistsException;
@@ -22,16 +23,20 @@ import com.atelie.ecommerce.domain.auth.model.User;
 @Service
 public class AffiliateServiceImpl implements AffiliateService {
 
-	private final AffiliateRepository affiliateRepository;
-	private final com.atelie.ecommerce.domain.auth.UserRepository userRepository;
-	private final PasswordResetService passwordResetService;
+private final AffiliateRepository affiliateRepository;
+private final com.atelie.ecommerce.domain.auth.UserRepository userRepository;
+private final PasswordResetService passwordResetService;
+private final AffiliateCouponService affiliateCouponService;
 
-	public AffiliateServiceImpl(AffiliateRepository affiliateRepository,
-			com.atelie.ecommerce.domain.auth.UserRepository userRepository, PasswordResetService passwordResetService) {
-		this.affiliateRepository = affiliateRepository;
-		this.userRepository = userRepository;
-		this.passwordResetService = passwordResetService;
-	}
+public AffiliateServiceImpl(AffiliateRepository affiliateRepository,
+com.atelie.ecommerce.domain.auth.UserRepository userRepository,
+PasswordResetService passwordResetService,
+AffiliateCouponService affiliateCouponService) {
+this.affiliateRepository = affiliateRepository;
+this.userRepository = userRepository;
+this.passwordResetService = passwordResetService;
+this.affiliateCouponService = affiliateCouponService;
+}
 
 	@Override
 	public Affiliate findById(UUID affiliateId) {
@@ -116,9 +121,15 @@ public class AffiliateServiceImpl implements AffiliateService {
 				.appliedAt(LocalDateTime.now()).approvedAt(LocalDateTime.now()).createdAt(LocalDateTime.now())
 				.updatedAt(LocalDateTime.now()).build();
 
-		Affiliate savedAffiliate = affiliateRepository.save(affiliate);
+Affiliate savedAffiliate = affiliateRepository.save(affiliate);
 
-		// 3. Disparar e-mail de convite (Onboarding)
+// 3. Criar cupom do criador (código = código do criador, desconto = 5%)
+java.math.BigDecimal discountPercentage = request.couponDiscountPercentage() != null
+? request.couponDiscountPercentage()
+: java.math.BigDecimal.valueOf(5.00);
+affiliateCouponService.createAffiliateCoupon(savedAffiliate.getId(), savedAffiliate.getCode(), discountPercentage);
+
+// 4. Disparar e-mail de convite (Onboarding)
 		try {
 			passwordResetService.requestAffiliateInvite(user.getEmail(), savedAffiliate.getCode());
         } catch (Exception exception) {

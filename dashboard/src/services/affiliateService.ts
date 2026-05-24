@@ -1,6 +1,6 @@
 import { api } from '../api/axios';
 import type { AffiliateMetrics } from '../types/affiliateMetrics';
-import type { AffiliateCouponResponse, ValidateCouponResponse } from '../types/affiliateCoupon';
+import type { AffiliateCoupon, ValidateCouponResponse } from '../types/affiliateCoupon';
 import type { AffiliateCommission } from '../types/affiliateCommission';
 import type { Affiliate } from '../types/affiliate';
 
@@ -23,8 +23,8 @@ export const AffiliateService = {
    * Get affiliate coupon information
    * @returns Affiliate coupon details
    */
-  getMyCoupon: async (): Promise<AffiliateCouponResponse> => {
-    const { data } = await api.get<AffiliateCouponResponse>('/affiliate/coupon');
+getMyCoupon: async (): Promise<AffiliateCoupon> => {
+const { data } = await api.get<AffiliateCoupon>('/affiliate/coupon');
     return data;
   },
 

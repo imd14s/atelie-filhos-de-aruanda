@@ -76,8 +76,8 @@ public class AdminAffiliateControllerDDTTest {
 	@WithMockUser(roles = "ADMIN")
 	@DisplayName("POST /api/admin/affiliates - Success (New User + Affiliate)")
 	void create_ShouldCreateUserAndAffiliate_WhenValid() throws Exception {
-		AffiliateCreateRequest request = new AffiliateCreateRequest("New Affiliate", "new@affiliate.com", "98765432100",
-				"NEW_CODE", new BigDecimal("15.00"), "237", "0001", "99999-9", "CHECKING", "new@pix.com");
+    AffiliateCreateRequest request = new AffiliateCreateRequest("New Affiliate", "new@affiliate.com", "98765432100",
+        "NEW_CODE", new BigDecimal("15.00"), BigDecimal.valueOf(5.00), "237", "0001", "99999-9", "CHECKING", "new@pix.com");
 
 		mockMvc.perform(post("/api/admin/affiliates").with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated())

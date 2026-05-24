@@ -77,7 +77,7 @@ class OrderServiceTest {
 	private com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService affiliateCommissionService;
 
 	@Mock
-	private com.atelie.ecommerce.domain.affiliate.repository.AffiliateCouponRepository affiliateCouponRepository;
+	private com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService affiliateCouponService;
 
 	@Mock
 	private com.atelie.ecommerce.application.service.affiliate.AffiliateService affiliateService;
@@ -94,7 +94,7 @@ class OrderServiceTest {
 		orderService = new OrderService(orderRepository, userRepository, productRepository, variantRepository,
 				inventoryService, auditService, communicationService, invoiceService, shippingAutomationService,
 				paymentService, couponService, staffNotificationService, shippingService, securityValidator,
-				affiliateCommissionService, affiliateCouponRepository, affiliateService);
+				affiliateCommissionService, affiliateCouponService, affiliateService);
 		productId = UUID.randomUUID();
 		variantId = UUID.randomUUID();
 
