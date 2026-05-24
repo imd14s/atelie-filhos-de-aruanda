@@ -54,23 +54,23 @@ public MercadoPagoPaymentDriver(Environment environment, RestClient.Builder rest
 	public Map<String, Object> execute(Map<String, Object> request, Map<String, Object> config) {
 		String action = (String) request.getOrDefault("action", "CREATE");
 		if ("REFUND".equalsIgnoreCase(action)) {
-			return executeRefund(request, config);
+			return executeRefund(request);
 		}
 		if ("GET_INSTALLMENTS".equalsIgnoreCase(action)) {
-			return executeGetInstallments(request, config);
+			return executeGetInstallments(request);
 		}
 		if ("SEARCH".equalsIgnoreCase(action)) {
-			return executeSearch(request, config);
+			return executeSearch(request);
 		}
 		if ("GET".equalsIgnoreCase(action)) {
-			return executeGet(request, config);
+			return executeGet(request);
 		}
 		return executePayment(request, config);
 	}
 
-	private Map<String, Object> executeGetInstallments(Map<String, Object> request, Map<String, Object> config) {
+	private Map<String, Object> executeGetInstallments(Map<String, Object> request) {
 		try {
-			String accessToken = getAccessToken(config);
+			String accessToken = getAccessToken();
 			Object amountObj = request.get("amount");
 			if (amountObj == null) {
 				throw new IllegalArgumentException("Amount is required for installments");
@@ -109,7 +109,7 @@ if (cardBin != null && !cardBin.isBlank())
 
 	private Map<String, Object> executePayment(Map<String, Object> request, Map<String, Object> config) {
 		try {
-			String accessToken = getAccessToken(config);
+			String accessToken = getAccessToken();
 			String apiUrl = getBaseUrl() + "/v1/payments";
 
 			String orderId = coerceToString(request.get("orderId"));
@@ -139,15 +139,7 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
           coerceToBigDecimal(shippingMap.get("price")), coerceToString(shippingMap.get("serviceId")));
 			}
 
-			// Modo padrão 'production' para segurança caso não esteja configurado
-			// explicitamente
-			String mode = coerceToString(config.getOrDefault("mode", "production"));
 			log.info("[MP-PAYMENT] Iniciando processamento de pagamento em modo: {}", mode.toUpperCase());
-
-			if (!"production".equalsIgnoreCase(mode) && !"sandbox".equalsIgnoreCase(mode)) {
-				log.warn("[MP-PAYMENT] Modo desconhecido '{}', assumindo PRODUCTION por segurança.", mode);
-				mode = "production";
-			}
 
 			boolean isCardPayment = (token != null && !token.isBlank()) || (cardId != null && !cardId.isBlank());
 
@@ -398,9 +390,9 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 		return value == null ? null : value.toString();
 	}
 
-private Map<String, Object> executeGet(Map<String, Object> request, Map<String, Object> config) {
+private Map<String, Object> executeGet(Map<String, Object> request) {
     try {
-      String accessToken = getAccessToken(config);
+      String accessToken = getAccessToken();
       String paymentId = (String) request.get("paymentId");
       String apiUrl = getBaseUrl() + "/v1/payments/" + paymentId;
 
@@ -422,9 +414,9 @@ log.info("[MP-GET] Consultando pagamento: {}", paymentId);
 		}
 	}
 
-private Map<String, Object> executeSearch(Map<String, Object> request, Map<String, Object> config) {
+private Map<String, Object> executeSearch(Map<String, Object> request) {
     try {
-      String accessToken = getAccessToken(config);
+      String accessToken = getAccessToken();
       String externalReference = (String) request.get("external_reference");
       String apiUrl = getBaseUrl() + "/v1/payments/search?external_reference=" + externalReference;
 
@@ -463,9 +455,9 @@ private Map<String, Object> executeSearch(Map<String, Object> request, Map<Strin
 		}
 	}
 
-	private Map<String, Object> executeRefund(Map<String, Object> request, Map<String, Object> config) {
+	private Map<String, Object> executeRefund(Map<String, Object> request) {
 		try {
-			String accessToken = getAccessToken(config);
+			String accessToken = getAccessToken();
 			String paymentId = (String) request.get("paymentId");
 String apiUrl = getBaseUrl() + "/v1/payments/" + paymentId + "/refunds";
 
@@ -492,18 +484,21 @@ String apiUrl = getBaseUrl() + "/v1/payments/" + paymentId + "/refunds";
 		}
 	}
 
-	private String getAccessToken(Map<String, Object> config) {
-		String currentMode = (config != null && config.containsKey("mode")) ? (String) config.get("mode") : mode;
-
-		String activeToken = "sandbox".equalsIgnoreCase(currentMode) ? sandboxAccessToken : productionAccessToken;
+	/**
+	 * Returns the active Mercado Pago access token resolved from the {@code .env}
+	 * via {@code app.mercadopago.mode}. There is no DB or per-request override:
+	 * credentials are environment-controlled only.
+	 */
+	private String getAccessToken() {
+		String activeToken = "sandbox".equalsIgnoreCase(mode) ? sandboxAccessToken : productionAccessToken;
 
 		if (activeToken != null && !activeToken.isBlank()) {
 			String masked = activeToken.length() > 10 ? activeToken.substring(0, 10) + "..." : "***";
-			log.info("[MP-DRIVER] Usando credenciais de {}. Token: {}", currentMode.toUpperCase(), masked);
+			log.info("[MP-DRIVER] Usando credenciais de {}. Token: {}", mode.toUpperCase(), masked);
 			return activeToken;
 		}
 
-		log.warn("[MP-DRIVER] Nenhum Access Token configurado para o modo {}", currentMode);
+		log.warn("[MP-DRIVER] Nenhum Access Token configurado para o modo {}", mode);
 		return null;
 	}
 

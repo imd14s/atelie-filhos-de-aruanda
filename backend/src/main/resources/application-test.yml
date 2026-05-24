@@ -16,13 +16,16 @@ app:
     mode: sandbox
   melhorenvio:
     mode: sandbox
-  
+
   # Local storage for tests (no external dependencies)
   storage:
     provider: local
     local:
       path: ./test-uploads
       base-url: http://localhost:8000/api/local-media
+
+# Mercado Pago API URL — hardcoded em testes para isolar do .env
+MP_API_URL: https://api.mercadopago.com
 
 logging:
   level:

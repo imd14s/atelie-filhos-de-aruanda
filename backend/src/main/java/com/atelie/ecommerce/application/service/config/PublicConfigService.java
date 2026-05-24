@@ -26,6 +26,9 @@ public class PublicConfigService {
 	private final ServiceProviderConfigGateway providerConfigGateway;
 	private final ObjectMapper objectMapper;
 
+	@Value("${app.mercadopago.mode}")
+	private String mode;
+
 	@Value("${app.mercadopago.sandbox.public-key:}")
 	private String sandboxPublicKey;
 
@@ -60,20 +63,30 @@ public class PublicConfigService {
 	/**
 	 * Builds the public Mercado Pago configuration consumed by the storefront.
 	 *
-	 * <p>Hybrid contract:
+	 * <p>Contract:
 	 * <ul>
-	 *   <li><b>publicKey</b> is read from the {@code .env} (sensitive credential).</li>
-	 *   <li><b>mode</b> and method flags come from
-	 *       {@code service_provider_configs.config_json} for {@code MERCADO_PAGO/PRODUCTION},
-	 *       so the admin Dashboard controls them.</li>
+	 *   <li><b>mode</b> and <b>publicKey</b> come exclusively from the {@code .env}
+	 *       via {@code app.mercadopago.*} properties (credentials and environment
+	 *       selection are environment-controlled, not Dashboard-controlled).</li>
+	 *   <li><b>Method flags</b> (PIX/card active, discounts, max installments) still
+	 *       come from {@code service_provider_configs.config_json} so the admin
+	 *       Dashboard can toggle behavior without redeploying.</li>
 	 * </ul>
 	 *
-	 * <p>Returns a disabled response when the provider config is missing, the JSON is
-	 * malformed or the public key for the requested {@code mode} is not configured.
+	 * <p>Returns a disabled response when the provider config row is missing, the
+	 * JSON is malformed, or the public key for the active mode is not configured.
 	 *
 	 * @return the public Mercado Pago configuration projection.
 	 */
 	public MercadoPagoConfigResponse getMercadoPagoPublicKey() {
+		String resolvedMode = mode == null ? "" : mode.toLowerCase();
+		String publicKey = "sandbox".equals(resolvedMode) ? sandboxPublicKey : productionPublicKey;
+
+		if (publicKey == null || publicKey.isBlank()) {
+			log.warn("[MP-PUBLIC] publicKey ausente no .env para mode={}. Retornando disabled.", resolvedMode);
+			return MercadoPagoConfigResponse.asDisabled();
+		}
+
 		Optional<String> configJson = providerConfigGateway.findConfigJson(PROVIDER_CODE, CONFIG_ENVIRONMENT);
 
 		if (configJson.isEmpty()) {
@@ -86,14 +99,6 @@ public class PublicConfigService {
 			root = objectMapper.readTree(configJson.get());
 		} catch (Exception parseException) {
 			log.warn("[MP-PUBLIC] JSON inválido em service_provider_configs: {}", parseException.getMessage());
-			return MercadoPagoConfigResponse.asDisabled();
-		}
-
-		String mode = root.path("mode").asText("production").toLowerCase();
-		String publicKey = "sandbox".equals(mode) ? sandboxPublicKey : productionPublicKey;
-
-		if (publicKey == null || publicKey.isBlank()) {
-			log.warn("[MP-PUBLIC] publicKey ausente no .env para mode={}. Retornando disabled.", mode);
 			return MercadoPagoConfigResponse.asDisabled();
 		}
 
