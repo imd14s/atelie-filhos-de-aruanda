@@ -4108,12 +4108,12 @@ getAll: async (): Promise<PaymentProvider[]> => {
 
 ### Solução Adotada
 1. **`MercadoPagoCategoryMapper.java`** (NOVO): Componente Spring com mapeamento keyword→MP category ID.
-   - Keywords `home`: vela, incens, orixá, imagem, santo, guia, terço, pomba-gira, patuá, defumação, banho, erva, ferramenta, ogum, congá, assentamento, alfange, espada, coroa, cachimbo, atabaque, agogô, xequerê, maraca, adarrum.
-   - Keywords `services`: consulta, espiritual, passes, curso, workshop, aula, cobrança, oferta, despacho, ebó, trabalho, firma, umbanda, candomblé, kardec, quimbanda, esoter, mediun, sessão.
-   - Fallback: `"others"` quando nenhum keyword match.
-   - Sanitização: trim, max 255 chars, detecção de `<`, `>`, `\0`, `\n`, `\r` (retorna `"others"`).
-   - Normalização: lowercase + strip accents para matching insensível.
-   - Ordem de busca: name primeiro, depois categoryId.
+- Keywords `home`: vela, incens, orixá, imagem, santo, guia, terço, pomba-gira, patuá, defumação, banho, erva, ferramenta, ogum, congá, assentamento, alfange, espada, coroa, cachimbo, atabaque, agogô, xequerê, maraca, adarrum.
+- Keywords `services`: consulta, espiritual, passes, curso, workshop, aula, cobrança, oferta, despacho, ebó, trabalho, firma, umbanda, candomblé, kardec, quimbanda, esoter, mediun, sessão.
+- Fallback: `"others"` quando nenhum keyword match.
+- Sanitização: trim, max 255 chars, detecção de `<`, `>`, `\0`, `\n`, `\r` (retorna `"others"`).
+- Normalização: lowercase + strip accents para matching insensível.
+- Ordem de busca: name primeiro, depois categoryId.
 
 2. **`MercadoPagoGatewayAdapter.java:117`**: trocado ternário hardcoded por `categoryMapper.map(item.getCategoryId(), item.getName())`.
 
@@ -4139,3 +4139,29 @@ getAll: async (): Promise<PaymentProvider[]> => {
 
 ### Lição Aprendida
 **Campos de integração com gateway externo nunca devem receber valores internos crus.** O `category_id` do MP espera IDs dele (`home`, `services`, `others`), não nomes de categorias do nosso catálogo. Sem mapper, o valor ou era ininteligível para o MP (nomes domésticos) ou caía em fallback genérico (`"others"`) — ambos prejudicam scoring antifraude. Padrão: todo campo enviado a API externa deve passar por mapper dedicado que traduz do domínio interno para o vocabulário do gateway.
+
+---
+
+## Fix - CPF não ficava salvo na conta do comprador após checkout (2026-05-25)
+
+### Problema Identificado
+Após realizar uma compra pelo projeto Store, o CPF preenchido no checkout não ficava salvo/visível na conta do comprador, enquanto o telefone funcionava corretamente.
+
+### Causa Raiz
+1. **CRÍTICO**: O `UserProfile` domain record e seu inner record `ApiData` não incluíam os campos `document` e `documentType`. Embora o `CheckoutService.updateProfileIfMissing()` salvasse corretamente o CPF no banco, o `GET /api/users/profile` descartava esses campos no mapeamento `UserProfile.fromDomain()` → `UserProfile.toApiData()` → `UserProfileResponse`. O `cellphone` funcionava porque estava presente em toda a cadeia.
+2. **SECUNDÁRIO**: O frontend `UserEditModal.tsx` usava `api.patch('/users/profile')` mas o backend só tinha `@PutMapping` para `/api/users/profile` (o `@PatchMapping` existia apenas para `/photo`), resultando em `405 Method Not Allowed` ao editar perfil.
+
+### Solução Adotada
+1. **UserProfile.java**: Adicionados campos `document` e `documentType` nos records `UserProfile`, `ApiData` e nos métodos `fromDomain()` e `toApiData()`.
+2. **UserProfileResponse.java**: Adicionados campos `private String document` e `private String documentType`.
+3. **UserProfileController.java**: Incluídos `.document(apiData.document()).documentType(apiData.documentType())` nos builders de todas as 3 respostas (`getProfile`, `updateProfile`, `updatePhoto`). Adicionado endpoint `@PatchMapping` para `PATCH /api/users/profile` (convenção RESTful para atualização parcial).
+4. **UserEditModal.tsx**: Sem alteração necessária — o novo `@PatchMapping` no backend resolve o 405.
+
+### Validação
+- Backend: 79 testes relacionados (UserProfileServiceDDTTest, UserProfileControllerIntegrationTest, BranchCoverageDDTTest, CheckoutServiceDDTTest, CheckoutDDTTest) — 0 falhas
+- Checkstyle e PMD: sem violações
+- Compilação limpa
+
+### Lição Aprendida
+1. **DTOs devem refletir o domínio completo**: Quando um campo é adicionado à entidade `User`, TODA a cadeia de DTOs (domain → application → API) deve ser atualizada. O `LoginResponse` já tinha `document`/`documentType`, mas o `UserProfileResponse` não — isso indica que os DTOs foram criados em momentos diferentes sem sincronização.
+2. **PATCH vs PUT**: Segundo a convenção RESTful (regra 6 do MASTER_INDEX.md), PUT é para atualização total e PATCH para parcial. O frontend usava PATCH para atualização parcial, o que está correto — o backend é que não expunha o endpoint PATCH.

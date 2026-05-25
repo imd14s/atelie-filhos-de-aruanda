@@ -27,6 +27,8 @@ private String title;
 	private String googleId;
 	private Boolean emailVerified;
 	private String cellphone;
+	private String document;
+	private String documentType;
 	private LocalDate birthDate;
 	private String gender;
 	private Boolean subscribedNewsletter;
