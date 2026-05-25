@@ -103,9 +103,12 @@ public class MercadoPagoGatewayAdapter implements PaymentGatewayPort {
 		if (request.getIssuerId() != null) {
 			mpRequest.put("issuer_id", request.getIssuerId());
 		}
-		if (request.getSecurityCode() != null && !request.getSecurityCode().isBlank()) {
-			mpRequest.put("securityCode", request.getSecurityCode());
-		}
+        if (request.getSecurityCode() != null && !request.getSecurityCode().isBlank()) {
+            mpRequest.put("securityCode", request.getSecurityCode());
+        }
+        if (request.getAttemptId() != null && !request.getAttemptId().isBlank()) {
+            mpRequest.put("attemptId", request.getAttemptId());
+        }
 
 		// Compliance Mercado Pago - Itens
 		if (request.getItems() != null && !request.getItems().isEmpty()) {

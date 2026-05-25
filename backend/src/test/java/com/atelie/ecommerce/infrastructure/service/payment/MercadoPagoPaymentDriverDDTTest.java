@@ -410,7 +410,73 @@ class MercadoPagoPaymentDriverDDTTest {
     }
 
     // ========================================================================
-    // SECTION 7: Security/Attack Vectors (SEC01-SEC10)
+    // SECTION 7: Idempotency Key (T05) — orderId:attemptId composite
+    // Ensures X-Idempotency-Key uses orderId:attemptId when both present
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Idempotency Key - Composite orderId:attemptId")
+    class IdempotencyKeyTests {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideIdempotencyScenarios")
+        @DisplayName("[IDEMPOTENCY] X-Idempotency-Key Composition")
+        void idempotencyKey_ShouldMatchSpec(IdempotencyScenario scenario) {
+            String mockResponse = """
+                {
+                    "id": 123456789,
+                    "status": "approved",
+                    "status_detail": "accredited"
+                }
+                """;
+
+            if (scenario.expectHttpCall()) {
+                var requestSpec = server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                    .andExpect(method(org.springframework.http.HttpMethod.POST));
+
+                if (scenario.expectedIdempotencyKey() != null) {
+                    requestSpec.andExpect(header("X-Idempotency-Key", scenario.expectedIdempotencyKey()));
+                }
+
+                requestSpec.andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+            }
+
+            Map<String, Object> request = new HashMap<>();
+            request.put("orderId", scenario.orderId());
+            request.put("amount", new BigDecimal("100.00"));
+            request.put("payment_method_id", "pix");
+            request.put("customerEmail", "test@email.com");
+            request.put("customerDocument", "12345678909");
+            if (scenario.attemptId() != null) {
+                request.put("attemptId", scenario.attemptId());
+            }
+
+            Map<String, Object> result = driver.execute(request, config);
+
+            if (scenario.expectSuccess()) {
+                assertNotNull(result, scenario.scenarioId() + ": result must not be null");
+                assertEquals("approved", result.get("status"), scenario.scenarioId() + ": status must be approved");
+            }
+
+            server.verify();
+        }
+    }
+
+    static Stream<IdempotencyScenario> provideIdempotencyScenarios() {
+        return Stream.of(
+            new IdempotencyScenario("T01", "orderId + attemptId present", "order-1", "attempt-1", "order-1:attempt-1", true, true),
+            new IdempotencyScenario("T02", "same orderId, different attemptId", "order-1", "attempt-2", "order-1:attempt-2", true, true),
+            new IdempotencyScenario("BV01", "orderId present, attemptId null", "order-1", null, "order-1", true, true),
+            new IdempotencyScenario("BV02", "orderId null", null, "attempt-1", null, true, true),
+            new IdempotencyScenario("SEC01", "attemptId with colon injection", "order-1", "a:b:c", "order-1:a:b:c", true, true),
+		new IdempotencyScenario("SEC02", "attemptId with newline — sanitized to null, falls back to orderId", "order-1", "a\n", "order-1", true, true));
+    }
+
+    record IdempotencyScenario(String scenarioId, String description, String orderId, String attemptId,
+                                String expectedIdempotencyKey, boolean expectHttpCall, boolean expectSuccess) {}
+
+    // ========================================================================
+    // SECTION 8: Security/Attack Vectors (SEC01-SEC10)
     // MercadoPago Compliance + Zero Trust Validation
     // ========================================================================
 
