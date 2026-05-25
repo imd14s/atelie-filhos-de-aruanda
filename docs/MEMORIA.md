@@ -4,6 +4,40 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - ReviewsPage & OrdersPage crash: completedReviews.map is not a function (2026-05-25)
+
+### Problema Identificado
+Na rota `/perfil/opinioes` da loja, a aba "Realizadas" crashava com `TypeError: completedReviews.map is not a function`. Além disso, na página `/perfil/pedidos`, os badges "Avaliado" nunca apareciam. Ambos os bugs compartilham a mesma causa raiz.
+
+### Causa Raiz
+O backend retorna `Page<ReviewResponse>` em `GET /api/catalog/reviews/me`, cujo JSON é `{ content: [...], totalElements, ... }`. Porém:
+1. **ReviewsPage.tsx:40** — `setCompletedReviews(response.data)` setava o objeto Page inteiro como estado, não o array. Na renderização, `.map()` falhava.
+2. **OrdersPage.tsx:48** — `Array.isArray(response.data)` retornava `false` (porque `response.data` é o objeto Page), então `reviewData` ficava `[]` e reviewed items nunca eram populados.
+3. **BenefitsPage.tsx:27** — O `catch` não chamava `setCoupons([])`, deixando o estado como `[]` inicialmente, mas se a API retornasse sucesso com formato inesperado antes de um erro, o estado poderia não ser array.
+
+### Solução Adotada
+1. **ReviewsPage.tsx**: trocado `setCompletedReviews(response.data)` por extração defensiva: `Array.isArray(response.data) ? response.data : (response.data?.content || [])`. Adicionado `setCompletedReviews([])` e `setPendingReviews([])` nos catch blocks.
+2. **OrdersPage.tsx**: trocado `Array.isArray(response.data) ? response.data : []` por `Array.isArray(reviewResponse) ? reviewResponse : (reviewResponse?.content || [])`, extraindo `.content` do Page quando aplicável.
+3. **BenefitsPage.tsx**: adicionado `setCoupons([])` no catch block.
+
+### Arquivos Alterados
+- `store/src/pages/ReviewsPage.tsx` — extrai `.content` de Page e catch com `[]`
+- `store/src/pages/OrdersPage.tsx` — extrai `.content` de Page para reviewed items
+- `store/src/pages/BenefitsPage.tsx` — `setCoupons([])` no catch
+
+### Validação
+- Typecheck: 0 erros
+- Lint (3 arquivos): 0 erros
+- Testes store: 156 passed / 36 failed (idêntico ao baseline — nenhum novo failure)
+
+### Branch
+`fix/reviews-coupons-map-error` (worktree `../fix-reviews-coupons-map-error`) a partir de `dev`.
+
+### Lição Aprendida
+**Quando o backend retorna `Page<T>` e o frontend consome diretamente sem service wrapper, o componente deve extrair `.content` defensivamente.** O padrão `Array.isArray(data) ? data : (data?.content || [])` cobre tanto `List` quanto `Page` sem quebrar se o backend trocar o tipo. O `marketingService` já havia sido corrigido no fix anterior, mas `ReviewsPage` e `OrdersPage` usam `api.get()` diretamente — sem camada de service — e por isso não tinham a proteção. Regra: pages que consomem API diretamente (sem service) devem tratar Page vs List defensivamente.
+
+---
+
 ## Fix - BenefitsPage crash: coupons.map is not a function (2026-05-25)
 
 ### Problema Identificado
