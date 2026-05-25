@@ -42,17 +42,18 @@ const OrdersPage: React.FC = () => {
         }
     }, [user]);
 
-    const fetchReviewedItems = () => {
-        api.get('/catalog/reviews/me')
-            .then(response => {
-                const reviewData = Array.isArray(response.data) ? response.data : [];
-                const keys = new Set<string>(reviewData.map((reviewItemData: { orderId?: string; productId: string }) =>
-                    reviewItemData.orderId ? `${reviewItemData.orderId}:${reviewItemData.productId}` : reviewItemData.productId
-                ));
-                setReviewedItems(prev => new Set([...prev, ...keys]));
-            })
-            .catch(error => console.error("Error fetching reviewed items:", error));
-    };
+  const fetchReviewedItems = () => {
+    api.get('/catalog/reviews/me')
+      .then(response => {
+        const reviewResponse = response.data;
+        const reviewData = Array.isArray(reviewResponse) ? reviewResponse : (reviewResponse?.content || []);
+        const keys = new Set<string>(reviewData.map((reviewItemData: { orderId?: string; productId: string }) =>
+          reviewItemData.orderId ? `${reviewItemData.orderId}:${reviewItemData.productId}` : reviewItemData.productId
+        ));
+        setReviewedItems(prev => new Set([...prev, ...keys]));
+      })
+      .catch(error => console.error("Error fetching reviewed items:", error));
+  };
 
     const fetchOrders = (isSilent = false) => {
         if (!isSilent) setLoading(true);

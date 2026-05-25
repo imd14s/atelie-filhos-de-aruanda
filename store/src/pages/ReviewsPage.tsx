@@ -32,19 +32,25 @@ const ReviewsPage: React.FC = () => {
             ? `/catalog/reviews/me/pending`
             : `/catalog/reviews/me`;
 
-        api.get(endpoint)
-            .then(response => {
-                if (activeTab === 'pending') {
-                    setPendingReviews(response.data);
-                } else {
-                    setCompletedReviews(response.data);
-                }
-                setLoading(false);
-            })
-            .catch(error => {
-                console.error(error);
-                setLoading(false);
-            });
+  api.get(endpoint)
+      .then(response => {
+        if (activeTab === 'pending') {
+          setPendingReviews(Array.isArray(response.data) ? response.data : []);
+        } else {
+          const reviewData = Array.isArray(response.data) ? response.data : (response.data?.content || []);
+          setCompletedReviews(reviewData);
+        }
+        setLoading(false);
+      })
+      .catch(error => {
+        console.error(error);
+        if (activeTab === 'pending') {
+          setPendingReviews([]);
+        } else {
+          setCompletedReviews([]);
+        }
+        setLoading(false);
+      });
     }, [activeTab]);
 
     useEffect(() => {
