@@ -154,16 +154,15 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 			mpRequest.put("description", "Pedido #" + orderId);
 			mpRequest.put("external_reference", orderId);
 
-        // Webhooks: URL de notificação configurada no dashboard
-        // Reads "url" (consistent with v0.2 and Mercado Pago docs / dashboard form);
-        // falls back to "resourceUri" for legacy configs saved before the key rename.
-        Map<String, Object> webhooksConfig = (Map<String, Object>) config.get("webhooks");
-        if (webhooksConfig != null) {
-            String notificationUrl = (String) webhooksConfig.getOrDefault("url", webhooksConfig.get("resourceUri"));
-            if (notificationUrl != null && !notificationUrl.trim().isEmpty()) {
-                mpRequest.put("notification_url", notificationUrl);
-            }
-        }
+			// Webhooks: lê "url" (alinhado com dashboard MercadoPagoForm e v0.2),
+			// caindo em "resourceUri" para configs legados anteriores à renomeação.
+			Map<String, Object> webhooksConfig = (Map<String, Object>) config.get("webhooks");
+			if (webhooksConfig != null) {
+				String notificationUrl = (String) webhooksConfig.getOrDefault("url", webhooksConfig.get("resourceUri"));
+				if (notificationUrl != null && !notificationUrl.trim().isEmpty()) {
+					mpRequest.put("notification_url", notificationUrl);
+				}
+			}
 
 			// Monta o objeto payer (Minimalista para Sandbox, Detalhado para Produção)
 			Map<String, Object> payer = new HashMap<>();
