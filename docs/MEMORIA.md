@@ -4,6 +4,44 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Propagar securityCode (CVV) no fluxo One-Click (2026-05-24)
+
+### Problema Identificado
+O frontend captura o CVV (`securityCode`) no checkout One-Click e o envia ao backend via `POST /api/checkout`, mas o CVV era **descartado em dois pontos críticos** do backend, nunca chegando ao Mercado Pago. Resultado: pagamentos com cartão salvo (One-Click) eram processados **sem CVV**, causando recusa pelo emissor ou pelo gateway.
+
+### Causa Raiz
+1. **`CheckoutService.processCheckout` (linha 132-145)**: Builder de `PaymentRequest` nunca chamava `.securityCode(request.securityCode())`. O campo ficava `null`.
+2. **`PaymentService.processPayment` (linha 90)**: `gatewayPort.createCardToken(customerId, cardId, null)` — hardcode `null` em vez de `request.getSecurityCode()`. A API `/v1/card_tokens` do MP nunca recebia `security_code`.
+3. **`MercadoPagoGatewayAdapter.processPayment` (linha 61-105)**: Não extraía `request.getSecurityCode()` para o mapa `mpRequest`, impedindo passagem ao driver mesmo se o `PaymentRequest` tivesse o valor.
+4. **`MercadoPagoPaymentDriver.executePayment` (linha 110-273)**: Não lia `securityCode` do request nem incluía `security_code` no payload enviado a `/v1/payments`.
+
+### Solução Adotada
+1. **CheckoutService**: Adicionado `.securityCode(request.securityCode())` no builder de `PaymentRequest`.
+2. **PaymentService**: Trocado `null` por `request.getSecurityCode()` na chamada a `createCardToken`.
+3. **MercadoPagoGatewayAdapter**: Adicionada extração de `request.getSecurityCode()` para `mpRequest.put("securityCode", ...)` quando não-nulo.
+4. **MercadoPagoPaymentDriver**: Lida variável `securityCode` do request; incluída `security_code` no payload `/v1/payments` quando presente.
+
+### Arquivos Alterados
+- `backend/.../application/service/checkout/CheckoutService.java` — `.securityCode(request.securityCode())`
+- `backend/.../application/service/payment/PaymentService.java` — `request.getSecurityCode()` em vez de `null`
+- `backend/.../infrastructure/payment/MercadoPagoGatewayAdapter.java` — `mpRequest.put("securityCode", ...)`
+- `backend/.../infrastructure/service/payment/MercadoPagoPaymentDriver.java` — lê e envia `security_code`
+
+### Testes
+- `PaymentProcessingDDTTest`: 50/50 passando
+- `PaymentServiceDDTTest`: 25/25 passando
+- `MercadoPagoPaymentDriverDDTTest`: 77/77 passando
+- `CheckoutControllerTest`: 4/4 passando
+- Suíte completa: 3775 tests, 1 failure pré-existente (`CouponServiceTest.validate_CouponNotFound_ThrowsException` — `affiliateCouponService` null, não relacionado)
+
+### Branch
+`feature/propagate-security-code` (worktree `../propagate-security-code`) a partir de `dev`.
+
+### Lição Aprendida
+**Campos sensíveis que existem no DTO de entrada mas são omitidos no builder intermediário são silenciosamente descartados.** O `PaymentRequest` já tinha `securityCode` no modelo e no builder, mas ninguém o populava — o compilador não alerta sobre campos `null` em builders manuais. Para fluxos de pagamento, cada campo do contrato de entrada deve ser rastreado até o gateway externo. Uma auditoria de paridade (DTO-in → DTO-out → API externa) deve ser feita sempre que um novo campo for adicionado ao contrato.
+
+---
+
 ## Fix - Inventory Stock Desync: variant.stock desatualizado ao consultar inventário (2026-05-24)
 
 ### Problema Identificado

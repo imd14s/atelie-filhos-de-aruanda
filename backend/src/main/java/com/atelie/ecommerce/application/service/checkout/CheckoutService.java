@@ -135,6 +135,7 @@ public class CheckoutService {
 				.customerId(mpCustomerId).paymentMethod(request.paymentMethod())
 				.paymentMethodId(request.paymentMethodId()).token(request.paymentToken()).cardId(request.cardId())
 				.installments(request.installments()).issuerId(request.issuerId()).deviceId(request.deviceId())
+				.securityCode(request.securityCode())
 				.addressStreet(order.getShippingStreet()).addressNumber(order.getShippingNumber())
 				.addressZipCode(order.getShippingZipCode()).addressState(order.getShippingState())
 				.items(order.getItems() == null ? List.of() : order.getItems().stream()
