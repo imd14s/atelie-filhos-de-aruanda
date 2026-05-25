@@ -13,10 +13,12 @@ import SEO from '../../components/SEO';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
 import { useToast } from '../../context/ToastContext';
+import { useUI } from '../../context/UIContext';
 
 const AffiliateHubPage: React.FC = () => {
   const navigate = useNavigate();
   const { affiliate, loading: affiliateLoading } = useCreatorAuth();
+  const { user } = useUI();
 
   const [metrics, setMetrics] = useState<AffiliateMetrics | null>(null);
   const [coupon, setCoupon] = useState<AffiliateCoupon | null>(null);
@@ -133,10 +135,19 @@ return (
               Voltar ao Perfil
             </button>
             
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center">
-                <UserCircle size={40} className="text-[#C9A24D]" />
-              </div>
+<div className="flex items-center gap-4 mb-4">
+        {user?.photoUrl ? (
+          <img
+            src={user.photoUrl}
+            alt={user?.name || 'Avatar'}
+            className="w-16 h-16 rounded-full object-cover border-2 border-[#C9A24D] shadow-sm"
+            referrerPolicy="no-referrer"
+          />
+        ) : (
+          <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center">
+            <UserCircle size={40} className="text-[#C9A24D]" />
+          </div>
+        )}
               <div>
                 <h1 className="text-3xl font-playfair font-bold">Central do Afiliado</h1>
                 <p className="text-white/70 font-lato text-sm mt-1">
