@@ -45,22 +45,22 @@ public class WebhookController {
 		this.securityService = securityService;
 	}
 
-	/** Receives and processes Mercado Pago payment notifications. */
-	@PostMapping("/mercadopago")
-	public ResponseEntity<Void> handleMercadoPago(@RequestBody String rawPayload,
-			@RequestHeader(value = "x-signature", required = false) String signatureHeader,
-			@RequestHeader(value = "x-request-id", required = false) String requestId) {
+    /** Receives and processes Mercado Pago payment notifications. */
+    @PostMapping("/mercadopago")
+    public ResponseEntity<Void> handleMercadoPago(@RequestBody String rawPayload,
+            @RequestHeader(value = "x-signature", required = false) String signatureHeader,
+            @RequestHeader(value = "x-request-id", required = false) String requestId) {
 
-		String dataId;
-		boolean isLiveMode;
+        String dataId;
+        boolean isLiveMode;
 
-		try {
-			isLiveMode = extractLiveMode(rawPayload);
-			dataId = extractDataId(rawPayload);
-		} catch (BusinessException | IllegalArgumentException exception) {
-			log.warn("Invalid payload received in Mercado Pago webhook: {}", exception.getMessage());
-			return ResponseEntity.badRequest().build();
-		}
+        try {
+            isLiveMode = extractLiveMode(rawPayload);
+            dataId = extractDataId(rawPayload);
+        } catch (IllegalArgumentException exception) {
+            log.warn("Invalid payload received in Mercado Pago webhook: {}", exception.getMessage());
+            return ResponseEntity.badRequest().build();
+        }
 
 		// Validar assinatura (Security First)
 		if (!securityService.validateSignature(dataId, requestId, signatureHeader)) {
@@ -98,27 +98,103 @@ public class WebhookController {
 		return ResponseEntity.ok().build();
 	}
 
-	private String extractDataId(String rawPayload) {
-		try {
-			JsonNode root = objectMapper.readTree(rawPayload);
-			JsonNode dataNode = root.path("data").path("id");
-			if (!dataNode.isMissingNode() && !dataNode.isNull())
-				return dataNode.asText();
-			JsonNode idNode = root.path("id");
-			if (!idNode.isMissingNode() && !idNode.isNull())
-				return idNode.asText();
-		} catch (JsonProcessingException exception) {
-			throw new BusinessException("Malformed JSON payload in webhook", exception);
+    /**
+     * Extracts the data.id from the webhook payload.
+     * Attempts JSON parsing first (MP V2 format). If JSON fails or has no data.id,
+     * falls back to form-encoded IPN format (id=123&topic=payment).
+     * Applies normalization (trim + lowercase) consistent with T01.
+     * Rejects dataId containing null bytes or newlines.
+     *
+     * @param rawPayload the raw request body
+     * @return the extracted dataId, or null if not found
+     */
+    private String extractDataId(String rawPayload) {
+        if (rawPayload == null || rawPayload.isBlank()) {
+            return null;
+        }
+
+        // Try JSON first (MP V2 webhook format)
+        try {
+            JsonNode root = objectMapper.readTree(rawPayload);
+            JsonNode dataNode = root.path("data").path("id");
+            if (!dataNode.isMissingNode() && !dataNode.isNull())
+                return sanitizeDataId(dataNode.asText());
+            JsonNode idNode = root.path("id");
+            if (!idNode.isMissingNode() && !idNode.isNull())
+                return sanitizeDataId(idNode.asText());
+        } catch (JsonProcessingException exception) {
+            log.debug("Payload is not valid JSON, attempting form-encoded fallback");
+        }
+
+        // Fallback: IPN form-encoded (id=456&topic=payment)
+        if (rawPayload.contains("id=")) {
+            String dataId = extractFormValue(rawPayload, "id");
+            if (dataId != null && !dataId.isBlank()) {
+                return sanitizeDataId(dataId);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Sanitizes a dataId by applying normalization (trim + lowercase)
+     * and rejecting values that contain null bytes or newlines.
+     *
+     * @param dataId the raw dataId value
+     * @return the normalized dataId, or null if it contains invalid characters
+     */
+    private String sanitizeDataId(String dataId) {
+        if (dataId.indexOf('\0') >= 0 || dataId.indexOf('\n') >= 0) {
+            log.warn("[SECURITY] dataId contains invalid characters (null byte or newline). Rejected.");
+            return null;
+        }
+        return dataId.trim().toLowerCase();
+    }
+
+	/**
+	 * Extracts a value from a form-encoded payload by key name.
+	 * Parses key=value pairs separated by & to find the specified key.
+	 *
+	 * @param rawPayload the form-encoded string
+	 * @param key        the parameter key to find
+	 * @return the decoded value, or null if key not found
+	 */
+	private String extractFormValue(String rawPayload, String paramKey) {
+		String[] pairs = rawPayload.split("&");
+		for (String pair : pairs) {
+			int equalIndex = pair.indexOf('=');
+			if (equalIndex > 0) {
+				String currentKey = pair.substring(0, equalIndex).trim();
+				if (currentKey.equals(paramKey)) {
+					String value = pair.substring(equalIndex + 1);
+					return java.net.URLDecoder.decode(value, java.nio.charset.StandardCharsets.UTF_8);
+				}
+			}
 		}
 		return null;
 	}
 
+	/**
+	 * Extracts the live_mode flag from the webhook payload.
+	 * Attempts JSON first. If JSON fails, falls back to form-encoded
+	 * (defaults to true for IPN as MP IPN does not include live_mode).
+	 *
+	 * @param rawPayload the raw request body
+	 * @return true if live mode, false otherwise
+	 */
 	private boolean extractLiveMode(String rawPayload) {
+		if (rawPayload == null || rawPayload.isBlank()) {
+			return true;
+		}
+
+		// Try JSON first
 		try {
 			JsonNode root = objectMapper.readTree(rawPayload);
 			return root.path("live_mode").asBoolean(true);
 		} catch (JsonProcessingException exception) {
-			throw new BusinessException("Malformed JSON payload in webhook (live_mode check)", exception);
+			// Form-encoded IPN does not include live_mode; default to true
+			return true;
 		}
 	}
 }

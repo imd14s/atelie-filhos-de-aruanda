@@ -48,8 +48,11 @@ public class WebhookIntegrationTest {
 		String ts = String.valueOf(System.currentTimeMillis() / 1000);
 		String dataId = "123456"; // data.id do payload
 
-		// Gerar HMAC SHA256 com o manifest correto
-		String manifest = "id:" + dataId + ";request-id:" + requestId + ";ts:" + ts + ";";
+        // Gerar HMAC SHA256 com o manifest correto (normalizado)
+        String normalizedDataId = dataId.trim().toLowerCase();
+        String normalizedRequestId = requestId.trim();
+        String normalizedTs = ts.trim();
+        String manifest = "id:" + normalizedDataId + ";request-id:" + normalizedRequestId + ";ts:" + normalizedTs + ";";
 		Mac sha256HMAC = Mac.getInstance("HmacSHA256");
 		sha256HMAC.init(new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
 		byte[] hashBytes = sha256HMAC.doFinal(manifest.getBytes(StandardCharsets.UTF_8));
