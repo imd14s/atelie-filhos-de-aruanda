@@ -31,8 +31,9 @@ public class PaymentRequest {
 	private final String addressZipCode;
 	private final String addressState;
 	private final String addressCountry;
-	private final List<PaymentItem> items;
-	private final String securityCode;
+    private final List<PaymentItem> items;
+    private final String securityCode;
+    private final String attemptId;
 
     public UUID getOrderId() { return orderId; }
     public String getCustomerName() { return customerName; }
@@ -58,15 +59,16 @@ public class PaymentRequest {
     public String getAddressCountry() { return addressCountry; }
     public List<PaymentItem> getItems() { return items; }
     public String getSecurityCode() { return securityCode; }
+    public String getAttemptId() { return attemptId; }
 
-    public PaymentRequest(UUID orderId, String customerName, String customerEmail, String customerDocument, String customerPhone, BigDecimal amount, String paymentMethod, String paymentMethodId, String token, String cardId, Integer installments, String issuerId, String deviceId, String customerId, String addressStreet, String addressNumber, String addressComplement, String addressDistrict, String addressCity, String addressZipCode, String addressState, String addressCountry, List<PaymentItem> items, String securityCode) {
-        this.orderId = orderId; this.customerName = customerName; this.customerEmail = customerEmail; this.customerDocument = customerDocument; this.customerPhone = customerPhone; this.amount = amount; this.paymentMethod = paymentMethod; this.paymentMethodId = paymentMethodId; this.token = token; this.cardId = cardId; this.installments = installments; this.issuerId = issuerId; this.deviceId = deviceId; this.customerId = customerId; this.addressStreet = addressStreet; this.addressNumber = addressNumber; this.addressComplement = addressComplement; this.addressDistrict = addressDistrict; this.addressCity = addressCity; this.addressZipCode = addressZipCode; this.addressState = addressState; this.addressCountry = addressCountry; this.items = items; this.securityCode = securityCode;
+    public PaymentRequest(UUID orderId, String customerName, String customerEmail, String customerDocument, String customerPhone, BigDecimal amount, String paymentMethod, String paymentMethodId, String token, String cardId, Integer installments, String issuerId, String deviceId, String customerId, String addressStreet, String addressNumber, String addressComplement, String addressDistrict, String addressCity, String addressZipCode, String addressState, String addressCountry, List<PaymentItem> items, String securityCode, String attemptId) {
+        this.orderId = orderId; this.customerName = customerName; this.customerEmail = customerEmail; this.customerDocument = customerDocument; this.customerPhone = customerPhone; this.amount = amount; this.paymentMethod = paymentMethod; this.paymentMethodId = paymentMethodId; this.token = token; this.cardId = cardId; this.installments = installments; this.issuerId = issuerId; this.deviceId = deviceId; this.customerId = customerId; this.addressStreet = addressStreet; this.addressNumber = addressNumber; this.addressComplement = addressComplement; this.addressDistrict = addressDistrict; this.addressCity = addressCity; this.addressZipCode = addressZipCode; this.addressState = addressState; this.addressCountry = addressCountry; this.items = items; this.securityCode = securityCode; this.attemptId = attemptId;
     }
 
     public static PaymentRequestBuilder builder() { return new PaymentRequestBuilder(); }
 
     public static class PaymentRequestBuilder {
-        private UUID orderId; private String customerName; private String customerEmail; private String customerDocument; private String customerPhone; private BigDecimal amount; private String paymentMethod; private String paymentMethodId; private String token; private String cardId; private Integer installments; private String issuerId; private String deviceId; private String customerId; private String addressStreet; private String addressNumber; private String addressComplement; private String addressDistrict; private String addressCity; private String addressZipCode; private String addressState; private String addressCountry; private List<PaymentItem> items; private String securityCode;
+        private UUID orderId; private String customerName; private String customerEmail; private String customerDocument; private String customerPhone; private BigDecimal amount; private String paymentMethod; private String paymentMethodId; private String token; private String cardId; private Integer installments; private String issuerId; private String deviceId; private String customerId; private String addressStreet; private String addressNumber; private String addressComplement; private String addressDistrict; private String addressCity; private String addressZipCode; private String addressState; private String addressCountry; private List<PaymentItem> items; private String securityCode; private String attemptId;
 
         public PaymentRequestBuilder orderId(UUID orderId) { this.orderId = orderId; return this; }
         public PaymentRequestBuilder customerName(String customerName) { this.customerName = customerName; return this; }
@@ -92,9 +94,13 @@ public class PaymentRequest {
         public PaymentRequestBuilder addressCountry(String addressCountry) { this.addressCountry = addressCountry; return this; }
         public PaymentRequestBuilder items(List<PaymentItem> items) { this.items = items; return this; }
         public PaymentRequestBuilder securityCode(String securityCode) { this.securityCode = securityCode; return this; }
+        public PaymentRequestBuilder attemptId(String attemptId) { this.attemptId = attemptId; return this; }
 
         public PaymentRequest build() {
-            return new PaymentRequest(orderId, customerName, customerEmail, customerDocument, customerPhone, amount, paymentMethod, paymentMethodId, token, cardId, installments, issuerId, deviceId, customerId, addressStreet, addressNumber, addressComplement, addressDistrict, addressCity, addressZipCode, addressState, addressCountry, items, securityCode);
+            if (attemptId == null) {
+                attemptId = UUID.randomUUID().toString();
+            }
+            return new PaymentRequest(orderId, customerName, customerEmail, customerDocument, customerPhone, amount, paymentMethod, paymentMethodId, token, cardId, installments, issuerId, deviceId, customerId, addressStreet, addressNumber, addressComplement, addressDistrict, addressCity, addressZipCode, addressState, addressCountry, items, securityCode, attemptId);
         }
     }
 
@@ -123,7 +129,8 @@ public class PaymentRequest {
             .addressState(this.addressState)
             .addressCountry(this.addressCountry)
             .items(this.items)
-            .securityCode(this.securityCode);
+            .securityCode(this.securityCode)
+            .attemptId(this.attemptId);
     }
 
 	public static class PaymentItem {

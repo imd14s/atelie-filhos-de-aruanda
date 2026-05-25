@@ -135,6 +135,101 @@ Também incluiu T01 (normalização HMAC) no `MercadoPagoSecurityService` para d
 
 ---
 
+## T06 - Extend obfuscatePayload for LGPD: phone, address, shipments (2026-05-25)
+
+### Problema Identificado
+`MercadoPagoPaymentDriver.obfuscatePayload` mascarava apenas `token`, `payer.email` e `payer.identification.number`. Campos PII sensíveis (LGPD) permaneciam em claro nos logs: `payer.phone.number`, `payer.address.street_name`/`street_number`/`zip_code`, e `additional_info.shipments.receiver_address.*`.
+
+### Solução Adotada
+Três novos helpers privados no `MercadoPagoPaymentDriver`:
+1. **`obfuscatePhone(String)`** — mantém apenas os 2 últimos dígitos. Ex: `"912345678"` → `"*******78"`.
+2. **`obfuscateAddressFields(Map)`** — `street_name`/`street_number` → `"***"`; `zip_code` via `obfuscateZipCode`.
+3. **`obfuscateZipCode(String)`** — mantém os 5 primeiros caracteres + `"-***"`. Ex: `"01310-100"` → `"01310-***"`.
+
+`obfuscatePayload` agora also deep-copia e mascara:
+- `payer.phone.number` (quando presente)
+- `payer.address.*` (quando presente)
+- `additional_info.shipments.receiver_address.*` (quando presente)
+
+### Testes
+`MercadoPagoPaymentDriverObfuscationDDTTest` (NOVO, 11 cenários via reflection):
+- T01: phone 9 digits → last 2 visible
+- T02: address.street_name → "***"
+- T03: address.zip_code → first 5 + "-***"
+- BV01: phone null → no crash
+- BV02: zip_code 5 digits only → "01310-***"
+- BV03: shipments.receiver_address masked
+- REG01-REG03: email, identification.number, token still masked (regression)
+- SEC01: raw CPF not in log
+- SEC02: full street name not in log
+
+Resultado: **11/11 passando**. Suíte MP completa: **109/109 passando**.
+
+### Branch
+`fix/mp-idempotency-key-attempt` (worktree `../mp-driver-duplicate-search-call`) — commit `1b8710a51`.
+
+### Lição Aprendida
+**LGPD compliance em logs exige mascaração proporcional ao risco.** Telefone expõe contato direto → mostrar mínimo (2 dígitos). CEP é semi-público → manter prefixo regional (5 dígitos) para debugging. Rua/número são PII completo → mascarar inteiramente. Sempre mapear: campo X, se vazar, qual o dano? — a regra de masking segue o dano potencial.
+
+---
+
+## T05 - Idempotency Key com attemptId + SEC02 control-char rejection (2026-05-25)
+
+### Problema Identificado
+O header `X-Idempotency-Key` do Mercado Pago usava apenas `orderId`. Retentativas do mesmo pagamento (ex: timeout, retry de card_token) geravam a mesma chave, impedindo o MP de distinguir tentativas legítimas de retentativas automáticas.
+
+### Solução Adotada
+1. **`PaymentRequest.attemptId`** — novo campo `String attemptId` no domínio, gerado como `UUID.randomUUID().toString()` no `CheckoutService.processCheckout()`.
+2. **`MercadoPagoGatewayAdapter`** — propaga `attemptId` para `mpRequest`.
+3. **`MercadoPagoPaymentDriver.executePayment`** — chave composta `orderId:attemptId` para `X-Idempotency-Key`. Se `attemptId` é null, fallback para `orderId` apenas.
+4. **SEC02: Rejeição de control chars** — se `attemptId` contém `\r`, `\n` ou `\u0000`, é nullificado com warning log. Previne header injection no `X-Idempotency-Key`.
+
+### Testes
+`MercadoPagoPaymentDriverDDTTest.IdempotencyKeyTests` (6 cenários):
+- T01: orderId + attemptId → composite key
+- T02: same orderId, different attemptId → different key
+- BV01: attemptId null → fallback to orderId
+- BV02: orderId null → null key (no header sent)
+- SEC01: attemptId with colon → passed through (MP validates)
+- SEC02: attemptId with newline → nullified, falls back to orderId
+
+Resultado: **6/6 passando**.
+
+### Branch
+`fix/mp-idempotency-key-attempt` (worktree `../mp-driver-duplicate-search-call`) — commit `8219b282a`.
+
+### Lição Aprendida
+**Idempotency keys devem incluir discriminador de tentativa.** `orderId` alone não distingue retry de novo pagamento. `attemptId` UUID garante unicidade sem criar acoplamento com lógica de negócio. Control chars em headers HTTP são risco de injection — sempre sanitizar antes de injetar em headers.
+
+---
+
+## T02 - Search DDT Tests: validate single GET call in executeSearch (2026-05-25)
+
+### Problema Identificado
+Auditar se `MercadoPagoPaymentDriver.executeSearch` fazia chamadas GET duplicadas ao endpoint `/v1/payments/search` (potencial waste de rate limit e latência).
+
+### Resultado
+O bug **não existia** no código atual. `executeSearch` tem exatamente 1 `restClient.get()` (linha 494). DDT tests criados como safety net contra regressão futura.
+
+### Testes
+`MercadoPagoPaymentDriverDDTTest.SearchExternalReference` (6 cenários):
+- T01: search by external_reference returns results
+- T02: search returns empty list
+- BV01: external_reference null → empty result
+- BV02: external_reference empty string → empty result
+- SEC01: external_reference with SQL injection characters → no crash
+- SEC02: external_reference with path traversal → no crash
+
+Resultado: **6/6 passando**.
+
+### Branch
+`fix/mp-idempotency-key-attempt` (worktree `../mp-driver-duplicate-search-call`) — commit `3680e6cae`.
+
+### Lição Aprendida
+**Auditoria de chamadas HTTP por MockRestServiceServer.verify()** é a forma mais confiável de detectar duplicatas. Contar `restClient.get()` no código não substitui verificação comportamental — refatorações futuras podem introduzir chamadas extras em caminhos condicionais.
+
+---
+
 ## Feat - Enriquecer additional_info.payer e shipments (antifraude MP) (2026-05-24)
 
 ### Problema Identificado

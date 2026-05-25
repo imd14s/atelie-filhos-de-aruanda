@@ -324,10 +324,161 @@ class MercadoPagoPaymentDriverDDTTest {
 				new WebhookScenario("WH06: Payment In Process", "678901234", "in_process", "in_process"));
 	}
 
-	// ========================================================================
-	// SECTION 6: Security/Attack Vectors (SEC01-SEC10)
-	// MercadoPago Compliance + Zero Trust Validation
-	// ========================================================================
+    // ========================================================================
+    // SECTION 6: Search External Reference (T02) — No Duplicate GET
+    // Ensures executeSearch makes exactly 1 HTTP call to MP
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Search External Reference - Single GET Call")
+    class SearchExternalReference {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideSearchScenarios")
+        @DisplayName("[SEARCH] External Reference Lookup - Single GET Enforcement")
+        void searchByExternalReference_ShouldMakeSingleHttpGetCall(SearchScenario scenario) {
+            if (scenario.expectHttpCall()) {
+                if ("SEC01".equals(scenario.scenarioId())) {
+                    server.expect(requestTo(org.hamcrest.Matchers.containsString("/v1/payments/search?external_reference=")))
+                        .andExpect(method(org.springframework.http.HttpMethod.GET))
+                        .andRespond(withSuccess("{\"results\":[]}", MediaType.APPLICATION_JSON));
+                } else {
+                    String expectedUrl = "https://api.mercadopago.com/v1/payments/search?external_reference=" + scenario.externalReference();
+
+                    if (scenario.expectError()) {
+                        server.expect(requestTo(expectedUrl))
+                            .andExpect(method(org.springframework.http.HttpMethod.GET))
+                            .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+                                .body("{\"message\":\"Internal server error\"}")
+                                .contentType(MediaType.APPLICATION_JSON));
+                    } else {
+                        String mockResponse = buildSearchMockResponse(scenario);
+                        server.expect(requestTo(expectedUrl))
+                            .andExpect(method(org.springframework.http.HttpMethod.GET))
+                            .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+                    }
+                }
+            }
+
+            Map<String, Object> request = new HashMap<>();
+            request.put("action", "SEARCH");
+            request.put("external_reference", scenario.externalReference());
+
+            Map<String, Object> result = driver.execute(request, config);
+
+            if (scenario.expectFound()) {
+                assertEquals(true, result.get("found"), scenario.scenarioId() + ": found must be true");
+                assertNotNull(result.get("external_id"), scenario.scenarioId() + ": external_id must not be null when found");
+            } else if (!scenario.expectError()) {
+                assertEquals(false, result.get("found"), scenario.scenarioId() + ": found must be false");
+            }
+
+            if (scenario.expectError()) {
+                assertEquals(true, result.get("error"), scenario.scenarioId() + ": error flag must be true");
+            }
+
+            server.verify();
+        }
+    }
+
+    static Stream<SearchScenario> provideSearchScenarios() {
+        return Stream.of(
+            new SearchScenario("T01", "external_reference found", "order-uuid-1", true, true, false, "123456789", "approved"),
+            new SearchScenario("T02", "external_reference not found", "order-uuid-missing", false, true, false, null, null),
+            new SearchScenario("BV01", "external_reference empty", "", false, false, false, null, null),
+            new SearchScenario("BV02", "external_reference null", null, false, false, false, null, null),
+            new SearchScenario("SEC01", "SQL injection treated as literal", "' OR 1=1--", false, true, false, null, null),
+            new SearchScenario("RES01", "MP returns 5xx", "order-uuid-5xx", false, true, true, null, null));
+    }
+
+    record SearchScenario(String scenarioId, String description, String externalReference,
+                           boolean expectFound, boolean expectHttpCall, boolean expectError,
+                           String resultExternalId, String resultStatus) {}
+
+    private String buildSearchMockResponse(SearchScenario scenario) {
+        if (!scenario.expectFound()) {
+            return "{\"results\":[]}";
+        }
+        return String.format("""
+            {
+                "results": [{
+                    "id": %s,
+                    "status": "%s"
+                }]
+            }
+            """, scenario.resultExternalId(), scenario.resultStatus());
+    }
+
+    // ========================================================================
+    // SECTION 7: Idempotency Key (T05) — orderId:attemptId composite
+    // Ensures X-Idempotency-Key uses orderId:attemptId when both present
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Idempotency Key - Composite orderId:attemptId")
+    class IdempotencyKeyTests {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideIdempotencyScenarios")
+        @DisplayName("[IDEMPOTENCY] X-Idempotency-Key Composition")
+        void idempotencyKey_ShouldMatchSpec(IdempotencyScenario scenario) {
+            String mockResponse = """
+                {
+                    "id": 123456789,
+                    "status": "approved",
+                    "status_detail": "accredited"
+                }
+                """;
+
+            if (scenario.expectHttpCall()) {
+                var requestSpec = server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                    .andExpect(method(org.springframework.http.HttpMethod.POST));
+
+                if (scenario.expectedIdempotencyKey() != null) {
+                    requestSpec.andExpect(header("X-Idempotency-Key", scenario.expectedIdempotencyKey()));
+                }
+
+                requestSpec.andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+            }
+
+            Map<String, Object> request = new HashMap<>();
+            request.put("orderId", scenario.orderId());
+            request.put("amount", new BigDecimal("100.00"));
+            request.put("payment_method_id", "pix");
+            request.put("customerEmail", "test@email.com");
+            request.put("customerDocument", "12345678909");
+            if (scenario.attemptId() != null) {
+                request.put("attemptId", scenario.attemptId());
+            }
+
+            Map<String, Object> result = driver.execute(request, config);
+
+            if (scenario.expectSuccess()) {
+                assertNotNull(result, scenario.scenarioId() + ": result must not be null");
+                assertEquals("approved", result.get("status"), scenario.scenarioId() + ": status must be approved");
+            }
+
+            server.verify();
+        }
+    }
+
+    static Stream<IdempotencyScenario> provideIdempotencyScenarios() {
+        return Stream.of(
+            new IdempotencyScenario("T01", "orderId + attemptId present", "order-1", "attempt-1", "order-1:attempt-1", true, true),
+            new IdempotencyScenario("T02", "same orderId, different attemptId", "order-1", "attempt-2", "order-1:attempt-2", true, true),
+            new IdempotencyScenario("BV01", "orderId present, attemptId null", "order-1", null, "order-1", true, true),
+            new IdempotencyScenario("BV02", "orderId null", null, "attempt-1", null, true, true),
+            new IdempotencyScenario("SEC01", "attemptId with colon injection", "order-1", "a:b:c", "order-1:a:b:c", true, true),
+		new IdempotencyScenario("SEC02", "attemptId with newline — sanitized to null, falls back to orderId", "order-1", "a\n", "order-1", true, true));
+    }
+
+    record IdempotencyScenario(String scenarioId, String description, String orderId, String attemptId,
+                                String expectedIdempotencyKey, boolean expectHttpCall, boolean expectSuccess) {}
+
+    // ========================================================================
+    // SECTION 8: Security/Attack Vectors (SEC01-SEC10)
+    // MercadoPago Compliance + Zero Trust Validation
+    // ========================================================================
 
 	@Nested
 	@DisplayName("Security & Attack Vectors")

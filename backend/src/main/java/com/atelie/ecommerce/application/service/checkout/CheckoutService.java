@@ -129,14 +129,15 @@ public class CheckoutService {
 
 		String mpCustomerId = paymentService.getOrCreateCustomerId(authenticatedUserId);
 
-		PaymentRequest paymentRequest = PaymentRequest.builder().orderId(orderId).amount(finalTotal)
-				.customerName(request.customerName()).customerEmail(request.customerEmail())
-				.customerDocument(request.customerDocument()).customerPhone(request.customerPhone())
-				.customerId(mpCustomerId).paymentMethod(request.paymentMethod())
-				.paymentMethodId(request.paymentMethodId()).token(request.paymentToken()).cardId(request.cardId())
-				.installments(request.installments()).issuerId(request.issuerId()).deviceId(request.deviceId())
-				.securityCode(request.securityCode())
-				.addressStreet(order.getShippingStreet()).addressNumber(order.getShippingNumber())
+        PaymentRequest paymentRequest = PaymentRequest.builder().orderId(orderId).amount(finalTotal)
+            .customerName(request.customerName()).customerEmail(request.customerEmail())
+            .customerDocument(request.customerDocument()).customerPhone(request.customerPhone())
+            .customerId(mpCustomerId).paymentMethod(request.paymentMethod())
+            .paymentMethodId(request.paymentMethodId()).token(request.paymentToken()).cardId(request.cardId())
+            .installments(request.installments()).issuerId(request.issuerId()).deviceId(request.deviceId())
+            .securityCode(request.securityCode())
+            .attemptId(UUID.randomUUID().toString())
+            .addressStreet(order.getShippingStreet()).addressNumber(order.getShippingNumber())
 				.addressZipCode(order.getShippingZipCode()).addressState(order.getShippingState())
 				.items(order.getItems() == null ? List.of() : order.getItems().stream()
 						.map(item -> PaymentRequest.PaymentItem.builder().id(item.getProductId())

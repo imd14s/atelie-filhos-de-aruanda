@@ -354,7 +354,14 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 			log.info(">>>> [MP-DEBUG] PAYLOAD: {}", obfuscatePayload(mpRequest));
 			log.info(">>>> [MP-DEBUG] DEVICE_ID: {}", deviceId);
 
-			final String idempotencyKey = orderId != null ? orderId : UUID.randomUUID().toString();
+	String attemptId = coerceToString(request.get("attemptId"));
+	if (attemptId != null && attemptId.matches(".*[\\r\\n\\u0000].*")) {
+		log.warn("[MP-PAYMENT] attemptId contains control characters — rejecting for header safety");
+		attemptId = null;
+	}
+	final String idempotencyKey = (orderId != null && attemptId != null && !attemptId.isBlank())
+		? orderId + ":" + attemptId
+		: (orderId != null ? orderId : UUID.randomUUID().toString());
 
 			Map mpResponse;
 			mpResponse = restClient.post().uri(apiUrl).headers(headers -> {
@@ -398,30 +405,110 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 		}
 	}
 
+	/**
+	 * Obfuscates sensitive fields in the payload for safe logging (LGPD compliance).
+	 * Masks: token, payer.email, payer.identification.number,
+	 * payer.phone.number (keep last 2 digits),
+	 * payer.address.street_name/street_number → "***",
+	 * payer.address.zip_code (keep first 5, mask rest),
+	 * additional_info.shipments.receiver_address (same rules as payer.address).
+	 *
+	 * @param payload the MP request payload map
+	 * @return string representation with sensitive fields masked
+	 */
 	private String obfuscatePayload(Map<String, Object> payload) {
-		if (payload == null)
-			return "null";
-		try {
-			Map<String, Object> copy = new HashMap<>(payload);
-			if (copy.containsKey("token"))
-				copy.put("token", "***");
+	if (payload == null)
+		return "null";
+	try {
+		Map<String, Object> copy = new HashMap<>(payload);
+		if (copy.containsKey("token"))
+			copy.put("token", "***");
 
-			if (copy.get("payer") instanceof Map payer) {
-				Map<String, Object> payerCopy = new HashMap<>(payer);
-				if (payerCopy.containsKey("email"))
-					payerCopy.put("email", obfuscateString(payerCopy.get("email")));
-				if (payerCopy.get("identification") instanceof Map ident) {
-					Map<String, Object> identCopy = new HashMap<>(ident);
-					if (identCopy.containsKey("number"))
-						identCopy.put("number", "***");
-					payerCopy.put("identification", identCopy);
-				}
-				copy.put("payer", payerCopy);
+		if (copy.get("payer") instanceof Map payer) {
+			Map<String, Object> payerCopy = new HashMap<>(payer);
+			if (payerCopy.containsKey("email"))
+				payerCopy.put("email", obfuscateString(payerCopy.get("email")));
+			if (payerCopy.get("identification") instanceof Map ident) {
+				Map<String, Object> identCopy = new HashMap<>(ident);
+				if (identCopy.containsKey("number"))
+					identCopy.put("number", "***");
+				payerCopy.put("identification", identCopy);
 			}
-			return copy.toString();
-		} catch (Exception exception) {
-			return "[Error obfuscating]";
+			if (payerCopy.get("phone") instanceof Map phone) {
+				Map<String, Object> phoneCopy = new HashMap<>(phone);
+				if (phoneCopy.get("number") instanceof String phoneNum) {
+					phoneCopy.put("number", obfuscatePhone(phoneNum));
+				}
+				payerCopy.put("phone", phoneCopy);
+			}
+			if (payerCopy.get("address") instanceof Map address) {
+				Map<String, Object> addressCopy = new HashMap<>(address);
+				obfuscateAddressFields(addressCopy);
+				payerCopy.put("address", addressCopy);
+			}
+			copy.put("payer", payerCopy);
 		}
+
+		if (copy.get("additional_info") instanceof Map additionalInfo) {
+			Map<String, Object> additionalInfoCopy = new HashMap<>(additionalInfo);
+			if (additionalInfoCopy.get("shipments") instanceof Map shipments) {
+				Map<String, Object> shipmentsCopy = new HashMap<>(shipments);
+				if (shipmentsCopy.get("receiver_address") instanceof Map receiverAddr) {
+					Map<String, Object> receiverAddrCopy = new HashMap<>(receiverAddr);
+					obfuscateAddressFields(receiverAddrCopy);
+					shipmentsCopy.put("receiver_address", receiverAddrCopy);
+				}
+				additionalInfoCopy.put("shipments", shipmentsCopy);
+			}
+			copy.put("additional_info", additionalInfoCopy);
+		}
+		return copy.toString();
+	} catch (Exception exception) {
+		return "[Error obfuscating]";
+	}
+	}
+
+	/**
+	 * Masks address fields for LGPD: street_name and street_number → "***",
+	 * zip_code → keep first 5 chars + "-***".
+	 *
+	 * @param address the address map to obfuscate in-place
+	 */
+	private void obfuscateAddressFields(Map<String, Object> address) {
+	if (address.containsKey("street_name"))
+		address.put("street_name", "***");
+	if (address.containsKey("street_number"))
+		address.put("street_number", "***");
+	if (address.get("zip_code") instanceof String zipCode) {
+		address.put("zip_code", obfuscateZipCode(zipCode));
+	}
+	}
+
+	/**
+	 * Masks a phone number keeping only the last 2 digits.
+	 * Example: "912345678" → "*******78".
+	 *
+	 * @param phone the phone number string
+	 * @return masked phone with only last 2 digits visible
+	 */
+	private String obfuscatePhone(String phone) {
+	if (phone == null || phone.length() <= 2)
+		return "***";
+	return "*".repeat(phone.length() - 2) + phone.substring(phone.length() - 2);
+	}
+
+	/**
+	 * Masks a zip code keeping the first 5 characters visible.
+	 * Example: "01310-100" → "01310-***", "01310" → "01310-***".
+	 *
+	 * @param zipCode the zip code string
+	 * @return masked zip code with first 5 chars visible
+	 */
+	private String obfuscateZipCode(String zipCode) {
+	if (zipCode == null || zipCode.isEmpty())
+		return "***";
+	String base = zipCode.length() >= 5 ? zipCode.substring(0, 5) : zipCode;
+	return base + "-***";
 	}
 
 	private String obfuscateString(Object value) {
