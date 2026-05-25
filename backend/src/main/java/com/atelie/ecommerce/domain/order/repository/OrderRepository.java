@@ -14,6 +14,8 @@ import com.atelie.ecommerce.domain.order.model.Order;
 public interface OrderRepository {
 	Optional<Order> findById(String identifier);
 
+	Optional<Order> findByIdWithDetails(String identifier);
+
 	Optional<Order> findByOrderNumberAndSource(String orderNumber, String source);
 
 	List<Order> findByUserId(String userId);

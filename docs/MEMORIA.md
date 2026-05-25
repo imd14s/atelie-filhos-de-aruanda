@@ -4,64 +4,32 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
-## Fix - ReviewsPage & OrdersPage crash: completedReviews.map is not a function (2026-05-25)
+## Fix - Página /perfil/compras não exibia pedidos (2026-05-25)
 
 ### Problema Identificado
-Na rota `/perfil/opinioes` da loja, a aba "Realizadas" crashava com `TypeError: completedReviews.map is not a function`. Além disso, na página `/perfil/pedidos`, os badges "Avaliado" nunca apareciam. Ambos os bugs compartilham a mesma causa raiz.
+A página `/perfil/compras` (OrdersPage) exibia "Nenhum pedido ainda" mesmo para usuários com pedidos existentes. Os itens das compras também não eram renderizados.
 
 ### Causa Raiz
-O backend retorna `Page<ReviewResponse>` em `GET /api/catalog/reviews/me`, cujo JSON é `{ content: [...], totalElements, ... }`. Porém:
-1. **ReviewsPage.tsx:40** — `setCompletedReviews(response.data)` setava o objeto Page inteiro como estado, não o array. Na renderização, `.map()` falhava.
-2. **OrdersPage.tsx:48** — `Array.isArray(response.data)` retornava `false` (porque `response.data` é o objeto Page), então `reviewData` ficava `[]` e reviewed items nunca eram populados.
-3. **BenefitsPage.tsx:27** — O `catch` não chamava `setCoupons([])`, deixando o estado como `[]` inicialmente, mas se a API retornasse sucesso com formato inesperado antes de um erro, o estado poderia não ser array.
+1. **CRÍTICO**: `OrdersPage.tsx` chamava `api.get('/orders/me')` diretamente e tratava `response.data` como array (`Array.isArray(response.data)`), mas o backend retorna `Page<OrderResponse>` (objeto com `.content`). Como `response.data` é um objeto (não array), o fallback `[]` era sempre usado → pedidos sempre vazios.
+2. **MODERADO**: Frontend renderizava `item.subtotal` (inexistente no backend) antes de `item.totalPrice`. O backend envia `totalPrice` via `OrderItemResponse`.
+3. **MODERADO**: `OrderMapper.toResponse()` ignorava `paymentStatus` (`@Mapping(target = "paymentStatus", ignore = true)`), então o status de pagamento nunca era exibido na página de detalhes.
+4. **MODERADO**: `JpaOrderRepository.findById()` (herdado de JpaRepository) não tinha EntityGraph, causando LazyInitializationException ao acessar `items.product`/`items.variant` no endpoint `GET /orders/{id}`.
+5. **MODERADO**: `handleConfirmDelivery` em OrdersPage usava `api.put()` direto em vez de `orderService.markAsDelivered()`.
 
 ### Solução Adotada
-1. **ReviewsPage.tsx**: trocado `setCompletedReviews(response.data)` por extração defensiva: `Array.isArray(response.data) ? response.data : (response.data?.content || [])`. Adicionado `setCompletedReviews([])` e `setPendingReviews([])` nos catch blocks.
-2. **OrdersPage.tsx**: trocado `Array.isArray(response.data) ? response.data : []` por `Array.isArray(reviewResponse) ? reviewResponse : (reviewResponse?.content || [])`, extraindo `.content` do Page quando aplicável.
-3. **BenefitsPage.tsx**: adicionado `setCoupons([])` no catch block.
-
-### Arquivos Alterados
-- `store/src/pages/ReviewsPage.tsx` — extrai `.content` de Page e catch com `[]`
-- `store/src/pages/OrdersPage.tsx` — extrai `.content` de Page para reviewed items
-- `store/src/pages/BenefitsPage.tsx` — `setCoupons([])` no catch
-
-### Validação
-- Typecheck: 0 erros
-- Lint (3 arquivos): 0 erros
-- Testes store: 156 passed / 36 failed (idêntico ao baseline — nenhum novo failure)
-
-### Branch
-`fix/reviews-coupons-map-error` (worktree `../fix-reviews-coupons-map-error`) a partir de `dev`.
+1. **OrdersPage.tsx**: Substituído `api.get('/orders/me')` por `orderService.getMyOrders()`, que já extrai `response.data.content` corretamente.
+2. **OrdersPage.tsx + OrderDetailPage.tsx**: Render de subtotal agora prioriza `item.totalPrice` (campo do backend) antes de `item.subtotal` e fallbacks.
+3. **OrderMapper.java**: Removido `@Mapping(target = "paymentStatus", ignore = true)`, adicionado `@Named("derivePaymentStatus")` que deriva o status de pagamento a partir do `OrderStatus` (PAID/SHIPPED/OUT_FOR_DELIVERY/DELIVERED → "APPROVED", CANCELED → "CANCELLED", PENDING → "PENDING").
+4. **JpaOrderRepository + JpaOrderRepositoryAdapter**: Criado `findByIdWithItems` com EntityGraph e método `findByIdWithDetails` no `OrderRepository`. Usado apenas em `OrderService.getOrderById()`. O `findById` original foi mantido inalterado para não causar flush prematuro em fluxos transacionais como `approveOrder`.
+5. **OrdersPage.tsx**: `handleConfirmDelivery` agora usa `orderService.markAsDelivered()`.
 
 ### Lição Aprendida
-**Quando o backend retorna `Page<T>` e o frontend consome diretamente sem service wrapper, o componente deve extrair `.content` defensivamente.** O padrão `Array.isArray(data) ? data : (data?.content || [])` cobre tanto `List` quanto `Page` sem quebrar se o backend trocar o tipo. O `marketingService` já havia sido corrigido no fix anterior, mas `ReviewsPage` e `OrdersPage` usam `api.get()` diretamente — sem camada de service — e por isso não tinham a proteção. Regra: pages que consomem API diretamente (sem service) devem tratar Page vs List defensivamente.
+**Page response ≠ array.** Quando o backend retorna `ResponseEntity<Page<T>>`, o JSON é `{ content: [...], totalElements, ... }`, não um array. Sempre usar o service layer em vez de chamadas diretas `api.get()` para garantir tratamento correto do response wrapper.
 
----
-
-## Fix - BenefitsPage crash: coupons.map is not a function (2026-05-25)
-
-### Problema Identificado
-Na rota `/perfil/beneficios` da loja, a página `BenefitsPage` crashava com `TypeError: coupons.map is not a function`. O `catch` do `useEffect` não setava `setCoupons` para array vazio, deixando o estado como o objeto da API — que não tem `.map()`.
-
-### Causa Raiz
-O backend retorna `Page<CouponResponseDTO>` em `GET /api/catalog/coupons/me`, cujo JSON é `{ content: [...], page: {...}, totalElements: N, ... }`. O `marketingService.getAvailableCoupons()` fazia `return response.data` diretamente, retornando o objeto Page inteiro em vez do array `content`. Os demais services (`productService`, `orderService`, `blogService`) já extraem `.content` corretamente — apenas `marketingService` foi esquecido.
-
-### Solução Adotada
-**`store/src/services/marketingService.ts`**: trocado `return response.data` por `return response.data.content`, extraindo o array de cupons da resposta paginada. Padrão idêntico ao já adotado nos outros services.
-
-### Arquivo Alterado
-- `store/src/services/marketingService.ts` — `response.data` → `response.data.content`
-
-### Validação
-- Typecheck: 0 erros
-- Lint (marketingService.ts): 0 erros
-- Testes store: 156 passed / 36 failed (idêntico ao baseline da `dev` — nenhum novo failure)
+**EntityGraph com cuidado.** Usar `@Query` + `@EntityGraph` no `findById` causa flush prematuro do persistence context quando há entidades pendentes com constraints. Criar um método separado (`findByIdWithDetails`) para casos read-only é mais seguro.
 
 ### Branch
-`fix/benefits-coupons-map` (worktree `../fix-benefits-coupons-map`) a partir de `dev`.
-
-### Lição Aprendida
-**Todo service que consome endpoint paginado (`Page<T>`) deve extrair `.content` antes de retornar.** Quando o backend migra um endpoint de `List` para `Page`, o frontend deve ser atualizado no mesmo commit. Os outros services já seguiam o padrão (`response.data.content || []`), mas o `marketingService` foi criado antes da paginação e nunca foi atualizado. Regra: ao adicionar paginação no backend, auditar todos os services frontend que consomem aquele endpoint.
+`fix/orders-page-items` (worktree `../fix-orders-page-items`) a partir de `dev`.
 
 ---
 

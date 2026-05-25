@@ -4,6 +4,7 @@ import { Search, Package, Zap, MessageCircle, Star, X } from 'lucide-react';
 import SEO from '../components/SEO';
 import ReviewForm from '../components/ReviewForm';
 import Button from '../components/ui/Button';
+import { orderService } from '../services/orderService';
 import api from '../services/api';
 import { cartService } from '../services/cartService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
@@ -55,20 +56,19 @@ const OrdersPage: React.FC = () => {
       .catch(error => console.error("Error fetching reviewed items:", error));
   };
 
-    const fetchOrders = (isSilent = false) => {
-        if (!isSilent) setLoading(true);
-        api.get('/orders/me')
-            .then(response => {
-                const ordersData = Array.isArray(response.data) ? response.data : [];
-                setOrders(ordersData);
-                if (!isSilent) setLoading(false);
-            })
-            .catch(error => {
-                console.error("Error fetching orders:", error);
-                setError("Não foi possível carregar seus pedidos.");
-                if (!isSilent) setLoading(false);
-            });
-    };
+  const fetchOrders = (isSilent = false) => {
+    if (!isSilent) setLoading(true);
+    orderService.getMyOrders()
+      .then(ordersData => {
+        setOrders(ordersData);
+        if (!isSilent) setLoading(false);
+      })
+      .catch(error => {
+        console.error("Error fetching orders:", error);
+        setError("Não foi possível carregar seus pedidos.");
+        if (!isSilent) setLoading(false);
+      });
+  };
 
     // Atualização dinâmica ao focar a janela
     useEffect(() => {
@@ -88,29 +88,25 @@ const OrdersPage: React.FC = () => {
         setReviewItem(null);
     };
 
-    const handleConfirmDelivery = async () => {
-        if (!confirmingDelivery) return;
-        setIsUpdatingStatus(true);
-        try {
-            // Usando o orderService recém-atualizado
-            await api.put(`/orders/${confirmingDelivery.id}/delivered`, {}, {
-                headers: { 'X-Tenant-ID': 'atelie-aruanda' } // Fallback seTENANT_HEADER não estiver disponível globalmente aqui
-            });
-            
-            // Atualizar estado local para refletir a mudança imediatamente
-setOrders(prev => prev.map(orderItem =>
-  orderItem.id === confirmingDelivery.id ? { ...orderItem, status: 'DELIVERED' } : orderItem
-));
-            
-            setConfirmingDelivery(null);
-            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Entrega confirmada! Agora você pode avaliar os produtos.' }));
-        } catch (error) {
-  console.error("Error confirming delivery:", error);
-            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Erro ao confirmar recebimento. Tente novamente.' }));
-        } finally {
-            setIsUpdatingStatus(false);
-        }
-    };
+  const handleConfirmDelivery = async () => {
+    if (!confirmingDelivery) return;
+    setIsUpdatingStatus(true);
+    try {
+      await orderService.markAsDelivered(confirmingDelivery.id);
+
+      setOrders(prev => prev.map(orderItem =>
+        orderItem.id === confirmingDelivery.id ? { ...orderItem, status: 'DELIVERED' } : orderItem
+      ));
+
+      setConfirmingDelivery(null);
+      window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Entrega confirmada! Agora você pode avaliar os produtos.' }));
+    } catch (error) {
+      console.error("Error confirming delivery:", error);
+      window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Erro ao confirmar recebimento. Tente novamente.' }));
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
 
      
     const _HandleAddAllToCart = (dateOrders: Order[]) => {
@@ -384,7 +380,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                                     </span>
                                                                     <span className="w-1 h-1 bg-gray-200 rounded-full"></span>
                                                                     <span className="text-[11px] text-[var(--azul-profundo)] font-bold">
-                                                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.subtotal || ((item.unitPrice || item.price || 0) * item.quantity))}
+                                                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.totalPrice || item.subtotal || ((item.unitPrice || item.price || 0) * item.quantity))}
                                                                     </span>
                                                                 </div>
                                                             </div>
