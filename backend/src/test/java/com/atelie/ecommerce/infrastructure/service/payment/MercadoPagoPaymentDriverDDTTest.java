@@ -324,10 +324,95 @@ class MercadoPagoPaymentDriverDDTTest {
 				new WebhookScenario("WH06: Payment In Process", "678901234", "in_process", "in_process"));
 	}
 
-	// ========================================================================
-	// SECTION 6: Security/Attack Vectors (SEC01-SEC10)
-	// MercadoPago Compliance + Zero Trust Validation
-	// ========================================================================
+    // ========================================================================
+    // SECTION 6: Search External Reference (T02) — No Duplicate GET
+    // Ensures executeSearch makes exactly 1 HTTP call to MP
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Search External Reference - Single GET Call")
+    class SearchExternalReference {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideSearchScenarios")
+        @DisplayName("[SEARCH] External Reference Lookup - Single GET Enforcement")
+        void searchByExternalReference_ShouldMakeSingleHttpGetCall(SearchScenario scenario) {
+            if (scenario.expectHttpCall()) {
+                if ("SEC01".equals(scenario.scenarioId())) {
+                    server.expect(requestTo(org.hamcrest.Matchers.containsString("/v1/payments/search?external_reference=")))
+                        .andExpect(method(org.springframework.http.HttpMethod.GET))
+                        .andRespond(withSuccess("{\"results\":[]}", MediaType.APPLICATION_JSON));
+                } else {
+                    String expectedUrl = "https://api.mercadopago.com/v1/payments/search?external_reference=" + scenario.externalReference();
+
+                    if (scenario.expectError()) {
+                        server.expect(requestTo(expectedUrl))
+                            .andExpect(method(org.springframework.http.HttpMethod.GET))
+                            .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+                                .body("{\"message\":\"Internal server error\"}")
+                                .contentType(MediaType.APPLICATION_JSON));
+                    } else {
+                        String mockResponse = buildSearchMockResponse(scenario);
+                        server.expect(requestTo(expectedUrl))
+                            .andExpect(method(org.springframework.http.HttpMethod.GET))
+                            .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+                    }
+                }
+            }
+
+            Map<String, Object> request = new HashMap<>();
+            request.put("action", "SEARCH");
+            request.put("external_reference", scenario.externalReference());
+
+            Map<String, Object> result = driver.execute(request, config);
+
+            if (scenario.expectFound()) {
+                assertEquals(true, result.get("found"), scenario.scenarioId() + ": found must be true");
+                assertNotNull(result.get("external_id"), scenario.scenarioId() + ": external_id must not be null when found");
+            } else if (!scenario.expectError()) {
+                assertEquals(false, result.get("found"), scenario.scenarioId() + ": found must be false");
+            }
+
+            if (scenario.expectError()) {
+                assertEquals(true, result.get("error"), scenario.scenarioId() + ": error flag must be true");
+            }
+
+            server.verify();
+        }
+    }
+
+    static Stream<SearchScenario> provideSearchScenarios() {
+        return Stream.of(
+            new SearchScenario("T01", "external_reference found", "order-uuid-1", true, true, false, "123456789", "approved"),
+            new SearchScenario("T02", "external_reference not found", "order-uuid-missing", false, true, false, null, null),
+            new SearchScenario("BV01", "external_reference empty", "", false, false, false, null, null),
+            new SearchScenario("BV02", "external_reference null", null, false, false, false, null, null),
+            new SearchScenario("SEC01", "SQL injection treated as literal", "' OR 1=1--", false, true, false, null, null),
+            new SearchScenario("RES01", "MP returns 5xx", "order-uuid-5xx", false, true, true, null, null));
+    }
+
+    record SearchScenario(String scenarioId, String description, String externalReference,
+                           boolean expectFound, boolean expectHttpCall, boolean expectError,
+                           String resultExternalId, String resultStatus) {}
+
+    private String buildSearchMockResponse(SearchScenario scenario) {
+        if (!scenario.expectFound()) {
+            return "{\"results\":[]}";
+        }
+        return String.format("""
+            {
+                "results": [{
+                    "id": %s,
+                    "status": "%s"
+                }]
+            }
+            """, scenario.resultExternalId(), scenario.resultStatus());
+    }
+
+    // ========================================================================
+    // SECTION 7: Security/Attack Vectors (SEC01-SEC10)
+    // MercadoPago Compliance + Zero Trust Validation
+    // ========================================================================
 
 	@Nested
 	@DisplayName("Security & Attack Vectors")
