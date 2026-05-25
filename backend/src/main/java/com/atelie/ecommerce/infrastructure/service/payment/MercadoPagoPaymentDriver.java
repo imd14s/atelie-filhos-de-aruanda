@@ -120,6 +120,7 @@ if (cardBin != null && !cardBin.isBlank())
 			String paymentMethodId = coerceToString(request.getOrDefault("payment_method_id", "pix"));
 			String token = coerceToString(request.get("token"));
 			String cardId = coerceToString(request.get("cardId"));
+			String securityCode = coerceToString(request.get("securityCode"));
 			String payerId = coerceToString(request.get("payer_id"));
 			String deviceId = coerceToString(request.get("device_id"));
 			String customerPhone = coerceToString(request.get("customerPhone"));
@@ -249,6 +250,10 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 			if (isCardPayment) {
 				if (token != null && !token.isBlank()) {
 					mpRequest.put("token", token);
+				}
+
+				if (securityCode != null && !securityCode.isBlank()) {
+					mpRequest.put("security_code", securityCode);
 				}
 
 				log.info("[MP-PAYMENT] Processando cartão - Token: {}, CardID: {}, PaymentMethodId: {}",
