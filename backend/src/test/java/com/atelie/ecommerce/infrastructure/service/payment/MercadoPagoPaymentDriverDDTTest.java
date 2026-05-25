@@ -6,6 +6,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -19,6 +20,8 @@ import org.springframework.boot.test.autoconfigure.web.client.RestClientTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+
+import com.atelie.ecommerce.application.dto.checkout.CheckoutShippingRequest;
 
 /**
  * DDT Tests - MercadoPago Payment Driver (API Compliance)
@@ -428,9 +431,110 @@ class MercadoPagoPaymentDriverDDTTest {
 						"timeout", null));
 	}
 
-	// ========================================================================
-	// RECORDS - Test Scenarios
-	// ========================================================================
+    // ========================================================================
+    // SECTION 8: Antifraud Enrichment - additional_info.payer & shipments
+    // (AIP01-AIP07) — MP Antifraud Recommendation
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Antifraud - additional_info.payer & shipments")
+    class AntifraudEnrichment {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideAntifraudScenarios")
+        @DisplayName("[ANTIFRAUD] additional_info.payer & shipments Compliance")
+        void antifraudEnrichment_ShouldComplyWithSpec(AntifraudScenario scenario) {
+            String mockResponse = """
+                {
+                    "id": 999888777,
+                    "status": "approved",
+                    "status_detail": "accredited",
+                    "payment_method_id": "visa",
+                    "transaction_amount": 150.00
+                }
+                """;
+
+            server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(jsonPath("$.additional_info.payer.first_name").exists())
+                .andExpect(jsonPath("$.additional_info.payer.last_name").exists())
+                .andExpect(jsonPath("$.additional_info.payer.phone.area_code").exists())
+                .andExpect(jsonPath("$.additional_info.payer.phone.number").exists())
+                // SEC02 (PCI): identification NÃO é repetido em additional_info.payer.
+                // O documento já é enviado em payer.identification (raiz) — repetir aqui
+                // amplia superfície de exposição de PII sem ganho de scoring antifraude.
+                .andExpect(jsonPath("$.additional_info.payer.identification").doesNotExist())
+                .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+
+            Map<String, Object> request = buildAntifraudRequest(scenario);
+            Map<String, Object> result = driver.execute(request, config);
+
+            assertNotNull(result, "AIP01: Result must not be null");
+            assertEquals("approved", result.get("status"), "AIP02: Status must be approved");
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideAntifraudShipmentScenarios")
+        @DisplayName("[ANTIFRAUD] additional_info.shipments Compliance")
+        void antifraudShipments_ShouldComplyWithSpec(AntifraudShipmentScenario scenario) {
+            String mockResponse = """
+                {
+                    "id": 888777666,
+                    "status": "approved",
+                    "status_detail": "accredited",
+                    "payment_method_id": "pix",
+                    "transaction_amount": 200.00
+                }
+                """;
+
+            if (scenario.expectShipments()) {
+                server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                    .andExpect(method(org.springframework.http.HttpMethod.POST))
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.zip_code").exists())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.street_name").exists())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.street_number").exists())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.neighborhood").exists())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.city").exists())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.federal_unit").exists())
+                    .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+            } else {
+                server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                    .andExpect(method(org.springframework.http.HttpMethod.POST))
+                    .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+            }
+
+            Map<String, Object> request = buildAntifraudShipmentRequest(scenario);
+            Map<String, Object> result = driver.execute(request, config);
+
+            assertNotNull(result, "AIP03: Result must not be null");
+        }
+    }
+
+    static Stream<AntifraudScenario> provideAntifraudScenarios() {
+        return Stream.of(
+            new AntifraudScenario("AIP01: Full name with first+last", "Joao Silva", "11987654321", "12345678909", "CPF"),
+            new AntifraudScenario("AIP02: Single name - fallback to User", "Maria", "21976543210", "98765432100190", "CNPJ"),
+            new AntifraudScenario("AIP03: Phone with country code prefix", "Ana Costa", "+5511987654321", "12345678909", "CPF"),
+            new AntifraudScenario("AIP04: Phone with 10 digits (landline)", "Pedro Souza", "1133334444", "12345678909", "CPF"),
+            new AntifraudScenario("AIP05: Document type CNPJ inferred from length", "Empresa Ltda", "11987654321", "12345678000190", null),
+            new AntifraudScenario("AIP06: Null document type - inferred from length", "Jose Santos", "11987654321", "12345678909", null),
+            new AntifraudScenario("AIP07: CNPJ explicit document type", "Corp SA", "11987654321", "12345678000190", "CNPJ"));
+    }
+
+    static Stream<AntifraudShipmentScenario> provideAntifraudShipmentScenarios() {
+        return Stream.of(
+            new AntifraudShipmentScenario("AIP-SHIP01: Full shipping address", "Rua das Flores", "123", "Apto 4B", "Centro", "Sao Paulo", "SP", "01001000", true),
+            new AntifraudShipmentScenario("AIP-SHIP02: Shipping without complement", "Av Paulista", "1000", null, "Bela Vista", "Sao Paulo", "SP", "01310100", true),
+            new AntifraudShipmentScenario("AIP-SHIP03: Null shipping - no shipments field", null, null, null, null, null, null, null, false));
+    }
+
+    record AntifraudScenario(String description, String customerName, String customerPhone, String customerDocument, String customerDocumentType) {}
+
+    record AntifraudShipmentScenario(String description, String street, String number, String complement, String neighborhood, String city, String state, String zipCode, boolean expectShipments) {}
+
+    // ========================================================================
+    // RECORDS - Test Scenarios
+    // ========================================================================
 
 	record PixScenario(String description, BigDecimal amount, String document, String email, boolean expectSuccess,
 			String expectedExternalId, String qrCode, String qrCodeBase64) {
@@ -608,13 +712,56 @@ class MercadoPagoPaymentDriverDDTTest {
 		return request;
 	}
 
-	private Map<String, Object> buildBasicPaymentRequest() {
-		Map<String, Object> request = new HashMap<>();
-		request.put("orderId", "ORDER-" + System.currentTimeMillis());
-		request.put("amount", new BigDecimal("100.00"));
-		request.put("payment_method_id", "pix");
-		request.put("customerEmail", "test@email.com");
-		request.put("customerDocument", "12345678909");
-		return request;
-	}
+    private Map<String, Object> buildBasicPaymentRequest() {
+        Map<String, Object> request = new HashMap<>();
+        request.put("orderId", "ORDER-" + System.currentTimeMillis());
+        request.put("amount", new BigDecimal("100.00"));
+        request.put("payment_method_id", "pix");
+        request.put("customerEmail", "test@email.com");
+        request.put("customerDocument", "12345678909");
+        return request;
+    }
+
+    private Map<String, Object> buildAntifraudRequest(AntifraudScenario s) {
+        Map<String, Object> request = new HashMap<>();
+        request.put("orderId", "ORDER-AIP-" + System.currentTimeMillis());
+        request.put("amount", new BigDecimal("150.00"));
+        request.put("payment_method_id", "visa");
+        request.put("token", "test-token-visa");
+        request.put("installments", 1);
+        request.put("customerEmail", "antifraud@email.com");
+        request.put("customerName", s.customerName());
+        request.put("customerPhone", s.customerPhone());
+        request.put("customerDocument", s.customerDocument());
+        if (s.customerDocumentType() != null) {
+            request.put("customerDocumentType", s.customerDocumentType());
+        }
+        request.put("items", List.of(
+                Map.of("title", "Produto Teste", "description", "Descricao", "quantity", 1,
+                        "unit_price", new BigDecimal("150.00"), "category", "art")));
+        CheckoutShippingRequest shipping = new CheckoutShippingRequest(
+                "Rua das Flores", "123", "Apto 4B", "Centro", "Sao Paulo", "SP", "01001000",
+                new BigDecimal("15.00"), "PAC");
+        request.put("shipping", shipping);
+        return request;
+    }
+
+    private Map<String, Object> buildAntifraudShipmentRequest(AntifraudShipmentScenario s) {
+        Map<String, Object> request = new HashMap<>();
+        request.put("orderId", "ORDER-SHIP-" + System.currentTimeMillis());
+        request.put("amount", new BigDecimal("200.00"));
+        request.put("payment_method_id", "pix");
+        request.put("customerEmail", "ship@email.com");
+        request.put("customerName", "Joao Silva");
+        request.put("customerPhone", "11987654321");
+        request.put("customerDocument", "12345678909");
+        if (s.street() != null) {
+            CheckoutShippingRequest shipping = new CheckoutShippingRequest(
+                    s.street(), s.number(), s.complement(), s.neighborhood(),
+                    s.city(), s.state(), s.zipCode(),
+                    new BigDecimal("20.00"), "SEDEX");
+            request.put("shipping", shipping);
+        }
+        return request;
+    }
 }

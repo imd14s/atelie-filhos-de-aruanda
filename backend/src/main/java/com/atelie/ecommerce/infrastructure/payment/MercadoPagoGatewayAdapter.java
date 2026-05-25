@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Component;
 
+import com.atelie.ecommerce.application.dto.checkout.CheckoutShippingRequest;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import com.atelie.ecommerce.domain.payment.model.SavedCard;
@@ -66,11 +67,29 @@ public class MercadoPagoGatewayAdapter implements PaymentGatewayPort {
 		mpRequest.put("customerEmail", request.getCustomerEmail());
 		mpRequest.put("customerDocument", request.getCustomerDocument());
 		mpRequest.put("customerPhone", request.getCustomerPhone());
+		mpRequest.put("customerDocumentType", request.getCustomerDocument() != null
+				? (request.getCustomerDocument().replaceAll("\\D", "").length() > 11 ? "CNPJ" : "CPF")
+				: null);
 		mpRequest.put("device_id", request.getDeviceId());
 		mpRequest.put("payer_id", request.getCustomerId());
 		mpRequest.put("payment_method_id",
 				request.getPaymentMethodId() != null ? request.getPaymentMethodId() : request.getPaymentMethod());
 		mpRequest.put("payment_method", request.getPaymentMethod());
+
+		// Antifraud: endereço para additional_info.shipments no driver.
+		if (request.getAddressStreet() != null && !request.getAddressStreet().isBlank()) {
+			CheckoutShippingRequest shipping = new CheckoutShippingRequest(
+					request.getAddressStreet(),
+					request.getAddressNumber(),
+					null,
+					request.getAddressDistrict(),
+					request.getAddressCity(),
+					request.getAddressState(),
+					request.getAddressZipCode(),
+					request.getAmount(),
+					null);
+			mpRequest.put("shipping", shipping);
+		}
 
 		if (request.getToken() != null) {
 			mpRequest.put("token", request.getToken());
