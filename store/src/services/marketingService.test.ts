@@ -1,0 +1,206 @@
+import api from './api';
+import marketingService from './marketingService';
+
+jest.mock('./api', () => ({
+  default: {
+    post: jest.fn(),
+    get: jest.fn(),
+    delete: jest.fn(),
+  },
+}));
+
+jest.mock('./productService', () => ({
+  TENANT_HEADER: { 'X-Tenant-ID': 'default' },
+}));
+
+const mockPost = api.post as jest.Mock;
+
+describe('marketingService.validateCoupon', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should extract coupon from CouponValidationResponse wrapper and normalize discountValue to value', async () => {
+    mockPost.mockResolvedValue({
+      data: {
+        valid: true,
+        message: 'Cupom válido.',
+        coupon: {
+          id: 'c1',
+          code: 'PROMO10',
+          discountType: 'PERCENTAGE',
+          discountValue: 10,
+          minPurchaseAmount: 50,
+          validFrom: '2026-01-01T00:00:00',
+          expiresAt: '2026-12-31T23:59:59',
+          active: true,
+          usageLimit: 100,
+          usageCount: 5,
+          usageLimitPerUser: 1,
+          isPublic: true,
+          requiresSubscription: false,
+        },
+        discountAmount: 10,
+        finalTotal: 90,
+      },
+    });
+
+    const result = await marketingService.validateCoupon('PROMO10', 'user1', 100, []);
+
+    expect(result.value).toBe(10);
+    expect(result.discountType).toBe('PERCENTAGE');
+    expect(result.code).toBe('PROMO10');
+    expect(result.active).toBe(true);
+    expect(result.startDate).toBe('2026-01-01T00:00:00');
+    expect(result.endDate).toBe('2026-12-31T23:59:59');
+    expect(result.minPurchaseValue).toBe(50);
+  });
+
+  it('should handle FIXED_AMOUNT coupon with discountValue as string from backend', async () => {
+    mockPost.mockResolvedValue({
+      data: {
+        valid: true,
+        message: 'Cupom válido.',
+        coupon: {
+          id: 'c2',
+          code: 'FLAT5',
+          discountType: 'FIXED',
+          discountValue: '5.00',
+          active: true,
+        },
+        discountAmount: 5,
+        finalTotal: 95,
+      },
+    });
+
+    const result = await marketingService.validateCoupon('FLAT5', 'user1', 100);
+
+    expect(result.value).toBe(5);
+    expect(result.discountType).toBe('FIXED');
+  });
+
+  it('should fallback to raw data when wrapper has no coupon field', async () => {
+    mockPost.mockResolvedValue({
+      data: {
+        id: 'c3',
+        code: 'DIRECT',
+        discountType: 'PERCENTAGE',
+        discountValue: 15,
+        active: true,
+      },
+    });
+
+    const result = await marketingService.validateCoupon('DIRECT', 'user1', 100);
+
+    expect(result.value).toBe(15);
+    expect(result.code).toBe('DIRECT');
+  });
+
+  it('should normalize type from discountType when type is absent', async () => {
+    mockPost.mockResolvedValue({
+      data: {
+        valid: true,
+        message: 'Cupom válido.',
+        coupon: {
+          id: 'c4',
+          code: 'PERC20',
+          discountType: 'PERCENTAGE',
+          discountValue: 20,
+          active: true,
+        },
+        discountAmount: 20,
+        finalTotal: 80,
+      },
+    });
+
+    const result = await marketingService.validateCoupon('PERC20', 'user1', 100);
+
+    expect(result.type).toBe('PERCENTAGE');
+    expect(result.discountType).toBe('PERCENTAGE');
+  });
+
+  it('should return value 0 when discountValue is null/undefined', async () => {
+    mockPost.mockResolvedValue({
+      data: {
+        valid: true,
+        message: 'Cupom válido.',
+        coupon: {
+          id: 'c5',
+          code: 'BROKEN',
+          discountType: 'FIXED_AMOUNT',
+          active: true,
+        },
+        discountAmount: 0,
+        finalTotal: 100,
+      },
+    });
+
+    const result = await marketingService.validateCoupon('BROKEN', 'user1', 100);
+
+    expect(result.value).toBe(0);
+  });
+
+  it('should map expiresAt to endDate and validFrom to startDate', async () => {
+    mockPost.mockResolvedValue({
+      data: {
+        valid: true,
+        message: 'Cupom válido.',
+        coupon: {
+          id: 'c6',
+          code: 'DATEMAP',
+          discountType: 'PERCENTAGE',
+          discountValue: 5,
+          validFrom: '2026-06-01T00:00:00',
+          expiresAt: '2026-12-01T00:00:00',
+          active: true,
+        },
+        discountAmount: 5,
+        finalTotal: 95,
+      },
+    });
+
+    const result = await marketingService.validateCoupon('DATEMAP', 'user1', 100);
+
+    expect(result.startDate).toBe('2026-06-01T00:00:00');
+    expect(result.endDate).toBe('2026-12-01T00:00:00');
+  });
+});
+
+describe('marketingService.getAvailableCoupons', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should normalize each coupon in the page content', async () => {
+    const mockGet = api.get as jest.Mock;
+    mockGet.mockResolvedValue({
+      data: {
+        content: [
+          {
+            id: 'c1',
+            code: 'PROMO10',
+            discountType: 'PERCENTAGE',
+            discountValue: 10,
+            active: true,
+          },
+          {
+            id: 'c2',
+            code: 'FLAT5',
+            discountType: 'FIXED',
+            discountValue: 5,
+            active: true,
+          },
+        ],
+        totalElements: 2,
+      },
+    });
+
+    const results = await marketingService.getAvailableCoupons();
+
+    expect(results).toHaveLength(2);
+    expect(results[0].value).toBe(10);
+    expect(results[0].discountType).toBe('PERCENTAGE');
+    expect(results[1].value).toBe(5);
+    expect(results[1].discountType).toBe('FIXED');
+  });
+});
