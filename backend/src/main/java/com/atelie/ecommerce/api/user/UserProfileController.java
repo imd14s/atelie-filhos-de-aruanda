@@ -52,17 +52,18 @@ public class UserProfileController {
 		var apiData = domain.toApiData();
 		return ResponseEntity.ok(UserProfileResponse.builder().id(apiData.id()).title(apiData.name())
 				.email(apiData.email()).role(apiData.role()).photoUrl(apiData.photoUrl()).googleId(apiData.googleId())
-				.emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone()).birthDate(apiData.birthDate())
-				.gender(apiData.gender()).subscribedNewsletter(apiData.subscribedNewsletter()).build());
+				.emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone()).document(apiData.document())
+				.documentType(apiData.documentType()).birthDate(apiData.birthDate()).gender(apiData.gender())
+				.subscribedNewsletter(apiData.subscribedNewsletter()).build());
 	}
 
 	/**
 	 * Updates basic profile information.
 	 *
 	 * @param request
-	 *            Update data.
+	 * Update data.
 	 * @param principal
-	 *            Authenticated user principal.
+	 * Authenticated user principal.
 	 * @return Updated profile model.
 	 */
 	@PutMapping
@@ -72,17 +73,39 @@ public class UserProfileController {
 		var apiData = domain.toApiData();
 		return ResponseEntity.ok(UserProfileResponse.builder().id(apiData.id()).title(apiData.name())
 				.email(apiData.email()).role(apiData.role()).photoUrl(apiData.photoUrl()).googleId(apiData.googleId())
-				.emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone()).birthDate(apiData.birthDate())
-				.gender(apiData.gender()).subscribedNewsletter(apiData.subscribedNewsletter()).build());
+				.emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone()).document(apiData.document())
+				.documentType(apiData.documentType()).birthDate(apiData.birthDate()).gender(apiData.gender())
+				.subscribedNewsletter(apiData.subscribedNewsletter()).build());
+	}
+
+	/**
+	 * Partially updates profile information (partial update per RESTful convention).
+	 *
+	 * @param request
+	 * Partial update data (only non-null fields will be updated).
+	 * @param principal
+	 * Authenticated user principal.
+	 * @return Updated profile model.
+	 */
+	@PatchMapping
+	public ResponseEntity<UserProfileResponse> patchProfile(@Valid @RequestBody UpdateProfileRequest request,
+			@AuthenticationPrincipal UserPrincipal principal) {
+		var domain = userProfileService.updateProfile(UUID.fromString(principal.getId()), request);
+		var apiData = domain.toApiData();
+		return ResponseEntity.ok(UserProfileResponse.builder().id(apiData.id()).title(apiData.name())
+				.email(apiData.email()).role(apiData.role()).photoUrl(apiData.photoUrl()).googleId(apiData.googleId())
+				.emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone()).document(apiData.document())
+				.documentType(apiData.documentType()).birthDate(apiData.birthDate()).gender(apiData.gender())
+				.subscribedNewsletter(apiData.subscribedNewsletter()).build());
 	}
 
 	/**
 	 * Updates the profile photo.
 	 *
 	 * @param request
-	 *            Object containing the new photo URL.
+	 * Object containing the new photo URL.
 	 * @param principal
-	 *            Authenticated user principal.
+	 * Authenticated user principal.
 	 * @return Updated profile model.
 	 */
 	@PatchMapping("/photo")
@@ -92,8 +115,9 @@ public class UserProfileController {
 		var apiData = domain.toApiData();
 		return ResponseEntity.ok(UserProfileResponse.builder().id(apiData.id()).title(apiData.name())
 				.email(apiData.email()).role(apiData.role()).photoUrl(apiData.photoUrl()).googleId(apiData.googleId())
-				.emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone()).birthDate(apiData.birthDate())
-				.gender(apiData.gender()).subscribedNewsletter(apiData.subscribedNewsletter()).build());
+				.emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone()).document(apiData.document())
+				.documentType(apiData.documentType()).birthDate(apiData.birthDate()).gender(apiData.gender())
+				.subscribedNewsletter(apiData.subscribedNewsletter()).build());
 	}
 
 	/**

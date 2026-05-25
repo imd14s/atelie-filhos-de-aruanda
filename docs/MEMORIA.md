@@ -3996,3 +3996,29 @@ getAll: async (): Promise<PaymentProvider[]> => {
 ### Lição Aprendida
 1. **@PrePersist não roda em UPDATE**: Quando uma entity detached é reanexada via `repository.save()`, o `@PrePersist` NÃO é chamado — só `@PreUpdate`. Campos como `createdAt` que só são setados em `@PrePersist` precisam ser preservados manualmente no fluxo de update.
 2. **FK sem ON DELETE policy**: Sempre que uma entidade é referenciada por FKs em outras tabelas, o service de delete deve desvincular (SET NULL) ou verificar dependências ANTES de chamar `deleteById()`. Não confiar que o banco resolverá sozinho.
+
+---
+
+## Fix - CPF não ficava salvo na conta do comprador após checkout (2026-05-25)
+
+### Problema Identificado
+Após realizar uma compra pelo projeto Store, o CPF preenchido no checkout não ficava salvo/visível na conta do comprador, enquanto o telefone funcionava corretamente.
+
+### Causa Raiz
+1. **CRÍTICO**: O `UserProfile` domain record e seu inner record `ApiData` não incluíam os campos `document` e `documentType`. Embora o `CheckoutService.updateProfileIfMissing()` salvasse corretamente o CPF no banco, o `GET /api/users/profile` descartava esses campos no mapeamento `UserProfile.fromDomain()` → `UserProfile.toApiData()` → `UserProfileResponse`. O `cellphone` funcionava porque estava presente em toda a cadeia.
+2. **SECUNDÁRIO**: O frontend `UserEditModal.tsx` usava `api.patch('/users/profile')` mas o backend só tinha `@PutMapping` para `/api/users/profile` (o `@PatchMapping` existia apenas para `/photo`), resultando em `405 Method Not Allowed` ao editar perfil.
+
+### Solução Adotada
+1. **UserProfile.java**: Adicionados campos `document` e `documentType` nos records `UserProfile`, `ApiData` e nos métodos `fromDomain()` e `toApiData()`.
+2. **UserProfileResponse.java**: Adicionados campos `private String document` e `private String documentType`.
+3. **UserProfileController.java**: Incluídos `.document(apiData.document()).documentType(apiData.documentType())` nos builders de todas as 3 respostas (`getProfile`, `updateProfile`, `updatePhoto`). Adicionado endpoint `@PatchMapping` para `PATCH /api/users/profile` (convenção RESTful para atualização parcial).
+4. **UserEditModal.tsx**: Sem alteração necessária — o novo `@PatchMapping` no backend resolve o 405.
+
+### Validação
+- Backend: 79 testes relacionados (UserProfileServiceDDTTest, UserProfileControllerIntegrationTest, BranchCoverageDDTTest, CheckoutServiceDDTTest, CheckoutDDTTest) — 0 falhas
+- Checkstyle e PMD: sem violações
+- Compilação limpa
+
+### Lição Aprendida
+1. **DTOs devem refletir o domínio completo**: Quando um campo é adicionado à entidade `User`, TODA a cadeia de DTOs (domain → application → API) deve ser atualizada. O `LoginResponse` já tinha `document`/`documentType`, mas o `UserProfileResponse` não — isso indica que os DTOs foram criados em momentos diferentes sem sincronização.
+2. **PATCH vs PUT**: Segundo a convenção RESTful (regra 6 do MASTER_INDEX.md), PUT é para atualização total e PATCH para parcial. O frontend usava PATCH para atualização parcial, o que está correto — o backend é que não expunha o endpoint PATCH.
