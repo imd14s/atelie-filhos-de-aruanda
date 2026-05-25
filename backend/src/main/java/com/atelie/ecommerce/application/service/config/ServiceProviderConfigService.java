@@ -31,9 +31,10 @@ public class ServiceProviderConfigService {
 
 	private final com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
 
-	@Transactional
-	public ServiceProviderConfig upsert(UUID providerId, String environment, String providerCode, String configJson) {
-		String scrubbedJson = scrubSensitiveData(configJson);
+  @Transactional
+  public ServiceProviderConfig upsert(UUID providerId, String environment, String providerCode, String configJson) {
+    validateWebhookUrl(configJson);
+    String scrubbedJson = scrubSensitiveData(configJson);
 		Optional<ServiceProviderConfig> current = gateway
 				.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, environment);
 
@@ -47,28 +48,53 @@ public class ServiceProviderConfigService {
 		return saved;
 	}
 
-	private String scrubSensitiveData(String json) {
-		if (json == null || json.isBlank())
-			return json;
-		try {
-			var dataMap = objectMapper.readValue(json, java.util.Map.class);
+  private String scrubSensitiveData(String json) {
+    if (json == null || json.isBlank())
+      return json;
+    try {
+      var dataMap = objectMapper.readValue(json, java.util.Map.class);
 
-			// Lista de chaves que NUNCA devem ir para o banco
-			java.util.List<String> sensitiveKeys = java.util.List.of("token", "accessToken", "access_token", "secret",
-					"secretKey", "publicKey", "public_key", "clientSecret", "client_secret", "webhookSecret",
-					"webhook_secret", "test_credentials", "production_credentials");
+      // Lista de chaves que NUNCA devem ir para o banco
+      java.util.List<String> sensitiveKeys = java.util.List.of("token", "accessToken", "access_token", "secret",
+          "secretKey", "publicKey", "public_key", "clientSecret", "client_secret", "webhookSecret",
+          "webhook_secret", "test_credentials", "production_credentials");
 
-			boolean modified = false;
-			for (String sensitiveKey : sensitiveKeys) {
-				if (dataMap.containsKey(sensitiveKey)) {
-					dataMap.remove(sensitiveKey);
-					modified = true;
-				}
-			}
+      boolean modified = false;
+      for (String sensitiveKey : sensitiveKeys) {
+        if (dataMap.containsKey(sensitiveKey)) {
+          dataMap.remove(sensitiveKey);
+          modified = true;
+        }
+      }
 
-			return modified ? objectMapper.writeValueAsString(dataMap) : json;
-		} catch (Exception exception) {
-			return json; // Em caso de erro no parse, mantém o original para não quebrar a funcionalidade
-		}
-	}
+      return modified ? objectMapper.writeValueAsString(dataMap) : json;
+    } catch (Exception exception) {
+      return json; // Em caso de erro no parse, mantém o original para não quebrar a funcionalidade
+    }
+  }
+
+  @SuppressWarnings("unchecked")
+  private void validateWebhookUrl(String configJson) {
+    if (configJson == null || configJson.isBlank()) {
+      return;
+    }
+    try {
+      var dataMap = objectMapper.readValue(configJson, java.util.Map.class);
+      Object webhooks = dataMap.get("webhooks");
+      if (webhooks instanceof java.util.Map<?, ?> webhooksMap) {
+        Object urlValue = webhooksMap.get("url");
+        if (urlValue instanceof String urlStr && !urlStr.isBlank()) {
+          WebhookUrlValidator.ValidationResult result = WebhookUrlValidator.validate(urlStr);
+          if (!result.safe()) {
+            throw new IllegalArgumentException(
+                "notification_url inválida: " + result.reason());
+          }
+        }
+      }
+    } catch (IllegalArgumentException exception) {
+      throw exception;
+    } catch (Exception exception) {
+      // Se não conseguir parsear o JSON, segue sem validar (não bloqueia fluxo)
+    }
+  }
 }

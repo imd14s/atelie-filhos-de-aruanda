@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Zap, CreditCard, Settings, ChevronDown, ChevronUp, Check, Copy } from 'lucide-react';
 import type { MercadoPagoConfig } from '../../../types/store-settings';
+import { isSafeWebhookUrl } from './isSafeWebhookUrl';
 
 interface Props {
     initialConfig: Partial<MercadoPagoConfig>;
@@ -83,8 +84,9 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
         }
     });
 
-    const [activeSection, setActiveSection] = useState<string | null>('creds');
-    const [copied, setCopied] = useState(false);
+  const [activeSection, setActiveSection] = useState<string | null>('creds');
+  const [copied, setCopied] = useState(false);
+  const [webhookUrlError, setWebhookUrlError] = useState<string | null>(null);
 
     const handleCopy = () => {
         if (!config.webhooks.url) return;
@@ -173,13 +175,18 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
                                     className="w-full bg-transparent p-2 text-sm text-gray-700 font-mono outline-none"
                                     placeholder="https://api.seudominio.com.br"
                                     value={config.webhooks.url.replace('/api/webhooks/mercadopago', '')}
-                                    onChange={_event => {
-                                        let base = _event.target.value.trim();
-                                        // Remove trailing slashes and common duplicate paths for real-time preview
-                                        base = base.replace(/\/+$/, '').replace(/\/api$/, '');
-                                        const final = base ? `${base}/api/webhooks/mercadopago`.replace(/\/+/g, '/').replace(':/', '://') : '';
-                                        setConfig({ ...config, webhooks: { ...config.webhooks, url: final } });
-                                    }}
+          onChange={_event => {
+            let base = _event.target.value.trim();
+            base = base.replace(/\/+$/, '').replace(/\/api$/, '');
+            const final = base ? `${base}/api/webhooks/mercadopago`.replace(/\/+/g, '/').replace(':/', '://') : '';
+            setConfig({ ...config, webhooks: { ...config.webhooks, url: final } });
+            if (final) {
+              const validation = isSafeWebhookUrl(final);
+              setWebhookUrlError(validation.safe ? null : validation.reason);
+            } else {
+              setWebhookUrlError(null);
+            }
+          }}
                                 />
                                 <button
                                     onClick={handleCopy}
@@ -190,8 +197,11 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
                                     {copied ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
                                 </button>
                             </div>
-                            <div className="flex flex-col gap-1 mt-1">
-                                <span className="text-[10px] text-gray-400 font-mono truncate">Final: {config.webhooks.url || 'Aguardando host...'}</span>
+            <div className="flex flex-col gap-1 mt-1">
+              {webhookUrlError && (
+                <span className="text-[10px] text-red-500 font-semibold">{webhookUrlError}</span>
+              )}
+              <span className="text-[10px] text-gray-400 font-mono truncate">Final: {config.webhooks.url || 'Aguardando host...'}</span>
                                 <span className="text-[10px] text-blue-500">Insira apenas o domínio. O caminho /api/webhooks/mercadopago será adicionado automaticamente.</span>
                             </div>
                         </div>
@@ -207,8 +217,17 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
                 >
                     Cancelar
                 </button>
-                <button
-                    onClick={() => onSave(config)}
+        <button
+          onClick={() => {
+            if (config.webhooks.url) {
+              const validation = isSafeWebhookUrl(config.webhooks.url);
+              if (!validation.safe) {
+                setWebhookUrlError(validation.reason);
+                return;
+              }
+            }
+            onSave(config);
+          }}
                     className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-2 rounded-lg font-bold shadow-md transform active:scale-95 transition"
                 >
                     Salvar Mudanças

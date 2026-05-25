@@ -157,13 +157,18 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 
 			// Webhooks: lê "url" (alinhado com dashboard MercadoPagoForm e v0.2),
 			// caindo em "resourceUri" para configs legados anteriores à renomeação.
-			Map<String, Object> webhooksConfig = (Map<String, Object>) config.get("webhooks");
-			if (webhooksConfig != null) {
-				String notificationUrl = (String) webhooksConfig.getOrDefault("url", webhooksConfig.get("resourceUri"));
-				if (notificationUrl != null && !notificationUrl.trim().isEmpty()) {
-					mpRequest.put("notification_url", notificationUrl);
-				}
-			}
+    Map<String, Object> webhooksConfig = (Map<String, Object>) config.get("webhooks");
+    if (webhooksConfig != null) {
+      String notificationUrl = (String) webhooksConfig.getOrDefault("url", webhooksConfig.get("resourceUri"));
+      if (notificationUrl != null && !notificationUrl.trim().isEmpty()) {
+        var urlResult = com.atelie.ecommerce.application.service.config.WebhookUrlValidator.validate(notificationUrl);
+        if (!urlResult.safe()) {
+          throw new IllegalArgumentException(
+              "notification_url inválida no driver: " + urlResult.reason());
+        }
+        mpRequest.put("notification_url", notificationUrl);
+      }
+    }
 
 			// Monta o objeto payer (Minimalista para Sandbox, Detalhado para Produção)
 			Map<String, Object> payer = new HashMap<>();
@@ -392,11 +397,13 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 				}
 			}
 			return result;
-		} catch (Exception exception) {
-			log.error("[MP-PAYMENT] Falha crítica", exception);
-			return Map.of("error", true, "message", exception.getMessage());
-		}
-	}
+    } catch (IllegalArgumentException exception) {
+      throw exception;
+    } catch (Exception exception) {
+      log.error("[MP-PAYMENT] Falha crítica", exception);
+      return Map.of("error", true, "message", exception.getMessage());
+    }
+  }
 
 	private String obfuscatePayload(Map<String, Object> payload) {
 		if (payload == null)
