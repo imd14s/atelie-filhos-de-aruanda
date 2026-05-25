@@ -4,6 +4,42 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## T03 - Suporte a IPN form-encoded no WebhookController (2026-05-25)
+
+### Problema Identificado
+`WebhookController.extractDataId` só parseia JSON. O Mercado Pago envia IPN clássico (`id=123&topic=payment`) em formato form-encoded, que o controller não processava. Resultado: 200 OK sem processamento, pagamentos via integrações legadas ficavam pendurados em PENDING.
+
+### Solução Adotada
+Em `WebhookController.extractDataId`:
+1. Tentar JSON primeiro (comportamento existente).
+2. Se JSON falhar, detectar form-encoded por `rawPayload.contains("id=")` e fazer split por `&`.
+3. URL-decodificar valores via `URLDecoder.decode`.
+4. Normalização (`trim().toLowerCase()`) aplicada consistentemente — alinhado com T01.
+5. Valores com null byte ou newline são rejeitados (`sanitizeDataId`).
+
+Também incluiu T01 (normalização HMAC) no `MercadoPagoSecurityService` para defense-in-depth.
+
+### Arquivos Alterados
+- `backend/.../api/webhook/WebhookController.java` — `extractDataId` com fallback form-encoded, `extractFormValue`, `sanitizeDataId`, `extractLiveMode` com fallback
+- `backend/.../application/service/payment/MercadoPagoSecurityService.java` — normalização + `containsInvalidCharacters`
+- `backend/.../api/webhook/MercadoPagoPaymentWebhookDDTTest.java` — 8 novos cenários IPN (T01-T02, BV01-BV03, SEC01-SEC03)
+- `backend/.../api/webhook/WebhookIntegrationTest.java` — manifest com normalização
+- `backend/.../application/service/payment/MercadoPagoSecurityServiceDDTTest.java` — 9 cenários de normalização + `generateValidSignature` normalizado
+
+### Testes
+- `MercadoPagoPaymentWebhookDDTTest`: 33/33 passando (25 existentes + 8 novos IPN)
+- `MercadoPagoSecurityServiceDDTTest`: 24/24 passando (15 existentes + 9 novos de normalização)
+- `WebhookIntegrationTest`: passando (zero regressão)
+- Suíte completa: 1 failure pré-existente (`CouponServiceTest`)
+
+### Branch
+`feat/webhook-ipn-form-encoded` (worktree `../webhook-ipn-form-encoded`) a partir de `dev`.
+
+### Lição Aprendida
+**Webhooks de gateways de pagamento podem usar múltiplos formatos (JSON e form-encoded).** O MP mantém dois formatos de notificação (V2 JSON e IPN clássico form-encoded) que podem ser enviados dependendo da configuração do webhook e do tipo de integração. Sempre implementar fallback para ambos os formatos. Além disso, `@RequestBody String` com content-type `application/json` e body vazio causa erro 400 antes de chegar ao controller — testes de payload vazio devem usar content-type apropriado.
+
+---
+
 ## Feat - Enriquecer additional_info.payer e shipments (antifraude MP) (2026-05-24)
 
 ### Problema Identificado
