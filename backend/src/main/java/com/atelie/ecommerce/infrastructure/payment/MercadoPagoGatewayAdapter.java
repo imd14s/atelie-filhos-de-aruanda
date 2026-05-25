@@ -30,8 +30,9 @@ import com.atelie.ecommerce.infrastructure.serviceengine.ServiceResult;
 @RequiredArgsConstructor
 public class MercadoPagoGatewayAdapter implements PaymentGatewayPort {
 
-	private final MercadoPagoCustomerClient client;
-	private final ServiceOrchestrator orchestrator;
+    private final MercadoPagoCustomerClient client;
+    private final ServiceOrchestrator orchestrator;
+    private final MercadoPagoCategoryMapper categoryMapper;
 
 	@Override
 	public String getOrCreateCustomerId(UUID userId) {
@@ -114,7 +115,7 @@ Map<String, Object> itemMap = new HashMap<>();
       itemMap.put("id", item.getId());
       itemMap.put("title", item.getName());
       itemMap.put("description", item.getDescription());
-      itemMap.put("category_id", item.getCategoryId() != null ? item.getCategoryId() : "others");
+            itemMap.put("category_id", categoryMapper.map(item.getCategoryId(), item.getName()));
       itemMap.put("quantity", item.getQuantity());
       itemMap.put("unit_price", item.getUnitPrice().doubleValue());
       return itemMap;
