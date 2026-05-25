@@ -481,6 +481,24 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | `status` | `VARCHAR(50)` | | `PENDING`, `APPROVED`, etc. |
 
 ---
+
+### Tabela: `saved_cards`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK**, `DEFAULT gen_random_uuid()` | ID Único. |
+| `user_id` | `UUID` | **FK** (`users.id`) **CASCADE** | Dono do cartão. |
+| `gateway_card_id` | `VARCHAR(100)` | **NOT NULL**, **UNIQUE** (`user_id`) | ID do cartão no gateway (Mercado Pago). |
+| `last_four_digits` | `VARCHAR(4)` | | Últimos 4 dígitos. |
+| `payment_method_id` | `VARCHAR(50)` | | Bandeira (ex: `visa`, `elo`). |
+| `issuer_name` | `VARCHAR(255)` | | Nome do emissor. |
+| `expiration_month` | `INTEGER` | | Mês de expiração. |
+| `expiration_year` | `INTEGER` | | Ano de expiração. |
+| `created_at` | `TIMESTAMP` | **DEFAULT NOW()** | Data criação. |
+| `updated_at` | `TIMESTAMP` | **DEFAULT NOW()** | Data atualização. |
+
+> Filtra cartões herdados de outras integrações do MP: só cartões com registro nesta tabela aparecem na listagem do sistema.
+
+---
 > [!IMPORTANT]
 > **Padronização Global de IDs (UUID)**: A partir da versão V44, todas as tabelas utilizam obrigatoriamente o campo `id` como chave primária do tipo `UUID`. Nomes legados de IDs foram depreciados.
-> Este documento reflete 100% das **55 tabelas** mapeadas no sistema. Todas as chaves estrangeiras (FKs) possuem índices para garantia de integridade e performance.
+> Este documento reflete 100% das **56 tabelas** mapeadas no sistema. Todas as chaves estrangeiras (FKs) possuem índices para garantia de integridade e performance.
