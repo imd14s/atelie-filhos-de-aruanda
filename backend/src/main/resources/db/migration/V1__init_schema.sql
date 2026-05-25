@@ -2639,6 +2639,34 @@ ALTER TABLE ONLY public.user_addresses
 -- PostgreSQL database dump complete
 --
 
+--
+-- Name: saved_cards; Type: TABLE; Schema: public; Owner: -
+-- Rastreia cartões adicionados exclusivamente via o sistema Ateliê,
+-- filtrando cartões herdados de outras integrações do Mercado Pago.
+--
+
+CREATE TABLE public.saved_cards (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    gateway_card_id character varying(100) NOT NULL,
+    last_four_digits character varying(4),
+    payment_method_id character varying(50),
+    issuer_name character varying(255),
+    expiration_month integer,
+    expiration_year integer,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
+);
+
+ALTER TABLE ONLY public.saved_cards
+    ADD CONSTRAINT saved_cards_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.saved_cards
+    ADD CONSTRAINT saved_cards_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+CREATE UNIQUE INDEX idx_saved_cards_user_gateway ON public.saved_cards (user_id, gateway_card_id);
+
+CREATE INDEX idx_saved_cards_user ON public.saved_cards (user_id);
 
 --
 -- Garante que config_json do MERCADO_PAGO nunca contenha "mode".
