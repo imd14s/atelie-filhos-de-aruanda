@@ -155,10 +155,11 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 			mpRequest.put("description", "Pedido #" + orderId);
 			mpRequest.put("external_reference", orderId);
 
-			// Webhooks: URL de notificação configurada no dashboard
+			// Webhooks: lê "url" (alinhado com dashboard MercadoPagoForm e v0.2),
+			// caindo em "resourceUri" para configs legados anteriores à renomeação.
 			Map<String, Object> webhooksConfig = (Map<String, Object>) config.get("webhooks");
 			if (webhooksConfig != null) {
-				String notificationUrl = (String) webhooksConfig.get("resourceUri");
+				String notificationUrl = (String) webhooksConfig.getOrDefault("url", webhooksConfig.get("resourceUri"));
 				if (notificationUrl != null && !notificationUrl.trim().isEmpty()) {
 					mpRequest.put("notification_url", notificationUrl);
 				}

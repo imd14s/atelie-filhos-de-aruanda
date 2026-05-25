@@ -42,6 +42,46 @@ O frontend captura o CVV (`securityCode`) no checkout One-Click e o envia ao bac
 
 ---
 
+## Fix - notification_url: chave `resourceUri` → `url` no MercadoPagoPaymentDriver (2026-05-24)
+
+### Problema Identificado
+Mesmo configurando webhook no dashboard, o Mercado Pago não recebia `notification_url` no body do pagamento → status update assíncrono nunca chegava.
+
+### Causa Raiz
+`MercadoPagoPaymentDriver.java:160` lia `webhooksConfig.get("resourceUri")` para montar `notification_url`. Porém:
+- O dashboard (`MercadoPagoForm.tsx`) salva a chave como `url` (consistente com v0.2 e doc MP).
+- O campo `resourceUri` é usado pelo `GenericWebhookDriver` e `UniversalWebhookDriver` (drivers de webhook genérico), não pelo driver de pagamento.
+- Resultado: a chave `"url"` nunca era lida pelo driver de pagamento → `notification_url` sempre ausente do payload MP.
+
+### Solução Adotada
+**`MercadoPagoPaymentDriver.java` linha 160:** trocado `webhooksConfig.get("resourceUri")` por `webhooksConfig.getOrDefault("url", webhooksConfig.get("resourceUri"))`:
+- Lê `"url"` primeiro (consistente com dashboard e v0.2).
+- Faz fallback para `"resourceUri"` se a chave `"url"` não existir (compatibilidade com configs legadas).
+
+**`checkstyle.xml`:** `url` já estava na whitelist de nomes curtos (`^(id|sku|cep|log|url|...)$)`) — nenhuma alteração necessária.
+
+### Testes
+**`MercadoPagoDriverWebhookConfigDDTTest.java`** (novo, 9 cenários):
+- T01: Chave `url` preenchida → usa `url`
+- T02: Chave `resourceUri` (legacy) → fallback para `resourceUri`
+- T03: Ambas; `url` tem precedência
+- BV01: URL vazia → notification_url ausente
+- BV02: URL só espaços → notification_url ausente
+- BV03: webhooksConfig null → notification_url ausente
+- BV04: webhooksConfig vazio → notification_url ausente
+- SEC01: XSS `javascript:alert(1)` → envia (MP rejeita downstream)
+- SEC02: SSRF `http://169.254.169.254/` → envia (MP server não usa)
+
+Resultado: **9/9 passando**. Suíte MP completa: **158/158 passando**. Zero regressões.
+
+### Branch
+`fix/webhook-url-key` (worktree `../fix-webhook-url-key`) a partir de `dev`.
+
+### Lição Aprendida
+**Drivers de serviço diferentes podem usar chaves distintas no mesmo `config_json` do banco.** Quando múltiplos drivers leem do mesmo mapa `webhooks`, cada um deve usar a chave que o frontend correspondente salva — não assumir que todos usam a mesma. O fallback defensivo (`getOrDefault`) garante compatibilidade com configs legadas sem quebrar o fluxo novo.
+
+---
+
 ## Fix - Inventory Stock Desync: variant.stock desatualizado ao consultar inventário (2026-05-24)
 
 ### Problema Identificado
