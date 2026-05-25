@@ -4,6 +4,35 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Feat - Enriquecer additional_info.payer e shipments (antifraude MP) (2026-05-24)
+
+### Problema Identificado
+Mercado Pago usa `additional_info.payer.*` e `additional_info.shipments.receiver_address` no scoring de antifraude. O driver enviava apenas `additional_info.items`, omitindo dados que reduzem rejeição em valores ≥ R$ 500.
+
+### Solução Adotada
+`MercadoPagoPaymentDriver` passa a popular:
+- `additional_info.payer.first_name` / `last_name` (split do `customerName`; fallback `"User"` quando único token).
+- `additional_info.payer.phone.area_code` / `number` (extraídos dos dígitos finais do `customerPhone`).
+- `additional_info.shipments.receiver_address` (zip_code, street_name, street_number, neighborhood, city, federal_unit).
+
+`MercadoPagoGatewayAdapter` passa a construir um `CheckoutShippingRequest` a partir do `PaymentRequest.address*` e injeta no Map, além de inferir `customerDocumentType` (CPF/CNPJ) por comprimento do documento.
+
+### Decisão de Segurança (PCI)
+**`identification` NÃO é repetido em `additional_info.payer`.** O documento já vai em `payer.identification` (raiz). Repetir amplia superfície de exposição de PII sem ganho de scoring antifraude no MP. Asserção dedicada no teste (`additional_info.payer.identification` doesNotExist) garante a invariante.
+
+### Testes
+- `MercadoPagoPaymentDriverDDTTest.AntifraudEnrichment`: 7 cenários (AIP01–AIP07) cobrindo nome completo, single name, phone com prefixo país, landline, CNPJ inferido por comprimento, doc type nulo, CNPJ explícito.
+- `MercadoPagoPaymentDriverDDTTest.antifraudShipments`: 3 cenários (AIP-SHIP01–03).
+- Suíte focada: 66 tests passando.
+
+### Branch
+`feature/enrich-additional-info-payer` (worktree `../enrich-additional-info-payer`) a partir de `dev`.
+
+### Lição Aprendida
+**Antifraude ≠ duplicar PII.** O MP usa `additional_info` para scoring comportamental (nome, telefone, endereço), não para revalidar identidade. Repetir CPF/CNPJ em ambos os blocos é redundante e amplia exposição. Sempre mapear: campo X serve a quem? — se a resposta é só "uma das duas chamadas", ele não precisa estar nas duas.
+
+---
+
 ## Fix - Propagar securityCode (CVV) no fluxo One-Click (2026-05-24)
 
 ### Problema Identificado

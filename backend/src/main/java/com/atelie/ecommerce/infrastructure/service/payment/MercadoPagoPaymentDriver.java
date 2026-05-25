@@ -223,8 +223,12 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 
 			mpRequest.put("payer", payer);
 
-			// COMPLIANCE Itens: Enviado em ambos os modos para total paridade
+			// COMPLIANCE Itens + Antifraud: additional_info.payer + additional_info.shipments
+			// Doc MP: https://www.mercadopago.com.br/developers/pt/reference/payments/_payments/post
+			// PCI: identification NÃO é repetido em additional_info.payer (já vai em payer.identification).
 			java.util.List<Map<String, Object>> rawItems = (java.util.List<Map<String, Object>>) request.get("items");
+			Map<String, Object> additionalInfo = new HashMap<>();
+
 			if (rawItems != null && !rawItems.isEmpty()) {
 				for (Map<String, Object> itemMap : rawItems) {
 					Object tObj = itemMap.get("title");
@@ -236,8 +240,55 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 						itemMap.put("description", dStr.substring(0, 252) + "...");
 					}
 				}
-				Map<String, Object> additionalInfo = new HashMap<>();
 				additionalInfo.put("items", rawItems);
+			}
+
+			// additional_info.payer — antifraud enrichment (first_name, last_name, phone).
+			// Sem identification e sem email (PCI: minimizar superfícies de exposição).
+			Map<String, Object> additionalInfoPayer = new HashMap<>();
+			if (customerName != null && !customerName.isBlank()) {
+				String[] names = customerName.trim().split("\\s+");
+				additionalInfoPayer.put("first_name", names[0]);
+				if (names.length > 1) {
+					additionalInfoPayer.put("last_name", customerName.substring(names[0].length()).trim());
+				} else {
+					additionalInfoPayer.put("last_name", "User");
+				}
+			}
+			if (customerPhone != null && !customerPhone.isBlank()) {
+				Map<String, Object> additionalInfoPhone = new HashMap<>();
+				String phoneDigits = customerPhone.replaceAll("\\D", "");
+				if (phoneDigits.length() > 11) {
+					phoneDigits = phoneDigits.substring(phoneDigits.length() - 11);
+				}
+				if (phoneDigits.length() >= 10) {
+					additionalInfoPhone.put("area_code", phoneDigits.substring(0, 2));
+					additionalInfoPhone.put("number", phoneDigits.substring(2));
+					additionalInfoPayer.put("phone", additionalInfoPhone);
+				}
+			}
+			if (!additionalInfoPayer.isEmpty()) {
+				additionalInfo.put("payer", additionalInfoPayer);
+			}
+
+			// additional_info.shipments — antifraud scoring on shipping address.
+			if (shipping != null) {
+				Map<String, Object> additionalInfoShipments = new HashMap<>();
+				Map<String, Object> receiverAddress = new HashMap<>();
+				receiverAddress.put("zip_code", shipping.zipCode() != null ? shipping.zipCode().replaceAll("\\D", "") : "");
+				receiverAddress.put("street_name", shipping.street());
+				receiverAddress.put("street_number", shipping.number());
+				if (shipping.complement() != null && !shipping.complement().isBlank()) {
+					receiverAddress.put("complement", shipping.complement());
+				}
+				receiverAddress.put("neighborhood", shipping.neighborhood());
+				receiverAddress.put("city", shipping.city());
+				receiverAddress.put("federal_unit", shipping.state());
+				additionalInfoShipments.put("receiver_address", receiverAddress);
+				additionalInfo.put("shipments", additionalInfoShipments);
+			}
+
+			if (!additionalInfo.isEmpty()) {
 				mpRequest.put("additional_info", additionalInfo);
 			}
 
