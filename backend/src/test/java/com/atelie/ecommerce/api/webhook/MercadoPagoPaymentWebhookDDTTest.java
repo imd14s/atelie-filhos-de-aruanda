@@ -223,9 +223,9 @@ class MercadoPagoPaymentWebhookDDTTest {
 					Arguments.of(new WebhookTestScenario("P02: [BC] Missing external_reference", "payment.created",
 							"MP-PAYLOAD-002", null, createPayloadWithoutRef("MP-PAYLOAD-002"), VALID_SIGNATURE,
 							"req-payload-002", true, "approved", true, false, false, 200, false)),
-					Arguments.of(new WebhookTestScenario("P03: [SI] Invalid JSON payload", "payment.created",
-							"MP-PAYLOAD-003", orderId.toString(), "NOT_A_VALID_JSON{]", VALID_SIGNATURE,
-							"req-payload-003", true, null, false, false, false, 400, false)),
+				Arguments.of(new WebhookTestScenario("P03: [SI] Invalid JSON payload (form-encoded fallback)", "payment.created",
+						null, orderId.toString(), "NOT_A_VALID_JSON{]", VALID_SIGNATURE,
+						"req-payload-003", true, null, false, false, false, 200, false)),
 					Arguments.of(new WebhookTestScenario("P04: [BC] Payment not found in gateway", "payment.created",
 							"MP-NOT-FOUND", orderId.toString(),
 							createPayload("payment.created", "MP-NOT-FOUND", orderId.toString(), true), VALID_SIGNATURE,
@@ -296,29 +296,106 @@ class MercadoPagoPaymentWebhookDDTTest {
 		}
 	}
 
+	@Nested
+	@DisplayName("5. IPN Form-Encoded Payload")
+	class IpnFormEncodedPayload {
+
+		/**
+		 * DDT matrix for IPN form-encoded webhook payloads.
+		 * Covers: JSON V2 regression, IPN form, mixed query string, empty payload,
+		 * malformed JSON, XSS, null byte, form without id.
+		 */
+		@ParameterizedTest(name = "[{index}] {0}")
+		@MethodSource("provideIpnFormEncodedScenarios")
+		@DisplayName("IPN form-encoded scenarios")
+		void ipnFormEncoded_Scenarios(IpnFormScenario scenario) throws Exception {
+			when(securityService.validateSignature(eq(scenario.expectedDataId()), eq(scenario.requestId()),
+					eq(scenario.signatureHeader()))).thenReturn(scenario.signatureValid());
+
+			if (scenario.signatureValid() && scenario.expectedDataId() != null && scenario.expectedStatus() == 200) {
+				if (scenario.paymentNotFound()) {
+					when(paymentService.findByExternalId(eq(scenario.expectedDataId()), anyBoolean())).thenReturn(null);
+				}
+			}
+
+			var requestBuilder = post("/api/webhooks/mercadopago")
+					.contentType(scenario.contentType())
+					.content(scenario.payload());
+
+			if (scenario.signatureHeader() != null) {
+				requestBuilder.header("x-signature", scenario.signatureHeader());
+			}
+			if (scenario.requestId() != null) {
+				requestBuilder.header("x-request-id", scenario.requestId());
+			}
+
+			mockMvc.perform(requestBuilder).andExpect(status().is(scenario.expectedStatus()));
+
+			if (!scenario.signatureValid()) {
+				verify(orderService, never()).processPaymentNotification(any(), any(), anyString(), anyString());
+			}
+		}
+
+    static Stream<Arguments> provideIpnFormEncodedScenarios() {
+        return Stream.of(
+                Arguments.of(new IpnFormScenario("T01", "JSON V2 {data:{id:123}} (regressão)", "LOW",
+                        "{\"action\":\"payment.created\",\"data\":{\"id\":\"123\"},\"live_mode\":true}",
+                        MediaType.APPLICATION_JSON, "123", VALID_SIGNATURE, "req-ipn-001", true, false, 200)),
+                Arguments.of(new IpnFormScenario("T02", "IPN form id=456&topic=payment", "LOW",
+                        "id=456&topic=payment", MediaType.APPLICATION_FORM_URLENCODED, "456",
+                        VALID_SIGNATURE, "req-ipn-002", true, false, 200)),
+                Arguments.of(new IpnFormScenario("BV01", "IPN com query string mista (topic=payment&id=789)", "MEDIUM",
+                        "topic=payment&id=789", MediaType.APPLICATION_FORM_URLENCODED, "789",
+                        VALID_SIGNATURE, "req-ipn-003", true, false, 200)),
+                Arguments.of(new IpnFormScenario("BV02", "Payload vazio (whitespace)", "MEDIUM",
+                        "   ", MediaType.TEXT_PLAIN, null,
+                        VALID_SIGNATURE, "req-ipn-004", true, false, 200)),
+                Arguments.of(new IpnFormScenario("BV03", "JSON malformado (form-encoded fallback)", "MEDIUM",
+                        "{not-json", MediaType.APPLICATION_JSON, null,
+                        VALID_SIGNATURE, "req-ipn-005", true, false, 200)),
+                Arguments.of(new IpnFormScenario("SEC01", "Form com id=<script>alert(1)</script>", "HIGH",
+                        "id=<script>alert(1)</script>&topic=payment", MediaType.APPLICATION_FORM_URLENCODED,
+                        "<script>alert(1)</script>", VALID_SIGNATURE, "req-ipn-006", true, true, 200)),
+                Arguments.of(new IpnFormScenario("SEC02", "Form com null byte no id", "HIGH",
+                        "id=abc%00&topic=payment", MediaType.APPLICATION_FORM_URLENCODED, null,
+                        VALID_SIGNATURE, "req-ipn-007", true, false, 200)),
+                Arguments.of(new IpnFormScenario("SEC03", "Form sem id= (só topic)", "MEDIUM",
+                        "topic=payment", MediaType.APPLICATION_FORM_URLENCODED, null,
+                        VALID_SIGNATURE, "req-ipn-008", true, false, 200)));
+    }
+
+		record IpnFormScenario(String scenarioId, String description, String securityLevel,
+				String payload, MediaType contentType, String expectedDataId,
+				String signatureHeader, String requestId, boolean signatureValid,
+				boolean paymentNotFound, int expectedStatus) {
+		}
+	}
+
 	private void setupMocks(WebhookTestScenario scenario) {
-		when(securityService.validateSignature(eq(scenario.paymentId()), eq(scenario.requestId()),
+		String normalizedPaymentId = scenario.paymentId() != null ? scenario.paymentId().trim().toLowerCase() : null;
+		when(securityService.validateSignature(eq(normalizedPaymentId), eq(scenario.requestId()),
 				eq(scenario.signatureHeader()))).thenReturn(scenario.signatureValid());
 
-		if (scenario.signatureValid() && scenario.paymentId() != null) {
+		if (scenario.signatureValid() && normalizedPaymentId != null) {
 			if (scenario.paymentNotFound()) {
-				when(paymentService.findByExternalId(eq(scenario.paymentId()), anyBoolean())).thenReturn(null);
+				when(paymentService.findByExternalId(eq(normalizedPaymentId), anyBoolean())).thenReturn(null);
 			} else if (scenario.paymentStatus() != null) {
 				TransactionResult result = createTransactionResult(scenario);
-				when(paymentService.findByExternalId(eq(scenario.paymentId()), anyBoolean())).thenReturn(result);
+				when(paymentService.findByExternalId(eq(normalizedPaymentId), anyBoolean())).thenReturn(result);
 			}
 		}
 	}
 
 	private void verifyInteractions(WebhookTestScenario scenario) {
+		String normalizedPaymentId = scenario.paymentId() != null ? scenario.paymentId().trim().toLowerCase() : null;
 		if (scenario.shouldProcessOrder() && scenario.paymentStatus() != null) {
 			if ("approved".equalsIgnoreCase(scenario.paymentStatus())) {
 				verify(orderService, atLeastOnce()).processPaymentNotification(any(UUID.class), any(BigDecimal.class),
-						eq("approved"), eq(scenario.paymentId()));
+						eq("approved"), eq(normalizedPaymentId));
 			} else if ("rejected".equalsIgnoreCase(scenario.paymentStatus())
 					|| "cancelled".equalsIgnoreCase(scenario.paymentStatus())) {
 				verify(orderService, atLeastOnce()).processPaymentNotification(any(UUID.class), any(BigDecimal.class),
-						anyString(), eq(scenario.paymentId()));
+						anyString(), eq(normalizedPaymentId));
 			}
 		}
 	}
