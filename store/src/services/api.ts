@@ -31,6 +31,15 @@ const api: AxiosInstance = axios.create({
 
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    /** Quando o body é FormData, remove Content-Type para que o Axios
+     *  auto-defina multipart/form-data com boundary correto. Sem isso,
+     *  o header default "application/json" persiste e o backend lança
+     *  MultipartException (500), impedindo uploads de mídia. */
+    if (config.data instanceof FormData) {
+      delete config.headers?.['Content-Type'];
+      delete config.headers?.['content-type'];
+    }
+
     if (isPublicEndpoint(config.url || '')) {
       return config;
     }

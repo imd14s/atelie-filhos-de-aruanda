@@ -324,21 +324,33 @@ public class GlobalExceptionHandler {
 	}
 
 	/** Trata falta de estoque. Retorna 422 Unprocessable Entity. */
-	@ExceptionHandler(InsufficientStockException.class)
-	public ResponseEntity<ErrorResponse> handleInsufficientStock(InsufficientStockException exception,
-			HttpServletRequest request) {
+    @ExceptionHandler(InsufficientStockException.class)
+    public ResponseEntity<ErrorResponse> handleInsufficientStock(InsufficientStockException exception,
+            HttpServletRequest request) {
 
-		ErrorResponse response = new ErrorResponse("about:blank", "Estoque Insuficiente",
-				HttpStatus.UNPROCESSABLE_ENTITY.value(), exception.getMessage(), request.getRequestURI());
+        ErrorResponse response = new ErrorResponse("about:blank", "Estoque Insuficiente",
+                HttpStatus.UNPROCESSABLE_ENTITY.value(), exception.getMessage(), request.getRequestURI());
 
-		error4xxCounter.increment();
-		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
-	}
+        error4xxCounter.increment();
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
+    }
 
-	/**
-	 * Trata erros de armazenamento de mídia (Cloudinary, S3, etc). Retorna 503
-	 * Service Unavailable.
-	 */
+    /** Trata requisições que não são multipart/form-data quando o endpoint
+     *  exige upload de arquivo. Retorna 400 Bad Request em vez de 500,
+     *  evitando que MultipartException caia no handler genérico (500). */
+    @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
+    public ResponseEntity<ErrorResponse> handleMultipartException(
+            org.springframework.web.multipart.MultipartException exception,
+            HttpServletRequest request) {
+        log.warn("Requisição não é multipart: {}", exception.getMessage());
+        return buildErrorResponse(HttpStatus.BAD_REQUEST, "REQUISICAO_INVALIDA",
+                "A requisição deve ser multipart/form-data para upload de arquivos.", request);
+    }
+
+    /**
+     * Trata erros de armazenamento de mídia (Cloudinary, S3, etc). Retorna 503
+     * Service Unavailable.
+     */
 	@ExceptionHandler(MediaStorageException.class)
 	public ResponseEntity<ErrorResponse> handleMediaStorageException(MediaStorageException exception,
 			HttpServletRequest request) {
