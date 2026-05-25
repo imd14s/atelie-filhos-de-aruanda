@@ -63,6 +63,28 @@ class PaymentProcessingDDTTest {
 		customerEmail = "joao@test.com";
 		customerDocument = "12345678909";
 		amount = new BigDecimal("150.00");
+
+		// Mock padrão: MP retorna parcelamento de 1x a 12x. Cenários que precisam
+		// testar lista vazia ou erro sobrescrevem com when() local antes de chamar.
+		lenient().when(gatewayPort.getInstallments(any(), any(), any()))
+				.thenReturn(buildInstallmentsResult(java.util.List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)));
+	}
+
+	/**
+	 * Constrói um {@link TransactionResult} que espelha o payload de
+	 * {@code GET /v1/payment_methods/installments} do Mercado Pago,
+	 * para uso em mocks de {@code gatewayPort.getInstallments}.
+	 *
+	 * @param installmentsList números de parcelas permitidos
+	 * @return resultado com {@code rawPayload.installments[0].payer_costs} populado
+	 */
+	private static TransactionResult buildInstallmentsResult(java.util.List<Integer> installmentsList) {
+		java.util.List<Map<String, Object>> payerCosts = installmentsList.stream()
+				.map(i -> (Map<String, Object>) java.util.Map.<String, Object>of("installments", i))
+				.toList();
+		Map<String, Object> rawPayload = java.util.Map.of(
+				"installments", java.util.List.of(java.util.Map.of("payer_costs", payerCosts)));
+		return TransactionResult.builder().rawPayload(rawPayload).error(false).build();
 	}
 
 	// ========================================================================
@@ -242,10 +264,10 @@ class PaymentProcessingDDTTest {
 							null, false, "credit_card", "visa", "tok_bad", null, 13, null, null, null, null, null, null,
 							null, singleItem, null, null, com.atelie.ecommerce.domain.exception.BusinessException.class,
 							"parcelas"),
-					new CardScenario("T13: Parcela abaixo do mínimo (R$ 5,00 < R$ 20,00)", new BigDecimal("100.00"),
-							null, null, false, "credit_card", "visa", "tok_min", null, 10, null, null, null, null, null,
+					new CardScenario("T13: Parcelamento não disponível pelo MP (delegação)", new BigDecimal("100.00"),
+							null, null, false, "credit_card", "visa", "tok_min", null, 18, null, null, null, null, null,
 							null, null, singleItem, null, null,
-							com.atelie.ecommerce.domain.exception.BusinessException.class, "parcela mínima"),
+							com.atelie.ecommerce.domain.exception.BusinessException.class, "Parcelamento"),
 					new CardScenario("T14: Cartão com 0 parcelas (inválido)", new BigDecimal("100.00"), null, null,
 							false, "credit_card", "visa", "tok_zero", null, 0, null, null, null, null, null, null, null,
 							singleItem, null, null, com.atelie.ecommerce.domain.exception.BusinessException.class,

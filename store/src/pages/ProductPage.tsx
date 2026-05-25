@@ -19,6 +19,7 @@ import Spinner from '../components/ui/Spinner';
 import PaymentMethodsModal from '../components/PaymentMethodsModal';
 import { useToast } from '../context/ToastContext';
 import { Product, Variant, Review, InstallmentOption, Card } from '../types';
+import { selectBestInstallment, resolveDefaultBin } from '../utils/installmentUtils';
 
 const ProductPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -43,19 +44,10 @@ const ProductPage: React.FC = () => {
     const [installments, setInstallments] = useState<InstallmentOption[]>([]);
     const [loadingInstallments, setLoadingInstallments] = useState(false);
 
-    // Cálculos dinâmicos de parcelamento
-    const bestInstallment = useMemo(() => {
-        if (!installments || installments.length === 0) return null;
-
-        // O estado installments já contém a lista de PayerCosts
-        const payerCosts = installments;
-
-        // Tenta encontrar 12x (padrão do Ateliê) ou o maior número de parcelas disponível
-        const target = payerCosts.find((cost: InstallmentOption) => cost.installments === 12);
-        if (target) return target;
-
-        return payerCosts[payerCosts.length - 1];
-    }, [installments]);
+  // Best installment delegated to Mercado Pago via installmentUtils
+  const bestInstallment = useMemo(() => {
+    return selectBestInstallment(installments);
+  }, [installments]);
 
 	const isFavorite = id && currentVariant?.id ? checkFavorite(id, currentVariant.id) : false;
 
@@ -261,20 +253,18 @@ const ProductPage: React.FC = () => {
 			}
 			setLoadingInstallments(true);
 			try {
-				let bin = '516292';
+        let bin = '';
 
-				if (user?.id) {
-					try {
-						const savedCards = await authService.cards.get() as Card[];
-						if (savedCards && savedCards.length > 0 && savedCards[0].first_six_digits) {
-							bin = savedCards[0].first_six_digits;
-						}
-					} catch (error) {
-						console.warn("[ProductPage] Card fetch error:", error);
-					}
-				}
+        if (user?.id) {
+          try {
+            const savedCards = await authService.cards.get() as Card[];
+            bin = resolveDefaultBin(savedCards);
+          } catch (error) {
+            console.warn("[ProductPage] Card fetch error:", error);
+          }
+        }
 
-				const data = await configService.getInstallments(displayPrice, bin);
+        const data = await configService.getInstallments(displayPrice, bin || undefined);
 				if (data && data.length > 0 && data[0].payer_costs) {
 					setInstallments(data[0].payer_costs);
 				} else {

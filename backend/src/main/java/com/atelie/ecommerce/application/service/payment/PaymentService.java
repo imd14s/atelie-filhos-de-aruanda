@@ -2,6 +2,7 @@ package com.atelie.ecommerce.application.service.payment;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -133,8 +134,19 @@ public class PaymentService {
 	}
 
 	/**
-	 * Valida as parcelas do pagamento com cartão. Regras: 1-12 parcelas, valor
-	 * mínimo por parcela.
+	 * Valida o número de parcelas consultando o Mercado Pago.
+	 *
+	 * <p>Pré-validações locais (mantidas):
+	 * <ul>
+	 *   <li>Pagamento sem "card" no método → ignora (PIX/boleto não têm parcelas).</li>
+	 *   <li>Parcelas {@code <= 0} → {@link BusinessException} (não chama MP).</li>
+	 *   <li>Parcelas == 1 → aceita sem consulta (1x à vista sempre é válido).</li>
+	 * </ul>
+	 *
+	 * <p>Para parcelas > 1, consulta {@code GET /v1/payment_methods/installments} no MP
+	 * e checa se o número solicitado existe em {@code payer_costs[].installments}. Lista
+	 * vazia ou falha de comunicação → {@link BusinessException} com mensagem amigável
+	 * (sem expor access token ou URL interna).
 	 */
 	private void validateInstallments(PaymentRequest request) {
 		String paymentMethod = request.getPaymentMethod();
@@ -151,18 +163,73 @@ public class PaymentService {
 			throw new BusinessException("Número de parcelas deve ser maior que zero.");
 		}
 
-		if (installments > 12) {
-			throw new BusinessException("Número máximo de parcelas é 12. Solicitado: " + installments);
+		if (installments == 1) {
+			return;
 		}
 
-		// Validação de parcela mínima (R$ 20,00 padrão)
-		BigDecimal minInstallmentAmount = new BigDecimal("20.00");
-		BigDecimal installmentValue = request.getAmount().divide(BigDecimal.valueOf(installments), 2,
-				java.math.RoundingMode.HALF_UP);
-		if (installmentValue.compareTo(minInstallmentAmount) < 0) {
-			throw new BusinessException("Valor da parcela mínima não atingido. Mínimo: R$ " + minInstallmentAmount
-					+ ", Valor calculado: R$ " + installmentValue);
+		List<Integer> allowedInstallments = fetchAllowedInstallments(request.getAmount(),
+				request.getPaymentMethodId());
+		if (!allowedInstallments.contains(installments)) {
+			throw new BusinessException("Parcelamento não disponível: " + installments
+					+ " parcelas não permitidas para este pagamento. Permitidos: " + allowedInstallments);
 		}
+	}
+
+	/**
+	 * Consulta a lista de parcelas permitidas pelo Mercado Pago para um dado
+	 * valor + payment_method_id.
+	 *
+	 * <p>Não recebe o BIN do cartão por design — o backend nem sempre tem essa
+	 * informação no momento da validação. Sem BIN o MP retorna o leque genérico
+	 * por bandeira, o que é suficiente para barrar requisições obviamente
+	 * inválidas (ex.: 18x em Visa quando o padrão é até 12x). A rejeição final
+	 * por emissor continua sendo do MP no {@code executePayment}.
+	 *
+	 * @return lista de números de parcelas válidas (ex.: {@code [1, 2, 3, ... 12]}).
+	 * @throws BusinessException se o MP retorna lista vazia ou falha de comunicação.
+	 */
+	@SuppressWarnings("unchecked")
+	private List<Integer> fetchAllowedInstallments(BigDecimal amount, String paymentMethodId) {
+		TransactionResult result;
+		try {
+			result = gatewayPort.getInstallments(amount, null, paymentMethodId);
+		} catch (RuntimeException exception) {
+			throw new BusinessException("Não foi possível validar parcelas no momento. Tente novamente.");
+		}
+
+		if (result == null || result.isError() || result.getRawPayload() == null) {
+			throw new BusinessException("Não foi possível validar parcelas no momento. Tente novamente.");
+		}
+
+		Object rawInstallments = result.getRawPayload().get("installments");
+		if (!(rawInstallments instanceof List<?> methodsList) || methodsList.isEmpty()) {
+			throw new BusinessException("Parcelamento não disponível para esta combinação de cartão e valor.");
+		}
+
+		List<Integer> allowed = new ArrayList<>();
+		for (Object methodEntry : methodsList) {
+			if (!(methodEntry instanceof Map<?, ?> methodMap)) {
+				continue;
+			}
+			Object payerCosts = methodMap.get("payer_costs");
+			if (!(payerCosts instanceof List<?> costsList)) {
+				continue;
+			}
+			for (Object costEntry : costsList) {
+				if (!(costEntry instanceof Map<?, ?> costMap)) {
+					continue;
+				}
+				Object installmentsObj = costMap.get("installments");
+				if (installmentsObj instanceof Number numberValue) {
+					allowed.add(numberValue.intValue());
+				}
+			}
+		}
+
+		if (allowed.isEmpty()) {
+			throw new BusinessException("Parcelamento não disponível para esta combinação de cartão e valor.");
+		}
+		return allowed;
 	}
 
 	/** Atalho para criação de pagamento PIX. */

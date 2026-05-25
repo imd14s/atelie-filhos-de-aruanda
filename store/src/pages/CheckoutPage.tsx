@@ -119,10 +119,10 @@ const CheckoutPage: React.FC = () => {
     const [showCvvModal, setShowCvvModal] = useState<boolean>(false);
     const [cvv, setCvv] = useState<string>('');
 
-    // Novos estados para parcelamento dinâmico
-    const [installmentOptions, setInstallmentOptions] = useState<InstallmentOption[]>([]);
-    const [selectedInstallments, setSelectedInstallments] = useState<number>(1);
-    const [fetchingInstallments, setFetchingInstallments] = useState<boolean>(false);
+  // Installment state delegated to Mercado Pago
+  const [installmentOptions, setInstallmentOptions] = useState<InstallmentOption[]>([]);
+  const [selectedInstallments, setSelectedInstallments] = useState<number | null>(null);
+  const [fetchingInstallments, setFetchingInstallments] = useState<boolean>(false);
 
     // Cálculos de preço
     const subtotal = Array.isArray(cart) ? cart.reduce((accumulator, item) => accumulator + (item.price * item.quantity), 0) : 0;
@@ -340,10 +340,10 @@ useEffect(() => {
                 bin: bin,
                 paymentMethodId: paymentMethodId
             });
-            if (installments && installments.length > 0) {
-                setInstallmentOptions(installments[0].payer_costs);
-                setSelectedInstallments(1);
-            }
+        if (installments && installments.length > 0) {
+          setInstallmentOptions(installments[0].payer_costs);
+          setSelectedInstallments(installments[0].payer_costs.length > 0 ? installments[0].payer_costs[0].installments : null);
+        }
         } catch (fetchInstallmentsError) {
             console.error('[Checkout] Error fetching installments:', fetchInstallmentsError);
         } finally {
@@ -416,7 +416,7 @@ useEffect(() => {
                                 if (o) {
                                     o.paymentToken = cardData.token;
                                     // Usamos o estado global de parcelas em vez do dado do form interno
-                                    o.installments = selectedInstallments;
+                                    o.installments = selectedInstallments ?? undefined;
                                     o.issuerId = cardData.issuer || null;
                                     
                                     const brand = cardData.payment_method_id || (cardData as { paymentMethodId?: string }).paymentMethodId;
@@ -748,7 +748,7 @@ cardFormRef.current = null;
                     order.cardId = selectedCardId;
                     order.paymentMethodId = selectedCard?.payment_method?.id || undefined;
                     order.securityCode = cvv;
-                    order.installments = selectedInstallments;
+                    order.installments = selectedInstallments ?? undefined;
                     
                     const result = await orderService.createOrder(order);
                     setSuccessOrder(result);
@@ -1451,22 +1451,22 @@ cardFormRef.current = null;
                                                 {fetchingInstallments && <Loader2 size={12} className="animate-spin text-[var(--dourado-suave)]" />}
                                             </div>
                                             
-                                            <select
-                                                value={selectedInstallments}
-                                                onChange={(event) => setSelectedInstallments(Number(event.target.value))}
-                                                disabled={fetchingInstallments || (installmentOptions.length === 0)}
-                                                className="w-full bg-white border border-[var(--azul-profundo)]/10 px-4 py-3 font-lato text-[11px] outline-none focus:border-[var(--dourado-suave)] shadow-sm transition-all appearance-none cursor-pointer disabled:opacity-50"
-                                                style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'currentColor\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\' /%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1rem center', backgroundSize: '1rem' }}
-                                            >
-                                                {installmentOptions.length > 0 ? (
-                                                    (installmentOptions as InstallmentOption[]).map((option) => (
-                                                        <option key={option.installments} value={option.installments}>
-                                                            {option.recommended_message}
-                                                        </option>
-                                                    ))
-                                                ) : (
-                                                    <option value={1}>1x {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total)} à vista</option>
-                                                )}
+        <select
+          value={selectedInstallments ?? ''}
+          onChange={(event) => setSelectedInstallments(Number(event.target.value))}
+          disabled={fetchingInstallments || (installmentOptions.length === 0)}
+          className="w-full bg-white border border-[var(--azul-profundo)]/10 px-4 py-3 font-lato text-[11px] outline-none focus:border-[var(--dourado-suave)] shadow-sm transition-all appearance-none cursor-pointer disabled:opacity-50"
+          style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'currentColor\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\' /%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1rem center', backgroundSize: '1rem' }}
+        >
+          {installmentOptions.length > 0 ? (
+            (installmentOptions as InstallmentOption[]).map((option) => (
+              <option key={option.installments} value={option.installments}>
+                {option.recommended_message}
+              </option>
+            ))
+          ) : (
+            <option value="" disabled>Aguarde as opções de parcelamento...</option>
+          )}
                                             </select>
                                             
                                             {installmentOptions.length === 0 && !fetchingInstallments && isAddingNewCard && (

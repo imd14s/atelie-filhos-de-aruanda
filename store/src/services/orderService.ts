@@ -32,7 +32,7 @@ export const orderService = {
                 customerDocument: orderData.documentNumber || null,
                 customerDocumentType: orderData.documentType || null,
                 customerPhone: orderData.customerPhone || null,
-                installments: orderData.installments || 1,
+                installments: orderData.installments ?? 1,
                 issuerId: orderData.issuerId || null,
                 utm_source: orderData.utm_source || null,
                 utm_medium: orderData.utm_medium || null,

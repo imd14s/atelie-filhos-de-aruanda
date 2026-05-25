@@ -80,6 +80,28 @@ class PaymentServiceDDTTest {
 		customerEmail = "maria@test.com";
 		customerDocument = "12345678909";
 		defaultAmount = new BigDecimal("150.00");
+
+		// Mock padrão: MP retorna parcelamento de 1x a 12x. Cenários que precisam
+		// testar lista vazia ou erro sobrescrevem com when() local antes de chamar.
+		lenient().when(gatewayPort.getInstallments(any(), any(), any()))
+				.thenReturn(buildInstallmentsResult(java.util.List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)));
+	}
+
+	/**
+	 * Constrói um {@link TransactionResult} que espelha o payload de
+	 * {@code GET /v1/payment_methods/installments} do Mercado Pago,
+	 * para uso em mocks de {@code gatewayPort.getInstallments}.
+	 *
+	 * @param installmentsList números de parcelas permitidos
+	 * @return resultado com {@code rawPayload.installments[0].payer_costs} populado
+	 */
+	private static TransactionResult buildInstallmentsResult(java.util.List<Integer> installmentsList) {
+		java.util.List<Map<String, Object>> payerCosts = installmentsList.stream()
+				.map(i -> (Map<String, Object>) java.util.Map.<String, Object>of("installments", i))
+				.toList();
+		Map<String, Object> rawPayload = java.util.Map.of(
+				"installments", java.util.List.of(java.util.Map.of("payer_costs", payerCosts)));
+		return TransactionResult.builder().rawPayload(rawPayload).error(false).build();
 	}
 
 	// ========================================================================
@@ -881,8 +903,8 @@ class PaymentServiceDDTTest {
 						new BigDecimal("100.00"), -3, BusinessException.class, "parcelas",
 						"INVALID_INSTALLMENTS", "CRITICAL"),
 				new InvalidInstallmentScenario(
-						"FE09: Installment value below minimum R$20 -> BusinessException",
-						new BigDecimal("100.00"), 10, BusinessException.class, "parcela m",
+						"FE09: Installments fora da lista do MP -> BusinessException",
+						new BigDecimal("100.00"), 18, BusinessException.class, "Parcelamento",
 						"INVALID_INSTALLMENTS", "MEDIUM"));
 	}
 
