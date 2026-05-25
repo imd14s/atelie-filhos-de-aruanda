@@ -4,6 +4,35 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Página /perfil/compras não exibia pedidos (2026-05-25)
+
+### Problema Identificado
+A página `/perfil/compras` (OrdersPage) exibia "Nenhum pedido ainda" mesmo para usuários com pedidos existentes. Os itens das compras também não eram renderizados.
+
+### Causa Raiz
+1. **CRÍTICO**: `OrdersPage.tsx` chamava `api.get('/orders/me')` diretamente e tratava `response.data` como array (`Array.isArray(response.data)`), mas o backend retorna `Page<OrderResponse>` (objeto com `.content`). Como `response.data` é um objeto (não array), o fallback `[]` era sempre usado → pedidos sempre vazios.
+2. **MODERADO**: Frontend renderizava `item.subtotal` (inexistente no backend) antes de `item.totalPrice`. O backend envia `totalPrice` via `OrderItemResponse`.
+3. **MODERADO**: `OrderMapper.toResponse()` ignorava `paymentStatus` (`@Mapping(target = "paymentStatus", ignore = true)`), então o status de pagamento nunca era exibido na página de detalhes.
+4. **MODERADO**: `JpaOrderRepository.findById()` (herdado de JpaRepository) não tinha EntityGraph, causando LazyInitializationException ao acessar `items.product`/`items.variant` no endpoint `GET /orders/{id}`.
+5. **MODERADO**: `handleConfirmDelivery` em OrdersPage usava `api.put()` direto em vez de `orderService.markAsDelivered()`.
+
+### Solução Adotada
+1. **OrdersPage.tsx**: Substituído `api.get('/orders/me')` por `orderService.getMyOrders()`, que já extrai `response.data.content` corretamente.
+2. **OrdersPage.tsx + OrderDetailPage.tsx**: Render de subtotal agora prioriza `item.totalPrice` (campo do backend) antes de `item.subtotal` e fallbacks.
+3. **OrderMapper.java**: Removido `@Mapping(target = "paymentStatus", ignore = true)`, adicionado `@Named("derivePaymentStatus")` que deriva o status de pagamento a partir do `OrderStatus` (PAID/SHIPPED/OUT_FOR_DELIVERY/DELIVERED → "APPROVED", CANCELED → "CANCELLED", PENDING → "PENDING").
+4. **JpaOrderRepository + JpaOrderRepositoryAdapter**: Criado `findByIdWithItems` com EntityGraph e método `findByIdWithDetails` no `OrderRepository`. Usado apenas em `OrderService.getOrderById()`. O `findById` original foi mantido inalterado para não causar flush prematuro em fluxos transacionais como `approveOrder`.
+5. **OrdersPage.tsx**: `handleConfirmDelivery` agora usa `orderService.markAsDelivered()`.
+
+### Lição Aprendida
+**Page response ≠ array.** Quando o backend retorna `ResponseEntity<Page<T>>`, o JSON é `{ content: [...], totalElements, ... }`, não um array. Sempre usar o service layer em vez de chamadas diretas `api.get()` para garantir tratamento correto do response wrapper.
+
+**EntityGraph com cuidado.** Usar `@Query` + `@EntityGraph` no `findById` causa flush prematuro do persistence context quando há entidades pendentes com constraints. Criar um método separado (`findByIdWithDetails`) para casos read-only é mais seguro.
+
+### Branch
+`fix/orders-page-items` (worktree `../fix-orders-page-items`) a partir de `dev`.
+
+---
+
 ## Feat - Enriquecer additional_info.payer e shipments (antifraude MP) (2026-05-24)
 
 ### Problema Identificado

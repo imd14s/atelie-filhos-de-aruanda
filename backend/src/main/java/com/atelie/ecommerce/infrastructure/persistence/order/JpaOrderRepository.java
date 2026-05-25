@@ -15,21 +15,24 @@ import com.atelie.ecommerce.domain.order.model.OrderStatus;
 @Repository
 public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
 
-    @Modifying
-    @Transactional
-    @Query("UPDATE OrderEntity o SET o.user = null WHERE o.user.id = :userId")
-    void nullifyUserId(UUID userId);
+	@Modifying
+	@Transactional
+	@Query("UPDATE OrderEntity o SET o.user = null WHERE o.user.id = :userId")
+	void nullifyUserId(UUID userId);
 
-	// Soma o total de vendas (apenas pedidos pagos ou entregues)
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
+		"items.variant.media", "user"})
+	@Query("SELECT o FROM OrderEntity o WHERE o.id = :id")
+	java.util.Optional<OrderEntity> findByIdWithItems(@org.springframework.data.repository.query.Param("id") UUID id);
+
 	@Query("SELECT SUM(o.totalAmount) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')")
 	BigDecimal sumTotalSales();
 
-	// Conta quantos pedidos estão pendentes
 	@Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status = 'PENDING'")
 	long countPendingOrders();
 
 	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
-			"items.variant.media", "user"})
+		"items.variant.media", "user"})
 	@org.springframework.data.jpa.repository.Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status <> :status")
 	long countByStatusNot(@org.springframework.data.repository.query.Param("status") OrderStatus status);
 

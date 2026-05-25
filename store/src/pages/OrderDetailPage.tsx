@@ -215,7 +215,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                         <p className="text-xs text-gray-400">Qtd: {item.quantity}</p>
                                     </div>
                                     <div className="text-sm font-bold text-gray-800">
-                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.subtotal || ((item.unitPrice || item.price || 0) * item.quantity) || 0)}
+                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.totalPrice || item.subtotal || ((item.unitPrice || item.price || 0) * item.quantity) || 0)}
                                     </div>
                                     {order.status === 'DELIVERED' && !reviewedItems.has(item.productId) && (
                                         <button

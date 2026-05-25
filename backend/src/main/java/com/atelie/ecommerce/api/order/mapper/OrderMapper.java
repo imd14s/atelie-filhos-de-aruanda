@@ -22,7 +22,7 @@ public interface OrderMapper {
 
 	@Mapping(target = "id", source = "domain", qualifiedByName = "mapOrderId")
 	@Mapping(target = "shippingAddress", source = "domain", qualifiedByName = "formatAddress")
-	@Mapping(target = "paymentStatus", ignore = true)
+	@Mapping(target = "paymentStatus", source = "domain", qualifiedByName = "derivePaymentStatus")
 	OrderResponse toResponse(Order domain);
 
 	@Mapping(target = "productImage", source = "productImage", qualifiedByName = "formatImageUrl")
@@ -65,16 +65,26 @@ public interface OrderMapper {
         }
     }
 
-@Named("formatImageUrl")
-default String formatImageUrl(String imageUrl) {
-if (imageUrl == null || imageUrl.isEmpty()) {
-return "/images/default.png";
-}
-if (!imageUrl.startsWith("http") && !imageUrl.startsWith("/") && !imageUrl.equals("/images/default.png")) {
-return "/api/local-media/" + imageUrl;
-}
-return imageUrl;
-}
+	@Named("formatImageUrl")
+	default String formatImageUrl(String imageUrl) {
+		if (imageUrl == null || imageUrl.isEmpty()) {
+			return "/images/default.png";
+		}
+		if (!imageUrl.startsWith("http") && !imageUrl.startsWith("/") && !imageUrl.equals("/images/default.png")) {
+			return "/api/local-media/" + imageUrl;
+		}
+		return imageUrl;
+	}
+
+	@Named("derivePaymentStatus")
+	default String derivePaymentStatus(Order order) {
+		if (order.getStatus() == null) return null;
+		return switch (order.getStatus()) {
+			case PAID, SHIPPED, OUT_FOR_DELIVERY, DELIVERED -> "APPROVED";
+			case CANCELED -> "CANCELLED";
+			case PENDING -> "PENDING";
+		};
+	}
 
 	default BigDecimal calculateTotalPrice(OrderItem domain) {
 		BigDecimal unitPrice = domain.getPrice();

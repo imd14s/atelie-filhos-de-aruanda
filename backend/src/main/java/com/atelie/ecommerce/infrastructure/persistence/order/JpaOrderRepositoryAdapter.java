@@ -29,6 +29,11 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 		return jpaRepository.findById(UUID.fromString(orderId)).map(entity -> toDomain(entity));
 	}
 
+	@Override
+	public Optional<Order> findByIdWithDetails(String orderId) {
+		return jpaRepository.findByIdWithItems(UUID.fromString(orderId)).map(entity -> toDomain(entity));
+	}
+
 @Override
 public Optional<Order> findByOrderNumberAndSource(String orderNumber, String source) {
 return jpaRepository.findByOrderNumberAndSource(orderNumber, source).map(entity -> toDomain(entity));

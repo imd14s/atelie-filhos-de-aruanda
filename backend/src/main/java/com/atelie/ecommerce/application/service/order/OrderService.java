@@ -480,7 +480,7 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 
 	@Transactional(readOnly = true)
 	public Order getOrderById(UUID orderId, UserPrincipal principal) {
-		Order order = orderRepository.findById(orderId.toString())
+		Order order = orderRepository.findByIdWithDetails(orderId.toString())
 				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
 		if (principal == null
