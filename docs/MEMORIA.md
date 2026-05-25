@@ -3994,3 +3994,44 @@ getAll: async (): Promise<PaymentProvider[]> => {
 ### Lição Aprendida
 1. **@PrePersist não roda em UPDATE**: Quando uma entity detached é reanexada via `repository.save()`, o `@PrePersist` NÃO é chamado — só `@PreUpdate`. Campos como `createdAt` que só são setados em `@PrePersist` precisam ser preservados manualmente no fluxo de update.
 2. **FK sem ON DELETE policy**: Sempre que uma entidade é referenciada por FKs em outras tabelas, o service de delete deve desvincular (SET NULL) ou verificar dependências ANTES de chamar `deleteById()`. Não confiar que o banco resolverá sozinho.
+
+---
+
+## Feat (T04) — Mapeamento de categorias domésticas → categorias Mercado Pago (2026-05-25)
+
+### Problema Identificado
+`MercadoPagoGatewayAdapter.java:117` usava `item.getCategoryId() != null ? item.getCategoryId() : "others"` — passava o categoryId cru (nome doméstico, ex: "Vela 7 dias") ou fallback `"others"`. Mercado Pago requer `category_id` válidos (`home`, `services`, `others`), não nomes de categorias internas. O campo era totalmente não testado.
+
+### Solução Adotada
+1. **`MercadoPagoCategoryMapper.java`** (NOVO): Componente Spring com mapeamento keyword→MP category ID.
+   - Keywords `home`: vela, incens, orixá, imagem, santo, guia, terço, pomba-gira, patuá, defumação, banho, erva, ferramenta, ogum, congá, assentamento, alfange, espada, coroa, cachimbo, atabaque, agogô, xequerê, maraca, adarrum.
+   - Keywords `services`: consulta, espiritual, passes, curso, workshop, aula, cobrança, oferta, despacho, ebó, trabalho, firma, umbanda, candomblé, kardec, quimbanda, esoter, mediun, sessão.
+   - Fallback: `"others"` quando nenhum keyword match.
+   - Sanitização: trim, max 255 chars, detecção de `<`, `>`, `\0`, `\n`, `\r` (retorna `"others"`).
+   - Normalização: lowercase + strip accents para matching insensível.
+   - Ordem de busca: name primeiro, depois categoryId.
+
+2. **`MercadoPagoGatewayAdapter.java:117`**: trocado ternário hardcoded por `categoryMapper.map(item.getCategoryId(), item.getName())`.
+
+3. **`MercadoPagoCategoryMapperDDTTest.java`** (NOVO): 17 cenários DDT (T01-T03 CF, BV01-BV04 boundary, SEC01-SEC02 security, CASE01-CASE02 case/accent, KEY01-KEY06 keyword coverage).
+
+4. **`MercadoPagoGatewayAdapterDDTTest.java`** SEÇÃO 9: 6 cenários de integração (T35-T40) validando `category_id` no mapa passado ao `ServiceOrchestrator`.
+
+### Arquivos Alterados
+- `backend/.../infrastructure/payment/MercadoPagoCategoryMapper.java` — NOVO
+- `backend/.../infrastructure/payment/MercadoPagoGatewayAdapter.java` — injeta mapper, usa em line 117
+- `backend/.../infrastructure/payment/MercadoPagoCategoryMapperDDTTest.java` — NOVO (17 scenarios)
+- `backend/.../infrastructure/payment/MercadoPagoGatewayAdapterDDTTest.java` — adicionada SEÇÃO 9 (6 scenarios)
+
+### Validação
+- `MercadoPagoCategoryMapperDDTTest`: 17/17 passando
+- `MercadoPagoGatewayAdapterDDTTest`: 45/45 passando (39 existentes + 6 novos)
+- Suíte MP completa: 198/198 passando
+- Checkstyle: 0 violações
+- PMD: 0 violações
+
+### Branch
+`feat/mp-category-mapping` (worktree `../mp-category-mapping`) a partir de `dev`.
+
+### Lição Aprendida
+**Campos de integração com gateway externo nunca devem receber valores internos crus.** O `category_id` do MP espera IDs dele (`home`, `services`, `others`), não nomes de categorias do nosso catálogo. Sem mapper, o valor ou era ininteligível para o MP (nomes domésticos) ou caía em fallback genérico (`"others"`) — ambos prejudicam scoring antifraude. Padrão: todo campo enviado a API externa deve passar por mapper dedicado que traduz do domínio interno para o vocabulário do gateway.
