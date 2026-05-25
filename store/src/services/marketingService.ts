@@ -57,7 +57,8 @@ const marketingService = {
   },
 
   /**
-   * Fetches available coupons for user
+   * Fetches available coupons for authenticated user.
+   * Backend returns a Spring Page, so we extract the content array.
    * @returns Promise with list of available coupons
    */
   getAvailableCoupons: async (): Promise<Coupon[]> => {
@@ -65,7 +66,7 @@ const marketingService = {
       const response = await api.get('/catalog/coupons/me', {
         headers: TENANT_HEADER
       });
-      return response.data;
+      return response.data.content;
     } catch (error: unknown) {
       console.error('[marketingService] Error fetching coupons:', error);
       throw new Error(extractErrorMessage(error, 'Erro ao buscar cupons disponíveis.'));

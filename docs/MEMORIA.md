@@ -4,6 +4,33 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - BenefitsPage crash: coupons.map is not a function (2026-05-25)
+
+### Problema Identificado
+Na rota `/perfil/beneficios` da loja, a página `BenefitsPage` crashava com `TypeError: coupons.map is not a function`. O `catch` do `useEffect` não setava `setCoupons` para array vazio, deixando o estado como o objeto da API — que não tem `.map()`.
+
+### Causa Raiz
+O backend retorna `Page<CouponResponseDTO>` em `GET /api/catalog/coupons/me`, cujo JSON é `{ content: [...], page: {...}, totalElements: N, ... }`. O `marketingService.getAvailableCoupons()` fazia `return response.data` diretamente, retornando o objeto Page inteiro em vez do array `content`. Os demais services (`productService`, `orderService`, `blogService`) já extraem `.content` corretamente — apenas `marketingService` foi esquecido.
+
+### Solução Adotada
+**`store/src/services/marketingService.ts`**: trocado `return response.data` por `return response.data.content`, extraindo o array de cupons da resposta paginada. Padrão idêntico ao já adotado nos outros services.
+
+### Arquivo Alterado
+- `store/src/services/marketingService.ts` — `response.data` → `response.data.content`
+
+### Validação
+- Typecheck: 0 erros
+- Lint (marketingService.ts): 0 erros
+- Testes store: 156 passed / 36 failed (idêntico ao baseline da `dev` — nenhum novo failure)
+
+### Branch
+`fix/benefits-coupons-map` (worktree `../fix-benefits-coupons-map`) a partir de `dev`.
+
+### Lição Aprendida
+**Todo service que consome endpoint paginado (`Page<T>`) deve extrair `.content` antes de retornar.** Quando o backend migra um endpoint de `List` para `Page`, o frontend deve ser atualizado no mesmo commit. Os outros services já seguiam o padrão (`response.data.content || []`), mas o `marketingService` foi criado antes da paginação e nunca foi atualizado. Regra: ao adicionar paginação no backend, auditar todos os services frontend que consomem aquele endpoint.
+
+---
+
 ## Feat - Enriquecer additional_info.payer e shipments (antifraude MP) (2026-05-24)
 
 ### Problema Identificado
