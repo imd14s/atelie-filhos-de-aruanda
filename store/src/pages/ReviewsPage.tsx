@@ -224,7 +224,7 @@ const ReviewsPage: React.FC = () => {
                                             className="w-16 h-16 shrink-0 border border-gray-100 rounded p-1 flex items-center justify-center bg-gray-50 hover:border-blue-300 transition-colors"
                                         >
                                             <img
-                                                src={getImageUrl(review.productImage || resolveMainMedia({ images: review.mediaUrls || [] }) || '/images/default.webp')} 
+                                                src={getImageUrl(resolveMainMedia({ imageUrl: review.productImage, images: [] }))} 
                                                 alt={review.productName || 'Produto'}
                                                 onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                     const target = event.target as HTMLImageElement;
