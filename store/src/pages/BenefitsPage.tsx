@@ -23,9 +23,10 @@ const BenefitsPage: React.FC = () => {
             try {
                 const data = await marketingService.getAvailableCoupons();
                 setCoupons(data);
-} catch (error) {
-  console.error("Erro ao buscar cupons:", error);
-            } finally {
+    } catch (error) {
+      console.error("Erro ao buscar cupons:", error);
+      setCoupons([]);
+    } finally {
                 setLoading(false);
             }
         };
