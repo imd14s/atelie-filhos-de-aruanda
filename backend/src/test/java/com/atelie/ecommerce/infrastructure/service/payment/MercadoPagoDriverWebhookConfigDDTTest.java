@@ -67,48 +67,60 @@ class MercadoPagoDriverWebhookConfigDDTTest {
     @DisplayName("Webhook Config Key Resolution - notification_url")
     class WebhookConfigResolution {
 
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoDriverWebhookConfigDDTTest#provideWebhookConfigScenarios")
-        @DisplayName("[WEBHOOK-CONFIG] notification_url key resolution")
-        void webhookConfig_ShouldResolveNotificationUrl(WebhookConfigScenario scenario) {
-            String mockResponse = """
-                    {
-                      "id": 999888777,
-                      "status": "pending",
-                      "status_detail": "pending_waiting_transfer",
-                      "payment_method_id": "pix",
-                      "point_of_interaction": {
-                        "type": "PIX",
-                        "transaction_data": {
-                          "qr_code": "00020126580014br.gov.bcb.pix",
-                          "qr_code_base64": "iVBORw0KGgo"
-                        }
-                      }
-                    }
-                    """;
-
-            if (scenario.expectNotificationUrlInPayload()) {
-                server.expect(requestTo(MP_API_URL))
-                        .andExpect(method(org.springframework.http.HttpMethod.POST))
-                        .andExpect(jsonPath("$.notification_url").value(scenario.expectedNotificationUrl()))
-                        .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
-            } else {
-                server.expect(requestTo(MP_API_URL))
-                        .andExpect(method(org.springframework.http.HttpMethod.POST))
-                        .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoDriverWebhookConfigDDTTest#provideWebhookConfigScenarios")
+  @DisplayName("[WEBHOOK-CONFIG] notification_url key resolution")
+  void webhookConfig_ShouldResolveNotificationUrl(WebhookConfigScenario scenario) {
+    String mockResponse = """
+        {
+          "id": 999888777,
+          "status": "pending",
+          "status_detail": "pending_waiting_transfer",
+          "payment_method_id": "pix",
+          "point_of_interaction": {
+            "type": "PIX",
+            "transaction_data": {
+              "qr_code": "00020126580014br.gov.bcb.pix",
+              "qr_code_base64": "iVBORw0KGgo"
             }
-
-            Map<String, Object> request = buildBasePixRequest();
-            Map<String, Object> config = buildConfigWithWebhooks(scenario.webhooksConfig());
-
-            Map<String, Object> result = driver.execute(request, config);
-
-            assertNotNull(result, "Result must not be null");
-            if (scenario.expectNotificationUrlInPayload()) {
-                assertEquals("pending", result.get("status"),
-                        "PIX payment must return 'pending' status");
-            }
+          }
         }
+        """;
+
+    Map<String, Object> request = buildBasePixRequest();
+    Map<String, Object> config = buildConfigWithWebhooks(scenario.webhooksConfig());
+
+    if (!scenario.expectNotificationUrlInPayload() && scenario.webhooksConfig() != null
+        && scenario.webhooksConfig().containsKey("url")) {
+      String urlValue = (String) scenario.webhooksConfig().get("url");
+      if (urlValue != null && !urlValue.isBlank()
+          && !urlValue.startsWith("https://")) {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+          () -> driver.execute(request, config),
+          "Unsafe URL must be rejected by validator: " + urlValue);
+        return;
+      }
+    }
+
+    if (scenario.expectNotificationUrlInPayload()) {
+      server.expect(requestTo(MP_API_URL))
+        .andExpect(method(org.springframework.http.HttpMethod.POST))
+        .andExpect(jsonPath("$.notification_url").value(scenario.expectedNotificationUrl()))
+        .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+    } else {
+      server.expect(requestTo(MP_API_URL))
+        .andExpect(method(org.springframework.http.HttpMethod.POST))
+        .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+    }
+
+    Map<String, Object> result = driver.execute(request, config);
+
+    assertNotNull(result, "Result must not be null");
+    if (scenario.expectNotificationUrlInPayload()) {
+      assertEquals("pending", result.get("status"),
+        "PIX payment must return 'pending' status");
+    }
+  }
     }
 
     static Stream<WebhookConfigScenario> provideWebhookConfigScenarios() {
@@ -155,18 +167,18 @@ class MercadoPagoDriverWebhookConfigDDTTest {
                         Map.of(),
                         null,
                         false),
-                new WebhookConfigScenario(
-                        "SEC01: XSS javascript: URL → still sends (MP rejects downstream)",
-                        "HIGH",
-                        Map.of("url", "javascript:alert(1)"),
-                        "javascript:alert(1)",
-                        true),
-                new WebhookConfigScenario(
-                        "SEC02: SSRF http://169.254.169.254/ → sends (MP server doesn't use)",
-                        "HIGH",
-                        Map.of("url", "http://169.254.169.254/"),
-                        "http://169.254.169.254/",
-                        true));
+      new WebhookConfigScenario(
+        "SEC01: XSS javascript: URL → rejected by validator",
+        "HIGH",
+        Map.of("url", "javascript:alert(1)"),
+        "javascript:alert(1)",
+        false),
+      new WebhookConfigScenario(
+        "SEC02: SSRF http://169.254.169.254/ → rejected by validator",
+        "HIGH",
+        Map.of("url", "http://169.254.169.254/"),
+        "http://169.254.169.254/",
+        false));
     }
 
     /**
