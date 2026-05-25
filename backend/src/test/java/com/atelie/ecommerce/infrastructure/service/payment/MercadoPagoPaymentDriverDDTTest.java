@@ -129,22 +129,25 @@ class MercadoPagoPaymentDriverDDTTest {
 	@DisplayName("Card Payments - MercadoPago API Compliance")
 	class CardPayments {
 
-		@ParameterizedTest(name = "{0}")
-		@MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideCardScenarios")
-		@DisplayName("[CARD] MercadoPago Spec Compliance")
-		void cardPayment_ShouldComplyWithSpec(CardScenario scenario) {
-			String mockResponse = buildCardMockResponse(scenario);
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideCardScenarios")
+	@DisplayName("[CARD] MercadoPago Spec Compliance")
+	void cardPayment_ShouldComplyWithSpec(CardScenario scenario) {
+		String mockResponse = buildCardMockResponse(scenario);
 
-			server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
-					.andExpect(method(org.springframework.http.HttpMethod.POST))
-					.andExpect(jsonPath("$.transaction_amount").value(scenario.amount().doubleValue()))
-					.andExpect(jsonPath("$.payment_method_id").exists())
-					.andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+		var requestSpec = server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+				.andExpect(method(org.springframework.http.HttpMethod.POST))
+				.andExpect(jsonPath("$.transaction_amount").value(scenario.amount().doubleValue()))
+				.andExpect(jsonPath("$.payment_method_id").exists());
+		if (scenario.token() != null && !scenario.token().isBlank()) {
+			requestSpec.andExpect(jsonPath("$.binary_mode").value(true));
+		}
+		requestSpec.andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
 
-			Map<String, Object> request = buildCardRequest(scenario);
-			Map<String, Object> result = driver.execute(request, config);
+		Map<String, Object> request = buildCardRequest(scenario);
+		Map<String, Object> result = driver.execute(request, config);
 
-			assertNotNull(result, "CARD03: Result must not be null");
+		assertNotNull(result, "CARD03: Result must not be null");
 
 			if (scenario.expectSuccess()) {
 				assertEquals(scenario.expectedStatus(), result.get("status"),

@@ -299,10 +299,12 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 				mpRequest.put("payment_method_id", paymentMethodId);
 			}
 
-			if (isCardPayment) {
-				if (token != null && !token.isBlank()) {
-					mpRequest.put("token", token);
-				}
+		if (isCardPayment) {
+			if (token != null && !token.isBlank()) {
+				mpRequest.put("token", token);
+			}
+
+			mpRequest.put("binary_mode", true);
 
 				if (securityCode != null && !securityCode.isBlank()) {
 					mpRequest.put("security_code", securityCode);
