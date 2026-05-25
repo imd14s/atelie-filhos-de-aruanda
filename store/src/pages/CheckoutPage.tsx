@@ -126,27 +126,27 @@ const CheckoutPage: React.FC = () => {
 
     // Cálculos de preço
     const subtotal = Array.isArray(cart) ? cart.reduce((accumulator, item) => accumulator + (item.price * item.quantity), 0) : 0;
-    const discount = appliedCoupon
-        ? (() => {
-            const isPercentage = appliedCoupon.type === 'PERCENTAGE' || appliedCoupon.discountType === 'PERCENTAGE';
-            if (isPercentage) {
-                // Se o cupom tem produtos válidos, aplicar desconto apenas sobre eles
-                const validIds = appliedCoupon.validProductIds;
-                const discountBase = (validIds && validIds.length > 0)
-                    ? cart.filter(item => validIds.includes(item.id))
-                        .reduce((accumulated, item) => accumulated + (item.price * item.quantity), 0)
-                    : subtotal;
-                return discountBase * (appliedCoupon.value / 100);
-            }
-            return appliedCoupon.value;
-        })()
-        : 0;
+const discount = appliedCoupon
+  ? (() => {
+    const couponValue = Number(appliedCoupon.value) || 0;
+    const isPercentage = appliedCoupon.type === 'PERCENTAGE' || appliedCoupon.discountType === 'PERCENTAGE';
+    if (isPercentage) {
+      const validIds = appliedCoupon.validProductIds;
+      const discountBase = (validIds && validIds.length > 0)
+        ? cart.filter(item => validIds.includes(item.id))
+          .reduce((accumulated, item) => accumulated + (Number(item.price) || 0) * item.quantity, 0)
+        : subtotal;
+      return discountBase * (couponValue / 100);
+    }
+    return couponValue;
+  })()
+  : 0;
 
     // Aplicar desconto de PIX conforme configuração do backend
     const effectivePixDiscountPercent = config?.pix?.discountPercent ?? 0;
     const pixDiscount = (user.id && formData.metodoPagamento === 'pix') ? (subtotal * (effectivePixDiscountPercent / 100)) : 0;
 
-    const total = subtotal + (currentShipping?.price || 0) - discount - pixDiscount;
+    const total = Math.max(0, subtotal + (currentShipping?.price || 0) - discount - pixDiscount);
 
     /**
      * Calcula opções de frete para o CEP informado e ajusta o frete atualmente selecionado.

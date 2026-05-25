@@ -4,6 +4,44 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Checkout: cupom quebra valores total e desconto para NaN (2026-05-25)
+
+### Problema Identificado
+Na loja, ao aplicar um cupom na página `/checkout`, os valores de **desconto** e **total** quebravam para `NaN`. O cliente não conseguia ver o preço final após aplicar o cupom.
+
+### Causa Raiz
+Dois bugs combinados no frontend:
+
+1. **Response wrapper ignorado**: `marketingService.validateCoupon()` fazia `return response.data`, mas o backend retorna `CouponValidationResponse` (wrapper com `{ valid, message, coupon, discountAmount, finalTotal }`), não um `Coupon` diretamente. O frontend armazenava o wrapper inteiro como `appliedCoupon`, fazendo com que `appliedCoupon.value` fosse `undefined`.
+
+2. **Mismatch de nomes de campos JSON**: O backend `CouponResponseDTO` é um Java `record` cujo campo de valor se chama `discountValue`. Jackson serializa records pelo nome do componente (não por accessors customizados), então o JSON usa `discountValue` como chave — mas o frontend `Coupon` interface espera `value`. O mesmo acontece com `discountType` vs `type`, `validFrom` vs `startDate`, `expiresAt` vs `endDate`, `minPurchaseAmount` vs `minPurchaseValue`.
+
+Resultado: `appliedCoupon.value` era `undefined` → `undefined / 100` → `NaN` → `total = subtotal + shipping - NaN - pixDiscount` → `NaN` na UI.
+
+### Solução Adotada
+1. **`store/src/services/marketingService.ts`**: Nova função `normalizeCoupon()` que mapeia os campos do backend para o formato esperado pelo frontend (`discountValue` → `value`, `discountType` → `type`, `validFrom` → `startDate`, `expiresAt` → `endDate`, `minPurchaseAmount` → `minPurchaseValue`). `validateCoupon()` agora extrai `wrapper.coupon` e normaliza. `getAvailableCoupons()` também normaliza cada item. Coerção `Number()` em campos numéricos como defesa contra BigDecimal serializado como string.
+
+2. **`store/src/pages/CheckoutPage.tsx`**: Defesa em profundidade — `Number(appliedCoupon.value) || 0` e `Number(item.price) || 0` no cálculo de desconto. `Math.max(0, ...)` no total para evitar valores negativos.
+
+### Arquivos Alterados
+- `store/src/services/marketingService.ts` — `normalizeCoupon()`, extrair coupon do wrapper, coerção Number()
+- `store/src/pages/CheckoutPage.tsx` — defesa Number() no cálculo de desconto, Math.max(0) no total
+- `store/src/services/marketingService.test.ts` — NOVO: 7 testes cobrindo normalização, wrapper, string coercion, fallback
+
+### Validação
+- Store typecheck: 0 erros
+- Store lint (marketingService): 0 erros
+- marketingService testes: 7/7 passando
+- CheckoutPage/HistoryPage/MyCoupons falhas pré-existentes na dev (não relacionadas)
+
+### Branch
+`fix/checkout-coupon-nan` (worktree `../fix-checkout-coupon-nan`) a partir de `dev`.
+
+### Lição Aprendida
+**Java records serializam pelo nome do componente, não por accessors customizados.** O `CouponResponseDTO` tem `getValue()` que mapeia `discountValue` → `value`, mas Jackson ignora esse accessor em records e usa `discountValue` como chave JSON. O frontend nunca deve assumir que o nome do campo no DTO Java será o mesmo no JSON — sempre verificar o output serializado real. Além disso, quando a API retorna um wrapper (`CouponValidationResponse`), o service layer deve extrair o dado interno antes de expor ao consumers — `return response.data.coupon`, não `return response.data`.
+
+---
+
 ## Fix - Review media upload: POST /api/media retorna 500 (MultipartException) (2026-05-25)
 
 ### Problema Identificado
