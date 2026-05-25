@@ -3996,3 +3996,54 @@ getAll: async (): Promise<PaymentProvider[]> => {
 ### Lição Aprendida
 1. **@PrePersist não roda em UPDATE**: Quando uma entity detached é reanexada via `repository.save()`, o `@PrePersist` NÃO é chamado — só `@PreUpdate`. Campos como `createdAt` que só são setados em `@PrePersist` precisam ser preservados manualmente no fluxo de update.
 2. **FK sem ON DELETE policy**: Sempre que uma entidade é referenciada por FKs em outras tabelas, o service de delete deve desvincular (SET NULL) ou verificar dependências ANTES de chamar `deleteById()`. Não confiar que o banco resolverá sozinho.
+
+---
+
+## Fix (T08) — Endurecer forward-headers-strategy para Caddy/Traefik (2026-05-25)
+
+### Problema Identificado
+`application-prod.yml` usava `forward-headers-strategy: native`, que faz o Spring confiar em qualquer header `X-Forwarded-For` de qualquer origem. Se a porta 8000 vazasse no firewall, atacante poderia forjar o header e burlar o `RateLimitFilter`, que lia `X-Forwarded-For` diretamente (`getClientIp()` linhas 110-116) em vez de usar `request.getRemoteAddr()`.
+
+### Solução Adotada
+1. **`application-prod.yml`**: `native` → `framework` com `internal-proxies` configurado:
+   - Regex: `127\.0\.0\.1|0:0:0:0:0:0:0:1|172\.(1[6-9]|2[0-9]|3[01])\..*`
+   - Inclui localhost (IPv4+IPv6) e redes Docker bridge padrão (172.16-31.x.x)
+   - `remote-ip-header: X-Forwarded-For`, `protocol-header: X-Forwarded-Proto`
+   - O `RemoteIpValve` do Tomcat agora só processa headers forwarded quando o chamador é um proxy interno
+
+2. **`RateLimitFilter.getClientIp()`**: Removida leitura direta de `X-Forwarded-For`. Agora usa `request.getRemoteAddr()`, que o Tomcat já resolveu corretamente com base na config de trusted proxies.
+
+3. **`RateLimitFilterClientIpDDTTest.java`** (NOVO): 7 cenários DDT validando que `getClientIpForTest()` retorna o IP correto (resolvido pelo Tomcat, não spoofado).
+
+4. **`ForwardHeadersConfigTest.java`** (NOVO): 2 smoke tests `@SpringBootTest(RANDOM_PORT)` com perfil `forwardheaders` validando que o contexto carrega e `/api/health` responde com/sem headers forwarded.
+
+5. **`application-forwardheaders.yml`** (NOVO): Perfil de teste que habilita `forward-headers-strategy: framework` com `internal-proxies` para os smoke tests.
+
+### Arquivos Alterados
+- `backend/.../resources/application-prod.yml` — `native` → `framework` + `internal-proxies`
+- `backend/.../infrastructure/config/security/RateLimitFilter.java` — `getClientIp()` → `getClientIpForTest()`, usa `getRemoteAddr()`
+- `backend/.../infrastructure/config/security/RateLimitFilterClientIpDDTTest.java` — NOVO (7 scenarios)
+- `backend/.../infrastructure/config/security/ForwardHeadersConfigTest.java` — NOVO (2 smoke tests)
+- `backend/.../resources/application-forwardheaders.yml` — NOVO test profile
+
+### Regex internal-proxies
+```
+127\.0\.0\.1|0:0:0:0:0:0:0:1|172\.(1[6-9]|2[0-9]|3[01])\..*
+```
+- `127.0.0.1`: localhost IPv4 (Traefik pode rodar no host)
+- `0:0:0:0:0:0:0:1`: localhost IPv6
+- `172.16-31.x.x`: redes Docker bridge padrão
+
+**Ajuste para VPS real**: Se o Traefik rodar em uma rede Docker com CIDR diferente (ex: `172.20.x.x`), ajustar a regex no `application-prod.yml`. Descobrir via `docker network inspect traefik-public` no VPS.
+
+### Validação
+- `RateLimitFilterClientIpDDTTest`: 7/7 passando
+- `ForwardHeadersConfigTest`: 2/2 passando
+- `SecurityRateLimitDDTTest`: 11/11 passando
+- Suíte security/rate-limit completa: 205/205 passando
+
+### Branch
+`fix/forward-headers-trusted-proxies` (worktree `../forward-headers-trusted-proxies`) a partir de `dev`.
+
+### Lição Aprendida
+**Nunca leia `X-Forwarded-For` diretamente em filtros de segurança.** Quando `forward-headers-strategy: FRAMEWORK` está configurado com `internal-proxies`, o Tomcat `RemoteIpValve` resolve o IP correto e atualiza `request.getRemoteAddr()`. Ler o header diretamente bypassa essa validação e permite spoofing. Padrão: para qualquer lógica de segurança baseada em IP (rate limiting, IP whitelist, audit logging), usar sempre `getRemoteAddr()`.
