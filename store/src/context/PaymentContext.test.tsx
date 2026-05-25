@@ -90,6 +90,9 @@ const paymentSettingsMatrix: readonly PaymentSettingsScenario[] = [
 ];
 
 describe('PaymentContext - no hardcoded installment defaults', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
   afterEach(() => {
     jest.restoreAllMocks();
   });
