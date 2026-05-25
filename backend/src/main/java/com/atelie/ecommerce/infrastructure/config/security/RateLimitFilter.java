@@ -64,7 +64,7 @@ public class RateLimitFilter implements Filter {
 			return;
 		}
 
-String clientIp = getClientIp(httpRequest);
+        String clientIp = getClientIpForTest(httpRequest);
     String rateLimitKey = clientIp + ":" + config.name;
 
 		Bucket bucket = buckets.get(rateLimitKey, keyString -> createBucket(config));
@@ -107,13 +107,18 @@ String clientIp = getClientIp(httpRequest);
 		return Bucket.builder().addLimit(limit).build();
 	}
 
-	private String getClientIp(HttpServletRequest request) {
-String forwardedFor = request.getHeader("X-Forwarded-For");
-    if (forwardedFor != null && !forwardedFor.isBlank()) {
-      return forwardedFor.split(",")[0].trim();
-		}
-		return request.getRemoteAddr();
-	}
+    /**
+     * Returns the client IP address for rate limiting.
+     * With forward-headers-strategy: FRAMEWORK + internal-proxies,
+     * Tomcat's RemoteIpValve processes X-Forwarded-For and updates
+     * request.getRemoteAddr() when the caller is a trusted proxy.
+     * This method relies on getRemoteAddr() which is already
+     * the correct resolved IP — it does NOT read X-Forwarded-For
+     * directly to avoid IP spoofing from untrusted sources.
+     */
+    String getClientIpForTest(HttpServletRequest request) {
+        return request.getRemoteAddr();
+    }
 
 	private record RateConfig(String name, long capacity, Duration duration) {
 	}
