@@ -82,8 +82,8 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         (authService.address.get as jest.Mock).mockResolvedValue([]);
         (authService.cards.get as jest.Mock).mockResolvedValue([]);
         (useLocation as jest.Mock).mockReturnValue({ state: { cep: '01001000' } });
-        (jest.mocked(MercadoPago.useMercadoPago) as jest.Mock).mockReturnValue({
-            mp: { cardForm: jest.fn(() => ({ getCardFormData: jest.fn(() => ({ token: 't' })) })) },
+(jest.mocked(MercadoPago.useMercadoPago) as jest.Mock).mockReturnValue({
+    mpInstance: { cardForm: jest.fn(() => ({ getCardFormData: jest.fn(() => ({ token: 't' })) })) },
             loading: false, isConfigured: true, error: null,
             config: { 
                 pix: { active: true, discountPercent: 5 },
@@ -115,7 +115,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     it('should show warnings for maintenance and config missing', async () => {
         (orderService.calculateShipping as jest.Mock).mockResolvedValue([{ provider: 'CONFIG_MISSING', price: 0, days: 0 }]);
         (jest.mocked(MercadoPago.useMercadoPago) as jest.Mock).mockReturnValue({
-            mp: null, loading: false, isConfigured: false, error: 'Config Error', config: null
+            mpInstance: null, loading: false, isConfigured: false, error: 'Config Error', config: null
         });
 
         render(<CheckoutPage />);

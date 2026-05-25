@@ -23,7 +23,7 @@ const brandLogos: Record<string, string> = {
 
 const SavedCardsPage: React.FC = () => {
     const { user } = useOutletContext<UserContext>();
-    const { mp, loading: mpLoading, isConfigured } = useMercadoPago();
+    const { mpInstance, loading: mpLoading, isConfigured } = useMercadoPago();
     const [cards, setCards] = useState<Card[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [showAddForm, setShowAddForm] = useState<boolean>(false);
@@ -50,7 +50,7 @@ const SavedCardsPage: React.FC = () => {
         const initCardForm = () => {
             if (!mounted) return;
 
-            if (showAddForm && mp && isConfigured) {
+            if (showAddForm && mpInstance && isConfigured) {
                 // Se já temos uma instância ativa, não reinicializamos sem necessidade
                 if (cardFormRef.current) return;
 
@@ -64,7 +64,7 @@ const SavedCardsPage: React.FC = () => {
                 }
 
                 try {
-                    const config = mp.cardForm({
+                    const config = mpInstance.cardForm({
                         amount: '1.0',
                         iframe: true,
                         form: {
@@ -140,7 +140,7 @@ if (cardFormRef.current) {
   cardFormRef.current = null;
 }
         };
-    }, [showAddForm, mp, isConfigured, formKey, addToast]);
+    }, [showAddForm, mpInstance, isConfigured, formKey, addToast]);
     const fetchCards = () => {
         setLoading(true);
         cardService.listCards()
