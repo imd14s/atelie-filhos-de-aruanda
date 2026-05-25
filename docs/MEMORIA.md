@@ -4,6 +4,40 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Review media upload: POST /api/media retorna 500 (MultipartException) (2026-05-25)
+
+### Problema Identificado
+Na loja, ao tentar submeter uma avaliação com imagens, o upload de mídia falhava com `500 Internal Server Error` em `POST /api/media`. O cliente não conseguia concluir a avaliação com fotos.
+
+### Causa Raiz
+O Axios instance em `store/src/services/api.ts:26` configura `Content-Type: application/json` como header padrão. Quando `productService.uploadMedia()` envia `FormData` via `api.post('/media', formData)`, o header `Content-Type: application/json` persiste e sobrescreve a auto-detecção do Axios para `multipart/form-data`. O Spring Boot recebe a request com `Content-Type: application/json` e body binário, não consegue parsear como multipart, e lança `MultipartException: Current request is not a multipart request`. O `GlobalExceptionHandler` não possui handler dedicado para `MultipartException`, que cai no catch-all `Exception.class` retornando 500 genérico em vez de 400 Bad Request.
+
+Log confirmado no backend:
+```
+ERROR GlobalExceptionHandler - Erro inesperado [MultipartException]: Current request is not a multipart request
+```
+
+### Solução Adotada
+1. **`store/src/services/api.ts`**: No request interceptor, adicionada lógica `if (config.data instanceof FormData) { delete Content-Type }` para que o Axios auto-defina `multipart/form-data` com boundary correto.
+2. **`backend/.../GlobalExceptionHandler.java`**: Adicionado `@ExceptionHandler(MultipartException.class)` retornando 400 Bad Request com mensagem clara, evitando que a exceção caia no handler genérico (500).
+
+### Arquivos Alterados
+- `store/src/services/api.ts` — remoção de Content-Type quando body é FormData
+- `backend/.../api/common/exception/GlobalExceptionHandler.java` — handler para MultipartException (400)
+
+### Validação
+- Store typecheck: 0 erros
+- Store testes (services/api): 40 passed / 2 failed (idêntico ao baseline dev — pré-existentes no cartService)
+- Backend testes (Media + ExceptionHandler): 42 passed / 0 failures, BUILD SUCCESS
+
+### Branch
+`fix/review-media-upload-500` (worktree `../fix-review-media-upload-500`) a partir de `dev`.
+
+### Lição Aprendida
+**Quando o Axios instance define `Content-Type: application/json` como default, todo envio de `FormData` quebra silenciosamente** — o header persiste e impede a auto-detecção para `multipart/form-data`. O padrão seguro é remover `Content-Type` no interceptor sempre que `config.data instanceof FormData`. No backend, exceções de parsing de request (como `MultipartException`) devem ter handler dedicado retornando 4xx, nunca cair no catch-all genérico que retorna 500 — isso mascara o erro real e dificulta o diagnóstico.
+
+---
+
 ## Fix - Página /perfil/compras não exibia pedidos (2026-05-25)
 
 ### Problema Identificado
