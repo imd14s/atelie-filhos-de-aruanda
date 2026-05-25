@@ -110,7 +110,7 @@ const CheckoutPage: React.FC = () => {
     const [configMissing, setConfigMissing] = useState<{ mp: boolean; shipping: boolean }>({ mp: false, shipping: false });
 
     const { addToast } = useToast();
-    const { mp, loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
+    const { mpInstance, loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
     const cardFormRef = useRef<CardFormInstance | null>(null);
     const [formKey] = useState<number>(Date.now()); // setFormKey removed as it's not being used for now
     const pendingOrderRef = useRef<CreateOrderData | null>(null);
@@ -332,10 +332,10 @@ useEffect(() => {
     }, [successOrder, isPaid, formData.metodoPagamento]);
 
     const handleFetchInstallments = useCallback(async (amount: number, bin?: string, paymentMethodId?: string) => {
-        if (!mp || !isConfigured) return;
+        if (!mpInstance || !isConfigured) return;
         setFetchingInstallments(true);
         try {
-            const installments = await mp.getInstallments({
+            const installments = await mpInstance.getInstallments({
                 amount: amount.toString(),
                 bin: bin,
                 paymentMethodId: paymentMethodId
@@ -349,7 +349,7 @@ useEffect(() => {
         } finally {
             setFetchingInstallments(false);
         }
-    }, [mp, isConfigured]);
+    }, [mpInstance, isConfigured]);
 
     // Inicializa/Reseta CardForm
     useEffect(() => {
@@ -360,7 +360,7 @@ useEffect(() => {
         const initCardForm = () => {
             if (!mounted) return;
             
-            if (!mp || !isConfigured || !isAddingNewCard || formData.metodoPagamento !== 'card') {
+            if (!mpInstance || !isConfigured || !isAddingNewCard || formData.metodoPagamento !== 'card') {
                 return;
             }
 
@@ -376,7 +376,7 @@ useEffect(() => {
             }
 
             try {
-                const config = mp.cardForm({
+                const config = mpInstance.cardForm({
                     amount: total.toFixed(2),
                     iframe: true,
                     form: {
@@ -465,7 +465,7 @@ if (cardFormRef.current) {
 cardFormRef.current = null;
 }
 };
-    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config, formKey, addToast, selectedInstallments, total, handleFetchInstallments]);
+    }, [mpInstance, isConfigured, isAddingNewCard, formData.metodoPagamento, config, formKey, addToast, selectedInstallments, total, handleFetchInstallments]);
 
     // Atualiza o valor do formulário sem remontar
     useEffect(() => {
