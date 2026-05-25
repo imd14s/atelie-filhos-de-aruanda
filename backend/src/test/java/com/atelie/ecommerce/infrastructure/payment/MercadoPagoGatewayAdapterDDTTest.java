@@ -16,6 +16,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -37,8 +38,11 @@ class MercadoPagoGatewayAdapterDDTTest {
 	@Mock
 	private MercadoPagoCustomerClient client;
 
-	@Mock
-	private ServiceOrchestrator orchestrator;
+    @Mock
+    private ServiceOrchestrator orchestrator;
+
+    @Spy
+    private MercadoPagoCategoryMapper categoryMapper = new MercadoPagoCategoryMapper();
 
 	@InjectMocks
 	private MercadoPagoGatewayAdapter adapter;
@@ -589,18 +593,91 @@ class MercadoPagoGatewayAdapterDDTTest {
 			assertEquals("PAY-1", tx.getExternalId());
 		}
 
-		@Test
-		@DisplayName("[CF] T34: Realizar estorno (Refund)")
-		void refund_Success() {
-			Map<String, Object> payload = Map.of("id", "REF-123", "status", "refunded");
-			ServiceResult result = new ServiceResult(true, "mercadopago", payload, null);
-			when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), anyString())).thenReturn(result);
+    @Test
+    @DisplayName("[CF] T34: Realizar estorno (Refund)")
+    void refund_Success() {
+        Map<String, Object> payload = Map.of("id", "REF-123", "status", "refunded");
+        ServiceResult result = new ServiceResult(true, "mercadopago", payload, null);
+        when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), anyString())).thenReturn(result);
 
-			TransactionResult tx = adapter.refund("PAY-123", new BigDecimal("50.00"));
-			assertFalse(tx.isError());
-			verify(orchestrator).execute(eq(ServiceType.PAYMENT), argThat(
-					req -> "REFUND".equals(req.get("action")) && new BigDecimal("50.00").equals(req.get("amount"))),
-					anyString());
-		}
-	}
+        TransactionResult tx = adapter.refund("PAY-123", new BigDecimal("50.00"));
+        assertFalse(tx.isError());
+        verify(orchestrator).execute(eq(ServiceType.PAYMENT), argThat(
+                req -> "REFUND".equals(req.get("action")) && new BigDecimal("50.00").equals(req.get("amount"))),
+                anyString());
+    }
+    }
+
+    // ========================================================================
+    // SEÇÃO 9: Category Mapping Integration (T35-T40)
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Mapeamento de Categorias")
+    class CategoryMappingIntegration {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("provideCategoryMappingScenarios")
+        @DisplayName("[CF/BC] Category Mapping via processPayment")
+        void categoryMapping_IntegrationScenarios(CategoryMappingIntegrationScenario scenario) {
+            PaymentItem item = PaymentItem.builder()
+                    .id("PROD-CAT-001")
+                    .title(scenario.itemName())
+                    .categoryId(scenario.categoryId())
+                    .quantity(1)
+                    .unitPrice(new BigDecimal("100.00"))
+                    .build();
+
+            PaymentRequest request = PaymentRequest.builder()
+                    .orderId(orderId)
+                    .amount(new BigDecimal("100.00"))
+                    .customerName("Maria Oliveira")
+                    .customerEmail("maria@test.com")
+                    .customerDocument("98765432100")
+                    .customerPhone("11988887777")
+                    .paymentMethod("pix")
+                    .paymentMethodId("pix")
+                    .items(List.of(item))
+                    .build();
+
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("id", "MP-CAT-001");
+            payload.put("status", "pending");
+            payload.put("status_detail", "pending_waiting_transfer");
+            payload.put("transaction_amount", 100.0);
+
+            ServiceResult result = new ServiceResult(true, "mercadopago", payload, null);
+            when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), anyString())).thenReturn(result);
+
+            adapter.processPayment(request);
+
+            verify(orchestrator).execute(eq(ServiceType.PAYMENT), argThat(req -> {
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> items = (List<Map<String, Object>>) req.get("items");
+                if (items == null || items.isEmpty()) return false;
+                String categoryId = (String) items.get(0).get("category_id");
+                return scenario.expectedMpCategory().equals(categoryId);
+            }), anyString());
+        }
+
+        static java.util.stream.Stream<CategoryMappingIntegrationScenario> provideCategoryMappingScenarios() {
+            return java.util.stream.Stream.of(
+                    new CategoryMappingIntegrationScenario("T35: [CF] Vela 7 dias -> home",
+                            "Vela 7 dias Arco-Íris", null, "home"),
+                    new CategoryMappingIntegrationScenario("T36: [CF] Consulta Espiritual -> services",
+                            "Consulta Espiritual", null, "services"),
+                    new CategoryMappingIntegrationScenario("T37: [BC] Category null, name desconhecido -> others",
+                            "Produto Genérico", null, "others"),
+                    new CategoryMappingIntegrationScenario("T38: [BC] Category preenchido, name null -> mapping por categoryId",
+                            null, "vela", "home"),
+                    new CategoryMappingIntegrationScenario("T39: [BC] Ambos null -> others",
+                            null, null, "others"),
+                    new CategoryMappingIntegrationScenario("T40: [SI] XSS no name -> others",
+                            "<script>alert(1)</script>", null, "others"));
+        }
+
+        record CategoryMappingIntegrationScenario(String description, String itemName,
+                String categoryId, String expectedMpCategory) {
+        }
+    }
 }
