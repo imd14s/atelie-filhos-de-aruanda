@@ -111,6 +111,45 @@ Resultado: **9/9 passando**. Suíte MP completa: **158/158 passando**. Zero regr
 
 ---
 
+## Task 5 — Delegar validação de parcelas ao MP (frontend + backend) (2026-05-24)
+
+### Frontend — Remover hardcodes
+O frontend hardcoded valores de parcelamento em múltiplos pontos, ignorando as opções reais retornadas pelo MP:
+1. `ProductPage.tsx:54` — `cost.installments === 12` forçava 12x mesmo quando MP retornava menos.
+2. `ProductPage.tsx:264` — BIN `516292` hardcoded como fallback (Mastercard genérico).
+3. `PaymentContext.tsx:64-65` — `|| 12` e `|| 1` mascaravam ausência de config do backend com valores falsos.
+4. `orderService.ts:35` — `installments || 1` enviava 1x quando o valor era 0 (inválido) ou null.
+5. `CheckoutPage.tsx:124,1468` — `selectedInstallments` iniciava em `1` antes de receber opções do MP.
+
+**Solução frontend:**
+- `installmentUtils.ts` (NOVO) — `selectBestInstallment()` escolhe a maior parcela sem juros (fallback: menor taxa). `resolveDefaultBin()` retorna BIN do cartão salvo ou string vazia (nunca BIN falso).
+- `ProductPage.tsx` usa `selectBestInstallment()` em vez de `find(12)`; `resolveDefaultBin()` em vez de `'516292'`.
+- `PaymentContext.tsx`: `maxInstallments` e `interestFree` são `number | null` (não `|| 12`).
+- `orderService.ts`: `installments ?? 1` (nullish coalescing).
+- `CheckoutPage.tsx`: `selectedInstallments` inicializa como `null`; "Aguarde..." quando sem opções.
+
+### Backend — Delegar `validateInstallments` ao MP
+Antes: `PaymentService.validateInstallments` tinha `max=12` e `R$ 20` mínimo hardcoded — rejeitava 18x em Hipercard e parcelas de R$ 15 em cartão premium que o MP aceitaria.
+
+**Solução backend (Opção A — consulta MP):**
+- `validateInstallments` agora delega para `gatewayPort.getInstallments(amount, null, paymentMethodId)`.
+- Pré-validações locais mantidas: pagamento sem `card` no método ignora; `installments <= 0` falha imediatamente; `installments == 1` aceita sem consulta.
+- Extrai `payer_costs[].installments` do retorno do MP. Lista vazia ou número solicitado fora da lista → `BusinessException("Parcelamento não disponível: N parcelas não permitidas...")`.
+- Falha de comunicação (timeout, MP offline) → `BusinessException("Não foi possível validar parcelas no momento. Tente novamente.")` (sem vazar access token ou URL interna).
+- Tests existentes (`PaymentProcessingDDTTest`, `PaymentServiceDDTTest`) receberam `@BeforeEach` com mock `lenient()` retornando `payer_costs = [1..12]`; cenário T13 (parcela mínima) e FE09 ajustados para refletir a nova lógica.
+
+### Testes
+- Frontend: `installmentUtils.test.ts` (13 cenários DDT), `PaymentContext.test.tsx` (4 cenários DDT). Typecheck/Lint/Build: ✅.
+- Backend: `PaymentServiceTest` + `PaymentServiceDDTTest` + `PaymentProcessingDDTTest`: 105/105 passando após ajustes.
+
+### Branch
+`task5/delegate-installments-mp` (worktree `../task5-delegate-installments-mp`) a partir de `dev`.
+
+### Lição Aprendida
+**Gateway de pagamento é a única fonte de verdade para opções de parcelamento.** Hardcodes "inofensivos" (`|| 12`, `max=12`, mínimo R$20) divergem silenciosamente do que o MP efetivamente aceita — UX engana o usuário, backend bloqueia cartões premium. Padrão correto em ambas as camadas: se o MP não respondeu, "Aguarde..."; se respondeu, use a lista dele; se inválido, mensagem clara apontando os valores aceitos.
+
+---
+
 ## Fix - Inventory Stock Desync: variant.stock desatualizado ao consultar inventário (2026-05-24)
 
 ### Problema Identificado

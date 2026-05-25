@@ -11,18 +11,18 @@ export interface PaymentMethodConfig {
 }
 
 export interface MercadoPagoMethods {
-    card: {
-        active: boolean;
-        maxInstallments: number;
-        interestFree: number;
-    };
-    pix: {
-        active: boolean;
-        discountPercent: number;
-    };
-    boleto: {
-        active: boolean;
-    };
+  card: {
+    active: boolean;
+    maxInstallments: number | null;
+    interestFree: number | null;
+  };
+  pix: {
+    active: boolean;
+    discountPercent: number;
+  };
+  boleto: {
+    active: boolean;
+  };
 }
 
 export interface PaymentSettings {
@@ -58,12 +58,12 @@ export const PaymentProvider: React.FC<{ children: ReactNode }> = ({ children })
                         mercadoPago: {
                             enabled: true,
                             publicKey: config.publicKey,
-                            methods: {
-                                card: {
-                                    active: config.cardActive || false,
-                                    maxInstallments: config.maxInstallments || 12,
-                                    interestFree: config.interestFree || 1,
-                                },
+          methods: {
+            card: {
+              active: config.cardActive || false,
+              maxInstallments: typeof config.maxInstallments === 'number' ? config.maxInstallments : null,
+              interestFree: typeof config.interestFree === 'number' ? config.interestFree : null,
+            },
                                 pix: {
                                     active: config.pixActive || false,
                                     discountPercent: config.pixDiscountPercent || 0,
