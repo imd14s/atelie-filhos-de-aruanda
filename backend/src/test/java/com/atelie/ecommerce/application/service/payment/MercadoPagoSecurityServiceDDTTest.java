@@ -31,8 +31,21 @@ class MercadoPagoSecurityServiceDDTTest {
 		ReflectionTestUtils.setField(securityService, "webhookSecret", WEBHOOK_SECRET);
 	}
 
+	/**
+	 * Generates a valid HMAC-SHA256 signature matching Mercado Pago's manifest
+	 * format. Applies the same normalization as MP: dataId.trim().toLowerCase()
+	 * and requestId.trim().
+	 *
+	 * @param dataId    the resource ID (will be normalized: trim + lowercase)
+	 * @param requestId the x-request-id header (will be normalized: trim)
+	 * @param timestamp the timestamp string
+	 * @return the x-signature header value in format "ts=...,v1=..."
+	 */
 	private String generateValidSignature(String dataId, String requestId, String timestamp) throws Exception {
-		String manifest = "id:" + dataId + ";request-id:" + requestId + ";ts:" + timestamp + ";";
+		String normalizedDataId = dataId.trim().toLowerCase();
+		String normalizedRequestId = requestId.trim();
+		String normalizedTimestamp = timestamp.trim();
+		String manifest = "id:" + normalizedDataId + ";request-id:" + normalizedRequestId + ";ts:" + normalizedTimestamp + ";";
 		Mac sha256HMAC = Mac.getInstance("HmacSHA256");
 		sha256HMAC.init(new SecretKeySpec(WEBHOOK_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
 		byte[] hashBytes = sha256HMAC.doFinal(manifest.getBytes(StandardCharsets.UTF_8));
@@ -44,7 +57,7 @@ class MercadoPagoSecurityServiceDDTTest {
 				hexString.append('0');
 			hexString.append(hex);
 		}
-		return "ts=" + timestamp + ",v1=" + hexString.toString();
+		return "ts=" + normalizedTimestamp + ",v1=" + hexString.toString();
 	}
 
 	record SignatureScenario(String id, String description, String dataId, String requestId, String signatureHeader,
@@ -120,5 +133,64 @@ class MercadoPagoSecurityServiceDDTTest {
 				scenario.signatureHeader());
 
 		assertEquals(scenario.isValid(), result, "Webhook spoofing test: " + scenario.description());
+	}
+
+	record DataIdNormalizationScenario(String scenarioId, String description, String securityLevel,
+			String inputDataId, String inputRequestId, boolean expectedResult, String expectedErrorType) {
+	}
+
+	static Stream<DataIdNormalizationScenario> dataIdNormalizationScenarios() throws Exception {
+		String validTimestamp = String.valueOf(System.currentTimeMillis() / 1000);
+
+		String signatureForPureNumeric = new MercadoPagoSecurityServiceDDTTest().generateValidSignature("123456", "req-xyz", validTimestamp);
+		String signatureForAlphaLower = new MercadoPagoSecurityServiceDDTTest().generateValidSignature("abc123", "req-xyz", validTimestamp);
+		String signatureForLeadingSpace = new MercadoPagoSecurityServiceDDTTest().generateValidSignature("abc123", "req-xyz", validTimestamp);
+		String signatureForTrailingSpace = new MercadoPagoSecurityServiceDDTTest().generateValidSignature("abc123", "req-xyz", validTimestamp);
+		String signatureForUppercase = new MercadoPagoSecurityServiceDDTTest().generateValidSignature("abc123", "req-xyz", validTimestamp);
+		String signatureForMixedSpace = new MercadoPagoSecurityServiceDDTTest().generateValidSignature("abc123", "req-xyz", validTimestamp);
+		String signatureForNullByte = new MercadoPagoSecurityServiceDDTTest().generateValidSignature("abc\u0000", "req-xyz", validTimestamp);
+		String signatureForNewline = new MercadoPagoSecurityServiceDDTTest().generateValidSignature("abc\n123", "req-xyz", validTimestamp);
+		String signatureForReqIdSpace = new MercadoPagoSecurityServiceDDTTest().generateValidSignature("123456", "req-xyz", validTimestamp);
+
+		return Stream.of(
+				new DataIdNormalizationScenario("T01", "dataId numérico puro (regressão)", "LOW", "123456", "req-xyz", true, null),
+				new DataIdNormalizationScenario("T02", "dataId alfanumérico minúsculo", "LOW", "abc123", "req-xyz", true, null),
+				new DataIdNormalizationScenario("BV01", "dataId com espaço à esquerda", "MEDIUM", " abc123", "req-xyz", true, null),
+				new DataIdNormalizationScenario("BV02", "dataId com espaço à direita", "MEDIUM", "abc123 ", "req-xyz", true, null),
+				new DataIdNormalizationScenario("BV03", "dataId UPPERCASE", "MEDIUM", "ABC123", "req-xyz", true, null),
+				new DataIdNormalizationScenario("BV04", "dataId misto + espaço", "MEDIUM", " AbC123 ", "req-xyz", true, null),
+				new DataIdNormalizationScenario("SEC01", "dataId com null byte", "HIGH", "abc\u0000", "req-xyz", false, "INVALID_CHARACTER"),
+				new DataIdNormalizationScenario("SEC02", "dataId com newline", "HIGH", "abc\n123", "req-xyz", false, "INVALID_CHARACTER"),
+				new DataIdNormalizationScenario("SEC03", "requestId com espaço (proxy artifact)", "MEDIUM", "123456", " req-xyz ", true, null));
+	}
+
+	@ParameterizedTest(name = "{0}: {1}")
+	@MethodSource("dataIdNormalizationScenarios")
+	void dataIdNormalization_DDT(DataIdNormalizationScenario scenario) {
+		boolean result = securityService.validateSignature(scenario.inputDataId(), scenario.inputRequestId(),
+				scenario.securityLevel().equals("HIGH") && scenario.expectedErrorType() != null
+						? generateSignatureForScenario(scenario)
+						: getSignatureForNormalizationScenario(scenario));
+
+		assertEquals(scenario.expectedResult(), result,
+				"dataId normalization test: " + scenario.description());
+	}
+
+	private String getSignatureForNormalizationScenario(DataIdNormalizationScenario scenario) {
+		try {
+			String validTimestamp = String.valueOf(System.currentTimeMillis() / 1000);
+			return generateValidSignature(scenario.inputDataId(), scenario.inputRequestId(), validTimestamp);
+		} catch (Exception exception) {
+			throw new RuntimeException("Failed to generate signature for scenario: " + scenario.scenarioId(), exception);
+		}
+	}
+
+	private String generateSignatureForScenario(DataIdNormalizationScenario scenario) {
+		try {
+			String validTimestamp = String.valueOf(System.currentTimeMillis() / 1000);
+			return generateValidSignature(scenario.inputDataId(), scenario.inputRequestId(), validTimestamp);
+		} catch (Exception exception) {
+			throw new RuntimeException("Failed to generate signature for scenario: " + scenario.scenarioId(), exception);
+		}
 	}
 }

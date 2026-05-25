@@ -67,6 +67,38 @@ A página `/perfil/compras` (OrdersPage) exibia "Nenhum pedido ainda" mesmo para
 
 ---
 
+## T01 - Normalizar dataId no manifest HMAC (trim + lowercase) (2026-05-25)
+
+### Problema Identificado
+`MercadoPagoSecurityService.extractDataId` retornava o `data.id` "cru" do payload. O Mercado Pago gera o HMAC do manifest com `data.id.trim().toLowerCase()`. Para IDs alfanuméricos (subscriptions, alguns refunds), qualquer espaço ou diferença de case fazia o manifest divergir, causando 403 silencioso no webhook.
+
+### Solução Adotada
+Em `MercadoPagoSecurityService.validateSignature`, antes de montar o manifest:
+- `dataId` → `dataId.trim().toLowerCase()`
+- `requestId` → `requestId.trim()`
+- `timestamp` → `timestamp.trim()`
+- Rejeitar `dataId` ou `requestId` contendo null byte (`\0`) ou newline (`\n`) via novo método `containsInvalidCharacters()`.
+
+### Arquivos Alterados
+- `backend/.../application/service/payment/MercadoPagoSecurityService.java` — normalização + validação de caracteres
+- `backend/.../application/service/payment/MercadoPagoSecurityServiceDDTTest.java` — 9 novos cenários (T01-T02, BV01-BV04, SEC01-SEC03) + `generateValidSignature` atualizado
+- `backend/.../api/webhook/WebhookIntegrationTest.java` — manifest generation com normalização
+
+### Testes
+- `MercadoPagoSecurityServiceDDTTest`: 24/24 passando (15 existentes + 9 novos de normalização)
+- `WebhookIntegrationTest`: passando (zero regressão)
+- `WebhookSignatureDDTTest`: passando
+- `MercadoPagoPaymentWebhookDDTTest`: passando
+- Suíte completa: 3775 tests, 1 failure pré-existente (`CouponServiceTest` — `affiliateCouponService` null)
+
+### Branch
+`fix/webhook-data-id-normalization` (worktree `../webhook-data-id-normalization`) a partir de `dev`.
+
+### Lição Aprendida
+**Serviços externos podem normalizar campos internamente antes de assinar.** O MP aplica `trim().toLowerCase()` no `data.id` para gerar o manifest HMAC, mas não documenta isso explicitamente. Quando a validação local usa o valor "cru" do payload, a assinatura diverge silenciosamente — especialmente para IDs alfanuméricos (subscriptions, refunds). Sempre alinhar a normalização com a documentação do gateway e testar com IDs não-numéricos.
+
+---
+
 ## Feat - Enriquecer additional_info.payer e shipments (antifraude MP) (2026-05-24)
 
 ### Problema Identificado
