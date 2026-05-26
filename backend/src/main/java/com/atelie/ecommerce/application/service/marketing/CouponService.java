@@ -316,6 +316,29 @@ affiliateCouponService.incrementUsage(normalized, userId, null);
 }
 }
 
+/**
+ * Order-aware overload: persists the coupon usage event tied to the order that consumed it.
+ * Required by the production approval flow because coupon_usages.order_id is NOT NULL —
+ * calling the 2-arg variant in production triggers HTTP 409 (DataIntegrityViolation).
+ */
+@Transactional
+public void incrementUsage(String code, UUID userId, UUID orderId) {
+String normalized = normalizeCode(code);
+Optional<Coupon> regularCoupon = couponGateway.findByCode(normalized);
+if (regularCoupon.isPresent()) {
+Coupon coupon = regularCoupon.get();
+coupon.setUsedCount((coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1);
+couponGateway.save(coupon);
+
+if (userId != null) {
+couponUserUsageGateway.incrementUsage(coupon.getId(), userId, orderId);
+}
+} else {
+// Fallback: increment affiliate coupon usage
+affiliateCouponService.incrementUsage(normalized, userId, orderId);
+}
+}
+
 @Transactional
 public void decrementUsage(String code, UUID userId) {
 String normalized = normalizeCode(code);

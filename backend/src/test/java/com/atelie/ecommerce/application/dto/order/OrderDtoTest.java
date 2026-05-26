@@ -29,7 +29,7 @@ class OrderDtoTest {
 	void orderResponse_Serialization() throws Exception {
 		OrderResponse response = new OrderResponse(UUID.randomUUID(), OrderStatus.PAID, "SITE", "EXT-123", "Customer",
 				new BigDecimal("100.00"), new BigDecimal("15.00"), "Address", "Provider", "Service", "PIX", "approved",
-				BigDecimal.ZERO, OffsetDateTime.now(), List.of(), null, null, null, null, null, null, null,
+				BigDecimal.ZERO, null, OffsetDateTime.now(), List.of(), null, null, null, null, null, null, null,
 				"cust@test.com", "123456789", "11999999999", 1);
 
 		var json = responseTester.write(response);

@@ -4349,3 +4349,52 @@ Após realizar uma compra pelo projeto Store, o CPF preenchido no checkout não 
 
 ### Lição Aprendida
 **Nunca leia `X-Forwarded-For` diretamente em filtros de segurança.** Quando `forward-headers-strategy: FRAMEWORK` está configurado com `internal-proxies`, o Tomcat `RemoteIpValve` resolve o IP correto e atualiza `request.getRemoteAddr()`. Ler o header diretamente bypassa essa validação e permite spoofing. Padrão: para qualquer lógica de segurança baseada em IP (rate limiting, IP whitelist, audit logging), usar sempre `getRemoteAddr()`.
+
+---
+
+## 2026-05-26 — HTTP 409 ao aprovar pedido com cupom + usuário logado
+
+### Sintoma
+Dashboard Admin → "Aprovar Pedido" disparava `Failed to load resource: 409` em pedidos com cupom feitos por usuário autenticado. Backend retornava status `Conflito de Dados` mesmo o pedido sendo PENDING válido.
+
+### Causa Raiz
+Em `OrderService.approveOrder` → `couponService.incrementUsage(code, userId)` → `JpaCouponUserUsageGateway.incrementUsage(couponId, userId)` o gateway construía `CouponUsageEntity` SEM setar `orderId`. A entity declara `@Column(name = "order_id", nullable = false)`, então o PostgreSQL lançava **not-null violation (SQLState 23502)**, capturado pelo `GlobalExceptionHandler.handleDataIntegrity` que retorna HTTP 409.
+
+O bug só se manifesta quando AMBOS são verdadeiros:
+- `order.getCouponCode() != null && !order.getCouponCode().isBlank()`
+- `order.getUserId() != null`
+
+Pedidos com cupom de convidado (sem userId) passavam — o branch de `couponUserUsageGateway.incrementUsage` é protegido por `if (userId != null)`. Mas o branch de afiliado (`affiliateCouponService.incrementUsage`) JÁ recebia orderId, então só o caminho de cupom regular estava quebrado.
+
+### Hierarquia Aplicada (do MAP_BACKEND/HIERARQUIA)
+Banco (constraint NOT NULL em `coupon_usages.order_id`) > Backend (gateway não propagava orderId) → fix pertence ao backend, não ao frontend. Frontend só ganha tratamento de UX para o 409.
+
+### Solução
+1. **Domínio** `CouponUserUsageGateway`: adicionado overload `void incrementUsage(UUID couponId, UUID userId, UUID orderId)` (mantido o de 2 args para retrocompatibilidade dos testes mockados).
+2. **Infra** `JpaCouponUserUsageGateway`: implementa novo overload setando `orderId`; o de 2 args delega passando `null` (mantém o estado pré-fix, exercitado apenas em testes via mock).
+3. **Application** `CouponService.incrementUsage(code, userId, orderId)`: novo overload que repassa o `orderId` ao gateway novo e ao `affiliateCouponService`.
+4. **OrderService.approveOrder**: passa `UUID.fromString(order.getId())` ao chamar `couponService.incrementUsage`.
+5. **DTO** `OrderResponse`: adicionado `String couponCode` (MapStruct mapeia automaticamente — domínio já tinha o campo).
+6. **Dashboard** `Order` type + `OrderDetailModal`: exibe o cupom no resumo financeiro, acima da linha de desconto. `OrdersList.handleApproveClick` agora trata 409/403 com mensagens específicas e recarrega a lista após conflito.
+
+### Arquivos Alterados
+- `backend/.../application/dto/order/OrderResponse.java` — campo `couponCode` adicionado (posição 14).
+- `backend/.../test/.../OrderDtoTest.java` — construtor posicional atualizado (1 `null` no novo slot).
+- `backend/.../domain/marketing/gateway/CouponUserUsageGateway.java` — novo método de 3 args.
+- `backend/.../infrastructure/persistence/marketing/gateway/JpaCouponUserUsageGateway.java` — implementação do overload.
+- `backend/.../application/service/marketing/CouponService.java` — novo overload propagando `orderId`.
+- `backend/.../application/service/order/OrderService.java:318` — chamada usa nova assinatura.
+- `dashboard/src/types/order.ts` — `couponCode?: string`.
+- `dashboard/src/pages/orders/OrderDetailModal.tsx` — bloco de cupom no resumo financeiro.
+- `dashboard/src/pages/orders/OrdersList.tsx` — handler 409/403 com mensagens úteis + reload.
+
+### Validação
+- Backend: `OrderDtoTest` (2/2), `CouponServiceTest` (38/38), `CouponServiceDDTTest` (86/86), `OrderServiceTest` (6/6), `OrderServiceDDTTest` (35/35) — verdes.
+- Dashboard: 324/326 testes verdes (a falha em `AffiliateApprovalModal.test.tsx` é pré-existente em `dev`, sem relação com este fix).
+- `tsc --noEmit` + `eslint` nos arquivos tocados: sem erros.
+
+### Branch
+`fix/order-approve-409-coupon-display` (worktree `../dashboard-order-fixes`) a partir de `dev`.
+
+### Lição Aprendida
+**Quando uma coluna do banco é `NOT NULL`, o gateway que insere precisa receber o valor obrigatoriamente.** Adicionar um campo `NOT NULL` em uma tabela sem propagar pela cadeia de DTOs/gateways resulta em `DataIntegrityViolationException` em produção que vira HTTP 409 — fácil de confundir com conflito de estado. Sempre validar a cadeia completa: schema → entity → gateway → service → caller. Quando o caller já tem o dado disponível (como `order.getId()` em `approveOrder`), propagá-lo é trivial e elimina toda uma classe de bugs.

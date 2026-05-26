@@ -14,6 +14,7 @@ trackingCode?: string;
 shippingIdExternal?: string;
 paymentMethod?: string;
 discount?: number;
+couponCode?: string;
 items?: OrderItem[];
 cancelReason?: string;
 reverseTrackingCode?: string;
