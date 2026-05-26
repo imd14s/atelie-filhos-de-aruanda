@@ -150,11 +150,35 @@ public class AdminAffiliateControllerIntegrationTest {
 		mockMvc.perform(get("/api/admin/affiliates")).andExpect(status().isForbidden());
 	}
 
-	@Test
-	@WithMockUser(username = "admin", roles = {"ADMIN"})
-	@DisplayName("GET /api/admin/affiliates/metrics - Should return empty list when no affiliates exist")
-	void getAllMetrics_ShouldReturnEmptyList_WhenNoAffiliates() throws Exception {
-		mockMvc.perform(get("/api/admin/affiliates/metrics")).andExpect(status().isOk())
-				.andExpect(jsonPath("$").isArray()).andExpect(jsonPath("$").isEmpty());
-	}
+    @Test
+    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    @DisplayName("GET /api/admin/affiliates/metrics - Should return empty list when no affiliates exist")
+    void getAllMetrics_ShouldReturnEmptyList_WhenNoAffiliates() throws Exception {
+        mockMvc.perform(get("/api/admin/affiliates/metrics")).andExpect(status().isOk())
+            .andExpect(jsonPath("$").isArray()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    @DisplayName("POST /api/admin/affiliates/{id}/commissions/{commissionId}/pay - Should return 404 when affiliate not found")
+    void payCommission_ShouldReturn404_WhenAffiliateNotFound() throws Exception {
+        UUID nonExistentAffiliateId = UUID.randomUUID();
+        UUID nonExistentCommissionId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/admin/affiliates/{id}/commissions/{commissionId}/pay",
+            nonExistentAffiliateId, nonExistentCommissionId).with(csrf()))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("POST /api/admin/affiliates/{id}/commissions/{commissionId}/pay - Should return 403 when not ADMIN")
+    @WithMockUser(username = "user", roles = {"USER"})
+    void payCommission_ShouldReturn403_WhenNotAdmin() throws Exception {
+        UUID affiliateId = UUID.randomUUID();
+        UUID commissionId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/admin/affiliates/{id}/commissions/{commissionId}/pay",
+            affiliateId, commissionId).with(csrf()))
+            .andExpect(status().isForbidden());
+    }
 }

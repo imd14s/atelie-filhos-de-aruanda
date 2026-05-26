@@ -122,12 +122,27 @@ public class AffiliateCommission {
 		return releaseDate != null && LocalDateTime.now().isAfter(releaseDate);
 	}
 
-	/**
-	 * Checks if the commission can be cancelled.
-	 */
-	public boolean canBeCancelled() {
-		return status == CommissionStatus.PENDING || status == CommissionStatus.AVAILABLE;
-	}
+    /**
+     * Checks if the commission can be cancelled.
+     */
+    public boolean canBeCancelled() {
+        return status == CommissionStatus.PENDING || status == CommissionStatus.AVAILABLE;
+    }
+
+    /**
+     * Marks the commission as paid. Only AVAILABLE commissions can be paid.
+     * Sets status to PAID and paidAt to current timestamp.
+     * @throws IllegalStateException if commission is not in AVAILABLE status
+     */
+    public void markAsPaid() {
+        if (status != CommissionStatus.AVAILABLE) {
+            throw new IllegalStateException(
+                "Commission cannot be paid in its current status: " + status);
+        }
+        this.status = CommissionStatus.PAID;
+        this.paidAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+    }
 
 	/**
 	 * Calculates the commission value based on order total and commission rate.

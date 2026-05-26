@@ -11,6 +11,7 @@ import type {
 import type {
   AffiliateCommissionFilters,
   CommissionStatement,
+  CommissionPayResult,
 } from '../types/affiliateCommission';
 import type { AdminAffiliateMetrics } from '../types/affiliateMetrics';
 
@@ -161,6 +162,19 @@ export const AffiliateAdminService = {
    */
   getAllAffiliatesMetrics: async (): Promise<AdminAffiliateMetrics[]> => {
     const { data } = await api.get<AdminAffiliateMetrics[]>('/admin/affiliates/metrics');
+    return data;
+  },
+
+  /**
+   * Pay a single available commission for an affiliate
+   * @param affiliateId - Affiliate ID
+   * @param commissionId - Commission ID to pay
+   * @returns Payment result with paidAt timestamp
+   */
+  payCommission: async (affiliateId: string, commissionId: string): Promise<CommissionPayResult> => {
+    const { data } = await api.post<CommissionPayResult>(
+      `/admin/affiliates/${affiliateId}/commissions/${commissionId}/pay`
+    );
     return data;
   },
 };

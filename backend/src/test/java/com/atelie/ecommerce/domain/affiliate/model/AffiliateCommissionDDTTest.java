@@ -187,9 +187,64 @@ class AffiliateCommissionDDTTest {
 		}
 	}
 
-	@Nested
-	@DisplayName("Seguranca - XSS e Injection")
-	class SecurityValidation {
+    @Nested
+    @DisplayName("Pagamento de Comissao")
+    class MarkAsPaid {
+
+        @Test
+        @DisplayName("[CF] T34: markAsPaid com status AVAILABLE define PAID e paidAt")
+        void markAsPaidWhenAvailableSetsPaidStatusAndTimestamp() {
+            AffiliateCommission commission = AffiliateCommission.builder()
+                .id(UUID.randomUUID())
+                .status(CommissionStatus.AVAILABLE)
+                .availableAt(LocalDateTime.now().minusDays(1))
+                .build();
+
+            commission.markAsPaid();
+
+            assertEquals(CommissionStatus.PAID, commission.getStatus());
+            assertNotNull(commission.getPaidAt());
+        }
+
+        @Test
+        @DisplayName("[FE] T35: markAsPaid com status PENDING lanca IllegalStateException")
+        void markAsPaidWhenPendingThrowsException() {
+            AffiliateCommission commission = AffiliateCommission.builder()
+                .id(UUID.randomUUID())
+                .status(CommissionStatus.PENDING)
+                .build();
+
+            assertThrows(IllegalStateException.class, commission::markAsPaid);
+            assertEquals(CommissionStatus.PENDING, commission.getStatus());
+        }
+
+        @Test
+        @DisplayName("[FE] T36: markAsPaid com status PAID lanca IllegalStateException")
+        void markAsPaidWhenAlreadyPaidThrowsException() {
+            AffiliateCommission commission = AffiliateCommission.builder()
+                .id(UUID.randomUUID())
+                .status(CommissionStatus.PAID)
+                .paidAt(LocalDateTime.now().minusDays(1))
+                .build();
+
+            assertThrows(IllegalStateException.class, commission::markAsPaid);
+        }
+
+        @Test
+        @DisplayName("[FE] T37: markAsPaid com status CANCELLED lanca IllegalStateException")
+        void markAsPaidWhenCancelledThrowsException() {
+            AffiliateCommission commission = AffiliateCommission.builder()
+                .id(UUID.randomUUID())
+                .status(CommissionStatus.CANCELLED)
+                .build();
+
+            assertThrows(IllegalStateException.class, commission::markAsPaid);
+        }
+    }
+
+    @Nested
+    @DisplayName("Seguranca - XSS e Injection")
+    class SecurityValidation {
 
 		@Test
 		@DisplayName("[SI] T26: Nao ha campos de texto para XSS no AffiliateCommission")

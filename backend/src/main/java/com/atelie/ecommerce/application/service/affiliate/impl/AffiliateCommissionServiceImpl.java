@@ -92,11 +92,21 @@ public class AffiliateCommissionServiceImpl implements AffiliateCommissionServic
 		commission.setCancellationReason(reason);
 		commission.setUpdatedAt(LocalDateTime.now());
 		
-		commissionRepository.save(commission);
-		log.info("Comissão {} cancelada. Motivo: {}", commissionId, reason);
-	}
+        commissionRepository.save(commission);
+        log.info("Comissão {} cancelada. Motivo: {}", commissionId, reason);
+    }
 
-	@Override
+    @Override
+    @Transactional
+    public AffiliateCommission payCommission(UUID commissionId) {
+        AffiliateCommission commission = findById(commissionId);
+        commission.markAsPaid();
+        AffiliateCommission paid = commissionRepository.save(commission);
+        log.info("Comissão {} paga para o afiliado {}", commissionId, commission.getAffiliateId());
+        return paid;
+    }
+
+    @Override
 	@Transactional(readOnly = true)
 	public BigDecimal getCommissionSummary(UUID affiliateId) {
 		List<AffiliateCommission> commissions = commissionRepository.findByAffiliateId(affiliateId);

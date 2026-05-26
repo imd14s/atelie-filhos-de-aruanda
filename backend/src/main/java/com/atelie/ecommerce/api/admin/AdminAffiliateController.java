@@ -229,22 +229,53 @@ com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon affiliateCoupon = af
 return ResponseEntity.ok(affiliateMapper.toAffiliateCouponDTO(affiliateCoupon));
 }
 
-	/**
-	 * Recupera o histórico de comissões de um criador específico para fins administrativos.
-	 *
-	 * @param affiliateId O UUID do criador.
-	 * @return ResponseEntity contendo o extrato consolidado.
-	 */
-	@GetMapping("/{id}/commissions")
-	@Operation(summary = "Listar extrato de comissões de um criador")
-	public ResponseEntity<AffiliateCommissionStatementDTO> getCommissions(@PathVariable("id") UUID affiliateId) {
-		// Garantir que o criador exista (Dispara 404 se não encontrado)
-		affiliateService.findById(affiliateId);
+    /**
+     * Recupera o histórico de comissões de um criador específico para fins administrativos.
+     *
+     * @param affiliateId O UUID do criador.
+     * @return ResponseEntity contendo o extrato consolidado.
+     */
+    @GetMapping("/{id}/commissions")
+    @Operation(summary = "Listar extrato de comissões de um criador")
+    public ResponseEntity<AffiliateCommissionStatementDTO> getCommissions(@PathVariable("id") UUID affiliateId) {
+        // Garantir que o criador exista (Dispara 404 se não encontrado)
+        affiliateService.findById(affiliateId);
 
-		List<com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission> commissions = commissionService
-				.findByAffiliateId(affiliateId);
-		return ResponseEntity.ok(commissionMapper.toStatementDTO(commissions));
-	}
+        List<com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission> commissions = commissionService
+            .findByAffiliateId(affiliateId);
+        return ResponseEntity.ok(commissionMapper.toStatementDTO(commissions));
+    }
+
+    /**
+     * Pays a single available commission for a specific affiliate.
+     * Transitions the commission from AVAILABLE to PAID.
+     *
+     * @param affiliateId The UUID of the affiliate.
+     * @param commissionId The UUID of the commission to pay.
+     * @return ResponseEntity containing the payment result.
+     */
+    @PostMapping("/{id}/commissions/{commissionId}/pay")
+    @Operation(summary = "Pagar uma comissão individual de um criador")
+    @Transactional
+    public ResponseEntity<AffiliateCommissionPayResultDTO> payCommission(
+        @PathVariable("id") UUID affiliateId,
+        @PathVariable("commissionId") UUID commissionId) {
+        // Garantir que o criador exista (Dispara 404 se não encontrado)
+        affiliateService.findById(affiliateId);
+
+        com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission commission = commissionService
+            .payCommission(commissionId);
+
+        // Validate commission belongs to the affiliate
+        if (!commission.getAffiliateId().equals(affiliateId)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                "Commission does not belong to this affiliate");
+        }
+
+        AffiliateCommissionPayResultDTO result = new AffiliateCommissionPayResultDTO(
+            commission.getId(), commission.getAffiliateId(), commission.getValue(), commission.getPaidAt());
+        return ResponseEntity.ok(result);
+    }
 
 	/**
 	 * Obtém métricas de desempenho detalhadas de um criador específico.
