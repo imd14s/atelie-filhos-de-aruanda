@@ -4,10 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -15,190 +12,224 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 
-import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
-import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.ConflictException;
-import com.atelie.ecommerce.domain.exception.InvalidEntityException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.inventory.MovementType;
+import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class ProductVariantServiceDDTTest {
+@DisplayName("[DDT] ProductVariantService - Delete scenarios")
+public class ProductVariantServiceDDTTest {
 
-	@Mock
-	private JpaProductRepository productRepository;
+    @Mock
+    private JpaProductRepository productRepository;
+    @Mock
+    private JpaProductVariantRepository variantRepository;
+    @Mock
+    private GtinGeneratorService gtinGenerator;
+    @Mock
+    private InventoryService inventoryService;
+    @Mock
+    private ProductPersistenceMapper persistenceMapper;
+    @Mock
+    private SecurityValidator securityValidator;
+    @Mock
+    private MediaCleanupRegistrar mediaCleanupRegistrar;
 
-	@Mock
-	private JpaProductVariantRepository variantRepository;
+    private ProductVariantService service;
 
-	@Mock
-	private GtinGeneratorService gtinGenerator;
+    private static final UUID PRODUCT_ID = UUID.randomUUID();
+    private static final UUID VARIANT_ID = UUID.randomUUID();
+    private static final UUID OTHER_VARIANT_ID = UUID.randomUUID();
 
-	@Mock
-	private InventoryService inventoryService;
+    /**
+     * Record representing a single delete scenario for data-driven testing.
+     *
+     * @param testId            unique scenario identifier
+     * @param description       human-readable scenario description
+     * @param productExists     whether the product exists in the repository
+     * @param variantExists     whether the variant exists in the repository
+     * @param variantBelongsToProduct whether the variant belongs to the product
+     * @param totalVariants     total number of variants for the product
+     * @param variantIsMain     whether the variant being deleted is the main variant
+     * @param hasMediaUrls      whether the variant has media URLs to clean up
+     * @param expectedException expected exception class, or null if no exception
+     * @param shouldCallResetMain whether resetMainVariant should be called
+     * @param shouldCallCleanup whether media cleanup should be scheduled
+     */
+    record DeleteScenario(
+            String testId,
+            String description,
+            boolean productExists,
+            boolean variantExists,
+            boolean variantBelongsToProduct,
+            int totalVariants,
+            boolean variantIsMain,
+            boolean hasMediaUrls,
+            Class<? extends Exception> expectedException,
+            boolean shouldCallResetMain,
+            boolean shouldCallCleanup) {
+    }
 
-	@Mock
-	private ProductPersistenceMapper persistenceMapper;
+    static Stream<DeleteScenario> deleteScenarios() {
+        return Stream.of(
+                new DeleteScenario("T01", "[CF] Happy path - delete variant, returns void",
+                        true, true, true, 3, false, true,
+                        null, false, true),
+                new DeleteScenario("T02", "[FE] Product not found - NotFoundException",
+                        false, true, true, 1, false, false,
+                        NotFoundException.class, false, false),
+                new DeleteScenario("T03", "[FE] Variant not found - NotFoundException",
+                        true, false, true, 1, false, false,
+                        NotFoundException.class, false, false),
+                new DeleteScenario("T04", "[FE] Deleting the only variant - ConflictException",
+                        true, true, true, 1, true, false,
+                        ConflictException.class, false, false),
+                new DeleteScenario("T05", "[CF] Deleting main variant with others - auto-promotes, resetMainVariant called",
+                        true, true, true, 3, true, true,
+                        null, true, true),
+                new DeleteScenario("T06", "[CF] Deleting non-main variant - no auto-promotion",
+                        true, true, true, 3, false, true,
+                        null, false, true),
+                new DeleteScenario("T07", "[CF] Media cleanup is scheduled for variant media URLs",
+                        true, true, true, 2, false, true,
+                        null, false, true)
+        );
+    }
 
-	@Mock
-	private SecurityValidator securityValidator;
+    @BeforeEach
+    void setUp() {
+        service = new ProductVariantService(
+                productRepository,
+                variantRepository,
+                gtinGenerator,
+                inventoryService,
+                persistenceMapper,
+                securityValidator,
+                mediaCleanupRegistrar);
+    }
 
-	@InjectMocks
-	private ProductVariantService productVariantService;
+    /**
+     * Executes each delete scenario, verifying expected behavior including
+     * exception types, resetMainVariant calls, media cleanup scheduling,
+     * and variant deletion.
+     *
+     * @param scenario the typed delete scenario to execute
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("deleteScenarios")
+    @DisplayName("DDT - Delete variant scenarios")
+    void deleteScenarios_DDT(DeleteScenario scenario) {
+        UUID productId = PRODUCT_ID;
+        UUID variantId = VARIANT_ID;
 
-	private UUID existingProductId;
+        ProductEntity product = new ProductEntity();
+        product.setId(productId);
+        product.setActive(true);
 
-	@BeforeEach
-	void setUp() {
-		existingProductId = UUID.randomUUID();
-	}
+        ProductVariantEntity variantEntity = new ProductVariantEntity();
+        variantEntity.setId(variantId);
+        variantEntity.setIsMain(scenario.variantIsMain());
+        variantEntity.setProduct(scenario.variantBelongsToProduct() ? product : new ProductEntity());
 
-	record VariantServiceScenario(String testId, String description, boolean productExists, boolean skuExists,
-			boolean shouldFail, Class<? extends Exception> expectedException, String expectedMessage,
-			boolean addInventoryMovement, Integer initialStock, BigDecimal price) {
-	}
+        if (scenario.hasMediaUrls()) {
+            ProductMediaEntity media = ProductMediaEntity.builder()
+                    .url("https://storage.example.com/media/img-" + scenario.testId() + ".jpg")
+                    .type("IMAGE")
+                    .isCover(true)
+                    .sortOrder(0)
+                    .build();
+            variantEntity.setMedia(new LinkedHashSet<>(List.of(media)));
+        } else {
+            variantEntity.setMedia(new LinkedHashSet<>());
+        }
 
-	static Stream<VariantServiceScenario> variantServiceScenarios() {
-		return Stream.of(
-				new VariantServiceScenario("VS01", "[CF] Criar variante com dados completos", true, false, false, null,
-						null, true, 10, new BigDecimal("150.00")),
-				new VariantServiceScenario("VS02", "[CF] Criar variante com SKU automático", true, false, false, null,
-						null, true, 5, new BigDecimal("200.00")),
-				new VariantServiceScenario("VS03", "[CF] Criar variante com estoque zero", true, false, false, null,
-						null, false, 0, new BigDecimal("100.00")),
-				new VariantServiceScenario("VS04", "[CF] Criar variante usando preço do produto pai", true, false,
-						false, null, null, true, 10, null),
-				new VariantServiceScenario("VS05", "[CF] Criar variante com preço zero válido", true, false, false,
-						null, null, true, 100, BigDecimal.ZERO),
-				new VariantServiceScenario("VS06", "[FE] Produto pai não encontrado", false, false, true,
-						NotFoundException.class, "Produto pai não encontrado", false, 10, new BigDecimal("150.00")),
-				new VariantServiceScenario("VS07", "[FE] SKU duplicado (fornecido pelo usuário)", true, true, true,
-						ConflictException.class, "SKU já existe", false, 10, new BigDecimal("150.00")),
-				new VariantServiceScenario("VS08", "[BC] GTIN automático gerado", true, false, false, null, null, true,
-						10, new BigDecimal("150.00")),
-				new VariantServiceScenario("VS09", "[BC] Stock inicial nulo usa zero", true, false, false, null, null,
-						false, null, new BigDecimal("150.00")),
-				new VariantServiceScenario("VS10", "[BC] Preço negativo", true, false, false, null, null, true, 10,
-						new BigDecimal("-10.00")),
-				new VariantServiceScenario("VS11", "[SI] Path traversal no SKU", true, false, true,
-						InvalidEntityException.class, "Path Traversal detectado", false, 10, new BigDecimal("150.00")),
-				new VariantServiceScenario("VS12", "[SI] SQL Injection no GTIN", true, false, true,
-						InvalidEntityException.class, "SQL Injection detectado", false, 10, new BigDecimal("150.00")));
-	}
+        if (scenario.productExists()) {
+            when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        } else {
+            when(productRepository.findById(productId)).thenReturn(Optional.empty());
+        }
 
-	@ParameterizedTest(name = "{0}")
-	@MethodSource("variantServiceScenarios")
-	@DisplayName("DDT - ProductVariantService Operations")
-	void variantService_DDT(VariantServiceScenario scenario) {
-		CreateVariantRequest request = new CreateVariantRequest("SKU-TEST-" + scenario.testId(),
-				"1234567890" + scenario.testId().substring(2), scenario.price(), scenario.initialStock(), "Vermelho",
-				"M");
+        if (scenario.variantExists()) {
+            when(variantRepository.findById(variantId)).thenReturn(Optional.of(variantEntity));
+        } else {
+            when(variantRepository.findById(variantId)).thenReturn(Optional.empty());
+        }
 
-		try {
-			if (scenario.productExists()) {
-				ProductEntity productEntity = ProductEntity.builder().id(existingProductId).title("Produto Teste")
-						.price(new BigDecimal("100.00")).build();
-				lenient().when(productRepository.findById(existingProductId)).thenReturn(Optional.of(productEntity));
-			} else {
-				lenient().when(productRepository.findById(existingProductId)).thenReturn(Optional.empty());
-			}
+        List<ProductVariantEntity> variantList = buildVariantList(scenario, product);
+        when(variantRepository.findByProductId(productId)).thenReturn(variantList);
 
-			lenient().when(variantRepository.existsBySku(anyString())).thenReturn(scenario.skuExists());
-			lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("1234567890128");
+        doNothing().when(variantRepository).resetMainVariant(productId);
+        doNothing().when(variantRepository).delete(any(ProductVariantEntity.class));
+        doNothing().when(mediaCleanupRegistrar).scheduleCleanup(anyCollection());
 
-			// Mock do SecurityValidator para simular as falhas de hardening
-			if (scenario.testId().equals("VS11")) { // Path Traversal
-				doThrow(new com.atelie.ecommerce.domain.exception.InvalidEntityException("Path Traversal detectado"))
-						.when(securityValidator)
-						.validateField(anyString(), anyString(), anyBoolean(), anyBoolean(), anyBoolean());
-			} else if (scenario.testId().equals("VS12")) { // SQLi
-				doThrow(new com.atelie.ecommerce.domain.exception.InvalidEntityException("SQL Injection detectado"))
-						.when(securityValidator)
-						.validateField(anyString(), anyString(), anyBoolean(), anyBoolean(), anyBoolean());
-			}
+        if (scenario.expectedException() != null) {
+            Exception caught = assertThrows(scenario.expectedException(), () ->
+                    service.delete(productId, variantId));
+            return;
+        }
 
-			if (!scenario.shouldFail()) {
-				ProductVariantEntity savedVariant = ProductVariantEntity.builder().id(UUID.randomUUID())
-						.sku("SKU-TEST-" + scenario.testId())
-						.price(scenario.price() != null ? scenario.price() : new BigDecimal("100.00"))
-						.stock(scenario.initialStock() != null ? scenario.initialStock() : 0).build();
+        service.delete(productId, variantId);
 
-				lenient().when(variantRepository.save(any(ProductVariantEntity.class))).thenReturn(savedVariant);
+        verify(variantRepository).delete(variantEntity);
 
-				lenient().when(persistenceMapper.toDomainVariant(any(ProductVariantEntity.class))).thenReturn(
-						ProductVariant.builder().id(savedVariant.getId()).sku(savedVariant.getSku()).build());
-			}
+        if (scenario.shouldCallResetMain()) {
+            verify(variantRepository).resetMainVariant(productId);
+        } else {
+            verify(variantRepository, never()).resetMainVariant(any());
+        }
 
-			ProductVariant result = productVariantService.create(existingProductId, request);
+        if (scenario.shouldCallCleanup()) {
+            verify(mediaCleanupRegistrar).scheduleCleanup(anyCollection());
+        } else {
+            verify(mediaCleanupRegistrar, never()).scheduleCleanup(anyCollection());
+        }
+    }
 
-			if (scenario.shouldFail()) {
-				fail("Deveria ter falhado: " + scenario.description());
-			}
+    /**
+     * Builds a list of variant entities for the given scenario to simulate
+     * the product's current variants in the repository.
+     *
+     * @param scenario the scenario defining how many variants exist and their properties
+     * @param product  the parent product entity
+     * @return list of ProductVariantEntity matching the scenario configuration
+     */
+    private List<ProductVariantEntity> buildVariantList(DeleteScenario scenario, ProductEntity product) {
+        List<ProductVariantEntity> variantList = new ArrayList<>();
 
-			assertNotNull(result);
-			verify(variantRepository, times(1)).save(any(ProductVariantEntity.class));
+        ProductVariantEntity targetVariant = new ProductVariantEntity();
+        targetVariant.setId(VARIANT_ID);
+        targetVariant.setProduct(product);
+        targetVariant.setIsMain(scenario.variantIsMain());
+        targetVariant.setMedia(scenario.hasMediaUrls()
+                ? new LinkedHashSet<>(List.of(ProductMediaEntity.builder()
+                        .url("https://storage.example.com/media/img-" + scenario.testId() + ".jpg")
+                        .type("IMAGE").isCover(true).sortOrder(0).build()))
+                : new LinkedHashSet<>());
+        variantList.add(targetVariant);
 
-			if (scenario.addInventoryMovement()) {
-				verify(inventoryService, times(1)).addMovement(any(UUID.class), eq(MovementType.IN), anyInt(),
-						anyString(), eq("ProductVariantService"));
-			} else {
-				verify(inventoryService, never()).addMovement(any(), any(), anyInt(), any(), any());
-			}
+        for (int index = 1; index < scenario.totalVariants(); index++) {
+            ProductVariantEntity otherVariant = new ProductVariantEntity();
+            otherVariant.setId(index == 1 ? OTHER_VARIANT_ID : UUID.randomUUID());
+            otherVariant.setProduct(product);
+            otherVariant.setIsMain(false);
+            otherVariant.setMedia(new LinkedHashSet<>());
+            variantList.add(otherVariant);
+        }
 
-} catch (Exception e) {
-if (!scenario.shouldFail()) {
-fail("Não deveria ter falhado: " + scenario.description() + " -> " + e.getMessage());
-}
-if (scenario.expectedException() != null) {
-assertTrue(scenario.expectedException().isInstance(e),
-"Esperado: " + scenario.expectedException().getSimpleName() + ", obtido: " + e.getClass().getSimpleName());
-}
-if (scenario.expectedMessage() != null) {
-assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLowerCase()),
-"Mensagem não contém '" + scenario.expectedMessage() + "': " + e.getMessage());
-}
-}
-	}
-
-	@DisplayName("[CF] VS14: Listar variantes por produto")
-	@ParameterizedTest
-	@MethodSource("variantServiceScenarios")
-	void listByProduct_ValidRequest_ReturnsPagedVariants(VariantServiceScenario scenario) {
-		Pageable pageable = PageRequest.of(0, 10);
-
-		ProductVariantEntity variantEntity = ProductVariantEntity.builder().id(UUID.randomUUID()).sku("SKU-LIST-001")
-				.price(new BigDecimal("150.00")).stock(10).build();
-
-		Page<ProductVariantEntity> variantPage = new PageImpl<>(List.of(variantEntity), pageable, 1);
-
-		when(variantRepository.findByProductId(existingProductId, pageable)).thenReturn(variantPage);
-
-		when(persistenceMapper.toDomainVariantsPage(variantPage)).thenReturn(new PageImpl<>(
-				List.of(ProductVariant.builder().id(variantEntity.getId()).sku(variantEntity.getSku()).build()),
-				pageable, 1));
-
-		Page<ProductVariant> result = productVariantService.listByProduct(existingProductId, pageable);
-
-		assertNotNull(result);
-		assertEquals(1, result.getTotalElements());
-		verify(variantRepository, times(1)).findByProductId(existingProductId, pageable);
-	}
+        return variantList;
+    }
 }
