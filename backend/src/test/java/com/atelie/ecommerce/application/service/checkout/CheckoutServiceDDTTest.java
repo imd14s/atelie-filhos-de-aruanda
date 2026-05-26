@@ -235,17 +235,75 @@ class CheckoutServiceDDTTest {
 		}
 	}
 
-	private CheckoutProcessRequest createRequest(CheckoutScenario scenario) {
-		String customerName = scenario.id().contains("CH12") ? "<script>alert(1)</script>" : "Joao";
-		String customerEmail = scenario.id().contains("CH13") ? "'; DROP TABLE users; --" : "joao@test.com";
+    private CheckoutProcessRequest createRequest(CheckoutScenario scenario) {
+        String customerName = scenario.id().contains("CH12") ? "<script>alert(1)</script>" : "Joao";
+        String customerEmail = scenario.id().contains("CH13") ? "'; DROP TABLE users; --" : "joao@test.com";
 
-		String street = scenario.id().contains("CH15") ? "<script>alert('xss')</script>" : "Rua A";
+        String street = scenario.id().contains("CH15") ? "<script>alert('xss')</script>" : "Rua A";
 
-		return new CheckoutProcessRequest(customerName, customerEmail, scenario.paymentMethod(), "method_id", "token",
-				null, "12345678901", "CPF", "11988887777", scenario.paymentMethod().equals("card") ? 12 : 1,
-				List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
-				new CheckoutProcessRequest.CheckoutShipping(street, "123", null, "Centro", "Cidade", "SP", "12345678",
-						BigDecimal.TEN, "correios"),
-				scenario.couponCode(), scenario.discount(), false, null, null, null, null, null, null);
-	}
+        return new CheckoutProcessRequest(customerName, customerEmail, scenario.paymentMethod(), "method_id", "token",
+                null, "12345678901", "CPF", "11988887777", scenario.paymentMethod().equals("card") ? 12 : 1,
+                List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
+                new CheckoutProcessRequest.CheckoutShipping(street, "123", null, "Centro", "Cidade", "SP", "12345678",
+                        BigDecimal.TEN, "correios"),
+                scenario.couponCode(), scenario.discount(), false, null, null, null, null, null, null);
+    }
+
+    /**
+     * Bug 2 fix: CheckoutService must use real cart subtotal from DB prices
+     * (via calculateCartSubtotal) for coupon validation, NOT the client-provided
+     * discount value. Previously, request.discount() (which is the client-side
+     * discount amount, not the cart total) was passed as cartTotal to
+     * validateCoupon, causing minPurchase checks and percentage calculations
+     * to be wrong.
+     */
+    @Nested
+    @DisplayName("Bug 2: CheckoutService usa subtotal real para cupom")
+    class CartSubtotalForCouponTests {
+
+        @org.junit.jupiter.api.Test
+        @DisplayName("Deve chamar calculateCartSubtotal ao validar cupom, não usar request.discount()")
+        void shouldUseCalculateCartSubtotalForCouponValidation() {
+            // Arrange: coupon code present
+            UUID userId = UUID.randomUUID();
+            UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+
+            BigDecimal clientDiscount = new BigDecimal("15.00"); // This is the DISCOUNT, not the cart total
+            UUID variantId = UUID.randomUUID();
+            CheckoutProcessRequest request = new CheckoutProcessRequest("Joao", "joao@test.com", "pix", "method_id",
+                    "token", null, "12345678901", "CPF", "11988887777", 1,
+                    List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), variantId, 2)),
+                    new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
+                            "12345678", BigDecimal.TEN, "correios"),
+                    "DESC10", clientDiscount, false, null, null, null, null, null, null);
+
+            // Mock calculateCartSubtotal to return the REAL subtotal
+            BigDecimal realSubtotal = new BigDecimal("200.00");
+            when(validationService.calculateCartSubtotal(any())).thenReturn(realSubtotal);
+
+            Coupon coupon = Coupon.builder().code("DESC10").build();
+            when(validationService.validateCoupon(eq("DESC10"), any(), any(), any()))
+                    .thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("10.00")));
+
+            Order mockOrder = Order.builder().id(UUID.randomUUID().toString()).status(OrderStatus.PENDING)
+                    .totalAmount(realSubtotal).shippingCost(BigDecimal.TEN).discount(new BigDecimal("10.00"))
+                    .items(List.of()).build();
+            when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
+
+            PaymentResponse paymentResponse = new PaymentResponse("pending", "MERCADO_PAGO",
+                    BigDecimal.valueOf(210), false, new PaymentMetadata(null, null, null, "ext-123", null, null));
+            when(paymentService.processPayment(any())).thenReturn(paymentResponse);
+            when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
+
+            // Act
+            checkoutService.processCheckout(request, principal);
+
+            // Assert: calculateCartSubtotal was called with the request items
+            verify(validationService).calculateCartSubtotal(any());
+
+            // Assert: validateCoupon was called with the real subtotal, NOT clientDiscount
+            verify(validationService).validateCoupon(eq("DESC10"), eq(userId), eq(realSubtotal), any());
+        }
+    }
 }
