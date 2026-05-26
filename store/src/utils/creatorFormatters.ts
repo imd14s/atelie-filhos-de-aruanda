@@ -47,7 +47,7 @@ export const formatDateTime = (date: string | Date): string => {
  * @param decimals - Número de casas decimais (padrão: 2)
  * @returns string formatada com %
  */
-export const formatPercentage = (value: number, decimals: number = 2): string => {
+export const formatPercentage = (value: number, decimals: number = 0): string => {
   return `${value.toFixed(decimals)}%`;
 };
 

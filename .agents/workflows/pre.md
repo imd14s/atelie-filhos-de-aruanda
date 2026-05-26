@@ -3,6 +3,7 @@ description:
 ---
 
 # Padrão de Código
+- Sempre que for se comunicar com usuario fale pt-br de maneira abistrata e tecnica, explicando oque esta acontecendo, oque sera modificado e workflow que sera realizado.
 - Todo codigo devem ser escritos em inglês
 - Usando o padrão camelCase para renomear variáveis e funções.
 - Nomes devem ter no mínimo 4 caracteres (exceções: sku, url, cep, api, cpf, cnpj, gtin).

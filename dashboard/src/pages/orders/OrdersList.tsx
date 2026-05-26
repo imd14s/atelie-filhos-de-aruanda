@@ -282,9 +282,9 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
                                         className="hover:bg-gray-50 transition cursor-pointer group"
                                         data-testid={`order-row-${order.id}`}
                                     >
-                                        <td className="p-4">
-                                            <p className="font-mono text-xs text-indigo-600 font-bold">#{order.orderNumber ? String(order.orderNumber) : (order.id?.slice(28) || '—')}</p>
-                                        </td>
+          <td className="p-4 max-w-[120px]">
+            <p className="font-mono text-xs text-indigo-600 font-bold truncate" title={`#${order.orderNumber ? String(order.orderNumber) : (order.id || '—')}`}>#{order.orderNumber ? String(order.orderNumber) : (order.id?.slice(28) || '—')}</p>
+          </td>
                                         <td className="p-4 font-medium text-gray-800 truncate max-w-[150px] lg:max-w-[200px]" title={order.customerName}>
                                             {order.customerName}
                                         </td>
