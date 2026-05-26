@@ -330,6 +330,86 @@ class OrderServiceCoverageTest {
 		assertEquals(OrderStatus.DELIVERED, order.getStatus());
 	}
 
+	@Test
+	@DisplayName("cancelOrder: PAID com cupom libera o uso para o usuário (decrementUsage)")
+	void cancelOrder_WhenPaidWithCoupon_ReleasesCouponUsage() {
+		String orderUserId = UUID.randomUUID().toString();
+		Order order = Order.builder().id(UUID.randomUUID().toString()).customerName("C").customerEmail("E")
+				.status(OrderStatus.PAID).userId(orderUserId).paymentIdExternal("PAY-123").totalAmount(BigDecimal.TEN)
+				.couponCode("WELCOME10").items(new ArrayList<>()).build();
+		when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
+		TransactionResult refundResult = TransactionResult.builder().error(false).status("refunded")
+				.rawPayload(Map.of("refund_id", "REF-1")).build();
+		when(paymentService.refundPayment(any(), any())).thenReturn(refundResult);
+		when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+		UserPrincipal admin = UserPrincipal.create("admin-1", "Admin", "admin@atelie.com", null,
+				List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
+
+		orderService.cancelOrder(UUID.fromString(order.getId()), "Teste", admin);
+
+		verify(couponService).decrementUsage(eq("WELCOME10"), eq(UUID.fromString(orderUserId)));
+		assertEquals(OrderStatus.CANCELED, order.getStatus());
+	}
+
+	@Test
+	@DisplayName("cancelOrder: PENDING com cupom NÃO libera o uso (incrementUsage nunca chegou a rodar)")
+	void cancelOrder_WhenPendingWithCoupon_DoesNotDecrement() {
+		Order order = Order.builder().id(UUID.randomUUID().toString()).customerName("C").customerEmail("E")
+				.status(OrderStatus.PENDING).userId(UUID.randomUUID().toString()).couponCode("WELCOME10")
+				.items(new ArrayList<>()).build();
+		when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
+		when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+		UserPrincipal admin = UserPrincipal.create("admin-2", "Admin", "admin@atelie.com", null,
+				List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
+
+		orderService.cancelOrder(UUID.fromString(order.getId()), "Sem pagamento", admin);
+
+		verify(couponService, never()).decrementUsage(anyString(), any());
+		verify(paymentService, never()).refundPayment(any(), any());
+	}
+
+	@Test
+	@DisplayName("cancelOrder: PAID sem cupom não chama decrementUsage")
+	void cancelOrder_WhenPaidWithoutCoupon_DoesNotDecrement() {
+		Order order = Order.builder().id(UUID.randomUUID().toString()).customerName("C").customerEmail("E")
+				.status(OrderStatus.PAID).userId(UUID.randomUUID().toString()).paymentIdExternal("PAY-123")
+				.totalAmount(BigDecimal.TEN).items(new ArrayList<>()).build();
+		when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
+		TransactionResult refundResult = TransactionResult.builder().error(false).status("refunded")
+				.rawPayload(Map.of("refund_id", "REF-2")).build();
+		when(paymentService.refundPayment(any(), any())).thenReturn(refundResult);
+		when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+		UserPrincipal admin = UserPrincipal.create("admin-3", "Admin", "admin@atelie.com", null,
+				List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
+
+		orderService.cancelOrder(UUID.fromString(order.getId()), "Sem cupom", admin);
+
+		verify(couponService, never()).decrementUsage(anyString(), any());
+	}
+
+	@Test
+	@DisplayName("cancelOrder: PAID com couponCode em branco não chama decrementUsage")
+	void cancelOrder_WhenPaidWithBlankCoupon_DoesNotDecrement() {
+		Order order = Order.builder().id(UUID.randomUUID().toString()).customerName("C").customerEmail("E")
+				.status(OrderStatus.PAID).userId(UUID.randomUUID().toString()).paymentIdExternal("PAY-123")
+				.totalAmount(BigDecimal.TEN).couponCode("  ").items(new ArrayList<>()).build();
+		when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
+		TransactionResult refundResult = TransactionResult.builder().error(false).status("refunded")
+				.rawPayload(Map.of("refund_id", "REF-3")).build();
+		when(paymentService.refundPayment(any(), any())).thenReturn(refundResult);
+		when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+		UserPrincipal admin = UserPrincipal.create("admin-4", "Admin", "admin@atelie.com", null,
+				List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
+
+		orderService.cancelOrder(UUID.fromString(order.getId()), "Cupom em branco", admin);
+
+		verify(couponService, never()).decrementUsage(anyString(), any());
+	}
+
 	private Order createMockOrder(OrderStatus status, String name, String email) {
 		return Order.builder().id(UUID.randomUUID().toString()).customerName(name).customerEmail(email).status(status)
 				.userId(UUID.randomUUID().toString()).paymentIdExternal("PAY-123").items(new ArrayList<>()).build();

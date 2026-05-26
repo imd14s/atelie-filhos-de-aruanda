@@ -120,6 +120,73 @@ new BigDecimal("5.00"), IllegalArgumentException.class));
 }
 }
 
+/**
+ * Affiliate coupons intentionally do not expose total/per-account usage limits
+ * (regra de negócio confirmada pelo product owner). These tests freeze that
+ * contract so a future change to AffiliateCouponServiceImpl that introduces
+ * a limit by accident is caught by CI.
+ */
+@Nested
+@DisplayName("Affiliate coupons — sem limite de quantidade e sem limite por conta")
+class AffiliateCouponLimits {
+
+	@org.junit.jupiter.api.Test
+	@DisplayName("createAffiliateCoupon: cupom criado sai com usageLimitPerUser null (sem limite por conta)")
+	void create_LeavesUsageLimitPerUserNull() {
+		UUID affiliateId = UUID.randomUUID();
+		when(affiliateCouponRepository.existsByAffiliateId(affiliateId)).thenReturn(false);
+		when(affiliateCouponRepository.findByCode(anyString())).thenReturn(Optional.empty());
+		when(affiliateCouponRepository.save(any(AffiliateCoupon.class))).thenAnswer(i -> i.getArgument(0));
+
+		AffiliateCoupon result = affiliateCouponService.createAffiliateCoupon(affiliateId, "AFFCODE1",
+				new BigDecimal("5.00"));
+
+		assertNull(result.getUsageLimitPerUser(),
+				"cupom de afiliado nasce sem limite por conta — não pode adicionar default");
+	}
+
+	@org.junit.jupiter.api.Test
+	@DisplayName("AffiliateCoupon domain model: NÃO expõe usageLimit no builder (sem limite total)")
+	void domainModel_DoesNotExposeUsageLimit() {
+		boolean hasUsageLimitMethod = false;
+		for (java.lang.reflect.Method method : AffiliateCoupon.AffiliateCouponBuilder.class.getMethods()) {
+			if ("usageLimit".equals(method.getName())) {
+				hasUsageLimitMethod = true;
+				break;
+			}
+		}
+		assertFalse(hasUsageLimitMethod,
+				"AffiliateCoupon não deve ter builder usageLimit — afiliado é ilimitado por design");
+	}
+
+	@org.junit.jupiter.api.Test
+	@DisplayName("validate: usuário pode usar N vezes o mesmo cupom de afiliado (sem limite por conta)")
+	void validate_AllowsUnlimitedUsesPerUser() {
+		UUID affiliateId = UUID.randomUUID();
+		UUID couponId = UUID.randomUUID();
+		UUID userId = UUID.randomUUID();
+		UUID affiliateUserId = UUID.randomUUID();
+		AffiliateCoupon coupon = AffiliateCoupon.builder().id(couponId).affiliateId(affiliateId).code("AFF5")
+				.discountPercentage(new BigDecimal("5.00")).active(true).usedCount(99).usageLimitPerUser(null)
+				.build();
+		com.atelie.ecommerce.domain.affiliate.model.Affiliate affiliate =
+				com.atelie.ecommerce.domain.affiliate.model.Affiliate.builder().id(affiliateId)
+						.userId(affiliateUserId).build();
+
+		when(affiliateCouponRepository.findByCode("AFF5")).thenReturn(Optional.of(coupon));
+		when(affiliateRepository.findById(affiliateId)).thenReturn(Optional.of(affiliate));
+
+		for (int i = 0; i < 5; i++) {
+			com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult result =
+					affiliateCouponService.validate("AFF5", userId, BigDecimal.valueOf(100));
+			assertTrue(result.valid(),
+					"chamada " + (i + 1) + " deve ser válida — afiliado não tem limite por conta");
+		}
+		// affiliateCouponUsageGateway.getUsageCount nunca deveria ser consultado, pois o if é pulado quando limit=null
+		verify(affiliateCouponUsageGateway, never()).getUsageCount(any(), any());
+	}
+}
+
 record CreationScenario(String description, UUID affiliateId, String code, BigDecimal discount) {
 }
 

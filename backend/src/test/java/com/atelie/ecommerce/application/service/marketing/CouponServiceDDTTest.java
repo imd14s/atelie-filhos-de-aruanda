@@ -482,6 +482,34 @@ class CouponServiceDDTTest {
                             true, LocalDateTime.now().plusDays(30), 10, 9, true, ownerId,
                             null, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
                             null, false, 0, true, null
+                    )),
+                    // [BC] per-user limit = 1: first use ok ("1 vez por conta" — happy path)
+                    Arguments.of(new ValidateTestData(
+                            "[BC] per-user limit 1 - first use", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            1, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, true, null
+                    )),
+                    // [BC] per-user limit = 1: second use by the same user rejected ("1 vez por conta" — boundary)
+                    Arguments.of(new ValidateTestData(
+                            "[BC] per-user limit 1 - second use rejected", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            1, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 1, false, "Você atingiu o limite de uso deste cupom."
+                    )),
+                    // [BC] per-user limit is PER ACCOUNT, not global — a different user starts at 0 again
+                    Arguments.of(new ValidateTestData(
+                            "[BC] per-user limit 1 - isolated per account", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 100, 0, true, ownerId,
+                            1, null, new ArrayList<>(), false, UUID.randomUUID(), BigDecimal.valueOf(100),
+                            null, false, 0, true, null
+                    )),
+                    // [BC] usageLimit = 1 (global): one redemption consumes the coupon for everyone
+                    Arguments.of(new ValidateTestData(
+                            "[BC] global usage limit 1 - exhausted", "BC", CODE, CouponType.FIXED, BigDecimal.TEN,
+                            true, LocalDateTime.now().plusDays(30), 1, 1, true, ownerId,
+                            null, null, new ArrayList<>(), false, otherUser, BigDecimal.valueOf(100),
+                            null, false, 0, false, "Este cupom atingiu o limite de uso."
                     ))
             );
         }
@@ -996,6 +1024,72 @@ class CouponServiceDDTTest {
 
             assertNull(coupon.getUsedCount());
             verify(couponGateway, never()).save(any());
+        }
+    }
+
+    /**
+     * End-to-end of the per-user-limit lifecycle: a usageLimitPerUser=1 coupon
+     * blocks the second attempt, but after the order is canceled/refunded
+     * (decrementUsage) the same user must be able to redeem again.
+     */
+    @Nested
+    @DisplayName("[CF] Per-user limit lifecycle (validate → increment → decrement → validate again)")
+    class PerUserLimitLifecycle {
+
+        @Test
+        @DisplayName("[CF] usageLimitPerUser=1: blocks 2nd use and unblocks after decrement")
+        void perUserLimitOne_BlocksSecondUse_UnblocksAfterDecrement() {
+            Coupon coupon = Coupon.builder().id(COUPON_ID).code(CODE).type(Coupon.CouponType.FIXED)
+                    .value(BigDecimal.TEN).active(true).usedCount(1).usageLimit(100).usageLimitPerUser(1)
+                    .isPublic(true).build();
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            // Second attempt: user already redeemed once → rejected
+            when(couponUserUsageGateway.getUsageCount(COUPON_ID, USER_ID)).thenReturn(1);
+            CouponValidationResult blocked = couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100),
+                    new ArrayList<>());
+            assertFalse(blocked.valid(),
+                    "segunda tentativa com usageLimitPerUser=1 deve ser invalida");
+            assertEquals("Você atingiu o limite de uso deste cupom.", blocked.message());
+
+            // Order is refunded → release the usage
+            couponService.decrementUsage(CODE, USER_ID);
+            verify(couponUserUsageGateway).decrementUsage(COUPON_ID, USER_ID);
+
+            // After refund: getUsageCount drops to 0 → user can redeem again
+            when(couponUserUsageGateway.getUsageCount(COUPON_ID, USER_ID)).thenReturn(0);
+            CouponValidationResult retry = couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100),
+                    new ArrayList<>());
+            assertTrue(retry.valid(),
+                    "apos decrementUsage o mesmo usuario deve poder usar o cupom novamente");
+        }
+
+        @Test
+        @DisplayName("[CF] usageLimit=1 (global): increment esgota; decrement libera")
+        void globalUsageLimitOne_IncrementExhausts_DecrementReleases() {
+            Coupon coupon = Coupon.builder().id(COUPON_ID).code(CODE).type(Coupon.CouponType.FIXED)
+                    .value(BigDecimal.TEN).active(true).usedCount(0).usageLimit(1).isPublic(true).build();
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            // First use: increment to 1
+            couponService.incrementUsage(CODE, USER_ID);
+            assertEquals(1, coupon.getUsedCount());
+
+            // Now the global cap is reached → any user is rejected
+            CouponValidationResult capped = couponService.validate(CODE, OTHER_USER_ID, BigDecimal.valueOf(100),
+                    new ArrayList<>());
+            assertFalse(capped.valid(), "limite global atingido bloqueia qualquer usuario");
+            assertEquals("Este cupom atingiu o limite de uso.", capped.message());
+
+            // Refund decreases usedCount → the slot opens again
+            couponService.decrementUsage(CODE, USER_ID);
+            assertEquals(0, coupon.getUsedCount());
+
+            CouponValidationResult afterRefund = couponService.validate(CODE, OTHER_USER_ID,
+                    BigDecimal.valueOf(100), new ArrayList<>());
+            assertTrue(afterRefund.valid(), "apos decrement, o slot global volta a estar disponivel");
         }
     }
 
