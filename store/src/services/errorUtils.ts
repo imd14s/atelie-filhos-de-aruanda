@@ -17,27 +17,27 @@ interface Rfc7807ErrorResponse {
 }
 
 /**
+ * Matches axios default error messages ("Request failed with status code N") so they can be
+ * filtered out before being shown to the user. AxiosError extends Error, so without this
+ * filter the raw status-code string leaks through `error.message`.
+ */
+const AXIOS_GENERIC_MESSAGE = /^Request failed with status code \d+$/;
+
+/**
  * Extracts a user-friendly error message from an unknown error.
- * Prioritizes the RFC 7807 `detail` field from the backend response,
- * falls back to `title`, then to generic messages.
+ * Priority order: RFC 7807 `detail` from response body → `title` → first field error →
+ * `error.message` (only if it is NOT the generic axios status-code string) → fallback.
+ * The RFC 7807 path runs FIRST because axios errors are instances of Error; putting the
+ * Error branch first would always return "Request failed with status code N" and never
+ * reach the backend message.
  * @param error - The error object (typically from a catch block)
- * @param fallbackMessage - Default message if no specific message is found (PT-BR)
+ * @param fallbackMessage - Default message if no specific message is found (pt-BR)
  * @returns A user-friendly error message string
  */
 export const extractErrorMessage = (error: unknown, fallbackMessage: string = 'Ocorreu um erro. Tente novamente.'): string => {
   if (!error) return fallbackMessage;
 
   if (typeof error === 'string') return error;
-
-  if (error instanceof Error) {
-    if (error.message && error.message !== 'Request failed with status code 422'
-      && error.message !== 'Request failed with status code 400'
-      && error.message !== 'Request failed with status code 401'
-      && error.message !== 'Request failed with status code 403'
-      && error.message !== 'Request failed with status code 500') {
-      return error.message;
-    }
-  }
 
   if (typeof error === 'object' && error !== null) {
     const axiosError = error as AxiosError<Rfc7807ErrorResponse>;
@@ -53,9 +53,15 @@ export const extractErrorMessage = (error: unknown, fallbackMessage: string = 'O
         if (fieldErrors.length > 0) return fieldErrors[0];
       }
     }
+  }
 
+  if (error instanceof Error && error.message && !AXIOS_GENERIC_MESSAGE.test(error.message)) {
+    return error.message;
+  }
+
+  if (typeof error === 'object' && error !== null) {
     const anyError = error as Record<string, unknown>;
-    if (anyError.message && typeof anyError.message === 'string') {
+    if (anyError.message && typeof anyError.message === 'string' && !AXIOS_GENERIC_MESSAGE.test(anyError.message)) {
       return anyError.message;
     }
   }

@@ -88,8 +88,9 @@ const marketingService = {
   /**
    * Validates a coupon code against the backend API.
    * The backend returns a CouponValidationResponse wrapper: { valid, message, coupon, discountAmount, finalTotal }.
-   * When `valid` is false the backend still answers with HTTP 200, so axios does NOT throw — we must
-   * inspect the payload and raise an error with the (mapped) backend message ourselves.
+   * Two failure paths must surface a friendly pt-BR error to the user:
+   *   - HTTP 4xx/5xx (e.g. coupon not found → 404 with RFC 7807 detail).
+   *   - HTTP 200 with `valid:false` (axios does not throw on 200, so we inspect the payload).
    * @param code - Coupon code
    * @param _userId - User ID (unused - backend extracts from JWT)
    * @param cartTotal - Cart total (sent as "total" to backend)
@@ -114,10 +115,8 @@ const marketingService = {
       return normalizeCoupon(wrapper.coupon);
     } catch (error: unknown) {
       console.error('[marketingService] Error validating coupon:', error);
-      if (error instanceof Error && error.message) {
-        throw error;
-      }
-      throw new Error(friendlyCouponMessage(extractErrorMessage(error, 'Cupom inválido ou expirado.')));
+      const message = friendlyCouponMessage(extractErrorMessage(error, 'Cupom inválido ou expirado.'));
+      throw new Error(message);
     }
   },
 
