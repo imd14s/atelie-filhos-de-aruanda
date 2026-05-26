@@ -41,8 +41,23 @@ private final AffiliateCouponService affiliateCouponService;
 		return couponGateway.findAll(pageable);
 	}
 
+	/**
+	 * Strips leading/trailing whitespace from a coupon code so that pasted
+	 * input ("BEMVINDO50 ") and database lookups produce the same key.
+	 * @param code the raw code as received from the caller
+	 * @return the trimmed code, or null if the input was null/blank
+	 */
+	private String normalizeCode(String code) {
+		if (code == null) {
+			return null;
+		}
+		String trimmed = code.trim();
+		return trimmed.isEmpty() ? null : trimmed;
+	}
+
 	@Transactional
 	public Coupon create(Coupon coupon) {
+		coupon.setCode(normalizeCode(coupon.getCode()));
 		if (couponGateway.findByCode(coupon.getCode()).isPresent()) {
 			throw new IllegalArgumentException("Código de cupom já existe.");
 		}
@@ -68,11 +83,12 @@ private final AffiliateCouponService affiliateCouponService;
 
 	@Transactional(readOnly = true)
 	public Optional<Coupon> findByCode(String code) {
-		return couponGateway.findByCode(code);
+		return couponGateway.findByCode(normalizeCode(code));
 	}
 
 	@Transactional
 	public Coupon update(UUID couponId, Coupon details) {
+		details.setCode(normalizeCode(details.getCode()));
 		validateCouponValue(details);
 		return couponGateway.findById(couponId).map(existing -> {
 			existing.setCode(details.getCode());
@@ -183,14 +199,15 @@ private final AffiliateCouponService affiliateCouponService;
 
 	public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal,
 List<String> cartProductIds) {
-Optional<Coupon> regularCoupon = couponGateway.findByCode(code);
+String normalized = normalizeCode(code);
+Optional<Coupon> regularCoupon = couponGateway.findByCode(normalized);
 
 if (regularCoupon.isPresent()) {
 return validateRegularCoupon(regularCoupon.get(), userId, cartTotal, cartProductIds);
 }
 
 // Fallback: check affiliate coupons
-return affiliateCouponService.validate(code, userId, cartTotal);
+return affiliateCouponService.validate(normalized, userId, cartTotal);
 }
 
 /** Validates a regular coupon from the coupons table. */
@@ -283,7 +300,8 @@ List<String> cartProductIds) {
 
 @Transactional
 public void incrementUsage(String code, UUID userId) {
-Optional<Coupon> regularCoupon = couponGateway.findByCode(code);
+String normalized = normalizeCode(code);
+Optional<Coupon> regularCoupon = couponGateway.findByCode(normalized);
 if (regularCoupon.isPresent()) {
 Coupon coupon = regularCoupon.get();
 coupon.setUsedCount((coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1);
@@ -294,13 +312,14 @@ couponUserUsageGateway.incrementUsage(coupon.getId(), userId);
 }
 } else {
 // Fallback: increment affiliate coupon usage
-affiliateCouponService.incrementUsage(code, userId, null);
+affiliateCouponService.incrementUsage(normalized, userId, null);
 }
 }
 
 @Transactional
 public void decrementUsage(String code, UUID userId) {
-Optional<Coupon> regularCoupon = couponGateway.findByCode(code);
+String normalized = normalizeCode(code);
+Optional<Coupon> regularCoupon = couponGateway.findByCode(normalized);
 if (regularCoupon.isPresent()) {
 Coupon coupon = regularCoupon.get();
 if (coupon.getUsedCount() != null && coupon.getUsedCount() > 0) {
@@ -313,7 +332,7 @@ couponUserUsageGateway.decrementUsage(coupon.getId(), userId);
 }
 } else {
 // Fallback: decrement affiliate coupon usage
-affiliateCouponService.decrementUsage(code, userId);
+affiliateCouponService.decrementUsage(normalized, userId);
 }
 }
 }

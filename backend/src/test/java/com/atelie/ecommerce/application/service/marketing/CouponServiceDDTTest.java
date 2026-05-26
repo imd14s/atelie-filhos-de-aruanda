@@ -1093,6 +1093,101 @@ class CouponServiceDDTTest {
         }
     }
 
+    /**
+     * Whitespace tolerance: pasted coupon codes commonly carry leading/trailing spaces
+     * that JS .toUpperCase() does not strip. Lookups and saves must use the trimmed
+     * form so the user sees "Cupom aplicado" instead of "Cupom não encontrado".
+     */
+    @Nested
+    @DisplayName("[BC] Coupon code trim normalization")
+    class CodeNormalization {
+
+        @Test
+        @DisplayName("[BC] validate(' CODE ') resolves to the stored 'CODE'")
+        void validateTrimsLeadingAndTrailingWhitespace() {
+            Coupon coupon = buildValidFixedCoupon();
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+
+            CouponValidationResult result = couponService.validate("  " + CODE + "  ", USER_ID,
+                    BigDecimal.valueOf(100), new ArrayList<>());
+
+            assertTrue(result.valid(), "cupom com espacos extra na ponta deve ser encontrado apos trim");
+            verify(couponGateway).findByCode(CODE);
+        }
+
+        @Test
+        @DisplayName("[BC] validate('CODE\\n\\t') resolves through trim (newline/tab)")
+        void validateTrimsNewlineAndTab() {
+            Coupon coupon = buildValidFixedCoupon();
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+
+            CouponValidationResult result = couponService.validate(CODE + "\n\t", USER_ID,
+                    BigDecimal.valueOf(100), new ArrayList<>());
+
+            assertTrue(result.valid(), "newline/tab residuais nao devem quebrar o lookup");
+            verify(couponGateway).findByCode(CODE);
+        }
+
+        @Test
+        @DisplayName("[BC] create(' CODE ') persists the trimmed code")
+        void createTrimsCodeBeforeSave() {
+            Coupon coupon = Coupon.builder().code("  " + CODE + "  ").type(CouponType.FIXED)
+                    .value(BigDecimal.TEN).build();
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            Coupon saved = couponService.create(coupon);
+
+            assertEquals(CODE, saved.getCode(),
+                    "create deve persistir o code trimmed para nao introduzir lixo no DB");
+            verify(couponGateway).findByCode(CODE);
+        }
+
+        @Test
+        @DisplayName("[BC] update normalizes details.code before applying changes")
+        void updateTrimsCodeBeforeSave() {
+            Coupon existing = buildValidFixedCoupon();
+            existing.setCode("OLDCODE");
+            Coupon details = Coupon.builder().code("  NEWCODE  ").type(CouponType.FIXED)
+                    .value(BigDecimal.TEN).build();
+            when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(existing));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            Coupon updated = couponService.update(COUPON_ID, details);
+
+            assertEquals("NEWCODE", updated.getCode(),
+                    "update deve aplicar o code ja trimmed na entidade existente");
+        }
+
+        @Test
+        @DisplayName("[BC] incrementUsage uses the trimmed code for lookup")
+        void incrementUsageTrimsCode() {
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setUsedCount(0);
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            couponService.incrementUsage(CODE + " ", USER_ID);
+
+            verify(couponGateway).findByCode(CODE);
+            assertEquals(1, coupon.getUsedCount());
+        }
+
+        @Test
+        @DisplayName("[BC] decrementUsage uses the trimmed code for lookup")
+        void decrementUsageTrimsCode() {
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setUsedCount(3);
+            when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            couponService.decrementUsage(" " + CODE, USER_ID);
+
+            verify(couponGateway).findByCode(CODE);
+            assertEquals(2, coupon.getUsedCount());
+        }
+    }
+
     @Nested
     @DisplayName("[CF] Happy Path - Find Operations")
     class FindOperationsHappyPath {
