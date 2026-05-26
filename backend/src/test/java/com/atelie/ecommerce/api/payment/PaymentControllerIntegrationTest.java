@@ -51,7 +51,7 @@ public class PaymentControllerIntegrationTest {
 
 		CheckoutItemRequest item = new CheckoutItemRequest(productId, variantId, 1);
 		CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua Teste", "123", null, "Bairro", "Cidade",
-				"SP", "01000-000", new BigDecimal("15.00"), "correios");
+				"SP", "01000-000", new BigDecimal("15.00"), "correios", "MELHOR_ENVIO");
 
 		CheckoutProcessRequest request = new CheckoutProcessRequest("Test User", "test@test.com", "pix", null, null,
 				null, "12345678909", "CPF", 1, List.of(item), shipping, null, BigDecimal.ZERO, false, null, null, null,

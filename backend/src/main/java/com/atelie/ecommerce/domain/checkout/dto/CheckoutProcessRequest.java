@@ -13,7 +13,7 @@ public record CheckoutProcessRequest(String customerName, String customerEmail, 
 	}
 
 	public record CheckoutShipping(String street, String number, String complement, String neighborhood, String city,
-			String state, String zipCode, BigDecimal price, String serviceId) {
+			String state, String zipCode, BigDecimal price, String serviceId, String providerCode) {
 	}
 
 	public static CheckoutProcessRequest create(String customerName, String customerEmail, String paymentMethod,

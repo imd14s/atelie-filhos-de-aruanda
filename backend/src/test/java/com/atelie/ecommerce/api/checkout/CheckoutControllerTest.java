@@ -78,7 +78,7 @@ class CheckoutControllerTest {
 				"pix_id", "token", "card_id", "11144477735", "CPF", 1,
 				List.of(new CheckoutItemRequest(UUID.randomUUID(), null, 1)),
 				new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "SP", "12345678", BigDecimal.TEN,
-						"serv_1"),
+						"serv_1", "MELHOR_ENVIO"),
 				null, BigDecimal.ZERO, false, null, "src", "med", "cmp", "dev", "11999998888", "123");
 	}
 

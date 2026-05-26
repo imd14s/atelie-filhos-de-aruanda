@@ -40,7 +40,8 @@ export interface CreateOrderData {
     saveAddress?: boolean;
     couponCode?: string | null;
     shipping?: {
-        service?: string;
+        serviceId?: string;
+        providerCode?: string;
         price?: number;
     };
     documentType?: string;
@@ -58,6 +59,7 @@ export interface CreateOrderData {
 }
 
 export interface ShippingOption {
+  id?: string;
   provider: string;
   price: number;
   days: number;

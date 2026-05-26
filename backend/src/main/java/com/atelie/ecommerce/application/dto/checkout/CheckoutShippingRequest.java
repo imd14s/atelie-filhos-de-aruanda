@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import com.atelie.ecommerce.application.validator.ValidCEP;
+import com.fasterxml.jackson.annotation.JsonAlias;
 
 public record CheckoutShippingRequest(@NotBlank(message = "{address.street.required}") String street,
 		@NotBlank(message = "{address.number.required}") String number, String complement,
@@ -15,7 +16,8 @@ public record CheckoutShippingRequest(@NotBlank(message = "{address.street.requi
 		@NotBlank(message = "{address.state.required}") @Size(min = 2, max = 2, message = "{address.state.size}") String state,
 		@NotBlank(message = "{address.zipcode.required}") @ValidCEP(message = "{address.zipcode.invalid}") String zipCode,
 		@NotNull(message = "{checkout.shipping.price.required}") BigDecimal price,
-		@NotBlank(message = "{checkout.shipping.service.required}") @com.fasterxml.jackson.annotation.JsonProperty("service") String serviceId) {
+		@NotBlank(message = "{checkout.shipping.service.required}") @JsonAlias("service") String serviceId,
+		String providerCode) {
 	public CheckoutShippingRequest {
 		if (price == null) {
 			price = BigDecimal.ZERO;

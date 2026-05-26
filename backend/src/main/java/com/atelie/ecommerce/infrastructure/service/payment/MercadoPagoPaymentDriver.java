@@ -137,7 +137,8 @@ if (cardBin != null && !cardBin.isBlank())
 coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("complement")),
           coerceToString(shippingMap.get("neighborhood")), coerceToString(shippingMap.get("city")),
           coerceToString(shippingMap.get("state")), coerceToString(shippingMap.get("zipCode")),
-          coerceToBigDecimal(shippingMap.get("price")), coerceToString(shippingMap.get("serviceId")));
+          coerceToBigDecimal(shippingMap.get("price")), coerceToString(shippingMap.get("serviceId")),
+          coerceToString(shippingMap.get("providerCode")));
 			}
 
 			log.info("[MP-PAYMENT] Iniciando processamento de pagamento em modo: {}", mode.toUpperCase());

@@ -110,7 +110,7 @@ public class CheckoutService {
 				request.shipping() != null ? request.shipping().state() : null,
 				request.shipping() != null ? request.shipping().zipCode() : null, shippingCost,
 				request.shipping() != null ? request.shipping().serviceId() : null,
-				request.shipping() != null ? request.shipping().serviceId() : null, request.paymentMethod(),
+				request.shipping() != null ? request.shipping().providerCode() : null, request.paymentMethod(),
 				request.discount(), request.couponCode(), authenticatedUserId, request.utmSource(), request.utmMedium(),
 				request.utmCampaign(), request.customerDocument(), request.customerPhone(), request.installments());
 

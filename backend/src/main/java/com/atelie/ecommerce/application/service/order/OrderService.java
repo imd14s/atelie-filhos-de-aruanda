@@ -234,10 +234,17 @@ this.affiliateService = affiliateService;
 			}
 		}
 
-		// Desconto de PIX (5% fixo se não houver cupom)
-		if (finalDiscount.compareTo(BigDecimal.ZERO) == 0 && "pix".equalsIgnoreCase(request.paymentMethod())) {
-			finalDiscount = totalOrder.multiply(new BigDecimal("0.05")).setScale(2, java.math.RoundingMode.HALF_UP);
-			log.info("Aplicando desconto automático de 5% para pagamento PIX.");
+		// Desconto de PIX (5% fixo). Acumula com o cupom — a base do PIX é o subtotal
+		// já reduzido pelo cupom para evitar "desconto sobre desconto" indo além do que
+		// o cliente pagaria pelo produto.
+		if ("pix".equalsIgnoreCase(request.paymentMethod())) {
+			BigDecimal pixBase = totalOrder.subtract(finalDiscount);
+			if (pixBase.compareTo(BigDecimal.ZERO) > 0) {
+				BigDecimal pixDiscount = pixBase.multiply(new BigDecimal("0.05"))
+						.setScale(2, java.math.RoundingMode.HALF_UP);
+				finalDiscount = finalDiscount.add(pixDiscount);
+				log.info("Aplicando desconto de 5% PIX sobre R$ {}: R$ {}", pixBase, pixDiscount);
+			}
 		}
 
 		BigDecimal maxDiscount = totalOrder.multiply(new BigDecimal("0.50")).setScale(2, java.math.RoundingMode.HALF_UP);
