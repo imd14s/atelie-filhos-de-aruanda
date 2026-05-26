@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
@@ -43,29 +44,34 @@ class CouponServiceTest {
 	@Mock
 	private CouponUserUsageGateway couponUserUsageGateway;
 
-	@Mock
-	private SubscriptionValidationService subscriptionValidationService;
+  @Mock
+  private SubscriptionValidationService subscriptionValidationService;
 
-	@InjectMocks
+  @Mock
+  private AffiliateCouponService affiliateCouponService;
+
+  @InjectMocks
 	private CouponService couponService;
 
 	private static final UUID USER_ID = UUID.randomUUID();
 	private static final UUID COUPON_ID = UUID.randomUUID();
 	private static final String CODE = "OFF10";
 
-	@Test
-	@DisplayName("create - Sucesso")
-	void create_Success() {
-		Coupon coupon = new Coupon();
-		coupon.setCode(CODE);
-		when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
-		when(couponGateway.save(coupon)).thenReturn(coupon);
+  @Test
+  @DisplayName("create - Sucesso")
+  void create_Success() {
+    Coupon coupon = new Coupon();
+    coupon.setCode(CODE);
+    coupon.setType(Coupon.CouponType.PERCENTAGE);
+    coupon.setValue(new BigDecimal("10"));
+    when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+    when(couponGateway.save(coupon)).thenReturn(coupon);
 
-		Coupon result = couponService.create(coupon);
+    Coupon result = couponService.create(coupon);
 
-		assertNotNull(result);
-		verify(couponGateway).save(coupon);
-	}
+    assertNotNull(result);
+    verify(couponGateway).save(coupon);
+  }
 
 	@Test
 	@DisplayName("create - Código Duplicado")
@@ -188,35 +194,42 @@ class CouponServiceTest {
 						"MEDIUM")));
 	}
 
-	@Test
-	@DisplayName("validate - Cupom Inexistente")
-	void validate_CouponNotFound_ThrowsException() {
-		when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
-		assertThrows(NotFoundException.class, () -> couponService.validate(CODE, USER_ID, BigDecimal.ONE, null));
-	}
+  @Test
+  @DisplayName("validate - Cupom Inexistente")
+  void validate_CouponNotFound_ThrowsException() {
+    when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+    when(affiliateCouponService.validate(eq(CODE), eq(USER_ID), eq(BigDecimal.ONE)))
+        .thenThrow(new NotFoundException("Cupom não encontrado."));
+    assertThrows(NotFoundException.class, () -> couponService.validate(CODE, USER_ID, BigDecimal.ONE, null));
+  }
 
-	@Test
-	@DisplayName("update - Sucesso")
-	void update_Success() {
-		Coupon existing = new Coupon();
-		Coupon details = new Coupon();
-		details.setCode("NEWCODE");
+  @Test
+  @DisplayName("update - Sucesso")
+  void update_Success() {
+    Coupon existing = new Coupon();
+    Coupon details = new Coupon();
+    details.setCode("NEWCODE");
+    details.setType(Coupon.CouponType.PERCENTAGE);
+    details.setValue(new BigDecimal("10"));
 
-		when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(existing));
-		when(couponGateway.save(any())).thenAnswer(i -> i.getArgument(0));
+    when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(existing));
+    when(couponGateway.save(any())).thenAnswer(i -> i.getArgument(0));
 
-		Coupon result = couponService.update(COUPON_ID, details);
+    Coupon result = couponService.update(COUPON_ID, details);
 
-		assertEquals("NEWCODE", result.getCode());
-		verify(couponGateway).save(any());
-	}
+    assertEquals("NEWCODE", result.getCode());
+    verify(couponGateway).save(any());
+  }
 
-	@Test
-	@DisplayName("update - Não Encontrado")
-	void update_NotFound_ThrowsException() {
-		when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.empty());
-		assertThrows(NotFoundException.class, () -> couponService.update(COUPON_ID, new Coupon()));
-	}
+  @Test
+  @DisplayName("update - Não Encontrado")
+  void update_NotFound_ThrowsException() {
+    Coupon details = new Coupon();
+    details.setType(Coupon.CouponType.PERCENTAGE);
+    details.setValue(new BigDecimal("10"));
+    when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.empty());
+    assertThrows(NotFoundException.class, () -> couponService.update(COUPON_ID, details));
+  }
 
 	@Test
 	@DisplayName("delete - Sucesso")
@@ -311,19 +324,21 @@ class CouponServiceTest {
 		verify(couponGateway, never()).save(any());
 	}
 
-	@Test
-	@DisplayName("create - Casos não nulos")
-	void create_WithValues() {
-		Coupon coupon = new Coupon();
-		coupon.setUsedCount(10);
-		coupon.setActive(false);
-		when(couponGateway.save(coupon)).thenReturn(coupon);
+  @Test
+  @DisplayName("create - Casos não nulos")
+  void create_WithValues() {
+    Coupon coupon = new Coupon();
+    coupon.setType(Coupon.CouponType.FIXED);
+    coupon.setValue(new BigDecimal("10"));
+    coupon.setUsedCount(10);
+    coupon.setActive(false);
+    when(couponGateway.save(coupon)).thenReturn(coupon);
 
-		Coupon result = couponService.create(coupon);
+    Coupon result = couponService.create(coupon);
 
-		assertEquals(10, result.getUsedCount());
-		assertFalse(result.getActive());
-	}
+    assertEquals(10, result.getUsedCount());
+    assertFalse(result.getActive());
+  }
 
 	@Test
 	@DisplayName("incrementUsage - Com usuário e uso por usuário")
@@ -341,19 +356,116 @@ class CouponServiceTest {
 		verify(couponGateway).save(coupon);
 	}
 
-	@Test
-	@DisplayName("decrementUsage - Com usuário e uso por usuário")
-	void decrementUsage_WithUser() {
-		Coupon coupon = new Coupon();
-		coupon.setUsedCount(5);
-		coupon.setUsageLimitPerUser(3);
-		when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
-		when(couponGateway.save(any())).thenAnswer(i -> i.getArgument(0));
+        @Test
+        @DisplayName("create - Porcentagem acima de 25% lança exceção")
+        void create_PercentageOver25_ThrowsException() {
+                Coupon coupon = new Coupon();
+                coupon.setCode("PCT30");
+                coupon.setType(Coupon.CouponType.PERCENTAGE);
+                coupon.setValue(new BigDecimal("26"));
 
-		couponService.decrementUsage(CODE, USER_ID);
+                when(couponGateway.findByCode("PCT30")).thenReturn(Optional.empty());
 
-		assertEquals(4, coupon.getUsedCount());
-		verify(couponUserUsageGateway).decrementUsage(coupon.getId(), USER_ID);
-		verify(couponGateway).save(coupon);
-	}
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+                assertEquals("Desconto máximo permitido é 25%", ex.getMessage());
+        }
+
+        @Test
+        @DisplayName("create - Porcentagem exatamente 25% sucesso")
+        void create_PercentageExactly25_Success() {
+                Coupon coupon = new Coupon();
+                coupon.setCode("PCT25");
+                coupon.setType(Coupon.CouponType.PERCENTAGE);
+                coupon.setValue(new BigDecimal("25"));
+
+                when(couponGateway.findByCode("PCT25")).thenReturn(Optional.empty());
+                when(couponGateway.save(coupon)).thenReturn(coupon);
+
+                Coupon result = couponService.create(coupon);
+                assertNotNull(result);
+        }
+
+        @Test
+        @DisplayName("create - Valor fixo acima de R$15 lança exceção")
+        void create_FixedValueOver15_ThrowsException() {
+                Coupon coupon = new Coupon();
+                coupon.setCode("FIX20");
+                coupon.setType(Coupon.CouponType.FIXED);
+                coupon.setValue(new BigDecimal("15.01"));
+
+                when(couponGateway.findByCode("FIX20")).thenReturn(Optional.empty());
+
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+                assertEquals("Valor fixo máximo permitido é R$ 15,00", ex.getMessage());
+        }
+
+        @Test
+        @DisplayName("create - Valor fixo exatamente R$15 sucesso")
+        void create_FixedValueExactly15_Success() {
+                Coupon coupon = new Coupon();
+                coupon.setCode("FIX15");
+                coupon.setType(Coupon.CouponType.FIXED);
+                coupon.setValue(new BigDecimal("15"));
+
+                when(couponGateway.findByCode("FIX15")).thenReturn(Optional.empty());
+                when(couponGateway.save(coupon)).thenReturn(coupon);
+
+                Coupon result = couponService.create(coupon);
+                assertNotNull(result);
+        }
+
+        @Test
+        @DisplayName("create - Valor zero lança exceção")
+        void create_ZeroValue_ThrowsException() {
+                Coupon coupon = new Coupon();
+                coupon.setCode("ZERO");
+                coupon.setType(Coupon.CouponType.PERCENTAGE);
+                coupon.setValue(BigDecimal.ZERO);
+
+                when(couponGateway.findByCode("ZERO")).thenReturn(Optional.empty());
+
+                assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+        }
+
+  @Test
+  @DisplayName("update - Porcentagem acima de 25% lança exceção")
+  void update_PercentageOver25_ThrowsException() {
+    Coupon existing = new Coupon();
+    existing.setType(Coupon.CouponType.PERCENTAGE);
+    existing.setValue(new BigDecimal("10"));
+
+    Coupon details = new Coupon();
+    details.setType(Coupon.CouponType.PERCENTAGE);
+    details.setValue(new BigDecimal("26"));
+
+    assertThrows(IllegalArgumentException.class, () -> couponService.update(COUPON_ID, details));
+    verify(couponGateway, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("update - Valor fixo acima de R$15 lança exceção")
+  void update_FixedValueOver15_ThrowsException() {
+    Coupon details = new Coupon();
+    details.setType(Coupon.CouponType.FIXED);
+    details.setValue(new BigDecimal("16"));
+
+    assertThrows(IllegalArgumentException.class, () -> couponService.update(COUPON_ID, details));
+    verify(couponGateway, never()).save(any());
+  }
+
+        @Test
+        @DisplayName("decrementUsage - Com usuário e uso por usuário")
+        void decrementUsage_WithUser() {
+                Coupon coupon = new Coupon();
+                coupon.setUsedCount(5);
+                coupon.setUsageLimitPerUser(3);
+                when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+                when(couponGateway.save(any())).thenAnswer(i -> i.getArgument(0));
+
+                couponService.decrementUsage(CODE, USER_ID);
+
+                assertEquals(4, coupon.getUsedCount());
+                verify(couponUserUsageGateway).decrementUsage(coupon.getId(), USER_ID);
+                verify(couponGateway).save(coupon);
+        }
 }

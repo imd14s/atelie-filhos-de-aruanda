@@ -46,10 +46,7 @@ private final AffiliateCouponService affiliateCouponService;
 			throw new IllegalArgumentException("Código de cupom já existe.");
 		}
 
-		if (coupon.getType() == Coupon.CouponType.PERCENTAGE && coupon.getValue() != null
-				&& coupon.getValue().compareTo(new BigDecimal("50")) > 0) {
-			throw new IllegalArgumentException("Desconto máximo permitido é 50%");
-		}
+		validateCouponValue(coupon);
 
 		if (coupon.getUsedCount() == null) {
 			coupon.setUsedCount(0);
@@ -75,6 +72,7 @@ private final AffiliateCouponService affiliateCouponService;
 
 	@Transactional
 	public Coupon update(UUID couponId, Coupon details) {
+		validateCouponValue(details);
 		return couponGateway.findById(couponId).map(existing -> {
 			existing.setCode(details.getCode());
 			existing.setType(details.getType());
@@ -115,7 +113,31 @@ private final AffiliateCouponService affiliateCouponService;
 		return couponGateway.findMyCoupons(userId, pageable);
 	}
 
-public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal,
+	/**
+	 * Validates coupon value against business rules.
+	 * PERCENTAGE: value must be > 0 and <= 25
+	 * FIXED: value must be > 0 and <= 15
+	 *
+	 * @param coupon the coupon to validate
+	 * @throws IllegalArgumentException if value violates business rules
+	 */
+	private void validateCouponValue(Coupon coupon) {
+		if (coupon.getValue() == null || coupon.getValue().compareTo(BigDecimal.ZERO) <= 0) {
+			throw new IllegalArgumentException("Valor do cupom deve ser maior que zero.");
+		}
+
+		if (coupon.getType() == Coupon.CouponType.PERCENTAGE
+				&& coupon.getValue().compareTo(new BigDecimal("25")) > 0) {
+			throw new IllegalArgumentException("Desconto máximo permitido é 25%");
+		}
+
+		if (coupon.getType() == Coupon.CouponType.FIXED
+				&& coupon.getValue().compareTo(new BigDecimal("15")) > 0) {
+			throw new IllegalArgumentException("Valor fixo máximo permitido é R$ 15,00");
+		}
+	}
+
+	public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal,
 List<String> cartProductIds) {
 Optional<Coupon> regularCoupon = couponGateway.findByCode(code);
 
@@ -186,10 +208,10 @@ List<String> cartProductIds) {
 				try {
 					UUID rawId = UUID.fromString(idStr);
 					resolvedProductIds.add(rawId);
-            variantRepository.findById(rawId).ifPresent(productVariant -> {
-                if (productVariant.getProductId() != null) {
-                    resolvedProductIds.add(productVariant.getProductId());
-                }
+	    variantRepository.findById(rawId).ifPresent(productVariant -> {
+		if (productVariant.getProductId() != null) {
+		    resolvedProductIds.add(productVariant.getProductId());
+		}
 					});
 				} catch (Exception ignored) {
 				}
