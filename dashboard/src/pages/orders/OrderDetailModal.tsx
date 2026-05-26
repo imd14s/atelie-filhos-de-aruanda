@@ -158,6 +158,17 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                 <span className="text-gray-400">Frete:</span>
                                 <span className="font-medium text-gray-200">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.shippingCost || 0)}</span>
                             </div>
+                            {order.couponCode ? (
+                                <div className="flex justify-between items-center text-sm">
+                                    <span className="text-gray-400 flex items-center gap-1.5">
+                                        <Tag size={12} className="text-emerald-400" />
+                                        Cupom:
+                                    </span>
+                                    <span className="font-mono font-bold text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 uppercase tracking-wider">
+                                        {order.couponCode}
+                                    </span>
+                                </div>
+                            ) : null}
                             {(order.discount && order.discount > 0) ? (
                                 <div className="flex justify-between text-sm text-emerald-400 font-bold">
                                     <span>Desconto:</span>

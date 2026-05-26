@@ -24,7 +24,12 @@ public class JpaCouponUserUsageGateway implements CouponUserUsageGateway {
 
 	@Override
 	public void incrementUsage(UUID couponId, UUID userId) {
-		CouponUsageEntity usage = CouponUsageEntity.builder().userId(userId).build();
+		incrementUsage(couponId, userId, null);
+	}
+
+	@Override
+	public void incrementUsage(UUID couponId, UUID userId, UUID orderId) {
+		CouponUsageEntity usage = CouponUsageEntity.builder().userId(userId).orderId(orderId).build();
 
 		if (couponId != null) {
 			CouponEntity coupon = CouponEntity.builder().id(couponId).build();

@@ -315,7 +315,7 @@ this.affiliateService = affiliateService;
 
 		if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
 			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
-			couponService.incrementUsage(order.getCouponCode(), userId);
+			couponService.incrementUsage(order.getCouponCode(), userId, UUID.fromString(order.getId()));
 
 			// Integrar comissão do criador
 			try {

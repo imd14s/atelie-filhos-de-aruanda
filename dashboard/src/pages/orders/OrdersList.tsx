@@ -140,8 +140,19 @@ const handleApproveClick = async (event: React.MouseEvent, id: string) => {
     setOrders(orders.map(_order => _order.id === id ? { ..._order, status: 'PAID' } : _order));
     addToast('Pedido aprovado com sucesso!', 'success');
   } catch (error) {
+    const axiosError = error as { response?: { status?: number; data?: { message?: string } } };
+    const status = axiosError?.response?.status;
+    const backendMessage = axiosError?.response?.data?.message;
     console.error('Error approving order', error);
-    addToast('Não foi possível aprovar o pedido.', 'error');
+
+    if (status === 409) {
+      addToast(backendMessage || 'Pedido já está em outro estado ou conflito de dados. Atualize a lista.', 'error');
+      loadOrders();
+    } else if (status === 403) {
+      addToast('Você não tem permissão para aprovar este pedido.', 'error');
+    } else {
+      addToast(backendMessage || 'Não foi possível aprovar o pedido.', 'error');
+    }
   }
 };
 
