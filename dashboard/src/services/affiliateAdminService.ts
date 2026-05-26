@@ -177,4 +177,17 @@ export const AffiliateAdminService = {
     );
     return data;
   },
+
+  /**
+   * Releases all PENDING commissions whose availableAt has elapsed (PENDING → AVAILABLE).
+   * The backend filters by availableAt, so commissions still under chargeback hold stay pending.
+   * @param affiliateId - Affiliate ID
+   * @returns Updated commission statement (post-release)
+   */
+  releaseCommissions: async (affiliateId: string): Promise<CommissionStatement> => {
+    const { data } = await api.post<CommissionStatement>(
+      `/admin/affiliates/${affiliateId}/commissions/release`
+    );
+    return data;
+  },
 };

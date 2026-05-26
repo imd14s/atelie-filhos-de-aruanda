@@ -277,6 +277,30 @@ return ResponseEntity.ok(affiliateMapper.toAffiliateCouponDTO(affiliateCoupon));
         return ResponseEntity.ok(result);
     }
 
+    /**
+     * Releases all PENDING commissions for a specific affiliate whose availableAt
+     * has already elapsed. Transitions eligible commissions PENDING → AVAILABLE.
+     * The service filters by availableAt — commissions still under chargeback hold
+     * remain PENDING.
+     *
+     * @param affiliateId The UUID of the affiliate.
+     * @return ResponseEntity with the updated commission statement so the UI can
+     *         refresh without an extra round-trip.
+     */
+    @PostMapping("/{id}/commissions/release")
+    @Operation(summary = "Liberar comissões PENDING elegíveis (availableAt já vencido) de um criador")
+    @Transactional
+    public ResponseEntity<AffiliateCommissionStatementDTO> releaseCommissions(@PathVariable("id") UUID affiliateId) {
+        // Garantir que o criador exista (Dispara 404 se não encontrado)
+        affiliateService.findById(affiliateId);
+
+        commissionService.releaseCommissions(affiliateId);
+
+        List<com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission> commissions = commissionService
+            .findByAffiliateId(affiliateId);
+        return ResponseEntity.ok(commissionMapper.toStatementDTO(commissions));
+    }
+
 	/**
 	 * Obtém métricas de desempenho detalhadas de um criador específico.
 	 *

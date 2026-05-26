@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, TrendingUp, Mail, User, CreditCard, Percent, Save, Edit2, X, CheckCircle, Banknote } from 'lucide-react';
+import { ArrowLeft, Copy, TrendingUp, Mail, User, CreditCard, Percent, Save, Edit2, X, CheckCircle, Banknote, Unlock } from 'lucide-react';
 import { AffiliateAdminService } from '../../services/affiliateAdminService';
 import type { Affiliate } from '../../types/affiliate';
 import type { CommissionStatement } from '../../types/affiliateCommission';
@@ -26,6 +26,8 @@ export function AffiliateDetailPage() {
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
+  const [isReleasing, setIsReleasing] = useState(false);
+  const [releaseFeedback, setReleaseFeedback] = useState<{ kind: 'success' | 'error' | 'info'; message: string } | null>(null);
 
   const loadAffiliateData = useCallback(async () => {
     if (!id) return;
@@ -112,6 +114,37 @@ export function AffiliateDetailPage() {
     }
   };
 
+  /**
+   * Releases PENDING commissions that have already passed their availableAt threshold.
+   * Backend filters internally — UI reflects the post-release statement returned by the API.
+   */
+  const handleReleaseCommissions = async () => {
+    if (!id) return;
+    setIsReleasing(true);
+    setReleaseFeedback(null);
+    try {
+      const previousAvailableCount = commissions?.commissions.filter(
+        commission => commission.status === CommissionStatus.AVAILABLE
+      ).length || 0;
+      const updated = await AffiliateAdminService.releaseCommissions(id);
+      setCommissions(updated);
+      const newAvailableCount = updated.commissions.filter(
+        commission => commission.status === CommissionStatus.AVAILABLE
+      ).length;
+      const released = newAvailableCount - previousAvailableCount;
+      if (released > 0) {
+        setReleaseFeedback({ kind: 'success', message: `${released} comissão(ões) liberada(s) para pagamento.` });
+      } else {
+        setReleaseFeedback({ kind: 'info', message: 'Nenhuma comissão elegível no momento (aguardando prazo de carência).' });
+      }
+    } catch (exception) {
+      setReleaseFeedback({ kind: 'error', message: 'Erro ao liberar comissões. Tente novamente.' });
+      console.error('Error releasing commissions:', exception);
+    } finally {
+      setIsReleasing(false);
+    }
+  };
+
   const handleUpdate = async (_section: string) => {
     if (!id || !editForm) return;
     try {
@@ -185,6 +218,10 @@ export function AffiliateDetailPage() {
   const availableCommissions = commissions?.commissions.filter(
     c => c.status === CommissionStatus.AVAILABLE
   ) || [];
+
+  const pendingCommissionsCount = commissions?.commissions.filter(
+    commission => commission.status === CommissionStatus.PENDING
+  ).length || 0;
 
   const selectedTotalValue = commissions?.commissions
     .filter(c => selectedCommissionIds.has(c.id))
@@ -347,19 +384,47 @@ export function AffiliateDetailPage() {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="p-6 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h2 className="text-lg font-semibold text-gray-800">Histórico de Comissões</h2>
-              {availableCommissions.length > 0 && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => setIsPayModalOpen(true)}
-                  disabled={selectedCommissionIds.size === 0}
-                  className="flex items-center gap-2"
-                >
-                  <Banknote size={16} />
-                  Pagar Selecionadas ({selectedCommissionIds.size})
-                </Button>
-              )}
+              <div className="flex items-center gap-2">
+                {pendingCommissionsCount > 0 && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleReleaseCommissions}
+                    isLoading={isReleasing}
+                    className="flex items-center gap-2"
+                    aria-label="Liberar comissões disponíveis"
+                  >
+                    <Unlock size={16} />
+                    Liberar Disponíveis ({pendingCommissionsCount})
+                  </Button>
+                )}
+                {availableCommissions.length > 0 && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setIsPayModalOpen(true)}
+                    disabled={selectedCommissionIds.size === 0}
+                    className="flex items-center gap-2"
+                  >
+                    <Banknote size={16} />
+                    Pagar Selecionadas ({selectedCommissionIds.size})
+                  </Button>
+                )}
+              </div>
             </div>
+            {releaseFeedback && (
+              <div
+                role="status"
+                className={clsx(
+                  'px-6 py-3 text-sm border-b',
+                  releaseFeedback.kind === 'success' && 'bg-green-50 text-green-800 border-green-100',
+                  releaseFeedback.kind === 'info' && 'bg-blue-50 text-blue-800 border-blue-100',
+                  releaseFeedback.kind === 'error' && 'bg-red-50 text-red-800 border-red-100',
+                )}
+              >
+                {releaseFeedback.message}
+              </div>
+            )}
             <div className="overflow-x-auto">
               {commissions && commissions.commissions.length > 0 ? (
                 <table className="w-full text-left">
