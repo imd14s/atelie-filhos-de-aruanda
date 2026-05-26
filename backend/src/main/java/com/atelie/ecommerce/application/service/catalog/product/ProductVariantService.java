@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.UpdateVariantRequest;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
@@ -117,22 +118,101 @@ public class ProductVariantService {
 		return persistenceMapper.toDomainVariantsPage(variantRepository.findByProductId(productId, pageable));
 	}
 
-	/**
-	 * Busca e filtra variantes globalmente (para uso no catálogo).
-	 *
-	 * @param query
-	 *            Termo de busca (nome ou SKU).
-	 * @param categoryId
-	 *            ID da categoria.
-	 * @param stockFilter
-	 *            Filtro de estoque.
-	 * @param pageable
-	 *            Paginação.
-	 * @return Página de variantes filtradas.
-	 */
-	@Transactional(readOnly = true)
-	public Page<ProductVariant> searchAndFilterVariants(String query, UUID categoryId, String stockFilter,
-			Pageable pageable) {
+  /**
+   * Partially updates an existing product variant. Only non-null fields
+   * from the request are applied (PATCH semantics). Validates SKU uniqueness
+   * and resets main variant flag when setting a new main variant.
+   *
+   * @param productId  ID of the parent product (used for lookup and main-variant reset).
+   * @param variantId  ID of the variant to update.
+   * @param request    DTO containing the fields to update (nullable entries are skipped).
+   * @return Domain model of the updated variant.
+   * @throws NotFoundException  if the product or variant does not exist.
+   * @throws ConflictException  if the requested SKU is already in use by another variant.
+   */
+  @Transactional
+  public ProductVariant update(UUID productId, UUID variantId, UpdateVariantRequest request) {
+    productRepository.findById(productId)
+        .orElseThrow(() -> new NotFoundException("Product not found"));
+
+    ProductVariantEntity variant = variantRepository.findByIdWithLock(variantId)
+        .orElseThrow(() -> new NotFoundException("Variant not found"));
+
+    if (request.sku() != null) {
+      securityValidator.validateField("Variant SKU", request.sku(), true, true, true);
+      if (variantRepository.existsBySkuAndIdNot(request.sku(), variantId)) {
+        throw new ConflictException("SKU already exists: " + request.sku());
+      }
+      variant.setSku(request.sku());
+    }
+
+    if (request.gtin() != null) {
+      securityValidator.validateField("Variant GTIN", request.gtin(), false, true, false);
+      variant.setGtin(request.gtin());
+    }
+
+    if (Boolean.TRUE.equals(request.isMain())) {
+      variantRepository.resetMainVariant(productId);
+      variant.setIsMain(true);
+    }
+
+    if (request.title() != null) {
+      variant.setTitle(request.title());
+    }
+    if (request.description() != null) {
+      variant.setDescription(request.description());
+    }
+    if (request.price() != null) {
+      variant.setPrice(request.price());
+    }
+    if (request.stock() != null) {
+      variant.setStock(request.stock());
+    }
+    if (request.weight() != null) {
+      variant.setWeight(request.weight());
+    }
+    if (request.height() != null) {
+      variant.setHeight(request.height());
+    }
+    if (request.width() != null) {
+      variant.setWidth(request.width());
+    }
+    if (request.length() != null) {
+      variant.setLength(request.length());
+    }
+    if (request.color() != null) {
+      variant.setColor(request.color());
+    }
+    if (request.size() != null) {
+      variant.setSize(request.size());
+    }
+    if (request.active() != null) {
+      variant.setActive(request.active());
+    }
+    if (request.isMain() != null && !Boolean.TRUE.equals(request.isMain())) {
+      variant.setIsMain(request.isMain());
+    }
+
+    ProductVariantEntity saved = variantRepository.save(variant);
+    return persistenceMapper.toDomainVariant(saved);
+  }
+
+  /**
+  * Busca e filtra variantes globalmente (para uso no catálogo).
+  *
+  * @param query
+  * Termo de busca (nome ou SKU).
+  * @param categoryId
+  * ID da categoria.
+  * @param stockFilter
+  * Filtro de estoque.
+  * @param pageable
+  * Paginação.
+  * @return Página de variantes filtradas.
+  */
+  @Transactional(readOnly = true)
+  public Page<ProductVariant> searchAndFilterVariants(String query, UUID categoryId, String stockFilter,
+  Pageable pageable) {
 		return persistenceMapper.toDomainVariantsPage(variantRepository.findAll(
 				com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantSpecification
 						.filterVariants(query, categoryId, stockFilter),

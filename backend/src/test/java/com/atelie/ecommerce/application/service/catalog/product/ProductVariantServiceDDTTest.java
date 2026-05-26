@@ -26,6 +26,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.UpdateVariantRequest;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
@@ -195,10 +196,128 @@ assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLo
 				List.of(ProductVariant.builder().id(variantEntity.getId()).sku(variantEntity.getSku()).build()),
 				pageable, 1));
 
-		Page<ProductVariant> result = productVariantService.listByProduct(existingProductId, pageable);
+  Page<ProductVariant> result = productVariantService.listByProduct(existingProductId, pageable);
 
-		assertNotNull(result);
-		assertEquals(1, result.getTotalElements());
-		verify(variantRepository, times(1)).findByProductId(existingProductId, pageable);
-	}
+  assertNotNull(result);
+  assertEquals(1, result.getTotalElements());
+  verify(variantRepository, times(1)).findByProductId(existingProductId, pageable);
+  }
+
+  record UpdateVariantScenario(
+      String testId,
+      String description,
+      boolean productExists,
+      boolean variantExists,
+      boolean skuDuplicate,
+      boolean shouldFail,
+      Class<? extends Exception> expectedException,
+      String expectedMessage,
+      UpdateVariantRequest request,
+      boolean expectResetMainVariant) {
+  }
+
+  static Stream<UpdateVariantScenario> updateVariantScenarios() {
+    return Stream.of(
+        new UpdateVariantScenario("T01", "[CF] Update title only",
+            true, true, false, false, null, null,
+            new UpdateVariantRequest("New Title", null, null, null, null, null, null, null, null, null, null, null, null, null),
+            false),
+        new UpdateVariantScenario("T02", "[CF] Update multiple fields",
+            true, true, false, false, null, null,
+            new UpdateVariantRequest("Updated Title", "Updated Desc", "SKU-NEW", "1234567890128",
+                new BigDecimal("199.99"), 50, new BigDecimal("1.5"), new BigDecimal("10"),
+                new BigDecimal("20"), new BigDecimal("30"), "Blue", "L", true, true),
+            true),
+        new UpdateVariantScenario("T03", "[FE] Product not found",
+            false, true, false, true, NotFoundException.class, "Product not found",
+            new UpdateVariantRequest("Title", null, null, null, null, null, null, null, null, null, null, null, null, null),
+            false),
+        new UpdateVariantScenario("T04", "[FE] Variant not found",
+            true, false, false, true, NotFoundException.class, "Variant not found",
+            new UpdateVariantRequest("Title", null, null, null, null, null, null, null, null, null, null, null, null, null),
+            false),
+        new UpdateVariantScenario("T05", "[FE] Duplicate SKU",
+            true, true, true, true, ConflictException.class, "SKU already exists",
+            new UpdateVariantRequest(null, null, "SKU-DUP", null, null, null, null, null, null, null, null, null, null, null),
+            false),
+        new UpdateVariantScenario("T06", "[CF] Set as main variant",
+            true, true, false, false, null, null,
+            new UpdateVariantRequest(null, null, null, null, null, null, null, null, null, null, null, null, null, true),
+            true),
+        new UpdateVariantScenario("T07", "[BC] Update with null fields — only non-null changed",
+            true, true, false, false, null, null,
+            new UpdateVariantRequest(null, null, null, null, new BigDecimal("299.99"), null, null, null, null, null, null, null, null, null),
+            false));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("updateVariantScenarios")
+  @DisplayName("DDT - ProductVariantService.update()")
+  void update_DDT(UpdateVariantScenario scenario) {
+    UUID productId = UUID.randomUUID();
+    UUID variantId = UUID.randomUUID();
+
+    if (scenario.productExists()) {
+      ProductEntity productEntity = ProductEntity.builder().id(productId).title("Test Product")
+          .price(new BigDecimal("100.00")).build();
+      lenient().when(productRepository.findById(productId)).thenReturn(Optional.of(productEntity));
+    } else {
+      lenient().when(productRepository.findById(productId)).thenReturn(Optional.empty());
+    }
+
+    if (scenario.variantExists()) {
+      ProductVariantEntity variantEntity = ProductVariantEntity.builder()
+          .id(variantId)
+          .sku("SKU-ORIGINAL")
+          .title("Original Title")
+          .description("Original Desc")
+          .price(new BigDecimal("100.00"))
+          .stock(10)
+          .isMain(false)
+          .build();
+      lenient().when(variantRepository.findByIdWithLock(variantId)).thenReturn(Optional.of(variantEntity));
+    } else {
+      lenient().when(variantRepository.findByIdWithLock(variantId)).thenReturn(Optional.empty());
+    }
+
+    lenient().when(variantRepository.existsBySkuAndIdNot(anyString(), any(UUID.class)))
+        .thenReturn(scenario.skuDuplicate());
+
+    ProductVariantEntity savedVariant = ProductVariantEntity.builder()
+        .id(variantId).sku("SKU-ORIGINAL").price(new BigDecimal("100.00")).stock(10).build();
+    lenient().when(variantRepository.save(any(ProductVariantEntity.class))).thenReturn(savedVariant);
+
+    lenient().when(persistenceMapper.toDomainVariant(any(ProductVariantEntity.class)))
+        .thenReturn(ProductVariant.builder().id(variantId).sku("SKU-ORIGINAL").build());
+
+    try {
+      ProductVariant result = productVariantService.update(productId, variantId, scenario.request());
+
+      if (scenario.shouldFail()) {
+        fail("Should have thrown exception: " + scenario.description());
+      }
+
+      assertNotNull(result);
+      verify(variantRepository, times(1)).save(any(ProductVariantEntity.class));
+
+      if (scenario.expectResetMainVariant()) {
+        verify(variantRepository, times(1)).resetMainVariant(productId);
+      } else {
+        verify(variantRepository, never()).resetMainVariant(any(UUID.class));
+      }
+    } catch (Exception e) {
+      if (!scenario.shouldFail()) {
+        fail("Should not have thrown exception: " + scenario.description() + " -> " + e.getMessage());
+      }
+      if (scenario.expectedException() != null) {
+        assertTrue(scenario.expectedException().isInstance(e),
+            "Expected: " + scenario.expectedException().getSimpleName()
+                + ", got: " + e.getClass().getSimpleName());
+      }
+      if (scenario.expectedMessage() != null) {
+        assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLowerCase()),
+            "Message does not contain '" + scenario.expectedMessage() + "': " + e.getMessage());
+      }
+    }
+  }
 }
