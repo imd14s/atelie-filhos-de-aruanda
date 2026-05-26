@@ -8,13 +8,31 @@ import React from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 
 jest.mock('../services/subscriptionService', () => ({
-    __esModule: true,
-    default: {
-        getPlan: jest.fn(),
-        subscribe: jest.fn(),
-        getPlans: jest.fn(),
-        getUserSubscriptions: jest.fn(),
-    }
+  __esModule: true,
+  default: {
+    getPlan: jest.fn(),
+    subscribe: jest.fn(),
+    getPlans: jest.fn(),
+    getUserSubscriptions: jest.fn(),
+    calculatePrice: jest.fn().mockResolvedValue({
+      planId: 'p1',
+      planName: 'Plano Ouro Especial',
+      frequency: 'MONTHLY',
+      basePrice: 99,
+      productsPrice: 0,
+      subtotal: 99,
+      frequencyDiscountPercentage: 0.15,
+      frequencyDiscountAmount: 14.85,
+      subtotalWithDiscount: 84.15,
+      adminPaysShipping: null,
+      shippingCost: 12.5,
+      includeShippingInTotal: true,
+      finalPrice: 96.65,
+      isValid: true,
+      validationMessage: null,
+      calculatedAt: '2026-01-01T00:00:00',
+    }),
+  }
 }));
 jest.mock('../services/productService', () => ({
     productService: { getProducts: jest.fn() }

@@ -73,12 +73,13 @@ export interface CustomerCartItem {
 }
 
 export interface CustomerOrder {
-    id: string;
-    date: string;
-    status: string;
-    totalAmount: number;
-    itemCount: number;
-    discount: number;
+  id: string;
+  date: string;
+  status: string;
+  totalAmount: number;
+  shippingCost?: number;
+  itemCount: number;
+  discount: number;
 }
 
 // Métrica de Performance de Produto

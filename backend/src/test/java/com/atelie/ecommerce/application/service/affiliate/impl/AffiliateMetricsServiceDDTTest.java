@@ -70,7 +70,7 @@ class AffiliateMetricsServiceDDTTest {
         // Precisamos decidir como buscar isso. Por enquanto, assumiremos que o
         // repositório de ordens
         // tem um método para isso.
-        when(orderRepository.sumTotalSalesByAffiliate(affiliateId)).thenReturn(new BigDecimal("1000.00"));
+	when(orderRepository.sumProductSubtotalByAffiliate(affiliateId)).thenReturn(new BigDecimal("1000.00"));
         when(orderRepository.countOrdersByAffiliate(affiliateId)).thenReturn(10);
 
         // Act
@@ -141,8 +141,8 @@ when(affiliateRepository.findAll()).thenReturn(List.of(affiliate1, affiliate2));
 		when(commissionRepository.findByAffiliateId(affiliateId1)).thenReturn(List.of(c1, c2));
 		when(commissionRepository.findByAffiliateId(affiliateId2)).thenReturn(List.of(c3));
 
-		when(orderRepository.sumTotalSalesByAffiliate(affiliateId1)).thenReturn(new BigDecimal("1000.00"));
-		when(orderRepository.sumTotalSalesByAffiliate(affiliateId2)).thenReturn(new BigDecimal("2000.00"));
+	when(orderRepository.sumProductSubtotalByAffiliate(affiliateId1)).thenReturn(new BigDecimal("1000.00"));
+	when(orderRepository.sumProductSubtotalByAffiliate(affiliateId2)).thenReturn(new BigDecimal("2000.00"));
 		when(orderRepository.countOrdersByAffiliate(affiliateId1)).thenReturn(10);
 		when(orderRepository.countOrdersByAffiliate(affiliateId2)).thenReturn(20);
 

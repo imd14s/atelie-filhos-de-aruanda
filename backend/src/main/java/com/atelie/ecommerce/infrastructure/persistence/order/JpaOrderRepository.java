@@ -25,7 +25,7 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
 	@Query("SELECT o FROM OrderEntity o WHERE o.id = :id")
 	java.util.Optional<OrderEntity> findByIdWithItems(@org.springframework.data.repository.query.Param("id") UUID id);
 
-	@Query("SELECT SUM(o.totalAmount) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')")
+	@Query("SELECT SUM(COALESCE(o.totalAmount, 0) + COALESCE(o.shippingCost, 0) - COALESCE(o.discount, 0)) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')")
 	BigDecimal sumTotalSales();
 
 	@Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status = 'PENDING'")
@@ -93,8 +93,8 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
 	@Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.user.name LIKE %:name% ORDER BY o.createdAt DESC")
 	java.util.List<OrderEntity> findDistinctByUserNameContainingOrderByCreatedAtDesc(String name);
 
-    @Query("SELECT SUM(o.totalAmount) FROM OrderEntity o WHERE o.id IN (SELECT cc.orderId FROM AffiliateCommissionEntity cc WHERE cc.affiliateId = :affiliateId)")
-    BigDecimal sumTotalSalesByAffiliate(UUID affiliateId);
+	@Query("SELECT SUM(o.totalAmount) FROM OrderEntity o WHERE o.id IN (SELECT cc.orderId FROM AffiliateCommissionEntity cc WHERE cc.affiliateId = :affiliateId)")
+	BigDecimal sumProductSubtotalByAffiliate(UUID affiliateId);
 
     @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.id IN (SELECT cc.orderId FROM AffiliateCommissionEntity cc WHERE cc.affiliateId = :affiliateId)")
     Integer countOrdersByAffiliate(UUID affiliateId);

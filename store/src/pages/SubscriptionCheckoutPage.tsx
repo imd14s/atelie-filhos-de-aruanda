@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ChevronLeft, Package, Clock, ShieldCheck, CheckCircle, Search, Plus, Trash2, Loader2, MapPin } from 'lucide-react';
 import SEO from '../components/SEO';
 import { frequencyLabel, frequencyPeriodLabel } from '../utils/subscriptionLabels';
-import subscriptionService from '../services/subscriptionService';
+import subscriptionService, { SubscriptionPriceBreakdown } from '../services/subscriptionService';
 import { productService } from '../services/productService';
 import addressService from '../services/addressService';
 import { SubscriptionPlan, Address, Product, User } from '../types';
@@ -38,6 +38,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState<string>('');
     const [searchResults, setSearchResults] = useState<Product[]>([]);
     const [searching, setSearching] = useState<boolean>(false);
+  const [priceBreakdown, setPriceBreakdown] = useState<SubscriptionPriceBreakdown | null>(null);
 
     useEffect(() => {
         if (!user) {
@@ -127,11 +128,31 @@ const SubscriptionCheckoutPage: React.FC = () => {
         setSelectedProducts(prev => prev.filter(product => product.id !== productId));
     };
 
-    const calculateTotal = () => {
-        if (!plan) return 0;
-        const productsTotal = selectedProducts.reduce((accumulated, product) => accumulated + (product.price * product.quantity), 0);
-        return (plan.basePrice || 0) + productsTotal;
-    };
+  const fetchPriceBreakdown = useCallback(async () => {
+    if (!plan || !selectedFrequency) return;
+    try {
+      const breakdown = await subscriptionService.calculatePrice(plan.id, {
+        frequency: selectedFrequency,
+        selectedProducts: selectedProducts.map((selProd) => ({ productId: selProd.id, quantity: selProd.quantity })),
+        cep: selectedAddress?.zipCode || undefined,
+        includeShippingInTotal: true,
+      });
+      setPriceBreakdown(breakdown);
+    } catch {
+      setPriceBreakdown(null);
+    }
+  }, [plan, selectedFrequency, selectedProducts, selectedAddress]);
+
+  useEffect(() => {
+    fetchPriceBreakdown();
+  }, [fetchPriceBreakdown]);
+
+  const calculateTotal = () => {
+    if (priceBreakdown) return priceBreakdown.finalPrice;
+    if (!plan) return 0;
+    const productsTotal = selectedProducts.reduce((accumulated, product) => accumulated + (product.price * product.quantity), 0);
+    return (plan.basePrice || 0) + productsTotal;
+  };
 
     const handleSubmit = async () => {
         if (!plan || !user) return;
@@ -312,19 +333,31 @@ const SubscriptionCheckoutPage: React.FC = () => {
                     <div className="flex-1 lg:sticky lg:top-32 h-fit">
                         <div className="bg-white p-8 border border-gray-100 rounded-xl shadow-lg space-y-8">
                             <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Resumo da Assinatura</h2>
-                            <div className="space-y-4 border-t border-gray-50 pt-6">
-                                <div className="flex justify-between text-sm text-gray-600">
-                                    <span>Base do Plano</span>
-                                    <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(plan.basePrice || 0)}</span>
-                                </div>
-                                <div className="flex justify-between text-sm text-gray-600">
-                                    <span>Produtos ({selectedProducts.length})</span>
-                                    <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selectedProducts.reduce((accumulated, product) => accumulated + (product.price * product.quantity), 0))}</span>
-                                </div>
-                                <div className="flex justify-between text-xl font-bold text-[var(--azul-profundo)] pt-4 border-t border-gray-50">
-                                    <span>Total Recorrente</span>
-                                    <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(calculateTotal())}</span>
-                                </div>
+        <div className="space-y-4 border-t border-gray-50 pt-6">
+                <div className="flex justify-between text-sm text-gray-600">
+                  <span>Base do Plano</span>
+                  <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(priceBreakdown?.basePrice ?? plan.basePrice ?? 0)}</span>
+                </div>
+                <div className="flex justify-between text-sm text-gray-600">
+                  <span>Produtos ({selectedProducts.length})</span>
+                  <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(priceBreakdown?.productsPrice ?? selectedProducts.reduce((accumulated, product) => accumulated + (product.price * product.quantity), 0))}</span>
+                </div>
+                {priceBreakdown && priceBreakdown.frequencyDiscountAmount > 0 && (
+                  <div className="flex justify-between text-sm text-green-600">
+                    <span>Desconto ({priceBreakdown.frequencyDiscountPercentage}%)</span>
+                    <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(priceBreakdown.frequencyDiscountAmount)}</span>
+                  </div>
+                )}
+                {priceBreakdown && priceBreakdown.shippingCost > 0 && (
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>Frete</span>
+                    <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(priceBreakdown.shippingCost)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-xl font-bold text-[var(--azul-profundo)] pt-4 border-t border-gray-50">
+                  <span>Total Recorrente</span>
+                  <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(calculateTotal())}</span>
+                </div>
                                 <p className="text-[10px] text-gray-400 leading-relaxed text-center italic">Este valor será cobrado automaticamente a cada {frequencyPeriodLabel(selectedFrequency)}.</p>
                             </div>
 

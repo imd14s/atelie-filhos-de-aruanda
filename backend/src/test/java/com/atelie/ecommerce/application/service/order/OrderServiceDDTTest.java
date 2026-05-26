@@ -356,7 +356,7 @@ class OrderServiceDDTTest {
 		Order order = createTestOrder(scenario);
 		if (scenario.category().equals("SA"))
 			order.setUserId("OWNER-ID");
-		when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
+		when(orderRepository.findByIdWithDetails(anyString())).thenReturn(Optional.of(order));
 		UserPrincipal principal = createUserPrincipal(scenario);
 		Order result = orderService.getOrderById(UUID.fromString(order.getId()), principal);
 		assertNotNull(result);
@@ -429,14 +429,14 @@ class OrderServiceDDTTest {
 			lenient().when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 			UserPrincipal systemPrincipal = UserPrincipal.create("SYSTEM", "Order System", "system@atelie.com", null,
 					List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
-			orderService.processPaymentNotification(orderId, new BigDecimal("100.00"), "approved", "EXT-PAY-1");
+			orderService.processPaymentNotification(orderId, order.getFinalTotal(), "approved", "EXT-PAY-1");
 			assertEquals(OrderStatus.PAID, order.getStatus());
 		} else if (Boolean.TRUE.equals(scenario.inputData().get("paymentRejected"))) {
 			when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
 			lenient().when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 			UserPrincipal systemPrincipal = UserPrincipal.create("SYSTEM", "Order System", "system@atelie.com", null,
 					List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
-			orderService.processPaymentNotification(orderId, new BigDecimal("100.00"), "rejected", "EXT-PAY-1");
+			orderService.processPaymentNotification(orderId, order.getFinalTotal(), "rejected", "EXT-PAY-1");
 			assertEquals(OrderStatus.CANCELED, order.getStatus());
 		} else if (Boolean.TRUE.equals(scenario.inputData().get("insufficientAmount"))) {
 			when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
@@ -465,6 +465,7 @@ class OrderServiceDDTTest {
 				.userId(scenario.userId() != null ? scenario.userId() : USER_ID)
 				.status(scenario.orderStatus() != null ? scenario.orderStatus() : OrderStatus.PENDING)
 				.customerEmail("client@test.com").customerName("Client").totalAmount(new BigDecimal("100.00"))
+				.shippingCost(new BigDecimal("15.00")).discount(new BigDecimal("5.00"))
 				.items(new ArrayList<>()).build();
 	}
 

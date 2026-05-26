@@ -48,7 +48,7 @@ public class AffiliateMetricsServiceImpl implements AffiliateMetricsService {
 
 		List<AffiliateCommission> commissions = commissionRepository.findByAffiliateId(affiliateId);
 
-		BigDecimal totalSales = orderRepository.sumTotalSalesByAffiliate(affiliateId);
+		BigDecimal totalSales = orderRepository.sumProductSubtotalByAffiliate(affiliateId);
 		if (totalSales == null)
 			totalSales = BigDecimal.ZERO;
 
@@ -100,7 +100,7 @@ public class AffiliateMetricsServiceImpl implements AffiliateMetricsService {
 	@Override
 	@Transactional(readOnly = true)
 	public BigDecimal getTotalSales(UUID affiliateId) {
-		BigDecimal result = orderRepository.sumTotalSalesByAffiliate(affiliateId);
+		BigDecimal result = orderRepository.sumProductSubtotalByAffiliate(affiliateId);
 		return result != null ? result : BigDecimal.ZERO;
 	}
 

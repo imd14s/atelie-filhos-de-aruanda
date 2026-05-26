@@ -321,7 +321,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                 <div className="flex flex-col">
                                                     <span className="text-[9px] uppercase tracking-widest text-[#C9A24D] font-bold mb-0.5">Total</span>
                                                     <span className="text-xs font-bold text-[var(--azul-profundo)]">
-                                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.totalAmount || order.total || 0)}
+                                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format((order.totalAmount || order.total || 0) + (order.shippingCost || 0) - (order.discount || 0))}
                                                     </span>
                                                 </div>
                                             </div>
