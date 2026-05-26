@@ -441,7 +441,12 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 			throw new ForbiddenException("Você não tem permissão.");
 		}
 
-		if (order.getStatus() == OrderStatus.PAID) {
+		// Coupon usage is incremented only at approveOrder (when status PAID).
+		// Mirror that here: release the usage only when the order was already PAID,
+		// so the customer can use the coupon again after a refund/cancel.
+		boolean wasPaid = order.getStatus() == OrderStatus.PAID;
+
+		if (wasPaid) {
 			this.refundOrder(orderId, principal);
 		}
 
@@ -456,6 +461,16 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		order.setStatus(OrderStatus.CANCELED);
 		order.setCancelReason(reason);
 		orderRepository.save(order);
+
+		if (wasPaid && order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
+			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
+			try {
+				couponService.decrementUsage(order.getCouponCode(), userId);
+			} catch (Exception exception) {
+				log.error("Falha ao liberar uso do cupom {} no cancelamento do pedido {}",
+						order.getCouponCode(), order.getId(), exception);
+			}
+		}
 
 		// Notificação Staff
 		String orderIdStr = order.getOrderNumber() != null ? order.getOrderNumber() : order.getId();
