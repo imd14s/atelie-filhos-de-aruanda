@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -642,14 +643,21 @@ class MercadoPagoPaymentDriverDDTTest {
                 """;
 
             if (scenario.expectShipments()) {
+                // Contract — Mercado Pago /v1/payments doc:
+                //   additional_info.shipments.receiver_address uses city_name + state_name,
+                //   and does NOT accept neighborhood (which is only valid under payer.address).
+                //   Previous expectations (city / federal_unit / neighborhood) caused HTTP 400
+                //   "The name of the parameters is wrong" in production.
                 server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
                     .andExpect(method(org.springframework.http.HttpMethod.POST))
                     .andExpect(jsonPath("$.additional_info.shipments.receiver_address.zip_code").exists())
                     .andExpect(jsonPath("$.additional_info.shipments.receiver_address.street_name").exists())
                     .andExpect(jsonPath("$.additional_info.shipments.receiver_address.street_number").exists())
-                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.neighborhood").exists())
-                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.city").exists())
-                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.federal_unit").exists())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.city_name").exists())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.state_name").exists())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.neighborhood").doesNotExist())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.city").doesNotExist())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.federal_unit").doesNotExist())
                     .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
             } else {
                 server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
@@ -917,5 +925,124 @@ class MercadoPagoPaymentDriverDDTTest {
             request.put("shipping", shipping);
         }
         return request;
+    }
+
+    /**
+     * Contract-lockdown tests against the official Mercado Pago /v1/payments spec.
+     * https://www.mercadopago.com.br/developers/pt/reference/payments/_payments/post
+     *
+     * The address blocks are inconsistent in MP's schema and were the source of an
+     * HTTP 400 outage in production: payer.address uses city / federal_unit /
+     * neighborhood, while additional_info.shipments.receiver_address uses
+     * city_name / state_name and does NOT accept neighborhood. These tests freeze
+     * both surfaces so a future refactor cannot silently swap the field names.
+     */
+    @Nested
+    @DisplayName("[MP-CONTRACT] Official payload field names — PIX + Card")
+    class OfficialMpFieldNames {
+
+        @Test
+        @DisplayName("[MP-CONTRACT] PIX: payer.address keeps MP-doc names (city / federal_unit / neighborhood)")
+        void pixPayload_PayerAddressUsesOfficialPayerNames() {
+            server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                    .andExpect(method(org.springframework.http.HttpMethod.POST))
+                    .andExpect(jsonPath("$.payer.address.zip_code").exists())
+                    .andExpect(jsonPath("$.payer.address.street_name").exists())
+                    .andExpect(jsonPath("$.payer.address.street_number").exists())
+                    .andExpect(jsonPath("$.payer.address.neighborhood").exists())
+                    .andExpect(jsonPath("$.payer.address.city").exists())
+                    .andExpect(jsonPath("$.payer.address.federal_unit").exists())
+                    // never leak the shipments-only spelling into payer.address
+                    .andExpect(jsonPath("$.payer.address.city_name").doesNotExist())
+                    .andExpect(jsonPath("$.payer.address.state_name").doesNotExist())
+                    .andRespond(withSuccess("{\"id\":1,\"status\":\"pending\",\"point_of_interaction\":{\"type\":\"PIX\"}}",
+                            MediaType.APPLICATION_JSON));
+
+            driver.execute(buildFullPixRequest(), config);
+        }
+
+        @Test
+        @DisplayName("[MP-CONTRACT] PIX: additional_info.shipments.receiver_address uses city_name/state_name (no neighborhood)")
+        void pixPayload_ReceiverAddressUsesShipmentsContract() {
+            server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                    .andExpect(method(org.springframework.http.HttpMethod.POST))
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.zip_code").exists())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.street_name").exists())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.street_number").exists())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.city_name").exists())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.state_name").exists())
+                    // payer.address-only fields must NOT leak into receiver_address (MP rejects with 400)
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.city").doesNotExist())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.federal_unit").doesNotExist())
+                    .andExpect(jsonPath("$.additional_info.shipments.receiver_address.neighborhood").doesNotExist())
+                    .andRespond(withSuccess("{\"id\":2,\"status\":\"pending\",\"point_of_interaction\":{\"type\":\"PIX\"}}",
+                            MediaType.APPLICATION_JSON));
+
+            driver.execute(buildFullPixRequest(), config);
+        }
+
+        @Test
+        @DisplayName("[MP-CONTRACT] Card: payer.address keeps MP-doc names (city / federal_unit / neighborhood)")
+        void cardPayload_PayerAddressUsesOfficialPayerNames() {
+            server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                    .andExpect(method(org.springframework.http.HttpMethod.POST))
+                    .andExpect(jsonPath("$.payer.address.zip_code").exists())
+                    .andExpect(jsonPath("$.payer.address.city").exists())
+                    .andExpect(jsonPath("$.payer.address.federal_unit").exists())
+                    .andExpect(jsonPath("$.payer.address.neighborhood").exists())
+                    .andRespond(withSuccess("{\"id\":3,\"status\":\"approved\",\"status_detail\":\"accredited\"}",
+                            MediaType.APPLICATION_JSON));
+
+            driver.execute(buildFullCardRequest(), config);
+        }
+
+        @Test
+        @DisplayName("[MP-CONTRACT] Card: required top-level fields (token, installments, payer.email, payment_method_id)")
+        void cardPayload_HasMandatoryTopLevelFields() {
+            server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                    .andExpect(method(org.springframework.http.HttpMethod.POST))
+                    .andExpect(jsonPath("$.token").exists())
+                    .andExpect(jsonPath("$.installments").value(3))
+                    .andExpect(jsonPath("$.payment_method_id").value("visa"))
+                    .andExpect(jsonPath("$.payer.email").value("buyer@test.com"))
+                    .andExpect(jsonPath("$.payer.identification.type").value("CPF"))
+                    .andExpect(jsonPath("$.transaction_amount").value(150.00))
+                    .andRespond(withSuccess("{\"id\":4,\"status\":\"approved\",\"status_detail\":\"accredited\"}",
+                            MediaType.APPLICATION_JSON));
+
+            driver.execute(buildFullCardRequest(), config);
+        }
+
+        private Map<String, Object> buildFullPixRequest() {
+            Map<String, Object> request = new HashMap<>();
+            request.put("orderId", "ORDER-CONTRACT-PIX-" + System.currentTimeMillis());
+            request.put("amount", new BigDecimal("90.00"));
+            request.put("payment_method_id", "pix");
+            request.put("customerEmail", "buyer@test.com");
+            request.put("customerName", "Joao Silva");
+            request.put("customerPhone", "11987654321");
+            request.put("customerDocument", "12345678909");
+            request.put("customerDocumentType", "CPF");
+            request.put("shipping", new CheckoutShippingRequest("Rua das Flores", "100", "Apto 5",
+                    "Centro", "Sao Paulo", "SP", "01001000", new BigDecimal("15.00"), "SEDEX"));
+            return request;
+        }
+
+        private Map<String, Object> buildFullCardRequest() {
+            Map<String, Object> request = new HashMap<>();
+            request.put("orderId", "ORDER-CONTRACT-CARD-" + System.currentTimeMillis());
+            request.put("amount", new BigDecimal("150.00"));
+            request.put("payment_method_id", "visa");
+            request.put("token", "card-token-xyz");
+            request.put("installments", 3);
+            request.put("customerEmail", "buyer@test.com");
+            request.put("customerName", "Joao Silva");
+            request.put("customerPhone", "11987654321");
+            request.put("customerDocument", "12345678909");
+            request.put("customerDocumentType", "CPF");
+            request.put("shipping", new CheckoutShippingRequest("Rua das Flores", "100", "Apto 5",
+                    "Centro", "Sao Paulo", "SP", "01001000", new BigDecimal("15.00"), "SEDEX"));
+            return request;
+        }
     }
 }
