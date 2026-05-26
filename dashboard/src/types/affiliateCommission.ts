@@ -32,3 +32,10 @@ export interface CommissionStatement {
   commissions: AffiliateCommission[];
   summary: CommissionSummary;
 }
+
+export interface CommissionPayResult {
+  commissionId: string;
+  affiliateId: string;
+  value: number;
+  paidAt: string;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, TrendingUp, Mail, User, CreditCard, Percent, Save, Edit2, X } from 'lucide-react';
+import { ArrowLeft, Copy, TrendingUp, Mail, User, CreditCard, Percent, Save, Edit2, X, CheckCircle, Banknote } from 'lucide-react';
 import { AffiliateAdminService } from '../../services/affiliateAdminService';
 import type { Affiliate } from '../../types/affiliate';
 import type { CommissionStatement } from '../../types/affiliateCommission';
@@ -8,6 +8,7 @@ import type { AdminAffiliateMetrics } from '../../types/affiliateMetrics';
 import { CommissionStatus } from '../../types/affiliate';
 import Button from '../../components/ui/Button';
 import Skeleton from '../../components/ui/Skeleton';
+import BaseModal from '../../components/ui/BaseModal';
 import clsx from 'clsx';
 import { formatPhone } from '../../utils/validation';
 
@@ -19,8 +20,12 @@ export function AffiliateDetailPage() {
   const [commissions, setCommissions] = useState<CommissionStatement | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isEditing, setIsEditing] = useState<string | null>(null); // 'personal', 'bank', 'program' or null
+  const [isEditing, setIsEditing] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Affiliate | null>(null);
+  const [selectedCommissionIds, setSelectedCommissionIds] = useState<Set<string>>(new Set());
+  const [isPayModalOpen, setIsPayModalOpen] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
   const loadAffiliateData = useCallback(async () => {
     if (!id) return;
@@ -49,6 +54,63 @@ export function AffiliateDetailPage() {
       loadAffiliateData();
     }
   }, [id, loadAffiliateData]);
+
+  /**
+   * Toggles commission selection for payment.
+   * Only AVAILABLE commissions can be selected.
+   */
+  const toggleCommissionSelection = (commissionId: string, status: CommissionStatus) => {
+    if (status !== CommissionStatus.AVAILABLE) return;
+    setSelectedCommissionIds(prev => {
+      const next = new Set(prev);
+      if (next.has(commissionId)) {
+        next.delete(commissionId);
+      } else {
+        next.add(commissionId);
+      }
+      return next;
+    });
+  };
+
+  /**
+   * Selects or deselects all AVAILABLE commissions.
+   */
+  const toggleSelectAllAvailable = () => {
+    if (!commissions) return;
+    const availableIds = commissions.commissions
+      .filter(c => c.status === CommissionStatus.AVAILABLE)
+      .map(c => c.id);
+
+    if (selectedCommissionIds.size === availableIds.length) {
+      setSelectedCommissionIds(new Set());
+    } else {
+      setSelectedCommissionIds(new Set(availableIds));
+    }
+  };
+
+  /**
+   * Pays all selected commissions sequentially.
+   * Reloads data after all payments complete.
+   */
+  const handlePaySelected = async () => {
+    if (!id || selectedCommissionIds.size === 0) return;
+    setIsPaying(true);
+    setPayError(null);
+    try {
+      const selectedIds = Array.from(selectedCommissionIds);
+      for (const commissionId of selectedIds) {
+        await AffiliateAdminService.payCommission(id, commissionId);
+      }
+      setSelectedCommissionIds(new Set());
+      setIsPayModalOpen(false);
+      await loadAffiliateData();
+    } catch (exception) {
+      setPayError('Erro ao pagar comissões. Tente novamente.');
+      console.error('Error paying commissions:', exception);
+    } finally {
+      setIsPaying(false);
+    }
+  };
 
   const handleUpdate = async (_section: string) => {
     if (!id || !editForm) return;
@@ -120,6 +182,14 @@ export function AffiliateDetailPage() {
     );
   };
 
+  const availableCommissions = commissions?.commissions.filter(
+    c => c.status === CommissionStatus.AVAILABLE
+  ) || [];
+
+  const selectedTotalValue = commissions?.commissions
+    .filter(c => selectedCommissionIds.has(c.id))
+    .reduce((sum, c) => sum + c.value, 0) || 0;
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -168,7 +238,7 @@ export function AffiliateDetailPage() {
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Coluna 1: Dados e Configurações */}
         <div className="xl:col-span-2 space-y-6">
-          
+
           {/* Dados Pessoais e Conta */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="p-6 border-b flex justify-between items-center">
@@ -202,24 +272,24 @@ export function AffiliateDetailPage() {
                   <p className="text-gray-800">{affiliate.email}</p>
                 )}
               </div>
-<div className="space-y-1">
-<p className="text-xs font-medium text-gray-400 uppercase">CPF/CNPJ</p>
-{isEditing === 'personal' ? (
-<input className="w-full px-3 py-2 border rounded-lg" value={editForm.document} onChange={event => setEditForm({...editForm, document: event.target.value})} />
-) : (
-<p className="text-gray-800 font-mono">{affiliate.document}</p>
-)}
-</div>
-<div className="space-y-1">
-<p className="text-xs font-medium text-gray-400 uppercase">Telefone</p>
-{isEditing === 'personal' ? (
-<input className="w-full px-3 py-2 border rounded-lg" value={editForm.cellphone || ''} onChange={event => setEditForm({...editForm, cellphone: event.target.value})} />
-) : (
-<p className="text-gray-800">{formatPhone(affiliate.cellphone)}</p>
-)}
-</div>
-</div>
-</div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-gray-400 uppercase">CPF/CNPJ</p>
+                {isEditing === 'personal' ? (
+                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.document} onChange={event => setEditForm({...editForm, document: event.target.value})} />
+                ) : (
+                  <p className="text-gray-800 font-mono">{affiliate.document}</p>
+                )}
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-gray-400 uppercase">Telefone</p>
+                {isEditing === 'personal' ? (
+                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.cellphone || ''} onChange={event => setEditForm({...editForm, cellphone: event.target.value})} />
+                ) : (
+                  <p className="text-gray-800">{formatPhone(affiliate.cellphone)}</p>
+                )}
+              </div>
+            </div>
+          </div>
 
           {/* Dados Bancários */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -275,27 +345,75 @@ export function AffiliateDetailPage() {
 
           {/* Histórico de Comissões */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <div className="p-6 border-b">
+            <div className="p-6 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h2 className="text-lg font-semibold text-gray-800">Histórico de Comissões</h2>
+              {availableCommissions.length > 0 && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setIsPayModalOpen(true)}
+                  disabled={selectedCommissionIds.size === 0}
+                  className="flex items-center gap-2"
+                >
+                  <Banknote size={16} />
+                  Pagar Selecionadas ({selectedCommissionIds.size})
+                </Button>
+              )}
             </div>
             <div className="overflow-x-auto">
               {commissions && commissions.commissions.length > 0 ? (
                 <table className="w-full text-left">
                   <thead className="bg-gray-50 text-gray-500 uppercase text-xs">
                     <tr>
+                      {availableCommissions.length > 0 && (
+                        <th className="px-4 py-3 font-semibold w-10">
+                          <input
+                            type="checkbox"
+                            checked={availableCommissions.length > 0 && selectedCommissionIds.size === availableCommissions.length}
+                            onChange={toggleSelectAllAvailable}
+                            className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                            aria-label="Selecionar todas comissões disponíveis"
+                          />
+                        </th>
+                      )}
                       <th className="px-6 py-3 font-semibold">Data</th>
                       <th className="px-6 py-3 font-semibold">Valor</th>
                       <th className="px-6 py-3 font-semibold">Status</th>
+                      <th className="px-6 py-3 font-semibold">Disponível em</th>
                       <th className="px-6 py-3 font-semibold">Data Pagto</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {commissions.commissions.map(commission => (
-                      <tr key={commission.id} className="hover:bg-gray-50">
+                      <tr
+                        key={commission.id}
+                        className={clsx(
+                          'hover:bg-gray-50',
+                          selectedCommissionIds.has(commission.id) && 'bg-indigo-50/50'
+                        )}
+                      >
+                        {availableCommissions.length > 0 && (
+                          <td className="px-4 py-4">
+                            {commission.status === CommissionStatus.AVAILABLE ? (
+                              <input
+                                type="checkbox"
+                                checked={selectedCommissionIds.has(commission.id)}
+                                onChange={() => toggleCommissionSelection(commission.id, commission.status)}
+                                className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                aria-label={`Selecionar comissão ${commission.id}`}
+                              />
+                            ) : (
+                              commission.status === CommissionStatus.PAID && (
+                                <CheckCircle size={16} className="text-green-500" />
+                              )
+                            )}
+                          </td>
+                        )}
                         <td className="px-6 py-4 text-sm text-gray-600">{formatDate(commission.createdAt)}</td>
                         <td className="px-6 py-4 font-semibold text-indigo-700">{formatCurrency(commission.value)}</td>
                         <td className="px-6 py-4">{getCommissionStatusBadge(commission.status)}</td>
                         <td className="px-6 py-4 text-sm text-gray-500">{formatDate(commission.availableAt)}</td>
+                        <td className="px-6 py-4 text-sm text-gray-500">{formatDate(commission.paidAt)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -309,7 +427,7 @@ export function AffiliateDetailPage() {
 
         {/* Coluna 2: Métricas e Programa */}
         <div className="space-y-6">
-          
+
           {/* Configurações do Programa */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="p-6 border-b flex justify-between items-center bg-indigo-600 text-white">
@@ -357,18 +475,24 @@ export function AffiliateDetailPage() {
             <div className="space-y-4">
               <div className="bg-white/10 p-4 rounded-xl">
                 <p className="text-indigo-200 text-xs uppercase font-bold tracking-wider mb-1">Total de Vendas</p>
-        <p className="text-2xl font-bold">{formatCurrency(metrics?.totalSales || 0)}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white/5 p-4 rounded-xl">
-          <p className="text-indigo-200 text-[10px] uppercase font-bold mb-1">Pendente</p>
-          <p className="text-lg font-bold">{formatCurrency(metrics?.pendingCommissions || 0)}</p>
-        </div>
-        <div className="bg-green-500/20 p-4 rounded-xl border border-green-500/30">
-          <p className="text-green-300 text-[10px] uppercase font-bold mb-1">Disponível</p>
-          <p className="text-lg font-bold text-green-100">{formatCurrency(metrics?.availableCommissions || 0)}</p>
+                <p className="text-2xl font-bold">{formatCurrency(metrics?.totalSales || 0)}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-white/5 p-4 rounded-xl">
+                  <p className="text-indigo-200 text-[10px] uppercase font-bold mb-1">Pendente</p>
+                  <p className="text-lg font-bold">{formatCurrency(metrics?.pendingCommissions || 0)}</p>
+                </div>
+                <div className="bg-green-500/20 p-4 rounded-xl border border-green-500/30">
+                  <p className="text-green-300 text-[10px] uppercase font-bold mb-1">Disponível</p>
+                  <p className="text-lg font-bold text-green-100">{formatCurrency(metrics?.availableCommissions || 0)}</p>
                 </div>
               </div>
+              {(metrics?.paidCommissions ?? 0) > 0 && (
+                <div className="bg-emerald-500/20 p-4 rounded-xl border border-emerald-500/30">
+                  <p className="text-emerald-300 text-[10px] uppercase font-bold mb-1">Total Pago</p>
+                  <p className="text-lg font-bold text-emerald-100">{formatCurrency(metrics?.paidCommissions || 0)}</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -397,6 +521,78 @@ export function AffiliateDetailPage() {
 
         </div>
       </div>
+
+      {/* Modal de Confirmação de Pagamento */}
+      <BaseModal
+        isOpen={isPayModalOpen}
+        onClose={() => { setIsPayModalOpen(false); setPayError(null); }}
+        title="Confirmar Pagamento de Comissões"
+        maxWidth="max-w-lg"
+      >
+        <div className="space-y-6">
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Banknote size={18} className="text-amber-600" />
+              <p className="font-semibold text-amber-800">Resumo do Pagamento</p>
+            </div>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-amber-700">Comissões selecionadas</span>
+                <span className="font-bold text-amber-900">{selectedCommissionIds.size}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-amber-700">Valor total</span>
+                <span className="font-bold text-amber-900 text-lg">{formatCurrency(selectedTotalValue)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
+            <p className="font-semibold text-gray-700 mb-3">Dados Bancários do Afiliado</p>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <p className="text-gray-400 text-xs">Banco</p>
+                <p className="text-gray-800 font-medium">{affiliate.bankCode || '-'}</p>
+              </div>
+              <div>
+                <p className="text-gray-400 text-xs">Agência</p>
+                <p className="text-gray-800 font-medium">{affiliate.bankAgency || '-'}</p>
+              </div>
+              <div>
+                <p className="text-gray-400 text-xs">Conta</p>
+                <p className="text-gray-800 font-medium">{affiliate.bankAccount || '-'}</p>
+              </div>
+              <div>
+                <p className="text-gray-400 text-xs">Chave PIX</p>
+                <p className="text-indigo-600 font-bold">{affiliate.pixKey || '-'}</p>
+              </div>
+            </div>
+          </div>
+
+          {payError && (
+            <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-red-700 text-sm">
+              {payError}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-3">
+            <Button
+              variant="secondary"
+              onClick={() => { setIsPayModalOpen(false); setPayError(null); }}
+              disabled={isPaying}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handlePaySelected}
+              isLoading={isPaying}
+            >
+              Confirmar Pagamento
+            </Button>
+          </div>
+        </div>
+      </BaseModal>
     </div>
   );
 }

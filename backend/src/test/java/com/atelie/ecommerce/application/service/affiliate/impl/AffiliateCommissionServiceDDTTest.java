@@ -126,59 +126,135 @@ class AffiliateCommissionServiceDDTTest {
 		}
 	}
 
-	@Nested
-	@DisplayName("Cancelamento de Comissões")
-	class CancelCommissions {
+    @Nested
+    @DisplayName("Cancelamento de Comissões")
+    class CancelCommissions {
 
-		@Test
-		@DisplayName("[CF] T09: Cancelamento de comissão PENDING deve ter sucesso")
-		void cancelCommission_WhenPending_ShouldSucceed() {
-			// Arrange
-			UUID commissionId = UUID.randomUUID();
-			AffiliateCommission commission = AffiliateCommission.builder()
-					.id(commissionId)
-					.status(CommissionStatus.PENDING)
-					.build();
+        @Test
+        @DisplayName("[CF] T09: Cancelamento de comissão PENDING deve ter sucesso")
+        void cancelCommission_WhenPending_ShouldSucceed() {
+            // Arrange
+            UUID commissionId = UUID.randomUUID();
+            AffiliateCommission commission = AffiliateCommission.builder()
+                .id(commissionId)
+                .status(CommissionStatus.PENDING)
+                .build();
 
-			when(commissionRepository.findById(commissionId)).thenReturn(Optional.of(commission));
-			when(commissionRepository.save(any(AffiliateCommission.class))).thenReturn(commission);
+            when(commissionRepository.findById(commissionId)).thenReturn(Optional.of(commission));
+            when(commissionRepository.save(any(AffiliateCommission.class))).thenReturn(commission);
 
-			// Act
-			commissionService.cancelCommission(commissionId, "Order cancelled");
+            // Act
+            commissionService.cancelCommission(commissionId, "Order cancelled");
 
-			// Assert
-			assertEquals(CommissionStatus.CANCELLED, commission.getStatus());
-			assertEquals("Order cancelled", commission.getCancellationReason());
-			assertNotNull(commission.getCancelledAt());
-			verify(commissionRepository).save(commission);
-		}
+            // Assert
+            assertEquals(CommissionStatus.CANCELLED, commission.getStatus());
+            assertEquals("Order cancelled", commission.getCancellationReason());
+            assertNotNull(commission.getCancelledAt());
+            verify(commissionRepository).save(commission);
+        }
 
-		@Test
-		@DisplayName("[FE] T10: Cancelamento de comissão já paga deve falhar")
-		void cancelCommission_WhenPaid_ShouldThrowException() {
-			// Arrange
-			UUID commissionId = UUID.randomUUID();
-			AffiliateCommission commission = AffiliateCommission.builder()
-					.id(commissionId)
-					.status(CommissionStatus.PAID)
-					.build();
+        @Test
+        @DisplayName("[FE] T10: Cancelamento de comissão já paga deve falhar")
+        void cancelCommission_WhenPaid_ShouldThrowException() {
+            // Arrange
+            UUID commissionId = UUID.randomUUID();
+            AffiliateCommission commission = AffiliateCommission.builder()
+                .id(commissionId)
+                .status(CommissionStatus.PAID)
+                .build();
 
-			when(commissionRepository.findById(commissionId)).thenReturn(Optional.of(commission));
+            when(commissionRepository.findById(commissionId)).thenReturn(Optional.of(commission));
 
-			// Act & Assert
-			assertThrows(IllegalStateException.class, () -> commissionService.cancelCommission(commissionId, "Reason"));
-			verify(commissionRepository, never()).save(any());
-		}
+            // Act & Assert
+            assertThrows(IllegalStateException.class, () -> commissionService.cancelCommission(commissionId, "Reason"));
+            verify(commissionRepository, never()).save(any());
+        }
 
-		@Test
-		@DisplayName("[FE] T11: Cancelamento de comissão inexistente deve lançar NotFoundException")
-		void cancelCommission_WhenNotFound_ShouldThrowException() {
-			// Arrange
-			UUID commissionId = UUID.randomUUID();
-			when(commissionRepository.findById(commissionId)).thenReturn(Optional.empty());
+        @Test
+        @DisplayName("[FE] T11: Cancelamento de comissão inexistente deve lançar NotFoundException")
+        void cancelCommission_WhenNotFound_ShouldThrowException() {
+            // Arrange
+            UUID commissionId = UUID.randomUUID();
+            when(commissionRepository.findById(commissionId)).thenReturn(Optional.empty());
 
-			// Act & Assert
-			assertThrows(NotFoundException.class, () -> commissionService.cancelCommission(commissionId, "Reason"));
-		}
-	}
+            // Act & Assert
+            assertThrows(NotFoundException.class, () -> commissionService.cancelCommission(commissionId, "Reason"));
+        }
+    }
+
+    @Nested
+    @DisplayName("Pagamento de Comissões")
+    class PayCommission {
+
+        @Test
+        @DisplayName("[CF] T12: Pagamento de comissão AVAILABLE deve ter sucesso")
+        void payCommission_WhenAvailable_ShouldSucceed() {
+            // Arrange
+            UUID commissionId = UUID.randomUUID();
+            AffiliateCommission commission = AffiliateCommission.builder()
+                .id(commissionId)
+                .affiliateId(UUID.randomUUID())
+                .status(CommissionStatus.AVAILABLE)
+                .availableAt(LocalDateTime.now().minusDays(1))
+                .value(new BigDecimal("15.00"))
+                .build();
+
+            when(commissionRepository.findById(commissionId)).thenReturn(Optional.of(commission));
+            when(commissionRepository.save(any(AffiliateCommission.class))).thenReturn(commission);
+
+            // Act
+            AffiliateCommission result = commissionService.payCommission(commissionId);
+
+            // Assert
+            assertEquals(CommissionStatus.PAID, result.getStatus());
+            assertNotNull(result.getPaidAt());
+            verify(commissionRepository).save(commission);
+        }
+
+        @Test
+        @DisplayName("[FE] T13: Pagamento de comissão PENDING deve falhar")
+        void payCommission_WhenPending_ShouldThrowException() {
+            // Arrange
+            UUID commissionId = UUID.randomUUID();
+            AffiliateCommission commission = AffiliateCommission.builder()
+                .id(commissionId)
+                .status(CommissionStatus.PENDING)
+                .build();
+
+            when(commissionRepository.findById(commissionId)).thenReturn(Optional.of(commission));
+
+            // Act & Assert
+            assertThrows(IllegalStateException.class, () -> commissionService.payCommission(commissionId));
+            verify(commissionRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("[FE] T14: Pagamento de comissão já PAID deve falhar")
+        void payCommission_WhenAlreadyPaid_ShouldThrowException() {
+            // Arrange
+            UUID commissionId = UUID.randomUUID();
+            AffiliateCommission commission = AffiliateCommission.builder()
+                .id(commissionId)
+                .status(CommissionStatus.PAID)
+                .paidAt(LocalDateTime.now().minusDays(1))
+                .build();
+
+            when(commissionRepository.findById(commissionId)).thenReturn(Optional.of(commission));
+
+            // Act & Assert
+            assertThrows(IllegalStateException.class, () -> commissionService.payCommission(commissionId));
+            verify(commissionRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("[FE] T15: Pagamento de comissão inexistente deve lançar NotFoundException")
+        void payCommission_WhenNotFound_ShouldThrowException() {
+            // Arrange
+            UUID commissionId = UUID.randomUUID();
+            when(commissionRepository.findById(commissionId)).thenReturn(Optional.empty());
+
+            // Act & Assert
+            assertThrows(NotFoundException.class, () -> commissionService.payCommission(commissionId));
+        }
+    }
 }
