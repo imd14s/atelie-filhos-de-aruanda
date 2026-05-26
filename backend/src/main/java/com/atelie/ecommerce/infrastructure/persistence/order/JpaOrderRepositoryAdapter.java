@@ -102,8 +102,8 @@ return jpaRepository.findByOrderNumberAndSource(orderNumber, source).map(entity 
 	}
 
 	@Override
-	public java.math.BigDecimal sumTotalSalesByAffiliate(java.util.UUID affiliateId) {
-		return jpaRepository.sumTotalSalesByAffiliate(affiliateId);
+	public java.math.BigDecimal sumProductSubtotalByAffiliate(java.util.UUID affiliateId) {
+		return jpaRepository.sumProductSubtotalByAffiliate(affiliateId);
 	}
 
 	@Override

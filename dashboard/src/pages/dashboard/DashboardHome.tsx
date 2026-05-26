@@ -863,7 +863,7 @@ animationDuration={1500}
                                                     </td>
                                                     <td className="px-6 py-3 text-right text-gray-700">{order.itemCount}</td>
                                                     <td className="px-6 py-3 text-right text-gray-500">{order.discount > 0 ? fmt(order.discount) : '—'}</td>
-                                                    <td className="px-6 py-3 text-right font-semibold text-gray-800">{fmt(order.totalAmount)}</td>
+								<td className="px-6 py-3 text-right font-semibold text-gray-800">{fmt(order.totalAmount + (order.shippingCost || 0) - (order.discount || 0))}</td>
                                                 </tr>
                                             ))}
                                         </tbody>

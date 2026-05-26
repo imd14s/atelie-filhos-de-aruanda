@@ -36,7 +36,7 @@ public interface OrderRepository {
 
 	List<Order> findOrdersWithExpiredDocuments(OffsetDateTime currentDateTime);
 
-	BigDecimal sumTotalSalesByAffiliate(UUID affiliateId);
+	BigDecimal sumProductSubtotalByAffiliate(UUID affiliateId);
 
 	Integer countOrdersByAffiliate(UUID affiliateId);
 

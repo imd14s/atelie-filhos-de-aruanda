@@ -523,7 +523,7 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 			}
 		}
 
-		TransactionResult result = paymentService.refundPayment(paymentIdExternal, order.getTotalAmount());
+		TransactionResult result = paymentService.refundPayment(paymentIdExternal, order.getFinalTotal());
 		if (result.isError()) {
 			String errorMessage = result.getErrorMessage() != null ? result.getErrorMessage() : "Erro desconhecido";
 

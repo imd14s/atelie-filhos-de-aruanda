@@ -2,10 +2,25 @@ import api from './api';
 import { SubscriptionPlan, UserSubscription } from '../types';
 import { TENANT_HEADER } from './productService';
 
-/**
- * Subscription Service - User subscription management
- * Handles recurring subscriptions and plans
- */
+export interface SubscriptionPriceBreakdown {
+  planId: string;
+  planName: string;
+  frequency: string;
+  basePrice: number;
+  productsPrice: number;
+  subtotal: number;
+  frequencyDiscountPercentage: number;
+  frequencyDiscountAmount: number;
+  subtotalWithDiscount: number;
+  adminPaysShipping: boolean | null;
+  shippingCost: number;
+  includeShippingInTotal: boolean;
+  finalPrice: number;
+  isValid: boolean;
+  validationMessage: string | null;
+  calculatedAt: string;
+}
+
 const subscriptionService = {
   /**
    * Fetches all available subscription plans
@@ -55,6 +70,22 @@ const subscriptionService = {
    * @param data - Subscription data
    * @returns Promise with created subscription
    */
+  calculatePrice: async (planId: string, data: {
+    frequency: string;
+    selectedProducts?: { productId: string; quantity: number }[];
+    cep?: string;
+    includeShippingInTotal?: boolean;
+    adminPaysShipping?: boolean;
+  }): Promise<SubscriptionPriceBreakdown> => {
+    try {
+      const response = await api.post(`/subscription-plans/${planId}/calculate`, data, { headers: TENANT_HEADER });
+      return response.data;
+    } catch (error) {
+      console.error('[subscriptionService] Error calculating price:', error);
+      throw error;
+    }
+  },
+
   subscribe: async (data: Record<string, unknown>): Promise<UserSubscription> => {
     try {
       const response = await api.post('/subscriptions', data, { headers: TENANT_HEADER });
