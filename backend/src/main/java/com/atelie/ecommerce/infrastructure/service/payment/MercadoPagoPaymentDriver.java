@@ -277,6 +277,10 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 			}
 
 			// additional_info.shipments — antifraud scoring on shipping address.
+			// Contract: https://www.mercadopago.com.br/developers/pt/reference/payments/_payments/post
+			// receiver_address uses city_name + state_name (not city / federal_unit, which are
+			// only valid under payer.address) and DOES NOT accept a neighborhood field — MP
+			// returned HTTP 400 "The name of the parameters is wrong" when those were sent.
 			if (shipping != null) {
 				Map<String, Object> additionalInfoShipments = new HashMap<>();
 				Map<String, Object> receiverAddress = new HashMap<>();
@@ -284,11 +288,10 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 				receiverAddress.put("street_name", shipping.street());
 				receiverAddress.put("street_number", shipping.number());
 				if (shipping.complement() != null && !shipping.complement().isBlank()) {
-					receiverAddress.put("complement", shipping.complement());
+					receiverAddress.put("apartment", shipping.complement());
 				}
-				receiverAddress.put("neighborhood", shipping.neighborhood());
-				receiverAddress.put("city", shipping.city());
-				receiverAddress.put("federal_unit", shipping.state());
+				receiverAddress.put("city_name", shipping.city());
+				receiverAddress.put("state_name", shipping.state());
 				additionalInfoShipments.put("receiver_address", receiverAddress);
 				additionalInfo.put("shipments", additionalInfoShipments);
 			}
