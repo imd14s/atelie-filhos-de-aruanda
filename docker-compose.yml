@@ -55,6 +55,7 @@ services:
       - STORAGE_LOCAL_PATH=${STORAGE_LOCAL_PATH}
       - STORAGE_LOCAL_BASE_URL=${STORAGE_LOCAL_BASE_URL}
       - S3_ENDPOINT=http://minio:9000
+      - TZ=America/Sao_Paulo
     depends_on:
       db:
         condition: service_healthy

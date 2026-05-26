@@ -2,13 +2,20 @@ package com.atelie.ecommerce.core.util;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
+import java.util.TimeZone;
 
+/**
+ * Utilitario de data/hora com fuso horario de Brasilia (America/Sao_Paulo) como padrao.
+ * Fornece constantes de zona, metodos de conveniencia para obter o horario atual
+ * no fuso de Brasilia, e funcoes de formatacao/conversao.
+ */
 public final class DateUtil {
 
     public static final String DEFAULT_PATTERN = "dd/MM/yyyy";
@@ -18,6 +25,25 @@ public final class DateUtil {
 
     public static final ZoneId ZONE_BRASILIA = ZoneId.of("America/Sao_Paulo");
     public static final ZoneId ZONE_UTC = ZoneId.of("UTC");
+    public static final TimeZone TIME_ZONE_BRASILIA = TimeZone.getTimeZone("America/Sao_Paulo");
+
+    /**
+     * Retorna o horario atual de Brasilia como LocalDateTime.
+     * Substitui LocalDateTime.now() para garantir fuso consistente.
+     * @return LocalDateTime atual no fuso America/Sao_Paulo
+     */
+    public static LocalDateTime now() {
+        return LocalDateTime.now(ZONE_BRASILIA);
+    }
+
+    /**
+     * Retorna o horario atual de Brasilia como OffsetDateTime com offset -03:00.
+     * Substitui OffsetDateTime.now() para garantir fuso consistente.
+     * @return OffsetDateTime atual no fuso America/Sao_Paulo
+     */
+    public static OffsetDateTime nowOffset() {
+        return OffsetDateTime.now(ZONE_BRASILIA);
+    }
 
     private static final Locale LOCALE_PT_BR = new Locale("pt", "BR");
 
