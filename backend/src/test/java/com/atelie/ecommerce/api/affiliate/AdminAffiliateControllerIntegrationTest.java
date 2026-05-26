@@ -181,4 +181,24 @@ public class AdminAffiliateControllerIntegrationTest {
             affiliateId, commissionId).with(csrf()))
             .andExpect(status().isForbidden());
     }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    @DisplayName("POST /api/admin/affiliates/{id}/commissions/release - Should return 404 when affiliate not found")
+    void releaseCommissions_ShouldReturn404_WhenAffiliateNotFound() throws Exception {
+        UUID nonExistentAffiliateId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/admin/affiliates/{id}/commissions/release", nonExistentAffiliateId).with(csrf()))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("POST /api/admin/affiliates/{id}/commissions/release - Should return 403 when not ADMIN")
+    @WithMockUser(username = "user", roles = {"USER"})
+    void releaseCommissions_ShouldReturn403_WhenNotAdmin() throws Exception {
+        UUID affiliateId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/admin/affiliates/{id}/commissions/release", affiliateId).with(csrf()))
+            .andExpect(status().isForbidden());
+    }
 }

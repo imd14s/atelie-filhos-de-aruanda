@@ -14,6 +14,7 @@ jest.mock('../../services/affiliateAdminService', () => ({
     getAffiliateCommissions: jest.fn(),
     updateAffiliate: jest.fn(),
     payCommission: jest.fn(),
+    releaseCommissions: jest.fn(),
   },
 }));
 
@@ -504,6 +505,171 @@ describe('AffiliateDetailPage - Commission Payment', () => {
       await waitFor(() => {
         expect(screen.getByText('Resumo Geral')).toBeInTheDocument();
         expect(screen.queryByText('Total Pago')).not.toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('Liberação de Comissões PENDING', () => {
+    const onlyPendingCommissions: CommissionStatement = {
+      commissions: [
+        {
+          id: 'comm-pend-001',
+          affiliateId: 'aff-001',
+          orderId: 'order-pend-001',
+          value: 80,
+          status: CommissionStatus.PENDING,
+          availableAt: '2024-06-20T00:00:00Z',
+          createdAt: '2024-05-20T00:00:00Z',
+        },
+        {
+          id: 'comm-pend-002',
+          affiliateId: 'aff-001',
+          orderId: 'order-pend-002',
+          value: 120,
+          status: CommissionStatus.PENDING,
+          availableAt: '2024-07-10T00:00:00Z',
+          createdAt: '2024-06-10T00:00:00Z',
+        },
+      ],
+      summary: {
+        totalPending: 200,
+        totalAvailable: 0,
+        totalPaid: 0,
+        totalCancelled: 0,
+        pendingCount: 2,
+        availableCount: 0,
+      },
+    };
+
+    it('deve exibir botão Liberar quando há comissões PENDING', async () => {
+      (AffiliateAdminService.getAffiliateCommissions as jest.Mock).mockResolvedValue(onlyPendingCommissions);
+
+      renderDetailPage();
+
+      await waitFor(() => {
+        expect(screen.getByText(/Liberar Disponíveis \(2\)/)).toBeInTheDocument();
+      });
+    });
+
+    it('não deve exibir botão Pagar quando todas comissões são PENDING', async () => {
+      (AffiliateAdminService.getAffiliateCommissions as jest.Mock).mockResolvedValue(onlyPendingCommissions);
+
+      renderDetailPage();
+
+      await waitFor(() => {
+        expect(screen.getByText(/Liberar Disponíveis/)).toBeInTheDocument();
+      });
+
+      expect(screen.queryByText(/Pagar Selecionadas/)).not.toBeInTheDocument();
+    });
+
+    it('não deve exibir botão Liberar quando não há comissões PENDING', async () => {
+      const allAvailable: CommissionStatement = {
+        commissions: [
+          {
+            id: 'comm-001',
+            affiliateId: 'aff-001',
+            orderId: 'order-001',
+            value: 150,
+            status: CommissionStatus.AVAILABLE,
+            availableAt: '2024-06-01T00:00:00Z',
+            createdAt: '2024-05-01T00:00:00Z',
+          },
+        ],
+        summary: { totalPending: 0, totalAvailable: 150, totalPaid: 0, totalCancelled: 0, pendingCount: 0, availableCount: 1 },
+      };
+      (AffiliateAdminService.getAffiliateCommissions as jest.Mock).mockResolvedValue(allAvailable);
+
+      renderDetailPage();
+
+      await waitFor(() => {
+        expect(screen.getByText(/Pagar Selecionadas/)).toBeInTheDocument();
+      });
+
+      expect(screen.queryByText(/Liberar Disponíveis/)).not.toBeInTheDocument();
+    });
+
+    it('deve chamar releaseCommissions ao clicar no botão Liberar', async () => {
+      (AffiliateAdminService.getAffiliateCommissions as jest.Mock).mockResolvedValue(onlyPendingCommissions);
+      (AffiliateAdminService.releaseCommissions as jest.Mock).mockResolvedValue(onlyPendingCommissions);
+
+      renderDetailPage();
+
+      await waitFor(() => {
+        expect(screen.getByText(/Liberar Disponíveis \(2\)/)).toBeInTheDocument();
+      });
+
+      const releaseButton = screen.getByText(/Liberar Disponíveis/).closest('button')!;
+      fireEvent.click(releaseButton);
+
+      await waitFor(() => {
+        expect(AffiliateAdminService.releaseCommissions).toHaveBeenCalledWith('aff-001');
+      });
+    });
+
+    it('deve exibir mensagem de sucesso quando comissões foram liberadas', async () => {
+      (AffiliateAdminService.getAffiliateCommissions as jest.Mock).mockResolvedValue(onlyPendingCommissions);
+
+      const releasedStatement: CommissionStatement = {
+        commissions: [
+          {
+            ...onlyPendingCommissions.commissions[0],
+            status: CommissionStatus.AVAILABLE,
+          },
+          onlyPendingCommissions.commissions[1],
+        ],
+        summary: { totalPending: 120, totalAvailable: 80, totalPaid: 0, totalCancelled: 0, pendingCount: 1, availableCount: 1 },
+      };
+      (AffiliateAdminService.releaseCommissions as jest.Mock).mockResolvedValue(releasedStatement);
+
+      renderDetailPage();
+
+      await waitFor(() => {
+        expect(screen.getByText(/Liberar Disponíveis \(2\)/)).toBeInTheDocument();
+      });
+
+      const releaseButton = screen.getByText(/Liberar Disponíveis/).closest('button')!;
+      fireEvent.click(releaseButton);
+
+      await waitFor(() => {
+        expect(screen.getByText(/1 comissão\(ões\) liberada\(s\)/)).toBeInTheDocument();
+        expect(screen.getByText(/Pagar Selecionadas/)).toBeInTheDocument();
+      });
+    });
+
+    it('deve exibir mensagem informativa quando nada foi liberado (prazo de carência)', async () => {
+      (AffiliateAdminService.getAffiliateCommissions as jest.Mock).mockResolvedValue(onlyPendingCommissions);
+      (AffiliateAdminService.releaseCommissions as jest.Mock).mockResolvedValue(onlyPendingCommissions);
+
+      renderDetailPage();
+
+      await waitFor(() => {
+        expect(screen.getByText(/Liberar Disponíveis \(2\)/)).toBeInTheDocument();
+      });
+
+      const releaseButton = screen.getByText(/Liberar Disponíveis/).closest('button')!;
+      fireEvent.click(releaseButton);
+
+      await waitFor(() => {
+        expect(screen.getByText(/Nenhuma comissão elegível/)).toBeInTheDocument();
+      });
+    });
+
+    it('deve exibir erro quando releaseCommissions falha', async () => {
+      (AffiliateAdminService.getAffiliateCommissions as jest.Mock).mockResolvedValue(onlyPendingCommissions);
+      (AffiliateAdminService.releaseCommissions as jest.Mock).mockRejectedValue(new Error('API down'));
+
+      renderDetailPage();
+
+      await waitFor(() => {
+        expect(screen.getByText(/Liberar Disponíveis \(2\)/)).toBeInTheDocument();
+      });
+
+      const releaseButton = screen.getByText(/Liberar Disponíveis/).closest('button')!;
+      fireEvent.click(releaseButton);
+
+      await waitFor(() => {
+        expect(screen.getByText(/Erro ao liberar comissões/)).toBeInTheDocument();
       });
     });
   });

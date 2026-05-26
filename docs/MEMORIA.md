@@ -4398,3 +4398,57 @@ Banco (constraint NOT NULL em `coupon_usages.order_id`) > Backend (gateway não 
 
 ### Lição Aprendida
 **Quando uma coluna do banco é `NOT NULL`, o gateway que insere precisa receber o valor obrigatoriamente.** Adicionar um campo `NOT NULL` em uma tabela sem propagar pela cadeia de DTOs/gateways resulta em `DataIntegrityViolationException` em produção que vira HTTP 409 — fácil de confundir com conflito de estado. Sempre validar a cadeia completa: schema → entity → gateway → service → caller. Quando o caller já tem o dado disponível (como `order.getId()` em `approveOrder`), propagá-lo é trivial e elimina toda uma classe de bugs.
+
+---
+
+## 2026-05-26 — Botão "Pagar Comissão" não aparece em /affiliates/{id}
+
+### Sintoma
+No dashboard admin (`/affiliates/d01e5323-...`), o botão "Pagar Selecionadas" simplesmente não aparecia. Tabela de comissões podia até ter linhas, mas o CTA de pagar nunca renderizava.
+
+### Causa Raiz (lacuna de design no backend)
+`AffiliateDetailPage.tsx` esconde o botão "Pagar Selecionadas" quando `availableCommissions.length === 0` (correto: pagar só faz sentido para comissões `AVAILABLE`).
+
+O ciclo de vida desenhado é: order aprovado → `AffiliateCommission` criado com `status = PENDING` e `availableAt = now + N dias` (trava de chargeback) → comissão deve ser **liberada** para `AVAILABLE` quando `availableAt` já passou → admin paga.
+
+O método `AffiliateCommissionServiceImpl.releaseCommissions(affiliateId)` existe e funciona (testado em `AffiliateCommissionServiceDDTTest`), mas:
+- **Não estava exposto em endpoint REST.**
+- **Não tinha `@Scheduled` chamando ele.**
+
+Resultado: toda comissão ficava presa em `PENDING` para sempre → botão "Pagar Selecionadas" eternamente escondido.
+
+### Solução — endpoint admin manual
+Optamos por endpoint manual disparado por admin (em vez de scheduler) por dois motivos: feedback imediato no UI e auditoria explícita de quem liberou.
+
+**Backend:**
+- `AdminAffiliateController.releaseCommissions` — novo `POST /api/admin/affiliates/{id}/commissions/release` que valida existência do afiliado, invoca `commissionService.releaseCommissions(affiliateId)` e devolve o statement atualizado (evita round-trip extra no frontend).
+- O service já filtra por `availableAt < now`, então comissões ainda em chargeback hold permanecem PENDING.
+- Testes do controller: 404 quando afiliado inexistente, 403 quando não-ADMIN. Service já tinha cobertura.
+
+**Dashboard:**
+- `AffiliateAdminService.releaseCommissions(affiliateId): Promise<CommissionStatement>` — novo método em `affiliateAdminService.ts`.
+- `AffiliateDetailPage.tsx`:
+  - Botão **"Liberar Disponíveis (N)"** ao lado de "Pagar Selecionadas", renderizado quando há ≥1 comissão `PENDING`. `N` mostra quantas estão presas.
+  - Handler `handleReleaseCommissions` aplica o statement retornado pela API e mostra banner de feedback:
+    - **success** (verde): "X comissão(ões) liberada(s) para pagamento." (quando count AVAILABLE aumentou).
+    - **info** (azul): "Nenhuma comissão elegível no momento (aguardando prazo de carência)." (quando availableAt ainda não venceu para nenhuma).
+    - **error** (vermelho): "Erro ao liberar comissões. Tente novamente." (em caso de falha).
+- 7 testes novos cobrindo: render do botão, ausência de "Pagar" quando só há PENDING, ausência de "Liberar" quando não há PENDING, chamada do service, feedback de sucesso/info/erro.
+
+### Arquivos Alterados
+- `backend/.../api/admin/AdminAffiliateController.java` — novo `@PostMapping("/{id}/commissions/release")`.
+- `backend/.../test/.../api/affiliate/AdminAffiliateControllerIntegrationTest.java` — 2 testes novos (404 + 403).
+- `dashboard/src/services/affiliateAdminService.ts` — `releaseCommissions()`.
+- `dashboard/src/pages/affiliates/AffiliateDetailPage.tsx` — handler, estado, botão, banner.
+- `dashboard/src/pages/affiliates/AffiliateDetailPage.test.tsx` — bloco `Liberação de Comissões PENDING` com 7 testes.
+
+### Validação
+- Backend: `AdminAffiliateControllerIntegrationTest` (14/14) + `AffiliateCommissionServiceDDTTest` (15/15) — verdes.
+- Dashboard: `AffiliateDetailPage.test.tsx` 27/27 (era 20, adicionei 7). Suite completa 331/333 (a 1 falha em `AffiliateApprovalModal` é pré-existente em `dev`).
+- `tsc --noEmit`: clean. `eslint` nos arquivos novos: clean (os 6 erros remanescentes em `AffiliateDetailPage.tsx` são `id-length` pré-existentes — confirmado rodando lint na baseline `dev`).
+
+### Branch
+`fix/affiliate-commission-release` (worktree `../affiliate-commission-release`) a partir de `dev`.
+
+### Lição Aprendida
+**Um service method sem endpoint nem scheduler é apenas código morto até que algo o invoque.** O `releaseCommissions` existia desde o design original e tinha teste de unidade, mas nunca era chamado — o fluxo só funcionava para o caso degenerado de quem usasse o método diretamente em testes. Quando um state transition depende de tempo (chargeback hold de N dias), sempre verificar: (1) existe trigger temporal automático? ou (2) existe ação admin manual? Se nenhum dos dois, o estado é unreachable e a feature está quebrada — mesmo com tests verdes na camada de service.
