@@ -1,81 +1,82 @@
 /**
- * Translates Mercado Pago error codes to user-friendly messages.
- * Follows the rule of not exposing direct API messages.
+ * Translates Mercado Pago error codes into friendly pt-BR messages.
+ * Never expose raw API messages to the end user.
+ * @param error - Mercado Pago error (code string, error object with `code`, or `cause[].code`)
+ * @returns Friendly pt-BR message; falls back to a generic message when the code is unknown
  */
 export const translateMPError = (error: unknown): string => {
-  // If it's a string (direct code or message)
   const errorInfo = error as { code?: string; cause?: { code: string }[]; id?: string };
   const rawCode = typeof error === 'string' ? error : (errorInfo?.code || errorInfo?.cause?.[0]?.code || errorInfo?.id);
   const code = (rawCode || 'default') as string;
 
   const errorMap: Record<string, string> = {
-    // Card / Tokenization Errors
-    '205': 'Invalid card number.',
-    '208': 'Invalid expiration month.',
-    '209': 'Invalid expiration year.',
-    '211': 'Invalid document number.',
-    '212': 'Invalid document type.',
-    '213': 'Invalid document subtype.',
-    '214': 'Invalid document number.',
-    '220': 'Invalid issuing bank.',
-    '221': 'Invalid cardholder name.',
-    '224': 'Invalid security code.',
-    'E301': 'Invalid card number.',
-    'E302': 'Invalid security code.',
-    '316': 'Invalid cardholder name.',
-    '322': 'Invalid document type.',
-    '323': 'Invalid document subtype.',
-    '324': 'Invalid document number.',
-    '325': 'Invalid expiration month.',
-    '326': 'Invalid expiration year.',
-    
-    // Payment API Errors
-    'cc_rejected_bad_filled_card_number': 'Incorrect card number. Verify and try again.',
-    'cc_rejected_bad_filled_date': 'Incorrect expiration date.',
-    'cc_rejected_bad_filled_other': 'Incorrect card details. Verify the fields.',
-    'cc_rejected_bad_filled_security_code': 'Incorrect security code (CVV).',
-    'cc_rejected_blacklist': 'Unable to process payment. Try another card.',
-    'cc_rejected_call_for_authorize': 'Payment not authorized. Contact your bank.',
-    'cc_rejected_card_disabled': 'This card is disabled. Contact your bank or use another.',
-    'cc_rejected_card_error': 'Error processing card. Try again.',
-    'cc_rejected_duplicated_payment': 'Duplicate payment detected. Try again in a few minutes.',
-    'cc_rejected_high_risk': 'Payment declined for security. Try another method or card.',
-    'cc_rejected_insufficient_amount': 'Insufficient balance on card.',
-    'cc_rejected_invalid_installments': 'Invalid installments number for this card.',
-    'cc_rejected_max_attempts': 'Attempts limit exceeded. Try again tomorrow or use another card.',
-    'cc_rejected_other_reason': 'Payment declined by bank. Contact them.',
-    
-    // Generic Integration Errors
-    'empty_token': 'Error processing card data. Try again.',
-    'params_error': 'Incomplete or invalid payment data.',
-    'default': 'Unable to process payment now. Verify data and try again.'
+    // Erros de cartão / tokenização
+    '205': 'Número do cartão inválido.',
+    '208': 'Mês de validade inválido.',
+    '209': 'Ano de validade inválido.',
+    '211': 'Número do documento inválido.',
+    '212': 'Tipo de documento inválido.',
+    '213': 'Subtipo de documento inválido.',
+    '214': 'Número do documento inválido.',
+    '220': 'Banco emissor inválido.',
+    '221': 'Nome do titular inválido.',
+    '224': 'Código de segurança inválido.',
+    'E301': 'Número do cartão inválido.',
+    'E302': 'Código de segurança inválido.',
+    '316': 'Nome do titular inválido.',
+    '322': 'Tipo de documento inválido.',
+    '323': 'Subtipo de documento inválido.',
+    '324': 'Número do documento inválido.',
+    '325': 'Mês de validade inválido.',
+    '326': 'Ano de validade inválido.',
+
+    // Erros da API de pagamento
+    'cc_rejected_bad_filled_card_number': 'Número do cartão incorreto. Verifique e tente novamente.',
+    'cc_rejected_bad_filled_date': 'Data de validade incorreta.',
+    'cc_rejected_bad_filled_other': 'Dados do cartão incorretos. Confira os campos.',
+    'cc_rejected_bad_filled_security_code': 'Código de segurança (CVV) incorreto.',
+    'cc_rejected_blacklist': 'Não foi possível processar o pagamento. Use outro cartão.',
+    'cc_rejected_call_for_authorize': 'Pagamento não autorizado. Entre em contato com seu banco.',
+    'cc_rejected_card_disabled': 'Este cartão está desativado. Contate seu banco ou use outro.',
+    'cc_rejected_card_error': 'Erro ao processar o cartão. Tente novamente.',
+    'cc_rejected_duplicated_payment': 'Pagamento duplicado detectado. Aguarde alguns minutos e tente novamente.',
+    'cc_rejected_high_risk': 'Pagamento recusado por segurança. Use outro método ou cartão.',
+    'cc_rejected_insufficient_amount': 'Saldo insuficiente no cartão.',
+    'cc_rejected_invalid_installments': 'Número de parcelas inválido para este cartão.',
+    'cc_rejected_max_attempts': 'Limite de tentativas atingido. Tente novamente amanhã ou use outro cartão.',
+    'cc_rejected_other_reason': 'Pagamento recusado pelo banco. Entre em contato com ele.',
+
+    // Erros gerais de integração
+    'empty_token': 'Erro ao processar os dados do cartão. Tente novamente.',
+    'params_error': 'Dados de pagamento incompletos ou inválidos.',
+    'default': 'Não foi possível processar o pagamento agora. Verifique os dados e tente novamente.'
   };
 
   return errorMap[code] || errorMap['default'];
 };
 
 /**
- * Mapeia erros de validação do formulário (CardForm)
+ * Maps CardForm validation errors into a friendly pt-BR message.
+ * @param errors - Array of CardForm field errors (each may carry a `field` name)
+ * @returns Friendly pt-BR message pointing to the first invalid field, or empty string
  */
 export const mapCardFormErrors = (errors: unknown[]): string => {
   if (!errors || errors.length === 0) return '';
-  
-  // No CardForm v2, os erros podem vir em formatos variados dependendo do field
-  // Tentamos pegar o primeiro erro relevante
+
   const firstError = errors[0] as { field?: string };
   const fieldName = (firstError && firstError.field) || '';
-  
+
   const fieldMap: Record<string, string> = {
-    'cardNumber': 'Card number',
-    'securityCode': 'Security code',
-    'expirationDate': 'Expiration date',
-    'expirationMonth': 'Expiration month',
-    'expirationYear': 'Expiration year',
-    'cardholderName': 'Cardholder name',
-    'identificationNumber': 'Document number',
-    'installments': 'Installments'
+    'cardNumber': 'número do cartão',
+    'securityCode': 'código de segurança',
+    'expirationDate': 'data de validade',
+    'expirationMonth': 'mês de validade',
+    'expirationYear': 'ano de validade',
+    'cardholderName': 'nome do titular',
+    'identificationNumber': 'número do documento',
+    'installments': 'parcelas'
   };
 
-  const name = fieldMap[fieldName] || 'form field';
-  return `Verify ${name.toLowerCase()} and try again.`;
+  const name = fieldMap[fieldName] || 'os dados do cartão';
+  return `Verifique ${name} e tente novamente.`;
 };

@@ -4,6 +4,35 @@ import { TENANT_HEADER } from './productService';
 import { extractErrorMessage } from './errorUtils';
 
 /**
+ * Maps known backend coupon validation messages to friendlier user-facing copy.
+ * The backend already returns pt-BR text, but some phrasings are too terse or
+ * technical for end users. When no mapping exists, the original message is
+ * preserved so we never lose context.
+ * @param backendMessage - Raw message returned by the backend
+ * @returns Friendlier pt-BR message
+ */
+const friendlyCouponMessage = (backendMessage: string | undefined | null): string => {
+  if (!backendMessage) return 'Não foi possível aplicar este cupom.';
+  const trimmed = backendMessage.trim();
+  const map: Record<string, string> = {
+    'Código de cupom é obrigatório': 'Digite o código do cupom.',
+    'Este cupom expirou.': 'Este cupom expirou e não pode mais ser usado.',
+    'Este cupom atingiu o limite de uso.': 'Este cupom não está mais disponível.',
+    'Este cupom é exclusivo.': 'Este cupom não está disponível para você.',
+    'Criadores não podem usar seus próprios cupons.': 'Você não pode usar seu próprio cupom.',
+    'Este cupom requer assinatura ativa.': 'Este cupom é exclusivo para assinantes ativos.',
+    'Você atingiu o limite de uso deste cupom.': 'Você já usou este cupom o número máximo de vezes.',
+    'Este cupom é válido apenas para produtos específicos.': 'Este cupom só vale para produtos específicos.',
+    'Este cupom não é válido para os produtos no seu carrinho.': 'Este cupom não pode ser aplicado aos produtos do seu carrinho.',
+  };
+  if (map[trimmed]) return map[trimmed];
+  if (trimmed.startsWith('Valor mínimo para este cupom')) {
+    return trimmed.replace('Valor mínimo para este cupom:', 'Compra mínima para este cupom:');
+  }
+  return trimmed;
+};
+
+/**
  * Normalizes a raw coupon object from the backend API into the frontend Coupon interface.
  * The backend CouponResponseDTO uses different field names (discountValue, discountType,
  * minPurchaseAmount, validFrom, expiresAt) than the frontend expects (value, type,
@@ -59,12 +88,14 @@ const marketingService = {
   /**
    * Validates a coupon code against the backend API.
    * The backend returns a CouponValidationResponse wrapper: { valid, message, coupon, discountAmount, finalTotal }.
-   * This function extracts the nested coupon object and normalizes field names.
+   * When `valid` is false the backend still answers with HTTP 200, so axios does NOT throw — we must
+   * inspect the payload and raise an error with the (mapped) backend message ourselves.
    * @param code - Coupon code
    * @param _userId - User ID (unused - backend extracts from JWT)
    * @param cartTotal - Cart total (sent as "total" to backend)
    * @param productIds - Optional product IDs (sent as "items" to backend)
    * @returns Promise with validated and normalized Coupon object
+   * @throws Error with a friendly pt-BR message when the backend rejects the coupon
    */
   validateCoupon: async (code: string, _userId: string, cartTotal: number, productIds?: string[]): Promise<Coupon> => {
     try {
@@ -74,11 +105,19 @@ const marketingService = {
         items: productIds || []
       }, { headers: TENANT_HEADER });
       const wrapper = response.data;
-      const rawCoupon = wrapper.coupon || wrapper;
-      return normalizeCoupon(rawCoupon);
+      if (wrapper && wrapper.valid === false) {
+        throw new Error(friendlyCouponMessage(wrapper.message));
+      }
+      if (!wrapper || !wrapper.coupon) {
+        throw new Error('Não foi possível aplicar este cupom.');
+      }
+      return normalizeCoupon(wrapper.coupon);
     } catch (error: unknown) {
       console.error('[marketingService] Error validating coupon:', error);
-      throw new Error(extractErrorMessage(error, 'Cupom inválido ou expirado.'));
+      if (error instanceof Error && error.message) {
+        throw error;
+      }
+      throw new Error(friendlyCouponMessage(extractErrorMessage(error, 'Cupom inválido ou expirado.')));
     }
   },
 

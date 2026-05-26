@@ -79,7 +79,11 @@ describe('marketingService.validateCoupon', () => {
     expect(result.discountType).toBe('FIXED');
   });
 
-  it('should fallback to raw data when wrapper has no coupon field', async () => {
+  it('should throw friendly error when wrapper has no coupon field', async () => {
+    // Contract: /catalog/coupons/validations always returns a CouponValidationResponse wrapper.
+    // If the wrapper has neither `valid:false` nor a `coupon` object, treat it as an unexpected
+    // shape and surface a friendly error instead of silently returning an empty coupon (which
+    // was the root cause of the "0% discount" bug).
     mockPost.mockResolvedValue({
       data: {
         id: 'c3',
@@ -90,10 +94,8 @@ describe('marketingService.validateCoupon', () => {
       },
     });
 
-    const result = await marketingService.validateCoupon('DIRECT', 'user1', 100);
-
-    expect(result.value).toBe(15);
-    expect(result.code).toBe('DIRECT');
+    await expect(marketingService.validateCoupon('DIRECT', 'user1', 100))
+      .rejects.toThrow('Não foi possível aplicar este cupom.');
   });
 
   it('should normalize type from discountType when type is absent', async () => {
