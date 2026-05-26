@@ -416,7 +416,11 @@ CREATE TABLE public.coupons (
     created_at timestamp without time zone DEFAULT now() NOT NULL,
     updated_at timestamp without time zone DEFAULT now() NOT NULL,
     is_public boolean,
-    requires_subscription boolean
+    requires_subscription boolean,
+    CONSTRAINT chk_coupon_percentage_value
+        CHECK (type <> 'PERCENTAGE' OR (value > 0 AND value <= 25)),
+    CONSTRAINT chk_coupon_fixed_value
+        CHECK (type <> 'FIXED' OR (value > 0 AND value <= 15))
 );
 
 
