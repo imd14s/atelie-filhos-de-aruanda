@@ -85,11 +85,11 @@ export const cartService = {
 
   add: async (product: Partial<Product> & { id: string; name?: string; title?: string; price: number }, quantity: number = 1, variantIdParam: string | null = null): Promise<CartItem[]> => {
     if (product.price < 0) {
-      throw new Error("Invalid price");
+      throw new Error("Preço inválido.");
     }
 
     if (quantity < 1 || quantity > 99) {
-      throw new Error("Quantity must be between 1 and 99");
+      throw new Error("Quantidade deve estar entre 1 e 99.");
     }
 
     const cart = await cartService.get();
@@ -132,7 +132,7 @@ export const cartService = {
 
   updateQuantity: async (productId: string, quantity: number, variantIdParam: string | null = null): Promise<CartItem[]> => {
     if (quantity < 1 || quantity > 99) {
-      throw new Error("Invalid quantity: must be between 1 and 99");
+      throw new Error("Quantidade deve estar entre 1 e 99.");
     }
 
     const cart = await cartService.get();

@@ -410,7 +410,7 @@ useEffect(() => {
                                 if (!config) throw new Error("Sistema de pagamento não inicializado.");
                                 
                                 const cardData = config.getCardFormData();
-                                if (!cardData || !cardData.token) throw new Error("Card tokenization error or invalid fields.");
+                                if (!cardData || !cardData.token) throw new Error("Erro ao validar dados do cartão. Verifique os campos e tente novamente.");
 
                                 const o = pendingOrderRef.current;
                                 if (o) {
@@ -527,7 +527,7 @@ cardFormRef.current = null;
             setAppliedCoupon(result);
             setCouponError('');
         } catch (error: unknown) {
-            setCouponError(error instanceof Error ? error.message : 'Error validating coupon');
+            setCouponError(error instanceof Error ? error.message : 'Não foi possível validar o cupom. Tente novamente.');
             setAppliedCoupon(null);
         } finally {
             setValidatingCoupon(false);
