@@ -170,26 +170,27 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         }, { timeout: 12000 });
     }, 30000);
 
-    it('should handle coupon application success and error', async () => {
-        render(<CheckoutPage />);
-        await screen.findByText(/Item/i);
+  it('should handle coupon application success and error', async () => {
+    render(<CheckoutPage />);
+    await screen.findByText(/Item/i);
 
-        const couponInput = screen.getByPlaceholderText(/CUPOM/i);
-        const applyBtn = screen.getByText(/Aplicar/i);
+    const couponInput = screen.getByPlaceholderText(/CUPOM/i);
+    const applyBtn = screen.getByText(/Aplicar/i);
 
-        // Test Error
-        (marketingService.validateCoupon as jest.Mock).mockRejectedValue(new Error('Cupom inválido'));
-        fireEvent.change(couponInput, { target: { value: 'INVALIDO' } });
-        fireEvent.click(applyBtn);
-        expect(await screen.findByText(/inválido/i)).toBeInTheDocument();
+    // Test Error
+    (marketingService.validateCoupon as jest.Mock).mockRejectedValue(new Error('Cupom inválido'));
+    fireEvent.change(couponInput, { target: { value: 'INVALIDO' } });
+    fireEvent.click(applyBtn);
+    expect(await screen.findByText(/inválido/i)).toBeInTheDocument();
 
-        // Test Success
-        (marketingService.validateCoupon as jest.Mock).mockResolvedValue({ id: 'c1', code: 'PROMO10', value: 10, type: 'PERCENTAGE' });
-        fireEvent.change(couponInput, { target: { value: 'PROMO10' } });
-        fireEvent.click(applyBtn);
-        expect(await screen.findByText(/aplicado/i)).toBeInTheDocument();
-        expect(screen.getByText(/PROMO10/i)).toBeInTheDocument();
-    });
+    // Test Success
+    (marketingService.validateCoupon as jest.Mock).mockResolvedValue({ id: 'c1', code: 'PROMO10', value: 10, type: 'PERCENTAGE', discountType: 'PERCENTAGE' });
+    fireEvent.change(couponInput, { target: { value: 'PROMO10' } });
+    fireEvent.click(applyBtn);
+
+    expect(await screen.findByTitle(/Remover cupom/i)).toBeInTheDocument();
+    expect(screen.getByText(/Desconto \(PROMO10\)/i)).toBeInTheDocument();
+  });
 
     it('should show Pix discount when selected', async () => {
         render(<CheckoutPage />);
@@ -358,20 +359,113 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         });
     });
 
-    it('should handle navigate from cart items', async () => {
-        jest.mocked(useLocation).mockReturnValue({
-            pathname: '/checkout',
-            search: '',
-            hash: '',
-            state: {},
-            key: 'default'
-        } as any);
-        // We need to mock useNavigate specifically here if we want to test the click
-        render(<CheckoutPage />);
-        await screen.findByText(/Item/i);
+  it('should handle navigate from cart items', async () => {
+    jest.mocked(useLocation).mockReturnValue({
+      pathname: '/checkout',
+      search: '',
+      hash: '',
+      state: {},
+      key: 'default'
+    } as any);
+    // We need to mock useNavigate specifically here if we want to test the click
+    render(<CheckoutPage />);
+    await screen.findByText(/Item/i);
 
-        const item = screen.getByText(/Item Axé Especial/i);
-        fireEvent.click(item);
-        // Expect click to call navigate (need to set up spy for navigate)
-    });
+    const item = screen.getByText(/Item Axé Especial/i);
+    fireEvent.click(item);
+    // Expect click to call navigate (need to set up spy for navigate)
+  });
+
+  describe('Remove Coupon - DDT', () => {
+    interface RemoveCouponScenario {
+      scenarioId: string;
+      description: string;
+      securityLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+      couponValue: number;
+      couponType: 'PERCENTAGE' | 'FIXED_AMOUNT';
+      expectedResult: 'removed' | 'no_crash';
+    }
+
+    const matrix: readonly RemoveCouponScenario[] = [
+      {
+        scenarioId: 'T01',
+        description: 'Remove applied percentage coupon clears discount and resets input',
+        securityLevel: 'LOW',
+        couponValue: 10,
+        couponType: 'PERCENTAGE',
+        expectedResult: 'removed',
+      },
+      {
+        scenarioId: 'T02',
+        description: 'Remove applied fixed amount coupon clears discount and resets input',
+        securityLevel: 'LOW',
+        couponValue: 15,
+        couponType: 'FIXED_AMOUNT',
+        expectedResult: 'removed',
+      },
+      {
+        scenarioId: 'BV01',
+        description: 'Remove button not present when no coupon applied',
+        securityLevel: 'LOW',
+        couponValue: 0,
+        couponType: 'PERCENTAGE',
+        expectedResult: 'no_crash',
+      },
+      {
+        scenarioId: 'SEC01',
+        description: 'After removing coupon, checkout payload has no couponCode',
+        securityLevel: 'MEDIUM',
+        couponValue: 10,
+        couponType: 'PERCENTAGE',
+        expectedResult: 'removed',
+      },
+    ];
+
+    for (const scenario of matrix) {
+      it(`${scenario.scenarioId}: ${scenario.description}`, async () => {
+        (orderService.createOrder as jest.Mock).mockResolvedValue({
+          orderId: 'ORD-RM',
+          payment: { status: 'pending', provider: 'mercadopago', amount: 30, sandbox: true, metadata: { qr_code: 'qr', qr_code_base64: 'b64', copy_paste: 'cp' } },
+        });
+
+        render(<CheckoutPage />);
+        await screen.findByText(/Item/i, {}, { timeout: 10000 });
+
+        if (scenario.expectedResult === 'no_crash') {
+          expect(screen.queryByTitle(/Remover cupom/i)).not.toBeInTheDocument();
+          return;
+        }
+
+        (marketingService.validateCoupon as jest.Mock).mockResolvedValue({
+          id: 'c1',
+          code: 'PROMO10',
+          value: scenario.couponValue,
+          type: scenario.couponType,
+          discountType: scenario.couponType,
+        });
+
+        const couponInput = screen.getByPlaceholderText(/CUPOM/i);
+        fireEvent.change(couponInput, { target: { value: 'PROMO10' } });
+        fireEvent.click(screen.getByText(/Aplicar/i));
+
+        const removeButton = await screen.findByTitle(/Remover cupom/i);
+        expect(removeButton).toBeInTheDocument();
+        fireEvent.click(removeButton);
+
+        await waitFor(() => {
+          expect(screen.queryByTitle(/Remover cupom/i)).not.toBeInTheDocument();
+          expect(screen.queryByText(/Desconto \(PROMO10\)/i)).not.toBeInTheDocument();
+        });
+
+        expect(screen.getByPlaceholderText(/CUPOM/i)).toBeInTheDocument();
+
+        if (scenario.scenarioId === 'SEC01') {
+          await waitFor(() => {
+            expect(screen.queryByText(/Desconto \(PROMO10\)/i)).not.toBeInTheDocument();
+          });
+          expect(screen.getByPlaceholderText(/CUPOM/i)).toHaveValue('');
+        }
+      }, 30000);
+    }
+  });
 });

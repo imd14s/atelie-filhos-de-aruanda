@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, User as UserIcon, Pencil } from 'lucide-react';
+import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, User as UserIcon, Pencil, X } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
@@ -534,11 +534,22 @@ cardFormRef.current = null;
         }
     }, [user.id, cart, subtotal]);
 
-    const handleApplyCoupon = () => {
-        validateCurrentCoupon(couponCode);
-    };
+const handleApplyCoupon = () => {
+  validateCurrentCoupon(couponCode);
+};
 
-    // Reatividade: Re-validar cupom automaticamente se o subtotal ou quantidade de itens mudar.
+/**
+ * Removes the currently applied coupon from the checkout.
+ * Resets appliedCoupon, couponCode and couponError states.
+ * No API call is needed — coupon is only committed server-side at order creation.
+ */
+const handleRemoveCoupon = () => {
+  setAppliedCoupon(null);
+  setCouponCode('');
+  setCouponError('');
+};
+
+// Reatividade: Re-validar cupom automaticamente se o subtotal ou quantidade de itens mudar.
     // NÃO incluir validateCurrentCoupon nas deps: sua identidade muda a cada referência nova
     // de `cart` no useCallback original, o que dispararia re-validações redundantes a cada render.
     useEffect(() => {
@@ -1478,41 +1489,59 @@ cardFormRef.current = null;
                                     )}
                                 </div>
 
-                                {/* Cupom */}
-                                <div className="pt-4 border-t border-[#0f2A44]/5">
-                                    <div className="flex gap-2">
-                                        <input
-                                            type="text"
-                                            placeholder="CUPOM DE DESCONTO"
-                                            value={couponCode}
-                                            onChange={(event) => setCouponCode(event.target.value.toUpperCase())}
-                                            className="flex-1 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-[10px] outline-none focus:border-[var(--dourado-suave)] uppercase"
-                                        />
-                                        <button
-                                            onClick={handleApplyCoupon}
-                                            disabled={validatingCoupon || !couponCode}
-                                            className="bg-[var(--azul-profundo)] text-white px-4 py-3 font-lato text-[10px] uppercase tracking-widest hover:bg-[var(--dourado-suave)] transition-all disabled:opacity-30"
-                                        >
-                                            {validatingCoupon ? <Loader2 size={14} className="animate-spin" /> : 'Aplicar'}
-                                        </button>
-                                    </div>
+{/* Cupom */}
+<div className="pt-4 border-t border-[#0f2A44]/5">
+  {appliedCoupon && !couponError ? (
+    <div className="flex items-center justify-between gap-3 bg-green-50 border border-green-200 px-4 py-3 animate-in fade-in">
+      <div className="flex items-center gap-2 min-w-0">
+        <CheckCircle size={14} className="text-green-600 shrink-0" />
+        <span className="text-[10px] text-green-700 font-bold uppercase tracking-wider truncate">
+          {appliedCoupon.code}
+        </span>
+        <span className="text-[10px] text-green-600 font-lato">
+          — {appliedCoupon.type === 'PERCENTAGE' || appliedCoupon.discountType === 'PERCENTAGE'
+            ? `${appliedCoupon.value}% off`
+            : `R$ ${appliedCoupon.value.toFixed(2)} off`}
+        </span>
+      </div>
+      <button
+        onClick={handleRemoveCoupon}
+        aria-label="Remover cupom"
+        title="Remover cupom"
+        className="text-green-600 hover:text-red-500 transition-colors shrink-0 p-1"
+      >
+        <X size={16} />
+      </button>
+    </div>
+  ) : (
+    <div className="flex gap-2">
+      <input
+        type="text"
+        placeholder="CUPOM DE DESCONTO"
+        value={couponCode}
+        onChange={(event) => setCouponCode(event.target.value.toUpperCase())}
+        className="flex-1 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-[10px] outline-none focus:border-[var(--dourado-suave)] uppercase"
+      />
+      <button
+        onClick={handleApplyCoupon}
+        disabled={validatingCoupon || !couponCode}
+        className="bg-[var(--azul-profundo)] text-white px-4 py-3 font-lato text-[10px] uppercase tracking-widest hover:bg-[var(--dourado-suave)] transition-all disabled:opacity-30"
+      >
+        {validatingCoupon ? <Loader2 size={14} className="animate-spin" /> : 'Aplicar'}
+      </button>
+    </div>
+  )}
 
-                                    {/* Mensagem de Erro Premium (Única solicitação visual aceita) */}
-                                    {couponError && (
-                                        <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-100 rounded-sm mt-2 animate-in fade-in slide-in-from-top-1">
-                                            <AlertCircle size={14} className="text-red-500 shrink-0 mt-0.5" />
-                                            <p className="text-[10px] text-red-600 font-bold leading-tight">
-                                                {couponError}
-                                            </p>
-                                        </div>
-                                    )}
-
-                                    {appliedCoupon && !couponError && (
-                                        <p className="text-[10px] text-green-600 mt-2 font-bold animate-in fade-in">
-                                            ✓ Cupom aplicado!
-                                        </p>
-                                    )}
-                                </div>
+  {/* Mensagem de Erro Premium (Única solicitação visual aceita) */}
+  {couponError && (
+    <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-100 rounded-sm mt-2 animate-in fade-in slide-in-from-top-1">
+      <AlertCircle size={14} className="text-red-500 shrink-0 mt-0.5" />
+      <p className="text-[10px] text-red-600 font-bold leading-tight">
+        {couponError}
+      </p>
+    </div>
+  )}
+</div>
 
                                 {(!user.id) ? (
                                     <button
