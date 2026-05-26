@@ -205,19 +205,80 @@ class OrderServiceCoverageTest {
 		verify(inventoryService).addMovement(any(), any(), anyInt(), anyString(), anyString());
 	}
 
-	@Test
-	@DisplayName("createOrder: Estoque insuficiente")
-	void createOrder_InsufficientStock() {
-		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 100);
-		CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
-				null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO, null,
-				userId, null, null, null, null, null, 1);
+ @Test
+    @DisplayName("createOrder: Estoque insuficiente")
+    void createOrder_InsufficientStock() {
+        CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 100);
+        CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO, null,
+                userId, null, null, null, null, null, 1);
 
-		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-		when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
 
-		assertThrows(IllegalStateException.class, () -> orderService.createOrder(request, null));
-	}
+        assertThrows(IllegalStateException.class, () -> orderService.createOrder(request, null));
+    }
+
+    /**
+     * Bug 3 fix: OrderService must throw IllegalArgumentException when coupon
+     * is invalid on re-validation (Zero Trust), instead of silently ignoring it.
+     * Previously, an invalid coupon was silently logged and the order was created
+     * with zero discount — misleading the customer.
+     */
+    @Test
+    @DisplayName("createOrder: Cupom inválido lança exceção (Zero Trust)")
+    void createOrder_InvalidCoupon_ThrowsException() {
+        CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 1);
+        CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO,
+                "INVALID", userId, null, null, null, null, null, 1);
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+        when(couponService.validate(eq("INVALID"), any(), any(), any()))
+                .thenReturn(CouponValidationResult.invalid("Cupom inválido ou expirado."));
+
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
+                () -> orderService.createOrder(request, null));
+        assertTrue(thrown.getMessage().contains("INVALID"));
+        assertTrue(thrown.getMessage().contains("inválido"));
+    }
+
+    /**
+     * Bug 1 fix: couponService.validate must receive productId (not OrderItem.id)
+     * in the cartProductIds list. This test verifies the correct IDs are passed
+     * by capturing the argument and asserting it contains productId values.
+     */
+    @Test
+    @DisplayName("createOrder: Validação de cupom usa productId (não OrderItem.id)")
+    void createOrder_CouponValidationUsesProductId() {
+        CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 1);
+        CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO,
+                "DESC10", userId, null, null, null, null, null, 1);
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+        when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        Coupon coupon = Coupon.builder().code("DESC10").type(Coupon.CouponType.FIXED)
+                .value(new BigDecimal("10.00")).build();
+        when(couponService.validate(anyString(), any(), any(), any()))
+                .thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("10.00")));
+
+        orderService.createOrder(request, null);
+
+        // Capture the cartProductIds argument (4th param) passed to couponService.validate
+        var cartProductIdsCaptor = org.mockito.ArgumentCaptor.forClass(java.util.List.class);
+        verify(couponService).validate(eq("DESC10"), any(), any(), cartProductIdsCaptor.capture());
+
+        @SuppressWarnings("unchecked")
+        java.util.List<String> capturedIds = cartProductIdsCaptor.getValue();
+
+        // Must contain productId values, NOT internal OrderItem IDs
+        assertTrue(capturedIds.contains(productId.toString()),
+                "couponService.validate should receive productId=" + productId + " but got: " + capturedIds);
+    }
 
 	@Test
 	@DisplayName("approveOrder: Sucesso")

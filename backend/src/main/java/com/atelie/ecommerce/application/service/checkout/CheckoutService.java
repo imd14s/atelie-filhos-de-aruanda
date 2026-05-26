@@ -77,8 +77,12 @@ public class CheckoutService {
 					.map(item -> item.productId() != null ? item.productId().toString() : null).filter(Objects::nonNull)
 					.collect(Collectors.toList());
 
+			// Calculate real cart subtotal from database prices (Zero Trust)
+			// DO NOT use request.discount() as cartTotal — it is the client-side discount, not the cart total
+			BigDecimal realCartSubtotal = validationService.calculateCartSubtotal(request.items());
+
 			var couponValidation = validationService.validateCoupon(request.couponCode(), authenticatedUserId,
-					request.discount() != null ? request.discount() : BigDecimal.ZERO, productIds);
+					realCartSubtotal, productIds);
 
 			if (!couponValidation.valid()) {
 				throw new IllegalArgumentException(couponValidation.message());

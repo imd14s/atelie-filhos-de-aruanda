@@ -165,6 +165,34 @@ public class CheckoutValidationService {
 		return couponService.validate(couponCode, userId, cartTotal, cartProductIds);
 	}
 
+	/**
+	 * Calculates the real cart subtotal by looking up variant prices from the database.
+	 * Uses the server-side prices (Zero Trust) instead of client-provided values.
+	 * @param items Cart items with productId, variantId and quantity
+	 * @return The real subtotal sum of (variant.price * quantity) for all items
+	 */
+	public BigDecimal calculateCartSubtotal(
+			List<com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.CheckoutItem> items) {
+		BigDecimal subtotal = BigDecimal.ZERO;
+		for (var item : items) {
+			if (item.variantId() != null) {
+				var variant = variantGateway.findById(item.variantId());
+				if (variant.isPresent()) {
+					BigDecimal price = variant.get().getPrice() != null ? variant.get().getPrice() : BigDecimal.ZERO;
+					subtotal = subtotal.add(price.multiply(BigDecimal.valueOf(item.quantity())));
+				}
+			} else if (item.productId() != null) {
+				var product = productGateway.findById(item.productId());
+				if (product.isPresent() && product.get().getVariants() != null && !product.get().getVariants().isEmpty()) {
+					BigDecimal price = product.get().getVariants().get(0).getPrice() != null
+							? product.get().getVariants().get(0).getPrice() : BigDecimal.ZERO;
+					subtotal = subtotal.add(price.multiply(BigDecimal.valueOf(item.quantity())));
+				}
+			}
+		}
+		return subtotal;
+	}
+
 	public void validateProductsExistAndActive(
 			List<com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.CheckoutItem> items) {
 		for (var item : items) {

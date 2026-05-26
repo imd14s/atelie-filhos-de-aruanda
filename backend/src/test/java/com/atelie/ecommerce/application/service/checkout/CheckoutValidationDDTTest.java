@@ -257,7 +257,96 @@ class CheckoutValidationDDTTest {
 			Class<? extends Exception> expectedError) {
 	}
 
-	record CartLimitScenario(String description, List<CheckoutItem> items, Class<? extends Exception> expectedError,
-			String errorMessage) {
-	}
+ record CartLimitScenario(String description, List<CheckoutItem> items, Class<? extends Exception> expectedError,
+            String errorMessage) {
+    }
+
+    /**
+     * DDT for calculateCartSubtotal — ensures real DB prices are used (Zero Trust),
+     * not client-provided discount values.
+     * @param scenario the subtotal calculation scenario
+     */
+    @ParameterizedTest
+    @MethodSource("provideCartSubtotalScenarios")
+    @DisplayName("[SUBTOTAL] {0}")
+    void calculateCartSubtotal_Scenarios(CartSubtotalScenario scenario) {
+        // Setup mocks for variant lookups
+        for (var mockEntry : scenario.mockEntries()) {
+            when(variantGateway.findById(mockEntry.variantId())).thenReturn(java.util.Optional.of(mockEntry.variant()));
+        }
+        if (scenario.mockProduct() != null) {
+            when(productGateway.findById(scenario.mockProduct().getId()))
+                    .thenReturn(java.util.Optional.of(scenario.mockProduct()));
+        }
+
+        BigDecimal result = validationService.calculateCartSubtotal(scenario.items());
+
+        assertEquals(0, scenario.expectedSubtotal().compareTo(result),
+                "Expected subtotal=" + scenario.expectedSubtotal() + " but got=" + result);
+    }
+
+    static Stream<CartSubtotalScenario> provideCartSubtotalScenarios() {
+        UUID variantId1 = UUID.randomUUID();
+        UUID variantId2 = UUID.randomUUID();
+        UUID productId1 = UUID.randomUUID();
+
+        com.atelie.ecommerce.domain.catalog.model.ProductVariant variant1 =
+                com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
+                        .id(variantId1).price(new BigDecimal("50.00")).build();
+        com.atelie.ecommerce.domain.catalog.model.ProductVariant variant2 =
+                com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
+                        .id(variantId2).price(new BigDecimal("30.00")).build();
+        com.atelie.ecommerce.domain.catalog.model.Product productWithVariants =
+                com.atelie.ecommerce.domain.catalog.model.Product.builder()
+                        .id(productId1)
+                        .variants(java.util.List.of(
+                                com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
+                                        .id(UUID.randomUUID()).price(new BigDecimal("40.00")).build()))
+                        .build();
+
+        return Stream.of(
+                // T01: Single item with variantId — price from DB
+                new CartSubtotalScenario("T01: Single variant item — 1x R$50",
+                        java.util.List.of(new CheckoutItem(UUID.randomUUID(), variantId1, 1)),
+                        java.util.List.of(new MockVariantEntry(variantId1, variant1)),
+                        null, new BigDecimal("50.00")),
+                // T02: Multiple items with variantId — sum of price*qty
+                new CartSubtotalScenario("T02: Two variant items — 2x R$50 + 3x R$30",
+                        java.util.List.of(
+                                new CheckoutItem(UUID.randomUUID(), variantId1, 2),
+                                new CheckoutItem(UUID.randomUUID(), variantId2, 3)),
+                        java.util.List.of(new MockVariantEntry(variantId1, variant1),
+                                new MockVariantEntry(variantId2, variant2)),
+                        null, new BigDecimal("190.00")),
+                // T03: Item without variantId — fallback to product first variant
+                new CartSubtotalScenario("T03: No variantId — uses product first variant price",
+                        java.util.List.of(new CheckoutItem(productId1, null, 2)),
+                        java.util.List.of(),
+                        productWithVariants, new BigDecimal("80.00")),
+                // BV01: Empty cart — subtotal is zero
+                new CartSubtotalScenario("BV01: Empty cart",
+                        java.util.List.of(),
+                        java.util.List.of(),
+                        null, BigDecimal.ZERO),
+                // BV02: Variant not found — contributes zero
+                new CartSubtotalScenario("BV02: Variant not found — zero contribution",
+                        java.util.List.of(new CheckoutItem(UUID.randomUUID(), UUID.randomUUID(), 1)),
+                        java.util.List.of(),
+                        null, BigDecimal.ZERO),
+                // BV03: Variant with null price — treated as zero
+                new CartSubtotalScenario("BV03: Variant with null price",
+                        java.util.List.of(new CheckoutItem(UUID.randomUUID(), variantId1, 1)),
+                        java.util.List.of(new MockVariantEntry(variantId1,
+                                com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
+                                        .id(variantId1).price(null).build())),
+                        null, BigDecimal.ZERO));
+    }
+
+    record MockVariantEntry(UUID variantId, com.atelie.ecommerce.domain.catalog.model.ProductVariant variant) {
+    }
+
+    record CartSubtotalScenario(String description, java.util.List<CheckoutItem> items,
+            java.util.List<MockVariantEntry> mockEntries,
+            com.atelie.ecommerce.domain.catalog.model.Product mockProduct, BigDecimal expectedSubtotal) {
+    }
 }

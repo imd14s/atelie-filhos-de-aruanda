@@ -222,7 +222,7 @@ this.affiliateService = affiliateService;
 		// Desconto por Cupom
 		if (request.couponCode() != null && !request.couponCode().isBlank()) {
 			CouponValidationResult validation = couponService.validate(request.couponCode(), request.userId(),
-					totalOrder, order.getItems().stream().map(OrderItem::getId).collect(Collectors.toList()));
+					totalOrder, order.getItems().stream().map(OrderItem::getProductId).collect(Collectors.toList()));
 
 			if (validation.valid()) {
 				finalDiscount = validation.discountAmount();
@@ -230,6 +230,7 @@ this.affiliateService = affiliateService;
 			} else {
 				log.warn("Tentativa de uso de cupom inválido: {}. Motivo: {}", request.couponCode(),
 						validation.message());
+				throw new IllegalArgumentException("Cupom " + request.couponCode() + " inválido: " + validation.message());
 			}
 		}
 
