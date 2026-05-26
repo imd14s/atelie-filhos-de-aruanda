@@ -191,37 +191,35 @@ void downloadPublic_Unauthenticated_ShouldFail() throws Exception {
     mockMvc.perform(get("/api/media/public/1.jpg")).andExpect(status().isNotFound());
 }
 
-    @Test
-    @WithMockUser
-    @DisplayName("[SI] Path traversal in filename should be rejected")
-    void upload_PathTraversalInFilename_ShouldBeRejected() throws Exception {
-        byte[] content = "malicious-data".getBytes();
-        MockMultipartFile file = new MockMultipartFile("file", "../../../etc/passwd", "text/plain", content);
+	@Test
+	@WithMockUser
+	@DisplayName("[SI] Path traversal in filename should be rejected")
+	void upload_PathTraversalInFilename_ShouldBeRejected() throws Exception {
+		byte[] content = "malicious-data".getBytes();
+		MockMultipartFile file = new MockMultipartFile("file", "../../../etc/passwd", "text/plain", content);
 
-        when(mediaService.upload(any(), any(), anyBoolean()))
-                .thenThrow(new SecurityException("Invalid filename"));
+		when(mediaService.upload(any(), any(), anyBoolean()))
+			.thenThrow(new com.atelie.ecommerce.domain.exception.InvalidEntityException(
+				"filename contém caracteres inválidos (Path Traversal detectado)"));
 
-        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().is4xxClientError());
-    }
+		mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isUnprocessableEntity());
+	}
 
-    @Test
-    @WithMockUser
-    @DisplayName("[SI] XSS attempt in filename should be handled safely")
-    void upload_XSSInFilename_ShouldBeHandled() throws Exception {
-        byte[] content = "image-data".getBytes();
-        String maliciousFilename = "<script>alert('xss')</script>.jpg";
-        MockMultipartFile file = new MockMultipartFile("file", maliciousFilename, "image/jpeg", content);
+	@Test
+	@WithMockUser
+	@DisplayName("[SI] XSS attempt in filename should be rejected")
+	void upload_XSSInFilename_ShouldBeRejected() throws Exception {
+		byte[] content = "image-data".getBytes();
+		String maliciousFilename = "<script>alert('xss')</script>.jpg";
+		MockMultipartFile file = new MockMultipartFile("file", maliciousFilename, "image/jpeg", content);
 
-        MediaAsset mockAsset = mock(MediaAsset.class);
-        when(mockAsset.getId()).thenReturn(1L);
-        when(mockAsset.getStorageKey()).thenReturn("media/" + maliciousFilename);
-        when(mockAsset.getType()).thenReturn("image/jpeg");
-        when(mockAsset.getOriginalFilename()).thenReturn(maliciousFilename);
+		when(mediaService.upload(any(), any(), anyBoolean()))
+			.thenThrow(new com.atelie.ecommerce.domain.exception.InvalidEntityException(
+				"filename contém caracteres inválidos (XSS detectado)"));
 
-        when(mediaService.upload(any(), any(), anyBoolean())).thenReturn(mockAsset);
-
-        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated());
-    }
+		mockMvc.perform(multipart("/api/media").file(file))
+			.andExpect(status().isUnprocessableEntity());
+	}
 
     @Test
     @WithMockUser
@@ -231,19 +229,20 @@ void downloadPublic_Unauthenticated_ShouldFail() throws Exception {
         mockMvc.perform(get("/api/media/public/" + maliciousPath)).andExpect(status().is4xxClientError());
     }
 
-    @Test
-    @WithMockUser
-    @DisplayName("[SI] Null byte injection in filename should be handled")
-    void upload_NullByteInFilename_ShouldBeHandled() throws Exception {
-        byte[] content = "image-data".getBytes();
-        String maliciousFilename = "image%00.jpg";
-        MockMultipartFile file = new MockMultipartFile("file", maliciousFilename, "image/jpeg", content);
+	@Test
+	@WithMockUser
+	@DisplayName("[SI] Null byte injection in filename should be rejected")
+	void upload_NullByteInFilename_ShouldBeRejected() throws Exception {
+		byte[] content = "image-data".getBytes();
+		String maliciousFilename = "image%00.jpg";
+		MockMultipartFile file = new MockMultipartFile("file", maliciousFilename, "image/jpeg", content);
 
-        when(mediaService.upload(any(), any(), anyBoolean()))
-                .thenThrow(new IllegalArgumentException("Invalid filename"));
+		when(mediaService.upload(any(), any(), anyBoolean()))
+			.thenThrow(new com.atelie.ecommerce.domain.exception.InvalidEntityException(
+				"filename contém caracteres inválidos"));
 
-        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isUnprocessableEntity());
-    }
+		mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isUnprocessableEntity());
+	}
 
     @Test
     @WithMockUser
