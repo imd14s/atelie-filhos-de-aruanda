@@ -15,6 +15,7 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.jdbc.Sql;
 
 import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponEntity;
@@ -22,6 +23,7 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponEn
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Sql(scripts = "/db/coupon_value_constraints.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
 class CouponRepositoryTest {
 
 	@Autowired
@@ -51,16 +53,23 @@ class CouponRepositoryTest {
 		}
 	}
 
-	static Stream<Arguments> constraintScenarios() {
-		return Stream.of(
-				Arguments.of(new ConstraintTestCase("Sucesso", "VALOR10", CouponType.FIXED, BigDecimal.TEN, null)),
-				Arguments.of(new ConstraintTestCase("Erro: Código Nulo", null, CouponType.FIXED, BigDecimal.TEN,
-						Exception.class)),
-				Arguments.of(
-						new ConstraintTestCase("Erro: Tipo Nulo", "TIPO_NULL", null, BigDecimal.TEN, Exception.class)),
-				Arguments.of(new ConstraintTestCase("Erro: Valor Nulo", "VAL_NULL", CouponType.FIXED, null,
-						Exception.class)));
-	}
+        static Stream<Arguments> constraintScenarios() {
+                return Stream.of(
+                        Arguments.of(new ConstraintTestCase("Sucesso - FIXED R$10", "VALOR10", CouponType.FIXED, BigDecimal.TEN, null)),
+                        Arguments.of(new ConstraintTestCase("Sucesso - PERCENTAGE 20%", "PCT20", CouponType.PERCENTAGE, BigDecimal.valueOf(20), null)),
+                        Arguments.of(new ConstraintTestCase("Sucesso - PERCENTAGE exatamente 25%", "PCT25", CouponType.PERCENTAGE, new BigDecimal("25"), null)),
+                        Arguments.of(new ConstraintTestCase("Sucesso - FIXED exatamente R$15", "FIX15", CouponType.FIXED, new BigDecimal("15"), null)),
+                        Arguments.of(new ConstraintTestCase("Erro: Código Nulo", null, CouponType.FIXED, BigDecimal.TEN, Exception.class)),
+                        Arguments.of(new ConstraintTestCase("Erro: Tipo Nulo", "TIPO_NULL", null, BigDecimal.TEN, Exception.class)),
+                        Arguments.of(new ConstraintTestCase("Erro: Valor Nulo", "VAL_NULL", CouponType.FIXED, null, Exception.class)),
+                        Arguments.of(new ConstraintTestCase("Erro: PERCENTAGE acima de 25%", "PCT26", CouponType.PERCENTAGE, new BigDecimal("26"), Exception.class)),
+                        Arguments.of(new ConstraintTestCase("Erro: PERCENTAGE valor zero", "PCTZERO", CouponType.PERCENTAGE, BigDecimal.ZERO, Exception.class)),
+                        Arguments.of(new ConstraintTestCase("Erro: PERCENTAGE valor negativo", "PCTNEG", CouponType.PERCENTAGE, new BigDecimal("-1"), Exception.class)),
+                        Arguments.of(new ConstraintTestCase("Erro: FIXED acima de R$15", "FIX16", CouponType.FIXED, new BigDecimal("16"), Exception.class)),
+                        Arguments.of(new ConstraintTestCase("Erro: FIXED valor zero", "FIXZERO", CouponType.FIXED, BigDecimal.ZERO, Exception.class)),
+                        Arguments.of(new ConstraintTestCase("Erro: FIXED valor negativo", "FIXNEG", CouponType.FIXED, new BigDecimal("-1"), Exception.class))
+                );
+        }
 
 	@Test
 	@DisplayName("Erro: Código Duplicado")

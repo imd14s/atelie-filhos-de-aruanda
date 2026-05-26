@@ -137,18 +137,35 @@ class CouponServiceDDTTest {
         @Test
         @DisplayName("[CF] create valid percentage coupon")
         void createValidPercentageCoupon() {
-            Coupon coupon = new Coupon();
-            coupon.setCode("PCT30");
-            coupon.setType(CouponType.PERCENTAGE);
-            coupon.setValue(BigDecimal.valueOf(30));
+                Coupon coupon = new Coupon();
+                coupon.setCode("PCT25");
+                coupon.setType(CouponType.PERCENTAGE);
+                coupon.setValue(BigDecimal.valueOf(25));
 
-            when(couponGateway.findByCode("PCT30")).thenReturn(Optional.empty());
-            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+                when(couponGateway.findByCode("PCT25")).thenReturn(Optional.empty());
+                when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            Coupon result = couponService.create(coupon);
+                Coupon result = couponService.create(coupon);
 
-            assertNotNull(result);
-            assertEquals("PCT30", result.getCode());
+                assertNotNull(result);
+                assertEquals("PCT25", result.getCode());
+        }
+
+        @Test
+        @DisplayName("[CF] create valid fixed coupon at max R$15")
+        void createValidFixedCouponAtMax() {
+                Coupon coupon = new Coupon();
+                coupon.setCode("FIX15");
+                coupon.setType(CouponType.FIXED);
+                coupon.setValue(new BigDecimal("15"));
+
+                when(couponGateway.findByCode("FIX15")).thenReturn(Optional.empty());
+                when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+                Coupon result = couponService.create(coupon);
+
+                assertNotNull(result);
+                assertEquals(new BigDecimal("15"), result.getValue());
         }
 
         @Test
@@ -178,44 +195,98 @@ class CouponServiceDDTTest {
     class CreateBoundary {
 
         @Test
-        @DisplayName("[BC] create with max percentage value 50%")
+        @DisplayName("[BC] create with max percentage value 25%")
         void createWithMaxPercentageValue() {
-            Coupon coupon = new Coupon();
-            coupon.setCode("MAXPCT");
-            coupon.setType(CouponType.PERCENTAGE);
-            coupon.setValue(new BigDecimal("50"));
+                Coupon coupon = new Coupon();
+                coupon.setCode("MAXPCT");
+                coupon.setType(CouponType.PERCENTAGE);
+                coupon.setValue(new BigDecimal("25"));
 
-            when(couponGateway.findByCode("MAXPCT")).thenReturn(Optional.empty());
-            when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+                when(couponGateway.findByCode("MAXPCT")).thenReturn(Optional.empty());
+                when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            Coupon result = couponService.create(coupon);
-            assertNotNull(result);
+                Coupon result = couponService.create(coupon);
+                assertNotNull(result);
         }
 
         @Test
-        @DisplayName("[BC] create with percentage over 50% throws exception")
-        void createWithPercentageOver50() {
-            Coupon coupon = new Coupon();
-            coupon.setCode("OVER50");
-            coupon.setType(CouponType.PERCENTAGE);
-            coupon.setValue(new BigDecimal("51"));
+        @DisplayName("[BC] create with percentage over 25% throws exception")
+        void createWithPercentageOver25() {
+                Coupon coupon = new Coupon();
+                coupon.setCode("OVER25");
+                coupon.setType(CouponType.PERCENTAGE);
+                coupon.setValue(new BigDecimal("26"));
 
-            when(couponGateway.findByCode("OVER50")).thenReturn(Optional.empty());
+                when(couponGateway.findByCode("OVER25")).thenReturn(Optional.empty());
 
-            assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+                assertEquals("Desconto máximo permitido é 25%", ex.getMessage());
         }
 
         @Test
-        @DisplayName("[BC] create with percentage exactly 50.01 throws exception")
-        void createWithPercentage50_01() {
-            Coupon coupon = new Coupon();
-            coupon.setCode("OVER50B");
-            coupon.setType(CouponType.PERCENTAGE);
-            coupon.setValue(new BigDecimal("50.01"));
+        @DisplayName("[BC] create with percentage exactly 25.01 throws exception")
+        void createWithPercentage25_01() {
+                Coupon coupon = new Coupon();
+                coupon.setCode("OVER25B");
+                coupon.setType(CouponType.PERCENTAGE);
+                coupon.setValue(new BigDecimal("25.01"));
 
-            when(couponGateway.findByCode("OVER50B")).thenReturn(Optional.empty());
+                when(couponGateway.findByCode("OVER25B")).thenReturn(Optional.empty());
 
-            assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+                assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+        }
+
+        @Test
+        @DisplayName("[BC] create with fixed value over R$15 throws exception")
+        void createWithFixedValueOver15() {
+                Coupon coupon = new Coupon();
+                coupon.setCode("FIXOVER");
+                coupon.setType(CouponType.FIXED);
+                coupon.setValue(new BigDecimal("15.01"));
+
+                when(couponGateway.findByCode("FIXOVER")).thenReturn(Optional.empty());
+
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+                assertEquals("Valor fixo máximo permitido é R$ 15,00", ex.getMessage());
+        }
+
+        @Test
+        @DisplayName("[BC] create with fixed value exactly R$16 throws exception")
+        void createWithFixedValue16() {
+                Coupon coupon = new Coupon();
+                coupon.setCode("FIX16");
+                coupon.setType(CouponType.FIXED);
+                coupon.setValue(new BigDecimal("16"));
+
+                when(couponGateway.findByCode("FIX16")).thenReturn(Optional.empty());
+
+                assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+        }
+
+        @Test
+        @DisplayName("[BC] create with zero value throws exception")
+        void createWithZeroValue() {
+                Coupon coupon = new Coupon();
+                coupon.setCode("ZEROVAL");
+                coupon.setType(CouponType.PERCENTAGE);
+                coupon.setValue(BigDecimal.ZERO);
+
+                when(couponGateway.findByCode("ZEROVAL")).thenReturn(Optional.empty());
+
+                assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
+        }
+
+        @Test
+        @DisplayName("[BC] create with negative value throws exception")
+        void createWithNegativeValue() {
+                Coupon coupon = new Coupon();
+                coupon.setCode("NEGVAL");
+                coupon.setType(CouponType.FIXED);
+                coupon.setValue(new BigDecimal("-1"));
+
+                when(couponGateway.findByCode("NEGVAL")).thenReturn(Optional.empty());
+
+                assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
         }
 
         @Test
@@ -543,20 +614,148 @@ class CouponServiceDDTTest {
         }
     }
 
-    @Nested
-    @DisplayName("[FE] Domain Failures - Update")
-    class UpdateDomainFailures {
+        @Nested
+        @DisplayName("[FE] Domain Failures - Update")
+        class UpdateDomainFailures {
 
-        @Test
-        @DisplayName("[FE] update not found")
-        void updateNotFound() {
-            when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.empty());
+  @Test
+  @DisplayName("[FE] update not found")
+  void updateNotFound() {
+    Coupon details = new Coupon();
+    details.setType(CouponType.PERCENTAGE);
+    details.setValue(new BigDecimal("10"));
+    when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.empty());
 
-            NotFoundException ex = assertThrows(NotFoundException.class,
-                    () -> couponService.update(COUPON_ID, new Coupon()));
-            assertEquals("Cupom não encontrado.", ex.getMessage());
+    NotFoundException ex = assertThrows(NotFoundException.class,
+        () -> couponService.update(COUPON_ID, details));
+    assertEquals("Cupom não encontrado.", ex.getMessage());
+  }
         }
-    }
+
+        @Nested
+        @DisplayName("[BC] Boundary - Update Value Validation")
+        class UpdateValueValidation {
+
+                @Test
+                @DisplayName("[BC] update with percentage over 25% throws exception")
+                void updateWithPercentageOver25() {
+                        Coupon existing = buildValidFixedCoupon();
+                        Coupon details = new Coupon();
+                        details.setCode("OVER25UPD");
+                        details.setType(CouponType.PERCENTAGE);
+                        details.setValue(new BigDecimal("26"));
+
+                        when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(existing));
+
+                        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                                        () -> couponService.update(COUPON_ID, details));
+                        assertEquals("Desconto máximo permitido é 25%", ex.getMessage());
+                        verify(couponGateway, never()).save(any());
+                }
+
+                @Test
+                @DisplayName("[BC] update with fixed value over R$15 throws exception")
+                void updateWithFixedValueOver15() {
+                        Coupon existing = buildValidFixedCoupon();
+                        Coupon details = new Coupon();
+                        details.setCode("FIXOVERUPD");
+                        details.setType(CouponType.FIXED);
+                        details.setValue(new BigDecimal("15.01"));
+
+                        when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(existing));
+
+                        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                                        () -> couponService.update(COUPON_ID, details));
+                        assertEquals("Valor fixo máximo permitido é R$ 15,00", ex.getMessage());
+                        verify(couponGateway, never()).save(any());
+                }
+
+                @Test
+                @DisplayName("[BC] update with percentage exactly 25% succeeds")
+                void updateWithPercentageExactly25() {
+                        Coupon existing = buildValidFixedCoupon();
+                        Coupon details = new Coupon();
+                        details.setCode("PCT25UPD");
+                        details.setType(CouponType.PERCENTAGE);
+                        details.setValue(new BigDecimal("25"));
+                        details.setUsageLimit(50);
+                        details.setUsageLimitPerUser(5);
+                        details.setMinPurchaseValue(null);
+                        details.setStartDate(null);
+                        details.setEndDate(LocalDateTime.now().plusDays(60));
+                        details.setOwnerId(null);
+                        details.setActive(true);
+                        details.setValidProductIds(new ArrayList<>());
+                        details.setIsPublic(true);
+                        details.setRequiresSubscription(false);
+
+                        when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(existing));
+                        when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+                        Coupon result = couponService.update(COUPON_ID, details);
+
+                        assertEquals(new BigDecimal("25"), result.getValue());
+                        verify(couponGateway).save(any());
+                }
+
+                @Test
+                @DisplayName("[BC] update with fixed value exactly R$15 succeeds")
+                void updateWithFixedValueExactly15() {
+                        Coupon existing = buildValidFixedCoupon();
+                        Coupon details = new Coupon();
+                        details.setCode("FIX15UPD");
+                        details.setType(CouponType.FIXED);
+                        details.setValue(new BigDecimal("15"));
+                        details.setUsageLimit(50);
+                        details.setUsageLimitPerUser(5);
+                        details.setMinPurchaseValue(null);
+                        details.setStartDate(null);
+                        details.setEndDate(LocalDateTime.now().plusDays(60));
+                        details.setOwnerId(null);
+                        details.setActive(true);
+                        details.setValidProductIds(new ArrayList<>());
+                        details.setIsPublic(true);
+                        details.setRequiresSubscription(false);
+
+                        when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(existing));
+                        when(couponGateway.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+                        Coupon result = couponService.update(COUPON_ID, details);
+
+                        assertEquals(new BigDecimal("15"), result.getValue());
+                        verify(couponGateway).save(any());
+                }
+
+                @Test
+                @DisplayName("[BC] update with zero value throws exception")
+                void updateWithZeroValue() {
+                        Coupon existing = buildValidFixedCoupon();
+                        Coupon details = new Coupon();
+                        details.setCode("ZEROUPD");
+                        details.setType(CouponType.PERCENTAGE);
+                        details.setValue(BigDecimal.ZERO);
+
+                        when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(existing));
+
+                        assertThrows(IllegalArgumentException.class, () -> couponService.update(COUPON_ID, details));
+                        verify(couponGateway, never()).save(any());
+                }
+
+                @Test
+                @DisplayName("[BC] update with negative value throws exception")
+                void updateWithNegativeValue() {
+                        Coupon existing = buildValidFixedCoupon();
+                        Coupon details = new Coupon();
+                        details.setCode("NEGUPD");
+                        details.setType(CouponType.FIXED);
+                        details.setValue(new BigDecimal("-5"));
+
+                        when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(existing));
+
+                        assertThrows(IllegalArgumentException.class, () -> couponService.update(COUPON_ID, details));
+                        verify(couponGateway, never()).save(any());
+                }
+        }
 
     @Nested
     @DisplayName("[FI] Infrastructure Failures - Update")
