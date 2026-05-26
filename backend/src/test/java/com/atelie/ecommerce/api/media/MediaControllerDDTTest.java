@@ -2,8 +2,10 @@ package com.atelie.ecommerce.api.media;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -22,6 +24,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.atelie.ecommerce.application.service.media.MediaApplicationService;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 
 /**
@@ -260,11 +263,47 @@ void downloadPublic_Unauthenticated_ShouldFail() throws Exception {
 
         when(mediaService.upload(any(), any(), anyBoolean())).thenReturn(mockAsset);
 
-        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.url").exists())
-                .andExpect(jsonPath("$.url").value("media/test.jpg"))
-                .andExpect(jsonPath("$.internalPath").doesNotExist())
-                .andExpect(jsonPath("$.serverPath").doesNotExist())
-                .andExpect(jsonPath("$.absolutePath").doesNotExist());
-    }
+mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated())
+        .andExpect(jsonPath("$.url").exists())
+        .andExpect(jsonPath("$.url").value("media/test.jpg"))
+        .andExpect(jsonPath("$.internalPath").doesNotExist())
+        .andExpect(jsonPath("$.serverPath").doesNotExist())
+        .andExpect(jsonPath("$.absolutePath").doesNotExist());
+  }
+
+  // ==================== DELETE TESTS ====================
+
+  @Test
+  @WithMockUser(roles = "ADMIN")
+  @DisplayName("[CF] DELETE existing media as ADMIN returns 204")
+  void delete_ExistingMedia_AsAdmin_Returns204() throws Exception {
+    mockMvc.perform(delete("/api/media/1"))
+        .andExpect(status().isNoContent());
+  }
+
+  @Test
+  @DisplayName("[SA] DELETE without auth returns 401")
+  void delete_Unauthenticated_Returns401() throws Exception {
+    mockMvc.perform(delete("/api/media/1"))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @WithMockUser(roles = "CUSTOMER")
+  @DisplayName("[SA] DELETE as CUSTOMER returns 403")
+  void delete_AsCustomer_Returns403() throws Exception {
+    mockMvc.perform(delete("/api/media/1"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @WithMockUser(roles = "ADMIN")
+  @DisplayName("[FE] DELETE non-existent media returns 404")
+  void delete_NonExistentMedia_Returns404() throws Exception {
+    doThrow(new NotFoundException("Media not found with id: 999"))
+        .when(mediaService).delete(999L);
+
+    mockMvc.perform(delete("/api/media/999"))
+        .andExpect(status().isNotFound());
+  }
 }
