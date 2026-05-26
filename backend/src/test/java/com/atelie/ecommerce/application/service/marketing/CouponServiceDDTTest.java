@@ -1161,6 +1161,84 @@ class CouponServiceDDTTest {
             assertNotNull(result);
             assertEquals(1, result.getTotalElements());
         }
+
+        @Test
+        @DisplayName("[CF] getMyCoupons drops a coupon already redeemed by the user up to usageLimitPerUser")
+        void getMyCouponsDropsAlreadyRedeemed() {
+            Pageable pageable = Pageable.ofSize(10);
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setUsageLimitPerUser(1);
+            when(couponGateway.findMyCoupons(USER_ID, pageable))
+                    .thenReturn(new PageImpl<>(List.of(coupon), pageable, 1));
+            when(couponUserUsageGateway.getUsageCount(coupon.getId(), USER_ID)).thenReturn(1);
+
+            Page<Coupon> result = couponService.getMyCoupons(USER_ID, pageable);
+
+            assertEquals(0, result.getTotalElements(),
+                    "cupom que o usuario ja usou no limite deve sumir da pagina de beneficios");
+        }
+
+        @Test
+        @DisplayName("[CF] getMyCoupons keeps a coupon the user has not yet redeemed")
+        void getMyCouponsKeepsFresh() {
+            Pageable pageable = Pageable.ofSize(10);
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setUsageLimitPerUser(1);
+            when(couponGateway.findMyCoupons(USER_ID, pageable))
+                    .thenReturn(new PageImpl<>(List.of(coupon), pageable, 1));
+            when(couponUserUsageGateway.getUsageCount(coupon.getId(), USER_ID)).thenReturn(0);
+
+            Page<Coupon> result = couponService.getMyCoupons(USER_ID, pageable);
+
+            assertEquals(1, result.getTotalElements(),
+                    "cupom ainda nao usado pelo usuario continua disponivel");
+        }
+
+        @Test
+        @DisplayName("[CF] getMyCoupons drops expired coupon")
+        void getMyCouponsDropsExpired() {
+            Pageable pageable = Pageable.ofSize(10);
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setEndDate(LocalDateTime.now().minusDays(1));
+            when(couponGateway.findMyCoupons(USER_ID, pageable))
+                    .thenReturn(new PageImpl<>(List.of(coupon), pageable, 1));
+
+            Page<Coupon> result = couponService.getMyCoupons(USER_ID, pageable);
+
+            assertEquals(0, result.getTotalElements(),
+                    "cupom expirado nao deve aparecer na pagina");
+        }
+
+        @Test
+        @DisplayName("[CF] getMyCoupons drops globally exhausted coupon (usedCount >= usageLimit)")
+        void getMyCouponsDropsGloballyExhausted() {
+            Pageable pageable = Pageable.ofSize(10);
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setUsageLimit(10);
+            coupon.setUsedCount(10);
+            when(couponGateway.findMyCoupons(USER_ID, pageable))
+                    .thenReturn(new PageImpl<>(List.of(coupon), pageable, 1));
+
+            Page<Coupon> result = couponService.getMyCoupons(USER_ID, pageable);
+
+            assertEquals(0, result.getTotalElements(),
+                    "cupom com limite global esgotado nao deve aparecer");
+        }
+
+        @Test
+        @DisplayName("[CF] getMyCoupons drops coupon owned by the user (anti self-purchase)")
+        void getMyCouponsDropsOwnCoupon() {
+            Pageable pageable = Pageable.ofSize(10);
+            Coupon coupon = buildValidFixedCoupon();
+            coupon.setOwnerId(USER_ID);
+            when(couponGateway.findMyCoupons(USER_ID, pageable))
+                    .thenReturn(new PageImpl<>(List.of(coupon), pageable, 1));
+
+            Page<Coupon> result = couponService.getMyCoupons(USER_ID, pageable);
+
+            assertEquals(0, result.getTotalElements(),
+                    "criadores nao podem usar o proprio cupom — não deve aparecer");
+        }
     }
 
     @Nested

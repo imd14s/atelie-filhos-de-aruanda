@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -108,9 +109,52 @@ private final AffiliateCouponService affiliateCouponService;
 		}
 	}
 
+	/**
+	 * Returns the coupons currently REDEEMABLE by the user (the "Cupons e Benefícios" page).
+	 * The gateway query only filters by ownership/visibility, so the user could still see
+	 * coupons that are already exhausted for them (per-user limit reached), globally
+	 * exhausted (usedCount >= usageLimit) or expired. This method discards those cases so
+	 * a coupon that the user already redeemed up to usageLimitPerUser disappears from the
+	 * page after the order is paid.
+	 *
+	 * @param userId   authenticated user
+	 * @param pageable paging requested by the caller
+	 * @return page of coupons the user can still apply at checkout
+	 */
 	@Transactional(readOnly = true)
 	public Page<Coupon> getMyCoupons(UUID userId, Pageable pageable) {
-		return couponGateway.findMyCoupons(userId, pageable);
+		Page<Coupon> candidates = couponGateway.findMyCoupons(userId, pageable);
+		LocalDateTime currentMoment = LocalDateTime.now();
+		List<Coupon> redeemable = candidates.getContent().stream()
+				.filter(coupon -> isStillRedeemableBy(coupon, userId, currentMoment))
+				.collect(java.util.stream.Collectors.toList());
+		return new PageImpl<>(redeemable, pageable, redeemable.size());
+	}
+
+	/**
+	 * Mirrors the rules of validateRegularCoupon that the user can verify upfront
+	 * (without a cart): expiry, global usage cap, per-user usage cap and creator
+	 * anti self-purchase. cartTotal-dependent rules (min purchase, product
+	 * restriction) are NOT checked here — they still gate redemption at checkout.
+	 */
+	private boolean isStillRedeemableBy(Coupon coupon, UUID userId, LocalDateTime currentMoment) {
+		if (coupon.getEndDate() != null && coupon.getEndDate().isBefore(currentMoment)) {
+			return false;
+		}
+		if (coupon.getUsageLimit() != null
+				&& (coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) >= coupon.getUsageLimit()) {
+			return false;
+		}
+		if (coupon.getOwnerId() != null && userId != null && coupon.getOwnerId().equals(userId)) {
+			return false;
+		}
+		if (coupon.getUsageLimitPerUser() != null && coupon.getUsageLimitPerUser() > 0 && userId != null) {
+			int used = couponUserUsageGateway.getUsageCount(coupon.getId(), userId);
+			if (used >= coupon.getUsageLimitPerUser()) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
