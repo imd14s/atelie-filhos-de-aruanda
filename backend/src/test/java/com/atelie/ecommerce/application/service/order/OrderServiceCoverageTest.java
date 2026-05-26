@@ -182,8 +182,10 @@ class OrderServiceCoverageTest {
 	}
 
 	@Test
-	@DisplayName("createOrder: Sucesso com cupom")
-	void createOrder_Success_WithCoupon() {
+	@DisplayName("createOrder: Sucesso com cupom + PIX (acumulativo)")
+	void createOrder_Success_WithCouponAndPix() {
+		// 2 × R$ 100 = subtotal R$ 200; cupom FIXED 10 → finalDiscount cupom = 10;
+		// PIX 5% sobre (200 - 10) = 190 → +9.50; total final discount = 19.50
 		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
 		CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
 				null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO, "DESC10",
@@ -201,8 +203,76 @@ class OrderServiceCoverageTest {
 		Order result = orderService.createOrder(request, null);
 
 		assertNotNull(result);
-		assertEquals(new BigDecimal("10.00"), result.getDiscount());
+		assertEquals(0, result.getDiscount().compareTo(new BigDecimal("19.50")),
+				"cupom 10 + PIX 5% de (200-10) = 19.50 acumulado");
 		verify(inventoryService).addMovement(any(), any(), anyInt(), anyString(), anyString());
+	}
+
+	@Test
+	@DisplayName("createOrder: PIX puro (sem cupom) aplica 5% sobre subtotal")
+	void createOrder_PixOnly_FivePercentOfSubtotal() {
+		// 2 × R$ 100 = 200; PIX 5% sobre 200 = 10
+		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
+		CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-456", "Client", "c@e.com", List.of(itemReq),
+				null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO, null,
+				userId, null, null, null, null, null, 1);
+
+		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+		when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+		when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+		Order result = orderService.createOrder(request, null);
+
+		assertNotNull(result);
+		assertEquals(0, result.getDiscount().compareTo(new BigDecimal("10.00")),
+				"PIX 5% sobre subtotal 200 = 10");
+	}
+
+	@Test
+	@DisplayName("createOrder: Cupom + cartão (não-PIX) → só cupom, sem PIX")
+	void createOrder_CouponWithCardPayment_NoPixDiscount() {
+		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
+		CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", "c@e.com", List.of(itemReq),
+				null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "card", BigDecimal.ZERO,
+				"DESC10", userId, null, null, null, null, null, 1);
+
+		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+		when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+		when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+		Coupon coupon = Coupon.builder().code("DESC10").type(Coupon.CouponType.FIXED).value(new BigDecimal("10.00"))
+				.build();
+		when(couponService.validate(any(), any(), any(), any()))
+				.thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("10.00")));
+
+		Order result = orderService.createOrder(request, null);
+
+		assertEquals(0, result.getDiscount().compareTo(new BigDecimal("10.00")),
+				"pagamento em cartão não dispara desconto PIX, só o cupom");
+	}
+
+	@Test
+	@DisplayName("createOrder: Cap de 50% protege contra over-discount cupom+pix combinados")
+	void createOrder_CombinedDiscountCappedAt50Percent() {
+		// 2 × R$ 100 = 200; cupom FIXED 95 + PIX 5% (200-95) ≈ 5.25 = 100.25 > 100 cap
+		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
+		CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-CAP", "Client", "c@e.com", List.of(itemReq),
+				null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO, "BIG",
+				userId, null, null, null, null, null, 1);
+
+		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+		when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+		when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+		Coupon coupon = Coupon.builder().code("BIG").type(Coupon.CouponType.FIXED).value(new BigDecimal("95.00"))
+				.build();
+		when(couponService.validate(any(), any(), any(), any()))
+				.thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("95.00")));
+
+		Order result = orderService.createOrder(request, null);
+
+		assertEquals(0, result.getDiscount().compareTo(new BigDecimal("100.00")),
+				"desconto total capped em 50% do subtotal (R$ 100 para subtotal 200)");
 	}
 
  @Test

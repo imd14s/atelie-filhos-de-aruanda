@@ -88,6 +88,7 @@ public class MercadoPagoGatewayAdapter implements PaymentGatewayPort {
 					request.getAddressState(),
 					request.getAddressZipCode(),
 					request.getAmount(),
+					null,
 					null);
 			mpRequest.put("shipping", shipping);
 		}

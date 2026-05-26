@@ -245,7 +245,7 @@ class CheckoutServiceDDTTest {
                 null, "12345678901", "CPF", "11988887777", scenario.paymentMethod().equals("card") ? 12 : 1,
                 List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
                 new CheckoutProcessRequest.CheckoutShipping(street, "123", null, "Centro", "Cidade", "SP", "12345678",
-                        BigDecimal.TEN, "correios"),
+                        BigDecimal.TEN, "correios", "MELHOR_ENVIO"),
                 scenario.couponCode(), scenario.discount(), false, null, null, null, null, null, null);
     }
 
@@ -275,7 +275,7 @@ class CheckoutServiceDDTTest {
                     "token", null, "12345678901", "CPF", "11988887777", 1,
                     List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), variantId, 2)),
                     new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
-                            "12345678", BigDecimal.TEN, "correios"),
+                            "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO"),
                     "DESC10", clientDiscount, false, null, null, null, null, null, null);
 
             // Mock calculateCartSubtotal to return the REAL subtotal

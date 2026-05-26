@@ -14,6 +14,7 @@ import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData,
 import type { CardFormInstance } from '../types/mercadopago';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
 import { mapCardFormErrors } from '../utils/paymentUtils';
+import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, CartItemForTotals } from '../utils/checkoutCalculations';
 import { useToast } from '../context/ToastContext';
 
 interface CheckoutFormData {
@@ -124,29 +125,13 @@ const CheckoutPage: React.FC = () => {
   const [selectedInstallments, setSelectedInstallments] = useState<number | null>(null);
   const [fetchingInstallments, setFetchingInstallments] = useState<boolean>(false);
 
-    // Cálculos de preço
+    // Cálculos de preço — fórmula compartilhada com o backend (OrderService.createOrder).
+    // Testes em src/utils/checkoutCalculations.test.ts congelam os cenários acumulativos.
     const subtotal = Array.isArray(cart) ? cart.reduce((accumulator, item) => accumulator + (item.price * item.quantity), 0) : 0;
-const discount = appliedCoupon
-  ? (() => {
-    const couponValue = Number(appliedCoupon.value) || 0;
-    const isPercentage = appliedCoupon.type === 'PERCENTAGE' || appliedCoupon.discountType === 'PERCENTAGE';
-    if (isPercentage) {
-      const validIds = appliedCoupon.validProductIds;
-      const discountBase = (validIds && validIds.length > 0)
-        ? cart.filter(item => validIds.includes(item.id))
-          .reduce((accumulated, item) => accumulated + (Number(item.price) || 0) * item.quantity, 0)
-        : subtotal;
-      return discountBase * (couponValue / 100);
-    }
-    return couponValue;
-  })()
-  : 0;
-
-    // Aplicar desconto de PIX conforme configuração do backend
+    const discount = calculateCouponDiscount(cart as CartItemForTotals[], appliedCoupon);
     const effectivePixDiscountPercent = config?.pix?.discountPercent ?? 0;
-    const pixDiscount = (user.id && formData.metodoPagamento === 'pix') ? (subtotal * (effectivePixDiscountPercent / 100)) : 0;
-
-    const total = Math.max(0, subtotal + (currentShipping?.price || 0) - discount - pixDiscount);
+    const pixDiscount = calculatePixDiscount(subtotal, discount, formData.metodoPagamento, effectivePixDiscountPercent, !!user.id);
+    const total = calculateFinalTotal(subtotal, currentShipping?.price || 0, discount, pixDiscount);
 
     /**
      * Calcula opções de frete para o CEP informado e ajusta o frete atualmente selecionado.
@@ -730,7 +715,8 @@ const handleRemoveCoupon = () => {
                     complement: formData.complemento
                 },
                 shipping: {
-                    service: currentShipping?.provider,
+                    serviceId: currentShipping?.id ?? currentShipping?.provider,
+                    providerCode: currentShipping?.providerCode,
                     price: currentShipping?.price
                 },
                 paymentMethod: formData.metodoPagamento,
