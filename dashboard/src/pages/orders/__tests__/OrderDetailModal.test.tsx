@@ -127,13 +127,15 @@ const createMockOrder = (overrides: Partial<Order> = {}): Order => ({
     trackingCode: 'AB123456789BR',
     items: [
         {
-            productId: 'prod-1',
-            productName: 'Produto Teste',
-            quantity: 2,
-            unitPrice: 75.00,
-            totalPrice: 150.00,
-            productImage: '/images/product.jpg',
-            sku: 'TEST-001'
+	productId: 'prod-1',
+		productName: 'Produto Teste',
+		quantity: 2,
+		unitPrice: 75.00,
+		totalPrice: 150.00,
+		productImage: '/images/product.jpg',
+		sku: 'TEST-001',
+		color: 'Azul',
+		size: 'G'
         }
     ],
     ...overrides
@@ -504,7 +506,47 @@ describe('OrderDetailModal Component - DDT', () => {
         });
     });
 
-    describe('Boundary Cases', () => {
+	describe('Color and Size Display', () => {
+		it('should render color and size when present in order items', () => {
+			const mockOrder = createMockOrder();
+			render(
+				<OrderDetailModal
+					isOpen={true}
+					onClose={mockOnClose}
+					order={mockOrder}
+				/>
+			);
+
+			expect(screen.getByText('— Azul')).toBeInTheDocument();
+			expect(screen.getByText('/ G')).toBeInTheDocument();
+		});
+
+		it('should not render color or size when absent', () => {
+			const mockOrder = createMockOrder({
+				items: [{
+					productId: 'prod-1',
+					productName: 'Produto Teste',
+					quantity: 2,
+					unitPrice: 75.00,
+					totalPrice: 150.00,
+					productImage: '/images/product.jpg',
+					sku: 'TEST-001'
+				}]
+			});
+			render(
+				<OrderDetailModal
+					isOpen={true}
+					onClose={mockOnClose}
+					order={mockOrder}
+				/>
+			);
+
+			expect(screen.queryByText(/Azul/)).not.toBeInTheDocument();
+			expect(screen.queryByText(/\/ G/)).not.toBeInTheDocument();
+		});
+	});
+
+	describe('Boundary Cases', () => {
         it('should not show cancel button for already canceled order', () => {
             const mockOrder = createMockOrder({ status: 'CANCELED' });
             render(

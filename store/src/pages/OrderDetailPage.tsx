@@ -206,12 +206,17 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                         />
                                     </Link>
                                     <div className="flex-1">
-                                        <Link 
-                                            to={`/produto/${item.productId}`}
-                                            className="text-sm font-semibold text-gray-800 hover:text-blue-600 transition-colors block mb-0.5"
-                                        >
-                                            {item.productName || item.product?.name || item.product?.title || 'Produto'}
-                                        </Link>
+						<Link
+							to={`/produto/${item.productId}`}
+							className="text-sm font-semibold text-gray-800 hover:text-blue-600 transition-colors block mb-0.5"
+						>
+							{item.productName || item.product?.name || item.product?.title || 'Produto'}
+						</Link>
+						{(item.color || item.size) && (
+							<span className="text-xs text-gray-400">
+								{item.color && <>{item.color}</>}{item.color && item.size && ' / '}{item.size && <>{item.size}</>}
+							</span>
+						)}
                                         <p className="text-xs text-gray-400">Qtd: {item.quantity}</p>
                                     </div>
                                     <div className="text-sm font-bold text-gray-800">

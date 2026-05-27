@@ -55,6 +55,12 @@ public class OrderItemEntity {
 
 	private BigDecimal discount;
 
+	@Column(name = "color")
+	private String color;
+
+	@Column(name = "size")
+	private String size;
+
 	@PrePersist
 	protected void onCreate() {
 		if (id == null)

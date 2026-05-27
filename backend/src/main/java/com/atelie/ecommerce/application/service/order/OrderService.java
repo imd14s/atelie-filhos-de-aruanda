@@ -186,7 +186,10 @@ this.affiliateService = affiliateService;
 					.add(OrderItem.builder().id(UUID.randomUUID().toString()).productId(product.getId().toString())
 							.variantId(finalTVariantId != null ? finalTVariantId.toString() : null)
 							.productName(variant.getTitle()).sku(variant != null ? variant.getSku() : null)
-							.productImage(variant != null ? variant.getImageUrl() : null).quantity(itemReq.quantity())
+							.productImage(variant != null ? variant.getImageUrl() : null)
+				.color(variant != null ? variant.getColor() : null)
+				.size(variant != null ? variant.getSize() : null)
+				.quantity(itemReq.quantity())
 							.price(finalPrice).discount(BigDecimal.ZERO).build());
 		}
 

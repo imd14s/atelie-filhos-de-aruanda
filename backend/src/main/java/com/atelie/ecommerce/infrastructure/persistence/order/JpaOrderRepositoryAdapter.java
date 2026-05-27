@@ -213,10 +213,13 @@ entity.setUtmSource(order.getUtmSource());
 				entity.setVariant(entityManager.getReference(
 						com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity.class,
 						UUID.fromString(item.getVariantId())));
-			} catch (Exception exception) {
-				// Ignore missing variant ref
+		} catch (Exception exception) {
+			// Ignore missing variant ref
 			}
 		}
+
+		entity.setColor(item.getColor());
+		entity.setSize(item.getSize());
 
 		return entity;
 	}
@@ -273,7 +276,10 @@ entity.setUtmSource(order.getUtmSource());
 		return OrderItem.builder().id(entity.getId().toString())
 				.productId(entity.getProduct() != null ? entity.getProduct().getId().toString() : null)
 				.variantId(entity.getVariant() != null ? entity.getVariant().getId().toString() : null)
-				.productName(name).productImage(image).sku(itemSku).quantity(entity.getQuantity())
+				.productName(name).productImage(image).sku(itemSku)
+			.color(entity.getColor() != null ? entity.getColor() : (entity.getVariant() != null ? entity.getVariant().getColor() : null))
+			.size(entity.getSize() != null ? entity.getSize() : (entity.getVariant() != null ? entity.getVariant().getSize() : null))
+			.quantity(entity.getQuantity())
 				.price(entity.getUnitPrice()).discount(entity.getDiscount()).build();
 	}
 }
