@@ -2,6 +2,8 @@ package com.atelie.ecommerce.api.catalog.product;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -32,6 +34,7 @@ import com.atelie.ecommerce.application.dto.catalog.product.ProductVariantRespon
 import com.atelie.ecommerce.application.dto.catalog.product.UpdateVariantRequest;
 import com.atelie.ecommerce.application.service.catalog.product.ProductVariantService;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -246,4 +249,58 @@ class ProductVariantControllerIntegrationTest {
         .content(invalidJson))
         .andExpect(status().isUnprocessableEntity());
   }
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	@DisplayName("[CF] DELETE existing variant as ADMIN returns 204")
+	void delete_ExistingVariant_AsAdmin_ShouldReturn204() throws Exception {
+		UUID variantId = UUID.randomUUID();
+		doNothing().when(productVariantService).delete(productId, variantId);
+
+		mockMvc.perform(delete("/api/products/{productId}/variants/{variantId}", productId, variantId))
+				.andExpect(status().isNoContent());
+	}
+
+	@Test
+	@DisplayName("[SA] DELETE without auth returns 401")
+	void delete_Unauthenticated_ShouldReturn401() throws Exception {
+		UUID variantId = UUID.randomUUID();
+
+		mockMvc.perform(delete("/api/products/{productId}/variants/{variantId}", productId, variantId))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	@WithMockUser(roles = "CUSTOMER")
+	@DisplayName("[SA] DELETE as CUSTOMER returns 403")
+	void delete_AsCustomer_ShouldReturn403() throws Exception {
+		UUID variantId = UUID.randomUUID();
+
+		mockMvc.perform(delete("/api/products/{productId}/variants/{variantId}", productId, variantId))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	@DisplayName("[FE] DELETE non-existent variant returns 404")
+	void delete_NonExistentVariant_ShouldReturn404() throws Exception {
+		UUID variantId = UUID.randomUUID();
+		doThrow(new NotFoundException("Variante não encontrada"))
+				.when(productVariantService).delete(productId, variantId);
+
+		mockMvc.perform(delete("/api/products/{productId}/variants/{variantId}", productId, variantId))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	@DisplayName("[FE] DELETE only variant returns 409")
+	void delete_OnlyVariant_ShouldReturn409() throws Exception {
+		UUID variantId = UUID.randomUUID();
+		doThrow(new ConflictException("Produto deve ter ao menos 1 variante"))
+				.when(productVariantService).delete(productId, variantId);
+
+		mockMvc.perform(delete("/api/products/{productId}/variants/{variantId}", productId, variantId))
+				.andExpect(status().isConflict());
+	}
 }

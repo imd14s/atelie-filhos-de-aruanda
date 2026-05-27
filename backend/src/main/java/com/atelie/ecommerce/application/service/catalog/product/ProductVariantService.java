@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -18,10 +19,12 @@ import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.inventory.MovementType;
+import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 
 /**
@@ -38,6 +41,7 @@ public class ProductVariantService {
 	private final InventoryService inventoryService;
 	private final ProductPersistenceMapper persistenceMapper;
 	private final SecurityValidator securityValidator;
+	private final MediaCleanupRegistrar mediaCleanupRegistrar;
 
 	/**
 	 * Cria uma nova variante para um produto existente. Gera SKU e GTIN
@@ -210,12 +214,61 @@ public class ProductVariantService {
   * Paginação.
   * @return Página de variantes filtradas.
   */
-  @Transactional(readOnly = true)
-  public Page<ProductVariant> searchAndFilterVariants(String query, UUID categoryId, String stockFilter,
-  Pageable pageable) {
+	@Transactional(readOnly = true)
+	public Page<ProductVariant> searchAndFilterVariants(String query, UUID categoryId, String stockFilter,
+			Pageable pageable) {
 		return persistenceMapper.toDomainVariantsPage(variantRepository.findAll(
 				com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantSpecification
 						.filterVariants(query, categoryId, stockFilter),
 				pageable));
+	}
+
+	/**
+	 * Deletes a product variant by its ID. Enforces business rules:
+	 * - Product must exist
+	 * - Variant must exist and belong to the product
+	 * - Product must retain at least one variant
+	 * - If the deleted variant is the main variant, auto-promotes another variant
+	 * - Schedules cleanup of variant media URLs
+	 *
+	 * @param productId the ID of the parent product; must not be null
+	 * @param variantId the ID of the variant to delete; must not be null
+	 * @throws NotFoundException if the product or variant is not found
+	 * @throws ConflictException if the variant is the only one for the product
+	 */
+	@SuppressWarnings("PMD.UnusedLocalVariable")
+	@Transactional
+	public void delete(UUID productId, UUID variantId) {
+		ProductEntity product = productRepository.findById(productId)
+				.orElseThrow(() -> new NotFoundException("Produto não encontrado"));
+
+		ProductVariantEntity variantEntity = variantRepository.findById(variantId)
+				.orElseThrow(() -> new NotFoundException("Variante não encontrada"));
+
+		if (!variantEntity.getProduct().getId().equals(productId)) {
+			throw new NotFoundException("Variante não encontrada");
+		}
+
+		List<ProductVariantEntity> productVariants = variantRepository.findByProductId(productId);
+
+		if (productVariants.size() <= 1) {
+			throw new ConflictException("Produto deve ter ao menos 1 variante");
+		}
+
+		if (Boolean.TRUE.equals(variantEntity.getIsMain())) {
+			variantRepository.resetMainVariant(productId);
+			productVariants.stream()
+					.filter(remaining -> !remaining.getId().equals(variantId))
+					.findFirst()
+					.ifPresent(nextMain -> nextMain.setIsMain(true));
+		}
+
+		List<String> mediaUrls = variantEntity.getMedia().stream()
+				.map(ProductMediaEntity::getUrl)
+				.toList();
+
+		variantRepository.delete(variantEntity);
+
+		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
 	}
 }
