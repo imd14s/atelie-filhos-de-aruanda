@@ -166,6 +166,28 @@ describe('marketingService.validateCoupon', () => {
     expect(result.startDate).toBe('2026-06-01T00:00:00');
     expect(result.endDate).toBe('2026-12-01T00:00:00');
   });
+
+  it('should pass paymentMethod to the backend and surface friendly cap exceeded message', async () => {
+    mockPost.mockResolvedValue({
+      data: {
+        valid: false,
+        message: 'Desconto excede o limite máximo de 25% do subtotal.',
+        coupon: null,
+        discountAmount: 0,
+        finalTotal: 100,
+      },
+    });
+
+    await expect(marketingService.validateCoupon('TOOBIG', 'user1', 100, [], 'card'))
+      .rejects.toThrow('O desconto deste cupom ultrapassa o limite permitido para o subtotal do seu carrinho.');
+
+    expect(mockPost).toHaveBeenCalledWith('/catalog/coupons/validations', {
+      code: 'TOOBIG',
+      total: 100,
+      items: [],
+      paymentMethod: 'card',
+    }, expect.any(Object));
+  });
 });
 
 describe('marketingService.getAvailableCoupons', () => {

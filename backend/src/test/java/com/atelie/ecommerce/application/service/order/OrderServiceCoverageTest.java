@@ -197,14 +197,14 @@ class OrderServiceCoverageTest {
 
 		Coupon coupon = Coupon.builder().code("DESC10").type(Coupon.CouponType.FIXED).value(new BigDecimal("10.00"))
 				.build();
-		when(couponService.validate(any(), any(), any(), any()))
-				.thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("10.00")));
+        when(couponService.validate(any(), any(), any(), any(), any()))
+                .thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("10.00")));
 
-		Order result = orderService.createOrder(request, null);
+        Order result = orderService.createOrder(request, null);
 
-		assertNotNull(result);
-		assertEquals(0, result.getDiscount().compareTo(new BigDecimal("19.50")),
-				"cupom 10 + PIX 5% de (200-10) = 19.50 acumulado");
+        assertNotNull(result);
+        assertEquals(0, result.getDiscount().compareTo(new BigDecimal("19.50")),
+                "cupom 10 + PIX 5% de (200-10) = 19.50 acumulado");
 		verify(inventoryService).addMovement(any(), any(), anyInt(), anyString(), anyString());
 	}
 
@@ -242,38 +242,35 @@ class OrderServiceCoverageTest {
 
 		Coupon coupon = Coupon.builder().code("DESC10").type(Coupon.CouponType.FIXED).value(new BigDecimal("10.00"))
 				.build();
-		when(couponService.validate(any(), any(), any(), any()))
-				.thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("10.00")));
+        when(couponService.validate(any(), any(), any(), any(), any()))
+                .thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("10.00")));
 
-		Order result = orderService.createOrder(request, null);
+        Order result = orderService.createOrder(request, null);
 
-		assertEquals(0, result.getDiscount().compareTo(new BigDecimal("10.00")),
-				"pagamento em cartão não dispara desconto PIX, só o cupom");
+        assertEquals(0, result.getDiscount().compareTo(new BigDecimal("10.00")),
+                "pagamento em cartão não dispara desconto PIX, só o cupom");
 	}
 
-	@Test
-	@DisplayName("createOrder: Cap de 50% protege contra over-discount cupom+pix combinados")
-	void createOrder_CombinedDiscountCappedAt50Percent() {
-		// 2 × R$ 100 = 200; cupom FIXED 95 + PIX 5% (200-95) ≈ 5.25 = 100.25 > 100 cap
-		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
-		CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-CAP", "Client", "c@e.com", List.of(itemReq),
-				null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO, "BIG",
-				userId, null, null, null, null, null, 1);
+    @Test
+    @DisplayName("createOrder: Defense-in-depth throws IllegalStateException when combined discount exceeds cap")
+    void createOrder_CombinedDiscountExceedsCapThrowsException() {
+        // 2 × R$ 100 = 200; cupom FIXED 95 + PIX 5% (200-95) ≈ 5.25 = 100.25 > 57.50 cap (28.75% of 200)
+        CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
+        CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-CAP", "Client", "c@e.com", List.of(itemReq),
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO, "BIG",
+                userId, null, null, null, null, null, 1);
 
-		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-		when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
-		when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
 
-		Coupon coupon = Coupon.builder().code("BIG").type(Coupon.CouponType.FIXED).value(new BigDecimal("95.00"))
-				.build();
-		when(couponService.validate(any(), any(), any(), any()))
-				.thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("95.00")));
+        Coupon coupon = Coupon.builder().code("BIG").type(Coupon.CouponType.FIXED).value(new BigDecimal("95.00"))
+                .build();
+        when(couponService.validate(any(), any(), any(), any(), any()))
+                .thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("95.00")));
 
-		Order result = orderService.createOrder(request, null);
-
-		assertEquals(0, result.getDiscount().compareTo(new BigDecimal("100.00")),
-				"desconto total capped em 50% do subtotal (R$ 100 para subtotal 200)");
-	}
+        assertThrows(IllegalStateException.class, () -> orderService.createOrder(request, null),
+                "combined discount exceeding 28.75% cap must throw IllegalStateException (defense-in-depth)");
+    }
 
  @Test
     @DisplayName("createOrder: Estoque insuficiente")
@@ -305,7 +302,7 @@ class OrderServiceCoverageTest {
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
-        when(couponService.validate(eq("INVALID"), any(), any(), any()))
+        when(couponService.validate(eq("INVALID"), any(), any(), any(), any()))
                 .thenReturn(CouponValidationResult.invalid("Cupom inválido ou expirado."));
 
         IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
@@ -333,14 +330,13 @@ class OrderServiceCoverageTest {
 
         Coupon coupon = Coupon.builder().code("DESC10").type(Coupon.CouponType.FIXED)
                 .value(new BigDecimal("10.00")).build();
-        when(couponService.validate(anyString(), any(), any(), any()))
+        when(couponService.validate(anyString(), any(), any(), any(), any()))
                 .thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("10.00")));
 
         orderService.createOrder(request, null);
 
-        // Capture the cartProductIds argument (4th param) passed to couponService.validate
         var cartProductIdsCaptor = org.mockito.ArgumentCaptor.forClass(java.util.List.class);
-        verify(couponService).validate(eq("DESC10"), any(), any(), cartProductIdsCaptor.capture());
+        verify(couponService).validate(eq("DESC10"), any(), any(), cartProductIdsCaptor.capture(), any());
 
         @SuppressWarnings("unchecked")
         java.util.List<String> capturedIds = cartProductIdsCaptor.getValue();

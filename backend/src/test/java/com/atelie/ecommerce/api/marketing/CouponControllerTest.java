@@ -99,16 +99,16 @@ class CouponControllerTest {
 		CouponValidationResponse response = new CouponValidationResponse(valid, "Test message", null, discount,
 				BigDecimal.valueOf(100));
 
-		when(couponService.validate(eq(code), eq(TestConstants.customerUuid()), any(BigDecimal.class), any()))
-				.thenReturn(result);
-		when(couponMapper.toValidationResponse(any(), any(BigDecimal.class))).thenReturn(response);
+        when(couponService.validate(eq(code), eq(TestConstants.customerUuid()), any(BigDecimal.class), any(), any()))
+                .thenReturn(result);
+        when(couponMapper.toValidationResponse(any(), any(BigDecimal.class))).thenReturn(response);
 
-		mockMvc.perform(post("/api/catalog/coupons/validations").with(user(customerPrincipal))
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"code\":\"" + code + "\",\"total\":100.00,\"items\":[]}")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/catalog/coupons/validations").with(user(customerPrincipal))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"" + code + "\",\"total\":100.00,\"items\":[]}")).andExpect(status().isOk());
 
-		verify(couponService, times(1)).validate(eq(code), eq(TestConstants.customerUuid()), any(BigDecimal.class),
-				any());
+        verify(couponService, times(1)).validate(eq(code), eq(TestConstants.customerUuid()), any(BigDecimal.class),
+                any(), any());
 	}
 
 	@Test
@@ -129,7 +129,7 @@ class CouponControllerTest {
 		mockMvc.perform(post("/api/catalog/coupons/validations").contentType(MediaType.APPLICATION_JSON)
 				.content("{\"code\":\"TEST\",\"total\":100.00,\"items\":[]}")).andExpect(status().isUnauthorized());
 
-		verify(couponService, never()).validate(any(), any(), any(), any());
+        verify(couponService, never()).validate(any(), any(), any(), any(), any());
 	}
 
 	@Test
@@ -142,7 +142,7 @@ class CouponControllerTest {
 		CouponValidationResponse response = new CouponValidationResponse(true, "Valid coupon", null, BigDecimal.TEN,
 				BigDecimal.valueOf(90));
 
-		when(couponService.validate(any(), any(), any(), any())).thenReturn(result);
+        when(couponService.validate(any(), any(), any(), any(), any())).thenReturn(result);
 		when(couponMapper.toValidationResponse(any(), any())).thenReturn(response);
 
 		mockMvc.perform(post("/api/catalog/coupons/validations").with(user(customerPrincipal))

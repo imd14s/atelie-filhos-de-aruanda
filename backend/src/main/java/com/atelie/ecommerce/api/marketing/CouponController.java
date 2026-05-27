@@ -49,8 +49,8 @@ public class CouponController {
 	public ResponseEntity<CouponValidationResponse> validate(@Valid @RequestBody CouponValidationRequest request,
 			@AuthenticationPrincipal UserPrincipal principal) {
 		UUID userId = UUID.fromString(principal.getId());
-		CouponValidationResult result = couponService.validate(request.code(), userId, request.total(),
-				request.items());
+        CouponValidationResult result = couponService.validate(request.code(), userId, request.total(),
+                request.items(), request.paymentMethod());
 		return ResponseEntity
 				.ok(couponMapper.toValidationResponse(result, request.total().subtract(result.discountAmount())));
 	}

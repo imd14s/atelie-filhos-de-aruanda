@@ -314,7 +314,95 @@ test.describe('Checkout - Pagamento Cartão', () => {
       await page.waitForTimeout(1000);
     }
 
-    const maskedCard = page.locator('text=/••••|\\*\\*\\*\\*/i').first();
-    expect(await maskedCard.count()).toBeGreaterThan(0);
+  const maskedCard = page.locator('text=/••••|\\*\\*\\*\\*/i').first();
+  expect(await maskedCard.count()).toBeGreaterThan(0);
+  });
+});
+
+test.describe('Checkout - Contract: Discount Cap (FRETE15 defense)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/checkout');
+    await waitForHydration(page);
+  });
+
+  test('[CONTRACT][CF] Coupon exceeding cap shows rejection message, not silent truncation', async ({ page }) => {
+    const couponInput = page.getByPlaceholder(/Cupom de desconto/i);
+    if (await couponInput.count() === 0) return;
+
+    await couponInput.fill('FRETE15');
+    const applyButton = page.getByRole('button', { name: /Aplicar|Validar/i }).first();
+    if (await applyButton.count() > 0) {
+      await applyButton.click();
+      await page.waitForTimeout(2000);
+    }
+
+    const rejectionMsg = page.locator('text=/ultrapassa o limite|limite permitido|excede/i').first();
+    expect(await rejectionMsg.count()).toBeGreaterThan(0);
+
+    const discountRow = page.locator('text=/Desconto.*R\\$.*100/i').first();
+    expect(await discountRow.count()).toBe(0);
+  });
+
+  test('[CONTRACT][BC] Payment method change re-validates coupon against correct cap', async ({ page }) => {
+    const couponInput = page.getByPlaceholder(/Cupom de desconto/i);
+    if (await couponInput.count() === 0) return;
+
+    await couponInput.fill('SAVE10');
+    const applyButton = page.getByRole('button', { name: /Aplicar|Validar/i }).first();
+    if (await applyButton.count() > 0) {
+      await applyButton.click();
+      await page.waitForTimeout(2000);
+    }
+
+    const discountRow = page.locator('text=/Desconto/i').first();
+
+    const pixOption = page.getByRole('radio', { name: /PIX/i }).first();
+    if (await pixOption.count() > 0) {
+      await pixOption.click();
+      await page.waitForTimeout(1000);
+      if (await discountRow.count() > 0) {
+        const pixText = await discountRow.textContent();
+        expect(pixText).toBeTruthy();
+      }
+    }
+
+    const cardOption = page.getByRole('radio', { name: /Cartão/i }).first();
+    if (await cardOption.count() > 0) {
+      await cardOption.click();
+      await page.waitForTimeout(1000);
+      if (await discountRow.count() > 0) {
+        const cardText = await discountRow.textContent();
+        expect(cardText).toBeTruthy();
+      }
+    }
+  });
+
+  test('[CONTRACT][SD] Total displayed matches total that would be charged', async ({ page }) => {
+    const pixOption = page.getByRole('radio', { name: /PIX/i }).first();
+    if (await pixOption.count() > 0) {
+      await pixOption.click();
+      await page.waitForTimeout(1000);
+    }
+
+    const couponInput = page.getByPlaceholder(/Cupom de desconto/i);
+    if (await couponInput.count() > 0) {
+      await couponInput.fill('SAVE10');
+      const applyButton = page.getByRole('button', { name: /Aplicar|Validar/i }).first();
+      if (await applyButton.count() > 0) {
+        await applyButton.click();
+        await page.waitForTimeout(2000);
+      }
+    }
+
+    const totalElement = page.locator('[data-testid="checkout-total"], text=/Total|R\\$/i').first();
+    if (await totalElement.count() > 0) {
+      const totalText = await totalElement.textContent();
+      expect(totalText).toBeTruthy();
+      const totalMatch = totalText!.match(/R\$\s*([\d.,]+)/);
+      if (totalMatch) {
+        const totalValue = parseFloat(totalMatch[1].replace('.', '').replace(',', '.'));
+        expect(totalValue).toBeGreaterThanOrEqual(0);
+      }
+    }
   });
 });

@@ -22,6 +22,7 @@ import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
+import com.atelie.ecommerce.domain.marketing.model.CouponDiscountPolicy;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.atelie.ecommerce.domain.subscription.service.SubscriptionValidationService;
 
@@ -181,38 +182,83 @@ private final AffiliateCouponService affiliateCouponService;
 	 * @param coupon the coupon to validate
 	 * @throws IllegalArgumentException if value violates business rules
 	 */
-	private void validateCouponValue(Coupon coupon) {
-		if (coupon.getValue() == null || coupon.getValue().compareTo(BigDecimal.ZERO) <= 0) {
-			throw new IllegalArgumentException("Valor do cupom deve ser maior que zero.");
-		}
+    private void validateCouponValue(Coupon coupon) {
+        if (coupon.getValue() == null || coupon.getValue().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Valor do cupom deve ser maior que zero.");
+        }
 
-		if (coupon.getType() == Coupon.CouponType.PERCENTAGE
-				&& coupon.getValue().compareTo(new BigDecimal("25")) > 0) {
-			throw new IllegalArgumentException("Desconto máximo permitido é 25%");
-		}
+        if (coupon.getType() == Coupon.CouponType.PERCENTAGE
+                && coupon.getValue().compareTo(CouponDiscountPolicy.MAX_COUPON_PERCENT) > 0) {
+            throw new IllegalArgumentException("Desconto máximo permitido é 25%");
+        }
 
-		if (coupon.getType() == Coupon.CouponType.FIXED
-				&& coupon.getValue().compareTo(new BigDecimal("15")) > 0) {
-			throw new IllegalArgumentException("Valor fixo máximo permitido é R$ 15,00");
-		}
-	}
+        if (coupon.getType() == Coupon.CouponType.FIXED
+                && coupon.getValue().compareTo(CouponDiscountPolicy.MAX_COUPON_FIXED_BRL) > 0) {
+            throw new IllegalArgumentException("Valor fixo máximo permitido é R$ 15,00");
+        }
+    }
 
-	public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal,
-List<String> cartProductIds) {
-String normalized = normalizeCode(code);
-Optional<Coupon> regularCoupon = couponGateway.findByCode(normalized);
+    /**
+     * Validates a coupon code against all business rules (original 4-arg signature).
+     * Assumes non-PIX payment method (no PIX discount considered in cap).
+     *
+     * @param code           the coupon code
+     * @param userId         the user attempting to use the coupon
+     * @param cartTotal      the product subtotal (before shipping)
+     * @param cartProductIds product IDs in the cart (for product-restricted coupons)
+     * @return validation result with discount amount or rejection message
+     */
+    public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal,
+            List<String> cartProductIds) {
+        return validate(code, userId, cartTotal, cartProductIds, null);
+    }
 
-if (regularCoupon.isPresent()) {
-return validateRegularCoupon(regularCoupon.get(), userId, cartTotal, cartProductIds);
-}
+    /**
+     * Validates a coupon code against all business rules including the
+     * total discount cap (28.75% of subtotal when PIX, 25% otherwise).
+     * <p>
+     * This is the primary entry point for checkout flows. The paymentMethod
+     * determines whether the PIX 5% discount factors into the cap calculation.
+     * If the coupon discount alone would exceed the cap, the coupon is rejected
+     * with a clear message — preventing the FRETE15-style divergence where
+     * the frontend shows one total but the backend charges another.
+     * </p>
+     *
+     * @param code           the coupon code
+     * @param userId         the user attempting to use the coupon
+     * @param cartTotal      the product subtotal (before shipping)
+     * @param cartProductIds product IDs in the cart (for product-restricted coupons)
+     * @param paymentMethod  the payment method ("pix", "card", etc.) — null treated as non-PIX
+     * @return validation result with discount amount or rejection message
+     */
+    public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal,
+            List<String> cartProductIds, String paymentMethod) {
+        String normalized = normalizeCode(code);
+        Optional<Coupon> regularCoupon = couponGateway.findByCode(normalized);
 
-// Fallback: check affiliate coupons
-return affiliateCouponService.validate(normalized, userId, cartTotal);
-}
+        if (regularCoupon.isPresent()) {
+            return validateRegularCoupon(regularCoupon.get(), userId, cartTotal, cartProductIds, paymentMethod);
+        }
 
-/** Validates a regular coupon from the coupons table. */
-private CouponValidationResult validateRegularCoupon(Coupon coupon, UUID userId, BigDecimal cartTotal,
-List<String> cartProductIds) {
+        // Fallback: check affiliate coupons
+        return affiliateCouponService.validate(normalized, userId, cartTotal);
+    }
+
+    /**
+     * Validates a regular coupon from the coupons table.
+     * Includes the total discount cap check: if the coupon discount alone
+     * exceeds the maximum allowed percentage of the subtotal, the coupon
+     * is rejected immediately — preventing over-discount scenarios.
+     *
+     * @param coupon         the coupon entity from the database
+     * @param userId         the user attempting to use the coupon
+     * @param cartTotal      the product subtotal (before shipping)
+     * @param cartProductIds product IDs in the cart (for product-restricted coupons)
+     * @param paymentMethod  the payment method ("pix", "card", etc.) — null treated as non-PIX
+     * @return validation result with discount amount or rejection message
+     */
+    private CouponValidationResult validateRegularCoupon(Coupon coupon, UUID userId, BigDecimal cartTotal,
+            List<String> cartProductIds, String paymentMethod) {
 
 		// 1. Expiry
 		if (coupon.getEndDate() != null && coupon.getEndDate().isBefore(LocalDateTime.now())) {
@@ -284,9 +330,21 @@ List<String> cartProductIds) {
 			}
 		}
 
-		BigDecimal discountAmount = calculateDiscount(coupon, cartTotal);
-		return CouponValidationResult.valid(coupon, discountAmount);
-	}
+        // 8. Total discount cap — rejects coupon if discount exceeds
+        // the maximum allowed percentage of subtotal (25% non-PIX, 28.75% with PIX).
+        // This prevents the FRETE15-style divergence where the frontend shows
+        // one total but the backend truncates and charges another.
+        BigDecimal discountAmount = calculateDiscount(coupon, cartTotal);
+        boolean pixEligible = "pix".equalsIgnoreCase(paymentMethod);
+        BigDecimal effectiveCap = CouponDiscountPolicy.calculateEffectiveCap(cartTotal, pixEligible);
+        if (discountAmount.compareTo(effectiveCap) > 0) {
+            String capLabel = CouponDiscountPolicy.formatCapPercent(pixEligible);
+            return CouponValidationResult.invalid(
+                    "Desconto excede o limite máximo de " + capLabel + " do subtotal.");
+        }
+
+        return CouponValidationResult.valid(coupon, discountAmount);
+    }
 
 	private BigDecimal calculateDiscount(Coupon coupon, BigDecimal cartTotal) {
 		if (Coupon.CouponType.FIXED.equals(coupon.getType())) {

@@ -88,9 +88,9 @@ public class CouponDDTTest {
 				UUID.randomUUID().toString(), "Test User", "test@example.com", "password", null, true, List.of(), false,
 				null, null, null, null, null);
 
-		when(couponService.validate(eq(code), any(), eq(total), any())).thenReturn(result);
+        when(couponService.validate(eq(code), any(), eq(total), any(), any())).thenReturn(result);
 
-		CouponValidationRequest request = new CouponValidationRequest(code, total, List.of());
+        CouponValidationRequest request = new CouponValidationRequest(code, total, List.of(), null);
 
 		var resultActions = mockMvc
 				.perform(post("/api/catalog/coupons/validations").with(user(userPrincipal)).with(csrf())

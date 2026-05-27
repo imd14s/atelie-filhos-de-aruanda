@@ -508,7 +508,7 @@ cardFormRef.current = null;
             const variantIds = cart.filter(item => item.variantId).map(item => item.variantId);
             const allIds = [...new Set([...productIds, ...variantIds])];
 
-            const result = await marketingService.validateCoupon(code, user.id, subtotal, allIds);
+            const result = await marketingService.validateCoupon(code, user.id, subtotal, allIds, formData.metodoPagamento);
             setAppliedCoupon(result);
             setCouponError('');
         } catch (error: unknown) {
@@ -534,15 +534,18 @@ const handleRemoveCoupon = () => {
   setCouponError('');
 };
 
-// Reatividade: Re-validar cupom automaticamente se o subtotal ou quantidade de itens mudar.
-    // NÃO incluir validateCurrentCoupon nas deps: sua identidade muda a cada referência nova
-    // de `cart` no useCallback original, o que dispararia re-validações redundantes a cada render.
-    useEffect(() => {
-        if (appliedCoupon) {
-            validateCurrentCoupon(appliedCoupon.code);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [subtotal, cart.length, appliedCoupon?.code]);
+  // Reatividade: Re-validar cupom automaticamente se o subtotal, quantidade de itens
+  // ou método de pagamento mudar. A mudança de método de pagamento altera o cap
+  // de desconto (25% para cartão, 28.75% para PIX), portanto o cupom deve ser
+  // re-validado para garantir que o desconto não exceda o novo cap.
+  // NÃO incluir validateCurrentCoupon nas deps: sua identidade muda a cada referência nova
+  // de `cart` no useCallback original, o que dispararia re-validações redundantes a cada render.
+  useEffect(() => {
+    if (appliedCoupon) {
+      validateCurrentCoupon(appliedCoupon.code);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subtotal, cart.length, appliedCoupon?.code, formData.metodoPagamento]);
 
     const handleInputChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = event.target;
