@@ -24,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.InvalidEntityException;
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 
@@ -275,20 +276,86 @@ class MediaApplicationServiceDDTTest {
             assertTrue(result.isEmpty());
         }
 
-        /**
-         * [BC] Tests getUrl with zero ID.
-         * Expects: delegates to gateway.
-         */
-        @Test
-        @DisplayName("T12: [BC] GetUrl with zero ID delegates")
-        void getUrl_ZeroId_DelegatesToGateway() {
-            when(mediaGateway.getUrl(0L))
-                .thenReturn(Optional.empty());
+/**
+     * [BC] Tests getUrl with zero ID.
+     * Expects: delegates to gateway.
+     */
+    @Test
+    @DisplayName("T12: [BC] GetUrl with zero ID delegates")
+    void getUrl_ZeroId_DelegatesToGateway() {
+      when(mediaGateway.getUrl(0L))
+          .thenReturn(Optional.empty());
 
-            Optional<String> result = service.getUrl(0L);
+      Optional<String> result = service.getUrl(0L);
 
-            assertTrue(result.isEmpty());
-            verify(mediaGateway).getUrl(0L);
-        }
+      assertTrue(result.isEmpty());
+      verify(mediaGateway).getUrl(0L);
     }
+  }
+
+  // ==================== DELETE TESTS ====================
+
+  @Nested
+  @DisplayName("[DDT] Delete - delete")
+  class DeleteBatch {
+
+    /**
+     * DDT matrix record for delete scenarios.
+     * @param description test case description
+     * @param mediaId the media ID to delete
+     * @param mediaExists whether the media exists in the gateway
+     * @param expectedErrorType expected exception, null if no error
+     */
+    record DeleteScenario(String description, Long mediaId,
+        boolean mediaExists,
+        Class<? extends Exception> expectedErrorType) {
+    }
+
+    /**
+     * Static final DDT matrix for delete scenarios.
+     * [CF] happy path deletion, [FE] not found,
+     * [CF] verifies storage provider deletion called.
+     */
+    static final DeleteScenario[] DELETE_MATRIX = {
+        new DeleteScenario("T01: [CF] Delete existing media", 1L, true, null),
+        new DeleteScenario("T02: [FE] Delete non-existent media throws NotFoundException", 999L, false,
+            NotFoundException.class),
+        new DeleteScenario("T03: [CF] Delete verifies storage provider deletion called", 2L, true, null)
+    };
+
+    /**
+     * Parameterized delete scenarios from DDT matrix.
+     * Expects: no exception on success, NotFoundException when media not found.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("provideDeleteScenarios")
+    void delete_Scenarios(DeleteScenario scenario) {
+      if (scenario.mediaExists()) {
+        MediaAsset asset = MediaAsset.builder()
+            .id(scenario.mediaId())
+            .storageKey("storage/key.png")
+            .originalFilename("test.png")
+            .mimeType("image/png")
+            .isPublic(true)
+            .build();
+        when(mediaGateway.findById(scenario.mediaId()))
+            .thenReturn(Optional.of(asset));
+
+        service.delete(scenario.mediaId());
+
+        verify(mediaGateway).delete(scenario.mediaId());
+      } else {
+        when(mediaGateway.findById(scenario.mediaId()))
+            .thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class,
+            () -> service.delete(scenario.mediaId()));
+        verify(mediaGateway, never()).delete(anyLong());
+      }
+    }
+
+    static Stream<DeleteScenario> provideDeleteScenarios() {
+      return Stream.of(DELETE_MATRIX);
+    }
+  }
 }

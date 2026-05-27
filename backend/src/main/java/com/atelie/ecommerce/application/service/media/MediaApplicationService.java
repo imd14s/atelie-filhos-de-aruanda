@@ -3,10 +3,12 @@ package com.atelie.ecommerce.application.service.media;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 
@@ -47,5 +49,21 @@ public class MediaApplicationService {
 	/** Recupera a URL de acesso a uma mídia pelo identificador. */
 	public Optional<String> getUrl(Long mediaId) {
 		return mediaGateway.getUrl(mediaId);
+	}
+
+	/**
+	 * Deletes a media asset by its ID.
+	 * Expects a valid existing media ID.
+	 * Throws NotFoundException if no media is found for the given ID.
+	 * Removes the asset from both storage provider and database.
+	 *
+	 * @param mediaId the ID of the media asset to delete
+	 * @throws NotFoundException if no media asset exists with the given ID
+	 */
+	@Transactional
+	public void delete(Long mediaId) {
+		mediaGateway.findById(mediaId)
+				.orElseThrow(() -> new NotFoundException("Media not found with id: " + mediaId));
+		mediaGateway.delete(mediaId);
 	}
 }

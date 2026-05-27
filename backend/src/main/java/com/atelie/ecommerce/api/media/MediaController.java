@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -45,23 +46,40 @@ public class MediaController {
 				saved.getStorageKey(), saved.getType(), saved.getOriginalFilename()));
 	}
 
-	/** Recupera e redireciona para a URL pública da mídia. */
-	@GetMapping("/public/{filename:.+}")
-	@Operation(summary = "Redireciona para a URL pública da mídia")
-	public ResponseEntity<Void> downloadPublic(@PathVariable("filename") String filename) {
-long mediaId;
+/** Recupera e redireciona para a URL pública da mídia. */
+  @GetMapping("/public/{filename:.+}")
+  @Operation(summary = "Redireciona para a URL pública da mídia")
+  public ResponseEntity<Void> downloadPublic(@PathVariable("filename") String filename) {
+    long mediaId;
     try {
       String idStr = filename;
       if (idStr.contains(".")) {
         idStr = idStr.substring(0, idStr.lastIndexOf("."));
       }
       mediaId = Long.parseLong(idStr);
-		} catch (NumberFormatException entity) {
-			return ResponseEntity.notFound().build();
-		}
+    } catch (NumberFormatException entity) {
+      return ResponseEntity.notFound().build();
+    }
 
-		return mediaService.getUrl(mediaId)
-				.map(mediaUrl -> ResponseEntity.status(HttpStatus.FOUND).location(URI.create(mediaUrl)).<Void>build())
-				.orElse(ResponseEntity.notFound().build());
-	}
+    return mediaService.getUrl(mediaId)
+      .map(mediaUrl -> ResponseEntity.status(HttpStatus.FOUND).location(URI.create(mediaUrl)).<Void>build())
+      .orElse(ResponseEntity.notFound().build());
+  }
+
+  /**
+   * Deletes a media asset by its ID.
+   * Expects an existing media ID as a path variable.
+   * Returns 204 No Content on success, 404 if the media does not exist.
+   * Requires ADMIN role.
+   *
+   * @param id the ID of the media asset to delete
+   * @return 204 No Content on successful deletion
+   */
+  @DeleteMapping("/{id}")
+  @PreAuthorize("hasRole('ADMIN')")
+  @Operation(summary = "Remove uma mídia pelo seu ID")
+  public ResponseEntity<Void> delete(@PathVariable Long id) {
+    mediaService.delete(id);
+    return ResponseEntity.noContent().build();
+  }
 }
