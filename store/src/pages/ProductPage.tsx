@@ -6,7 +6,7 @@ import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
 import SEO from '../components/SEO';
 import { useFavorites } from '../context/FavoritesContext';
-import { ShoppingBag, ShieldCheck, Truck, ChevronLeft, Play, X, Maximize2, Heart } from 'lucide-react';
+import { ShoppingBag, ShieldCheck, Truck, ChevronLeft, Play, X, Maximize2, Heart, MessageCircle } from 'lucide-react';
 import { getImageUrl, resolveMainMedia, isVideoUrl } from '../utils/imageUtils';
 import { stripHtml } from '../utils/stringUtils';
 import { trackViewItem, trackAddToCart } from '../utils/gtag';
@@ -20,6 +20,8 @@ import PaymentMethodsModal from '../components/PaymentMethodsModal';
 import { useToast } from '../context/ToastContext';
 import { Product, Variant, Review, InstallmentOption, Card } from '../types';
 import { selectBestInstallment, resolveDefaultBin } from '../utils/installmentUtils';
+import { buildWhatsAppOrderUrl } from '../utils/whatsappUtils';
+import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from '../config/contacts';
 
 const ProductPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -375,9 +377,21 @@ const ProductPage: React.FC = () => {
     });
 
 addToast(`${product.name} adicionado ao carrinho!`, "success");
-};
+  };
 
-    const handleMouseMove = (event: React.MouseEvent) => {
+  /**
+   * Handles the "order via WhatsApp" action for out-of-stock products.
+   * Opens WhatsApp with a pre-filled message containing the product name and URL.
+   */
+  const handleOrderViaWhatsApp = () => {
+    if (!product) return;
+    const productUrl = `${window.location.origin}/produto/${product.id}`;
+    const productName = currentVariant?.name || product.name;
+    const whatsappUrl = buildWhatsAppOrderUrl(WHATSAPP_ORDER_PHONE, productName, productUrl);
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleMouseMove = (event: React.MouseEvent) => {
         if (!mainImageRef.current || isVideoUrl(mainMedia)) return;
         const { left, top, width, height } = mainImageRef.current.getBoundingClientRect();
         const xAxis = ((event.pageX - left - window.scrollX) / width) * 100;
@@ -677,9 +691,12 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                                         Últimas unidades em estoque!
                                     </p>
                                 )}
-                                {isOutOfStock && (
-                                    <p className="text-xs font-bold text-red-600 font-lato mt-4">Fora de Estoque</p>
-                                )}
+{isOutOfStock && (
+          <p className="text-xs font-bold text-[#C9A24D] font-lato mt-4 flex items-center gap-2">
+            <MessageCircle size={14} />
+            Disponível para encomenda via WhatsApp
+          </p>
+        )}
                             </div>
 
                             {product.variants && product.variants.length > 0 && (() => {
@@ -744,87 +761,101 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                                 );
                             })()}
 
-                            <div className="flex flex-col gap-4 pt-4">
-                                <div className="flex flex-col gap-2">
-                                    <span className="font-lato text-sm text-[var(--azul-profundo)]/70 uppercase tracking-widest font-bold">Quantidade</span>
-                                    <div className="flex items-center gap-4">
-                                        <div className="flex items-center border border-gray-200 rounded-[4px] bg-white overflow-hidden shadow-sm">
-                                            <button
-                                                onClick={() => {
-                                                    const current = typeof quantity === 'string' ? (parseInt(quantity) || 0) : quantity;
-                                                    setQuantity(Math.max(1, current - 1));
-                                                }}
-                                                disabled={(typeof quantity === 'number' && quantity <= 1)}
-                                                className="w-12 h-12 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-gray-50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed border-r border-gray-200"
-                                                aria-label="Diminuir quantidade"
-                                            >
-                                                <span className="text-xl font-medium">−</span>
-                                            </button>
-                                            <input
-                                                type="number"
-                                                value={quantity}
-                                                onChange={(event) => {
-                                                    const inputValue = event.target.value;
-                                                    if (inputValue === '') {
-                                                        setQuantity('');
-                                                    } else {
-                                                        const parsed = parseInt(inputValue);
-                                                        if (!isNaN(parsed)) {
-                                                            setQuantity(parsed);
-                                                        }
-                                                    }
-                                                }}
-                                                className="w-16 h-12 text-center font-lato text-lg text-[var(--azul-profundo)] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                            />
-                                            <button
-                                                onClick={() => {
-                                                    const current = typeof quantity === 'string' ? (parseInt(quantity) || 0) : quantity;
-                                                    setQuantity(current + 1);
-                                                }}
-                                                className="w-12 h-12 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-gray-50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed border-l border-gray-200"
-                                                aria-label="Aumentar quantidade"
-                                            >
-                                                <span className="text-xl font-medium">+</span>
-                                            </button>
-                                        </div>
-                                        {displayStock > 0 ? (
-                                            <div className="flex flex-col">
-                                                <span className="text-gray-400 text-xs font-lato">
-                                                    ({displayStock} disponíveis)
-                                                </span>
-                                            </div>
-                                        ) : (
-                                            <span className="text-red-400 text-xs font-lato font-bold">Sem estoque</span>
-                                        )}
-                                    </div>
-                                </div>
+<div className="flex flex-col gap-4 pt-4">
+        {!isOutOfStock && (
+          <div className="flex flex-col gap-2">
+            <span className="font-lato text-sm text-[var(--azul-profundo)]/70 uppercase tracking-widest font-bold">Quantidade</span>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center border border-gray-200 rounded-[4px] bg-white overflow-hidden shadow-sm">
+                <button
+                  onClick={() => {
+                    const current = typeof quantity === 'string' ? (parseInt(quantity) || 0) : quantity;
+                    setQuantity(Math.max(1, current - 1));
+                  }}
+                  disabled={(typeof quantity === 'number' && quantity <= 1)}
+                  className="w-12 h-12 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-gray-50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed border-r border-gray-200"
+                  aria-label="Diminuir quantidade"
+                >
+                  <span className="text-xl font-medium">−</span>
+                </button>
+                <input
+                  type="number"
+                  value={quantity}
+                  onChange={(event) => {
+                    const inputValue = event.target.value;
+                    if (inputValue === '') {
+                      setQuantity('');
+                    } else {
+                      const parsed = parseInt(inputValue);
+                      if (!isNaN(parsed)) {
+                        setQuantity(parsed);
+                      }
+                    }
+                  }}
+                  className="w-16 h-12 text-center font-lato text-lg text-[var(--azul-profundo)] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+                <button
+                  onClick={() => {
+                    const current = typeof quantity === 'string' ? (parseInt(quantity) || 0) : quantity;
+                    setQuantity(current + 1);
+                  }}
+                  className="w-12 h-12 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-gray-50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed border-l border-gray-200"
+                  aria-label="Aumentar quantidade"
+                >
+                  <span className="text-xl font-medium">+</span>
+                </button>
+              </div>
+              {displayStock > 0 && (
+                <div className="flex flex-col">
+                  <span className="text-gray-400 text-xs font-lato">
+                    ({displayStock} disponíveis)
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
-                                <div className="flex flex-col gap-3">
-                                    <Button
-                                        data-testid="buy-now-button"
-                                        onClick={() => {
-                                            handleAddToCart();
-                                            navigate('/checkout');
-                                        }}
-                                        disabled={isOutOfStock}
-                                        variant="primary"
-                                        className="w-full h-[58px] text-[20px] rounded-[4px]"
-                                    >
-                                        Comprar agora
-                                    </Button>
+        <div className="flex flex-col gap-3">
+          {isOutOfStock ? (
+            <Button
+              data-testid="order-via-whatsapp-button"
+              onClick={handleOrderViaWhatsApp}
+              variant="primary"
+              className="w-full h-[58px] text-[20px] rounded-[4px] bg-[#25D366] hover:bg-[#20BD5A] text-white"
+              aria-label={`${WHATSAPP_ORDER_LABEL} — abre WhatsApp em nova aba`}
+            >
+              <MessageCircle size={24} />
+              {WHATSAPP_ORDER_LABEL}
+            </Button>
+          ) : (
+            <>
+              <Button
+                data-testid="buy-now-button"
+                onClick={() => {
+                  handleAddToCart();
+                  navigate('/checkout');
+                }}
+                disabled={isOutOfStock}
+                variant="primary"
+                className="w-full h-[58px] text-[20px] rounded-[4px]"
+              >
+                Comprar agora
+              </Button>
 
-                                    <Button
-                                        data-testid="add-to-cart-button"
-                                        onClick={handleAddToCart}
-                                        disabled={isOutOfStock}
-                                        variant="outline"
-                                        className="w-full h-[58px] text-[20px] rounded-[4px] bg-[#e3edfb] border-none text-[#3483fa] hover:bg-[#d0e1f9] hover:text-[#3483fa]"
-                                    >
-                                        <ShoppingBag size={24} />
-                                        Adicionar ao carrinho
-                                    </Button>
-
-                                </div>
+              <Button
+                data-testid="add-to-cart-button"
+                onClick={handleAddToCart}
+                disabled={isOutOfStock}
+                variant="outline"
+                className="w-full h-[58px] text-[20px] rounded-[4px] bg-[#e3edfb] border-none text-[#3483fa] hover:bg-[#d0e1f9] hover:text-[#3483fa]"
+              >
+                <ShoppingBag size={24} />
+                Adicionar ao carrinho
+              </Button>
+            </>
+          )}
+        </div>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-8 mt-4">
