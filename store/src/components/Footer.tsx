@@ -212,10 +212,10 @@ const handleUnsubscribe = async () => {
                         <h3 className="font-playfair text-lg mb-6 border-b border-[var(--dourado-suave)]/30 pb-2 inline-block">Navegação</h3>
           <div role="navigation" aria-label="Menu Rodapé - Links Principais">
             <ul className="space-y-3 font-lato text-sm text-[var(--branco-off-white)]/70">
-        <li><Link to="/ethics" className="hover:text-[var(--dourado-suave)] transition-colors">Axé & Ética</Link></li>
-        <li><Link to="/about" className="hover:text-[var(--dourado-suave)] transition-colors">Nossa História</Link></li>
-        <li><Link to="/contato" className="hover:text-[var(--dourado-suave)] transition-colors">Fale Conosco</Link></li>
-        <li><Link to="/assinaturas" className="hover:text-[var(--dourado-suave)] transition-colors">Assinaturas</Link></li>
+<li><Link to="/ethics" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] min-w-[44px] inline-flex items-center">Axé & Ética</Link></li>
+                    <li><Link to="/about" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] min-w-[44px] inline-flex items-center">Nossa História</Link></li>
+                    <li><Link to="/contato" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] min-w-[44px] inline-flex items-center">Fale Conosco</Link></li>
+                    <li><Link to="/assinaturas" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] min-w-[44px] inline-flex items-center">Assinaturas</Link></li>
             </ul>
           </div>
                     </div>
@@ -265,7 +265,7 @@ const handleUnsubscribe = async () => {
                                 <a href="https://www.youtube.com/@MundodeAruanda" target="_blank" rel="noopener noreferrer" aria-label="Inscreva-se no nosso canal do YouTube" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
                                     <Youtube size={18} aria-hidden="true" className="group-hover:text-[var(--azul-profundo)]" />
                                 </a>
-                                <a href="https://lista.mercadolivre.com.br/_CustId_53072959" target="_blank" rel="noopener noreferrer" aria-label="Visite nossa loja no Mercado Livre" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
+                                <a href="https://www.mercadolivre.com.br/pagina/umbandaaxe777" target="_blank" rel="noopener noreferrer" aria-label="Visite nossa loja no Mercado Livre" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
                                     <ShoppingBag size={18} aria-hidden="true" className="group-hover:text-[var(--azul-profundo)]" />
                                 </a>
                             </div>
