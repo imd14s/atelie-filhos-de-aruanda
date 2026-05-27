@@ -90,9 +90,23 @@ public class WebhookController {
 		// Delegar busca e validação para o service de domínio
 		TransactionResult payment = paymentService.findByExternalId(dataId, isLiveMode);
 
-		if (payment == null || payment.isError()) {
-			log.error("Error fetching payment {} from Mercado Pago.", dataId);
-			// Retornamos 200 porque o erro é no processamento/integração, não na rota
+		if (payment == null) {
+			// MP returned 404 (test ping or stale id) — permanent, no retry needed.
+			log.warn("Mercado Pago returned no payment for dataId {}. Acking with 200.", dataId);
+			return ResponseEntity.ok().build();
+		}
+
+		if (payment.isError()) {
+			// Distinguish transient infra failures (timeout / 5xx) from logical errors
+			// (4xx malformed responses). Transient → 503 so MP retries automatically;
+			// permanent → 200 OK to ack the event (no point in MP retrying).
+			String errorMessage = payment.getErrorMessage();
+			if (isTransientError(errorMessage)) {
+				log.error("Transient error fetching payment {} from Mercado Pago: {}. Returning 503 for retry.", dataId,
+						errorMessage);
+				return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+			}
+			log.error("Non-retryable error fetching payment {} from Mercado Pago: {}.", dataId, errorMessage);
 			return ResponseEntity.ok().build();
 		}
 
@@ -112,6 +126,23 @@ public class WebhookController {
 		idempotencyService.markProcessed(PROVIDER_MERCADO_PAGO, dataId, requestId, null, "SUCCESS");
 		return ResponseEntity.ok().build();
 	}
+
+    /**
+     * Heuristic that flags MP infra failures we want Mercado Pago to retry.
+     * Conservative: a missing message is treated as permanent (assume controlled
+     * 4xx response). Recognized markers: 5xx HTTP codes, "timeout",
+     * "connection refused", "Service Unavailable", "Gateway".
+     */
+    private boolean isTransientError(String errorMessage) {
+        if (errorMessage == null || errorMessage.isBlank()) {
+            return false;
+        }
+        String normalized = errorMessage.toLowerCase();
+        return normalized.contains("timeout") || normalized.contains("connection refused")
+                || normalized.contains("service unavailable") || normalized.contains("gateway")
+                || normalized.contains("500") || normalized.contains("502")
+                || normalized.contains("503") || normalized.contains("504");
+    }
 
     /**
      * Extracts the data.id from the webhook payload.
