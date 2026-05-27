@@ -737,11 +737,12 @@ const handleRemoveCoupon = () => {
                     neighborhood: formData.bairro,
                     complement: formData.complemento
                 },
-                shipping: {
-                    serviceId: currentShipping?.id ?? currentShipping?.provider,
-                    providerCode: currentShipping?.providerCode,
-                    price: currentShipping?.price
-                },
+      shipping: {
+        serviceId: currentShipping?.id ?? currentShipping?.provider,
+        providerCode: currentShipping?.providerCode,
+        price: currentShipping?.price,
+        serviceName: currentShipping?.name
+      },
                 paymentMethod: formData.metodoPagamento,
                 saveCard: formData.saveCard,
                 couponCode: appliedCoupon?.code,

@@ -135,7 +135,7 @@ this.affiliateService = affiliateService;
 				.shippingCity(request.shippingCity()).shippingState(request.shippingState())
 				.shippingZipCode(request.shippingZipCode())
 				// .shippingCost(request.shippingCost()) // Ignorado: será recalculado abaixo
-				.shippingProvider(request.shippingProvider()).shippingServiceId(request.shippingServiceId())
+				.shippingProvider(request.shippingProvider()).shippingServiceId(request.shippingServiceId()).shippingServiceName(request.shippingServiceName())
 				.customerDocument(request.customerDocument()).customerPhone(request.customerPhone())
 				.installments(request.installments()).paymentMethod(request.paymentMethod()).items(new ArrayList<>())
 				.build();

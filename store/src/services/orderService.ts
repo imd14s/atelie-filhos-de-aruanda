@@ -113,15 +113,16 @@ export const orderService = {
             });
 
       if (response.data?.options) {
-        return response.data.options.map((shippingOption: { id?: string; name: string; price: number; deliveryTime: number; freeShipping?: boolean; originalPrice?: number; providerCode?: string }) => ({
-          id: shippingOption.id,
-          provider: shippingOption.name,
-          price: shippingOption.price,
-          days: shippingOption.deliveryTime,
-          originalPrice: shippingOption.originalPrice,
-          free: shippingOption.freeShipping,
-          providerCode: shippingOption.providerCode
-        }));
+		return response.data.options.map((shippingOption: { id?: string; name: string; price: number; deliveryTime: number; freeShipping?: boolean; originalPrice?: number; providerCode?: string }) => ({
+				id: shippingOption.id,
+				provider: shippingOption.name,
+				price: shippingOption.price,
+				days: shippingOption.deliveryTime,
+				originalPrice: shippingOption.originalPrice,
+				free: shippingOption.freeShipping,
+				providerCode: shippingOption.providerCode,
+				name: shippingOption.name
+			}));
       }
 
       return [{

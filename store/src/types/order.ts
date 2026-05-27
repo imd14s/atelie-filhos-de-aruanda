@@ -41,11 +41,12 @@ export interface CreateOrderData {
     saveCard?: boolean;
     saveAddress?: boolean;
     couponCode?: string | null;
-    shipping?: {
-        serviceId?: string;
-        providerCode?: string;
-        price?: number;
-    };
+  shipping?: {
+    serviceId?: string;
+    providerCode?: string;
+    price?: number;
+    serviceName?: string;
+  };
     documentType?: string;
     documentNumber?: string;
     installments?: number;
@@ -68,6 +69,7 @@ export interface ShippingOption {
   originalPrice?: number;
   free?: boolean;
   providerCode?: string;
+  name?: string;
 }
 
 export interface Order {
@@ -93,4 +95,5 @@ export interface Order {
   customerDocument?: string;
   customerName?: string;
   paymentId?: string;
+  shippingServiceName?: string;
 }

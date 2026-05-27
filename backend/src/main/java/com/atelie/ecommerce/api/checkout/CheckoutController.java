@@ -45,9 +45,9 @@ public class CheckoutController {
 		com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.CheckoutShipping shipping = null;
 		if (request.shipping() != null) {
 			var shippingRequest = request.shipping();
-shipping = new com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.CheckoutShipping(shippingRequest.street(),
-          shippingRequest.number(), shippingRequest.complement(), shippingRequest.neighborhood(), shippingRequest.city(), shippingRequest.state(), shippingRequest.zipCode(), shippingRequest.price(),
-          shippingRequest.serviceId(), shippingRequest.providerCode());
+		shipping = new com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.CheckoutShipping(shippingRequest.street(),
+			shippingRequest.number(), shippingRequest.complement(), shippingRequest.neighborhood(), shippingRequest.city(), shippingRequest.state(), shippingRequest.zipCode(), shippingRequest.price(),
+			shippingRequest.serviceId(), shippingRequest.providerCode(), shippingRequest.serviceName());
 		}
 
 		var domainRequest = com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.create(

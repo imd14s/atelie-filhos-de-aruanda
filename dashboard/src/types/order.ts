@@ -25,8 +25,9 @@ customerDocument?: string;
 customerPhone?: string;
 installments?: number;
 shippingAddress?: string;
-shippingProvider?: string;
-orderNumber?: string;
+  shippingProvider?: string;
+  shippingServiceName?: string;
+  orderNumber?: string;
 }
 
 export interface OrderItem {
