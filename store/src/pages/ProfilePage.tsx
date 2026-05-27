@@ -255,7 +255,7 @@ const ProfilePage: React.FC = () => {
                         <ChevronRight className="text-gray-300 group-hover:text-blue-500 transition-colors" />
                     </button>
 
-                    <Link data-testid="subscriptions-link" to="/perfil/assinaturas" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
+                    <Link data-testid="subscriptions-link" to="/assinaturas" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
                         <div className="flex items-center gap-4">
                             <div className="w-12 h-12 bg-yellow-50 rounded-full flex items-center justify-center text-yellow-500 group-hover:bg-yellow-500 group-hover:text-white transition-colors">
                                 <Gift size={24} />
