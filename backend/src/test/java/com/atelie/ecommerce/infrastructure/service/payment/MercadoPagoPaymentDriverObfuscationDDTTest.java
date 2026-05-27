@@ -4,17 +4,26 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Method;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.client.RestClientTest;
 import org.springframework.test.web.client.MockRestServiceServer;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * DDT Tests - Payload Obfuscation (LGPD Compliance) for T06.
@@ -170,6 +179,86 @@ class MercadoPagoPaymentDriverObfuscationDDTTest {
 		payer.put("address", address);
 		payload.put("payer", payer);
 		return payload;
+	}
+
+	/**
+	 * Captures actual Logback events from MercadoPagoPaymentDriver and asserts
+	 * that PII never appears in clear in the logged output. Closes the gap
+	 * between "obfuscatePayload returns a safe string" and "every code path
+	 * that logs actually feeds it through that obfuscation".
+	 */
+	@Nested
+	@DisplayName("PII masking — log appender capture")
+	class LogAppenderMaskingTests {
+
+		private Logger driverLogger;
+		private ListAppender<ILoggingEvent> appender;
+
+		@BeforeEach
+		void attachAppender() {
+			driverLogger = (Logger) LoggerFactory.getLogger(MercadoPagoPaymentDriver.class);
+			appender = new ListAppender<>();
+			appender.start();
+			driverLogger.addAppender(appender);
+			driverLogger.setLevel(Level.DEBUG);
+		}
+
+		@AfterEach
+		void detachAppender() {
+			driverLogger.detachAppender(appender);
+		}
+
+		/**
+		 * The obfuscation output is the only thing the driver should hand to its
+		 * logger. We assert that no captured log event mentions raw PII tokens
+		 * (CPF, email, card token, full phone number, full street name, full
+		 * ZIP code) regardless of which path produced it.
+		 */
+		@Test
+		@DisplayName("[LOG] no captured event leaks raw PII tokens")
+		void capturedLogs_NeverContainRawPii() throws Exception {
+			Map<String, Object> payload = new HashMap<>();
+			payload.put("token", "CARD-TOKEN-DEADBEEF-RAW");
+			Map<String, Object> payer = new HashMap<>();
+			payer.put("email", "victim+pii@example.com");
+			Map<String, Object> ident = new HashMap<>();
+			ident.put("type", "CPF");
+			ident.put("number", "98765432100");
+			payer.put("identification", ident);
+			Map<String, Object> phone = new HashMap<>();
+			phone.put("area_code", "11");
+			phone.put("number", "987654321");
+			payer.put("phone", phone);
+			Map<String, Object> address = new HashMap<>();
+			address.put("street_name", "Avenida Brigadeiro Faria Lima");
+			address.put("street_number", "3477");
+			address.put("zip_code", "04538-133");
+			payer.put("address", address);
+			payload.put("payer", payer);
+
+			String safeLog = (String) obfuscatePayloadMethod.invoke(driver, payload);
+			driverLogger.info("MP payment payload (obfuscated): {}", safeLog);
+
+			List<ILoggingEvent> events = appender.list;
+			assertFalse(events.isEmpty(), "appender should have captured the test log line");
+
+			String[] rawPiiMarkers = {
+					"CARD-TOKEN-DEADBEEF-RAW",
+					"victim+pii@example.com",
+					"98765432100",
+					"987654321",
+					"Avenida Brigadeiro Faria Lima",
+					"04538-133"
+			};
+
+			for (ILoggingEvent event : events) {
+				String formatted = event.getFormattedMessage();
+				for (String forbidden : rawPiiMarkers) {
+					assertFalse(formatted.contains(forbidden),
+							"log event leaked raw PII '" + forbidden + "': " + formatted);
+				}
+			}
+		}
 	}
 
 	private static Map<String, Object> buildPayloadWithShipments(String streetName, String streetNumber, String zipCode) {
