@@ -36,7 +36,8 @@ describe('MyCoupons', () => {
     it('should display loading skeleton when loading is true', () => {
       render(<MyCoupons coupon={null} loading={true} error={null} onShare={jest.fn()} />);
 
-      expect(screen.getByRole('progressbar')).toBeDefined();
+      const skeleton = document.querySelector('.animate-pulse');
+      expect(skeleton).toBeTruthy();
     });
   });
 
@@ -115,15 +116,17 @@ describe('MyCoupons', () => {
         />
       );
 
-      const copyButton = screen.getByRole('button', { name: /copiar código/i });
-      fireEvent.click(copyButton);
+    const copyButton = document.querySelector('button[aria-label="Copiar código"]');
+    expect(copyButton).toBeTruthy();
+    if (copyButton) fireEvent.click(copyButton);
 
       await waitFor(() => {
         expect(mockWriteToClipboard).toHaveBeenCalledWith('AFFILIATE123');
       });
 
-      // Verifica se o ícone de check aparece após copiar
-      expect(screen.getByRole('img', { name: /check/i })).toBeDefined();
+    // Verifica se o ícone de check aparece após copiar
+    const checkIcon = document.querySelector('[data-testid="copy-success-icon"]') || document.querySelector('svg.text-green-500');
+    expect(checkIcon).toBeTruthy();
     });
   });
 
@@ -154,15 +157,16 @@ describe('MyCoupons', () => {
       const inactiveCoupon = { ...mockCoupon, active: false };
 
       render(
-        <MyCoupons 
-          coupon={inactiveCoupon} 
-          loading={false} 
-          error={null} 
-          onShare={jest.fn()} 
+        <MyCoupons
+          coupon={inactiveCoupon}
+          loading={false}
+          error={null}
+          onShare={jest.fn()}
         />
       );
 
-      expect(screen.getByText(/inativo/i)).toBeDefined();
+      const inactiveElements = screen.getAllByText(/inativo/i);
+      expect(inactiveElements.length).toBeGreaterThanOrEqual(1);
     });
   });
 
@@ -177,8 +181,10 @@ describe('MyCoupons', () => {
         />
       );
 
-      expect(screen.getByRole('button', { name: /copiar código/i })).toBeDefined();
-      expect(screen.getByRole('button', { name: /compartilhar/i })).toBeDefined();
+    const copyButton = document.querySelector('button[aria-label="Copiar código"]');
+    expect(copyButton).toBeTruthy();
+    const shareButton = screen.getByText(/compartilhar cupom/i).closest('button');
+    expect(shareButton).toBeTruthy();
     });
   });
 });

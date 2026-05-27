@@ -4,7 +4,52 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
-## Fix - Cartão não é salvo após checkout + formulário do cartão trancado (2026-05-27)
+## Fix - Store: 15 testes falhando em componentes Creator (CreatorDashboard, MyCoupons, CommissionStatement) (2026-05-27)
+
+### Problema Identificado
+15 testes unitários falhando nos 3 componentes creator do Store. Causas: testes desalinhados da implementação atual (47% lógica do teste errada, 45% mudanças na implementação não refletidas, 8% ambiente jsdom).
+
+### Causa Raiz
+1. **Loading state**: Testes usavam `getByRole('progressbar')` mas componentes usam `animate-pulse` skeleton (sem role ARIA). Skeleton não tem texto — asserção `getByText(/carregando/i)` falhava.
+2. **Lucide icons**: `getByRole('img', { name: /check/i })` falha pois Lucide SVGs não expõem role `img`. Ícones Lucide também não têm `aria-hidden="true"` por padrão.
+3. **jsdom + computeAccessibleName**: `getByRole('button', { name: /copiar código/i })` crasha com `TypeError: computeAccessibleName is not a function` — incompatibilidade entre versões do jsdom e dom-accessibility-api.
+4. **Mock formatCurrency**: Mock produzia `"R$ 10.50"` (ponto en-US) mas asserções esperavam `"R$ 10,50"` (vírgula pt-BR). Solução: usar `value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })` no mock.
+5. **IDs truncados**: Componente faz `orderId.slice(0, 8)` — `order-123` vira `order-12`. Testes buscavam `/order-123/i` em vez de `/order-12/i`.
+6. **Textos duplicados**: Valores de moeda e labels de status aparecem tanto no summary header quanto na tabela — `getByText` falha com "Found multiple elements". Solução: `getAllByText().length >= 1`.
+
+### Solução Adotada
+1. Substituir `getByRole('progressbar')` por `document.querySelector('.animate-pulse')` + `toBeTruthy()`.
+2. Substituir `getByRole('img', { name: /check/i })` por `document.querySelector('svg.text-green-500')`.
+3. Substituir `getByRole('button', { name: ... })` por `document.querySelector('button[aria-label="..."]')` ou `screen.getByText(...).closest('button')`.
+4. Corrigir mock `formatCurrency` para usar `toLocaleString('pt-BR')`.
+5. Ajustar regex de IDs para `order-12`, `order-45`, `order-78`.
+6. Trocar `getByText` por `getAllByText(...).length >= 1` para textos duplicados.
+
+### Arquivos Alterados
+- `store/src/components/creator/CreatorDashboard.test.tsx` — skeleton query, ícones sem aria-hidden
+- `store/src/components/creator/MyCoupons.test.tsx` — skeleton query, copy icon query, inactive status getAllByText, accessibility query
+- `store/src/components/creator/CommissionStatement.test.tsx` — skeleton query, formatCurrency mock pt-BR, IDs truncados, getAllByText para duplicados, table structure via querySelector
+
+### Validação
+- `npx jest --no-coverage src/components/creator/`: **29/29 passando** (antes 14/29)
+- TypeScript `tsc --noEmit`: **0 erros**
+- ESLint nos 3 arquivos: **0 erros**
+- Suíte completa store: 213/234 passando (21 falhas pré-existentes — Agente 3/4)
+
+### Branch
+`fix/store-creator-tests` (worktree `../fix-store-creator-tests`) a partir de `dev`.
+
+### Lição Aprendida
+**Skeleton loading não é progressbar.** Testes que assumem role ARIA para elementos puramente visuais (skeletons, spinners CSS) quebram quando a implementação muda de `<progress>` para `<div class="animate-pulse">`. O padrão seguro é query por classe ou `data-testid`, nunca por role implícito.
+
+**jsdom não implementa `computeAccessibleName` em todas as versões.** Queries `getByRole('button', { name: /.../ })` dependem dessa API. Quando ela falta, o fallback é `querySelector` com `aria-label` ou `getByText().closest('button')`.
+
+**Mocks de formatação devem usar o mesmo locale do componente real.** `toFixed(2)` usa ponto (en-US); `toLocaleString('pt-BR')` usa vírgula. Sempre alinhar o mock ao locale esperado nas asserções, ou usar a função real se disponível.
+
+**Componentes com summary + tabela causam texto duplicado.** Quando o mesmo valor (ex: `R$ 10,50`) aparece no header summary e na tabela, `getByText` falha. Sempre usar `getAllByText` para verificar presença, ou query mais específica por contexto DOM.
+
+---
+
 
 ### Problema Identificado
 Dois sintomas reportados pelo cliente:
