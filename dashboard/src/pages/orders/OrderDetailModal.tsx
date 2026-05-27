@@ -185,9 +185,9 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                 {order.paymentMethod && (
                                     <div className="flex flex-col items-end">
                                         <span className="text-[10px] uppercase font-bold text-gray-500">Método</span>
-                                        <span className="text-xs font-bold bg-indigo-500/20 text-indigo-400 px-2 py-1 rounded-md border border-indigo-500/30">
-                                            {order.paymentMethod.toUpperCase()} {order.installments && order.installments > 1 ? `(${order.installments}x)` : ''}
-                                        </span>
+              <span className="text-xs font-bold bg-indigo-500/20 text-indigo-400 px-2 py-1 rounded-md border border-indigo-500/30">
+                {order.paymentMethod.toUpperCase()} {order.installments && order.installments > 1 ? `(${order.installments}x de ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format((order.finalTotal ?? ((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0))) / order.installments)})` : ''}
+              </span>
                                     </div>
                                 )}
                             </div>
@@ -347,7 +347,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                             </div>
                             <div className="flex flex-col">
                                 <span className="text-[10px] uppercase font-black text-indigo-400 tracking-widest">Transportadora Escolhida</span>
-                                <span className="text-sm font-bold text-gray-800 uppercase">{order.shippingProvider || 'NÃO INFORMADO'}</span>
+                                <span className="text-sm font-bold text-gray-800 uppercase">{order.shippingProvider || 'NÃO INFORMADO'}{order.shippingServiceName ? ` — ${order.shippingServiceName}` : ''}</span>
                             </div>
                         </div>
                         {order.invoiceUrl ? (
