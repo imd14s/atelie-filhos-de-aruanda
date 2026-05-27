@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.atelie.ecommerce.application.dto.media.MediaResponse;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
@@ -16,36 +17,34 @@ import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductMediaRe
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
 
 /**
- * Application Service for Media Management. Isolates business logic and
- * storage orchestration from the API layer. Follows Clean Architecture:
- * depends on the gateway port, not the implementation.
+ * Serviço de Aplicação para Gestão de Mídia. Isola a lógica de negócio e
+ * orquestração de armazenamento da camada de API. Segue Clean Architecture:
+ * Depende da porta (Gateway) e não da implementação.
  */
 @Service
 public class MediaApplicationService {
 
 	private final MediaGateway mediaGateway;
-
+	private final SecurityValidator securityValidator;
 	private final JpaProductMediaRepository productMediaRepository;
 
-	public MediaApplicationService(MediaGateway mediaGateway, JpaProductMediaRepository productMediaRepository) {
+	public MediaApplicationService(MediaGateway mediaGateway, SecurityValidator securityValidator,
+			JpaProductMediaRepository productMediaRepository) {
 		this.mediaGateway = mediaGateway;
+		this.securityValidator = securityValidator;
 		this.productMediaRepository = productMediaRepository;
 	}
 
 	/**
-	 * Uploads a file to the storage provider.
-	 *
-	 * @param file     the multipart file to upload
-	 * @param category optional category for organization
-	 * @param isPublic whether the file should be publicly accessible
-	 * @return the persisted MediaAsset
-	 * @throws IllegalArgumentException if the filename contains malicious patterns
-	 * @throws MediaStorageException    if an IO error occurs reading file bytes
+	 * Realiza o upload de um arquivo para o provedor de armazenamento. Valida o
+	 * filename contra XSS, SQL Injection, path traversal e null byte antes de
+	 * encaminhar ao gateway. Espera um MultipartFile válido e retorna o
+	 * MediaAsset persistido.
 	 */
 	public MediaAsset upload(MultipartFile file, String category, boolean isPublic) {
 		String filename = file.getOriginalFilename();
-		if (filename != null && (filename.contains("..") || filename.contains("%00") || filename.contains("\0"))) {
-			throw new IllegalArgumentException("Nome de arquivo inválido ou malicioso");
+		if (filename != null) {
+			securityValidator.validateField("filename", filename, false, true, true);
 		}
 		try {
 			return mediaGateway.upload(file.getBytes(), filename, file.getContentType(), isPublic);
@@ -54,26 +53,36 @@ public class MediaApplicationService {
 		}
 	}
 
-	/**
-	 * Retrieves the access URL for a media asset.
-	 *
-	 * @param mediaId the ID of the media asset
-	 * @return an Optional containing the URL string, or empty if not found
-	 */
+	/** Recupera a URL de acesso a uma mídia pelo identificador. */
 	public Optional<String> getUrl(Long mediaId) {
 		return mediaGateway.getUrl(mediaId);
 	}
 
 	/**
-	 * Sets a media asset as the cover image for its associated variant.
-	 * Finds the media asset by ID, validates it is not a VIDEO type,
-	 * then updates the product_media cover flag for the linked variant.
-	 * If the media is not linked to any variant, returns the media as-is.
+	 * Deletes a media asset by its ID.
+	 * Expects a valid existing media ID.
+	 * Throws NotFoundException if no media is found for the given ID.
+	 * Removes the asset from both storage provider and database.
+	 *
+	 * @param mediaId the ID of the media asset to delete
+	 * @throws NotFoundException if no media asset exists with the given ID
+	 */
+	@Transactional
+	public void delete(Long mediaId) {
+		mediaGateway.findById(mediaId)
+				.orElseThrow(() -> new NotFoundException("Media not found with id: " + mediaId));
+		mediaGateway.delete(mediaId);
+	}
+
+	/**
+	 * Sets a media asset as the cover image for its associated variant. Rejects
+	 * videos and resets every sibling cover flag on the same variant before
+	 * marking this one. Expects an existing media ID; returns the updated
+	 * MediaResponse.
 	 *
 	 * @param mediaId the ID of the media asset to set as cover
-	 * @return a MediaResponse containing the updated media information
-	 * @throws NotFoundException   if no media asset is found with the given ID
-	 * @throws BusinessException   if the media type is VIDEO (videos cannot be cover)
+	 * @throws NotFoundException if no media asset is found with the given ID
+	 * @throws BusinessException if the media type is VIDEO (videos cannot be cover)
 	 */
 	@Transactional
 	public MediaResponse setAsCover(Long mediaId) {

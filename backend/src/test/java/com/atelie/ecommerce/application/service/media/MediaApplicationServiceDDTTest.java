@@ -23,7 +23,9 @@ import org.mockito.quality.Strictness;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.atelie.ecommerce.application.dto.media.MediaResponse;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.InvalidEntityException;
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
@@ -46,37 +48,40 @@ class MediaApplicationServiceDDTTest {
 	private MediaGateway mediaGateway;
 
 	@Mock
-	private JpaProductMediaRepository productMediaRepository;
+	private SecurityValidator securityValidator;
 
 	@Mock
 	private MultipartFile multipartFile;
 
+	@Mock
+	private JpaProductMediaRepository productMediaRepository;
+
 	private MediaApplicationService service;
 
-	/**
-	 * Security level classification for test scenarios.
-	 */
-	enum SecurityLevel { LOW, MEDIUM, HIGH }
+    /**
+     * Security level classification for test scenarios.
+     */
+    enum SecurityLevel { LOW, MEDIUM, HIGH }
 
-	/**
-	 * DDT matrix record for upload scenarios.
-	 * @param description test case description
-	 * @param contentType MIME type of the file
-	 * @param isPublic whether file is public
-	 * @param expectedErrorType expected exception, null if no error
-	 * @param securityLevel security risk classification
-	 */
-	record UploadScenario(String description, String contentType,
-			boolean isPublic,
-			Class<? extends Exception> expectedErrorType,
-			SecurityLevel securityLevel) {
-	}
+    /**
+     * DDT matrix record for upload scenarios.
+     * @param description test case description
+     * @param contentType MIME type of the file
+     * @param isPublic whether file is public
+     * @param expectedErrorType expected exception, null if no error
+     * @param securityLevel security risk classification
+     */
+    record UploadScenario(String description, String contentType,
+            boolean isPublic,
+            Class<? extends Exception> expectedErrorType,
+            SecurityLevel securityLevel) {
+    }
 
-	/**
-	 * Static final DDT matrix for upload scenarios.
-	 * [CF] valid uploads, [FE] unsupported format,
-	 * [BC] boundary sizes, [SI] path traversal, [FI] IO failure.
-	 */
+    /**
+     * Static final DDT matrix for upload scenarios.
+     * [CF] valid uploads, [FE] unsupported format,
+     * [BC] boundary sizes, [SI] path traversal, [FI] IO failure.
+     */
 	static final UploadScenario[] UPLOAD_MATRIX = {
 		new UploadScenario("T01: [CF] Upload image/png public",
 			"image/png", true,
@@ -93,9 +98,6 @@ class MediaApplicationServiceDDTTest {
 		new UploadScenario("T05: [FE] Unsupported format text/plain",
 			"text/plain", true,
 			null, SecurityLevel.LOW),
-		new UploadScenario("T06: [SI] Path traversal in filename",
-			"image/png", true,
-			null, SecurityLevel.HIGH),
 		new UploadScenario("T07: [FI] IO error reading file bytes",
 			"image/png", true,
 			MediaStorageException.class, SecurityLevel.MEDIUM)
@@ -103,197 +105,290 @@ class MediaApplicationServiceDDTTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new MediaApplicationService(mediaGateway, productMediaRepository);
+		service = new MediaApplicationService(mediaGateway, securityValidator, productMediaRepository);
 	}
 
-	// ==================== UPLOAD TESTS ====================
+    // ==================== UPLOAD TESTS ====================
 
-	@Nested
-	@DisplayName("[DDT] Upload - upload")
-	class UploadBatch {
+    @Nested
+    @DisplayName("[DDT] Upload - upload")
+    class UploadBatch {
 
-		/**
-		 * Parameterized upload scenarios from DDT matrix.
-		 * Expects: asset returned on success, exception on failure.
-		 */
-		@ParameterizedTest(name = "{0}")
-		@MethodSource("provideUploadScenarios")
-		void upload_Scenarios(UploadScenario scenario) {
-			MediaAsset asset = MediaAsset.builder()
-				.id(1L)
-				.storageKey("storage/key.png")
-				.originalFilename("test.png")
-				.mimeType(scenario.contentType())
-				.isPublic(scenario.isPublic())
-				.build();
+        /**
+         * Parameterized upload scenarios from DDT matrix.
+         * Expects: asset returned on success, exception on failure.
+         */
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("provideUploadScenarios")
+        void upload_Scenarios(UploadScenario scenario) {
+            MediaAsset asset = MediaAsset.builder()
+                .id(1L)
+                .storageKey("storage/key.png")
+                .originalFilename("test.png")
+                .mimeType(scenario.contentType())
+                .isPublic(scenario.isPublic())
+                .build();
 
-			if (scenario.expectedErrorType() == null) {
-				when(multipartFile.getContentType())
-					.thenReturn(scenario.contentType());
-				when(multipartFile.getOriginalFilename())
-					.thenReturn("test.png");
-				try {
-					when(multipartFile.getBytes())
-						.thenReturn(new byte[]{1, 2, 3});
-				} catch (IOException exception) {
-					fail("Setup failed: " + exception.getMessage());
-				}
-				when(mediaGateway.upload(any(byte[].class),
-					anyString(), anyString(),
-					eq(scenario.isPublic())))
-					.thenReturn(asset);
+            if (scenario.expectedErrorType() == null) {
+                when(multipartFile.getContentType())
+                    .thenReturn(scenario.contentType());
+                when(multipartFile.getOriginalFilename())
+                    .thenReturn("test.png");
+                try {
+                    when(multipartFile.getBytes())
+                        .thenReturn(new byte[]{1, 2, 3});
+                } catch (IOException exception) {
+                    fail("Setup failed: " + exception.getMessage());
+                }
+                when(mediaGateway.upload(any(byte[].class),
+                    anyString(), anyString(),
+                    eq(scenario.isPublic())))
+                    .thenReturn(asset);
 
-				MediaAsset result = service.upload(
-					multipartFile, "products",
-					scenario.isPublic());
+                MediaAsset result = service.upload(
+                    multipartFile, "products",
+                    scenario.isPublic());
 
-				assertNotNull(result);
-				assertEquals(1L, result.getId());
-				verify(mediaGateway).upload(
-					any(byte[].class), anyString(),
-					anyString(), eq(scenario.isPublic()));
-			} else if (scenario.expectedErrorType()
-					== MediaStorageException.class) {
-				when(multipartFile.getContentType())
-					.thenReturn(scenario.contentType());
-				when(multipartFile.getOriginalFilename())
-					.thenReturn("test.png");
-				try {
-					when(multipartFile.getBytes())
-						.thenThrow(new IOException("Read error"));
-				} catch (IOException exception) {
-					fail("Setup failed: " + exception.getMessage());
-				}
+                assertNotNull(result);
+                assertEquals(1L, result.getId());
+                verify(mediaGateway).upload(
+                    any(byte[].class), anyString(),
+                    anyString(), eq(scenario.isPublic()));
+            } else if (scenario.expectedErrorType()
+                    == MediaStorageException.class) {
+                when(multipartFile.getContentType())
+                    .thenReturn(scenario.contentType());
+                when(multipartFile.getOriginalFilename())
+                    .thenReturn("test.png");
+                try {
+                    when(multipartFile.getBytes())
+                        .thenThrow(new IOException("Read error"));
+                } catch (IOException exception) {
+                    fail("Setup failed: " + exception.getMessage());
+                }
 
-				assertThrows(MediaStorageException.class,
-					() -> service.upload(
-						multipartFile, "products",
-						scenario.isPublic()));
-			}
-		}
+                assertThrows(MediaStorageException.class,
+                    () -> service.upload(
+                        multipartFile, "products",
+                        scenario.isPublic()));
+            }
+        }
 
-		static Stream<UploadScenario> provideUploadScenarios() {
-			return Stream.of(UPLOAD_MATRIX);
-		}
+        static Stream<UploadScenario> provideUploadScenarios() {
+            return Stream.of(UPLOAD_MATRIX);
+        }
 
-		/**
-		 * [CF] Tests upload with null file throws exception.
-		 * Expects: NullPointerException when file is null.
-		 */
-		@Test
-		@DisplayName("T08: [FE] Upload null file throws NPE")
-		void upload_NullFile_ThrowsException() {
-			assertThrows(NullPointerException.class,
-				() -> service.upload(
-					null, "products", true));
-		}
+        /**
+         * [CF] Tests upload with null file throws exception.
+         * Expects: NullPointerException when file is null.
+         */
+        @Test
+        @DisplayName("T08: [FE] Upload null file throws NPE")
+        void upload_NullFile_ThrowsException() {
+            assertThrows(NullPointerException.class,
+                () -> service.upload(
+                    null, "products", true));
+        }
 
 		/**
 		 * [SI] Tests upload with path traversal filename.
-		 * Expects: IllegalArgumentException thrown by service validation.
+		 * Expects: InvalidEntityException thrown by SecurityValidator.
 		 */
 		@Test
 		@DisplayName("T09: [SI] Path traversal filename rejected")
 		void upload_PathTraversalFilename_IsRejected() {
 			when(multipartFile.getOriginalFilename())
 				.thenReturn("../../etc/passwd");
+			doThrow(new InvalidEntityException("filename contém caracteres inválidos (Path Traversal detectado)"))
+				.when(securityValidator).validateField("filename", "../../etc/passwd", false, true, true);
 
-			assertThrows(IllegalArgumentException.class,
+			assertThrows(InvalidEntityException.class,
 				() -> service.upload(multipartFile, "products", true));
 
 			verify(mediaGateway, never()).upload(any(), anyString(), anyString(), anyBoolean());
 		}
-	}
-
-	// ==================== GET URL TESTS ====================
-
-	@Nested
-	@DisplayName("[DDT] Get URL - getUrl")
-	class GetUrlBatch {
 
 		/**
-		 * [CF] Tests getUrl returns URL when media exists.
-		 * Expects: Optional containing the URL string.
+		 * [SI] Tests upload with XSS payload in filename.
+		 * Expects: InvalidEntityException thrown by SecurityValidator.
 		 */
 		@Test
-		@DisplayName("T10: [CF] GetUrl returns URL for existing media")
-		void getUrl_ExistingMedia_ReturnsUrl() {
-			when(mediaGateway.getUrl(1L))
-				.thenReturn(Optional.of("https://cdn.example.com/img.png"));
+		@DisplayName("T13: [SI] XSS in filename rejected")
+		void upload_XSSInFilename_IsRejected() {
+			String maliciousFilename = "<script>alert('xss')</script>.jpg";
+			when(multipartFile.getOriginalFilename())
+				.thenReturn(maliciousFilename);
+			doThrow(new InvalidEntityException("filename contém caracteres inválidos (XSS detectado)"))
+				.when(securityValidator).validateField("filename", maliciousFilename, false, true, true);
 
-			Optional<String> result = service.getUrl(1L);
+			assertThrows(InvalidEntityException.class,
+				() -> service.upload(multipartFile, "products", true));
 
-			assertTrue(result.isPresent());
-			assertEquals("https://cdn.example.com/img.png",
-				result.get());
+			verify(mediaGateway, never()).upload(any(), anyString(), anyString(), anyBoolean());
 		}
 
 		/**
-		 * [FE] Tests getUrl returns empty for non-existent media.
-		 * Expects: empty Optional.
+		 * [SI] Tests upload with SQL injection in filename.
+		 * Expects: InvalidEntityException thrown by SecurityValidator.
 		 */
 		@Test
-		@DisplayName("T11: [FE] GetUrl returns empty for missing media")
-		void getUrl_NonExistentMedia_ReturnsEmpty() {
-			when(mediaGateway.getUrl(999L))
-				.thenReturn(Optional.empty());
+		@DisplayName("T14: [SI] SQL injection in filename rejected")
+		void upload_SQLInjectionInFilename_IsRejected() {
+			String maliciousFilename = "'; DROP TABLE media;--.jpg";
+			when(multipartFile.getOriginalFilename())
+				.thenReturn(maliciousFilename);
+			doThrow(new InvalidEntityException("filename contém caracteres inválidos (SQL Injection detectado)"))
+				.when(securityValidator).validateField("filename", maliciousFilename, false, true, true);
 
-			Optional<String> result = service.getUrl(999L);
+			assertThrows(InvalidEntityException.class,
+				() -> service.upload(multipartFile, "products", true));
 
-			assertTrue(result.isEmpty());
+			verify(mediaGateway, never()).upload(any(), anyString(), anyString(), anyBoolean());
 		}
+    }
 
-		/**
-		 * [BC] Tests getUrl with zero ID.
-		 * Expects: delegates to gateway.
-		 */
-		@Test
-		@DisplayName("T12: [BC] GetUrl with zero ID delegates")
-		void getUrl_ZeroId_DelegatesToGateway() {
-			when(mediaGateway.getUrl(0L))
-				.thenReturn(Optional.empty());
+    // ==================== GET URL TESTS ====================
 
-			Optional<String> result = service.getUrl(0L);
+    @Nested
+    @DisplayName("[DDT] Get URL - getUrl")
+    class GetUrlBatch {
 
-			assertTrue(result.isEmpty());
-			verify(mediaGateway).getUrl(0L);
-		}
-	}
+        /**
+         * [CF] Tests getUrl returns URL when media exists.
+         * Expects: Optional containing the URL string.
+         */
+        @Test
+        @DisplayName("T10: [CF] GetUrl returns URL for existing media")
+        void getUrl_ExistingMedia_ReturnsUrl() {
+            when(mediaGateway.getUrl(1L))
+                .thenReturn(Optional.of("https://cdn.example.com/img.png"));
 
-	// ==================== SET AS COVER TESTS ====================
+            Optional<String> result = service.getUrl(1L);
+
+            assertTrue(result.isPresent());
+            assertEquals("https://cdn.example.com/img.png",
+                result.get());
+        }
+
+        /**
+         * [FE] Tests getUrl returns empty for non-existent media.
+         * Expects: empty Optional.
+         */
+        @Test
+        @DisplayName("T11: [FE] GetUrl returns empty for missing media")
+        void getUrl_NonExistentMedia_ReturnsEmpty() {
+            when(mediaGateway.getUrl(999L))
+                .thenReturn(Optional.empty());
+
+            Optional<String> result = service.getUrl(999L);
+
+            assertTrue(result.isEmpty());
+        }
+
+/**
+     * [BC] Tests getUrl with zero ID.
+     * Expects: delegates to gateway.
+     */
+    @Test
+    @DisplayName("T12: [BC] GetUrl with zero ID delegates")
+    void getUrl_ZeroId_DelegatesToGateway() {
+      when(mediaGateway.getUrl(0L))
+          .thenReturn(Optional.empty());
+
+      Optional<String> result = service.getUrl(0L);
+
+      assertTrue(result.isEmpty());
+      verify(mediaGateway).getUrl(0L);
+    }
+  }
+
+  // ==================== DELETE TESTS ====================
+
+  @Nested
+  @DisplayName("[DDT] Delete - delete")
+  class DeleteBatch {
+
+    /**
+     * DDT matrix record for delete scenarios.
+     * @param description test case description
+     * @param mediaId the media ID to delete
+     * @param mediaExists whether the media exists in the gateway
+     * @param expectedErrorType expected exception, null if no error
+     */
+    record DeleteScenario(String description, Long mediaId,
+        boolean mediaExists,
+        Class<? extends Exception> expectedErrorType) {
+    }
+
+    /**
+     * Static final DDT matrix for delete scenarios.
+     * [CF] happy path deletion, [FE] not found,
+     * [CF] verifies storage provider deletion called.
+     */
+    static final DeleteScenario[] DELETE_MATRIX = {
+        new DeleteScenario("T01: [CF] Delete existing media", 1L, true, null),
+        new DeleteScenario("T02: [FE] Delete non-existent media throws NotFoundException", 999L, false,
+            NotFoundException.class),
+        new DeleteScenario("T03: [CF] Delete verifies storage provider deletion called", 2L, true, null)
+    };
+
+    /**
+     * Parameterized delete scenarios from DDT matrix.
+     * Expects: no exception on success, NotFoundException when media not found.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("provideDeleteScenarios")
+    void delete_Scenarios(DeleteScenario scenario) {
+      if (scenario.mediaExists()) {
+        MediaAsset asset = MediaAsset.builder()
+            .id(scenario.mediaId())
+            .storageKey("storage/key.png")
+            .originalFilename("test.png")
+            .mimeType("image/png")
+            .isPublic(true)
+            .build();
+        when(mediaGateway.findById(scenario.mediaId()))
+            .thenReturn(Optional.of(asset));
+
+        service.delete(scenario.mediaId());
+
+        verify(mediaGateway).delete(scenario.mediaId());
+      } else {
+        when(mediaGateway.findById(scenario.mediaId()))
+            .thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class,
+            () -> service.delete(scenario.mediaId()));
+        verify(mediaGateway, never()).delete(anyLong());
+      }
+    }
+
+    static Stream<DeleteScenario> provideDeleteScenarios() {
+      return Stream.of(DELETE_MATRIX);
+    }
+  }
 
 	@Nested
 	@DisplayName("[DDT] Set As Cover - setAsCover")
 	class SetAsCoverBatch {
 
-		/**
-		 * [CF] T01: Sets an image media as cover successfully.
-		 * Expects: MediaResponse returned with correct data, cover flags updated.
-		 */
 		@Test
 		@DisplayName("T01: [CF] Set image as cover - success")
 		void setAsCover_Image_Success() {
 			MediaAsset asset = MediaAsset.builder()
-				.id(1L)
-				.storageKey("media/product-img.jpg")
-				.type("IMAGE")
-				.originalFilename("product-img.jpg")
-				.build();
+				.id(1L).storageKey("media/product-img.jpg").type("IMAGE").originalFilename("product-img.jpg").build();
 
 			ProductVariantEntity variant = new ProductVariantEntity();
 			variant.setId(UUID.randomUUID());
 
 			ProductMediaEntity productMedia = ProductMediaEntity.builder()
-				.url("media/product-img.jpg")
-				.isCover(false)
-				.build();
+				.url("media/product-img.jpg").isCover(false).build();
 			productMedia.setVariant(variant);
 
 			when(mediaGateway.findById(1L)).thenReturn(Optional.of(asset));
 			when(productMediaRepository.findByUrl("media/product-img.jpg"))
 				.thenReturn(Optional.of(productMedia));
-			when(productMediaRepository.save(any(ProductMediaEntity.class)))
-				.thenReturn(productMedia);
+			when(productMediaRepository.save(any(ProductMediaEntity.class))).thenReturn(productMedia);
 
 			MediaResponse response = service.setAsCover(1L);
 
@@ -306,68 +401,42 @@ class MediaApplicationServiceDDTTest {
 			assertTrue(productMedia.getIsCover());
 		}
 
-		/**
-		 * [FE] T02: Media not found throws NotFoundException.
-		 * Expects: NotFoundException when mediaGateway returns empty.
-		 */
 		@Test
 		@DisplayName("T02: [FE] Media not found throws NotFoundException")
 		void setAsCover_NotFound_ThrowsNotFoundException() {
 			when(mediaGateway.findById(999L)).thenReturn(Optional.empty());
-
 			assertThrows(NotFoundException.class, () -> service.setAsCover(999L));
 			verify(productMediaRepository, never()).findByUrl(anyString());
 		}
 
-		/**
-		 * [FE] T03: Video media throws BusinessException (422).
-		 * Expects: BusinessException since videos cannot be cover.
-		 */
 		@Test
 		@DisplayName("T03: [FE] Video media throws BusinessException")
 		void setAsCover_Video_ThrowsBusinessException() {
 			MediaAsset videoAsset = MediaAsset.builder()
-				.id(2L)
-				.storageKey("media/clip.mp4")
-				.type("VIDEO")
-				.originalFilename("clip.mp4")
-				.build();
+				.id(2L).storageKey("media/clip.mp4").type("VIDEO").originalFilename("clip.mp4").build();
 
 			when(mediaGateway.findById(2L)).thenReturn(Optional.of(videoAsset));
-
 			assertThrows(BusinessException.class, () -> service.setAsCover(2L));
 			verify(productMediaRepository, never()).findByUrl(anyString());
 		}
 
-		/**
-		 * [CF] T04: Other media of the same variant are reset to isCover=false.
-		 * Expects: resetCoverByVariantId is called before setting the new cover.
-		 */
 		@Test
 		@DisplayName("T04: [CF] Other media of same variant reset to isCover=false")
 		void setAsCover_ResetsOtherCovers() {
 			MediaAsset asset = MediaAsset.builder()
-				.id(3L)
-				.storageKey("media/second-img.jpg")
-				.type("IMAGE")
-				.originalFilename("second-img.jpg")
-				.build();
+				.id(3L).storageKey("media/second-img.jpg").type("IMAGE").originalFilename("second-img.jpg").build();
 
 			UUID variantId = UUID.randomUUID();
 			ProductVariantEntity variant = new ProductVariantEntity();
 			variant.setId(variantId);
 
 			ProductMediaEntity productMedia = ProductMediaEntity.builder()
-				.url("media/second-img.jpg")
-				.isCover(false)
-				.build();
+				.url("media/second-img.jpg").isCover(false).build();
 			productMedia.setVariant(variant);
 
 			when(mediaGateway.findById(3L)).thenReturn(Optional.of(asset));
-			when(productMediaRepository.findByUrl("media/second-img.jpg"))
-				.thenReturn(Optional.of(productMedia));
-			when(productMediaRepository.save(any(ProductMediaEntity.class)))
-				.thenReturn(productMedia);
+			when(productMediaRepository.findByUrl("media/second-img.jpg")).thenReturn(Optional.of(productMedia));
+			when(productMediaRepository.save(any(ProductMediaEntity.class))).thenReturn(productMedia);
 
 			service.setAsCover(3L);
 
@@ -375,23 +444,14 @@ class MediaApplicationServiceDDTTest {
 			assertTrue(productMedia.getIsCover());
 		}
 
-		/**
-		 * [BC] T05: Media not linked to any variant returns response without error.
-		 * Expects: MediaResponse returned, no cover update performed.
-		 */
 		@Test
 		@DisplayName("T05: [BC] Media not linked to any variant - returns as-is")
 		void setAsCover_NotLinkedToVariant_ReturnsAsIs() {
 			MediaAsset asset = MediaAsset.builder()
-				.id(4L)
-				.storageKey("media/standalone.jpg")
-				.type("IMAGE")
-				.originalFilename("standalone.jpg")
-				.build();
+				.id(4L).storageKey("media/standalone.jpg").type("IMAGE").originalFilename("standalone.jpg").build();
 
 			when(mediaGateway.findById(4L)).thenReturn(Optional.of(asset));
-			when(productMediaRepository.findByUrl("media/standalone.jpg"))
-				.thenReturn(Optional.empty());
+			when(productMediaRepository.findByUrl("media/standalone.jpg")).thenReturn(Optional.empty());
 
 			MediaResponse response = service.setAsCover(4L);
 

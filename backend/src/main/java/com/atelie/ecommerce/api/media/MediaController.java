@@ -18,9 +18,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * Controller for Media Management. Follows RESTful and Clean Architecture:
- * depends on the ApplicationService layer and does not contain
- * infrastructure or persistence logic.
+ * Controller para Gestão de Mídia. Segue RESTful entity Clean Architecture:
+ * Depende da camada ApplicationService entity não possui lógica de
+ * infraestrutura ou acoplamento com persistência.
  */
 @RestController
 @RequestMapping("/api/media")
@@ -31,13 +31,8 @@ public class MediaController {
 	private final MediaApplicationService mediaService;
 
 	/**
-	 * RESTful endpoint for media upload.
-	 * Changed from /upload to the resource root POST /api/media (RFC 7807).
-	 *
-	 * @param file     the multipart file to upload
-	 * @param category optional category for organization
-	 * @param isPublic whether the file should be publicly accessible
-	 * @return 201 Created with the MediaResponse body
+	 * Endpoint RESTful para upload de mídia. Alterado de /upload para a raiz do
+	 * recurso POST /api/media (RFC 7807).
 	 */
 	@PostMapping
 	@Operation(summary = "Realiza o upload de uma mídia")
@@ -51,34 +46,46 @@ public class MediaController {
 				saved.getStorageKey(), saved.getType(), saved.getOriginalFilename()));
 	}
 
-	/**
-	 * Retrieves and redirects to the public URL of a media asset.
-	 *
-	 * @param filename the filename (which may encode the media ID)
-	 * @return 302 Found redirect to the media URL, or 404 if not found
-	 */
-	@GetMapping("/public/{filename:.+}")
-	@Operation(summary = "Redireciona para a URL pública da mídia")
-	public ResponseEntity<Void> downloadPublic(@PathVariable("filename") String filename) {
-		long mediaId;
-		try {
-			String idStr = filename;
-			if (idStr.contains(".")) {
-				idStr = idStr.substring(0, idStr.lastIndexOf("."));
-			}
-			mediaId = Long.parseLong(idStr);
-		} catch (NumberFormatException entity) {
-			return ResponseEntity.notFound().build();
-		}
+/** Recupera e redireciona para a URL pública da mídia. */
+  @GetMapping("/public/{filename:.+}")
+  @Operation(summary = "Redireciona para a URL pública da mídia")
+  public ResponseEntity<Void> downloadPublic(@PathVariable("filename") String filename) {
+    long mediaId;
+    try {
+      String idStr = filename;
+      if (idStr.contains(".")) {
+        idStr = idStr.substring(0, idStr.lastIndexOf("."));
+      }
+      mediaId = Long.parseLong(idStr);
+    } catch (NumberFormatException entity) {
+      return ResponseEntity.notFound().build();
+    }
 
-		return mediaService.getUrl(mediaId)
-				.map(mediaUrl -> ResponseEntity.status(HttpStatus.FOUND).location(URI.create(mediaUrl)).<Void>build())
-				.orElse(ResponseEntity.notFound().build());
-	}
+    return mediaService.getUrl(mediaId)
+      .map(mediaUrl -> ResponseEntity.status(HttpStatus.FOUND).location(URI.create(mediaUrl)).<Void>build())
+      .orElse(ResponseEntity.notFound().build());
+  }
+
+  /**
+   * Deletes a media asset by its ID.
+   * Expects an existing media ID as a path variable.
+   * Returns 204 No Content on success, 404 if the media does not exist.
+   * Requires ADMIN role.
+   *
+   * @param id the ID of the media asset to delete
+   * @return 204 No Content on successful deletion
+   */
+  @DeleteMapping("/{id}")
+  @PreAuthorize("hasRole('ADMIN')")
+  @Operation(summary = "Remove uma mídia pelo seu ID")
+  public ResponseEntity<Void> delete(@PathVariable Long id) {
+    mediaService.delete(id);
+    return ResponseEntity.noContent().build();
+  }
 
 	/**
-	 * Sets a media asset as the cover image for its associated variant.
-	 * Only accessible by ADMIN users.
+	 * Sets a media asset as the cover image for its associated variant. Only
+	 * accessible by ADMIN users. Rejects video media with 422.
 	 *
 	 * @param id the ID of the media asset to set as cover
 	 * @return 200 OK with the MediaResponse body
