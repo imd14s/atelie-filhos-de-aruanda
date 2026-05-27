@@ -1045,4 +1045,97 @@ class MercadoPagoPaymentDriverDDTTest {
             return request;
         }
     }
+
+    // ========================================================================
+    // SECTION 9: payer.type = "customer" — Auto-save card on customer
+    // (CUST-TYPE01..05) — MP requires `payer.type = "customer"` next to
+    // `payer.id` so that the card used in `/v1/payments` is automatically
+    // registered under the customer. Without `type`, MP accepts the payment
+    // but does NOT persist the card — which is the root cause of "salvar
+    // cartão marcado mas cartão não aparece" reported by the user.
+    //
+    // Doc: https://www.mercadopago.com.br/developers/pt/reference/payments/_payments/post
+    // Doc: https://www.mercadopago.com.br/developers/pt/docs/checkout-api/customer-management/integrate-customers
+    // ========================================================================
+
+    @Nested
+    @DisplayName("payer.type=customer — Auto-save card on customer")
+    class PayerTypeCustomer {
+
+        @Test
+        @DisplayName("[CUST-TYPE01] payer.id present → payer.type MUST be 'customer'")
+        void payerIdPresent_ShouldEmitPayerTypeCustomer() {
+            server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(jsonPath("$.payer.id").value("cust_real_123"))
+                .andExpect(jsonPath("$.payer.type").value("customer"))
+                .andRespond(withSuccess(
+                        "{\"id\":777,\"status\":\"approved\",\"status_detail\":\"accredited\","
+                                + "\"card\":{\"id\":\"card_777\",\"last_four_digits\":\"4242\"}}",
+                        MediaType.APPLICATION_JSON));
+
+            Map<String, Object> request = new HashMap<>();
+            request.put("orderId", "ORDER-CUST-TYPE-01");
+            request.put("amount", new BigDecimal("120.00"));
+            request.put("payment_method_id", "visa");
+            request.put("token", "card-token-cust-01");
+            request.put("installments", 1);
+            request.put("payer_id", "cust_real_123");
+            request.put("customerEmail", "buyer@test.com");
+            request.put("customerName", "Joao Silva");
+            request.put("customerDocument", "12345678909");
+            request.put("customerDocumentType", "CPF");
+
+            Map<String, Object> result = driver.execute(request, config);
+            assertEquals("approved", result.get("status"), "CUST-TYPE01: payment must succeed");
+        }
+
+        @Test
+        @DisplayName("[CUST-TYPE02] payer.id absent → payer.type MUST NOT be sent (anonymous PIX)")
+        void payerIdAbsent_ShouldNotEmitPayerType() {
+            server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(jsonPath("$.payer.id").doesNotExist())
+                .andExpect(jsonPath("$.payer.type").doesNotExist())
+                .andRespond(withSuccess(
+                        "{\"id\":778,\"status\":\"pending\","
+                                + "\"point_of_interaction\":{\"type\":\"PIX\","
+                                + "\"transaction_data\":{\"qr_code\":\"x\",\"qr_code_base64\":\"y\"}}}",
+                        MediaType.APPLICATION_JSON));
+
+            Map<String, Object> request = new HashMap<>();
+            request.put("orderId", "ORDER-CUST-TYPE-02");
+            request.put("amount", new BigDecimal("50.00"));
+            request.put("payment_method_id", "pix");
+            request.put("customerEmail", "anon@test.com");
+            request.put("customerDocument", "12345678909");
+
+            Map<String, Object> result = driver.execute(request, config);
+            assertEquals("pending", result.get("status"), "CUST-TYPE02: anonymous PIX must succeed");
+        }
+
+        @Test
+        @DisplayName("[CUST-TYPE03] payer.id blank/null/undefined sentinels → payer.type MUST NOT be sent")
+        void payerIdSentinel_ShouldNotEmitPayerType() {
+            server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(jsonPath("$.payer.id").doesNotExist())
+                .andExpect(jsonPath("$.payer.type").doesNotExist())
+                .andRespond(withSuccess(
+                        "{\"id\":779,\"status\":\"approved\",\"status_detail\":\"accredited\"}",
+                        MediaType.APPLICATION_JSON));
+
+            Map<String, Object> request = new HashMap<>();
+            request.put("orderId", "ORDER-CUST-TYPE-03");
+            request.put("amount", new BigDecimal("100.00"));
+            request.put("payment_method_id", "visa");
+            request.put("token", "card-token-cust-03");
+            request.put("installments", 1);
+            request.put("payer_id", "null");
+            request.put("customerEmail", "buyer@test.com");
+            request.put("customerDocument", "12345678909");
+
+            driver.execute(request, config);
+        }
+    }
 }

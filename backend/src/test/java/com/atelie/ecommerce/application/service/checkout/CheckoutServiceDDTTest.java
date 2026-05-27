@@ -306,4 +306,117 @@ class CheckoutServiceDDTTest {
             verify(validationService).validateCoupon(eq("DESC10"), eq(userId), eq(realSubtotal), any());
         }
     }
+
+    /**
+     * Bug fix: cartão não era salvo após checkout com "salvar cartão" marcado.
+     *
+     * <p>Root cause: o MP só registra o cartão usado em POST /v1/payments no
+     * customer quando o body contém {@code payer.type = "customer"} junto com
+     * {@code payer.id}. O fallback antigo em handleCardSaving tentava chamar
+     * {@code paymentService.saveCard(customerId, token)} APÓS o pagamento — mas
+     * o token MP é one-shot e já tinha sido consumido pelo /v1/payments,
+     * resultando em 400 silencioso.
+     *
+     * <p>Nova abordagem: o salvamento é efeito colateral do próprio
+     * /v1/payments quando {@code saveCard=true}. O {@link CheckoutService} NÃO
+     * deve mais chamar {@code paymentService.saveCard} no fluxo normal.
+     */
+    @Nested
+    @DisplayName("Bug fix: saveCard via payer.type=customer (sem call redundante)")
+    class SaveCardViaPayerTypeCustomerTests {
+
+        @org.junit.jupiter.api.Test
+        @DisplayName("[SC01] saveCard=true + cartão → não chama paymentService.saveCard (MP salva via payer.type)")
+        void saveCardTrueWithCard_ShouldNotInvokeExplicitSaveCard() {
+            CheckoutScenario scenario = new CheckoutScenario("SC01", "saveCard true + card", true, "approved", "card",
+                    null, BigDecimal.ZERO, true, false, null, "LOW");
+            UUID userId = UUID.randomUUID();
+            UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+            CheckoutProcessRequest request = createRequestWithSaveCard(scenario, true);
+
+            stubSuccessfulCheckout(scenario, null);
+
+            checkoutService.processCheckout(request, principal);
+
+            verify(paymentService, never()).saveCard(any(), any());
+        }
+
+        @org.junit.jupiter.api.Test
+        @DisplayName("[SC02] saveCard=false → não chama paymentService.saveCard")
+        void saveCardFalse_ShouldNotInvokeExplicitSaveCard() {
+            CheckoutScenario scenario = new CheckoutScenario("SC02", "saveCard false", true, "approved", "card", null,
+                    BigDecimal.ZERO, true, false, null, "LOW");
+            UUID userId = UUID.randomUUID();
+            UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+            CheckoutProcessRequest request = createRequestWithSaveCard(scenario, false);
+
+            stubSuccessfulCheckout(scenario, null);
+
+            checkoutService.processCheckout(request, principal);
+
+            verify(paymentService, never()).saveCard(any(), any());
+        }
+
+        @org.junit.jupiter.api.Test
+        @DisplayName("[SC03] saveCard=true + PIX → não chama saveCard (só faz sentido para cartão)")
+        void saveCardTrueWithPix_ShouldNotInvokeExplicitSaveCard() {
+            CheckoutScenario scenario = new CheckoutScenario("SC03", "saveCard true + pix", true, "pending", "pix", null,
+                    BigDecimal.ZERO, true, false, null, "LOW");
+            UUID userId = UUID.randomUUID();
+            UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+            CheckoutProcessRequest request = createRequestWithSaveCard(scenario, true);
+
+            stubSuccessfulCheckout(scenario, null);
+
+            checkoutService.processCheckout(request, principal);
+
+            verify(paymentService, never()).saveCard(any(), any());
+        }
+
+        @org.junit.jupiter.api.Test
+        @DisplayName("[SC04] saveCard=true + card.id na resposta MP → checkout completa sem erro")
+        void saveCardTrueWithReturnedCardId_ShouldCompleteWithoutError() {
+            CheckoutScenario scenario = new CheckoutScenario("SC04", "saveCard true + returned card.id", true,
+                    "approved", "card", null, BigDecimal.ZERO, true, false, null, "LOW");
+            UUID userId = UUID.randomUUID();
+            UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+            CheckoutProcessRequest request = createRequestWithSaveCard(scenario, true);
+
+            PaymentMetadata.CardMetadata cardMetadata = new PaymentMetadata.CardMetadata("card_999", "4242", 12, 2030,
+                    "JOAO SILVA");
+            stubSuccessfulCheckout(scenario, cardMetadata);
+
+            CheckoutResult result = checkoutService.processCheckout(request, principal);
+            assertNotNull(result);
+            assertEquals("approved", result.payment().status());
+            verify(paymentService, never()).saveCard(any(), any());
+        }
+
+        private CheckoutProcessRequest createRequestWithSaveCard(CheckoutScenario scenario, boolean saveCardFlag) {
+            return new CheckoutProcessRequest("Joao", "joao@test.com", scenario.paymentMethod(), "method_id", "token",
+                    null, "12345678901", "CPF", "11988887777",
+                    scenario.paymentMethod().equals("card") ? 1 : 1,
+                    List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
+                    new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
+                            "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO"),
+                    scenario.couponCode(), scenario.discount(), saveCardFlag, null, null, null, null, null, null);
+        }
+
+        private void stubSuccessfulCheckout(CheckoutScenario scenario, PaymentMetadata.CardMetadata cardMetadata) {
+            Order mockOrder = Order.builder().id(UUID.randomUUID().toString()).status(OrderStatus.PENDING)
+                    .totalAmount(BigDecimal.valueOf(100)).shippingCost(BigDecimal.TEN).discount(scenario.discount())
+                    .items(List.of()).build();
+            when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
+
+            PaymentResponse paymentResponse = new PaymentResponse(scenario.paymentStatus(), "MERCADO_PAGO",
+                    BigDecimal.valueOf(110), false,
+                    new PaymentMetadata(null, null, null, "ext-123", null, cardMetadata));
+            when(paymentService.processPayment(any())).thenReturn(paymentResponse);
+            when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
+        }
+    }
 }

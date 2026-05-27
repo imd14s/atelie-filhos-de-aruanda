@@ -117,6 +117,16 @@ const CheckoutPage: React.FC = () => {
     const pendingOrderRef = useRef<CreateOrderData | null>(null);
     const successRef = useRef<HTMLDivElement>(null);
     const [isPaid, setIsPaid] = useState<boolean>(false);
+
+    // Refs lidas dentro dos callbacks do cardForm (onSubmit/onBinChange/onError).
+    // Mantemos cardForm montado uma vez por sessão; valores voláteis (total,
+    // selectedInstallments, addToast, handleFetchInstallments) NÃO entram nas
+    // deps do useEffect de mount — senão o iframe seria remontado a cada
+    // mudança, deixando o form trancado para o usuário até refresh.
+    const totalRef = useRef<number>(0);
+    const selectedInstallmentsRef = useRef<number | null>(null);
+    const addToastRef = useRef(addToast);
+    const handleFetchInstallmentsRef = useRef<((amount: number, bin?: string, paymentMethodId?: string) => void) | null>(null);
     const [showCvvModal, setShowCvvModal] = useState<boolean>(false);
     const [cvv, setCvv] = useState<string>('');
 
@@ -336,7 +346,19 @@ useEffect(() => {
         }
     }, [mpInstance, isConfigured]);
 
-    // Inicializa/Reseta CardForm
+    // Mantém refs sincronizadas com state/callbacks; lidas pelos callbacks
+    // do cardForm sem disparar remount do iframe.
+    useEffect(() => { totalRef.current = total; }, [total]);
+    useEffect(() => { selectedInstallmentsRef.current = selectedInstallments; }, [selectedInstallments]);
+    useEffect(() => { addToastRef.current = addToast; }, [addToast]);
+    useEffect(() => { handleFetchInstallmentsRef.current = handleFetchInstallments; }, [handleFetchInstallments]);
+
+    // Inicializa/Reseta CardForm.
+    // Deps intencionalmente reduzidas a sinalizadores estáveis (mpInstance/
+    // isConfigured/isAddingNewCard/metodoPagamento/formKey). Valores voláteis
+    // (total, selectedInstallments, handleFetchInstallments, addToast) são lidos
+    // via refs dentro dos callbacks — caso contrário o iframe MP é desmontado
+    // a cada digitação do BIN e o usuário precisa dar refresh.
     useEffect(() => {
         let mounted = true;
         let retryCount = 0;
@@ -344,7 +366,7 @@ useEffect(() => {
 
         const initCardForm = () => {
             if (!mounted) return;
-            
+
             if (!mpInstance || !isConfigured || !isAddingNewCard || formData.metodoPagamento !== 'card') {
                 return;
             }
@@ -361,8 +383,8 @@ useEffect(() => {
             }
 
             try {
-                const config = mpInstance.cardForm({
-                    amount: total.toFixed(2),
+                const cardFormConfig = mpInstance.cardForm({
+                    amount: totalRef.current.toFixed(2),
                     iframe: true,
                     form: {
                         id: 'form-checkout',
@@ -384,36 +406,34 @@ useEffect(() => {
                         },
                         onBinChange: (bin: string) => {
                             if (bin && bin.length >= 6) {
-                                handleFetchInstallments(total, bin);
+                                handleFetchInstallmentsRef.current?.(totalRef.current, bin);
                             }
                         },
                         onSubmit: async (event: React.FormEvent) => {
                             event.preventDefault();
                             setLoading(true);
                             try {
-                                const config = cardFormRef.current;
-                                if (!config) throw new Error("Sistema de pagamento não inicializado.");
-                                
-                                const cardData = config.getCardFormData();
+                                const liveConfig = cardFormRef.current;
+                                if (!liveConfig) throw new Error("Sistema de pagamento não inicializado.");
+
+                                const cardData = liveConfig.getCardFormData();
                                 if (!cardData || !cardData.token) throw new Error("Erro ao validar dados do cartão. Verifique os campos e tente novamente.");
 
-                                const o = pendingOrderRef.current;
-                                if (o) {
-                                    o.paymentToken = cardData.token;
-                                    // Usamos o estado global de parcelas em vez do dado do form interno
-                                    o.installments = selectedInstallments ?? undefined;
-                                    o.issuerId = cardData.issuer || null;
-                                    
-                                    const brand = cardData.payment_method_id || (cardData as { paymentMethodId?: string }).paymentMethodId;
-                                    o.paymentMethodId = brand || undefined;
+                                const pendingOrder = pendingOrderRef.current;
+                                if (pendingOrder) {
+                                    pendingOrder.paymentToken = cardData.token;
+                                    pendingOrder.installments = selectedInstallmentsRef.current ?? undefined;
+                                    pendingOrder.issuerId = cardData.issuer || null;
 
-                                    const result = await orderService.createOrder(o);
+                                    const brand = cardData.payment_method_id || (cardData as { paymentMethodId?: string }).paymentMethodId;
+                                    pendingOrder.paymentMethodId = brand || undefined;
+
+                                    const result = await orderService.createOrder(pendingOrder);
                                     setSuccessOrder(result);
                                     await cartService.clear();
                                 }
- } catch (cardError: unknown) {
- const _errorInfo = cardError as { message?: string };
- addToast((cardError as { message?: string }).message || "Payment processing error. Check card details.", 'error');
+                            } catch (cardError: unknown) {
+                                addToastRef.current((cardError as { message?: string }).message || "Payment processing error. Check card details.", 'error');
                             } finally {
                                 setLoading(false);
                                 pendingOrderRef.current = null;
@@ -423,17 +443,17 @@ useEffect(() => {
                             console.error('[Checkout] Erros no cardForm:', errors);
                             const friendlyMessage = mapCardFormErrors(errors);
                             if (friendlyMessage) {
-                                addToast(friendlyMessage, 'error');
+                                addToastRef.current(friendlyMessage, 'error');
                             }
                             setLoading(false);
                         }
                     }
                 });
-                
-                cardFormRef.current = config;
-                
+
+                cardFormRef.current = cardFormConfig;
+
             } catch (unmountError) {
-  console.error(unmountError);
+                console.error(unmountError);
             }
         };
 
@@ -441,16 +461,16 @@ useEffect(() => {
 
         return () => {
             mounted = false;
-if (cardFormRef.current) {
-  try {
-    cardFormRef.current.unmount();
-  } catch {
-    // Ignore unmount errors
-}
-cardFormRef.current = null;
-}
-};
-    }, [mpInstance, isConfigured, isAddingNewCard, formData.metodoPagamento, config, formKey, addToast, selectedInstallments, total, handleFetchInstallments]);
+            if (cardFormRef.current) {
+                try {
+                    cardFormRef.current.unmount();
+                } catch {
+                    // Ignore unmount errors
+                }
+                cardFormRef.current = null;
+            }
+        };
+    }, [mpInstance, isConfigured, isAddingNewCard, formData.metodoPagamento, formKey]);
 
     // Atualiza o valor do formulário sem remontar
     useEffect(() => {

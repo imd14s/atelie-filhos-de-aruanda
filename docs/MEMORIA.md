@@ -4,6 +4,59 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Cartão não é salvo após checkout + formulário do cartão trancado (2026-05-27)
+
+### Problema Identificado
+Dois sintomas reportados pelo cliente:
+
+1. Em `/checkout`, com "Salvar cartão para futuras compras" marcado e pagamento aprovado, o cartão NÃO aparecia em `/perfil/cartoes` nem em `GET /api/cards`.
+2. O formulário de cartão (Mercado Pago `cardForm` com iframes PCI) em `/perfil/cartoes` e `/checkout` ocasionalmente "trancava" mid-input — campos paravam de aceitar digitação até que o usuário desse F5.
+
+### Causa Raiz
+
+**Bug 1 — salvamento:** O `MercadoPagoPaymentDriver.executePayment` montava o body do `POST /v1/payments` enviando apenas `payer.id = mpCustomerId`. A documentação MP exige `payer.type = "customer"` junto com `payer.id` para que o cartão usado no pagamento seja **automaticamente registrado no customer** (visível em `GET /v1/customers/{id}/cards`). Sem `type`, o pagamento era aceito mas o cartão não era persistido. O fallback em `CheckoutService.handleCardSaving` que tentava `paymentService.saveCard(customerId, token)` APÓS o pagamento também falhava — o token MP é one-shot e já tinha sido consumido pelo `/v1/payments`, retornando 400 silencioso (engolido pelo `catch`).
+
+**Bug 2 — form trancado:** Em `CheckoutPage.tsx`, o `useEffect` que monta o `cardForm` tinha como deps `[..., addToast, selectedInstallments, total, handleFetchInstallments]`. A cada digitação do BIN, o próprio `onBinChange` chamava `handleFetchInstallments` que atualizava `selectedInstallments` → o `useEffect` re-rodava, executando o cleanup com `cardFormRef.current.unmount()` e tentando remontar. O retry só esperava 2s pelo container DOM (`document.getElementById('cardNumber')`), insuficiente em mid-render — o iframe ficava órfão e o usuário precisava recarregar a página. Mesmo padrão em `SavedCardsPage.tsx` com `addToast` nas deps.
+
+### Solução Adotada
+
+1. **`MercadoPagoPaymentDriver.executePayment`**: quando `payerId` válido (não null/undefined/blank), adicionar `payer.put("type", "customer")` junto com `payer.put("id", payerId)`. MP passa a salvar o cartão automaticamente como efeito colateral do `/v1/payments`.
+
+2. **`CheckoutService.handleCardSaving`**: removido o fallback frágil de `paymentService.saveCard(customerId, token)` (token já consumido). O método agora apenas loga a confirmação — registro real acontece via `payer.type=customer`.
+
+3. **`CheckoutPage.tsx`**: introduzidas refs (`totalRef`, `selectedInstallmentsRef`, `addToastRef`, `handleFetchInstallmentsRef`) sincronizadas com seus respectivos `useEffect`s simples. Os callbacks do `cardForm` (`onSubmit`, `onBinChange`, `onError`) leem das refs em vez de closures. Deps do useEffect de mount reduzidas a `[mpInstance, isConfigured, isAddingNewCard, formData.metodoPagamento, formKey]` — sinalizadores estáveis que justificam remontar o iframe.
+
+4. **`SavedCardsPage.tsx`**: mesma estratégia — `addToastRef` em vez de `addToast` nas deps.
+
+### Arquivos Alterados
+- `backend/.../infrastructure/service/payment/MercadoPagoPaymentDriver.java` — `payer.put("type","customer")` quando `payerId` válido
+- `backend/.../application/service/checkout/CheckoutService.java` — `handleCardSaving` simplificado (sem call redundante a `saveCard`)
+- `backend/.../test/.../MercadoPagoPaymentDriverDDTTest.java` — +3 testes `PayerTypeCustomer` (CUST-TYPE01..03)
+- `backend/.../test/.../CheckoutServiceDDTTest.java` — +4 testes `SaveCardViaPayerTypeCustomerTests` (SC01..04)
+- `store/src/pages/CheckoutPage.tsx` — refs para deps voláteis, deps do useEffect reduzidas
+- `store/src/pages/SavedCardsPage.tsx` — `addToastRef` para evitar remount em re-render do ToastProvider
+
+### Validação
+- Backend (suíte focada nos módulos tocados): **BUILD SUCCESS**
+  - `MercadoPagoPaymentDriverDDTTest$PayerTypeCustomer`: 3/3
+  - `CheckoutServiceDDTTest$SaveCardViaPayerTypeCustomerTests`: 4/4
+  - `MercadoPagoPaymentDriverDDTTest` (total): 84/84
+  - `CheckoutServiceDDTTest` (total): 29/29
+  - `MercadoPagoPaymentDriverTest`, `PaymentServiceTest`, `PaymentServiceDDTTest`, `CustomerCardControllerDDTTest`, `CheckoutValidationDDTTest`, `CheckoutValidationServiceDDTTest`: todos verdes
+- Store typecheck: 0 erros
+- Store lint (CheckoutPage + SavedCardsPage): 2 violações pré-existentes em `dev` (`configService` unused, missing dep) — meu refactor removeu 1 violação ('o' is too short)
+- `scripts/backend.sh` regressivo: falhas apenas em `OrderServiceCoverageTest.getOrderById_*` e `OrderOwnershipDDTTest.*` — **idênticas em `dev` sem o fix** (já documentadas anteriormente como pré-existentes)
+
+### Branch
+`fix/checkout-card-saving-and-form-unlock` (worktree `../fix-checkout-card-saving-and-form-unlock`) a partir de `dev`.
+
+### Lição Aprendida
+**`payer.type = "customer"` é obrigatório para salvar cartão automaticamente no MP** — não basta enviar `payer.id`. Tentativas de `POST /v1/customers/{id}/cards` com o mesmo token já usado em `/v1/payments` são fadadas a falhar porque o token MP é one-shot. Documentar isso evita debugging cego em integrações futuras.
+
+**Callbacks de iframe seguro (PCI) nunca devem depender de deps voláteis em useEffect** — re-mount do iframe descarrega o estado interno do form e o usuário perde a digitação. O padrão correto é: deps de mount são sinalizadores estáveis (montou/desmontou); valores reativos vão por ref + useEffect de sync. Vale para Mercado Pago, Stripe Elements, e qualquer SDK que renderize iframes próprios.
+
+---
+
 ## Fix - Checkout: cupom quebra valores total e desconto para NaN (2026-05-25)
 
 ### Problema Identificado

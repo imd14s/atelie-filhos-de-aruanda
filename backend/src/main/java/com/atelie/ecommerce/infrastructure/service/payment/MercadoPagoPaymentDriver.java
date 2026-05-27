@@ -178,6 +178,12 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 			if (payerId != null && !payerId.isBlank() && !payerId.equalsIgnoreCase("null")
 					&& !payerId.equalsIgnoreCase("undefined")) {
 				payer.put("id", payerId);
+				// MP requires payer.type="customer" alongside payer.id so that the card used
+				// in /v1/payments is auto-registered under the customer (visible in
+				// GET /v1/customers/{id}/cards). Without type, the payment is accepted but
+				// the card is NOT persisted — caused "salvar cartão marcado mas o cartão
+				// não aparece em /perfil/cartoes" after checkout.
+				payer.put("type", "customer");
 			}
 
 			// Produção e Sandbox: Payload completo e detalhado

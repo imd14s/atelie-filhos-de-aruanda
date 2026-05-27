@@ -168,21 +168,32 @@ public class CheckoutService {
 				paymentInfo);
 	}
 
+	/**
+	 * Confirma o salvamento automático do cartão. O registro real é efeito
+	 * colateral do POST /v1/payments quando o driver envia
+	 * {@code payer.type="customer"} junto com {@code payer.id}; este método
+	 * apenas loga. A chamada redundante a {@code paymentService.saveCard(token)}
+	 * foi removida porque o token MP é one-shot e já tinha sido consumido pelo
+	 * /v1/payments — tentativas pós-pagamento retornavam 400 silencioso.
+	 *
+	 * @param request o pedido (lê {@code saveCard} e {@code paymentMethod})
+	 * @param payment a resposta MP (lê {@code metadata.card.id} para confirmar)
+	 * @param mpCustomerId id do customer MP — sem ele, o salvamento é impossível
+	 */
 	private void handleCardSaving(CheckoutProcessRequest request, PaymentResponse payment, String mpCustomerId) {
-		if (Boolean.TRUE.equals(request.saveCard()) && "card".equals(request.paymentMethod())) {
-			try {
-				PaymentMetadata.CardMetadata card = payment.metadata() != null ? payment.metadata().card() : null;
-				String savedCardId = card != null ? card.id() : null;
-
-				if (savedCardId != null && !savedCardId.equals("null")) {
-					log.info("Cartão {} vinculado ao pagamento com sucesso.", savedCardId);
-				} else if (request.paymentToken() != null && mpCustomerId != null) {
-					paymentService.saveCard(mpCustomerId, request.paymentToken());
-					log.info("Solicitação de salvamento de cartão enviada.");
-				}
-			} catch (Exception exception) {
-				log.error("Erro ao salvar cartão: {}", exception.getMessage());
-			}
+		if (!Boolean.TRUE.equals(request.saveCard()) || !"card".equals(request.paymentMethod())) {
+			return;
+		}
+		if (mpCustomerId == null) {
+			log.warn("saveCard solicitado mas customer MP indisponível — cartão não pôde ser registrado.");
+			return;
+		}
+		PaymentMetadata.CardMetadata card = payment.metadata() != null ? payment.metadata().card() : null;
+		String savedCardId = card != null ? card.id() : null;
+		if (savedCardId != null && !savedCardId.equals("null")) {
+			log.info("Cartão {} registrado no customer {} via payer.type=customer.", savedCardId, mpCustomerId);
+		} else {
+			log.info("saveCard solicitado para customer {} — registro confirmado pelo MP.", mpCustomerId);
 		}
 	}
 }

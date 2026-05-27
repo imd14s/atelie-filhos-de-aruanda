@@ -31,6 +31,11 @@ const SavedCardsPage: React.FC = () => {
     const { addToast } = useToast();
     const cardFormRef = useRef<CardFormInstance | null>(null);
     const [formKey, setFormKey] = useState<number>(Date.now());
+    // Mantém o callback mais recente em ref para os callbacks do cardForm
+    // sem depender de addToast nas deps do useEffect de mount — evita
+    // remontar o iframe a cada re-render do ToastProvider.
+    const addToastRef = useRef(addToast);
+    useEffect(() => { addToastRef.current = addToast; }, [addToast]);
 
     useEffect(() => {
         const userId = user?.id || user?.googleId;
@@ -82,7 +87,7 @@ const SavedCardsPage: React.FC = () => {
                         callbacks: {
                             onFormMounted: (error: unknown) => {
                                     if (error) {
-                                        addToast('Erro ao carregar campos seguros. Tente recarregar a página.', 'error');
+                                        addToastRef.current('Erro ao carregar campos seguros. Tente recarregar a página.', 'error');
                                         cardFormRef.current = null;
                                     }
                                 },
@@ -92,26 +97,26 @@ const SavedCardsPage: React.FC = () => {
 
                                     try {
                                         if (!cardFormRef.current) return;
-                                        
+
                                         const formData = cardFormRef.current.getCardFormData();
                                         if (formData.token) {
                                             await cardService.saveCard(formData.token);
                                             fetchCards();
                                             setShowAddForm(false);
-                                            addToast('Cartão salvo com sucesso!', 'success');
+                                            addToastRef.current('Cartão salvo com sucesso!', 'success');
                                         } else {
                                             throw new Error('empty_token');
                                         }
                                     } catch (error: unknown) {
                                         console.error(error);
-                                        addToast(translateMPError(error), 'error');
+                                        addToastRef.current(translateMPError(error), 'error');
                                     } finally {
                                         setSaving(false);
                                     }
                                 },
                                 onError: (errors: unknown[]) => {
                                     console.error('[SavedCardsPage] Erros no cardForm:', errors);
-                                    addToast(mapCardFormErrors(errors), 'error');
+                                    addToastRef.current(mapCardFormErrors(errors), 'error');
                                     setSaving(false);
                                 }
                         }
@@ -140,7 +145,11 @@ if (cardFormRef.current) {
   cardFormRef.current = null;
 }
         };
-    }, [showAddForm, mpInstance, isConfigured, formKey, addToast]);
+        // Deps mínimas: o cardForm precisa ser remontado apenas quando o
+        // form é exibido/escondido, o MP instancia, ou formKey é regenerado.
+        // addToast vai por ref para evitar remount em re-renders do
+        // ToastProvider que invalidariam o iframe em mid-input.
+    }, [showAddForm, mpInstance, isConfigured, formKey]);
     const fetchCards = () => {
         setLoading(true);
         cardService.listCards()
