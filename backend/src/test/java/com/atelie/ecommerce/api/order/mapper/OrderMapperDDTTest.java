@@ -219,23 +219,27 @@ class OrderMapperDDTTest {
             UUID itemId = UUID.randomUUID();
             String productId = UUID.randomUUID().toString();
 
-            OrderItem item = OrderItem.builder()
-                    .id(itemId.toString())
-                    .productId(productId)
-                    .productName("Test Product")
-                    .price(new BigDecimal("99.90"))
-                    .quantity(2)
-                    .productImage("https://example.com/image.jpg")
-                    .build();
+		OrderItem item = OrderItem.builder()
+				.id(itemId.toString())
+				.productId(productId)
+				.productName("Test Product")
+				.price(new BigDecimal("99.90"))
+				.quantity(2)
+				.productImage("https://example.com/image.jpg")
+				.color("Vermelho")
+				.size("M")
+				.build();
 
-            OrderItemResponse result = mapper.toItemResponse(item);
+		OrderItemResponse result = mapper.toItemResponse(item);
 
-            assertNotNull(result);
-            assertEquals(UUID.fromString(productId), result.productId());
-            assertEquals("Test Product", result.productName());
-            assertEquals(new BigDecimal("99.90"), result.unitPrice());
-            assertEquals(2, result.quantity());
-            assertEquals(new BigDecimal("199.80"), result.totalPrice());
+		assertNotNull(result);
+		assertEquals(UUID.fromString(productId), result.productId());
+		assertEquals("Test Product", result.productName());
+		assertEquals(new BigDecimal("99.90"), result.unitPrice());
+		assertEquals(2, result.quantity());
+		assertEquals(new BigDecimal("199.80"), result.totalPrice());
+		assertEquals("Vermelho", result.color());
+		assertEquals("M", result.size());
         }
 
         @Test

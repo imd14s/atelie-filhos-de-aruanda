@@ -13,7 +13,9 @@ public class OrderItem {
 	private Integer quantity;
 	private BigDecimal price;
 	private BigDecimal discount;
-    public String getId() { return id; }
+	private String color;
+	private String size;
+	public String getId() { return id; }
     public void setId(String id) { this.id = id; }
     public String getProductId() { return productId; }
     public void setProductId(String productId) { this.productId = productId; }
@@ -32,12 +34,16 @@ public class OrderItem {
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }
     public BigDecimal getDiscount() { return discount; }
-    public void setDiscount(BigDecimal discount) { this.discount = discount; }
+	public void setDiscount(BigDecimal discount) { this.discount = discount; }
+	public String getColor() { return color; }
+	public void setColor(String color) { this.color = color; }
+	public String getSize() { return size; }
+	public void setSize(String size) { this.size = size; }
 
-    public static OrderItemBuilder builder() { return new OrderItemBuilder(); }
+	public static OrderItemBuilder builder() { return new OrderItemBuilder(); }
 
     public static class OrderItemBuilder {
-        private String id; private String productId; private String variantId; private String productTitle; private String productImage; private String sku; private Integer quantity; private BigDecimal price; private BigDecimal discount;
+        private String id; private String productId; private String variantId; private String productTitle; private String productImage; private String sku; 	private Integer quantity; private BigDecimal price; private BigDecimal discount; private String color; private String size;
 
         public OrderItemBuilder id(String id) { this.id = id; return this; }
         public OrderItemBuilder productId(String productId) { this.productId = productId; return this; }
@@ -48,9 +54,11 @@ public class OrderItem {
         public OrderItemBuilder sku(String sku) { this.sku = sku; return this; }
         public OrderItemBuilder quantity(Integer quantity) { this.quantity = quantity; return this; }
         public OrderItemBuilder price(BigDecimal price) { this.price = price; return this; }
-        public OrderItemBuilder discount(BigDecimal discount) { this.discount = discount; return this; }
+		public OrderItemBuilder discount(BigDecimal discount) { this.discount = discount; return this; }
+		public OrderItemBuilder color(String color) { this.color = color; return this; }
+		public OrderItemBuilder size(String size) { this.size = size; return this; }
 
-        public OrderItem build() {
+		public OrderItem build() {
             OrderItem item = new OrderItem();
             item.setId(id);
             item.setProductId(productId);
@@ -60,8 +68,10 @@ public class OrderItem {
             item.setSku(sku);
             item.setQuantity(quantity);
             item.setPrice(price);
-            item.setDiscount(discount);
-            return item;
+			item.setDiscount(discount);
+			item.setColor(color);
+			item.setSize(size);
+			return item;
         }
     }
 }

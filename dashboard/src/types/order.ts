@@ -38,6 +38,8 @@ export interface OrderItem {
   productImage: string;
   variantId?: string;
   sku: string;
+  color?: string;
+  size?: string;
 }
 
 export interface CancelOrderDTO {

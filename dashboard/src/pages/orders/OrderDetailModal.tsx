@@ -529,9 +529,11 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                                         }} 
                                                     />
                                                 )}
-                                                <span className="font-medium text-gray-800 truncate max-w-[150px] md:max-w-[250px] block" title={item.productName}>
-                                                    {item.productName || 'Produto sem nome'}
-                                                </span>
+						<span className="font-medium text-gray-800 truncate max-w-[150px] md:max-w-[250px] block" title={item.productName}>
+							{item.productName || 'Produto sem nome'}
+						</span>
+						{item.color && <span className="text-sm text-gray-500 ml-1">— {item.color}</span>}
+						{item.size && <span className="text-sm text-gray-500 ml-1">/ {item.size}</span>}
                                             </div>
                                         </td>
                                         <td className="p-3">

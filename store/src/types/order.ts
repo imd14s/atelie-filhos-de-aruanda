@@ -15,6 +15,8 @@ export interface OrderItem {
   discount?: number;
   image?: string;
   productImage?: string;
+  color?: string;
+  size?: string;
   product?: {
     id: string;
     name: string;
