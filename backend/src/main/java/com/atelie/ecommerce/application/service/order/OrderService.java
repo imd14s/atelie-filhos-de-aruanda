@@ -38,6 +38,7 @@ import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.exception.PaymentProcessingException;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.marketing.model.CouponDiscountPolicy;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
@@ -219,10 +220,11 @@ this.affiliateService = affiliateService;
 		// 2. RE-CÁLCULO DE DESCONTO (Zero Trust)
 		BigDecimal finalDiscount = BigDecimal.ZERO;
 
-		// Desconto por Cupom
-		if (request.couponCode() != null && !request.couponCode().isBlank()) {
-			CouponValidationResult validation = couponService.validate(request.couponCode(), request.userId(),
-					totalOrder, order.getItems().stream().map(OrderItem::getProductId).collect(Collectors.toList()));
+        // Desconto por Cupom
+        if (request.couponCode() != null && !request.couponCode().isBlank()) {
+            CouponValidationResult validation = couponService.validate(request.couponCode(), request.userId(),
+                    totalOrder, order.getItems().stream().map(OrderItem::getProductId).collect(Collectors.toList()),
+                    request.paymentMethod());
 
 			if (validation.valid()) {
 				finalDiscount = validation.discountAmount();
@@ -247,11 +249,19 @@ this.affiliateService = affiliateService;
 			}
 		}
 
-		BigDecimal maxDiscount = totalOrder.multiply(new BigDecimal("0.50")).setScale(2, java.math.RoundingMode.HALF_UP);
-		if (finalDiscount.compareTo(maxDiscount) > 0) {
-			log.warn("Desconto de R$ {} excede o limite de 50% do pedido. Limitando a R$ {}", finalDiscount, maxDiscount);
-			finalDiscount = maxDiscount;
-		}
+        // Defense-in-depth: if the combined discount still exceeds the cap
+        // (should not happen — CouponService.validate() already rejects — but
+        // protects against bypasses or future regressions), throw instead of
+        // silently truncating. This prevents the FRETE15-style divergence where
+        // the frontend shows one total but the backend charges another.
+        boolean pixEligible = "pix".equalsIgnoreCase(request.paymentMethod());
+        BigDecimal maxDiscount = CouponDiscountPolicy.calculateEffectiveCap(totalOrder, pixEligible);
+        if (finalDiscount.compareTo(maxDiscount) > 0) {
+            throw new IllegalStateException(
+                    "Desconto de R$ " + finalDiscount + " excede o limite de "
+                            + CouponDiscountPolicy.formatCapPercent(pixEligible)
+                            + " do subtotal (R$ " + maxDiscount + ").");
+        }
 
 		order.setDiscount(finalDiscount);
 		order.setCouponCode(request.couponCode());

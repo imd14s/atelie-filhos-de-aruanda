@@ -127,12 +127,11 @@ class CheckoutValidationDDTTest {
 
 		com.atelie.ecommerce.domain.marketing.model.Coupon mockCoupon = mock(
 				com.atelie.ecommerce.domain.marketing.model.Coupon.class);
-		when(couponService.validate(anyString(), any(), any(), any()))
-				.thenReturn(com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult.valid(mockCoupon,
-						BigDecimal.TEN));
+        when(couponService.validate(anyString(), any(), any(), any(), any()))
+                .thenReturn(com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult.valid(mockCoupon, BigDecimal.TEN));
 
-		validationService.validateCoupon(code, uid, total, pids);
-		verify(couponService).validate(eq(code), eq(uid), eq(total), eq(pids));
+        validationService.validateCoupon(code, uid, total, pids);
+        verify(couponService).validate(eq(code), eq(uid), eq(total), eq(pids), any());
 	}
 
 	@ParameterizedTest

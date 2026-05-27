@@ -1418,18 +1418,169 @@ class CouponServiceDDTTest {
             assertEquals(BigDecimal.ZERO, result.discountAmount());
         }
 
-        @Test
-        @DisplayName("[SD] validate returns coupon only on success")
-        void validateSuccessReturnsCouponData() {
-            Coupon coupon = buildValidFixedCoupon();
+    @Test
+    @DisplayName("[SD] validate returns coupon only on success")
+    void validateSuccessReturnsCouponData() {
+        Coupon coupon = buildValidFixedCoupon();
+
+        when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+
+        CouponValidationResult result = couponService.validate(CODE, THIRD_USER_ID, BigDecimal.valueOf(100), null);
+
+        assertTrue(result.valid());
+        assertNotNull(result.coupon());
+        assertEquals(COUPON_ID, result.coupon().getId());
+    }
+    }
+
+    @Nested
+    @DisplayName("[T] Discount Cap - Parameterized DDT")
+    class DiscountCapDDT {
+
+        /**
+         * Test data for discount cap validation scenarios.
+         * @param displayName   human-readable test name
+         * @param category      DDT category (CF, BC, FE, SI, SA, SD)
+         * @param type          coupon type (FIXED or PERCENTAGE)
+         * @param value         coupon value (amount in BRL or percentage)
+         * @param cartTotal     the product subtotal (before shipping)
+         * @param paymentMethod the payment method ("pix", "card", null)
+         * @param expectedValid whether the coupon should pass cap validation
+         * @param expectedMsg   expected error message substring (null if valid)
+         */
+        record DiscountCapTestData(
+                String displayName,
+                String category,
+                CouponType type,
+                BigDecimal value,
+                BigDecimal cartTotal,
+                String paymentMethod,
+                boolean expectedValid,
+                String expectedMsg
+        ) {}
+
+        static Stream<Arguments> discountCapScenarios() {
+            return Stream.of(
+                // [CF] FIXED R$10 on subtotal R$100 → 10% — well under both caps
+                Arguments.of(new DiscountCapTestData(
+                        "[CF] FIXED R$10 on R$100 — within 25% cap (non-PIX)",
+                        "CF", CouponType.FIXED, BigDecimal.TEN, BigDecimal.valueOf(100),
+                        null, true, null
+                )),
+                // [CF] PERCENTAGE 20% on R$100 → R$20 — within 25% cap (non-PIX)
+                Arguments.of(new DiscountCapTestData(
+                        "[CF] PERCENTAGE 20% on R$100 — within 25% cap (non-PIX)",
+                        "CF", CouponType.PERCENTAGE, BigDecimal.valueOf(20), BigDecimal.valueOf(100),
+                        null, true, null
+                )),
+                // [CF] PERCENTAGE 25% on R$100 → R$25 — exactly at 25% cap (non-PIX)
+                Arguments.of(new DiscountCapTestData(
+                        "[CF] PERCENTAGE 25% on R$100 — at 25% boundary (non-PIX)",
+                        "CF", CouponType.PERCENTAGE, BigDecimal.valueOf(25), BigDecimal.valueOf(100),
+                        null, true, null
+                )),
+                // [CF] FIXED R$10 on R$100 with PIX → 10% — well under 28.75% cap
+                Arguments.of(new DiscountCapTestData(
+                        "[CF] FIXED R$10 on R$100 with PIX — within 28.75% cap",
+                        "CF", CouponType.FIXED, BigDecimal.TEN, BigDecimal.valueOf(100),
+                        "pix", true, null
+                )),
+                // [CF] FIXED R$28 on R$100 with PIX → 28% — within 28.75% cap
+                Arguments.of(new DiscountCapTestData(
+                        "[CF] FIXED R$28 on R$100 with PIX — within 28.75% cap",
+                        "CF", CouponType.FIXED, BigDecimal.valueOf(28), BigDecimal.valueOf(100),
+                        "pix", true, null
+                )),
+                // [CF] FIXED R$28.75 on R$100 with PIX → exactly at 28.75% cap
+                Arguments.of(new DiscountCapTestData(
+                        "[CF] FIXED R$28.75 on R$100 with PIX — at 28.75% boundary",
+                        "CF", CouponType.FIXED, BigDecimal.valueOf(28.75), BigDecimal.valueOf(100),
+                        "pix", true, null
+                )),
+                // [BC] FIXED R$26 on R$100 → 26% — exceeds 25% cap (non-PIX)
+                Arguments.of(new DiscountCapTestData(
+                        "[BC] FIXED R$26 on R$100 — exceeds 25% cap (non-PIX)",
+                        "BC", CouponType.FIXED, BigDecimal.valueOf(26), BigDecimal.valueOf(100),
+                        null, false, "25%"
+                )),
+                // [BC] FIXED R$30 on R$100 → 30% — exceeds both caps
+                Arguments.of(new DiscountCapTestData(
+                        "[BC] FIXED R$30 on R$100 — exceeds 25% cap (non-PIX)",
+                        "BC", CouponType.FIXED, BigDecimal.valueOf(30), BigDecimal.valueOf(100),
+                        null, false, "25%"
+                )),
+                // [BC] FIXED R$30 on R$100 with PIX → 30% — exceeds 28.75% cap
+                Arguments.of(new DiscountCapTestData(
+                        "[BC] FIXED R$30 on R$100 with PIX — exceeds 28.75% cap",
+                        "BC", CouponType.FIXED, BigDecimal.valueOf(30), BigDecimal.valueOf(100),
+                        "pix", false, "28,75%"
+                )),
+                // [BC] FIXED R$29 on R$100 with PIX → 29% — exceeds 28.75% cap
+                Arguments.of(new DiscountCapTestData(
+                        "[BC] FIXED R$29 on R$100 with PIX — exceeds 28.75% cap",
+                        "BC", CouponType.FIXED, BigDecimal.valueOf(29), BigDecimal.valueOf(100),
+                        "pix", false, "28,75%"
+                )),
+                // [FE] FRETE15 replay: FIXED R$5 on subtotal R$5 — 100% exceeds cap
+                Arguments.of(new DiscountCapTestData(
+                        "[FE] FRETE15 replay: FIXED R$5 on R$5 subtotal — 100% exceeds 25%",
+                        "FE", CouponType.FIXED, BigDecimal.valueOf(5), BigDecimal.valueOf(5),
+                        null, false, "25%"
+                )),
+                // [FE] FRETE15 replay with PIX: FIXED R$5 on R$5 — 100% exceeds 28.75%
+                Arguments.of(new DiscountCapTestData(
+                        "[FE] FRETE15 replay with PIX: FIXED R$5 on R$5 — 100% exceeds 28,75%",
+                        "FE", CouponType.FIXED, BigDecimal.valueOf(5), BigDecimal.valueOf(5),
+                        "pix", false, "28,75%"
+                )),
+                // [SI] payment method case insensitive: "PIX" uppercase still applies 28.75%
+                Arguments.of(new DiscountCapTestData(
+                        "[SI] payment method case insensitive — PIX uppercase",
+                        "SI", CouponType.FIXED, BigDecimal.valueOf(29), BigDecimal.valueOf(100),
+                        "PIX", false, "28,75%"
+                )),
+                // [SA] FIXED R$26 on R$100 with "card" → 26% — exceeds 25% non-PIX cap
+                Arguments.of(new DiscountCapTestData(
+                        "[SA] FIXED R$26 on R$100 with card — exceeds 25% non-PIX cap",
+                        "SA", CouponType.FIXED, BigDecimal.valueOf(26), BigDecimal.valueOf(100),
+                        "card", false, "25%"
+                ))
+            );
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("discountCapScenarios")
+        void discountCapDDT(DiscountCapTestData data) {
+            UUID discountCapUserId = THIRD_USER_ID;
+
+            Coupon coupon = Coupon.builder()
+                    .id(COUPON_ID)
+                    .code(CODE)
+                    .type(data.type())
+                    .value(data.value())
+                    .active(true)
+                    .endDate(LocalDateTime.now().plusDays(30))
+                    .usageLimit(100)
+                    .usedCount(0)
+                    .isPublic(true)
+                    .ownerId(OTHER_USER_ID)
+                    .usageLimitPerUser(null)
+                    .minPurchaseValue(null)
+                    .validProductIds(new ArrayList<>())
+                    .requiresSubscription(false)
+                    .build();
 
             when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
 
-            CouponValidationResult result = couponService.validate(CODE, THIRD_USER_ID, BigDecimal.valueOf(100), null);
+            CouponValidationResult result = couponService.validate(
+                    CODE, discountCapUserId, data.cartTotal(), new ArrayList<>(), data.paymentMethod());
 
-            assertTrue(result.valid());
-            assertNotNull(result.coupon());
-            assertEquals(COUPON_ID, result.coupon().getId());
+            assertEquals(data.expectedValid(), result.valid());
+            if (!data.expectedValid() && data.expectedMsg() != null) {
+                assertFalse(result.message() == null || result.message().isEmpty());
+                assertTrue(result.message().contains(data.expectedMsg()),
+                        "Expected message to contain '" + data.expectedMsg() + "' but was: " + result.message());
+            }
         }
     }
 }

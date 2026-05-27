@@ -157,13 +157,33 @@ public class CheckoutValidationService {
 		}
 	}
 
-	public CouponValidationResult validateCoupon(String couponCode, UUID userId, BigDecimal cartTotal,
-			List<String> cartProductIds) {
-		if (couponCode == null || couponCode.isBlank()) {
-			return CouponValidationResult.invalid("Código de cupom é obrigatório");
-		}
-		return couponService.validate(couponCode, userId, cartTotal, cartProductIds);
-	}
+    /**
+     * Validates a coupon code via CouponService, including the total discount cap.
+     * The paymentMethod determines whether the 28.75% combined cap (coupon + PIX)
+     * or the 25% coupon-only cap applies.
+     *
+     * @param couponCode    the coupon code
+     * @param userId        the user attempting to use the coupon
+     * @param cartTotal     the product subtotal (before shipping)
+     * @param cartProductIds product IDs in the cart (for product-restricted coupons)
+     * @param paymentMethod the payment method ("pix", "card", etc.) — null treated as non-PIX
+     * @return validation result with discount amount or rejection message
+     */
+    public CouponValidationResult validateCoupon(String couponCode, UUID userId, BigDecimal cartTotal,
+            List<String> cartProductIds, String paymentMethod) {
+        if (couponCode == null || couponCode.isBlank()) {
+            return CouponValidationResult.invalid("Código de cupom é obrigatório");
+        }
+        return couponService.validate(couponCode, userId, cartTotal, cartProductIds, paymentMethod);
+    }
+
+    /**
+     * Backward-compatible overload — assumes non-PIX payment method.
+     */
+    public CouponValidationResult validateCoupon(String couponCode, UUID userId, BigDecimal cartTotal,
+            List<String> cartProductIds) {
+        return validateCoupon(couponCode, userId, cartTotal, cartProductIds, null);
+    }
 
 	/**
 	 * Calculates the real cart subtotal by looking up variant prices from the database.

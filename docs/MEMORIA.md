@@ -42,6 +42,68 @@ Resultado: `appliedCoupon.value` era `undefined` → `undefined / 100` → `NaN`
 
 ---
 
+## Fix - FRETE15: cobrança superior ao apresentado (desconto truncado silenciosamente) (2026-05-26)
+
+### Problema Identificado
+Cliente aplicou cupom FIXED R$5 sobre produto de R$5 + frete R$15. O frontend mostrou desconto de R$5 (total R$15), mas o backend truncou o desconto silenciosamente para R$2.50 e cobrou R$17.50. O cliente pagou R$2.50 a mais do que viu na tela.
+
+### Causa Raiz
+1. **Cap de desconto no lugar errado**: A regra de "desconto máximo" (teto) vivia no `OrderService` (linhas 250-254) como truncamento silencioso com cap de 50%, não na validação do cupom. O `CouponService.validate()` aprovava qualquer cupom FIXED, permitindo que cupom R$5 sobre subtotal R$5 (= 100% de desconto) passasse como válido.
+
+2. **Truncamento silencioso**: O `OrderService` não rejeitava nem avisava o cliente — apenas limitava o desconto e prosseguia. O frontend mostrava um total, o backend cobrava outro.
+
+3. **Cap errado (50% vs 28.75%)**: O cap era 50% do subtotal, mas o teto correto é 28.75% — derivado de: cupom até 25% + PIX 5% sobre (subtotal − cupom) = 0.25 + 0.05 × 0.75 = 0.2875.
+
+4. **FIXED coupons sem cap percentual**: A validação `validateCouponValue()` só verificava percentual máximo para `PERCENTAGE` type. Cupons `FIXED` não tinham validação percentual — R$5 sobre subtotal R$5 = 100% passava despercebido.
+
+### Solução Adotada (FASE 5: F5A–F5E)
+1. **`CouponDiscountPolicy`** (novo): Classe centralizada com constantes `MAX_COUPON_PERCENT=25`, `MAX_COUPON_FIXED_BRL=15`, `MAX_TOTAL_DISCOUNT_PERCENT=0.2875`, `calculateEffectiveCap()`, `formatCapPercent()`.
+2. **`CouponService.validate()`** (5-arg): Novo overload com `paymentMethod`. Step 8 novo: calcula desconto, compara com cap efetivo (25% non-PIX, 28.75% PIX), **rejeita** se exceder. Mensagem clara: "Desconto excede o limite máximo de 25% do subtotal."
+3. **`OrderService`**: Substituído truncamento silencioso por `throw new IllegalStateException` (defense-in-depth). Usa `CouponDiscountPolicy.calculateEffectiveCap()` com o cap correto (28.75%).
+4. **`CouponValidationRequest`**: Adicionado campo `paymentMethod` (opcional, null = non-PIX).
+5. **`CheckoutValidationService.validateCoupon()`**: Adicionado overload 5-arg com `paymentMethod`.
+6. **Frontend `marketingService.ts`**: `validateCoupon()` aceita `paymentMethod`, envia ao backend. Mensagem friendly para "Desconto excede o limite máximo de".
+7. **Frontend `CheckoutPage.tsx`**: Passa `formData.metodoPagamento` ao validar cupom. Re-valida automaticamente ao trocar método de pagamento (PIX ↔ card muda o cap).
+8. **Testes**: 14 novos testes DDT `DiscountCapDDT`, teste de contract E2E, mocks atualizados para 5-arg.
+
+### Arquivos Alterados
+- `backend/.../domain/marketing/model/CouponDiscountPolicy.java` — NOVO: constantes centralizadas
+- `backend/.../application/service/marketing/CouponService.java` — validate 5-arg + cap check step 8
+- `backend/.../application/service/order/OrderService.java` — exception em vez de truncamento
+- `backend/.../application/dto/marketing/CouponValidationRequest.java` — +paymentMethod
+- `backend/.../application/service/checkout/CheckoutValidationService.java` — overload 5-arg
+- `backend/.../api/marketing/CouponController.java` — passa paymentMethod
+- `backend/.../test/.../CouponServiceDDTTest.java` — +14 DiscountCapDDT
+- `backend/.../test/.../OrderServiceCoverageTest.java` — cap test → expects exception
+- `backend/.../test/.../OrderServiceDDTTest.java` — mock 5-arg
+- `backend/.../test/.../CheckoutValidationDDTTest.java` — mock 5-arg
+- `backend/.../test/.../CouponDDTTest.java` — mock 5-arg
+- `backend/.../test/.../CouponControllerTest.java` — mock 5-arg
+- `store/src/services/marketingService.ts` — +paymentMethod, friendly message
+- `store/src/services/marketingService.test.ts` — +1 test paymentMethod + cap
+- `store/src/pages/CheckoutPage.tsx` — passa metodoPagamento, re-valida on change
+- `store/tests-e2e/checkout-payment.spec.ts` — +3 contract tests
+
+### Validação
+- Backend compile: sucesso
+- CouponServiceDDTTest: 100/100 passando (incl. 14 DiscountCapDDT)
+- CouponServiceTest: 38/38
+- OrderServiceCoverageTest: 21/23 (2 falhas pré-existentes getOrderById)
+- CouponControllerTest: 7/7
+- CouponDDTTest: 9/9
+- CheckoutValidationDDTTest: 31/31
+- OrderServiceDDTTest: (passando com mock 5-arg)
+- marketingService.test.ts: 8/8
+- CheckoutPage.test.tsx: 10/17 (7 falhas pré-existentes na dev)
+
+### Branch
+`fix/coupon-discount-cap-validate-rejection` (worktree `../coupon-discount-cap-validate-rejection`) a partir de `dev`.
+
+### Lição Aprendida
+**Nunca truncar silenciosamente um desconto no backend.** Se o desconto excede o cap, o cupom deve ser **rejeitado na validação** com mensagem clara. Truncamento silencioso cria divergência entre o que o cliente vê (frontend) e o que é cobrado (backend). A regra de negócio (cap de desconto) deve viver no serviço que valida, não no que processa — e o processador deve lançar exception como defense-in-depth, nunca truncar.
+
+---
+
 ## Fix - Review media upload: POST /api/media retorna 500 (MultipartException) (2026-05-25)
 
 ### Problema Identificado

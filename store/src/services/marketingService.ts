@@ -29,6 +29,9 @@ const friendlyCouponMessage = (backendMessage: string | undefined | null): strin
   if (trimmed.startsWith('Valor mínimo para este cupom')) {
     return trimmed.replace('Valor mínimo para este cupom:', 'Compra mínima para este cupom:');
   }
+  if (trimmed.startsWith('Desconto excede o limite máximo de')) {
+    return 'O desconto deste cupom ultrapassa o limite permitido para o subtotal do seu carrinho.';
+  }
   return trimmed;
 };
 
@@ -89,21 +92,23 @@ const marketingService = {
    * Validates a coupon code against the backend API.
    * The backend returns a CouponValidationResponse wrapper: { valid, message, coupon, discountAmount, finalTotal }.
    * Two failure paths must surface a friendly pt-BR error to the user:
-   *   - HTTP 4xx/5xx (e.g. coupon not found → 404 with RFC 7807 detail).
-   *   - HTTP 200 with `valid:false` (axios does not throw on 200, so we inspect the payload).
-   * @param code - Coupon code
-   * @param _userId - User ID (unused - backend extracts from JWT)
-   * @param cartTotal - Cart total (sent as "total" to backend)
-   * @param productIds - Optional product IDs (sent as "items" to backend)
+   * - HTTP 4xx/5xx (e.g. coupon not found → 404 with RFC 7807 detail).
+   * - HTTP 200 with `valid:false` (axios does not throw on 200, so we inspect the payload).
+   * @param code          - Coupon code
+   * @param _userId       - User ID (unused - backend extracts from JWT)
+   * @param cartTotal     - Cart total (sent as "total" to backend)
+   * @param productIds    - Optional product IDs (sent as "items" to backend)
+   * @param paymentMethod - Optional payment method ("pix" or "card") — determines cap (28.75% vs 25%)
    * @returns Promise with validated and normalized Coupon object
    * @throws Error with a friendly pt-BR message when the backend rejects the coupon
    */
-  validateCoupon: async (code: string, _userId: string, cartTotal: number, productIds?: string[]): Promise<Coupon> => {
+  validateCoupon: async (code: string, _userId: string, cartTotal: number, productIds?: string[], paymentMethod?: string): Promise<Coupon> => {
     try {
       const response = await api.post('/catalog/coupons/validations', {
         code,
         total: cartTotal,
-        items: productIds || []
+        items: productIds || [],
+        paymentMethod: paymentMethod || null
       }, { headers: TENANT_HEADER });
       const wrapper = response.data;
       if (wrapper && wrapper.valid === false) {

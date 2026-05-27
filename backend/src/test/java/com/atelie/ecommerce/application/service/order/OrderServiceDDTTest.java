@@ -232,8 +232,8 @@ class OrderServiceDDTTest {
 					anyString(), anyBoolean(), anyBoolean(), anyBoolean());
 
 		if (data.get("couponCode") != null) {
-			lenient().when(couponService.validate(anyString(), any(), any(), any()))
-					.thenReturn(CouponValidationResult.valid(null, BigDecimal.TEN));
+            lenient().when(couponService.validate(anyString(), any(), any(), any(), any()))
+                    .thenReturn(CouponValidationResult.valid(null, BigDecimal.TEN));
 		}
 
 		UserPrincipal principal = createUserPrincipal(scenario);
