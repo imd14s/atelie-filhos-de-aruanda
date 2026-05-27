@@ -23,9 +23,10 @@ public class SecurityValidator {
 			Pattern.CASE_INSENSITIVE);
 	private static final Pattern PATH_TRAVERSAL_PATTERN = Pattern
 			.compile("(\\.\\./|\\.\\.\\\\ |%2e%2e%2f|%2e%2e/|\\.\\.%2f|%2e%2e%5c)", Pattern.CASE_INSENSITIVE);
+	private static final Pattern NULL_BYTE_PATTERN = Pattern.compile("(%00|\\u0000)", Pattern.CASE_INSENSITIVE);
 
 	/** Valida um campo individual contra vetores de ataque comuns. */
- public void validateField(String fieldName, String value, boolean allowXss, boolean sqli, boolean path) {
+	public void validateField(String fieldName, String value, boolean allowXss, boolean sqli, boolean path) {
 		if (value == null || value.isBlank())
 			return;
 
@@ -37,6 +38,9 @@ public class SecurityValidator {
 		}
 		if (path && PATH_TRAVERSAL_PATTERN.matcher(value).find()) {
 			throw new InvalidEntityException(fieldName + " contém caracteres inválidos (Path Traversal detectado)");
+		}
+		if (path && NULL_BYTE_PATTERN.matcher(value).find()) {
+			throw new InvalidEntityException(fieldName + " contém caracteres inválidos (Null Byte detectado)");
 		}
 	}
 

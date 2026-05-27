@@ -2,10 +2,14 @@ package com.atelie.ecommerce.api.media;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.util.Optional;
@@ -21,7 +25,10 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.atelie.ecommerce.application.dto.media.MediaResponse;
 import com.atelie.ecommerce.application.service.media.MediaApplicationService;
+import com.atelie.ecommerce.domain.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 
 /**
@@ -191,37 +198,35 @@ void downloadPublic_Unauthenticated_ShouldFail() throws Exception {
     mockMvc.perform(get("/api/media/public/1.jpg")).andExpect(status().isNotFound());
 }
 
-    @Test
-    @WithMockUser
-    @DisplayName("[SI] Path traversal in filename should be rejected")
-    void upload_PathTraversalInFilename_ShouldBeRejected() throws Exception {
-        byte[] content = "malicious-data".getBytes();
-        MockMultipartFile file = new MockMultipartFile("file", "../../../etc/passwd", "text/plain", content);
+	@Test
+	@WithMockUser
+	@DisplayName("[SI] Path traversal in filename should be rejected")
+	void upload_PathTraversalInFilename_ShouldBeRejected() throws Exception {
+		byte[] content = "malicious-data".getBytes();
+		MockMultipartFile file = new MockMultipartFile("file", "../../../etc/passwd", "text/plain", content);
 
-        when(mediaService.upload(any(), any(), anyBoolean()))
-                .thenThrow(new SecurityException("Invalid filename"));
+		when(mediaService.upload(any(), any(), anyBoolean()))
+			.thenThrow(new com.atelie.ecommerce.domain.exception.InvalidEntityException(
+				"filename contém caracteres inválidos (Path Traversal detectado)"));
 
-        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().is4xxClientError());
-    }
+		mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isUnprocessableEntity());
+	}
 
-    @Test
-    @WithMockUser
-    @DisplayName("[SI] XSS attempt in filename should be handled safely")
-    void upload_XSSInFilename_ShouldBeHandled() throws Exception {
-        byte[] content = "image-data".getBytes();
-        String maliciousFilename = "<script>alert('xss')</script>.jpg";
-        MockMultipartFile file = new MockMultipartFile("file", maliciousFilename, "image/jpeg", content);
+	@Test
+	@WithMockUser
+	@DisplayName("[SI] XSS attempt in filename should be rejected")
+	void upload_XSSInFilename_ShouldBeRejected() throws Exception {
+		byte[] content = "image-data".getBytes();
+		String maliciousFilename = "<script>alert('xss')</script>.jpg";
+		MockMultipartFile file = new MockMultipartFile("file", maliciousFilename, "image/jpeg", content);
 
-        MediaAsset mockAsset = mock(MediaAsset.class);
-        when(mockAsset.getId()).thenReturn(1L);
-        when(mockAsset.getStorageKey()).thenReturn("media/" + maliciousFilename);
-        when(mockAsset.getType()).thenReturn("image/jpeg");
-        when(mockAsset.getOriginalFilename()).thenReturn(maliciousFilename);
+		when(mediaService.upload(any(), any(), anyBoolean()))
+			.thenThrow(new com.atelie.ecommerce.domain.exception.InvalidEntityException(
+				"filename contém caracteres inválidos (XSS detectado)"));
 
-        when(mediaService.upload(any(), any(), anyBoolean())).thenReturn(mockAsset);
-
-        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated());
-    }
+		mockMvc.perform(multipart("/api/media").file(file))
+			.andExpect(status().isUnprocessableEntity());
+	}
 
     @Test
     @WithMockUser
@@ -231,19 +236,20 @@ void downloadPublic_Unauthenticated_ShouldFail() throws Exception {
         mockMvc.perform(get("/api/media/public/" + maliciousPath)).andExpect(status().is4xxClientError());
     }
 
-    @Test
-    @WithMockUser
-    @DisplayName("[SI] Null byte injection in filename should be handled")
-    void upload_NullByteInFilename_ShouldBeHandled() throws Exception {
-        byte[] content = "image-data".getBytes();
-        String maliciousFilename = "image%00.jpg";
-        MockMultipartFile file = new MockMultipartFile("file", maliciousFilename, "image/jpeg", content);
+	@Test
+	@WithMockUser
+	@DisplayName("[SI] Null byte injection in filename should be rejected")
+	void upload_NullByteInFilename_ShouldBeRejected() throws Exception {
+		byte[] content = "image-data".getBytes();
+		String maliciousFilename = "image%00.jpg";
+		MockMultipartFile file = new MockMultipartFile("file", maliciousFilename, "image/jpeg", content);
 
-        when(mediaService.upload(any(), any(), anyBoolean()))
-                .thenThrow(new IllegalArgumentException("Invalid filename"));
+		when(mediaService.upload(any(), any(), anyBoolean()))
+			.thenThrow(new com.atelie.ecommerce.domain.exception.InvalidEntityException(
+				"filename contém caracteres inválidos"));
 
-        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isUnprocessableEntity());
-    }
+		mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isUnprocessableEntity());
+	}
 
     @Test
     @WithMockUser
@@ -260,11 +266,96 @@ void downloadPublic_Unauthenticated_ShouldFail() throws Exception {
 
         when(mediaService.upload(any(), any(), anyBoolean())).thenReturn(mockAsset);
 
-        mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.url").exists())
-                .andExpect(jsonPath("$.url").value("media/test.jpg"))
-                .andExpect(jsonPath("$.internalPath").doesNotExist())
-                .andExpect(jsonPath("$.serverPath").doesNotExist())
-                .andExpect(jsonPath("$.absolutePath").doesNotExist());
-    }
+mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated())
+        .andExpect(jsonPath("$.url").exists())
+        .andExpect(jsonPath("$.url").value("media/test.jpg"))
+        .andExpect(jsonPath("$.internalPath").doesNotExist())
+        .andExpect(jsonPath("$.serverPath").doesNotExist())
+        .andExpect(jsonPath("$.absolutePath").doesNotExist());
+  }
+
+  // ==================== DELETE TESTS ====================
+
+  @Test
+  @WithMockUser(roles = "ADMIN")
+  @DisplayName("[CF] DELETE existing media as ADMIN returns 204")
+  void delete_ExistingMedia_AsAdmin_Returns204() throws Exception {
+    mockMvc.perform(delete("/api/media/1"))
+        .andExpect(status().isNoContent());
+  }
+
+  @Test
+  @DisplayName("[SA] DELETE without auth returns 401")
+  void delete_Unauthenticated_Returns401() throws Exception {
+    mockMvc.perform(delete("/api/media/1"))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @WithMockUser(roles = "CUSTOMER")
+  @DisplayName("[SA] DELETE as CUSTOMER returns 403")
+  void delete_AsCustomer_Returns403() throws Exception {
+    mockMvc.perform(delete("/api/media/1"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @WithMockUser(roles = "ADMIN")
+  @DisplayName("[FE] DELETE non-existent media returns 404")
+  void delete_NonExistentMedia_Returns404() throws Exception {
+    doThrow(new NotFoundException("Media not found with id: 999"))
+        .when(mediaService).delete(999L);
+
+    mockMvc.perform(delete("/api/media/999"))
+        .andExpect(status().isNotFound());
+  }
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	@DisplayName("[CF] PATCH set cover as ADMIN should return 200")
+	void setAsCover_AsAdmin_ShouldReturn200() throws Exception {
+		MediaResponse response = new MediaResponse("1", "media/product-img.jpg", "IMAGE", "product-img.jpg");
+		when(mediaService.setAsCover(1L)).thenReturn(response);
+
+		mockMvc.perform(patch("/api/media/1/cover").with(csrf()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.id").value("1"))
+			.andExpect(jsonPath("$.url").value("media/product-img.jpg"))
+			.andExpect(jsonPath("$.type").value("IMAGE"));
+	}
+
+	@Test
+	@DisplayName("[SA] PATCH set cover without auth should return 401")
+	void setAsCover_Unauthenticated_ShouldReturn401() throws Exception {
+		mockMvc.perform(patch("/api/media/1/cover"))
+			.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	@WithMockUser(roles = "CUSTOMER")
+	@DisplayName("[SA] PATCH set cover as CUSTOMER should return 403")
+	void setAsCover_AsCustomer_ShouldReturn403() throws Exception {
+		mockMvc.perform(patch("/api/media/1/cover").with(csrf()))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	@DisplayName("[FE] PATCH non-existent media should return 404")
+	void setAsCover_NotFound_ShouldReturn404() throws Exception {
+		when(mediaService.setAsCover(999L)).thenThrow(new NotFoundException("Media not found with id: 999"));
+
+		mockMvc.perform(patch("/api/media/999/cover").with(csrf()))
+			.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	@DisplayName("[FE] PATCH video as cover should return 422")
+	void setAsCover_Video_ShouldReturn422() throws Exception {
+		when(mediaService.setAsCover(2L)).thenThrow(new BusinessException("Videos cannot be set as cover image"));
+
+		mockMvc.perform(patch("/api/media/2/cover").with(csrf()))
+			.andExpect(status().isUnprocessableEntity());
+	}
 }
