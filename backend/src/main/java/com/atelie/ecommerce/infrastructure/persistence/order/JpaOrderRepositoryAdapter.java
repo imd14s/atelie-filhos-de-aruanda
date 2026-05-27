@@ -137,6 +137,7 @@ return jpaRepository.findByOrderNumberAndSource(orderNumber, source).map(entity 
 		entity.setCustomerPhone(order.getCustomerPhone());
 		entity.setStatus(order.getStatus());
 		entity.setTotalAmount(order.getTotalAmount());
+		entity.setPaidAmount(order.getPaidAmount());
 		entity.setDiscount(order.getDiscount());
 		entity.setPaymentMethod(order.getPaymentMethod());
 entity.setSource(order.getSource());
@@ -240,6 +241,7 @@ entity.setUtmSource(order.getUtmSource());
 				.invoiceUrl(entity.getInvoiceUrl()).labelUrlMe(entity.getLabelUrlMe())
 				.labelUrlCustom(entity.getLabelUrlCustom()).documentExpiryDate(entity.getDocumentExpiryDate())
 				.customerDocument(entity.getCustomerDocument()).paymentIdExternal(entity.getPaymentExternalId())
+				.paidAmount(entity.getPaidAmount())
 				.installments(entity.getInstallments()).couponCode(entity.getCouponCode())
 				.items(entity.getItems().stream().map(itemEntity -> itemToDomain(itemEntity)).collect(Collectors.toList())).build();
 	}

@@ -49,6 +49,12 @@ private String orderNumber;
 	private String refundId;
 	private String paymentIdExternal;
 
+	/**
+	 * Amount actually charged by the payment provider, populated from the
+	 * approved webhook. Null until payment confirmation arrives.
+	 */
+	private BigDecimal paidAmount;
+
 	/** Calcula o valor final real do pedido: Subtotal + Frete - Desconto. */
 	public BigDecimal getFinalTotal() {
 		BigDecimal subtotal = totalAmount != null ? totalAmount : BigDecimal.ZERO;
@@ -137,6 +143,8 @@ private String orderNumber;
     public void setRefundId(String refundId) { this.refundId = refundId; }
     public String getPaymentIdExternal() { return paymentIdExternal; }
     public void setPaymentIdExternal(String paymentIdExternal) { this.paymentIdExternal = paymentIdExternal; }
+    public BigDecimal getPaidAmount() { return paidAmount; }
+    public void setPaidAmount(BigDecimal paidAmount) { this.paidAmount = paidAmount; }
     public String getInvoiceUrl() { return invoiceUrl; }
     public void setInvoiceUrl(String invoiceUrl) { this.invoiceUrl = invoiceUrl; }
     public String getLabelUrlMe() { return labelUrlMe; }
@@ -149,7 +157,7 @@ private String orderNumber;
     public static OrderBuilder builder() { return new OrderBuilder(); }
 
     public static class OrderBuilder {
-        private String id; private String userId; private String customerName; private String customerEmail; private String customerPhone; private OrderStatus status; private BigDecimal totalAmount; private BigDecimal discount; private String paymentMethod; private String couponCode; private String source; private String orderNumber; private String utmSource; private String utmMedium; private String utmCampaign; private List<OrderItem> items; private OffsetDateTime createdAt; private OffsetDateTime updatedAt; private String shippingStreet; private String shippingNumber; private String shippingComplement; private String shippingNeighborhood; private String shippingCity; private String shippingState; private String shippingZipCode; private BigDecimal shippingCost; private String shippingProvider; private String shippingServiceId; private String trackingCode; private String shippingIdExternal; private String reverseTrackingCode; private String customerDocument; private Integer installments; private String cancelReason; private String refundId; private String paymentIdExternal; private String invoiceUrl; private String labelUrlMe; private String labelUrlCustom; private OffsetDateTime documentExpiryDate;
+        private String id; private String userId; private String customerName; private String customerEmail; private String customerPhone; private OrderStatus status; private BigDecimal totalAmount; private BigDecimal discount; private String paymentMethod; private String couponCode; private String source; private String orderNumber; private String utmSource; private String utmMedium; private String utmCampaign; private List<OrderItem> items; private OffsetDateTime createdAt; private OffsetDateTime updatedAt; private String shippingStreet; private String shippingNumber; private String shippingComplement; private String shippingNeighborhood; private String shippingCity; private String shippingState; private String shippingZipCode; private BigDecimal shippingCost; private String shippingProvider; private String shippingServiceId; private String trackingCode; private String shippingIdExternal; private String reverseTrackingCode; private String customerDocument; private Integer installments; private String cancelReason; private String refundId; private String paymentIdExternal; private BigDecimal paidAmount; private String invoiceUrl; private String labelUrlMe; private String labelUrlCustom; private OffsetDateTime documentExpiryDate;
 
         public OrderBuilder id(String id) { this.id = id; return this; }
         public OrderBuilder userId(String userId) { this.userId = userId; return this; }
@@ -187,6 +195,7 @@ private String orderNumber;
         public OrderBuilder cancelReason(String cancelReason) { this.cancelReason = cancelReason; return this; }
         public OrderBuilder refundId(String refundId) { this.refundId = refundId; return this; }
         public OrderBuilder paymentIdExternal(String paymentIdExternal) { this.paymentIdExternal = paymentIdExternal; return this; }
+        public OrderBuilder paidAmount(BigDecimal paidAmount) { this.paidAmount = paidAmount; return this; }
         public OrderBuilder invoiceUrl(String invoiceUrl) { this.invoiceUrl = invoiceUrl; return this; }
         public OrderBuilder labelUrlMe(String labelUrlMe) { this.labelUrlMe = labelUrlMe; return this; }
         public OrderBuilder labelUrlCustom(String labelUrlCustom) { this.labelUrlCustom = labelUrlCustom; return this; }
@@ -230,6 +239,7 @@ private String orderNumber;
             order.setCancelReason(cancelReason);
             order.setRefundId(refundId);
             order.setPaymentIdExternal(paymentIdExternal);
+            order.setPaidAmount(paidAmount);
             order.setInvoiceUrl(invoiceUrl);
             order.setLabelUrlMe(labelUrlMe);
             order.setLabelUrlCustom(labelUrlCustom);
