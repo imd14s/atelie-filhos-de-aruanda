@@ -65,7 +65,7 @@ class OrderOwnershipDDTTest {
 	@DisplayName("[CF] OWNER - Usuário acessa seu próprio pedido deve retornar 200 OK")
 	void ownerAccessingOwnOrder_ShouldSucceed() {
 		Order testOrder = createTestOrder(orderId, userAId);
-		when(orderRepository.findById(anyString())).thenReturn(Optional.of(testOrder));
+		when(orderRepository.findByIdWithDetails(anyString())).thenReturn(Optional.of(testOrder));
 
 		UserPrincipal principal = UserPrincipal.create(userAId, "User A", "a@test.com", null,
 				List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
@@ -79,7 +79,7 @@ class OrderOwnershipDDTTest {
 	@DisplayName("[CF] ADMIN - Administrador acessa qualquer pedido deve retornar 200 OK")
 	void adminAccessingAnyOrder_ShouldSucceed() {
 		Order testOrder = createTestOrder(orderId, userAId);
-		when(orderRepository.findById(anyString())).thenReturn(Optional.of(testOrder));
+		when(orderRepository.findByIdWithDetails(anyString())).thenReturn(Optional.of(testOrder));
 
 		UserPrincipal admin = UserPrincipal.create(UUID.randomUUID().toString(), "Admin", "admin@test.com", null,
 				List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
@@ -92,7 +92,7 @@ class OrderOwnershipDDTTest {
 	@DisplayName("[SA] IDOR - Usuário B tenta acessar pedido do Usuário A deve retornar 403 Forbidden")
 	void userBAccessingUserAOrder_ShouldThrowForbidden() {
 		Order testOrder = createTestOrder(orderId, userAId);
-		when(orderRepository.findById(anyString())).thenReturn(Optional.of(testOrder));
+		when(orderRepository.findByIdWithDetails(anyString())).thenReturn(Optional.of(testOrder));
 
 		UserPrincipal principalB = UserPrincipal.create(userBId, "User B", "b@test.com", null,
 				List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
@@ -102,7 +102,7 @@ class OrderOwnershipDDTTest {
 	@Test
 	@DisplayName("[FE] NOT_FOUND - Pedido inexistente deve retornar 404")
 	void nonExistentOrder_ShouldThrowNotFound() {
-		when(orderRepository.findById(anyString())).thenReturn(Optional.empty());
+		when(orderRepository.findByIdWithDetails(anyString())).thenReturn(Optional.empty());
 
 		UserPrincipal principalA = UserPrincipal.create(userAId, "User A", "a@test.com", null,
 				List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
@@ -114,7 +114,7 @@ class OrderOwnershipDDTTest {
 	void ownershipScenarios_DDT(OwnershipScenario scenario) {
 		Order order = createTestOrder(scenario.orderId, scenario.orderOwnerId);
 
-		when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
+		when(orderRepository.findByIdWithDetails(anyString())).thenReturn(Optional.of(order));
 
 		if (scenario.expectedException != null) {
 			UserPrincipal principal = UserPrincipal.create(

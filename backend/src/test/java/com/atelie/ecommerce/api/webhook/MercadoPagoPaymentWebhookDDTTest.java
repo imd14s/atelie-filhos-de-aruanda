@@ -30,6 +30,7 @@ import com.atelie.ecommerce.api.common.exception.GlobalExceptionHandler;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoSecurityService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.application.service.webhook.WebhookIdempotencyService;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -62,11 +63,15 @@ class MercadoPagoPaymentWebhookDDTTest {
 	@MockBean
 	private com.atelie.ecommerce.infrastructure.security.CustomUserDetailsService userDetailsService;
 
+	@MockBean
+	private WebhookIdempotencyService idempotencyService;
+
 	@Autowired
 	private WebhookController webhookController;
 
 	@BeforeEach
 	void setUp() {
+		when(idempotencyService.alreadyProcessed(anyString(), anyString())).thenReturn(false);
 		mockMvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(webhookController)
 				.setControllerAdvice(new GlobalExceptionHandler(meterRegistry)).build();
 	}

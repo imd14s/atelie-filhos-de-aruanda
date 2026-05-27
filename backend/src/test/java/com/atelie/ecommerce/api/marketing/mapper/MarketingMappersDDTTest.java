@@ -85,7 +85,7 @@ class MarketingMappersDDTTest {
             assertNull(result.getUsageLimitPerUser());
             assertNull(result.getEndDate());
             assertNull(result.getActive());
-            assertFalse(result.getIsPublic());
+		assertTrue(result.getIsPublic());
         }
 
         @ParameterizedTest

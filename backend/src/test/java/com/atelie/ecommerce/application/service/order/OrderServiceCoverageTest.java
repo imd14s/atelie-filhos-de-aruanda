@@ -153,7 +153,7 @@ class OrderServiceCoverageTest {
 	@DisplayName("getOrderById: Sucesso como Admin")
 	void getOrderById_Admin_Success() {
 		Order order = createMockOrder(OrderStatus.PENDING, "C", "E");
-		when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
+		when(orderRepository.findByIdWithDetails(anyString())).thenReturn(Optional.of(order));
 
 		UserPrincipal admin = UserPrincipal.create(UUID.randomUUID().toString(), "Admin", "admin@test.com", null,
 				List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
@@ -164,7 +164,7 @@ class OrderServiceCoverageTest {
 	@Test
 	@DisplayName("getOrderById: Pedido não encontrado")
 	void getOrderById_NotFound() {
-		when(orderRepository.findById(anyString())).thenReturn(Optional.empty());
+		when(orderRepository.findByIdWithDetails(anyString())).thenReturn(Optional.empty());
 		UserPrincipal admin = UserPrincipal.create(UUID.randomUUID().toString(), "Admin", "admin@test.com", null,
 				List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
 		assertThrows(NotFoundException.class, () -> orderService.getOrderById(UUID.randomUUID(), admin));
