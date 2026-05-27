@@ -88,7 +88,7 @@ describe('HistoryPage - High Fidelity DDT', () => {
   test.each(testMatrix)('$description', async (testCase) => {
     // Arranjo
     (useOutletContext as jest.Mock).mockReturnValue({ user: testCase.user });
-    (api.get as jest.Mock).mockResolvedValue({ data: testCase.apiResponse });
+    (api.get as jest.Mock).mockResolvedValue({ data: { content: testCase.apiResponse } });
 
     // Execução
     render(<HistoryPage />);
@@ -115,7 +115,7 @@ describe('HistoryPage - High Fidelity DDT', () => {
     const apiResponse = [{ productId: 'p1', product: { id: 'p1', name: 'P1' } }];
     
     (useOutletContext as jest.Mock).mockReturnValue({ user });
-    (api.get as jest.Mock).mockResolvedValue({ data: apiResponse });
+    (api.get as jest.Mock).mockResolvedValue({ data: { content: apiResponse } });
     window.confirm = jest.fn(() => true);
 
     render(<HistoryPage />);

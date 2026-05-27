@@ -54,8 +54,9 @@ jest.mock('../services/authService', () => ({
 }));
 // AuthContext was removed
 jest.mock('../context/ToastContext', () => {
-    const actual = jest.requireActual('../context/ToastContext');
-    return { ...actual, useToast: jest.fn(() => ({ addToast: jest.fn(), removeToast: jest.fn() })) };
+  const actual = jest.requireActual('../context/ToastContext');
+  const mockAddToast = jest.fn();
+  return { ...actual, useToast: jest.fn(() => ({ addToast: mockAddToast, removeToast: jest.fn() })) };
 });
 jest.mock('react-router-dom', () => {
     const actual = jest.requireActual('react-router-dom');
@@ -119,25 +120,29 @@ describe('SubscriptionCheckoutPage - Full Coverage Suite', () => {
         expect(await screen.findByText(/10% de desconto/i)).toBeInTheDocument();
     });
 
-    it('should handle subscription errors', async () => {
-        render(<SubscriptionCheckoutPage />);
-        expect(await screen.findByText(/Plano Ouro/i)).toBeInTheDocument();
+  it('should handle subscription errors', async () => {
+    const { useToast } = jest.requireMock('../context/ToastContext');
+    const mockAddToast = useToast().addToast;
+    mockAddToast.mockClear();
 
-        const dispatchSpy = jest.spyOn(window, 'dispatchEvent');
-        
-        const confirmBtn = screen.getByText(/Confirmar Assinatura/i);
-        fireEvent.click(confirmBtn);
+    (subscriptionService.subscribe as jest.Mock).mockRejectedValue(new Error('Payment Failed'));
 
-        expect(dispatchSpy).toHaveBeenCalled();
-        const lastEvent = dispatchSpy.mock.calls.find(category => (category[0] as CustomEvent).type === 'show-alert');
-        expect(lastEvent).toBeDefined();
+    render(<SubscriptionCheckoutPage />);
+    expect(await screen.findByText(/Plano Ouro/i)).toBeInTheDocument();
 
-        (subscriptionService.subscribe as jest.Mock).mockRejectedValue(new Error('Payment Failed'));
-        const searchInput = screen.getByPlaceholderText(/kit/i);
-        fireEvent.change(searchInput, { target: { value: 'Guia' } });
-        const resultItem = await screen.findByText(/Guia de Luz/i);
-        fireEvent.click(resultItem.closest('button')!);
+    const searchInput = screen.getByPlaceholderText(/kit/i);
+    fireEvent.change(searchInput, { target: { value: 'Guia' } });
+    const resultItem = await screen.findByText(/Guia de Luz/i);
+    fireEvent.click(resultItem.closest('button')!);
 
-        fireEvent.click(confirmBtn);
-    });
+    const confirmBtn = screen.getByText(/Confirmar Assinatura/i);
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(mockAddToast).toHaveBeenCalledWith(
+        expect.stringContaining('Erro ao processar assinatura'),
+        'error'
+      );
+    }, { timeout: 10000 });
+  });
 });

@@ -101,6 +101,6 @@ describe('BlogListPage - DDT', () => {
     const searchInput = await screen.findByPlaceholderText(/Filtrar categorias/i);
     fireEvent.change(searchInput, { target: { value: 'Inexistente' } });
 
-    expect(screen.getByText(/Nenhuma categoria encontrada/i)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhuma encontrado/i)).toBeInTheDocument();
   });
 });

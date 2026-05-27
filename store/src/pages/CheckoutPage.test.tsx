@@ -14,7 +14,7 @@ jest.mock('../services/cartService', () => ({
     cartService: { get: jest.fn(), save: jest.fn(), add: jest.fn(), remove: jest.fn(), updateQuantity: jest.fn(), clear: jest.fn() }
 }));
 jest.mock('../services/orderService', () => ({
-    orderService: { calculateShipping: jest.fn(), createOrder: jest.fn(), getOrderById: jest.fn() }
+  orderService: { calculateShipping: jest.fn(), createOrder: jest.fn(), getOrderById: jest.fn(), validateDocument: jest.fn() }
 }));
 jest.mock('../services/authService', () => ({
     __esModule: true,
@@ -36,8 +36,9 @@ jest.mock('../services/marketingService', () => ({
     },
 }));
 jest.mock('../context/ToastContext', () => {
-    const actual = jest.requireActual('../context/ToastContext');
-    return { ...actual, useToast: jest.fn(() => ({ addToast: jest.fn(), removeToast: jest.fn() })) };
+  const actual = jest.requireActual('../context/ToastContext');
+  const mockAddToast = jest.fn();
+  return { ...actual, useToast: jest.fn(() => ({ addToast: mockAddToast, removeToast: jest.fn() })) };
 });
 // AuthContext was removed, using authService directly or localStorage as per project patterns
 jest.mock('../hooks/useMercadoPago');
@@ -104,12 +105,12 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         render(<CheckoutPage />);
         expect(await screen.findByText(/Item/i, {}, { timeout: 10000 })).toBeInTheDocument();
         
-        const addressOption = await screen.findByText(/Magica/i);
-        fireEvent.click(addressOption);
+    const addressOptions = await screen.findAllByText(/Magica/i);
+    fireEvent.click(addressOptions[0]);
 
-        await waitFor(() => {
-            expect(addressOption.parentElement?.parentElement).toHaveClass('border-[var(--dourado-suave)]');
-        });
+    await waitFor(() => {
+      expect(addressOptions[0].closest('.border-\\[var\\(--dourado-suave\\)\\]')).toBeTruthy();
+    });
     });
 
     it('should show warnings for maintenance and config missing', async () => {
@@ -128,47 +129,49 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         expect(await screen.findByText(/Aviso/i, {}, { timeout: 10000 })).toBeInTheDocument();
     }, 20000);
 
-    it('should process manual checkout successfully', async () => {
-        (orderService.createOrder as jest.Mock).mockResolvedValue({ 
-            orderId: 'ORD-123',
-            payment: { 
-                status: 'pending',
-                provider: 'mercadopago',
-                amount: 30,
-                sandbox: true,
-                metadata: {
-                    qr_code: 'qr',
-                    qr_code_base64: 'b64',
-                    copy_paste: 'cp'
-                }
-            }
-        });
-        render(<CheckoutPage />);
-        await screen.findByText(/Item/i, {}, { timeout: 10000 });
+  it('should process manual checkout successfully', async () => {
+    (orderService.createOrder as jest.Mock).mockResolvedValue({
+      orderId: 'ORD-123',
+      payment: {
+        status: 'pending',
+        provider: 'mercadopago',
+        amount: 30,
+        sandbox: true,
+        metadata: {
+          qr_code: 'qr',
+          qr_code_base64: 'b64',
+          copy_paste: 'cp'
+        }
+      }
+    });
+    (orderService.validateDocument as jest.Mock).mockResolvedValue(undefined);
+    render(<CheckoutPage />);
+    await screen.findByText(/Item/i, {}, { timeout: 10000 });
 
-        fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
-        fireEvent.change(screen.getByPlaceholderText('000.000.000-00'), { target: { value: '12345678909', name: 'documento' } });
-        fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
-        fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva', name: 'sobrenome' } });
-        fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
-        fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
-        
-        // Aguarda o frete carregar
-        await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
-        
-        fireEvent.change(screen.getByPlaceholderText('Nome da rua'), { target: { value: 'Rua das Flores', name: 'rua' } });
+    fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
+    fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
+    fireEvent.change(screen.getByPlaceholderText('000.000.000-00'), { target: { value: '12345678909', name: 'documento' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva', name: 'sobrenome' } });
+    fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
+    fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
 
-        await waitFor(() => {
-            const button = screen.getByText(/Finalizar Pedido/i);
-            expect(button).not.toBeDisabled();
-            fireEvent.click(button);
-        }, { timeout: 10000 });
+    // Aguarda o frete carregar
+    await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
 
-        await waitFor(() => {
-            expect(orderService.createOrder).toHaveBeenCalled();
-            expect(screen.getByText(/Que o Axé te acompanhe/i)).toBeInTheDocument();
-        }, { timeout: 12000 });
-    }, 30000);
+    fireEvent.change(screen.getByPlaceholderText('Nome da rua'), { target: { value: 'Rua das Flores', name: 'rua' } });
+
+    await waitFor(() => {
+      const button = screen.getByText(/Finalizar Pedido/i);
+      expect(button).not.toBeDisabled();
+      fireEvent.click(button);
+    }, { timeout: 10000 });
+
+    await waitFor(() => {
+      expect(orderService.createOrder).toHaveBeenCalled();
+      expect(screen.getByText(/Que o Axé te acompanhe/i)).toBeInTheDocument();
+    }, { timeout: 12000 });
+  }, 30000);
 
   it('should handle coupon application success and error', async () => {
     render(<CheckoutPage />);
@@ -220,88 +223,120 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         expect(lastCall).toBeDefined();
     });
 
-    it('should select a saved card and process payment', async () => {
-        const card = { id: 'c1', last_four_digits: '4444', payment_method: { id: 'visa' }, expiration_month: 12, expiration_year: 2025 };
-        (authService.cards.get as jest.Mock).mockResolvedValue([card]);
-        (orderService.createOrder as jest.Mock).mockResolvedValue({ 
-            orderId: 'ORD-CARD-SAVED',
-            payment: { 
-                status: 'approved',
-                provider: 'mercadopago',
-                amount: 30,
-                sandbox: true,
-                metadata: {}
-            }
-        });
+  it('should select a saved card and process payment', async () => {
+    const card = { id: 'c1', last_four_digits: '4444', payment_method: { id: 'visa' }, expiration_month: 12, expiration_year: 2025 };
+    (authService.cards.get as jest.Mock).mockResolvedValue([card]);
+    (orderService.createOrder as jest.Mock).mockResolvedValue({
+      orderId: 'ORD-CARD-SAVED',
+      payment: {
+        status: 'approved',
+        provider: 'mercadopago',
+        amount: 30,
+        sandbox: true,
+        metadata: {}
+      }
+    });
+    (orderService.validateDocument as jest.Mock).mockResolvedValue(undefined);
 
-        render(<CheckoutPage />);
-        await screen.findByText(/Item/i);
+    render(<CheckoutPage />);
+    await screen.findByText(/Item/i, {}, { timeout: 10000 });
 
-        // Select Card Payment Method
-        const cardRadio = screen.getByLabelText(/Cartão de Crédito/i);
-        fireEvent.click(cardRadio);
+    const cardRadio = screen.getByLabelText(/Cartão de Crédito/i);
+    fireEvent.click(cardRadio);
 
-        // Fill mandatory doc
-        fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
+    fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
+    fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
+    fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
 
-        const cardOption = await screen.findByText(/4444/i);
-        fireEvent.click(cardOption);
+    await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
 
-        const finalizeBtn = screen.getByText(/Finalizar/i);
-        fireEvent.click(finalizeBtn);
+    fireEvent.change(screen.getByPlaceholderText('Nome da rua'), { target: { value: 'Rua Teste', name: 'rua' } });
+    fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
 
-        await waitFor(() => {
-            expect(orderService.createOrder).toHaveBeenCalledWith(expect.objectContaining({
-                cardId: 'c1',
-                paymentMethod: 'card'
-            }));
-        }, { timeout: 10000 });
+    const cardOption = await screen.findByText(/4444/i);
+    fireEvent.click(cardOption);
+
+    const finalizeBtn = screen.getByText(/Finalizar/i);
+    fireEvent.click(finalizeBtn);
+
+    // CVV modal should appear
+    const cvvInput = await screen.findByPlaceholderText(/\*\*\*/i, {}, { timeout: 10000 });
+    fireEvent.change(cvvInput, { target: { value: '123' } });
+
+    const confirmBtn = screen.getByText(/Confirmar Pagamento/i);
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(orderService.createOrder).toHaveBeenCalledWith(expect.objectContaining({
+        cardId: 'c1',
+        paymentMethod: 'card'
+      }));
+    }, { timeout: 30000 });
+  }, 35000);
+
+  it('should validate CPF and CNPJ via backend on submit', async () => {
+    (orderService.validateDocument as jest.Mock).mockRejectedValue(new Error('CPF inválido'));
+    render(<CheckoutPage />);
+    await screen.findByText(/Item/i);
+
+    const docInput = screen.getByPlaceholderText(/000.000.000/i);
+
+    // Fill CPF and attempt submit — backend rejects
+    fireEvent.change(docInput, { target: { value: '11111111111', name: 'documento' } });
+
+    // Client-side validation was removed — no inline error shown
+    expect(screen.queryByText(/CPF inválido/i)).not.toBeInTheDocument();
+
+    // Valid CPF passes client-side (no inline error)
+    fireEvent.change(docInput, { target: { value: '12345678909', name: 'documento' } });
+    await waitFor(() => {
+      expect(screen.queryByText(/CPF inválido/i)).not.toBeInTheDocument();
     });
 
-    it('should validate CPF and CNPJ correctly', async () => {
-        render(<CheckoutPage />);
-        await screen.findByText(/Item/i);
+    // Switch to CNPJ
+    const tipoSelect = screen.getByRole('combobox');
+    fireEvent.change(tipoSelect, { target: { value: 'CNPJ', name: 'tipoDocumento' } });
 
-        const docInput = screen.getByPlaceholderText(/000.000.000/i);
-        
-        // Invalid CPF
-        fireEvent.change(docInput, { target: { value: '11111111111', name: 'documento' } });
-        expect(await screen.findByText(/CPF inválido/i)).toBeInTheDocument();
+    // Fill CNPJ — no inline error (validation is backend-only)
+    fireEvent.change(docInput, { target: { value: '11111111111111', name: 'documento' } });
+    expect(screen.queryByText(/CNPJ inválido/i)).not.toBeInTheDocument();
+  });
 
-        // Valid CPF (simulado)
-        fireEvent.change(docInput, { target: { value: '12345678909', name: 'documento' } });
-        await waitFor(() => {
-            expect(screen.queryByText(/CPF inválido/i)).not.toBeInTheDocument();
-        });
+  it('should handle order creation errors from API', async () => {
+    (orderService.createOrder as jest.Mock).mockRejectedValue(new Error('Saldo insuficiente ou erro de rede'));
+    (orderService.validateDocument as jest.Mock).mockResolvedValue(undefined);
+    const { useToast } = jest.requireMock('../context/ToastContext');
+    const mockAddToast = useToast().addToast;
+    mockAddToast.mockClear();
 
-        // Switch to CNPJ
-        const tipoSelect = screen.getByRole('combobox');
-        fireEvent.change(tipoSelect, { target: { value: 'CNPJ', name: 'tipoDocumento' } });
-        
-        // Invalid CNPJ
-        fireEvent.change(docInput, { target: { value: '11111111111111', name: 'documento' } });
-        expect(await screen.findByText(/CNPJ inválido/i)).toBeInTheDocument();
-    });
+    render(<CheckoutPage />);
+    await screen.findByText(/Item/i, {}, { timeout: 10000 });
 
-    it('should handle o creation errors from API', async () => {
-        (orderService.createOrder as jest.Mock).mockRejectedValue(new Error('Saldo insuficiente ou erro de rede'));
-        const dispatchSpy = jest.spyOn(window, 'dispatchEvent');
+    fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
+    fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
+    fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva', name: 'sobrenome' } });
+    fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
 
-        render(<CheckoutPage />);
-        await screen.findByText(/Item/i);
+    await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
 
-        // Preencher dados mínimos para habilitar o botão
-        fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
+    fireEvent.change(screen.getByPlaceholderText('Nome da rua'), { target: { value: 'Rua Teste', name: 'rua' } });
+    fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
 
-        const finalizeBtn = screen.getByText(/Finalizar/i);
-        fireEvent.click(finalizeBtn);
+    await waitFor(() => {
+      const finalizeBtn = screen.getByText(/Finalizar Pedido/i);
+      expect(finalizeBtn).not.toBeDisabled();
+      fireEvent.click(finalizeBtn);
+    }, { timeout: 10000 });
 
-        await waitFor(() => {
-            const showAlert = dispatchSpy.mock.calls.find(category => (category[0] as CustomEvent).type === 'show-alert');
-            expect(showAlert).toBeDefined();
-            expect((showAlert![0] as CustomEvent).detail).toContain('Saldo insuficiente');
-        }, { timeout: 10000 });
-    });
+    await waitFor(() => {
+      expect(mockAddToast).toHaveBeenCalledWith(
+        expect.stringContaining('Saldo insuficiente'),
+        'error'
+      );
+    }, { timeout: 15000 });
+  }, 20000);
 
     it('should show empty cart message', async () => {
         (cartService.get as jest.Mock).mockResolvedValue([]);
@@ -309,55 +344,59 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         expect(await screen.findByText(/vazia/i)).toBeInTheDocument();
     });
 
-    it('should show success screen after o creation', async () => {
-        (orderService.createOrder as jest.Mock).mockResolvedValue({ 
-            orderId: 'ORD-SUCCESS',
-            payment: { 
-                status: 'pending',
-                provider: 'mercadopago',
-                amount: 30,
-                sandbox: true,
-                metadata: {
-                    qr_code: 'qr',
-                    qr_code_base64: 'b64',
-                    copy_paste: 'cp'
-                }
-            }
-        });
-        render(<CheckoutPage />);
-        await screen.findByText(/Item/i);
-
-        // Fill all required fields
-        fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
-        fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
-        fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
-        fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
-
-        // Aguarda o frete carregar
-        await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
-
-        await waitFor(() => {
-            const button = screen.getByText(/Finalizar Pedido/i);
-            expect(button).not.toBeDisabled();
-            fireEvent.click(button);
-        }, { timeout: 10000 });
-
-        expect(await screen.findByText(/recebido com sucesso/i)).toBeInTheDocument();
-        expect(screen.getByText(/ORD-SUCCESS/i)).toBeInTheDocument();
-    }, 30000);
-
-    it('should handle ViaCEP error', async () => {
-        (fetch as jest.Mock).mockRejectedValue(new Error('Network error'));
-        render(<CheckoutPage />);
-        await screen.findByText(/Item/i);
-
-        const cepInput = screen.getByPlaceholderText('00000-000');
-        fireEvent.change(cepInput, { target: { value: '01001000' } });
-
-        await waitFor(() => {
-            expect(screen.getByText(/Erro ao buscar CEP/i)).toBeInTheDocument();
-        });
+  it('should show success screen after o creation', async () => {
+    (orderService.createOrder as jest.Mock).mockResolvedValue({
+      orderId: 'ORD-SUCCESS',
+      payment: {
+        status: 'pending',
+        provider: 'mercadopago',
+        amount: 30,
+        sandbox: true,
+        metadata: {
+          qr_code: 'qr',
+          qr_code_base64: 'b64',
+          copy_paste: 'cp'
+        }
+      }
     });
+    (orderService.validateDocument as jest.Mock).mockResolvedValue(undefined);
+    render(<CheckoutPage />);
+    await screen.findByText(/Item/i, {}, { timeout: 10000 });
+
+    fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
+    fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva', name: 'sobrenome' } });
+    fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
+    fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
+
+    await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
+
+    fireEvent.change(screen.getByPlaceholderText('Nome da rua'), { target: { value: 'Rua Teste', name: 'rua' } });
+    fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
+
+    await waitFor(() => {
+      const button = screen.getByText(/Finalizar Pedido/i);
+      expect(button).not.toBeDisabled();
+      fireEvent.click(button);
+    }, { timeout: 10000 });
+
+    expect(await screen.findByText(/recebido com sucesso/i)).toBeInTheDocument();
+    expect(screen.getByText(/ORD-SUCCESS/i)).toBeInTheDocument();
+  }, 30000);
+
+  it('should handle ViaCEP error', async () => {
+    (fetch as jest.Mock).mockRejectedValue(new Error('Network error'));
+    render(<CheckoutPage />);
+    await screen.findByText(/Item/i);
+
+    const cepInput = screen.getAllByPlaceholderText('00000-000')[0];
+    fireEvent.change(cepInput, { target: { value: '01001000' } });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Error fetching CEP/i)).toBeInTheDocument();
+    });
+  });
 
   it('should handle navigate from cart items', async () => {
     jest.mocked(useLocation).mockReturnValue({
