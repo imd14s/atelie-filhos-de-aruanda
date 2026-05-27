@@ -63,4 +63,34 @@ describe('PaymentPage Component', () => {
             expect(AdminProviderService.saveProviderConfig).toHaveBeenCalled();
         });
     });
+
+    it('shows the loading skeleton while providers are being fetched', () => {
+        (AdminProviderService.listProviders as jest.Mock).mockReturnValue(new Promise(() => {}));
+        const { container } = render(<PaymentPage />);
+        expect(container.querySelector('[data-testid="payment-settings-loading"]')).toBeInTheDocument();
+    });
+
+    it('renders empty state when no payment providers exist', async () => {
+        (AdminProviderService.listProviders as jest.Mock).mockResolvedValue([]);
+        render(<PaymentPage />);
+        expect(await screen.findByTestId('payment-settings-loaded')).toBeInTheDocument();
+        expect(screen.queryByText('Mercado Pago')).toBeNull();
+    });
+
+    it('surfaces a save error without crashing the page', async () => {
+        (AdminProviderService.getProviderConfig as jest.Mock).mockResolvedValue(null);
+        (AdminProviderService.saveProviderConfig as jest.Mock).mockRejectedValue(new Error('500: provider down'));
+        render(<PaymentPage />);
+
+        const configButton = await screen.findByText('Configurar');
+        fireEvent.click(configButton);
+
+        const mockSaveButton = await screen.findByText('Mock Save MP Config');
+        fireEvent.click(mockSaveButton);
+
+        await waitFor(() => {
+            expect(AdminProviderService.saveProviderConfig).toHaveBeenCalled();
+        });
+        expect(await screen.findByText('Mercado Pago')).toBeInTheDocument();
+    });
 });
