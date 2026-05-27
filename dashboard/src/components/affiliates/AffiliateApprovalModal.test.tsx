@@ -36,9 +36,9 @@ describe('AffiliateApprovalModal', () => {
     it('deve renderizar informações do afiliado', () => {
       renderApprovalModal();
 
-      expect(screen.getByText('John Doe')).toBeInTheDocument();
-      expect(screen.getByText('john@example.com')).toBeInTheDocument();
-      expect(screen.getByText('JOHN123')).toBeInTheDocument();
+        expect(screen.getByText('John Doe')).toBeInTheDocument();
+        expect(screen.getByText('john@example.com')).toBeInTheDocument();
+        expect(screen.getAllByText('JOHN123')).toHaveLength(2);
     });
 
     it('deve renderizar campos de configuração', () => {
