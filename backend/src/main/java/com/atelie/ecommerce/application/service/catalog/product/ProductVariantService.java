@@ -1,7 +1,10 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -197,8 +200,83 @@ public class ProductVariantService {
       variant.setIsMain(request.isMain());
     }
 
+    if (request.media() != null) {
+      syncMedia(variant, request.media());
+    }
+
     ProductVariantEntity saved = variantRepository.save(variant);
     return persistenceMapper.toDomainVariant(saved);
+  }
+
+  /**
+   * Reconciles the variant's media list against the requested one. Existing
+   * entries are matched by url so the persisted IDs survive across edits.
+   * Missing urls are removed; new urls are appended; isCover and sortOrder
+   * are applied from the request. Cleanup of removed media URLs is scheduled
+   * via MediaCleanupRegistrar.
+   *
+   * @param variant       the variant whose media collection will be reconciled
+   * @param requestedItems the desired end-state list (already validated for
+   *                       at-most-one cover by the caller, but this method
+   *                       also enforces the invariant defensively)
+   */
+  private void syncMedia(ProductVariantEntity variant, List<UpdateVariantRequest.MediaItem> requestedItems) {
+    LinkedHashSet<ProductMediaEntity> current = variant.getMedia() != null
+        ? new LinkedHashSet<>(variant.getMedia())
+        : new LinkedHashSet<>();
+    Map<String, ProductMediaEntity> byUrl = new HashMap<>();
+    for (ProductMediaEntity entry : current) {
+      if (entry.getUrl() != null) {
+        byUrl.put(entry.getUrl(), entry);
+      }
+    }
+
+    LinkedHashSet<String> keptUrls = new LinkedHashSet<>();
+    LinkedHashSet<ProductMediaEntity> nextMedia = new LinkedHashSet<>();
+    boolean coverAssigned = false;
+    int order = 0;
+
+    for (UpdateVariantRequest.MediaItem item : requestedItems) {
+      if (item == null || item.url() == null || item.url().isBlank()) {
+        continue;
+      }
+      keptUrls.add(item.url());
+      ProductMediaEntity media = byUrl.get(item.url());
+      if (media == null) {
+        media = ProductMediaEntity.builder()
+            .url(item.url())
+            .type(item.type() != null ? item.type() : "IMAGE")
+            .isCover(false)
+            .sortOrder(order)
+            .build();
+        media.setVariant(variant);
+        media.setProduct(variant.getProduct());
+      } else {
+        if (item.type() != null) {
+          media.setType(item.type());
+        }
+        media.setSortOrder(item.sortOrder() != null ? item.sortOrder() : order);
+      }
+      boolean wantsCover = Boolean.TRUE.equals(item.isCover()) && !coverAssigned
+          && !"VIDEO".equalsIgnoreCase(media.getType());
+      media.setIsCover(wantsCover);
+      if (wantsCover) {
+        coverAssigned = true;
+      }
+      nextMedia.add(media);
+      order++;
+    }
+
+    List<String> orphanUrls = current.stream()
+        .filter(entry -> entry.getUrl() != null && !keptUrls.contains(entry.getUrl()))
+        .map(ProductMediaEntity::getUrl)
+        .toList();
+
+    variant.setMedia(nextMedia);
+
+    if (!orphanUrls.isEmpty()) {
+      mediaCleanupRegistrar.scheduleCleanup(orphanUrls);
+    }
   }
 
   /**

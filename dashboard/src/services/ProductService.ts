@@ -256,13 +256,47 @@ export const ProductService = {
   },
 
   /**
-   * Partially updates a product
+   * Partially updates a product. Accepts only product-level metadata:
+   * category, active, alertEnabled, parentVariantId. Variant fields go
+   * through patchVariant / addVariant / deleteVariant.
    * @param id - The unique identifier of the product
    * @param updates - Partial updates to apply
    * @returns Promise resolving when the patch is complete
    */
   patch: async (id: string, updates: Partial<CreateProductDTO>) => {
     return api.patch(`/products/${id}`, updates);
+  },
+
+  /**
+   * Partially updates a single variant via PATCH /products/{pid}/variants/{vid}.
+   * Backend resets is_main on sibling variants before promoting this one, so
+   * isMain=true is safe to send.
+   * @param productId - parent product id
+   * @param variantId - variant id to patch
+   * @param updates - subset of UpdateVariantRequest fields
+   */
+  patchVariant: async (productId: string, variantId: string, updates: Record<string, unknown>) => {
+    return api.patch(`/products/${productId}/variants/${variantId}`, updates);
+  },
+
+  /**
+   * Creates a new variant under an existing product via POST /products/{pid}/variants.
+   * @param productId - parent product id
+   * @param payload - CreateVariantRequest fields
+   */
+  addVariant: async (productId: string, payload: Record<string, unknown>) => {
+    return api.post(`/products/${productId}/variants`, payload);
+  },
+
+  /**
+   * Removes a variant via DELETE /products/{pid}/variants/{vid}. Backend
+   * enforces "at least 1 variant per product" and auto-promotes the next
+   * variant when the deleted one was main.
+   * @param productId - parent product id
+   * @param variantId - variant id to delete
+   */
+  deleteVariant: async (productId: string, variantId: string) => {
+    return api.delete(`/products/${productId}/variants/${variantId}`);
   },
 
   /**

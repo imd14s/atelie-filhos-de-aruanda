@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ProductService } from '../../services/ProductService';
+import { MediaService } from '../../services/MediaService';
 import { CategoryService } from '../../services/CategoryService';
 import ReviewService from '../../services/ReviewService';
 import { VariantsManager } from '../../components/products/VariantsManager';
@@ -42,6 +43,10 @@ export function ProductForm() {
 
 // Step-by-step Variant states
 const [variants, setVariants] = useState<ProductVariant[]>([]);
+// Snapshot of variants exactly as loaded from the server. Used at submit
+// time to diff against the current `variants` state and decide which
+// variants/media to PATCH, POST or DELETE via granular endpoints.
+const [originalVariants, setOriginalVariants] = useState<ProductVariant[]>([]);
 const [currentMedia, setCurrentMedia] = useState<ProductMedia[]>([]);
 const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
 const [parentVariantId, setParentVariantId] = useState<string | undefined>(undefined);
@@ -160,6 +165,9 @@ const loadCategories = useCallback(async () => {
       }
       if (product.variants && product.variants.length > 0) {
         setVariants(product.variants);
+        // Deep clone the server snapshot so subsequent edits to `variants`
+        // don't mutate the diff baseline.
+        setOriginalVariants(JSON.parse(JSON.stringify(product.variants)));
         // Coleta todas as mídias das variantes para manter o estado allMedia consistente
         const collectedMedia: ProductMedia[] = [];
         product.variants.forEach(variant => {
@@ -208,6 +216,7 @@ const loadCategories = useCallback(async () => {
         } else if (prevId.current !== null && prevId.current !== undefined) {
           // Apenas reseta se NÃO for o primeiro mount e estivermos indo para um novo (transição)
           setVariants([]);
+          setOriginalVariants([]);
           setAllMedia([]);
           setCurrentMedia([]);
           setEditingVariantId(null);
@@ -568,8 +577,187 @@ const loadCategories = useCallback(async () => {
     setEditingPendingReview(null);
   };
 
+/**
+ * Builds the PATCH /variants/{vid} payload (UpdateVariantRequest) from a
+ * variant in current state. Only variant-level fields are included; media
+ * mutations travel through the granular F4C/F4D endpoints (DELETE /media/{id}
+ * and PATCH /media/{id}/cover) for race-safety.
+ */
+const buildVariantPatchPayload = (
+  variant: ProductVariant,
+  isMain: boolean,
+): Record<string, unknown> => {
+  return {
+    title: variant.title,
+    description: variant.description?.replace(/&nbsp;/g, ' '),
+    sku: variant.sku,
+    gtin: variant.gtin,
+    price: variant.price,
+    stock: variant.stock,
+    weight: variant.weight,
+    height: variant.height,
+    width: variant.width,
+    length: variant.length,
+    color: variant.color || null,
+    size: variant.size || null,
+    active: variant.active ?? true,
+    isMain,
+  };
+};
 
-  const onSubmit: SubmitHandler<FormData> = async (data) => {
+/**
+ * Diffs `original` (server snapshot) against `current` (UI state) and routes
+ * each variant through the appropriate granular endpoint:
+ * - removed → DELETE /products/{pid}/variants/{vid}
+ * - new (id starts with "temp-") → POST /products/{pid}/variants
+ * - kept → PATCH /products/{pid}/variants/{vid}
+ *
+ * Media mutations use granular endpoints (option B):
+ * - deleted media → DELETE /media/{id} (F4C)
+ * - cover swap → PATCH /media/{id}/cover (F4D)
+ * Each operation is independent and race-safe.
+ *
+ * Variants are submitted in two passes to keep the main-variant unique
+ * index happy: first the ones being demoted (isMain=false), then the new
+ * main. This is independent from the backend's own reset because the
+ * server reset only fires on the variant being promoted.
+ */
+const syncVariantsToBackend = async (
+  productId: string,
+  original: ProductVariant[],
+  current: ProductVariant[],
+  rawParentId: string | undefined,
+  resolveUrl: (url: string) => string,
+): Promise<void> => {
+  const currentIds = new Set(current.filter(variant => variant.id).map(variant => variant.id as string));
+  const removedVariants = original.filter(variant => variant.id && !currentIds.has(variant.id));
+
+  for (const removed of removedVariants) {
+    try {
+      await ProductService.deleteVariant(productId, removed.id as string);
+    } catch (deleteError) {
+      console.error('Erro ao remover variante', removed.id, deleteError);
+      throw deleteError;
+    }
+  }
+
+  const newVariants = current.filter(variant => !variant.id || variant.id.startsWith('temp-'));
+  for (const created of newVariants) {
+    try {
+      const createPayload = {
+        sku: created.sku,
+        gtin: created.gtin,
+        price: created.price,
+        initialStock: created.stock,
+        color: created.color || null,
+        size: created.size || null,
+      };
+      await ProductService.addVariant(productId, createPayload);
+    } catch (addError) {
+      console.error('Erro ao criar variante', created.sku, addError);
+      throw addError;
+    }
+  }
+
+  const existingToPatch = current.filter(variant => variant.id && !variant.id.startsWith('temp-'));
+  const promotions: ProductVariant[] = [];
+  const demotions: ProductVariant[] = [];
+  for (const variant of existingToPatch) {
+    const isMain = variant.id === rawParentId;
+    if (isMain) {
+      promotions.push(variant);
+    } else {
+      demotions.push(variant);
+    }
+  }
+
+  for (const variant of demotions) {
+    await ProductService.patchVariant(
+      productId,
+      variant.id as string,
+      buildVariantPatchPayload(variant, false),
+    );
+  }
+  for (const variant of promotions) {
+    await ProductService.patchVariant(
+      productId,
+      variant.id as string,
+      buildVariantPatchPayload(variant, true),
+    );
+  }
+
+  await syncMediaToBackend(original, current, resolveUrl);
+};
+
+/**
+ * Diffs media collections between original (server snapshot) and current
+ * (UI state) and applies granular media operations (option B):
+ * - Media present in original but absent in current → DELETE /media/{id} (F4C)
+ * - Cover changed from one media to another → PATCH /media/{newId}/cover (F4D)
+ *
+ * Matches media by url (resolved via resolveUrl for uploaded blobs) so
+ * persisted IDs survive across edits.
+ */
+const syncMediaToBackend = async (
+  original: ProductVariant[],
+  current: ProductVariant[],
+  resolveUrl: (url: string) => string,
+): Promise<void> => {
+  const originalByUrl = new Map<string, ProductMedia>();
+  for (const variant of original) {
+    for (const mediaItem of variant.media || []) {
+      const resolved = resolveUrl(mediaItem.url);
+      if (resolved && mediaItem.id) {
+        originalByUrl.set(resolved, mediaItem);
+      }
+    }
+  }
+
+  const currentByUrl = new Map<string, ProductMedia>();
+  for (const variant of current) {
+    for (const mediaItem of variant.media || []) {
+      const resolved = resolveUrl(mediaItem.url);
+      if (resolved) {
+        currentByUrl.set(resolved, mediaItem);
+      }
+    }
+  }
+
+  const deletedMedia: ProductMedia[] = [];
+  for (const [url, mediaItem] of originalByUrl.entries()) {
+    if (!currentByUrl.has(url)) {
+      deletedMedia.push(mediaItem);
+    }
+  }
+
+  for (const mediaItem of deletedMedia) {
+    if (mediaItem.id) {
+      try {
+        await MediaService.delete(mediaItem.id);
+      } catch (deleteError) {
+        console.error('Erro ao deletar mídia', mediaItem.id, deleteError);
+        throw deleteError;
+      }
+    }
+  }
+
+  const originalCoverUrl = [...originalByUrl.entries()].find(([, mediaItem]) => mediaItem.isCover)?.[0];
+  const currentCoverUrl = [...currentByUrl.entries()].find(([, mediaItem]) => mediaItem.isCover)?.[0];
+
+  if (currentCoverUrl && currentCoverUrl !== originalCoverUrl) {
+    const newCoverMedia = currentByUrl.get(currentCoverUrl);
+    if (newCoverMedia?.id) {
+      try {
+        await MediaService.setAsCover(newCoverMedia.id);
+      } catch (coverError) {
+        console.error('Erro ao definir capa', newCoverMedia.id, coverError);
+        throw coverError;
+      }
+    }
+  }
+};
+
+const onSubmit: SubmitHandler<FormData> = async (data) => {
     setIsSaving(true);
     try {
       let finalCategoryId = data.category;
@@ -749,10 +937,25 @@ variants: finalVariants.map(variant => {
         let savedProductId = id;
 
         if (id) {
-          // Na edição, usamos PATCH para evitar o envio de campos obrigatórios do PUT que o dashboard não exibe.
-          // O toPatchPayload garante que strings vazias em campos opcionais virem null.
-          const cleanPayload = toPatchPayload(payload, ['originalPrice', 'description', 'color', 'size']);
-          await ProductService.patch(id, cleanPayload);
+          // Edition path uses the granular endpoints created by F4A/B/C/D so
+          // each variant carries its own state through PATCH /variants/{vid}.
+          // The legacy PATCH /products/{id} with `variants:[...]` is no longer
+          // hit from here — it had a race where promoting a new main violated
+          // idx_product_variant_main (409).
+          await syncVariantsToBackend(id, originalVariants, finalVariants, rawParentId, resolveUrl);
+
+          // Product-level metadata only. Variant fields (title/price/etc) and
+          // media go via the granular flow above.
+          const productMetadata = toPatchPayload({
+            category: finalCategoryId,
+            active: true,
+            parentVariantId: (rawParentId && !rawParentId.startsWith('temp-')
+                && finalVariants.some(variant => variant.id === rawParentId))
+              ? rawParentId
+              : undefined,
+          } as Partial<CreateProductDTO>, []);
+          await ProductService.patch(id, productMetadata);
+
           addToast('Produto atualizado com sucesso!', 'success');
         } else {
           const createdProduct = await ProductService.createJson(payload);

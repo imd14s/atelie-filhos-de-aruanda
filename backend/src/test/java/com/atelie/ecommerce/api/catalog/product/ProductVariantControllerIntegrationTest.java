@@ -171,7 +171,7 @@ class ProductVariantControllerIntegrationTest {
   void patch_ValidRequest_AsAdmin_ShouldReturn200() throws Exception {
     UUID variantId = TestConstants.variantUuid();
     UpdateVariantRequest updateRequest = new UpdateVariantRequest(
-        "Updated Title", null, null, null, BigDecimal.valueOf(149.99), null, null, null, null, null, null, null, null, null);
+        "Updated Title", null, null, null, BigDecimal.valueOf(149.99), null, null, null, null, null, null, null, null, null, null);
 
     ProductVariant mockVariant = ProductVariant.builder()
         .variantId(variantId).productId(productId).sku("SKU-TEST-001")
@@ -197,7 +197,7 @@ class ProductVariantControllerIntegrationTest {
   void patch_Unauthenticated_ShouldReturn401() throws Exception {
     UUID variantId = TestConstants.variantUuid();
     UpdateVariantRequest updateRequest = new UpdateVariantRequest(
-        "Title", null, null, null, null, null, null, null, null, null, null, null, null, null);
+        "Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
     mockMvc.perform(patch("/api/products/{productId}/variants/{variantId}", productId, variantId)
         .contentType(MediaType.APPLICATION_JSON)
@@ -211,7 +211,7 @@ class ProductVariantControllerIntegrationTest {
   void patch_AsCustomer_ShouldReturn403() throws Exception {
     UUID variantId = TestConstants.variantUuid();
     UpdateVariantRequest updateRequest = new UpdateVariantRequest(
-        "Title", null, null, null, null, null, null, null, null, null, null, null, null, null);
+        "Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
     mockMvc.perform(patch("/api/products/{productId}/variants/{variantId}", productId, variantId)
         .contentType(MediaType.APPLICATION_JSON)
@@ -226,7 +226,7 @@ class ProductVariantControllerIntegrationTest {
     UUID variantId = TestConstants.variantUuid();
     UUID unknownProduct = UUID.randomUUID();
     UpdateVariantRequest updateRequest = new UpdateVariantRequest(
-        "Title", null, null, null, null, null, null, null, null, null, null, null, null, null);
+        "Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
     when(productVariantService.update(eq(unknownProduct), eq(variantId), any(UpdateVariantRequest.class)))
         .thenThrow(new NotFoundException("Product not found"));

@@ -184,11 +184,16 @@ beforeEach(() => {
   jest.spyOn(ProductService, 'getById').mockImplementation(() => Promise.resolve(mockProduct));
   jest.spyOn(ProductService, 'createJson').mockResolvedValue({ data: {} } as AxiosResponse);
   jest.spyOn(ProductService, 'patch').mockResolvedValue({ data: {} } as AxiosResponse);
-  
+
   // Manually add mocks for missing methods or to ensure they are jest.fn()
   const serviceMock = ProductService as unknown as Record<string, jest.Mock>;
   serviceMock.createJson = jest.fn().mockResolvedValue({ data: {} } as AxiosResponse);
   serviceMock.patch = jest.fn().mockResolvedValue({ data: {} } as AxiosResponse);
+  // Granular endpoint mocks (F4A/B). Default to a resolved empty response so the
+  // edit-path flow can drive through syncVariantsToBackend without surprises.
+  serviceMock.patchVariant = jest.fn().mockResolvedValue({ data: {} } as AxiosResponse);
+  serviceMock.addVariant = jest.fn().mockResolvedValue({ data: { id: 'v-new' } } as AxiosResponse);
+  serviceMock.deleteVariant = jest.fn().mockResolvedValue({ data: {} } as AxiosResponse);
 });
 
     const renderWithRouter = (initialEntries = ['/products/create']) => {
@@ -405,17 +410,85 @@ it('should allow empty SKU as it is managed by backend', async () => {
         const saveButton = screen.getByRole('button', { name: /Salvar Produto/i });
         fireEvent.click(saveButton);
         
+        // Variant fields now travel through PATCH /products/{pid}/variants/{vid}
+        // (F4A), not PATCH /products/{id} which only carries product metadata.
         await waitFor(() => {
-            expect(ProductService.patch).toHaveBeenCalledWith('p123', expect.objectContaining({
-                variants: expect.arrayContaining([
-                    expect.objectContaining({ title: 'Titulo Atualizado' })
-                ])
+            expect(ProductService.patchVariant).toHaveBeenCalledWith('p123', 'v1', expect.objectContaining({
+                title: 'Titulo Atualizado',
             }));
         });
-        expect(screen.getByText(/Lista de Produtos/i)).toBeInTheDocument();
+  expect(screen.getByText(/Lista de Produtos/i)).toBeInTheDocument();
+  });
+
+  it('should PATCH demoted variants before promoted one when swapping main (regression)', async () => {
+    const base = getBaseMockProduct();
+    mockProduct = {
+      ...base,
+      id: 'p-swap',
+      parentVariantId: 'v-old-main',
+      variants: [
+        {
+          ...base.variants[0],
+          id: 'v-old-main',
+          sku: 'SKU-OLD',
+          title: 'Variante Velha',
+          isMain: true,
+        } as unknown as Product['variants'][0],
+        {
+          ...base.variants[0],
+          id: 'v-new-main',
+          sku: 'SKU-NEW',
+          title: 'Variante Nova',
+          isMain: false,
+        } as unknown as Product['variants'][0],
+      ],
+    };
+
+    (ProductService.getById as jest.Mock).mockResolvedValue(mockProduct);
+
+    renderWithRouter(['/products/edit/p-swap']);
+    await screen.findByText(/Editar Produto/i);
+    await waitFor(() => expect(screen.getByText('SKU-OLD')).toBeInTheDocument());
+
+    const rows = await screen.findAllByTestId(/variant-row-/);
+    expect(rows.length).toBe(2);
+
+    const newMainRow = screen.getByTestId('variant-row-1');
+    const setParentBtn = within(newMainRow).getByTestId('set-parent-btn');
+    fireEvent.click(setParentBtn);
+
+    const saveButton = screen.getByRole('button', { name: /Salvar Produto/i });
+    fireEvent.click(saveButton);
+
+    await waitFor(() => {
+      expect(ProductService.patchVariant).toHaveBeenCalled();
     });
 
-    it('should handle complete CRUD with variant independence and parent selection', async () => {
+    const calls = (ProductService.patchVariant as jest.Mock).mock.calls;
+
+    const demotionCalls = calls.filter((call: [string, string, Record<string, unknown>]) =>
+      call[0] === 'p-swap' && call[2]?.isMain === false
+    );
+    const promotionCalls = calls.filter((call: [string, string, Record<string, unknown>]) =>
+      call[0] === 'p-swap' && call[2]?.isMain === true
+    );
+
+    expect(promotionCalls.length).toBe(1);
+    expect(promotionCalls[0][1]).toBe('v-new-main');
+
+    if (demotionCalls.length > 0) {
+      const firstDemotionIdx = calls.indexOf(demotionCalls[0]);
+      const promotionIdx = calls.indexOf(promotionCalls[0]);
+      expect(firstDemotionIdx).toBeLessThan(promotionIdx);
+    }
+
+    expect(ProductService.patch).toHaveBeenCalledWith(
+      'p-swap',
+      expect.objectContaining({ parentVariantId: 'v-new-main' })
+    );
+  });
+
+  it('should handle complete CRUD with variant independence and parent selection', async () => {
         renderWithRouter();
 
         // 1. Fill basic Info (for the first variant)

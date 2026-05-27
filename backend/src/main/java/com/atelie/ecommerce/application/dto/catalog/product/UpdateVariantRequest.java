@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.dto.catalog.product;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import jakarta.validation.constraints.PositiveOrZero;
 
@@ -22,6 +23,8 @@ import jakarta.validation.constraints.PositiveOrZero;
  * @param size        variant size
  * @param active      whether the variant is active
  * @param isMain      whether this variant is the main/default one
+ * @param media       full ordered list of media for the variant (replace semantics);
+ *                    null means "do not touch existing media"
  */
 public record UpdateVariantRequest(
         String title,
@@ -37,5 +40,12 @@ public record UpdateVariantRequest(
         String color,
         String size,
         Boolean active,
-        Boolean isMain) {
+        Boolean isMain,
+        List<MediaItem> media) {
+
+    /**
+     * Single media entry inside the variant's media list. Identified by url
+     * since uploads come from POST /media which returns a URL.
+     */
+    public record MediaItem(String url, String type, Boolean isCover, Integer sortOrder) {}
 }
