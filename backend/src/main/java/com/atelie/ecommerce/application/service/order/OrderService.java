@@ -303,6 +303,10 @@ this.affiliateService = affiliateService;
 					List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")),
 					false);
 			this.updatePaymentInfo(orderId, externalPaymentId);
+			// Persist the actual amount charged by the provider so refunds can target
+			// the real value instead of the locally calculated finalTotal.
+			order.setPaidAmount(paidAmount);
+			orderRepository.save(order);
 			this.approveOrder(orderId, systemPrincipal);
 		} else if ("rejected".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status)) {
 			UserPrincipal systemPrincipal = UserPrincipal.create("SYSTEM", "Order System", "system@atelie.com", null,
@@ -541,6 +545,21 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 
 	@Transactional
 	public Order refundOrder(UUID orderId, UserPrincipal principal) {
+		return refundOrder(orderId, null, principal);
+	}
+
+	/**
+	 * Issues a refund for an order. When {@code amount} is null, refunds the
+	 * full paid amount (or {@code finalTotal} as fallback for legacy orders
+	 * without {@code paidAmount}). Pass a smaller value for a partial refund.
+	 *
+	 * @param orderId   order to refund; must not be null
+	 * @param amount    explicit amount to refund; null means full refund
+	 * @param principal authenticated user invoking the refund
+	 * @return the updated Order
+	 */
+	@Transactional
+	public Order refundOrder(UUID orderId, BigDecimal amount, UserPrincipal principal) {
 		Order order = orderRepository.findById(orderId.toString())
 				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
@@ -572,7 +591,12 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 			}
 		}
 
-		TransactionResult result = paymentService.refundPayment(paymentIdExternal, order.getFinalTotal());
+		// Refund the actual amount the provider charged (paidAmount) when known.
+		// Fall back to finalTotal for legacy orders. A non-null amount overrides
+		// for partial refunds.
+		BigDecimal refundAmount = amount != null ? amount
+				: (order.getPaidAmount() != null ? order.getPaidAmount() : order.getFinalTotal());
+		TransactionResult result = paymentService.refundPayment(paymentIdExternal, refundAmount);
 		if (result.isError()) {
 			String errorMessage = result.getErrorMessage() != null ? result.getErrorMessage() : "Erro desconhecido";
 

@@ -56,6 +56,15 @@ public class OrderEntity {
 	@Column(name = "total_amount", nullable = false)
 	private BigDecimal totalAmount;
 
+	/**
+	 * Amount actually charged by the payment provider (filled from the webhook
+	 * payload). May differ from finalTotal in edge cases (provider-side fees,
+	 * unrecognized discounts) — refunds should target paidAmount, not the
+	 * locally calculated total.
+	 */
+	@Column(name = "paid_amount")
+	private BigDecimal paidAmount;
+
 	@Column(name = "payment_method")
 	private String paymentMethod;
 
@@ -262,6 +271,14 @@ public class OrderEntity {
 
 	public void setTotalAmount(BigDecimal totalAmount) {
 		this.totalAmount = totalAmount;
+	}
+
+	public BigDecimal getPaidAmount() {
+		return paidAmount;
+	}
+
+	public void setPaidAmount(BigDecimal paidAmount) {
+		this.paidAmount = paidAmount;
 	}
 
 	public String getPaymentMethod() {
