@@ -6,11 +6,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.atelie.ecommerce.application.dto.media.MediaResponse;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
+import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductMediaRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
 
 /**
  * Serviço de Aplicação para Gestão de Mídia. Isola a lógica de negócio e
@@ -22,10 +26,13 @@ public class MediaApplicationService {
 
 	private final MediaGateway mediaGateway;
 	private final SecurityValidator securityValidator;
+	private final JpaProductMediaRepository productMediaRepository;
 
-	public MediaApplicationService(MediaGateway mediaGateway, SecurityValidator securityValidator) {
+	public MediaApplicationService(MediaGateway mediaGateway, SecurityValidator securityValidator,
+			JpaProductMediaRepository productMediaRepository) {
 		this.mediaGateway = mediaGateway;
 		this.securityValidator = securityValidator;
+		this.productMediaRepository = productMediaRepository;
 	}
 
 	/**
@@ -65,5 +72,41 @@ public class MediaApplicationService {
 		mediaGateway.findById(mediaId)
 				.orElseThrow(() -> new NotFoundException("Media not found with id: " + mediaId));
 		mediaGateway.delete(mediaId);
+	}
+
+	/**
+	 * Sets a media asset as the cover image for its associated variant. Rejects
+	 * videos and resets every sibling cover flag on the same variant before
+	 * marking this one. Expects an existing media ID; returns the updated
+	 * MediaResponse.
+	 *
+	 * @param mediaId the ID of the media asset to set as cover
+	 * @throws NotFoundException if no media asset is found with the given ID
+	 * @throws BusinessException if the media type is VIDEO (videos cannot be cover)
+	 */
+	@Transactional
+	public MediaResponse setAsCover(Long mediaId) {
+		MediaAsset asset = mediaGateway.findById(mediaId)
+				.orElseThrow(() -> new NotFoundException("Media not found with id: " + mediaId));
+
+		if ("VIDEO".equals(asset.getType())) {
+			throw new BusinessException("Videos cannot be set as cover image");
+		}
+
+		Optional<ProductMediaEntity> productMediaOpt = productMediaRepository.findByUrl(asset.getStorageKey());
+
+		productMediaOpt.ifPresent(productMedia -> {
+			if (productMedia.getVariant() != null) {
+				productMediaRepository.resetCoverByVariantId(productMedia.getVariant().getId());
+			}
+			productMedia.setIsCover(true);
+			productMediaRepository.save(productMedia);
+		});
+
+		return new MediaResponse(
+				String.valueOf(asset.getId()),
+				asset.getStorageKey(),
+				asset.getType(),
+				asset.getOriginalFilename());
 	}
 }

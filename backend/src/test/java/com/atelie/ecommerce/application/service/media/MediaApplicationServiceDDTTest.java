@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -21,12 +22,17 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.atelie.ecommerce.application.dto.media.MediaResponse;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
+import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.InvalidEntityException;
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductMediaRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
 
 /**
  * DDT tests for MediaApplicationService.
@@ -46,6 +52,9 @@ class MediaApplicationServiceDDTTest {
 
 	@Mock
 	private MultipartFile multipartFile;
+
+	@Mock
+	private JpaProductMediaRepository productMediaRepository;
 
 	private MediaApplicationService service;
 
@@ -96,7 +105,7 @@ class MediaApplicationServiceDDTTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new MediaApplicationService(mediaGateway, securityValidator);
+		service = new MediaApplicationService(mediaGateway, securityValidator, productMediaRepository);
 	}
 
     // ==================== UPLOAD TESTS ====================
@@ -358,4 +367,99 @@ class MediaApplicationServiceDDTTest {
       return Stream.of(DELETE_MATRIX);
     }
   }
+
+	@Nested
+	@DisplayName("[DDT] Set As Cover - setAsCover")
+	class SetAsCoverBatch {
+
+		@Test
+		@DisplayName("T01: [CF] Set image as cover - success")
+		void setAsCover_Image_Success() {
+			MediaAsset asset = MediaAsset.builder()
+				.id(1L).storageKey("media/product-img.jpg").type("IMAGE").originalFilename("product-img.jpg").build();
+
+			ProductVariantEntity variant = new ProductVariantEntity();
+			variant.setId(UUID.randomUUID());
+
+			ProductMediaEntity productMedia = ProductMediaEntity.builder()
+				.url("media/product-img.jpg").isCover(false).build();
+			productMedia.setVariant(variant);
+
+			when(mediaGateway.findById(1L)).thenReturn(Optional.of(asset));
+			when(productMediaRepository.findByUrl("media/product-img.jpg"))
+				.thenReturn(Optional.of(productMedia));
+			when(productMediaRepository.save(any(ProductMediaEntity.class))).thenReturn(productMedia);
+
+			MediaResponse response = service.setAsCover(1L);
+
+			assertNotNull(response);
+			assertEquals("1", response.id());
+			assertEquals("media/product-img.jpg", response.url());
+			assertEquals("IMAGE", response.type());
+			verify(productMediaRepository).resetCoverByVariantId(variant.getId());
+			verify(productMediaRepository).save(productMedia);
+			assertTrue(productMedia.getIsCover());
+		}
+
+		@Test
+		@DisplayName("T02: [FE] Media not found throws NotFoundException")
+		void setAsCover_NotFound_ThrowsNotFoundException() {
+			when(mediaGateway.findById(999L)).thenReturn(Optional.empty());
+			assertThrows(NotFoundException.class, () -> service.setAsCover(999L));
+			verify(productMediaRepository, never()).findByUrl(anyString());
+		}
+
+		@Test
+		@DisplayName("T03: [FE] Video media throws BusinessException")
+		void setAsCover_Video_ThrowsBusinessException() {
+			MediaAsset videoAsset = MediaAsset.builder()
+				.id(2L).storageKey("media/clip.mp4").type("VIDEO").originalFilename("clip.mp4").build();
+
+			when(mediaGateway.findById(2L)).thenReturn(Optional.of(videoAsset));
+			assertThrows(BusinessException.class, () -> service.setAsCover(2L));
+			verify(productMediaRepository, never()).findByUrl(anyString());
+		}
+
+		@Test
+		@DisplayName("T04: [CF] Other media of same variant reset to isCover=false")
+		void setAsCover_ResetsOtherCovers() {
+			MediaAsset asset = MediaAsset.builder()
+				.id(3L).storageKey("media/second-img.jpg").type("IMAGE").originalFilename("second-img.jpg").build();
+
+			UUID variantId = UUID.randomUUID();
+			ProductVariantEntity variant = new ProductVariantEntity();
+			variant.setId(variantId);
+
+			ProductMediaEntity productMedia = ProductMediaEntity.builder()
+				.url("media/second-img.jpg").isCover(false).build();
+			productMedia.setVariant(variant);
+
+			when(mediaGateway.findById(3L)).thenReturn(Optional.of(asset));
+			when(productMediaRepository.findByUrl("media/second-img.jpg")).thenReturn(Optional.of(productMedia));
+			when(productMediaRepository.save(any(ProductMediaEntity.class))).thenReturn(productMedia);
+
+			service.setAsCover(3L);
+
+			verify(productMediaRepository).resetCoverByVariantId(variantId);
+			assertTrue(productMedia.getIsCover());
+		}
+
+		@Test
+		@DisplayName("T05: [BC] Media not linked to any variant - returns as-is")
+		void setAsCover_NotLinkedToVariant_ReturnsAsIs() {
+			MediaAsset asset = MediaAsset.builder()
+				.id(4L).storageKey("media/standalone.jpg").type("IMAGE").originalFilename("standalone.jpg").build();
+
+			when(mediaGateway.findById(4L)).thenReturn(Optional.of(asset));
+			when(productMediaRepository.findByUrl("media/standalone.jpg")).thenReturn(Optional.empty());
+
+			MediaResponse response = service.setAsCover(4L);
+
+			assertNotNull(response);
+			assertEquals("4", response.id());
+			assertEquals("media/standalone.jpg", response.url());
+			verify(productMediaRepository, never()).resetCoverByVariantId(any());
+			verify(productMediaRepository, never()).save(any());
+		}
+	}
 }

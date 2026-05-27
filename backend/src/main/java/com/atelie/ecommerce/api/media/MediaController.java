@@ -82,4 +82,19 @@ public class MediaController {
     mediaService.delete(id);
     return ResponseEntity.noContent().build();
   }
+
+	/**
+	 * Sets a media asset as the cover image for its associated variant. Only
+	 * accessible by ADMIN users. Rejects video media with 422.
+	 *
+	 * @param id the ID of the media asset to set as cover
+	 * @return 200 OK with the MediaResponse body
+	 */
+	@PatchMapping("/{id}/cover")
+	@PreAuthorize("hasRole('ADMIN')")
+	@Operation(summary = "Define uma mídia como capa da variante")
+	public ResponseEntity<MediaResponse> setAsCover(@PathVariable Long id) {
+		MediaResponse response = mediaService.setAsCover(id);
+		return ResponseEntity.ok(response);
+	}
 }

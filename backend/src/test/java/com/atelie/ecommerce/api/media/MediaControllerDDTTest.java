@@ -5,9 +5,11 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.util.Optional;
@@ -23,7 +25,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.atelie.ecommerce.application.dto.media.MediaResponse;
 import com.atelie.ecommerce.application.service.media.MediaApplicationService;
+import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 
@@ -305,4 +309,53 @@ mockMvc.perform(multipart("/api/media").file(file)).andExpect(status().isCreated
     mockMvc.perform(delete("/api/media/999"))
         .andExpect(status().isNotFound());
   }
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	@DisplayName("[CF] PATCH set cover as ADMIN should return 200")
+	void setAsCover_AsAdmin_ShouldReturn200() throws Exception {
+		MediaResponse response = new MediaResponse("1", "media/product-img.jpg", "IMAGE", "product-img.jpg");
+		when(mediaService.setAsCover(1L)).thenReturn(response);
+
+		mockMvc.perform(patch("/api/media/1/cover").with(csrf()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.id").value("1"))
+			.andExpect(jsonPath("$.url").value("media/product-img.jpg"))
+			.andExpect(jsonPath("$.type").value("IMAGE"));
+	}
+
+	@Test
+	@DisplayName("[SA] PATCH set cover without auth should return 401")
+	void setAsCover_Unauthenticated_ShouldReturn401() throws Exception {
+		mockMvc.perform(patch("/api/media/1/cover"))
+			.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	@WithMockUser(roles = "CUSTOMER")
+	@DisplayName("[SA] PATCH set cover as CUSTOMER should return 403")
+	void setAsCover_AsCustomer_ShouldReturn403() throws Exception {
+		mockMvc.perform(patch("/api/media/1/cover").with(csrf()))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	@DisplayName("[FE] PATCH non-existent media should return 404")
+	void setAsCover_NotFound_ShouldReturn404() throws Exception {
+		when(mediaService.setAsCover(999L)).thenThrow(new NotFoundException("Media not found with id: 999"));
+
+		mockMvc.perform(patch("/api/media/999/cover").with(csrf()))
+			.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	@DisplayName("[FE] PATCH video as cover should return 422")
+	void setAsCover_Video_ShouldReturn422() throws Exception {
+		when(mediaService.setAsCover(2L)).thenThrow(new BusinessException("Videos cannot be set as cover image"));
+
+		mockMvc.perform(patch("/api/media/2/cover").with(csrf()))
+			.andExpect(status().isUnprocessableEntity());
+	}
 }
