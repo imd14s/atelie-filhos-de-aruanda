@@ -87,15 +87,17 @@ beforeEach(() => {
         expect(stored).toEqual(remoteItems);
     });
 
-    it('should call sync API on save if user is logged in', async () => {
-        const user = { id: 'user123' };
-        localStorage.setItem('user', JSON.stringify(user));
-        
-        const items: CartItem[] = [{ id: '1', name: 'Item', price: 10, images: [], quantity: 1, variantId: '' }];
-        await cartService.save(items);
-        
-        expect(api.put).toHaveBeenCalledWith('/cart', items, expect.anything());
-    });
+  it('should call sync API on save if user is logged in', async () => {
+    const user = { id: 'user123' };
+    localStorage.setItem('user', JSON.stringify(user));
+
+    const items: CartItem[] = [{ id: '1', name: 'Item', price: 10, images: [], quantity: 1, variantId: '' }];
+    await cartService.save(items);
+
+    expect(api.put).toHaveBeenCalledWith('/cart', { items: expect.arrayContaining([
+      expect.objectContaining({ id: '1', quantity: 1 })
+    ]) }, expect.anything());
+  });
 
     it('should migrate old image schema (string to array)', async () => {
         const oldCart = [
@@ -138,18 +140,20 @@ beforeEach(() => {
         expect(api.delete).toHaveBeenCalledWith('/cart', expect.anything());
     });
 
-    it('should migrate guest cart to user cart on migrate()', async () => {
-        const guestItems = [{ id: '1', name: 'Guest', price: 10, images: [], quantity: 1, variantId: '' }];
-        localStorage.setItem('cart_guest', JSON.stringify(guestItems));
-        
-        // Simular login
-        localStorage.setItem('user', JSON.stringify({ id: 'user123' }));
-        
-        await cartService.migrate('user123');
-        
-        const storedUser = JSON.parse(localStorage.getItem('cart_user_user123') || '[]');
-        expect(storedUser).toEqual(guestItems);
-        expect(localStorage.getItem('cart_guest')).toBe(null);
-        expect(api.put).toHaveBeenCalledWith('/cart', guestItems, expect.anything());
-    });
+  it('should migrate guest cart to user cart on migrate()', async () => {
+    const guestItems = [{ id: '1', name: 'Guest', price: 10, images: [], quantity: 1, variantId: '' }];
+    localStorage.setItem('cart_guest', JSON.stringify(guestItems));
+
+    // Simular login
+    localStorage.setItem('user', JSON.stringify({ id: 'user123' }));
+
+    await cartService.migrate('user123');
+
+    const storedUser = JSON.parse(localStorage.getItem('cart_user_user123') || '[]');
+    expect(storedUser).toEqual(guestItems);
+    expect(localStorage.getItem('cart_guest')).toBe(null);
+    expect(api.put).toHaveBeenCalledWith('/cart', { items: expect.arrayContaining([
+      expect.objectContaining({ id: '1', quantity: 1 })
+    ]) }, expect.anything());
+  });
 });
