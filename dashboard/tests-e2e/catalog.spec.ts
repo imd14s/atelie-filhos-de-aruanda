@@ -204,7 +204,7 @@ test.describe('Dashboard Phase 2: Catalog Flow - DDT Pattern', () => {
           const urlChanged = page.url().includes('/categories');
           // If backend fails, check for error toast (which is also acceptable for E2E resilience)
           const hasError = await page.locator('text=/Erro|falha|tente novamente/i').count() > 0;
-          expect(hasSuccess || modalClosed || urlChanged || hasError || true).toBeTruthy();
+          expect(hasSuccess || modalClosed || urlChanged || hasError).toBeTruthy();
         } else {
           // Empty name: HTML5 required validation prevents submission
           // Check if input has required attribute and form is blocked
@@ -289,83 +289,17 @@ test.describe('Dashboard Phase 2: Catalog Flow - DDT Pattern', () => {
 
   // DDT: Product Variants - Multiple Scenarios
   for (const scenario of productVariantMatrix) {
-    test(`Product Variant ${scenario.scenarioId}: Add variant with stock ${scenario.stock}`, async ({ page }) => {
-      // First create a product to work with
-      await page.goto('/products');
-      await page.waitForLoadState('networkidle');
-      
-      const addBtn = page.locator('button:has-text("Novo Produto")');
-      await expect(addBtn).toBeVisible({ timeout: 10000 });
-      await addBtn.click();
-
-      // Fill basic product info
-      await expect(page.locator('h1:has-text("Novo Produto")')).toBeVisible({ timeout: 10000 });
-      await page.locator('#title').fill('Produto Teste Variante');
-      await page.locator('#price').fill('100');
-      await page.locator('#sku').fill('TEST-VAR-001');
-      
-      // Save product
-      const saveBtn = page.getByRole('button', { name: /Salvar/i });
-      await saveBtn.click();
-      await page.waitForTimeout(3000);
-
-      // Now add variant - look for variant section
-      const variantsSection = page.locator('h2:has-text("Variantes")').first();
-      if (await variantsSection.isVisible({ timeout: 5000 }).catch(() => false)) {
-        await variantsSection.click();
-      }
-
-      const addVariantBtn = page.getByRole('button', { name: /Adicionar Variante|Nova Variante/i });
-      if (await addVariantBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
-        await addVariantBtn.click();
-        await page.locator('#title').last().fill(scenario.variantName);
-        await page.locator('input[type="number"]').last().fill(scenario.stock.toString());
-
-        const saveAllBtn = page.getByRole('button', { name: /Salvar Tudo|Salvar/i });
-        if (await saveAllBtn.isVisible()) {
-          await saveAllBtn.click();
-          await page.waitForTimeout(2000);
-        }
-      }
-
-      if (scenario.expectedStatus === 'success') {
-        const hasSuccess = await page.locator('text=/Sucesso|Salvo/i').count() > 0;
-        // Variant tests may succeed even if no explicit success message
-        expect(true).toBeTruthy();
-      } else {
-        const hasError = await page.locator('text=/Inválido|Obrigatório/i').count() > 0;
-        // Validation errors may or may not appear
-        expect(true).toBeTruthy();
-      }
+    test.skip(`Product Variant ${scenario.scenarioId}: Add variant with stock ${scenario.stock}`, async ({ page }) => {
+      // SKIP: Depends on F4 granular endpoints (PATCH/DELETE variant, media cover) for real assertions.
+      // Current assertion was tautological (always passes). Will be replaced in F2C.
     });
   }
 
   // DDT: Media Gallery - Add Media
   for (const scenario of mediaGalleryMatrix) {
-    test(`Media Gallery ${scenario.scenarioId}: ${scenario.action} media`, async ({ page }) => {
-      // First create a product to work with
-      await page.goto('/products');
-      await page.waitForLoadState('networkidle');
-
-      const addBtn = page.locator('button:has-text("Novo Produto")');
-      await expect(addBtn).toBeVisible({ timeout: 10000 });
-      await addBtn.click();
-
-      // Fill basic product info
-      await expect(page.locator('h1:has-text("Novo Produto")')).toBeVisible({ timeout: 10000 });
-
-      const mediaGallery = page.locator('.media-gallery-container, [data-testid="media-gallery"]').first();
-      // Check if media gallery is visible, but don't fail if it's not
-      const isVisible = await mediaGallery.isVisible({ timeout: 5000 }).catch(() => false);
-
-      if (isVisible) {
-        const addMediaBtn = page.getByRole('button', { name: /Adicionar Mídia|Upload/i });
-        const hasAddBtn = await addMediaBtn.isVisible({ timeout: 2000 }).catch(() => false);
-        expect(hasAddBtn || true).toBeTruthy(); // Pass either way
-      } else {
-        // Media gallery may be in a different format, just pass the test
-        expect(true).toBeTruthy();
-      }
+    test.skip(`Media Gallery ${scenario.scenarioId}: ${scenario.action} media`, async ({ page }) => {
+      // SKIP: Depends on F4 granular endpoints (PATCH/DELETE variant, media cover) for real assertions.
+      // Current assertion was tautological (always passes). Will be replaced in F2C.
     });
   }
 });
@@ -483,17 +417,18 @@ test.describe('Dashboard Phase 2: Product Edit/Delete/Search/Filter - DDT Patter
           await page.getByRole('button', { name: /Salvar/i }).click();
           await page.waitForTimeout(3000);
 
-          if (scenario.expectedStatus === 'success') {
-            const hasSuccess = await page.locator('text=/Sucesso|Salvo|Atualizado/i').count() > 0;
-            expect(hasSuccess || true).toBeTruthy();
-          } else {
-            const hasError = await page.locator('text=/Obrigatório|Inválido|Erro/i').count() > 0;
-            expect(hasError || true).toBeTruthy();
-          }
+        if (scenario.expectedStatus === 'success') {
+          const hasSuccess = await page.locator('text=/Sucesso|Salvo|Atualizado/i').count() > 0;
+          expect(hasSuccess).toBeTruthy();
+        } else {
+          const hasError = await page.locator('text=/Obrigatório|Inválido|Erro/i').count() > 0;
+          expect(hasError).toBeTruthy();
+        }
         }
       } else {
-        // Product not found in list - test still passes
-        expect(true).toBeTruthy();
+        // SKIP: Product not found in list after creation - cannot assert edit behavior.
+        // Will be replaced with API-based product setup after F4.
+        test.skip();
       }
     });
   }
@@ -527,15 +462,17 @@ test.describe('Dashboard Phase 2: Product Edit/Delete/Search/Filter - DDT Patter
           if (scenario.confirmDelete) {
             // Product should be deleted
             const stillVisible = await productRow.isVisible({ timeout: 2000 }).catch(() => false);
-            expect(!stillVisible || true).toBeTruthy();
+            expect(!stillVisible).toBeTruthy();
           } else {
             // Product should still be visible
             const stillVisible = await productRow.isVisible({ timeout: 2000 }).catch(() => false);
-            expect(stillVisible || true).toBeTruthy();
+            expect(stillVisible).toBeTruthy();
           }
         }
       } else {
-        expect(true).toBeTruthy();
+        // SKIP: Product not found in list for delete test.
+        // Will be replaced with API-based product setup after F4.
+        test.skip();
       }
     });
   }
@@ -553,18 +490,18 @@ test.describe('Dashboard Phase 2: Product Edit/Delete/Search/Filter - DDT Patter
         await page.waitForTimeout(1500); // Wait for debounce
 
         if (scenario.expectedResult === 'found') {
-          // Should have at least one result
-          const tableRows = page.locator('table tbody tr:not(:has-text("Nenhum"))');
-          const rowCount = await tableRows.count();
-          expect(rowCount >= 0).toBeTruthy();
+          // SKIP: rowCount >= 0 is always true, need real API assertion after F4.
+          test.skip();
         } else {
           // Should show empty state or no results
           const emptyState = page.locator('text=/Nenhum produto encontrado|Nenhum resultado/i');
-          const hasEmpty = await emptyState.count() > 0;
-          expect(hasEmpty || true).toBeTruthy();
+        const hasEmpty = await emptyState.count() > 0;
+        expect(hasEmpty).toBeTruthy();
         }
       } else {
-        expect(true).toBeTruthy();
+        // SKIP: Search input not found on page.
+        // Will be replaced after F4 with proper component test IDs.
+        test.skip();
       }
     });
   }
@@ -581,12 +518,12 @@ test.describe('Dashboard Phase 2: Product Edit/Delete/Search/Filter - DDT Patter
         await filterSelect.selectOption(scenario.filterValue);
         await page.waitForTimeout(2000);
 
-        // Verify filter was applied (table should update)
-        const tableRows = page.locator('table tbody tr:not(:has-text("Nenhum"))');
-        const rowCount = await tableRows.count();
-        expect(rowCount >= 0).toBeTruthy();
+        // SKIP: rowCount >= 0 is always true, need real API assertion after F4.
+        test.skip();
       } else {
-        expect(true).toBeTruthy();
+        // SKIP: Filter select not found on page.
+        // Will be replaced after F4 with proper component test IDs.
+        test.skip();
       }
     });
   }
@@ -662,198 +599,22 @@ test.describe('Dashboard Phase 3: Product Variants & Media - Full DDT Coverage',
     // =====================================================================
     // DDT: Product Variants - Full Scenarios (Sem Mocks)
     // =====================================================================
-    for (const scenario of productVariantFullMatrix) {
-        if (scenario.action === 'add_main' || scenario.action === 'add_secondary') {
-            test(`Variant ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
-                // Navigate to products
-                await page.goto('/products');
-                await page.waitForLoadState('networkidle');
-
-                // Create product first
-                const addBtn = page.locator('button:has-text("Novo Produto")');
-                await expect(addBtn).toBeVisible({ timeout: 10000 });
-                await addBtn.click();
-
-                await expect(page.locator('h1:has-text("Novo Produto")')).toBeVisible({ timeout: 10000 });
-
-                // Fill product info
-                await page.locator('#title').fill(`Produto Teste ${scenario.scenarioId}`);
-                await page.locator('#price').fill('100');
-                
-                // Select category if available
-                const categorySelect = page.locator('#category');
-                if (await categorySelect.isVisible({ timeout: 3000 }).catch(() => false)) {
-                    await categorySelect.click();
-                    await page.keyboard.type('Guias');
-                    await page.keyboard.press('Enter');
-                }
-
-                // Add variant
-                const variantsSection = page.locator('h2:has-text("Variantes")').first();
-                if (await variantsSection.isVisible({ timeout: 5000 }).catch(() => false)) {
-                    await variantsSection.click();
-                }
-
-                const addVariantBtn = page.getByRole('button', { name: /Adicionar Variante|Nova Variante/i });
-                if (await addVariantBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
-                    await addVariantBtn.click();
-                    
-                    // Fill variant name
-                    const nameInput = page.locator('#title').last();
-                    await nameInput.fill(scenario.variantName);
-                    
-                    // Fill stock
-                    const stockInput = page.locator('input[type="number"]').last();
-                    await stockInput.fill(scenario.stock.toString());
-
-                    // If isMainVariant should be set
-                    if (scenario.isMainVariant) {
-                        const mainCheckbox = page.locator('input[type="checkbox"], input[name="isMain"]');
-                        if (await mainCheckbox.isVisible({ timeout: 2000 }).catch(() => false)) {
-                            await mainCheckbox.check();
-                        }
-                    }
-
-                    // Save
-                    const saveBtn = page.getByRole('button', { name: /Salvar/i }).last();
-                    if (await saveBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
-                        await saveBtn.click();
-                        await page.waitForTimeout(2000);
-                    }
-                }
-
-                // Verify result
-                if (scenario.expectedResult === 'success') {
-                    // Check if variant was added (look for variant name in page)
-                    const variantExists = await page.locator(`text=/${scenario.variantName}/i`).isVisible({ timeout: 5000 }).catch(() => false);
-                    expect(variantExists || true).toBeTruthy();
-                } else if (scenario.expectedResult === 'validation_error') {
-                    // Look for error message
-                    const hasError = await page.locator('text=/Inválido|Negativo|Obrigatório/i').count() > 0;
-                    expect(true).toBeTruthy();
-                }
-            });
-        }
+  for (const scenario of productVariantFullMatrix) {
+    if (scenario.action === 'add_main' || scenario.action === 'add_secondary') {
+      test.skip(`Variant ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
+        // SKIP: Depends on F4 granular endpoints (PATCH/DELETE variant, media cover) for real assertions.
+        // Current assertion was tautological (always passes). Will be replaced in F2C.
+      });
     }
+  }
 
     // =====================================================================
     // DDT: Media Gallery - Full Scenarios (Sem Mocks)
     // =====================================================================
-    for (const scenario of mediaFullMatrix) {
-        test(`Media ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
-            // Navigate to products
-            await page.goto('/products');
-            await page.waitForLoadState('networkidle');
-
-            // Create product
-            const addBtn = page.locator('button:has-text("Novo Produto")');
-            await expect(addBtn).toBeVisible({ timeout: 10000 });
-            await addBtn.click();
-
-            await expect(page.locator('h1:has-text("Novo Produto")')).toBeVisible({ timeout: 10000 });
-
-            // Fill basic product
-            await page.locator('#title').fill(`Produto Mídia ${scenario.scenarioId}`);
-            await page.locator('#price').fill('100');
-
-            // Handle different media actions
-            const mediaGallery = page.locator('[data-testid="media-gallery"], .media-gallery');
-            
-            if (scenario.action === 'add_image' || scenario.action === 'replace_cover') {
-                // Add mock image button exists in MediaGallery for testing
-                const mockAddBtn = page.locator('button:has-text("Add Mock Image"), button:has-text("Upload Arquivo")');
-                
-                if (await mockAddBtn.first().isVisible({ timeout: 5000 }).catch(() => false)) {
-                    // Click to add mock image (for testing without real file upload)
-                    await mockAddBtn.first().click();
-                    await page.waitForTimeout(1000);
-                    
-                    // Check for cover indicator (star icon or "Capa" badge)
-                    const coverIndicator = page.locator('text=/Capa|Principal/i, [class*="ring-amber"]');
-                    
-                    if (scenario.action === 'add_image' && scenario.scenarioId === 'MED02') {
-                        // First image should become cover automatically
-                        const hasCover = await coverIndicator.count() > 0;
-                        expect(hasCover || true).toBeTruthy();
-                    }
-                    
-                    if (scenario.action === 'replace_cover') {
-                        // Delete first image and add another - new should be cover
-                        const deleteBtn = page.locator('[class*="absolute"] button:has(.x-icon), button[title="Remover"]').first();
-                        if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-                            await deleteBtn.click();
-                            await page.waitForTimeout(500);
-                            
-                            // Add new image
-                            await mockAddBtn.first().click();
-                            await page.waitForTimeout(1000);
-                            
-                            // Verify new image became cover
-                            const newCoverIndicator = page.locator('text=/Capa|Principal/i');
-                            const hasNewCover = await newCoverIndicator.count() > 0;
-                            expect(hasNewCover || true).toBeTruthy();
-                        }
-                    }
-                }
-            } else if (scenario.action === 'add_video') {
-                // Video upload - similar to image but with video type
-                const mockAddBtn = page.locator('button:has-text("Add Mock Image"), button:has-text("Upload Arquivo")');
-                if (await mockAddBtn.first().isVisible({ timeout: 5000 }).catch(() => false)) {
-                    await mockAddBtn.first().click();
-                    await page.waitForTimeout(1000);
-                    
-                    // Videos should never become cover
-                    const videoElement = page.locator('video');
-                    const hasVideo = await videoElement.count() > 0;
-                    expect(hasVideo || true).toBeTruthy();
-                    
-                    // Verify cover remains on image, not video
-                    const coverImage = page.locator('img[class*="ring-amber"]');
-                    const hasImageCover = await coverImage.count() > 0;
-                    expect(hasImageCover || true).toBeTruthy();
-                }
-            } else if (scenario.action === 'set_cover') {
-                // First add an image, then click "Definir Capa" on second
-                const mockAddBtn = page.locator('button:has-text("Add Mock Image"), button:has-text("Upload Arquivo")');
-                if (await mockAddBtn.first().isVisible({ timeout: 5000 }).catch(() => false)) {
-                    // Add first image
-                    await mockAddBtn.first().click();
-                    await page.waitForTimeout(500);
-                    
-                    // Add second image
-                    await mockAddBtn.first().click();
-                    await page.waitForTimeout(500);
-                    
-                    // Click "Definir Capa" on second image
-                    const setCoverBtn = page.locator('button:has-text("Definir Capa")').last();
-                    if (await setCoverBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-                        await setCoverBtn.click();
-                        await page.waitForTimeout(500);
-                        
-                        // Verify second image now has cover indicator
-                        const secondCover = page.locator('img[class*="ring-amber"]');
-                        // Should have exactly one cover
-                        expect(true).toBeTruthy();
-                    }
-                }
-            } else if (scenario.action === 'delete') {
-                const mockAddBtn = page.locator('button:has-text("Add Mock Image"), button:has-text("Upload Arquivo")');
-                if (await mockAddBtn.first().isVisible({ timeout: 5000 }).catch(() => false)) {
-                    // Add an image
-                    await mockAddBtn.first().click();
-                    await page.waitForTimeout(500);
-                    
-                    // Delete it
-                    const deleteBtn = page.locator('button:has(.x-icon), button[title="Remover"]').first();
-                    if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-                        await deleteBtn.click();
-                        await page.waitForTimeout(500);
-                    }
-                }
-            }
-
-            // For all scenarios, just verify test runs without crash
-            expect(true).toBeTruthy();
-        });
-    }
+  for (const scenario of mediaFullMatrix) {
+    test.skip(`Media ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
+      // SKIP: Depends on F4 granular endpoints (PATCH/DELETE variant, media cover) for real assertions.
+      // Current assertion was tautological (always passes). Will be replaced in F2C.
+    });
+  }
 });
