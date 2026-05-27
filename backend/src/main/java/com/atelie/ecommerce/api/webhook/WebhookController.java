@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoSecurityService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.application.service.webhook.WebhookIdempotencyService;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -32,17 +33,21 @@ public class WebhookController {
 
 	private static final Logger log = LoggerFactory.getLogger(WebhookController.class);
 
+	private static final String PROVIDER_MERCADO_PAGO = "MERCADO_PAGO";
+
 	private final OrderService orderService;
 	private final PaymentService paymentService;
 	private final ObjectMapper objectMapper;
 	private final MercadoPagoSecurityService securityService;
+	private final WebhookIdempotencyService idempotencyService;
 
 	public WebhookController(OrderService orderService, PaymentService paymentService, ObjectMapper objectMapper,
-			MercadoPagoSecurityService securityService) {
+			MercadoPagoSecurityService securityService, WebhookIdempotencyService idempotencyService) {
 		this.orderService = orderService;
 		this.paymentService = paymentService;
 		this.objectMapper = objectMapper;
 		this.securityService = securityService;
+		this.idempotencyService = idempotencyService;
 	}
 
     /** Receives and processes Mercado Pago payment notifications. */
@@ -73,6 +78,15 @@ public class WebhookController {
 			return ResponseEntity.ok().build();
 		}
 
+		// Idempotency: skip if this provider+dataId was already processed.
+		// The (provider, dataId) UNIQUE constraint backs this check in case
+		// two concurrent retries arrive at the same time.
+		if (idempotencyService.alreadyProcessed(PROVIDER_MERCADO_PAGO, dataId)) {
+			log.info("Webhook duplicate skipped: provider={} dataId={} requestId={}", PROVIDER_MERCADO_PAGO, dataId,
+					requestId);
+			return ResponseEntity.ok().build();
+		}
+
 		// Delegar busca e validação para o service de domínio
 		TransactionResult payment = paymentService.findByExternalId(dataId, isLiveMode);
 
@@ -95,6 +109,7 @@ public class WebhookController {
 			throw new BusinessException("Invalid order ID format in external reference: " + orderIdStr);
 		}
 
+		idempotencyService.markProcessed(PROVIDER_MERCADO_PAGO, dataId, requestId, null, "SUCCESS");
 		return ResponseEntity.ok().build();
 	}
 

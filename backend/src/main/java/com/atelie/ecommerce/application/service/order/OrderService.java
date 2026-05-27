@@ -458,6 +458,13 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 			throw new ForbiddenException("Você não tem permissão.");
 		}
 
+		// Idempotency: mirrors approveOrder's early-return on PAID. Without this,
+		// duplicated internal calls (e.g. webhook retry that bypasses the dedupe)
+		// would double-count stock movements and re-notify staff.
+		if (order.getStatus() == OrderStatus.CANCELED) {
+			return;
+		}
+
 		// Coupon usage is incremented only at approveOrder (when status PAID).
 		// Mirror that here: release the usage only when the order was already PAID,
 		// so the customer can use the coupon again after a refund/cancel.
