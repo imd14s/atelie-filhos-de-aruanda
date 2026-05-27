@@ -125,6 +125,9 @@ public class OrderEntity {
 	@Column(name = "shipping_service_id")
 	private String shippingServiceId;
 
+	@Column(name = "shipping_service_name")
+	private String shippingServiceName;
+
 	@Column(name = "label_url_me")
 	private String labelUrlMe;
 
@@ -172,6 +175,7 @@ public class OrderEntity {
 			OffsetDateTime createdAt, OffsetDateTime updatedAt, String shippingStreet, String shippingNumber,
 			String shippingComplement, String shippingNeighborhood, String shippingCity, String shippingState,
 			String shippingZipCode, BigDecimal shippingCost, String shippingProvider, String shippingServiceId,
+			String shippingServiceName,
 			String labelUrlMe, String labelUrlCustom, String invoiceUrl, String trackingCode, String shippingIdExternal,
 			OffsetDateTime documentExpiryDate, String cancelReason, String paymentExternalId, String refundId,
 			String reverseTrackingCode, String customerDocument, Integer installments, String couponCode) {
@@ -202,6 +206,7 @@ public class OrderEntity {
 		this.shippingCost = shippingCost;
 		this.shippingProvider = shippingProvider;
 		this.shippingServiceId = shippingServiceId;
+		this.shippingServiceName = shippingServiceName;
 		this.labelUrlMe = labelUrlMe;
 		this.labelUrlCustom = labelUrlCustom;
 		this.invoiceUrl = invoiceUrl;
@@ -452,6 +457,14 @@ public class OrderEntity {
 		this.shippingServiceId = shippingServiceId;
 	}
 
+	public String getShippingServiceName() {
+		return shippingServiceName;
+	}
+
+	public void setShippingServiceName(String shippingServiceName) {
+		this.shippingServiceName = shippingServiceName;
+	}
+
 	public String getLabelUrlMe() {
 		return labelUrlMe;
 	}
@@ -603,8 +616,9 @@ public class OrderEntity {
 		private String shippingZipCode;
 		private BigDecimal shippingCost;
 		private String shippingProvider;
-		private String shippingServiceId;
-		private String labelUrlMe;
+	private String shippingServiceId;
+	private String shippingServiceName;
+	private String labelUrlMe;
 		private String labelUrlCustom;
 		private String invoiceUrl;
 		private String trackingCode;
@@ -748,12 +762,17 @@ public class OrderEntity {
 			return this;
 		}
 
-		public OrderEntityBuilder shippingServiceId(String shippingServiceId) {
-			this.shippingServiceId = shippingServiceId;
-			return this;
-		}
+	public OrderEntityBuilder shippingServiceId(String shippingServiceId) {
+		this.shippingServiceId = shippingServiceId;
+		return this;
+	}
 
-		public OrderEntityBuilder labelUrlMe(String labelUrlMe) {
+	public OrderEntityBuilder shippingServiceName(String shippingServiceName) {
+		this.shippingServiceName = shippingServiceName;
+		return this;
+	}
+
+	public OrderEntityBuilder labelUrlMe(String labelUrlMe) {
 			this.labelUrlMe = labelUrlMe;
 			return this;
 		}
@@ -822,8 +841,8 @@ public class OrderEntity {
 			return new OrderEntity(id, customerName, customerEmail, customerPhone, user, status, totalAmount,
 					paymentMethod, discount, source, orderNumber, utmSource, utmMedium, utmCampaign, items, createdAt,
 					updatedAt, shippingStreet, shippingNumber, shippingComplement, shippingNeighborhood, shippingCity,
-					shippingState, shippingZipCode, shippingCost, shippingProvider, shippingServiceId, labelUrlMe,
-					labelUrlCustom, invoiceUrl, trackingCode, shippingIdExternal, documentExpiryDate, cancelReason,
+		shippingState, shippingZipCode, shippingCost, shippingProvider, shippingServiceId, shippingServiceName, labelUrlMe,
+		labelUrlCustom, invoiceUrl, trackingCode, shippingIdExternal, documentExpiryDate, cancelReason,
 					paymentExternalId, refundId, reverseTrackingCode, customerDocument, installments, couponCode);
 		}
 	}

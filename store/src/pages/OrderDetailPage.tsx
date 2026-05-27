@@ -246,12 +246,12 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                     <span>Subtotal</span>
                                     <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(subtotal)}</span>
                                 </div>
-                                {shipping > 0 && (
-                                    <div className="flex justify-between text-gray-600">
-                                        <span>Frete</span>
-                                        <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(shipping)}</span>
-                                    </div>
-                                )}
+{shipping > 0 && (
+                    <div className="flex justify-between text-gray-600">
+                        <span>Frete{order.shippingServiceName ? ` (${order.shippingServiceName})` : ''}</span>
+                        <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(shipping)}</span>
+                    </div>
+                )}
                                 {discount > 0 && (
                                     <div className="flex justify-between text-green-600 font-bold">
                                         <span>Desconto</span>

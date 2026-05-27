@@ -38,6 +38,7 @@ private String orderNumber;
 	private BigDecimal shippingCost;
 	private String shippingProvider;
 	private String shippingServiceId;
+	private String shippingServiceName;
 	private String trackingCode;
 	private String shippingIdExternal;
 	private String reverseTrackingCode;
@@ -127,6 +128,9 @@ private String orderNumber;
     public void setShippingProvider(String shippingProvider) { this.shippingProvider = shippingProvider; }
     public String getShippingServiceId() { return shippingServiceId; }
     public void setShippingServiceId(String shippingServiceId) { this.shippingServiceId = shippingServiceId; }
+	/** Returns the human-readable shipping service name (e.g., "PAC", "SEDEX V2"). */
+	public String getShippingServiceName() { return shippingServiceName; }
+	public void setShippingServiceName(String shippingServiceName) { this.shippingServiceName = shippingServiceName; }
     public String getTrackingCode() { return trackingCode; }
     public void setTrackingCode(String trackingCode) { this.trackingCode = trackingCode; }
     public String getShippingIdExternal() { return shippingIdExternal; }
@@ -157,7 +161,7 @@ private String orderNumber;
     public static OrderBuilder builder() { return new OrderBuilder(); }
 
     public static class OrderBuilder {
-        private String id; private String userId; private String customerName; private String customerEmail; private String customerPhone; private OrderStatus status; private BigDecimal totalAmount; private BigDecimal discount; private String paymentMethod; private String couponCode; private String source; private String orderNumber; private String utmSource; private String utmMedium; private String utmCampaign; private List<OrderItem> items; private OffsetDateTime createdAt; private OffsetDateTime updatedAt; private String shippingStreet; private String shippingNumber; private String shippingComplement; private String shippingNeighborhood; private String shippingCity; private String shippingState; private String shippingZipCode; private BigDecimal shippingCost; private String shippingProvider; private String shippingServiceId; private String trackingCode; private String shippingIdExternal; private String reverseTrackingCode; private String customerDocument; private Integer installments; private String cancelReason; private String refundId; private String paymentIdExternal; private BigDecimal paidAmount; private String invoiceUrl; private String labelUrlMe; private String labelUrlCustom; private OffsetDateTime documentExpiryDate;
+        private String id; private String userId; private String customerName; private String customerEmail; private String customerPhone; private OrderStatus status; private BigDecimal totalAmount; private BigDecimal discount; private String paymentMethod; private String couponCode; private String source; private String orderNumber; private String utmSource; private String utmMedium; private String utmCampaign; private List<OrderItem> items; private OffsetDateTime createdAt; private OffsetDateTime updatedAt; private String shippingStreet; private String shippingNumber; private String shippingComplement; private String shippingNeighborhood; private String shippingCity; private String shippingState; private String shippingZipCode; private BigDecimal shippingCost; private String shippingProvider; private String shippingServiceId; private String shippingServiceName; private String trackingCode; private String shippingIdExternal; private String reverseTrackingCode; private String customerDocument; private Integer installments; private String cancelReason; private String refundId; private String paymentIdExternal; private BigDecimal paidAmount; private String invoiceUrl; private String labelUrlMe; private String labelUrlCustom; private OffsetDateTime documentExpiryDate;
 
         public OrderBuilder id(String id) { this.id = id; return this; }
         public OrderBuilder userId(String userId) { this.userId = userId; return this; }
@@ -187,6 +191,8 @@ private String orderNumber;
         public OrderBuilder shippingCost(BigDecimal shippingCost) { this.shippingCost = shippingCost; return this; }
         public OrderBuilder shippingProvider(String shippingProvider) { this.shippingProvider = shippingProvider; return this; }
         public OrderBuilder shippingServiceId(String shippingServiceId) { this.shippingServiceId = shippingServiceId; return this; }
+	/** Sets the human-readable shipping service name. Expects a service name string. Returns this builder. */
+	public OrderBuilder shippingServiceName(String shippingServiceName) { this.shippingServiceName = shippingServiceName; return this; }
         public OrderBuilder trackingCode(String trackingCode) { this.trackingCode = trackingCode; return this; }
         public OrderBuilder shippingIdExternal(String shippingIdExternal) { this.shippingIdExternal = shippingIdExternal; return this; }
         public OrderBuilder reverseTrackingCode(String reverseTrackingCode) { this.reverseTrackingCode = reverseTrackingCode; return this; }
@@ -231,6 +237,7 @@ private String orderNumber;
             order.setShippingCost(shippingCost);
             order.setShippingProvider(shippingProvider);
             order.setShippingServiceId(shippingServiceId);
+		order.setShippingServiceName(shippingServiceName);
             order.setTrackingCode(trackingCode);
             order.setShippingIdExternal(shippingIdExternal);
             order.setReverseTrackingCode(reverseTrackingCode);

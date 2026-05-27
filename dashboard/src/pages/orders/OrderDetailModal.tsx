@@ -347,7 +347,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                             </div>
                             <div className="flex flex-col">
                                 <span className="text-[10px] uppercase font-black text-indigo-400 tracking-widest">Transportadora Escolhida</span>
-                                <span className="text-sm font-bold text-gray-800 uppercase">{order.shippingProvider || 'NÃO INFORMADO'}</span>
+				<span className="text-sm font-bold text-gray-800 uppercase">{order.shippingProvider ? `${order.shippingProvider}${order.shippingServiceName ? ` — ${order.shippingServiceName}` : ''}` : 'NÃO INFORMADO'}</span>
                             </div>
                         </div>
                         {order.invoiceUrl ? (

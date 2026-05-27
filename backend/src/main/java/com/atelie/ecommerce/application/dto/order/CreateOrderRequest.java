@@ -13,7 +13,7 @@ String orderNumber, // Opcional - backend gera automaticamente
 		@NotEmpty(message = "Lista de itens não pode ser vazia") @Valid List<CreateOrderItemRequest> items,
 		String shippingStreet, String shippingNumber, String shippingComplement, String shippingNeighborhood,
 		String shippingCity, String shippingState, String shippingZipCode, java.math.BigDecimal shippingCost,
-		String shippingProvider, String shippingServiceId, String paymentMethod, java.math.BigDecimal discount,
+		String shippingProvider, String shippingServiceId, String shippingServiceName, String paymentMethod, java.math.BigDecimal discount,
 		String couponCode, java.util.UUID userId, String utmSource, String utmMedium, String utmCampaign,
 		String customerDocument, String customerPhone, Integer installments) {
 }

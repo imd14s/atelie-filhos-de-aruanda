@@ -157,6 +157,7 @@ entity.setUtmSource(order.getUtmSource());
 		entity.setShippingZipCode(order.getShippingZipCode());
 		entity.setShippingCost(order.getShippingCost());
 		entity.setShippingProvider(order.getShippingProvider());
+		entity.setShippingServiceName(order.getShippingServiceName());
 		entity.setTrackingCode(order.getTrackingCode());
 		entity.setShippingIdExternal(order.getShippingIdExternal());
 		entity.setReverseTrackingCode(order.getReverseTrackingCode());
@@ -235,7 +236,7 @@ entity.setUtmSource(order.getUtmSource());
 				.shippingNeighborhood(entity.getShippingNeighborhood()).shippingCity(entity.getShippingCity())
 				.shippingState(entity.getShippingState()).shippingZipCode(entity.getShippingZipCode())
 				.shippingCost(entity.getShippingCost()).shippingProvider(entity.getShippingProvider())
-				.shippingServiceId(entity.getShippingServiceId()).trackingCode(entity.getTrackingCode())
+				.shippingServiceId(entity.getShippingServiceId()).shippingServiceName(entity.getShippingServiceName()).trackingCode(entity.getTrackingCode())
 				.shippingIdExternal(entity.getShippingIdExternal()).reverseTrackingCode(entity.getReverseTrackingCode())
 				.cancelReason(entity.getCancelReason()).refundId(entity.getRefundId())
 				.invoiceUrl(entity.getInvoiceUrl()).labelUrlMe(entity.getLabelUrlMe())

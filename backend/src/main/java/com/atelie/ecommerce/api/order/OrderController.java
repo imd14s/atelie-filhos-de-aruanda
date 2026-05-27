@@ -63,6 +63,7 @@ com.atelie.ecommerce.domain.order.dto.CreateOrderRequest domainRequest = com.ate
 						request.shippingStreet(), request.shippingNumber(), request.shippingComplement(),
 						request.shippingNeighborhood(), request.shippingCity(), request.shippingState(),
 						request.shippingZipCode(), request.shippingCost(), request.shippingServiceId(),
+						request.shippingServiceName(),
 						request.shippingProvider(), request.paymentMethod(), request.discount(), request.couponCode(),
 						request.userId(), request.utmSource(), request.utmMedium(), request.utmCampaign(),
 						request.customerDocument(), request.customerPhone(), request.installments());

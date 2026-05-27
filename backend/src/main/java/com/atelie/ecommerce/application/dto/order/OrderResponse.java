@@ -9,7 +9,7 @@ import com.atelie.ecommerce.domain.order.model.OrderStatus;
 
 public record OrderResponse(UUID id, OrderStatus status, String source, String orderNumber, String customerName,
 BigDecimal totalAmount, BigDecimal shippingCost, String shippingAddress, String shippingProvider,
-		String shippingServiceId, String paymentMethod, String paymentStatus, BigDecimal discount, String couponCode,
+		String shippingServiceId, String shippingServiceName, String paymentMethod, String paymentStatus, BigDecimal discount, String couponCode,
 		OffsetDateTime createdAt, List<OrderItemResponse> items, String invoiceUrl, String labelUrlMe,
 		String labelUrlCustom, String trackingCode, String shippingIdExternal, String cancelReason,
 		String reverseTrackingCode, String customerEmail, String customerDocument, String customerPhone,
