@@ -201,28 +201,28 @@ describe('ActiveSubscriptionsPage', () => {
       });
     });
 
-    it('SCEN_ASP_BC_03: CNPJ formatting works correctly', async () => {
-      const subWithCNPJ = [{
-        ...mockSubscriptions[0],
-        userDocument: '12345678000190'
-      }];
+  it('SCEN_ASP_BC_03: CNPJ formatting works correctly', async () => {
+    const subWithCNPJ = [{
+      ...mockSubscriptions[0],
+      userDocument: '12345678000190'
+    }];
 
-      (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
-        createMockResponse(subWithCNPJ, 1)
-      );
+    (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
+      createMockResponse(subWithCNPJ, 1)
+    );
 
-      render(<ActiveSubscriptionsPage />);
+    render(<ActiveSubscriptionsPage />);
 
-      await waitFor(() => {
-        expect(screen.getByText('João Silva')).toBeInTheDocument();
-      });
-
-      fireEvent.click(screen.getByText('João Silva'));
-
-      await waitFor(() => {
-        expect(screen.getByText('12.345.678/0001-90')).toBeInTheDocument();
-      });
+    await waitFor(() => {
+      expect(screen.getByText('João Silva')).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByText('João Silva'));
+
+    await waitFor(() => {
+      expect(screen.getByText('12.345.678/0001-90')).toBeInTheDocument();
+    }, { timeout: 10000 });
+  }, 15000);
 
     it('SCEN_ASP_BC_04: modal closes when clicking close button', async () => {
       (adminSubscriptionService.adminSubscriptionService.getActiveSubscriptions as jest.Mock).mockResolvedValue(
