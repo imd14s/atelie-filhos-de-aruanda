@@ -10,6 +10,11 @@ import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 
+/**
+ * Serviço de Aplicação para Gestão de Mídia. Isola a lógica de negócio e
+ * orquestração de armazenamento da camada de API. Segue Clean Architecture:
+ * Depende da porta (Gateway) e não da implementação.
+ */
 @Service
 public class MediaApplicationService {
 
@@ -21,6 +26,12 @@ public class MediaApplicationService {
 		this.securityValidator = securityValidator;
 	}
 
+	/**
+	 * Realiza o upload de um arquivo para o provedor de armazenamento. Valida o
+	 * filename contra XSS, SQL Injection, path traversal e null byte antes de
+	 * encaminhar ao gateway. Espera um MultipartFile válido e retorna o
+	 * MediaAsset persistido.
+	 */
 	public MediaAsset upload(MultipartFile file, String category, boolean isPublic) {
 		String filename = file.getOriginalFilename();
 		if (filename != null) {
@@ -33,6 +44,7 @@ public class MediaApplicationService {
 		}
 	}
 
+	/** Recupera a URL de acesso a uma mídia pelo identificador. */
 	public Optional<String> getUrl(Long mediaId) {
 		return mediaGateway.getUrl(mediaId);
 	}
