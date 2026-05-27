@@ -1,499 +1,660 @@
-# 📋 Plano de Execução — Correções da Auditoria Mercado Pago
+# Plano de Trabalho — Edição de Produtos/Variantes/Mídia
 
-**Origem:** `docs/AUDIT_MERCADOPAGO_2026-05-24.md` (worktree `audit/mercadopago-payment`).
-**Contexto:** Migração para VPS Hostinger com Caddy/Traefik (sem Koyeb/Cloudflare).
-**Branch base de todas as tarefas:** `dev` (HEAD atual `7cd000363`).
-
-## ✅ Status (2026-05-25)
-
-| Task | Branch | Tests | Merge |
-|---|---|---|---|
-| T01 | `fix/webhook-data-id-normalization` | 24/24 + integration 2/2 | ✅ `91e5e8e33` |
-| T02 | `fix/mp-driver-duplicate-search-call` (bundled em T05) | 89/89 (driver bundle) | ✅ `0b32d3216` |
-| T03 | `feat/webhook-ipn-form-encoded` | 33/33 webhook + 24/24 security | ✅ `5b4a13faa` |
-| T04 | `feat/mp-category-mapping` | 62/62 (mapper + adapter) | ✅ `d2996820b` |
-| T05 | `fix/mp-idempotency-key-attempt` (bundle) | 89/89 (driver bundle) | ✅ `0b32d3216` |
-| T06 | bundle | 89/89 (driver bundle) | ✅ `0b32d3216` |
-| T07 | `fix/mp-notification-url-validation` | BE 38/38 + FE 14/14 | ✅ `f90263007` |
-| T08 | `fix/forward-headers-trusted-proxies` | 9/9 | ✅ `689f7f59a` |
-| T09 | `perf/payment-context-cache` | 10/10 | ✅ `2d9577813` |
-| T10 | `fix/mp-script-injection-idempotent` | 5/5 useMercadoPago | ✅ `abb5c90e3` |
-
-## ⚙️ Regras gerais (obrigatórias)
-
-Toda tarefa segue **`.agents/workflows/pre.md`** e **`.agents/skills/ddt.md`**:
-
-1. **Worktree isolado:** `git worktree add -b <branch> ../<dir> dev`. Trabalhar via `cd ../<dir>`.
-2. **TDD primeiro:** escrever o teste DDT → falhar → implementar → passar → refatorar.
-3. **Padrão DDT:** matriz tipada (`Record` em Java, `readonly` array em TS) com `scenarioId`, `description`, `securityLevel: 'LOW'|'MEDIUM'|'HIGH'|'CRITICAL'`, `expectedErrorType`. Inclui XSS, SQL injection, RBAC, boundary, isolamento de tenant quando aplicável.
-4. **Validação local:** rodar testes específicos da tarefa + `./pre-push.sh`.
-5. **Documentação:** ao terminar, registrar em `docs/MEMORIA.md` o problema, solução, testes, lição aprendida.
-6. **Hierarquia:** Banco → testes backend → backend → testes frontend → frontend.
-7. **Sem merge automático em `dev`:** aguardar aprovação do usuário.
-8. **Sem modificar `pre-push.sh`, `checkstyle.xml`, `pmd.xml`, `eslint.config.js`.**
-
-## 🔀 Mapa de conflitos de arquivos
-
-| Arquivo | Tarefas que tocam |
-|---|---|
-| `MercadoPagoPaymentDriver.java` | T02 (executeSearch), T05 (executePayment idempotency), T06 (obfuscatePayload), T07 (URL validation) |
-| `MercadoPagoSecurityService.java` | T01 |
-| `WebhookController.java` | T03 |
-| `MercadoPagoGatewayAdapter.java` | T04 |
-| `application-prod.yml` | T08 |
-| `MercadoPagoForm.tsx` (dashboard) | T07 |
-| `PaymentContext.tsx` (store) | T09 |
-| `useMercadoPago.ts` (store) | T10 |
-
-**Tarefas em arquivos disjuntos podem ser mergidas em qualquer ordem.** Tarefas no mesmo arquivo (T02/T05/T06/T07 em `MercadoPagoPaymentDriver.java`) **validam independentemente** (testes próprios), mas o segundo/terceiro merge precisa de rebase trivial sobre o anterior.
+> **Origem:** Auditoria de testes apontou brechas, falsos positivos e endpoints faltantes que impedem garantir o fluxo de edição.
+> **Decisão arquitetural:** Opção **A** — criar endpoints REST dedicados (`PATCH/DELETE` por variante e mídia). O `PUT /products/{id}` continua existindo para criação/atualização completa, mas operações granulares passam a ter rota própria.
+> **Modelo de execução:** múltiplos agentes em paralelo, **um worktree por TASK**, branch a partir de `dev`, merge em `dev` só após autorização do usuário.
 
 ---
 
-## 🔴 T01 — Normalizar `dataId` no manifest HMAC (trim + lowercase)
+## ⚙️ Regras de engajamento (vale para todas as TASKs)
 
-**Severidade:** Alta.  
-**Branch:** `fix/webhook-data-id-normalization`  
-**Worktree:** `../webhook-data-id-normalization`  
-**Arquivo único:** `backend/src/main/java/com/atelie/ecommerce/application/service/payment/MercadoPagoSecurityService.java`
+1. **Worktree obrigatório:** `git worktree add -b <branch> ../<nome-task> dev`. Trabalhe sempre no diretório do worktree, nunca em `/home/imdias/workspace/AtelieFilhosDeAruanda-` direto.
+2. **Nomenclatura:** branch e worktree devem usar o nome da TASK (ex: `fix/product-variant-patch-endpoint`, worktree `../product-variant-patch-endpoint`).
+3. **Hierarquia de verdade:** Banco > Testes Backend > Backend > Testes Frontend > Frontend. Backend antes do dashboard nos requisitos correlatos.
+4. **Não modificar testes existentes** sem autorização do usuário. Se um teste existente atrapalhar, parar e pedir.
+5. **Não modificar `checkstyle.xml`, `pmd.xml`, `eslint.config.js`, `pre-push.sh`** sob nenhuma hipótese.
+6. **Comunicação em pt-br**, código em inglês com camelCase, identificadores ≥ 4 caracteres (exceto `sku`, `url`, `cep`, `api`, `cpf`, `cnpj`, `gtin`).
+7. **Comentários de função:** explicar o que faz, o que espera, o que retorna. Não comente o óbvio.
+8. **Validação:** ao final de cada TASK, rodar a suite específica do worktree (Jest para dashboard, Maven para backend) e o script global (`./scripts/backend.sh` ou `./scripts/dashboard.sh`) antes de pedir merge.
+9. **Merge na `dev` exige autorização explícita do usuário.** Após merge: `git worktree remove ../<nome>` + `git branch -d <branch>`.
+10. **Documentar em `docs/MEMORIA.md`** o que foi feito, com seção datada, motivação, arquivos alterados, e lição aprendida (se houver).
 
-### Problema
-`extractDataId` retorna o `data.id` "cru". O MP gera o HMAC com `data.id.trim().toLowerCase()`. Para IDs alfanuméricos (subscriptions, alguns refunds), qualquer espaço/case diferente faz o manifest divergir → 403 silencioso.
+---
 
-### Especificação
-Em `MercadoPagoSecurityService.validateSignature`, antes de montar o manifest:
-```java
-String normalizedDataId = dataId.trim().toLowerCase();
-String normalizedTs = timestamp.trim();
-String normalizedReqId = requestId.trim();
-String manifest = "id:" + normalizedDataId + ";request-id:" + normalizedReqId + ";ts:" + normalizedTs + ";";
+## 🗺️ Grafo de dependências
+
+```
+        [F1A]──┐
+        [F1B]──┤
+        [F1C]──┤
+               ├──► (limpeza concluída) ──► [F3A] ─┐
+                                            [F3B] ─┤
+                                            [F3C] ─┤
+                                                   ├──► [F4A] ──► [F4B] ─► [F2A]
+                                                   ├──► [F4C] ──┘         [F2B]
+                                                   └──► [F4D]              [F2C]
 ```
 
-### Testes DDT (TDD primeiro)
-Criar/expandir `MercadoPagoSecurityServiceDDTTest`. Matriz mínima:
-
-| scenarioId | description | securityLevel | input | expected |
-|---|---|---|---|---|
-| T01 | dataId numérico puro (regressão) | LOW | `"123456"` | valida |
-| T02 | dataId alfanumérico minúsculo | LOW | `"abc123"` | valida |
-| BV01 | dataId com espaço à esquerda | MEDIUM | `" abc123"` | valida após trim |
-| BV02 | dataId com espaço à direita | MEDIUM | `"abc123 "` | valida após trim |
-| BV03 | dataId UPPERCASE | MEDIUM | `"ABC123"` | valida após lowercase |
-| BV04 | dataId misto + espaço | MEDIUM | `" AbC123 "` | valida após normalização |
-| SEC01 | dataId com null byte (`\\0`) | HIGH | `"abc\\u0000"` | rejeita |
-| SEC02 | dataId com newline | HIGH | `"abc\\n123"` | rejeita ou trata como literal |
-| SEC03 | requestId com espaço (proxy artifact) | MEDIUM | `" req-xyz "` | valida após trim |
-
-### Critérios de aceite
-- [ ] Suíte `MercadoPagoSecurityServiceDDTTest` 100% passando.
-- [ ] `WebhookIntegrationTest` continua passando (zero regressão).
-- [ ] `./pre-push.sh` clean.
-- [ ] Registrado em `docs/MEMORIA.md`.
+- **F1\*** (limpeza de falsos positivos): podem rodar em paralelo. Sem dependências.
+- **F3\*** (cobertura backend dos endpoints atuais): podem rodar em paralelo entre si, mas idealmente depois de F1 para não competir com testes que mentem.
+- **F4\*** (endpoints REST novos): cada um pode rodar em paralelo; dependem de F3 só conceitualmente (não em código).
+- **F2\*** (testes dos componentes UI do dashboard): dependem de F4 para os fluxos de delete granular usarem os endpoints novos. Podem rodar em paralelo entre si.
 
 ---
 
-## 🟠 T02 — Remover GET duplicado em `executeSearch`
+## 🧹 FASE 1 — Limpar falsos positivos (3 TASKs paralelas)
 
-**Severidade:** Média.  
-**Branch:** `fix/mp-driver-duplicate-search-call`  
-**Worktree:** `../mp-driver-duplicate-search-call`  
-**Arquivo:** `backend/src/main/java/com/atelie/ecommerce/infrastructure/service/payment/MercadoPagoPaymentDriver.java` (apenas método `executeSearch`, linhas 478-518).
-**Conflito:** mesmo arquivo de T05, T06, T07 — mas métodos diferentes (rebase trivial).
+### TASK F1A — Limpar assertions tautológicas no E2E
+- **Branch:** `cleanup/e2e-catalog-tautological-assertions`
+- **Worktree:** `../e2e-catalog-tautological-assertions`
+- **Escopo:** `dashboard/tests-e2e/catalog.spec.ts`
+- **O que fazer:**
+  1. Localizar todas as ocorrências de `expect(true).toBeTruthy()` e `expect(... || true).toBeTruthy()` (≈30 ocorrências).
+  2. Para cada uma, decidir:
+     - Se o teste **pode** ser corrigido (há um seletor real para assertir): trocar pela assertion real.
+     - Se não pode (depende de fluxo não implementado): converter para `test.skip(..., { reason })` documentando o motivo.
+  3. Remover comentários "Pass either way", "may succeed even if no explicit success message", "just verify test runs without crash".
+- **Critérios de aceitação:**
+  - `grep "expect(true).toBeTruthy" dashboard/tests-e2e/catalog.spec.ts` retorna 0 linhas.
+  - `grep "|| true).toBeTruthy" dashboard/tests-e2e/catalog.spec.ts` retorna 0 linhas.
+  - Todo `test.skip` tem comentário explicando por que está skipado.
+  - `npx playwright test --list` continua listando os testes (não foi deletado, foi skipado/consertado).
+- **Atenção:** este é o único tipo de mudança em teste autorizada por antecipação — falsos positivos não são "fonte de verdade", são ruído.
 
-### Problema
-`executeSearch` faz `restClient.get()` duas vezes seguidas (linhas 491-500 e 491-500 de novo), descartando o primeiro retorno. Custo: 2× chamadas ao MP por busca.
+### TASK F1B — Remover DDT duplicados no backend
+- **Branch:** `cleanup/product-variant-ddt-duplicates`
+- **Worktree:** `../product-variant-ddt-duplicates`
+- **Escopo:** `backend/src/test/java/com/atelie/ecommerce/application/service/catalog/product/ProductVariantDDTTest.java`
+- **O que fazer:**
+  1. Remover os métodos `priceAndStockValidation_DDT` (L281-289) e `securityValidation_DDT` (L291-299). Ambos apenas filtram e re-executam `variantScenarios_DDT(scenario)` — inflam contagem sem cobrir nada novo.
+  2. Verificar que `variantScenarios_DDT` continua exercitando todos os cenários (já exercita).
+- **Critérios de aceitação:**
+  - `mvn test -Dtest=ProductVariantDDTTest` continua passando.
+  - Contagem cai de N×3 para N (esperado).
+- **Atenção:** confirmar com o usuário antes de deletar testes — embora seja remoção de redundância, regra é não modificar testes sem autorização. Se houver dúvida, marcar como `@Disabled` com motivo.
 
-### Especificação
-Remover o primeiro `restClient.get()` (linhas 491-500). Manter apenas a atribuição a `responseData`. Garantir comportamento idêntico do método público.
-
-### Testes DDT (TDD primeiro)
-Expandir `MercadoPagoPaymentDriverDDTTest` (nova matriz `SearchExternalReferenceDDTTest`):
-
-| scenarioId | description | securityLevel | input | expected |
-|---|---|---|---|---|
-| T01 | external_reference encontrado | LOW | `"order-uuid-1"` | `found=true`, 1 chamada HTTP |
-| T02 | external_reference não encontrado | LOW | `"order-uuid-missing"` | `found=false`, 1 chamada HTTP |
-| BV01 | external_reference vazio | MEDIUM | `""` | `found=false`, **0 chamadas HTTP** |
-| BV02 | external_reference null | MEDIUM | `null` | `found=false`, **0 chamadas HTTP** |
-| SEC01 | external_reference com `'OR 1=1` | HIGH | `"' OR 1=1--"` | trata como literal, sem injeção |
-| RES01 | MP retorna 5xx | MEDIUM | qualquer | `error=true`, 1 chamada |
-
-**Asserção crítica:** usar `Mockito.verify(restClient, times(1)).get(...)` para garantir que só 1 GET acontece (vs 2 atualmente).
-
-### Critérios de aceite
-- [ ] Asserção `times(1)` na nova matriz.
-- [ ] Suíte `MercadoPagoPaymentDriverDDTTest` 100% passando.
-- [ ] `./pre-push.sh` clean.
-
----
-
-## 🟠 T03 — Suporte a IPN form-encoded no `WebhookController`
-
-**Severidade:** Média.  
-**Branch:** `feat/webhook-ipn-form-encoded`  
-**Worktree:** `../webhook-ipn-form-encoded`  
-**Arquivo único:** `backend/src/main/java/com/atelie/ecommerce/api/webhook/WebhookController.java`
-
-### Problema
-`extractDataId` só parseia JSON. MP envia IPN clássico (`id=123&topic=payment`) que vira 200 OK sem processamento. Pagamentos via integrações legadas ficam pendurados em PENDING.
-
-### Especificação
-Em `extractDataId`:
-1. Tentar JSON primeiro (comportamento atual).
-2. Se falhar, detectar form-encoded por `rawPayload.contains("id=")` e fazer split por `&`.
-3. Mesma normalização (`trim().toLowerCase()`) — alinhado com T01.
-
-### Testes DDT (TDD primeiro)
-Expandir `MercadoPagoPaymentWebhookDDTTest`:
-
-| scenarioId | description | securityLevel | input | expected |
-|---|---|---|---|---|
-| T01 | JSON V2 `{"data":{"id":"123"}}` (regressão) | LOW | JSON | extrai `"123"` |
-| T02 | IPN form `id=456&topic=payment` | LOW | form | extrai `"456"` |
-| BV01 | IPN com query string mista | MEDIUM | `topic=payment&id=789` | extrai `"789"` |
-| BV02 | Payload vazio | MEDIUM | `""` | retorna `null`, status 200 |
-| BV03 | JSON malformado | MEDIUM | `"{not-json"` | retorna `null`, status 200 |
-| SEC01 | Form com `id=<script>alert(1)</script>` | HIGH | injeção | extrai literal, não executa |
-| SEC02 | Form com null byte | HIGH | `"id=abc\\u0000"` | rejeita ou trata como literal |
-| SEC03 | Form sem `id=` (só topic) | MEDIUM | `"topic=payment"` | retorna `null`, status 200 |
-
-### Critérios de aceite
-- [ ] Matriz 8+ cenários, todos passando.
-- [ ] `WebhookIntegrationTest` continua verde.
-- [ ] `./pre-push.sh` clean.
+### TASK F1C — Corrigir teste XSS falso positivo
+- **Branch:** `fix/media-xss-test-validates-sanitization`
+- **Worktree:** `../media-xss-test-validates-sanitization`
+- **Escopo:** `backend/src/test/java/com/atelie/ecommerce/api/media/MediaControllerDDTTest.java::upload_XSSInFilename_ShouldBeHandled`
+- **O que fazer:**
+  1. Hoje o teste mocka `mediaService.upload` para sucesso e afirma 201 → não valida XSS, valida apenas que o controller retorna 201 se o service não joga.
+  2. Reescrever para que valide o filename SANITIZADO armazenado no `MediaAsset.getOriginalFilename()` (que aparece no body ou no banco).
+  3. Opção: usar `ArgumentCaptor<MultipartFile>` para capturar o que chegou no service e verificar que o filename original passou inalterado (sanitização é responsabilidade do service) **OU** rodar service real com `@SpringBootTest` sem `@MockBean` no service, mocando só o `MediaStorageProvider`.
+- **Critérios de aceitação:**
+  - Teste falha se removermos a sanitização do `MediaApplicationService`.
+  - Cobre XSS no filename + retorno do controller.
+- **Atenção:** este teste é fonte de verdade — vai precisar de autorização do usuário **explícita** porque está modificando um teste existente. Ler `pre.md` "Sempre que tiver que mexe em um Test explique...".
 
 ---
 
-## 🟠 T04 — Mapeamento de categorias domésticas → categorias Mercado Pago
+## 🧪 FASE 3 — Cobertura backend dos fluxos já suportados (3 TASKs paralelas)
 
-**Severidade:** Média.  
-**Branch:** `feat/mp-category-mapping`  
-**Worktree:** `../mp-category-mapping`  
-**Arquivos:**
-- (novo) `backend/src/main/java/com/atelie/ecommerce/infrastructure/payment/MercadoPagoCategoryMapper.java`
-- `backend/src/main/java/com/atelie/ecommerce/infrastructure/payment/MercadoPagoGatewayAdapter.java` (linha 117 — trocar `"others"` por `mapper.map(item.getCategoryId(), item.getCategoryName())`)
+> Rodar idealmente depois de F1 para não ter ruído de testes mentindo. Mas tecnicamente não há dependência de código.
 
-### Problema
-`additional_info.items.category_id="others"` é o pior valor para scoring antifraude MP. Para produtos religiosos/esotéricos `"art"` ou `"home"` é mais adequado.
+### TASK F3A — Testes do PUT /api/products/{id} (multipart)
+- **Branch:** `test/product-controller-put-integration`
+- **Worktree:** `../product-controller-put-integration`
+- **Escopo:** `backend/src/test/java/com/atelie/ecommerce/api/catalog/product/ProductControllerIntegrationTest.java`
+- **O que fazer:** adicionar testes para `PUT /api/products/{id}` (multipart) cobrindo:
+  1. `update_ChangeMainVariant_ShouldSwap` — produto com A=main, B=secondary; PUT com A=secondary, B=main → backend persiste swap correto, `variantRepository.resetMainVariant` é chamado.
+  2. `update_ReplaceCoverImage_ShouldKeepSingleCover` — variante com mídia M1=cover; PUT com M1=normal, M2=cover → exatamente 1 cover ao final.
+  3. `update_ClearAllMediaAndAddNew_ShouldReplace` — variante com 3 mídias; PUT com 2 mídias completamente novas → exatamente 2 ao final, antigas deletadas (verificar via `MediaCleanupRegistrar`).
+  4. `update_DeleteVariant_ShouldRemoveFromProduct` — produto com A,B,C; PUT com só A,C → B deletada (verificar persistência).
+  5. `update_AddNewVariant_ShouldAppend` — produto com A; PUT com A,B → B persistida com IDs novos.
+  6. `update_Unauthorized_ShouldReturn401` / `update_NonAdmin_ShouldReturn403`.
+- **Critérios de aceitação:**
+  - 6 testes novos passando.
+  - Não modifica nenhum teste existente.
+  - `mvn test -Dtest=ProductControllerIntegrationTest` verde.
 
-### Especificação
-Criar classe `MercadoPagoCategoryMapper` com método `String map(String domesticCategoryId, String domesticCategoryName)`:
-- Tabela de equivalência via `Map<String, String>` (chave: keyword lowercase em PT do nome da categoria; valor: categoria MP oficial).
-- Categorias MP oficiais: `art`, `baby`, `coupons`, `electronics`, `entertainment`, `fashion`, `food`, `health`, `home`, `learnings`, `pets`, `services`, `sports`, `tickets`, `travels`, `virtual_goods`, `others`.
-- Heurísticas: `incenso|vela|imagem|santo|orisha|orixá|guia|colar|terço` → `home`; `livro|curso|consulta` → `services`; default → `others`.
+### TASK F3B — Testes de service para transições de variante
+- **Branch:** `test/product-service-variant-transitions`
+- **Worktree:** `../product-service-variant-transitions`
+- **Escopo:** `backend/src/test/java/com/atelie/ecommerce/application/service/catalog/product/ProductServiceDDTTest.java`
+- **O que fazer:** adicionar cenários ao `productServiceScenarios()`:
+  1. `S_UPDATE_CHANGE_MAIN` — usuário muda qual variante é principal (estado inicial: A=main; novo: B=main).
+  2. `S_UPDATE_REPLACE_COVER` — usuário troca a mídia de capa de uma variante.
+  3. `S_UPDATE_CLEAR_AND_REUPLOAD_MEDIA` — usuário envia array `media:[]` seguido de novas mídias.
+  4. `S_UPDATE_DELETE_VARIANT` — usuário remove variante B do produto.
+- **Critérios de aceitação:**
+  - 4 cenários novos no DDT atual passando.
+  - Cada cenário verifica via `argThat(...)` na entity persistida (não só status HTTP).
+  - **Falhar se a lógica do service estiver errada** — não pode passar com mock complacente.
 
-### Testes DDT (TDD primeiro)
-`MercadoPagoCategoryMapperDDTTest`:
-
-| scenarioId | description | securityLevel | input | expected |
-|---|---|---|---|---|
-| T01 | "Vela 7 dias" → home | LOW | name="Vela 7 dias" | `"home"` |
-| T02 | "Livro Umbanda" → services | LOW | name="Livro Umbanda" | `"services"` |
-| T03 | "Incenso de Sândalo" → home | LOW | name="Incenso..." | `"home"` |
-| BV01 | name null | MEDIUM | name=null | `"others"` |
-| BV02 | name vazio | MEDIUM | name="" | `"others"` |
-| BV03 | name com 256+ chars | MEDIUM | string longa | `"others"` (não crasha) |
-| BV04 | name desconhecido | MEDIUM | name="Foo Bar" | `"others"` |
-| SEC01 | name com XSS payload | HIGH | name="<script>" | `"others"`, sem eval |
-| SEC02 | name com null byte | HIGH | name="abc\\0" | `"others"` |
-| CASE01 | name UPPERCASE | LOW | name="VELA" | `"home"` |
-| CASE02 | name com acentos | LOW | name="orixá" | `"home"` |
-
-### Critérios de aceite
-- [ ] 10+ cenários cobrindo todas as categorias mapeadas.
-- [ ] Asserção que `MercadoPagoGatewayAdapter` chama o mapper (com `verify`).
-- [ ] Suíte completa MP passando.
-- [ ] `./pre-push.sh` clean.
+### TASK F3C — Happy path de upload de vídeo
+- **Branch:** `test/media-video-upload-happy-path`
+- **Worktree:** `../media-video-upload-happy-path`
+- **Escopo:** `backend/src/test/java/com/atelie/ecommerce/api/media/MediaControllerDDTTest.java` + `MediaApplicationServiceDDTTest.java`
+- **O que fazer:**
+  1. Adicionar teste de happy path `upload_Mp4Video_ShouldSucceed` em `MediaControllerDDTTest`.
+  2. Adicionar `upload_WebmVideo_ShouldSucceed`.
+  3. Validar no `MediaApplicationService` que vídeos passam pela mesma pipeline mas com `type` corretamente classificado como vídeo (não imagem).
+  4. Adicionar cenário de tamanho máximo de vídeo (boundary): `upload_VideoExceedsLimit_ShouldFail`.
+- **Critérios de aceitação:**
+  - 3 testes novos passando.
+  - O service real (não mocado) classifica corretamente o tipo MIME do vídeo.
 
 ---
 
-## 🟡 T05 — `Idempotency-Key` composta (orderId + attemptId)
+## 🆕 FASE 4 — Endpoints REST dedicados (4 TASKs paralelas)
 
-**Severidade:** Baixa.  
-**Branch:** `fix/mp-idempotency-key-attempt`  
-**Worktree:** `../mp-idempotency-key-attempt`  
-**Arquivos:**
-- `backend/src/main/java/com/atelie/ecommerce/infrastructure/service/payment/MercadoPagoPaymentDriver.java` (linha 357 — `executePayment`)
-- `backend/src/main/java/com/atelie/ecommerce/domain/payment/model/PaymentRequest.java` (adicionar campo `attemptId`)
-- `backend/src/main/java/com/atelie/ecommerce/infrastructure/payment/MercadoPagoGatewayAdapter.java` (propagar `attemptId`)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/checkout/CheckoutService.java` (gerar `attemptId = UUID.randomUUID()` a cada chamada)
+> Decisão arquitetural: opção **A** — endpoints granulares. O `PUT /products/{id}` continua para fluxos completos, mas o dashboard passa a usar os endpoints novos quando o usuário edita só uma variante ou uma mídia.
 
-**Conflito:** mesmo arquivo de T02, T06, T07 — métodos diferentes (rebase trivial).
+### TASK F4A — PATCH /api/products/{productId}/variants/{variantId}
+- **Branch:** `feat/variant-patch-endpoint`
+- **Worktree:** `../variant-patch-endpoint`
+- **Escopo:**
+  - `backend/src/main/.../api/catalog/product/ProductVariantController.java`
+  - `backend/src/main/.../application/service/catalog/product/ProductVariantService.java`
+  - `backend/src/main/.../application/dto/catalog/product/UpdateVariantRequest.java` (novo DTO)
+  - `backend/src/test/.../api/catalog/product/ProductVariantControllerIntegrationTest.java`
+  - `backend/src/test/.../application/service/catalog/product/ProductVariantServiceDDTTest.java`
+- **O que fazer:**
+  1. Criar `UpdateVariantRequest` (record) com todos os campos editáveis da variante (`title`, `description`, `sku`, `gtin`, `price`, `stock`, `weight`, `height`, `width`, `length`, `color`, `size`, `active`, `isMain`).
+  2. Implementar `ProductVariantService.update(productId, variantId, request)`:
+     - 404 se produto ou variante não existem.
+     - 409 se SKU duplicado (em outra variante).
+     - Se `isMain=true`, chamar `variantRepository.resetMainVariant(productId)` antes de marcar essa variante.
+     - Validar via `SecurityValidator` (mesmas regras de create).
+  3. Endpoint `@PatchMapping("/{productId}/variants/{variantId}")` com `@PreAuthorize("hasRole('ADMIN')")`.
+  4. Testes:
+     - Service: happy path, NotFound (produto), NotFound (variante), SKU duplicado, tornar principal (verifica `resetMainVariant`), update parcial (só title).
+     - Controller: 200 ADMIN, 401 sem auth, 403 CUSTOMER, 404 produto inexistente, 422 payload inválido.
+- **Critérios de aceitação:**
+  - Endpoint testado nas duas camadas.
+  - `mvn test -Dtest=ProductVariantServiceDDTTest,ProductVariantControllerIntegrationTest` verde.
+  - OpenAPI doc atualizada (anotação `@Operation`).
 
-### Problema
-`X-Idempotency-Key = orderId` faz o MP cachear a primeira rejeição. Cliente que tenta de novo recebe a mesma rejeição.
+### TASK F4B — DELETE /api/products/{productId}/variants/{variantId}
+- **Branch:** `feat/variant-delete-endpoint`
+- **Worktree:** `../variant-delete-endpoint`
+- **Depende:** F4A (compartilha controller, mas pode ser desenvolvido em paralelo se conflito de imports for resolvido no merge).
+- **Escopo:** mesmos arquivos da F4A.
+- **O que fazer:**
+  1. `ProductVariantService.delete(productId, variantId)`:
+     - 404 se não existir.
+     - 409 se for a única variante do produto (produto precisa de ao menos 1 variante).
+     - 409 se for a `main` E houver outras variantes — exigir que o usuário promova outra primeiro **OU** auto-promover a primeira não-deletada (decisão: auto-promover, mas documentar).
+     - Limpar mídias da variante via `MediaCleanupRegistrar`.
+  2. Endpoint `@DeleteMapping("/{productId}/variants/{variantId}")` com `@PreAuthorize("hasRole('ADMIN')")`. Retorna 204.
+  3. Testes:
+     - Service: happy path, NotFound, última variante, deletando main com fallback, RBAC.
+     - Controller: 204, 401, 403, 404, 409 conflict.
+- **Critérios de aceitação:** análogos à F4A.
 
-### Especificação
-- Adicionar `String attemptId` em `PaymentRequest` (default: `UUID.randomUUID().toString()` no builder).
-- `CheckoutService.processCheckout`: gerar novo `attemptId` em cada execução.
-- `MercadoPagoPaymentDriver.executePayment` linha 357:
+### TASK F4C — DELETE /api/media/{id}
+- **Branch:** `feat/media-delete-endpoint`
+- **Worktree:** `../media-delete-endpoint`
+- **Escopo:**
+  - `backend/src/main/.../api/media/MediaController.java`
+  - `backend/src/main/.../application/service/media/MediaApplicationService.java`
+  - testes correspondentes
+- **O que fazer:**
+  1. `MediaApplicationService.delete(mediaId)`:
+     - 404 se não existir.
+     - Validar autorização (admin ou owner — definir com base em quem subiu).
+     - Remover do storage provider (Cloudinary/S3/local) + deletar registro em banco.
+     - Se a mídia está vinculada a uma variante e é a única `isCover`, escolher outra como cover OU deixar variante sem cover (decisão: promover a próxima mídia como cover automaticamente; documentar).
+  2. Endpoint `@DeleteMapping("/{id}")` com `@PreAuthorize("hasRole('ADMIN')")`. Retorna 204.
+  3. Testes:
+     - Service: happy path, NotFound, mídia é única cover (promove outra), erro do storage provider (rollback).
+     - Controller: 204, 401, 403, 404.
+- **Critérios de aceitação:**
+  - Não deixa mídia órfã no storage provider em caso de sucesso.
+  - Rollback transacional em caso de falha parcial.
+
+### TASK F4D — PATCH /api/media/{id}/cover (set cover)
+- **Branch:** `feat/media-set-cover-endpoint`
+- **Worktree:** `../media-set-cover-endpoint`
+- **Escopo:** mesmos arquivos da F4C.
+- **O que fazer:**
+  1. `MediaApplicationService.setAsCover(mediaId)`:
+     - 404 se não existir.
+     - 422 se for vídeo (`video/*` não pode ser capa).
+     - Resetar todas as outras mídias da MESMA variante para `isCover=false` antes de marcar essa como `true`.
+  2. Endpoint `@PatchMapping("/{id}/cover")` com `@PreAuthorize("hasRole('ADMIN')")`. Retorna 200 com a mídia atualizada.
+  3. Testes:
+     - Service: happy path (imagem), erro (vídeo), reset de outras mídias da variante, NotFound.
+     - Controller: 200, 401, 403, 404, 422.
+- **Critérios de aceitação:**
+  - Invariante: por variante, exatamente 1 mídia com `isCover=true` (já validado em `shouldMaintainSingleCoverPerVariant`, mas agora via novo endpoint).
+
+---
+
+## 🎨 FASE 2 — Testes dos componentes UI reais (3 TASKs paralelas)
+
+> Depende das tasks F4 — os testes vão usar os endpoints novos. Pode usar MSW para mock HTTP se quiser, mas **não** usar `jest.mock(ProductService)` para esses testes específicos (regra do pre.md).
+
+### TASK F2A — Suite de testes do MediaGallery
+- **Branch:** `test/media-gallery-component`
+- **Worktree:** `../media-gallery-component`
+- **Escopo:**
+  - `dashboard/src/components/products/MediaGallery.test.tsx` (novo)
+- **O que fazer:** testar o componente real (não mockar):
+  1. `should render empty state when no media`.
+  2. `should add image when file selected (image/jpeg, image/png)`.
+  3. `should add video when video file selected (video/mp4, video/webm)`.
+  4. `should mark first image as cover automatically`.
+  5. `should prevent video from being cover`.
+  6. `should swap cover when user clicks "Definir Capa" on another image`.
+  7. `should remove media when user clicks "Remover"`.
+  8. `should clear all media and accept new uploads`.
+  9. `should call onChange with correct array on every mutation`.
+  10. `should display correct preview (img vs video) per type`.
+- **Critérios de aceitação:**
+  - Cobertura > 80% do componente real (`MediaGallery.tsx`).
+  - Não usa `jest.mock` no próprio MediaGallery.
+  - Pode usar `URL.createObjectURL` mock global (já existe em outros testes).
+
+### TASK F2B — Suite de testes do VariantsManager
+- **Branch:** `test/variants-manager-component`
+- **Worktree:** `../variants-manager-component`
+- **Escopo:**
+  - `dashboard/src/components/products/VariantsManager.test.tsx` (novo)
+- **O que fazer:** testar o componente real:
+  1. `should render empty state when no variants`.
+  2. `should render list of variants with their info (sku, title, price, stock, isMain badge)`.
+  3. `should mark variant as main when user clicks the "tornar principal" toggle`.
+  4. `should auto-unmark previous main when another is promoted`.
+  5. `should edit variant fields and call onChange with updated variant`.
+  6. `should delete variant and call onChange with reduced list`.
+  7. `should refuse to delete last variant (UI feedback)`.
+  8. `should auto-promote first variant when current main is deleted`.
+  9. `should cancel edit and restore previous state`.
+- **Critérios de aceitação:**
+  - Cobertura > 80% do componente real.
+  - Cada teste verifica o **callback `onChange`** com o payload correto, não só DOM.
+
+### TASK F2C — Testes E2E reais com Playwright (substituir os falsos)
+- **Branch:** `test/catalog-e2e-real-assertions`
+- **Worktree:** `../catalog-e2e-real-assertions`
+- **Depende:** F1A (precisa estar limpo) + F4 (precisa dos endpoints novos pra os fluxos funcionarem)
+- **Escopo:**
+  - `dashboard/tests-e2e/catalog.spec.ts`
+- **O que fazer:** transformar os `test.skip` que F1A criou em testes reais:
+  1. Login admin → criar produto → adicionar variante secundária → tornar a secundária principal → verificar via API que `isMain` mudou.
+  2. Editar variante existente → verificar que apenas essa variante foi alterada via `PATCH /variants/{id}`.
+  3. Deletar variante → verificar que o produto continua com as outras variantes.
+  4. Adicionar 3 imagens → trocar capa → verificar invariante (1 cover).
+  5. Adicionar vídeo → verificar que renderiza como `<video>` e não vira capa.
+  6. Deletar todas as mídias → adicionar 2 novas → verificar via API.
+- **Critérios de aceitação:**
+  - 6+ specs sem `expect(true).toBeTruthy()`.
+  - Cada spec faz assertion contra DOM + uma chamada de API real para confirmar persistência.
+  - Roda contra backend Spring Boot em `localhost:8080`.
+
+---
+
+## 📦 Integração final (TASK FINAL — sequencial, 1 agente)
+
+### TASK FINAL — Integrar endpoints novos no dashboard
+- **Branch:** `feat/dashboard-uses-granular-endpoints`
+- **Worktree:** `../dashboard-uses-granular-endpoints`
+- **Depende:** F4A, F4B, F4C, F4D, F2A, F2B.
+- **Escopo:**
+  - `dashboard/src/services/ProductService.ts` (ou MediaService)
+  - `dashboard/src/components/products/VariantsManager.tsx`
+  - `dashboard/src/components/products/MediaGallery.tsx`
+- **O que fazer:**
+  1. Adicionar `ProductService.patchVariant(productId, variantId, payload)`.
+  2. Adicionar `ProductService.deleteVariant(productId, variantId)`.
+  3. Adicionar `MediaService.delete(mediaId)`.
+  4. Adicionar `MediaService.setAsCover(mediaId)`.
+  5. Atualizar `VariantsManager` para chamar os endpoints granulares ao invés de retornar tudo para o ProductForm fazer PUT.
+  6. Atualizar `MediaGallery` idem.
+  7. Verificar visualmente no navegador que o fluxo funciona end-to-end.
+- **Critérios de aceitação:**
+  - Os testes da F2A, F2B continuam passando (eles testam o componente atualizado).
+  - Os testes E2E da F2C passam contra backend real.
+  - Dev server roda sem erros, edição/delete/swap funcionam visualmente.
+
+---
+
+## ✅ Definition of Done global
+
+Para considerar o tema "edição de produtos/variantes" como **garantido**, todas as TASKs acima precisam estar:
+
+1. Mergeadas em `dev` (com autorização do usuário).
+2. Sem nenhum `expect(true).toBeTruthy()` no codebase de testes.
+3. Sem `jest.mock` em testes que validam `MediaGallery` ou `VariantsManager` reais.
+4. Endpoints REST documentados em OpenAPI/Swagger.
+5. `docs/MEMORIA.md` com entrada datada para cada TASK.
+6. `./scripts/backend.sh` e `./scripts/dashboard.sh` verdes.
+
+---
+
+## 🚦 Convenções para o agente executor
+
+Antes de pegar uma TASK:
+1. **Ler todo este `task.md`** para entender o contexto e as dependências.
+2. **Confirmar que as TASKs das quais depende já estão em `dev`** (via `git log dev --oneline`).
+3. **Ler `.agents/workflows/pre.md`** e o `docs/MASTER_INDEX.md`.
+4. **Antes de implementar funcionalidade nova**, ler `agents/skills/ddt.md`.
+5. **Antes de criar elemento UI**, ler `.agents/skills/ui-ux.md`.
+
+Durante a execução:
+- Marcar a TASK como "em andamento" no nome do worktree/branch (não há sistema central — o worktree na pasta indica posse).
+- Se travar em algo, **parar e perguntar ao usuário**. Não inventar regras nem alterar testes.
+- **Não fazer push para o remoto** sem autorização.
+
+Ao concluir:
+- Commit com `Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>`.
+- Pedir autorização para merge em `dev`.
+- Após merge: remover worktree e branch.
+
+---
+
+## 💰 FASE 5 — Cobrança superior ao apresentado (cupom + cap de desconto total)
+
+> **Origem:** auditoria do incidente FRETE15 em 2026-05-26 — cupom FIXED R$ 5 sobre produto R$ 5 + frete R$ 15 → backend truncou silenciosamente o desconto para R$ 2,50 e cobrou R$ 17,50 em vez dos R$ 15 mostrados na tela.
+> **Decisões consolidadas com o usuário (2026-05-26):**
+> - **Teto correto = 28,75% do subtotal**, não 50% (regra antiga) nem 30% (intuição inicial). Vem da matemática da regra atual: cupom até 25% + PIX 5% sobre `(subtotal − cupom)` = `0,25 + 0,05 × 0,75 = 0,2875`. Mantém PIX acumulativo (não duplica desconto).
+> - Brecha descoberta: cupom **FIXED** só tem cap de **R$ 15 no cadastro**, sem cap percentual no momento da aplicação. Cupom FIXED R$ 5 sobre subtotal R$ 5 = 100% — escapa do "máximo 25%" porque essa validação só vale para `PERCENTAGE`.
+> - Mover a regra para `CouponService.validate` e **rejeitar** quando excede (não mais truncar). Cap no `OrderService` vira defesa em profundidade (lança exception).
+> - Autorizado reverter o teste `createOrder_CombinedDiscountCappedAt50Percent` que cristalizava o comportamento errado.
+
+### Grafo de dependências da Fase 5
+
+```
+[F5A] ─┐
+       ├──► [F5C] (testes do backend novos + revertido)
+[F5B] ─┘
+[F5D] (frontend) ──── pode ir em paralelo com F5A/F5B
+[F5E] (E2E contrato) ── depende de F5A, F5B, F5D
+```
+
+### TASK F5A — Mover cap de desconto para validação do cupom (backend)
+- **Branch:** `fix/coupon-discount-cap-validate-rejection`
+- **Worktree:** `../coupon-discount-cap-validate-rejection`
+- **Escopo:**
+  - `backend/src/main/.../application/service/marketing/CouponService.java`
+  - `backend/src/main/.../application/service/checkout/CheckoutValidationService.java` (orquestra a chamada — verificar se precisa ajuste de assinatura para receber o método de pagamento)
+  - `backend/src/main/.../domain/marketing/model/vo/CouponValidationResult.java` (já tem campo `message` — usar)
+- **Constantes a centralizar (criar em `CouponDiscountPolicy` ou similar):**
   ```java
-  String attemptId = coerceToString(request.get("attemptId"));
-  String idempotencyKey = (orderId != null && attemptId != null)
-      ? orderId + ":" + attemptId
-      : UUID.randomUUID().toString();
+  public static final BigDecimal MAX_COUPON_PERCENT  = new BigDecimal("0.25");   // 25%
+  public static final BigDecimal PIX_DISCOUNT_PERCENT = new BigDecimal("0.05");  // 5%
+  public static final BigDecimal MAX_TOTAL_DISCOUNT_PERCENT = new BigDecimal("0.2875"); // 28,75% (cupom 25% + PIX 5% sobre subtotal-cupom)
   ```
+- **O que fazer:**
+  1. Adicionar parâmetro `paymentMethod` (e/ou flag `pixEligible`) na assinatura de `validate(...)` para que a regra calcule o teto real.
+  2. Calcular `effectiveCap = subtotal × MAX_TOTAL_DISCOUNT_PERCENT`. Para FIXED, o `discountAmount` é o `min(coupon.value, subtotal)`. Verificar `discountAmount > effectiveCap`:
+     - Se sim → retornar `CouponValidationResult.invalid("Este cupom excede o desconto máximo permitido (28,75% do subtotal). Total seria R$ X.")`.
+     - Se PIX: o checkout deve simular o PIX já incluído nesta validação para evitar passar `valid` aqui e estourar o cap depois (preventivo).
+  3. Atualizar `CheckoutValidationService.validateCoupon` e callers para repassar o `paymentMethod`.
+  4. Cap PERCENTAGE no cadastro continua 25% (`validateCouponValue` em `CouponService:184-198`). Cap FIXED no cadastro continua R$ 15. Mas o **cap real entra na hora da aplicação**.
+- **Critérios de aceitação:**
+  - Cupom FIXED R$ 5 + subtotal R$ 5 (com ou sem PIX) → 100% do subtotal → `invalid("...28,75%...")`. **Reproduz e bloqueia o bug FRETE15.**
+  - Cupom FIXED R$ 5 + subtotal R$ 100 → 5% do subtotal → `valid` (5 ≤ 28,75).
+  - Cupom PERCENTAGE 25% + PIX → simula soma 28,75% → `valid` (no limite).
+  - Cupom PERCENTAGE 25% + PIX + qualquer brinde adicional → `invalid` (ultrapassa).
+  - Frontend (que já chama `validateCoupon`) recebe HTTP 400 com a `message` imediatamente.
+- **Atenção:** mexer em testes existentes do `CouponServiceDDTTest` exige autorização explícita do usuário. Se algum teste validar `valid=true` com desconto > 28,75%, parar e pedir.
 
-### Testes DDT (TDD primeiro)
-Expandir `PaymentProcessingDDTTest`:
+### TASK F5B — Remover truncamento silencioso e endurecer defesa em profundidade
+- **Branch:** `fix/order-service-no-silent-discount-cap`
+- **Worktree:** `../order-service-no-silent-discount-cap`
+- **Depende:** F5A (precisa estar mergeado em `dev` — senão a defesa lança exception incorretamente).
+- **Escopo:**
+  - `backend/src/main/.../application/service/order/OrderService.java:250-254`
+- **O que fazer:**
+  1. Trocar o truncamento por:
+     ```java
+     BigDecimal maxDiscount = totalOrder.multiply(MAX_TOTAL_DISCOUNT_PERCENT)
+         .setScale(2, RoundingMode.HALF_UP);
+     if (finalDiscount.compareTo(maxDiscount) > 0) {
+         log.error("Defesa em profundidade: desconto R$ {} excede 28,75% (cap R$ {}). Validação do cupom deveria ter rejeitado. Pedido: {}",
+                   finalDiscount, maxDiscount, order.getId());
+         throw new IllegalStateException("Desconto inválido para este pedido. Operação cancelada.");
+     }
+     ```
+  2. Importar `MAX_TOTAL_DISCOUNT_PERCENT` da F5A (constante centralizada).
+  3. Adicionar comentário explicando que isso é **defesa em profundidade** — se chegou aqui, `CouponService.validate` falhou em rejeitar.
+- **Critérios de aceitação:**
+  - O fluxo normal nunca dispara essa exception (porque F5A já rejeitou).
+  - Se alguém burlar a validação (chamar `createOrder` direto), backend para o pedido em vez de cobrar a mais.
+- **Atenção:** este TASK quebra o teste `createOrder_CombinedDiscountCappedAt50Percent` propositalmente. Coordenar com F5C.
 
-| scenarioId | description | securityLevel | input | expected header `X-Idempotency-Key` |
-|---|---|---|---|---|
-| T01 | orderId + attemptId presentes | LOW | order="o1", attempt="a1" | `"o1:a1"` |
-| T02 | duas chamadas mesmo orderId, attemptIds diferentes | LOW | a1, a2 | keys diferentes |
-| BV01 | orderId presente, attemptId null | MEDIUM | order="o1", attempt=null | UUID aleatório válido |
-| BV02 | orderId null | MEDIUM | order=null | UUID aleatório |
-| SEC01 | attemptId com `:` interno (injeção) | HIGH | attempt="a:b:c" | header literal `"o1:a:b:c"` |
-| SEC02 | attemptId com newline | HIGH | attempt="a\\n" | rejeita ou sanitiza |
+### TASK F5C — Atualizar testes do backend para o novo contrato
+- **Branch:** `test/order-service-discount-rejection`
+- **Worktree:** `../order-service-discount-rejection`
+- **Depende:** F5A + F5B (precisa do código atualizado).
+- **Escopo:**
+  - `backend/src/test/.../application/service/order/OrderServiceCoverageTest.java`
+  - `backend/src/test/.../application/service/checkout/CheckoutServiceDDTTest.java`
+  - `backend/src/test/.../application/service/marketing/CouponServiceDDTTest.java`
+- **O que fazer:**
+  1. **Reverter** `createOrder_CombinedDiscountCappedAt50Percent` (autorizado pelo usuário em 2026-05-26):
+     - Trocar `assertEquals(0, result.getDiscount().compareTo(new BigDecimal("100.00")), ...)` por `assertThrows(IllegalStateException.class, () -> orderService.createOrder(request, null))`.
+     - Renomear para `createOrder_DiscountExceeds50Percent_ShouldThrow` e atualizar `@DisplayName`.
+  2. Adicionar em `CouponServiceDDTTest` cenário `T_DISCOUNT_CAP_EXCEEDED`: cupom FIXED R$ 50, subtotal R$ 5, frete R$ 15 → `validate` retorna `invalid` com message contendo "50%".
+  3. Adicionar em `CheckoutServiceDDTTest` cenário `CH-COUPON-EXCEEDS-50`: simula request com cupom inválido por exceder 50% → checkout falha com 400 e mensagem.
+  4. Manter `CH08 [BC] Desconto no Limite 50%` mas confirmar que o cenário usa `discount == exactly 50%` (caso de borda válido). Se hoje passar com >50%, ajustar.
+- **Critérios de aceitação:**
+  - Suite Maven verde após as mudanças.
+  - O cenário FRETE15 do log (R$5/R$15/cupomR$5) passa via cobertura DDT.
+  - Documentar em `docs/MEMORIA.md` por que o teste foi revertido.
 
-### Critérios de aceite
-- [ ] Asserção do header `X-Idempotency-Key` capturado por `ArgumentCaptor`.
-- [ ] Teste E2E de "tentar de novo" sem cache do MP (mock).
-- [ ] `./pre-push.sh` clean.
+### TASK F5D — Frontend store: validar cupom no backend antes de exibir desconto
+- **Branch:** `fix/store-checkout-coupon-remote-validation`
+- **Worktree:** `../store-checkout-coupon-remote-validation`
+- **Escopo:**
+  - `store/src/pages/CheckoutPage.tsx`
+  - `store/src/services/marketingService.ts` (verificar se `validateCoupon` já passa o frete)
+  - `store/src/utils/checkoutCalculations.ts` (eventualmente — discutir se a função local continua existindo)
+  - `store/src/pages/CheckoutPage.test.tsx`
+  - `store/src/utils/checkoutCalculations.test.ts`
+- **O que fazer:**
+  1. No `CheckoutPage`, quando o usuário aplicar um cupom:
+     - Chamar `marketingService.validateCoupon(code, userId, subtotal, productIds, shippingCost)` — passar **shippingCost também**.
+     - Se backend retornar `valid=false`, exibir `message` da API como erro (já tem toast em outros locais; usar o padrão).
+     - Se `valid=true`, usar `discountAmount` retornado pelo backend como fonte de verdade (não recalcular localmente).
+  2. Adicionar parâmetro `shippingCost` em `marketingService.validateCoupon` e na chamada HTTP.
+  3. Refatorar `calculateCouponDiscount` para receber `discountAmount` do backend (passar a função para checar consistência, não para gerar valor).
+  4. Testes:
+     - `CheckoutPage.test.tsx`: cenário "cupom rejeitado pelo backend exibe mensagem" e "frontend usa discountAmount do backend, ignora cálculo local".
+     - `checkoutCalculations.test.ts`: cenário "cupom FIXED de R$ 5 + subtotal R$ 5 + frete R$ 15" → fixture do backend retorna invalid → função local **não calcula nada**.
+- **Critérios de aceitação:**
+  - Bug do log não acontece mais: usuário recebe mensagem ao aplicar FRETE15 com produto incompatível antes de tentar pagar.
+  - `transaction_amount` enviado ao backend **sempre** bate com o total exibido no resumo (cobertura via teste).
+  - Sem `expect(true).toBeTruthy()` em nenhum dos novos testes.
 
----
-
-## 🟡 T06 — Ofuscar `phone` e `address` no `obfuscatePayload` (LGPD)
-
-**Severidade:** Baixa (mas risco LGPD elevado em VPS).  
-**Branch:** `fix/mp-obfuscate-lgpd`  
-**Worktree:** `../mp-obfuscate-lgpd`  
-**Arquivo:** `backend/src/main/java/com/atelie/ecommerce/infrastructure/service/payment/MercadoPagoPaymentDriver.java` (apenas método `obfuscatePayload`, linhas 401-425).
-
-**Conflito:** mesmo arquivo de T02, T05, T07 — método disjunto (rebase trivial).
-
-### Problema
-Logs vazam `payer.phone.number`, `payer.address.zip_code/street_name/street_number`, `additional_info.shipments.receiver_address` em claro. Em VPS Hostinger, logs ficam no disco sem criptografia gerenciada.
-
-### Especificação
-Estender `obfuscatePayload`:
-- `phone.number` → manter `area_code`, mascarar `number` (manter últimos 2 dígitos).
-- `address.street_name`/`street_number` → `"***"`.
-- `address.zip_code` → manter 5 primeiros, mascarar resto (`"01310-***"`).
-- Mesmo tratamento para `additional_info.shipments.receiver_address`.
-
-### Testes DDT (TDD primeiro)
-`MercadoPagoPaymentDriverObfuscationDDTTest`:
-
-| scenarioId | description | securityLevel | input campo | expected output |
-|---|---|---|---|---|
-| T01 | phone.number 9 dígitos | LOW | `"912345678"` | `"*******78"` |
-| T02 | address.street_name | LOW | `"Rua Augusta"` | `"***"` |
-| T03 | address.zip_code | LOW | `"01310-100"` | `"01310-***"` |
-| BV01 | phone null | MEDIUM | null | sem campo no log |
-| BV02 | zip_code com 5 dígitos só | MEDIUM | `"01310"` | `"01310-***"` |
-| BV03 | shipments.receiver_address presente | MEDIUM | objeto completo | tudo mascarado |
-| REG01 | email continua ofuscado | LOW | `"foo@bar.com"` | `"foo***m"` |
-| REG02 | identification.number continua `***` | LOW | `"12345678900"` | `"***"` |
-| REG03 | token continua `***` | LOW | qualquer | `"***"` |
-| SEC01 | log não contém CPF do payload | CRITICAL | `"12345678900"` | substring **não** aparece |
-| SEC02 | log não contém endereço completo | HIGH | full address | substring **não** aparece |
-
-### Critérios de aceite
-- [ ] Asserção `assertThat(logOutput).doesNotContain(cpf, fullStreet, fullPhone)` em cenários SEC.
-- [ ] Cenários REG garantem que ofuscação anterior não regrediu.
-- [ ] `./pre-push.sh` clean.
-
----
-
-## 🟡 T07 — Validar `notification_url` (HTTPS + hosts públicos)
-
-**Severidade:** Baixa.  
-**Branch:** `fix/mp-notification-url-validation`  
-**Worktree:** `../mp-notification-url-validation`  
-**Arquivos:**
-- `dashboard/src/pages/settings/components/MercadoPagoForm.tsx` (validação no submit + UI error)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/config/ServiceProviderConfigService.java` (validação server-side ao salvar — verificar caminho exato no projeto)
-- (opcional) `backend/src/main/java/com/atelie/ecommerce/infrastructure/service/payment/MercadoPagoPaymentDriver.java` (validação no envio — descartar URL inválida com warning)
-
-**Conflito:** mesmo arquivo MP driver — método disjunto se for adicionada validação ali (rebase trivial).
-
-### Problema
-Dashboard aceita `javascript:`, `file://`, `http://192.168.0.1`, `http://169.254.169.254`. Em multi-tenant, admin malicioso pode usar isso pra sondar rede interna via webhook do backend.
-
-### Especificação
-Função `isSafeWebhookUrl(url: string): boolean`:
-- Protocolo deve ser `https:` (somente).
-- Host não pode ser IP literal (regex `/^\d+\.\d+\.\d+\.\d+$/`).
-- Host não pode estar em RFC1918 (`10.*`, `172.16-31.*`, `192.168.*`), `127.*`, `169.254.*`, `0.0.0.0`, `::1`, hostnames `localhost`.
-- Replicar validação em backend (Java) usando `java.net.URI` + checagem de host.
-
-### Testes DDT (TDD primeiro)
-**Frontend** (`MercadoPagoForm.test.tsx`):
-
-| scenarioId | description | securityLevel | input | expected |
-|---|---|---|---|---|
-| T01 | URL HTTPS pública válida | LOW | `"https://api.minhaloja.com/api/webhooks/mercadopago"` | aceita |
-| SEC01 | URL `http:` (não HTTPS) | HIGH | `"http://..."` | rejeita |
-| SEC02 | `javascript:` | CRITICAL | `"javascript:alert(1)"` | rejeita |
-| SEC03 | `file://` | CRITICAL | `"file:///etc/passwd"` | rejeita |
-| SEC04 | IP RFC1918 | HIGH | `"https://192.168.1.1/..."` | rejeita |
-| SEC05 | IP link-local AWS metadata | CRITICAL | `"https://169.254.169.254/..."` | rejeita |
-| SEC06 | `localhost` | HIGH | `"https://localhost/..."` | rejeita |
-| BV01 | string vazia | MEDIUM | `""` | rejeita |
-| BV02 | URL malformada | MEDIUM | `"htt p://x"` | rejeita |
-
-**Backend** (DDT espelhado em `ServiceProviderConfigServiceDDTTest`).
-
-### Critérios de aceite
-- [ ] DDT frontend + backend, 9+ cenários cada.
-- [ ] UI exibe mensagem clara (ex.: "URL deve ser HTTPS público").
-- [ ] `./pre-push.sh` clean (lint + typecheck + jest).
+### TASK F5E — E2E contrato: total exibido === total cobrado
+- **Branch:** `test/checkout-contract-amount-equality`
+- **Worktree:** `../checkout-contract-amount-equality`
+- **Depende:** F5A, F5B, F5D (todos mergeados em `dev`).
+- **Escopo:**
+  - `store/tests-e2e/checkout.spec.ts` (criar se não existir) ou onde for a suite real de checkout do store.
+- **O que fazer:**
+  1. Spec Playwright: login real → carrinho com produto R$ X → aplicar cupom limite → ler o total exibido na UI → submeter pagamento → interceptar a chamada `POST /checkout` (ou a request ao MP via fixture) → assertar que `transaction_amount === total exibido`.
+  2. Spec adicional: cupom que excede 50% → tentar aplicar → assertar mensagem de erro **antes** do botão de pagar ser habilitado.
+  3. Sem `expect(true).toBeTruthy()`. Assertions reais.
+- **Critérios de aceitação:**
+  - Spec falha se a divergência valor cobrado vs valor exibido voltar a aparecer.
+  - Roda contra backend Spring Boot real em `localhost:8080`.
 
 ---
 
-## 🟠 T08 — Endurecer `forward-headers-strategy` para Caddy/Traefik
+### Definition of Done da Fase 5
 
-**Severidade:** Média.  
-**Branch:** `fix/forward-headers-trusted-proxies`  
-**Worktree:** `../forward-headers-trusted-proxies`  
-**Arquivos:**
-- `backend/src/main/resources/application-prod.yml` (mudar estratégia + adicionar trusted-proxies)
-- `backend/src/main/java/com/atelie/ecommerce/infrastructure/config/security/RateLimitFilter.java` (apenas se for necessário validar IP origem)
+1. Cupom que excede o cap é **rejeitado** no `validate` e o frontend mostra a mensagem antes do submit.
+2. Caso a validação seja burlada, o `OrderService` **não cobra a mais** — joga exception.
+3. Teste `createOrder_CombinedDiscountCappedAt50Percent` revertido (autorização registrada em `MEMORIA.md`).
+4. `transaction_amount` no payload do Mercado Pago === `finalTotal` exibido na tela (cobertura E2E).
+5. Entrada datada em `docs/MEMORIA.md` com o incidente FRETE15, causa-raiz e fix.
 
-### Problema
-`forward-headers-strategy: native` faz o Spring confiar em qualquer `X-Forwarded-For`. Se a porta 8000 vazar no firewall, atacante forja o header e burla `RateLimitFilter`.
+---
 
-### Especificação
-Em `application-prod.yml`:
-```yaml
-server:
-  forward-headers-strategy: framework
-  tomcat:
-    remoteip:
-      remote-ip-header: X-Forwarded-For
-      protocol-header: X-Forwarded-Proto
-      internal-proxies: "127\\.0\\.0\\.1|172\\.(1[6-9]|2[0-9]|3[01])\\..*"
+**Última atualização:** 2026-05-26 — adicionada Fase 5 (cobrança superior, incidente FRETE15).
+
+---
+
+## 💳 FASE 6 — Cobertura 100% Mercado Pago (prioridade máxima — integração externa)
+
+> **Origem:** auditoria 2026-05-26 da integração MP nos 3 projetos. Densidade de testes é alta no backend (15+ classes) mas há **brechas críticas em idempotência de webhook**, refund concorrente, erros silenciosos no controller, cobertura rasa no dashboard e ausência de testes contra sandbox real.
+> **Decisões consolidadas com o usuário:**
+> - **Webhook deve retornar 5xx em erros transitórios** (atualmente retorna 200 OK silenciosamente). MP retenta automaticamente em 5xx; isso fecha o gap de falhas mascaradas.
+> - Cobertura 100% inclui: backend driver + webhook + refund, store SDK + checkout flow, dashboard PaymentPage config + RBAC, **e** smoke E2E contra sandbox MP.
+
+### Grafo de dependências da Fase 6
+
+```
+[F6A] (idempotência webhook) ──┐
+                                ├──► [F6C] (E2E sandbox)
+[F6B] (refund lock + 5xx) ─────┤
+[F6D] (refund parcial) ─────────┘
+[F6E] (dashboard config) ─── pode ir em paralelo
+[F6F] (PII mascaramento) ─── pode ir em paralelo
 ```
 
-(Regex inclui localhost + redes Docker padrão. **Confirmar a faixa real do bridge do VPS** antes de fechar o commit.)
-
-### Testes DDT (TDD primeiro)
-**Não é trivial testar config Spring em unit test.** Estratégia:
-
-1. Teste de integração `ForwardHeadersConfigTest` com `@SpringBootTest`:
-   - Envia request com `X-Forwarded-For: 1.2.3.4` direto (sem proxy local).
-   - Verifica que `request.getRemoteAddr()` **não** retorna `1.2.3.4` (porque IP de origem não está na lista de trusted-proxies).
-2. Teste positivo: request via `127.0.0.1` com `X-Forwarded-For: 1.2.3.4` → `getRemoteAddr()` retorna `1.2.3.4`.
-
-Matriz mínima:
-
-| scenarioId | description | securityLevel | input | expected |
-|---|---|---|---|---|
-| T01 | Origem 127.0.0.1 + XFF=1.2.3.4 | LOW | localhost+XFF | remoteAddr=1.2.3.4 |
-| SEC01 | Origem externa simulada + XFF spoofed | CRITICAL | external+XFF | remoteAddr=origem real (não XFF) |
-| SEC02 | XFF chain `1.2.3.4, 10.0.0.1` (último confiável) | HIGH | chain | remoteAddr=1.2.3.4 (primeiro não-proxy) |
-
-### Critérios de aceite
-- [ ] Teste de integração novo passando.
-- [ ] `RateLimitFilter` continua funcionando.
-- [ ] `./pre-push.sh` clean.
-- [ ] Documentar em `docs/MEMORIA.md` a regex usada e como ajustar para Docker bridge real.
+> ⚠️ **F6A toca `cancelOrder`** — mesma função que a Fase 5 (F5B) pode modificar. Se as duas correrem em paralelo, alinhar merge order: F5B → F6A.
 
 ---
 
-## 🟡 T09 — Cache de `PaymentContext` (TanStack Query ou localStorage)
+### TASK F6A — Idempotência de webhook (cancelOrder + tabela de eventos)
+- **Branch:** `feat/webhook-idempotency-events-table`
+- **Worktree:** `../webhook-idempotency-events-table`
+- **Prioridade:** P0 (bloqueante para produção)
+- **Escopo:**
+  - `backend/src/main/.../api/webhook/WebhookController.java`
+  - `backend/src/main/.../application/service/order/OrderService.java` (`cancelOrder`)
+  - `backend/src/main/resources/db/migration/V<NEXT>__webhook_processed_events.sql` (nova migration)
+  - Novo: `backend/src/main/.../infrastructure/persistence/webhook/WebhookEventEntity.java` + repository
+  - Novo: `backend/src/main/.../application/service/webhook/WebhookIdempotencyService.java`
+- **O que fazer:**
+  1. Criar tabela `webhook_processed_events`:
+     ```sql
+     CREATE TABLE webhook_processed_events (
+         id UUID PRIMARY KEY,
+         provider VARCHAR(50) NOT NULL,         -- 'MERCADO_PAGO'
+         data_id VARCHAR(255) NOT NULL,         -- dataId do payload
+         request_id VARCHAR(255),               -- x-request-id (telemetria)
+         processed_at TIMESTAMP NOT NULL DEFAULT NOW(),
+         payload_hash VARCHAR(64),              -- SHA-256 do payload (dedupe perfeito)
+         result VARCHAR(50),                    -- SUCCESS / SKIPPED / ERROR
+         CONSTRAINT uq_webhook_event UNIQUE (provider, data_id)
+     );
+     ```
+  2. `WebhookIdempotencyService.alreadyProcessed(provider, dataId)`: retorna `true` se evento já gravado.
+  3. `WebhookController` deve, ANTES de chamar `processPaymentNotification`, consultar o service. Se já processado, logar `INFO` e retornar 200 sem reprocessar.
+  4. Após processar com sucesso, gravar evento.
+  5. Tornar `cancelOrder` idempotente: **early return** se `order.getStatus() == OrderStatus.CANCELED` (igual ao `approveOrder` faz para PAID). Sem isso, mesmo com a dedupe externa, qualquer chamada interna duplicada quebra estoque.
+- **Critérios de aceitação:**
+  - Teste de integração: 2 chamadas idênticas ao webhook resultam em 1 `processPaymentNotification` apenas; segunda retorna 200 sem efeito colateral.
+  - Teste unitário: `cancelOrder` chamado 2x não duplica movimentos de estoque IN nem notificações para staff.
+  - Não há condição de race (a constraint `UNIQUE (provider, data_id)` + tratamento de `DataIntegrityViolationException` decide quem ganha).
+- **Atenção:** `MercadoPagoSubscriptionWebhookController` precisa do mesmo tratamento. Auditar e aplicar (pode virar sub-task F6A2 se ficar muito grande).
 
-**Severidade:** Baixa (perf/UX).  
-**Branch:** `perf/payment-context-cache`  
-**Worktree:** `../payment-context-cache`  
-**Arquivos:**
-- `store/src/context/PaymentContext.tsx`
-- `store/src/context/PaymentContext.test.tsx`
+### TASK F6B — Lock de refund + retornar 5xx em erros transitórios
+- **Branch:** `fix/webhook-5xx-on-transient-errors-and-refund-lock`
+- **Worktree:** `../webhook-5xx-on-transient-errors-and-refund-lock`
+- **Prioridade:** P0
+- **Escopo:**
+  - `backend/src/main/.../api/webhook/WebhookController.java`
+  - `backend/src/main/.../application/service/order/OrderService.java` (`refundOrder`)
+  - `backend/src/main/.../application/service/payment/PaymentService.java`
+- **O que fazer:**
+  1. **Webhook 5xx:**
+     - `paymentService.findByExternalId(dataId, isLiveMode)` retornando `null`/`isError()` → distinguir entre "MP retornou 404" (erro de cliente, 200 OK) e "timeout/5xx do MP" (erro transitório, retornar 503). Pode exigir refatoração do `TransactionResult` para sinalizar o tipo de erro.
+     - `IllegalArgumentException` no parse do orderId continua sendo `BusinessException` (4xx) — payload realmente inválido.
+     - Manter 200 para `dataId == null` (pings de teste do MP).
+     - Manter 200 para `external_reference == null` (já registrado, sem ação possível).
+  2. **Lock de refund:**
+     - `refundOrder` adquire `SELECT ... FOR UPDATE` (via `findByIdWithLock`) no início.
+     - Detectar `RefundId` já presente → early return com o resultado anterior (idempotente).
+     - O tratamento de "2063 already refunded" continua para casos onde a flag local não foi atualizada.
+- **Critérios de aceitação:**
+  - Teste: simular `paymentService` lançando timeout → controller retorna 503 (e MP retenta).
+  - Teste: 2 chamadas simultâneas a `refundOrder` (CompletableFuture) → apenas um refund real é executado no `paymentService`.
+  - `WebhookIntegrationTest` cresce de 85 para ≥ 200 linhas com novos cenários.
 
-### Problema
-Cada mount do `PaymentProvider` chama `GET /config/public/mercado-pago/public-key`. Em SPAs com error boundary que remontam, é repetido N vezes.
+### TASK F6C — Smoke E2E contra Mercado Pago sandbox
+- **Branch:** `test/mp-sandbox-e2e-smoke`
+- **Worktree:** `../mp-sandbox-e2e-smoke`
+- **Prioridade:** P1
+- **Depende:** F6A e F6B (estado consistente para o smoke).
+- **Escopo:**
+  - `backend/src/test/.../integration/MercadoPagoSandboxSmokeTest.java` (novo, gated por env var `MP_SANDBOX_ACCESS_TOKEN`)
+  - `store/tests-e2e/checkout-mp-sandbox.spec.ts` (novo, gated por `RUN_MP_SANDBOX=true`)
+- **O que fazer:**
+  1. Backend: teste de integração que usa o **access token de sandbox real** (não mocado), faz POST no `/v1/payments` com PIX + cartão de teste, valida estrutura do response, faz refund. Skip silencioso se a env var não estiver setada (CI normal não roda; pre-release roda).
+  2. Store: Playwright spec faz o checkout completo até receber `payment.status` do MP. Token do cartão de teste do MP é hardcoded no spec.
+  3. **Sem `expect(true).toBeTruthy()`** (ver Fase 1).
+- **Critérios de aceitação:**
+  - CI principal não quebra quando MP estiver fora — testes são `@EnabledIfEnvironmentVariable`.
+  - Quando rodados, testes capturam regressões de contrato real (ex: MP renomeou campo `last_name` para `surname` — caso fictício mas o tipo de bug que só pega em prod).
 
-### Especificação
-Opção A (simples): cache em `localStorage` com TTL 5min e fallback HTTP em erro de parse.
-Opção B (canônica): introduzir TanStack Query se ainda não está no projeto.
+### TASK F6D — Refund parcial + uso de paidAmount
+- **Branch:** `fix/refund-uses-actual-paid-amount`
+- **Worktree:** `../refund-uses-actual-paid-amount`
+- **Prioridade:** P1
+- **Escopo:**
+  - `backend/src/main/.../application/service/order/OrderService.java::refundOrder`
+  - `backend/src/main/.../domain/order/model/Order.java` (adicionar `paidAmount` se ainda não existir)
+- **O que fazer:**
+  1. Pedidos têm `finalTotal` (esperado) e podem ter `paidAmount` (real, vindo do webhook). Hoje `refundOrder` usa `finalTotal` cego.
+  2. Salvar `paidAmount` quando o webhook approved chega (`processPaymentNotification`).
+  3. No `refundOrder`, usar `order.getPaidAmount() != null ? order.getPaidAmount() : order.getFinalTotal()`.
+  4. Suporte a refund parcial: novo parâmetro opcional `amount` no método. Se `amount < paidAmount`, MP aceita refund parcial.
+- **Critérios de aceitação:**
+  - Teste: pedido pago R$ 95 (com R$ 5 de desconto não reconhecido pelo MP) → refund usa R$ 95, não `finalTotal`.
+  - Teste: refund parcial de R$ 30 sobre pedido de R$ 100 → MP recebe `amount=30`.
 
-**Recomendado:** Opção A — não cria dependência nova, sem regressão de tipos.
+### TASK F6E — Dashboard PaymentPage cobertura completa
+- **Branch:** `test/dashboard-payment-page-full-coverage`
+- **Worktree:** `../dashboard-payment-page-full-coverage`
+- **Prioridade:** P1
+- **Escopo:**
+  - `dashboard/src/pages/settings/PaymentPage.tsx`
+  - `dashboard/src/pages/settings/components/MercadoPagoForm.tsx` (sem teste hoje)
+  - `dashboard/src/pages/settings/PaymentPage.test.tsx` (estender)
+  - `dashboard/src/pages/settings/components/MercadoPagoForm.test.tsx` (novo)
+- **O que fazer:**
+  1. Testar `MercadoPagoForm`:
+     - Render dos campos (`accessToken`, `publicKey`, `webhookSecret`, `webhookUrl`, flags `pixActive`/`cardActive`, `pixDiscountPercent`, `maxInstallments`, `interestFree`).
+     - Validação de URL de webhook (usa `isSafeWebhookUrl` já testado isoladamente — agora integrar).
+     - Mensagem de erro quando salvar falha (4xx, 5xx).
+     - RBAC: só ADMIN vê o form (testar com role CUSTOMER → form não renderiza).
+     - Mascaramento de `accessToken` no display (tipo `password`).
+  2. Estender `PaymentPage.test.tsx`:
+     - Filtrar standalone PIX (já tem); adicionar cenário "todos providers desativados".
+     - Toggle de provider ativo/inativo.
+     - Loading state (skeleton).
+- **Critérios de aceitação:**
+  - Cobertura > 80% nos dois arquivos.
+  - Testes não usam `jest.mock` no próprio `MercadoPagoForm`.
 
-### Testes DDT (TDD primeiro)
-
-| scenarioId | description | securityLevel | input | expected |
-|---|---|---|---|---|
-| T01 | Primeiro fetch popula cache | LOW | API responde 200 | 1 GET, settings populado |
-| T02 | Segundo mount usa cache | LOW | cache fresh | 0 GETs, settings populado |
-| BV01 | Cache expirado (TTL > 5min) | MEDIUM | timestamp antigo | refetch acontece |
-| BV02 | Cache corrompido (JSON inválido) | MEDIUM | localStorage com `"{not-json"` | fallback HTTP, cache limpo |
-| SEC01 | Cache não contém PII | HIGH | settings | sem CPF/email/token |
-| SEC02 | Cache não persiste tokens MP | HIGH | settings | nenhum access_token salvo |
-
-### Critérios de aceite
-- [ ] DDT frontend cobre 6+ cenários.
-- [ ] Sem TanStack Query novo no `package.json` se for Opção A.
-- [ ] `npx jest store/src/context/PaymentContext.test.tsx` 100%.
-- [ ] `./pre-push.sh` clean.
+### TASK F6F — Validar mascaramento de PII por teste
+- **Branch:** `test/mp-driver-pii-masking-coverage`
+- **Worktree:** `../mp-driver-pii-masking-coverage`
+- **Prioridade:** P2
+- **Escopo:**
+  - `backend/src/test/.../infrastructure/service/payment/MercadoPagoPaymentDriverObfuscationDDTTest.java` (já existe — estender)
+  - Eventual utility: `backend/src/main/.../infrastructure/service/payment/PayloadMasker.java` (extrair se inline)
+- **O que fazer:**
+  1. Auditar todos os `log.info`/`log.error` do `MercadoPagoPaymentDriver` (668 linhas). Confirmar que CPF, email, telefone, token e cardId são mascarados em **todos** os caminhos (sucesso, erro, retry).
+  2. Adicionar teste DDT com matriz: para cada caminho de log, capturar `LogEvent` (Logback test appender) e verificar que o output não contém o valor cru.
+  3. Casos especiais: payload de erro do MP (4xx) que vem como string crua, exceções não previstas (stack trace pode vazar variáveis em scope).
+- **Critérios de aceitação:**
+  - Teste captura logs e verifica regex de mascaramento.
+  - Sem `expect(true).toBeTruthy()`.
 
 ---
 
-## 🟡 T10 — Idempotência de scripts MP (`useMercadoPago` + `index.html` preload)
+### Definition of Done da Fase 6
 
-**Severidade:** Baixa.  
-**Branch:** `fix/mp-script-injection-idempotent`  
-**Worktree:** `../mp-script-injection-idempotent`  
-**Arquivos:**
-- `store/src/hooks/useMercadoPago.ts`
-- `store/index.html` (adicionar `<link rel="preconnect">` e/ou `<script async data-mp-loaded>`)
-- `store/src/hooks/useMercadoPago.test.tsx` (existe? Caso não, criar)
-
-### Problema
-`document.body.appendChild(script)` em remount cria scripts duplicados. Guard `if (!window.MercadoPago)` ajuda mas não previne race condition entre múltiplos `useEffect` simultâneos.
-
-### Especificação
-- Mover injeção do SDK MP (`https://sdk.mercadopago.com/js/v2`) para `index.html` (preload no `<head>`).
-- `useMercadoPago` apenas aguarda `window.MercadoPago` estar disponível (com timeout).
-- Script `security.js` continua dinâmico (depende de `MP_DEVICE_SESSION_ID`), mas adicionar `<script data-mp-security-loaded="true">` antes de injetar; novo mount verifica o atributo.
-
-### Testes DDT (TDD primeiro)
-
-| scenarioId | description | securityLevel | input | expected |
-|---|---|---|---|---|
-| T01 | Primeiro mount → instancia MP | LOW | publicKey ok | `mp` populado |
-| T02 | Remount não duplica scripts | LOW | já montado | `document.querySelectorAll('[data-mp-loaded]').length === 1` |
-| T03 | Sem publicKey → não tenta carregar | LOW | settings=null | `mp=null`, 0 scripts |
-| BV01 | SDK demora > timeout | MEDIUM | mock delay | erro claro, não pendura |
-| SEC01 | Script não recebe URL controlada por user | CRITICAL | qualquer | URL hardcoded MP, sem template |
-
-### Critérios de aceite
-- [ ] DDT 5+ cenários.
-- [ ] `npx jest` no test do hook 100%.
-- [ ] `./pre-push.sh` clean.
+1. Webhook idempotente (mesmo evento processado 1× só) — confirmado por teste end-to-end.
+2. `cancelOrder` idempotente — chamado 2× não duplica side effects.
+3. Webhook retorna 5xx em erros transitórios → MP retenta automaticamente.
+4. Refund tem lock pessimista — race condition controlado por teste.
+5. Refund usa `paidAmount` real (não `finalTotal` cego).
+6. Cobertura dashboard PaymentPage + MercadoPagoForm ≥ 80%.
+7. Smoke contra sandbox MP existe (mesmo que gated por env var).
+8. Mascaramento PII validado por teste em todos os logs do `MercadoPagoPaymentDriver`.
+9. Entradas datadas em `docs/MEMORIA.md` para cada TASK.
+10. `./scripts/backend.sh` + `./scripts/dashboard.sh` verdes. Sem novos `expect(true).toBeTruthy()`.
 
 ---
 
-## 📦 Tarefas de infraestrutura (fora de código, escopo VPS)
-
-Estas **não viram tarefa de agente** mas estão no checklist da migração (ver `docs/AUDIT_MERCADOPAGO_2026-05-24.md` seção 6):
-
-- **INFRA-1:** Configurar Caddy/Traefik com allowlist de IPs MP em `/api/webhooks/mercadopago`.
-- **INFRA-2:** Configurar `ufw` bloqueando porta 8000 externa.
-- **INFRA-3:** Monitor TLS externo (UptimeRobot ou Better Stack).
-- **INFRA-4:** `fail2ban` + rate limit no reverse proxy.
-- **INFRA-5:** `logrotate` com cifragem ou envio para serviço externo (Loki/Logtail).
-- **INFRA-6:** Backup automatizado do banco (cron + dump).
-
----
-
-## ✅ Matriz de paralelismo
-
-Tarefas que **podem rodar em paralelo sem qualquer conflito** (arquivos disjuntos):
-
-| Grupo | Tarefas |
-|---|---|
-| A (backend service/api) | T01, T03, T04, T08 |
-| B (frontend store) | T09, T10 |
-| C (frontend dashboard + backend config service) | T07 (parcial) |
-
-Tarefas que **compartilham `MercadoPagoPaymentDriver.java`** (validam isoladamente, merge sequencial trivial):
-
-| Grupo D | T02, T05, T06, T07 (parcial) |
-|---|---|
-
-**Sugestão de roadmap paralelo (3 agentes):**
-- Agente 1: T01 → T03 → T04 → T08 (Grupo A).
-- Agente 2: T02 → T05 → T06 (Grupo D, mesmo arquivo, sequencial intra-agente).
-- Agente 3: T09 → T10 → T07 (mix de frontend e validação).
-
-Cada agente abre seu próprio worktree, valida sua tarefa, registra em `MEMORIA.md`, e aguarda merge autorizado pelo usuário.
+**Última atualização:** 2026-05-26 — adicionada Fase 6 (cobertura 100% Mercado Pago, prioridade máxima).

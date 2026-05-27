@@ -263,11 +263,29 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                         <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(discount)}</span>
                                     </div>
                                 )}
-                                <div className="flex justify-between text-gray-800 font-bold text-base pt-2 border-t border-gray-100">
-                                    <span>Total</span>
-                                    <span data-testid="order-total">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total)}</span>
-                                </div>
-                            </div>
+      <div className="flex justify-between text-gray-800 font-bold text-base pt-2 border-t border-gray-100">
+        <span>Total</span>
+        <span data-testid="order-total">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total)}</span>
+      </div>
+      {order.paymentMethod === 'pix' && (
+        <div className="flex justify-between text-indigo-600 text-xs pt-2">
+          <span>Pagamento</span>
+          <span>Pago via PIX (à vista)</span>
+        </div>
+      )}
+      {order.installments && order.installments > 1 && order.paymentMethod !== 'pix' && (
+        <div className="flex justify-between text-indigo-600 text-xs pt-2">
+          <span>Parcelamento</span>
+          <span>{order.installments}x de {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total / order.installments)}</span>
+        </div>
+      )}
+      {order.shippingProvider && (
+        <div className="flex justify-between text-gray-500 text-xs pt-1">
+          <span>Transportadora</span>
+          <span>{order.shippingProvider}{order.shippingServiceName ? ` — ${order.shippingServiceName}` : ''}</span>
+        </div>
+      )}
+      </div>
 
                             {/* Botão de Cancelamento (Art. 49 CDC) */}
                             {order.status !== 'CANCELED' && (
@@ -332,9 +350,9 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                             <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
                                 <CreditCard size={14} /> Pagamento
                             </h3>
-                            <p className="text-sm text-gray-600">
-                                {order.paymentMethod === 'pix' ? '💎 PIX' : '💳 Cartão de Crédito'}
-                            </p>
+      <p className="text-sm text-gray-600">
+        {order.paymentMethod === 'pix' ? 'PIX (à vista)' : `Cartão de Crédito${order.installments && order.installments > 1 ? ` — ${order.installments}x de ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total / order.installments)}` : ''}`}
+      </p>
                             {order.paymentStatus && (
                                 <p className="text-xs text-gray-400 mt-1">
                                     Status: {order.paymentStatus === 'APPROVED' ? 'Aprovado' : order.paymentStatus}
