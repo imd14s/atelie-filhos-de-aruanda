@@ -277,24 +277,4 @@ variants.add(variant);
 return Product.builder().id(productId).title("Produto Test - " + UUID.randomUUID().toString().substring(0, 8))
 .categoryId(categoryId).variants(variants).active(true).build();
 }
-
-	@ParameterizedTest(name = "{0}")
-	@MethodSource("productVariantScenarios")
-	@DisplayName("DDT - Validações de Preço e Estoque")
-	void priceAndStockValidation_DDT(VariantScenario scenario) {
-		// Teste focado apenas em cenários de validação de preço e estoque
-		if (scenario.description().contains("[FE]") || scenario.description().contains("[BC]")) {
-			variantScenarios_DDT(scenario);
-		}
-	}
-
-	@ParameterizedTest(name = "{0}")
-	@MethodSource("productVariantScenarios")
-	@DisplayName("DDT - Validações de Segurança")
-	void securityValidation_DDT(VariantScenario scenario) {
-		// Teste focado apenas em cenários de segurança
-		if (scenario.securityLevel().equals("CRITICAL") || scenario.securityLevel().equals("HIGH")) {
-			variantScenarios_DDT(scenario);
-		}
-	}
 }
