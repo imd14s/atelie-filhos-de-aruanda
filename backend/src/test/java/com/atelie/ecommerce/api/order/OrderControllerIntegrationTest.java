@@ -107,10 +107,10 @@ class OrderControllerIntegrationTest {
 	@WithMockUser(authorities = {"ROLE_CUSTOMER"})
 	void createOrder_ValidRequest_ShouldSucceed() throws Exception {
 		CreateOrderItemRequest itemReq = new CreateOrderItemRequest(product.getId(), variant.getId(), 2);
-		CreateOrderRequest request = new CreateOrderRequest("SITE", "ORDER-EXT-001", "Customer A", "customer@test.com",
-				List.of(itemReq), "Rua A", "123", null, "Centro", "São Paulo", "SP", "01000-000",
-				new BigDecimal("15.00"), "correios", null, "pix", BigDecimal.ZERO, null, null, null, null, null, null,
-				null, 1);
+CreateOrderRequest request = new CreateOrderRequest("SITE", "ORDER-EXT-001", "Customer A", "customer@test.com",
+                List.of(itemReq), "Rua A", "123", null, "Centro", "São Paulo", "SP", "01000-000",
+                new BigDecimal("15.00"), "correios", null, null, "pix", BigDecimal.ZERO, null, null, null, null, null, null,
+                null, 1);
 
 		mockMvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated())
@@ -135,9 +135,9 @@ class OrderControllerIntegrationTest {
 		user = userRepository.save(user);
 
 		CreateOrderItemRequest itemReq = new CreateOrderItemRequest(product.getId(), variant.getId(), 1);
-		CreateOrderRequest request = new CreateOrderRequest("SITE", "EXT-002", "Test User", "test@user.com",
-				List.of(itemReq), null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "pix",
-				BigDecimal.ZERO, null, user.getId(), null, null, null, null, null, 1);
+CreateOrderRequest request = new CreateOrderRequest("SITE", "EXT-002", "Test User", "test@user.com",
+                List.of(itemReq), null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "pix",
+                BigDecimal.ZERO, null, user.getId(), null, null, null, null, null, 1);
 
 		mockMvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated());

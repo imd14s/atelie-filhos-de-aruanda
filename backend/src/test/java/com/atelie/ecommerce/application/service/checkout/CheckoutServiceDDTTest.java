@@ -244,8 +244,8 @@ class CheckoutServiceDDTTest {
         return new CheckoutProcessRequest(customerName, customerEmail, scenario.paymentMethod(), "method_id", "token",
                 null, "12345678901", "CPF", "11988887777", scenario.paymentMethod().equals("card") ? 12 : 1,
                 List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
-                new CheckoutProcessRequest.CheckoutShipping(street, "123", null, "Centro", "Cidade", "SP", "12345678",
-                        BigDecimal.TEN, "correios", "MELHOR_ENVIO"),
+new CheckoutProcessRequest.CheckoutShipping(street, "123", null, "Centro", "Cidade", "SP", "12345678",
+                BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX"),
                 scenario.couponCode(), scenario.discount(), false, null, null, null, null, null, null);
     }
 
@@ -274,9 +274,9 @@ class CheckoutServiceDDTTest {
             CheckoutProcessRequest request = new CheckoutProcessRequest("Joao", "joao@test.com", "pix", "method_id",
                     "token", null, "12345678901", "CPF", "11988887777", 1,
                     List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), variantId, 2)),
-                    new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
-                            "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO"),
-                    "DESC10", clientDiscount, false, null, null, null, null, null, null);
+new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
+                        "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX"),
+                "DESC10", clientDiscount, false, null, null, null, null, null, null);
 
             // Mock calculateCartSubtotal to return the REAL subtotal
             BigDecimal realSubtotal = new BigDecimal("200.00");
@@ -401,9 +401,9 @@ class CheckoutServiceDDTTest {
                     null, "12345678901", "CPF", "11988887777",
                     scenario.paymentMethod().equals("card") ? 1 : 1,
                     List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
-                    new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
-                            "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO"),
-                    scenario.couponCode(), scenario.discount(), saveCardFlag, null, null, null, null, null, null);
+new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
+                "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX"),
+                scenario.couponCode(), scenario.discount(), saveCardFlag, null, null, null, null, null, null);
         }
 
         private void stubSuccessfulCheckout(CheckoutScenario scenario, PaymentMetadata.CardMetadata cardMetadata) {

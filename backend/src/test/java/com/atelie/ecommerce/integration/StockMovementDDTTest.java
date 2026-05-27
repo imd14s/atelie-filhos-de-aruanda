@@ -166,8 +166,8 @@ public class StockMovementDDTTest {
 	}
 
 	private CheckoutProcessRequest createValidRequest(UUID productId, UUID variantUuid, int quantity) {
-		var shipping = new CheckoutShippingRequest("Rua Teste", "123", "Complemento", "Bairro", "Cidade", "SP",
-				"01234-567", BigDecimal.TEN, "PAC", "MELHOR_ENVIO");
+var shipping = new CheckoutShippingRequest("Rua Teste", "123", "Complemento", "Bairro", "Cidade", "SP",
+                "01234-567", BigDecimal.TEN, "PAC", "MELHOR_ENVIO", "SEDEX");
 
 		return new CheckoutProcessRequest("Test Customer", "test@example.com", "pix", null, null, null, "45322178228", // Golden
 																														// CPF

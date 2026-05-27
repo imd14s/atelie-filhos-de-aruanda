@@ -347,8 +347,8 @@ class CheckoutValidationServiceDDTTest {
 		return new CheckoutProcessRequest(scenario.customerName, scenario.customerEmail, scenario.paymentMethod,
 				"method_id", "token", null, "12345678901", "CPF", "11988887777", 1,
 				List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
-				new CheckoutProcessRequest.CheckoutShipping(scenario.street, "123", null, "Centro", "Cidade", "SP",
-						"12345678", shippingPrice, "correios", "MELHOR_ENVIO"),
+new CheckoutProcessRequest.CheckoutShipping(scenario.street, "123", null, "Centro", "Cidade", "SP",
+                "12345678", shippingPrice, "correios", "MELHOR_ENVIO", "SEDEX"),
 				scenario.couponCode, scenario.discount(), false, null, null, null, null, null, null);
 	}
 }

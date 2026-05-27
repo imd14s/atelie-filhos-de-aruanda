@@ -103,9 +103,9 @@ public class CheckoutDDTTest {
 			HttpStatus expectedHttpStatus, String expectedPaymentStatus) throws Exception {
 		UUID productId = UUID.randomUUID();
 		List<CheckoutItemRequest> items = List.of(new CheckoutItemRequest(productId, null, 1));
-		CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
-				"12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO");
-		CheckoutProcessRequest request = new CheckoutProcessRequest(name, email, method,
+CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
+                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+        CheckoutProcessRequest request = new CheckoutProcessRequest(name, email, method,
 				method.equals("pix") ? "pix" : "visa", "token_123", "card_123", document, "CPF", 1, items, shipping,
 				null, BigDecimal.ZERO, false, "issuer_123", "google", "cpc", "campaign", "device_123", phone, "123");
 
@@ -147,9 +147,9 @@ public class CheckoutDDTTest {
 	void checkout_DuplicateOrderUniqueConstraint_ReturnsConflict() throws Exception {
 		UUID productId = UUID.randomUUID();
 		CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
-		CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
-				"12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO");
-		CheckoutProcessRequest request = new CheckoutProcessRequest("João", "joao@test.com", "pix", "pix", null, null,
+CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
+                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+        CheckoutProcessRequest request = new CheckoutProcessRequest("João", "joao@test.com", "pix", "pix", null, null,
 				"19128543087", "CPF", 1, List.of(item), shipping, null, BigDecimal.ZERO, false, null, null, null, null,
 				null, "(11) 99999-8888", null);
 

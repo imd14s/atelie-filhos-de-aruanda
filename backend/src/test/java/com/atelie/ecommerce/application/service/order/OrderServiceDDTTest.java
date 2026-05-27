@@ -223,10 +223,10 @@ class OrderServiceDDTTest {
 	private void testCreateOrder(OrderScenario scenario) {
 		Map<String, Object> data = scenario.inputData();
 		int qty = data.containsKey("quantity") ? (int) data.get("quantity") : 1;
-		CreateOrderRequest request = CreateOrderRequest.create("WEB", "EXT-1", "Client", "client@test.com",
-				List.of(new CreateOrderRequest.OrderItem(productId, variantId, qty)), "Rua", "1", null, "Bairro",
-				"Cidade", "ST", "1", BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO,
-				(String) data.get("couponCode"), null, null, null, null, "1", "1", 1);
+CreateOrderRequest request = CreateOrderRequest.create("WEB", "EXT-1", "Client", "client@test.com",
+                List.of(new CreateOrderRequest.OrderItem(productId, variantId, qty)), "Rua", "1", null, "Bairro",
+                "Cidade", "ST", "1", BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO,
+                (String) data.get("couponCode"), null, null, null, null, "1", "1", 1);
 		if (scenario.category().equals("SI"))
 			doThrow(new RuntimeException(scenario.expectedError())).when(securityValidator).validateField(anyString(),
 					anyString(), anyBoolean(), anyBoolean(), anyBoolean());
