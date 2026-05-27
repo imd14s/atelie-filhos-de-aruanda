@@ -43,7 +43,7 @@ const Home: React.FC = () => {
                         "https://www.instagram.com/atelie_filhosdearuanda/",
                         "https://www.tiktok.com/@atelie_filhos_de_aruanda",
                         "https://www.youtube.com/@MundodeAruanda",
-                        "https://www.mercadolivre.com.br/pagina/umbandaaxe777"
+                        "https://lista.mercadolivre.com.br/_CustId_53072959"
                     ]
                 },
                 {
