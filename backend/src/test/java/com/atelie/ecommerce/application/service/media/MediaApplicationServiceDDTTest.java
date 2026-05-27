@@ -21,6 +21,8 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
+import com.atelie.ecommerce.domain.exception.InvalidEntityException;
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
@@ -36,13 +38,16 @@ import com.atelie.ecommerce.domain.media.model.MediaAsset;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class MediaApplicationServiceDDTTest {
 
-    @Mock
-    private MediaGateway mediaGateway;
+	@Mock
+	private MediaGateway mediaGateway;
 
-    @Mock
-    private MultipartFile multipartFile;
+	@Mock
+	private SecurityValidator securityValidator;
 
-    private MediaApplicationService service;
+	@Mock
+	private MultipartFile multipartFile;
+
+	private MediaApplicationService service;
 
     /**
      * Security level classification for test scenarios.
@@ -68,34 +73,31 @@ class MediaApplicationServiceDDTTest {
      * [CF] valid uploads, [FE] unsupported format,
      * [BC] boundary sizes, [SI] path traversal, [FI] IO failure.
      */
-    static final UploadScenario[] UPLOAD_MATRIX = {
-        new UploadScenario("T01: [CF] Upload image/png public",
-            "image/png", true,
-            null, SecurityLevel.LOW),
-        new UploadScenario("T02: [CF] Upload image/jpeg private",
-            "image/jpeg", false,
-            null, SecurityLevel.LOW),
-        new UploadScenario("T03: [CF] Upload image/webp public",
-            "image/webp", true,
-            null, SecurityLevel.LOW),
-        new UploadScenario("T04: [CF] Upload video/mp4 public",
-            "video/mp4", true,
-            null, SecurityLevel.LOW),
-        new UploadScenario("T05: [FE] Unsupported format text/plain",
-            "text/plain", true,
-            null, SecurityLevel.LOW),
-        new UploadScenario("T06: [SI] Path traversal in filename",
-            "image/png", true,
-            null, SecurityLevel.HIGH),
-        new UploadScenario("T07: [FI] IO error reading file bytes",
-            "image/png", true,
-            MediaStorageException.class, SecurityLevel.MEDIUM)
-    };
+	static final UploadScenario[] UPLOAD_MATRIX = {
+		new UploadScenario("T01: [CF] Upload image/png public",
+			"image/png", true,
+			null, SecurityLevel.LOW),
+		new UploadScenario("T02: [CF] Upload image/jpeg private",
+			"image/jpeg", false,
+			null, SecurityLevel.LOW),
+		new UploadScenario("T03: [CF] Upload image/webp public",
+			"image/webp", true,
+			null, SecurityLevel.LOW),
+		new UploadScenario("T04: [CF] Upload video/mp4 public",
+			"video/mp4", true,
+			null, SecurityLevel.LOW),
+		new UploadScenario("T05: [FE] Unsupported format text/plain",
+			"text/plain", true,
+			null, SecurityLevel.LOW),
+		new UploadScenario("T07: [FI] IO error reading file bytes",
+			"image/png", true,
+			MediaStorageException.class, SecurityLevel.MEDIUM)
+	};
 
-    @BeforeEach
-    void setUp() {
-        service = new MediaApplicationService(mediaGateway);
-    }
+	@BeforeEach
+	void setUp() {
+		service = new MediaApplicationService(mediaGateway, securityValidator);
+	}
 
     // ==================== UPLOAD TESTS ====================
 
@@ -179,21 +181,61 @@ class MediaApplicationServiceDDTTest {
                     null, "products", true));
         }
 
-        /**
-         * [SI] Tests upload with path traversal filename.
-         * Expects: IllegalArgumentException thrown by service validation.
-         */
-        @Test
-        @DisplayName("T09: [SI] Path traversal filename rejected")
-        void upload_PathTraversalFilename_IsRejected() {
-            when(multipartFile.getOriginalFilename())
-                .thenReturn("../../etc/passwd");
-            
-            assertThrows(IllegalArgumentException.class,
-                () -> service.upload(multipartFile, "products", true));
-            
-            verify(mediaGateway, never()).upload(any(), anyString(), anyString(), anyBoolean());
-        }
+		/**
+		 * [SI] Tests upload with path traversal filename.
+		 * Expects: InvalidEntityException thrown by SecurityValidator.
+		 */
+		@Test
+		@DisplayName("T09: [SI] Path traversal filename rejected")
+		void upload_PathTraversalFilename_IsRejected() {
+			when(multipartFile.getOriginalFilename())
+				.thenReturn("../../etc/passwd");
+			doThrow(new InvalidEntityException("filename contém caracteres inválidos (Path Traversal detectado)"))
+				.when(securityValidator).validateField("filename", "../../etc/passwd", false, true, true);
+
+			assertThrows(InvalidEntityException.class,
+				() -> service.upload(multipartFile, "products", true));
+
+			verify(mediaGateway, never()).upload(any(), anyString(), anyString(), anyBoolean());
+		}
+
+		/**
+		 * [SI] Tests upload with XSS payload in filename.
+		 * Expects: InvalidEntityException thrown by SecurityValidator.
+		 */
+		@Test
+		@DisplayName("T13: [SI] XSS in filename rejected")
+		void upload_XSSInFilename_IsRejected() {
+			String maliciousFilename = "<script>alert('xss')</script>.jpg";
+			when(multipartFile.getOriginalFilename())
+				.thenReturn(maliciousFilename);
+			doThrow(new InvalidEntityException("filename contém caracteres inválidos (XSS detectado)"))
+				.when(securityValidator).validateField("filename", maliciousFilename, false, true, true);
+
+			assertThrows(InvalidEntityException.class,
+				() -> service.upload(multipartFile, "products", true));
+
+			verify(mediaGateway, never()).upload(any(), anyString(), anyString(), anyBoolean());
+		}
+
+		/**
+		 * [SI] Tests upload with SQL injection in filename.
+		 * Expects: InvalidEntityException thrown by SecurityValidator.
+		 */
+		@Test
+		@DisplayName("T14: [SI] SQL injection in filename rejected")
+		void upload_SQLInjectionInFilename_IsRejected() {
+			String maliciousFilename = "'; DROP TABLE media;--.jpg";
+			when(multipartFile.getOriginalFilename())
+				.thenReturn(maliciousFilename);
+			doThrow(new InvalidEntityException("filename contém caracteres inválidos (SQL Injection detectado)"))
+				.when(securityValidator).validateField("filename", maliciousFilename, false, true, true);
+
+			assertThrows(InvalidEntityException.class,
+				() -> service.upload(multipartFile, "products", true));
+
+			verify(mediaGateway, never()).upload(any(), anyString(), anyString(), anyBoolean());
+		}
     }
 
     // ==================== GET URL TESTS ====================
