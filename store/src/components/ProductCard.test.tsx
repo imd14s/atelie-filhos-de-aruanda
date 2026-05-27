@@ -85,10 +85,37 @@ describe('ProductCard Component', () => {
         jest.useRealTimers();
     });
 
-    it('should show "Esgotado" when out of stock', () => {
-        render(<ProductCard product={outOfStockProduct} />);
-        expect(screen.getByText('Esgotado')).toBeInTheDocument();
-    });
+it('should show "Esgotado" when out of stock', () => {
+    render(<ProductCard product={outOfStockProduct} />);
+    expect(screen.getByText('Encomende')).toBeInTheDocument();
+  });
+
+  it('should show "Fazer Encomenda" button when out of stock', () => {
+    render(<ProductCard product={outOfStockProduct} />);
+    expect(screen.getByTestId('order-via-whatsapp-quick')).toBeInTheDocument();
+    expect(screen.queryByTestId('add-to-cart-quick')).not.toBeInTheDocument();
+  });
+
+  it('should open WhatsApp URL when clicking order button on out-of-stock product', () => {
+    const spyOpen = jest.spyOn(window, 'open').mockImplementation(() => null);
+    render(<ProductCard product={outOfStockProduct} />);
+
+    const orderButton = screen.getByTestId('order-via-whatsapp-quick');
+    fireEvent.click(orderButton);
+
+    expect(spyOpen).toHaveBeenCalledWith(
+      expect.stringContaining('https://wa.me/5511963212172'),
+      '_blank',
+      'noopener,noreferrer'
+    );
+    spyOpen.mockRestore();
+  });
+
+  it('should show "Comprar" button when in stock', () => {
+    render(<ProductCard product={mockProduct} />);
+    expect(screen.getByTestId('add-to-cart-quick')).toBeInTheDocument();
+    expect(screen.queryByTestId('order-via-whatsapp-quick')).not.toBeInTheDocument();
+  });
 
     it('should have favorite button', () => {
         render(<ProductCard product={mockProduct} />);

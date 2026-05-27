@@ -27,6 +27,38 @@ jest.mock('../utils/imageUtils', () => ({
 }));
 jest.mock('../utils/gtag');
 
+interface OrderViaWhatsAppScenario {
+  scenarioId: string;
+  description: string;
+  securityLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  input: { stock: number };
+  expectedButton: 'order' | 'buy';
+}
+
+const orderViaWhatsAppMatrix: readonly OrderViaWhatsAppScenario[] = [
+  {
+    scenarioId: 'T01',
+    description: 'Stock 0 shows WhatsApp order button instead of buy/cart',
+    securityLevel: 'LOW',
+    input: { stock: 0 },
+    expectedButton: 'order',
+  },
+  {
+    scenarioId: 'T02',
+    description: 'Stock > 0 shows buy/cart buttons, not WhatsApp',
+    securityLevel: 'LOW',
+    input: { stock: 5 },
+    expectedButton: 'buy',
+  },
+  {
+    scenarioId: 'BV01',
+    description: 'Negative stock shows WhatsApp order button',
+    securityLevel: 'LOW',
+    input: { stock: -1 },
+    expectedButton: 'order',
+  },
+];
+
 const mockProduct = {
     id: 'prod-1',
     name: 'Vela de Sete Linhas',
@@ -98,15 +130,70 @@ describe('ProductPage', () => {
         expect(screen.getByText(/R\$\s*45,90/)).toBeInTheDocument();
     });
 
-    it('should handle variant selection', async () => {
+it('should handle variant selection', async () => {
+    renderWithProviders(<ProductPage />);
+    await screen.findByText(/Pai Azul/i);
+
+    const redOption = await screen.findByTitle(/vermelho/i);
+    fireEvent.click(redOption);
+
+    expect(screen.getByText(/Filho Vermelho/i)).toBeInTheDocument();
+    expect(screen.getByText(/R\$\s*49,90/)).toBeInTheDocument();
+  });
+
+  describe('Order via WhatsApp (out-of-stock)', () => {
+    for (const scenario of orderViaWhatsAppMatrix) {
+      test(`${scenario.scenarioId}: ${scenario.description}`, async () => {
+        const variantStock = scenario.input.stock;
+        const testProduct = {
+          ...mockProduct,
+          variants: [
+            { ...mockProduct.variants[0], stock: variantStock }
+          ],
+        };
+        (productService.getProductById as jest.Mock).mockResolvedValue(testProduct);
+
         renderWithProviders(<ProductPage />);
-        await screen.findByText(/Pai Azul/i);
-        
-        const redOption = await screen.findByTitle(/vermelho/i);
-        fireEvent.click(redOption);
-        
-        expect(screen.getByText(/Filho Vermelho/i)).toBeInTheDocument();
-        expect(screen.getByText(/R\$\s*49,90/)).toBeInTheDocument();
-        expect(screen.getByText(/Sem estoque/i)).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument(), { timeout: 5000 });
+
+        if (scenario.expectedButton === 'order') {
+          expect(screen.getByTestId('order-via-whatsapp-button')).toBeInTheDocument();
+          expect(screen.queryByTestId('buy-now-button')).not.toBeInTheDocument();
+          expect(screen.queryByTestId('add-to-cart-button')).not.toBeInTheDocument();
+          expect(screen.getByText(/Disponível para encomenda/i)).toBeInTheDocument();
+        } else {
+          expect(screen.getByTestId('buy-now-button')).toBeInTheDocument();
+          expect(screen.getByTestId('add-to-cart-button')).toBeInTheDocument();
+          expect(screen.queryByTestId('order-via-whatsapp-button')).not.toBeInTheDocument();
+        }
+      });
+    }
+
+    test('WHATSAPP_CLICK: clicking order button opens WhatsApp URL', async () => {
+      const spyOpen = jest.spyOn(window, 'open').mockImplementation(() => null);
+      const testProduct = {
+        ...mockProduct,
+        variants: [{ ...mockProduct.variants[0], stock: 0 }],
+      };
+      (productService.getProductById as jest.Mock).mockResolvedValue(testProduct);
+
+      renderWithProviders(<ProductPage />);
+      await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument(), { timeout: 5000 });
+
+      const orderButton = screen.getByTestId('order-via-whatsapp-button');
+      fireEvent.click(orderButton);
+
+      expect(spyOpen).toHaveBeenCalledWith(
+        expect.stringContaining('https://wa.me/5511963212172'),
+        '_blank',
+        'noopener,noreferrer'
+      );
+      expect(spyOpen).toHaveBeenCalledWith(
+        expect.stringContaining('produto%2Fprod-1'),
+        '_blank',
+        'noopener,noreferrer'
+      );
+      spyOpen.mockRestore();
     });
+  });
 });

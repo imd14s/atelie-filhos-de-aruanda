@@ -2,13 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cartService } from '../services/cartService';
 import { useFavorites } from '../context/FavoritesContext';
-import { ShoppingBag, Check, Heart } from 'lucide-react';
+import { ShoppingBag, Check, Heart, MessageCircle } from 'lucide-react';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import Button from './ui/Button';
 import Spinner from './ui/Spinner';
 import { useToast } from '../context/ToastContext';
 import { Product } from '../types';
 import analyticsService from '../services/analyticsService';
+import { buildWhatsAppOrderUrl } from '../utils/whatsappUtils';
+import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from '../config/contacts';
 
 interface ProductCardProps {
   product: Product;
@@ -112,8 +114,22 @@ const parentVariantForDisplay = product.variants?.find(variantItem => variantIte
         ? parentVariantForDisplay.stock 
         : (product.stock ?? 0);
 
-    const isOutOfStock = stockToConsider <= 0;
-    const imageUrl = getImageUrl(resolveMainMedia(product, parentVariantForDisplay));
+const isOutOfStock = stockToConsider <= 0;
+
+  /**
+   * Handles the "order via WhatsApp" action for out-of-stock products.
+   * Opens WhatsApp with a pre-filled message containing the product name and URL.
+   */
+  const handleOrderViaWhatsApp = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const productUrl = `${window.location.origin}/produto/${product.id}`;
+    const displayName = parentVariantForDisplay?.name || product.name;
+    const whatsappUrl = buildWhatsAppOrderUrl(WHATSAPP_ORDER_PHONE, displayName, productUrl);
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  const imageUrl = getImageUrl(resolveMainMedia(product, parentVariantForDisplay));
 
     // Calculate discount
     const originalPrice = parentVariantForDisplay 
@@ -172,11 +188,11 @@ const parentVariantForDisplay = product.variants?.find(variantItem => variantIte
           onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { event.currentTarget.src = '/images/default.webp'; }}
           className="h-full w-full object-contain object-center transition-transform duration-700 group-hover:scale-110 px-4"
         />
-                {isOutOfStock && (
-                    <div className="absolute inset-0 bg-white/60 flex items-center justify-center backdrop-blur-[1px]">
-                        <span className="bg-[var(--marron-terra)] text-white text-[9px] font-lato font-bold px-4 py-1.5 uppercase tracking-[0.2em] shadow-lg">Esgotado</span>
-                    </div>
-                )}
+{isOutOfStock && (
+          <div className="absolute inset-0 bg-white/60 flex items-center justify-center backdrop-blur-[1px]">
+            <span className="bg-[#25D366] text-white text-[9px] font-lato font-bold px-4 py-1.5 uppercase tracking-[0.2em] shadow-lg">Encomende</span>
+          </div>
+        )}
             </div>
 
             <div className="p-4 flex flex-col flex-1">
@@ -213,29 +229,42 @@ const parentVariantForDisplay = product.variants?.find(variantItem => variantIte
                         </div>
                     </div>
 
-                    <Button
-                        data-testid="add-to-cart-quick"
-                        onClick={handleAddToCart}
-                        isLoading={loading}
-                        disabled={isOutOfStock}
-                        variant="primary"
-                        className={`w-full py-3 px-4 font-lato text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 ${added ? 'bg-[var(--verde-musgo)] border-[var(--verde-musgo)]' : ''}`}
-                        aria-label={isOutOfStock ? "Produto Indisponível" : `Adicionar ${product.name} à sacola`}
-                    >
-                        {added ? (
-                            <div className="flex items-center justify-center gap-2">
-                                <Check size={14} strokeWidth={3} />
-                                <span>Na Sacola</span>
-                            </div>
-                        ) : isOutOfStock ? (
-                            'Indisponível'
-                        ) : (
-                            <div className="flex items-center justify-center gap-2">
-                                <ShoppingBag size={14} />
-                                <span>Comprar</span>
-                            </div>
-                        )}
-                    </Button>
+{isOutOfStock ? (
+          <Button
+            data-testid="order-via-whatsapp-quick"
+            onClick={handleOrderViaWhatsApp}
+            variant="primary"
+            className="w-full py-3 px-4 font-lato text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 bg-[#25D366] hover:bg-[#20BD5A] text-white"
+            aria-label={`${WHATSAPP_ORDER_LABEL} ${product.name} — abre WhatsApp`}
+          >
+            <div className="flex items-center justify-center gap-2">
+              <MessageCircle size={14} />
+              <span>{WHATSAPP_ORDER_LABEL}</span>
+            </div>
+          </Button>
+        ) : (
+          <Button
+            data-testid="add-to-cart-quick"
+            onClick={handleAddToCart}
+            isLoading={loading}
+            disabled={isOutOfStock}
+            variant="primary"
+            className={`w-full py-3 px-4 font-lato text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 ${added ? 'bg-[var(--verde-musgo)] border-[var(--verde-musgo)]' : ''}`}
+            aria-label={`Adicionar ${product.name} à sacola`}
+          >
+            {added ? (
+              <div className="flex items-center justify-center gap-2">
+                <Check size={14} strokeWidth={3} />
+                <span>Na Sacola</span>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center gap-2">
+                <ShoppingBag size={14} />
+                <span>Comprar</span>
+              </div>
+            )}
+          </Button>
+        )}
                 </div>
             </div>
         </div>
