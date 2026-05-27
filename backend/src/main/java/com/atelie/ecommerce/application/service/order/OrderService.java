@@ -544,6 +544,15 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		Order order = orderRepository.findById(orderId.toString())
 				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
+		// Idempotency: if a refund was already executed for this order, return the
+		// existing record without hitting the payment provider again. This prevents
+		// double-refunds when concurrent callers (webhook retry + admin click) race.
+		if (order.getRefundId() != null && !order.getRefundId().isBlank()) {
+			log.info("Refund already recorded for order {} (refundId={}). Skipping duplicate call.", orderId,
+					order.getRefundId());
+			return order;
+		}
+
 		String paymentIdExternal = order.getPaymentIdExternal();
 
 		if (paymentIdExternal == null || paymentIdExternal.isBlank()) {
