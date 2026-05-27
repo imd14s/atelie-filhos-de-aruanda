@@ -62,11 +62,11 @@ class CheckoutControllerIntegrationTest {
 	void shouldProcessCheckoutSuccessfullyForPix() throws Exception {
 		UUID productId = UUID.randomUUID();
 		CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
-		CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
-				"12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO");
-		CheckoutProcessRequest request = new CheckoutProcessRequest("João", "joao@test.com", "pix", "pix", null, null,
-				"12345678909", "CPF", 1, List.of(item), shipping, null, BigDecimal.ZERO, false, null, null, null, null,
-				null, "11999998888", null);
+CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
+                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+        CheckoutProcessRequest request = new CheckoutProcessRequest("João", "joao@test.com", "pix", "pix", null, null,
+                "12345678909", "CPF", 1, List.of(item), shipping, null, BigDecimal.ZERO, false, null, null, null, null,
+                null, "11999998888", null);
 
 		Order mockOrder = Order.builder().id(UUID.randomUUID().toString()).status(OrderStatus.PENDING)
 				.totalAmount(new BigDecimal("100.00")).customerName("João").customerEmail("joao@test.com")
@@ -93,10 +93,10 @@ class CheckoutControllerIntegrationTest {
 	void shouldProcessCheckoutSuccessfullyForCard() throws Exception {
 		UUID productId = UUID.randomUUID();
 		CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
-		CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
-				"12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO");
-		CheckoutProcessRequest request = new CheckoutProcessRequest("João", "joao@test.com", "card", "visa",
-				"token_123", null, "12345678909", "CPF", 1, List.of(item), shipping, null, BigDecimal.ZERO, false, null,
+CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
+                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+        CheckoutProcessRequest request = new CheckoutProcessRequest("João", "joao@test.com", "card", "visa",
+                "token_123", null, "12345678909", "CPF", 1, List.of(item), shipping, null, BigDecimal.ZERO, false, null,
 				null, null, null, null, "11999998888", null);
 
 		Order mockOrder = Order.builder().id(UUID.randomUUID().toString()).status(OrderStatus.PENDING)

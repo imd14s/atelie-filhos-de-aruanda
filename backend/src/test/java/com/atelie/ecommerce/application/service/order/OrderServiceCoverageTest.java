@@ -187,15 +187,15 @@ class OrderServiceCoverageTest {
 		// 2 × R$ 100 = subtotal R$ 200; cupom FIXED 10 → finalDiscount cupom = 10;
 		// PIX 5% sobre (200 - 10) = 190 → +9.50; total final discount = 19.50
 		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
-		CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
-				null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO, "DESC10",
-				userId, null, null, null, null, null, 1);
+CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, "DESC10",
+                userId, null, null, null, null, null, 1);
 
-		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-		when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
-		when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+        when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-		Coupon coupon = Coupon.builder().code("DESC10").type(Coupon.CouponType.FIXED).value(new BigDecimal("10.00"))
+        Coupon coupon = Coupon.builder().code("DESC10").type(Coupon.CouponType.FIXED).value(new BigDecimal("10.00"))
 				.build();
         when(couponService.validate(any(), any(), any(), any(), any()))
                 .thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("10.00")));
@@ -213,18 +213,18 @@ class OrderServiceCoverageTest {
 	void createOrder_PixOnly_FivePercentOfSubtotal() {
 		// 2 × R$ 100 = 200; PIX 5% sobre 200 = 10
 		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
-		CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-456", "Client", "c@e.com", List.of(itemReq),
-				null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO, null,
-				userId, null, null, null, null, null, 1);
+CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-456", "Client", "c@e.com", List.of(itemReq),
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, null,
+                userId, null, null, null, null, null, 1);
 
-		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-		when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
-		when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+        when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-		Order result = orderService.createOrder(request, null);
+        Order result = orderService.createOrder(request, null);
 
-		assertNotNull(result);
-		assertEquals(0, result.getDiscount().compareTo(new BigDecimal("10.00")),
+        assertNotNull(result);
+        assertEquals(0, result.getDiscount().compareTo(new BigDecimal("10.00")),
 				"PIX 5% sobre subtotal 200 = 10");
 	}
 
@@ -232,9 +232,9 @@ class OrderServiceCoverageTest {
 	@DisplayName("createOrder: Cupom + cartão (não-PIX) → só cupom, sem PIX")
 	void createOrder_CouponWithCardPayment_NoPixDiscount() {
 		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
-		CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", "c@e.com", List.of(itemReq),
-				null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "card", BigDecimal.ZERO,
-				"DESC10", userId, null, null, null, null, null, 1);
+CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", "c@e.com", List.of(itemReq),
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "card", BigDecimal.ZERO,
+                "DESC10", userId, null, null, null, null, null, 1);
 
 		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
 		when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -257,7 +257,7 @@ class OrderServiceCoverageTest {
         // 2 × R$ 100 = 200; cupom FIXED 95 + PIX 5% (200-95) ≈ 5.25 = 100.25 > 57.50 cap (28.75% of 200)
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-CAP", "Client", "c@e.com", List.of(itemReq),
-                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO, "BIG",
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, "BIG",
                 userId, null, null, null, null, null, 1);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
@@ -277,7 +277,7 @@ class OrderServiceCoverageTest {
     void createOrder_InsufficientStock() {
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 100);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
-                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO, null,
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, null,
                 userId, null, null, null, null, null, 1);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
@@ -297,7 +297,7 @@ class OrderServiceCoverageTest {
     void createOrder_InvalidCoupon_ThrowsException() {
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 1);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
-                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO,
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO,
                 "INVALID", userId, null, null, null, null, null, 1);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
@@ -321,7 +321,7 @@ class OrderServiceCoverageTest {
     void createOrder_CouponValidationUsesProductId() {
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 1);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
-                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", BigDecimal.ZERO,
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO,
                 "DESC10", userId, null, null, null, null, null, 1);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));

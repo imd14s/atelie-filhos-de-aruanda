@@ -903,7 +903,7 @@ class MercadoPagoPaymentDriverDDTTest {
                         "unit_price", new BigDecimal("150.00"), "category", "art")));
         CheckoutShippingRequest shipping = new CheckoutShippingRequest(
                 "Rua das Flores", "123", "Apto 4B", "Centro", "Sao Paulo", "SP", "01001000",
-                new BigDecimal("15.00"), "PAC", "MELHOR_ENVIO");
+                new BigDecimal("15.00"), "PAC", "MELHOR_ENVIO", "SEDEX");
         request.put("shipping", shipping);
         return request;
     }
@@ -918,10 +918,10 @@ class MercadoPagoPaymentDriverDDTTest {
         request.put("customerPhone", "11987654321");
         request.put("customerDocument", "12345678909");
         if (s.street() != null) {
-            CheckoutShippingRequest shipping = new CheckoutShippingRequest(
-                    s.street(), s.number(), s.complement(), s.neighborhood(),
-                    s.city(), s.state(), s.zipCode(),
-                    new BigDecimal("20.00"), "SEDEX", "MELHOR_ENVIO");
+CheckoutShippingRequest shipping = new CheckoutShippingRequest(
+                s.street(), s.number(), s.complement(), s.neighborhood(),
+                s.city(), s.state(), s.zipCode(),
+                new BigDecimal("20.00"), "SEDEX", "MELHOR_ENVIO", "SEDEX");
             request.put("shipping", shipping);
         }
         return request;
@@ -1022,10 +1022,10 @@ class MercadoPagoPaymentDriverDDTTest {
             request.put("customerName", "Joao Silva");
             request.put("customerPhone", "11987654321");
             request.put("customerDocument", "12345678909");
-            request.put("customerDocumentType", "CPF");
-            request.put("shipping", new CheckoutShippingRequest("Rua das Flores", "100", "Apto 5",
-                    "Centro", "Sao Paulo", "SP", "01001000", new BigDecimal("15.00"), "SEDEX", "MELHOR_ENVIO"));
-            return request;
+request.put("customerDocumentType", "CPF");
+                request.put("shipping", new CheckoutShippingRequest("Rua das Flores", "100", "Apto 5",
+                "Centro", "Sao Paulo", "SP", "01001000", new BigDecimal("15.00"), "SEDEX", "MELHOR_ENVIO", "SEDEX"));
+                return request;
         }
 
         private Map<String, Object> buildFullCardRequest() {
@@ -1039,12 +1039,12 @@ class MercadoPagoPaymentDriverDDTTest {
             request.put("customerName", "Joao Silva");
             request.put("customerPhone", "11987654321");
             request.put("customerDocument", "12345678909");
-            request.put("customerDocumentType", "CPF");
-            request.put("shipping", new CheckoutShippingRequest("Rua das Flores", "100", "Apto 5",
-                    "Centro", "Sao Paulo", "SP", "01001000", new BigDecimal("15.00"), "SEDEX", "MELHOR_ENVIO"));
-            return request;
+request.put("customerDocumentType", "CPF");
+                request.put("shipping", new CheckoutShippingRequest("Rua das Flores", "100", "Apto 5",
+                "Centro", "Sao Paulo", "SP", "01001000", new BigDecimal("15.00"), "SEDEX", "MELHOR_ENVIO", "SEDEX"));
+                return request;
         }
-    }
+}
 
     // ========================================================================
     // SECTION 9: payer.type = "customer" — Auto-save card on customer

@@ -192,8 +192,8 @@ class CheckoutValidationDDTTest {
 
 	private CheckoutProcessRequest buildRequest(SafeInputScenario scenario) {
 		List<CheckoutItem> items = List.of(new CheckoutItem(UUID.randomUUID(), null, 1));
-		CheckoutShipping shipping = new CheckoutShipping(scenario.street(), "100", "Apt 1", "Centro", "São Paulo", "SP",
-				"01234-567", BigDecimal.TEN, "service-1", "MELHOR_ENVIO");
+CheckoutShipping shipping = new CheckoutShipping(scenario.street(), "100", "Apt 1", "Centro", "São Paulo", "SP",
+                "01234-567", BigDecimal.TEN, "service-1", "MELHOR_ENVIO", "SEDEX");
 
 		return new CheckoutProcessRequest(scenario.customerName(), scenario.customerEmail(), scenario.paymentMethod(),
 				"visa", "tok_abc", "card_def", scenario.customerDocument(), "CPF",
