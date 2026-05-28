@@ -35,7 +35,7 @@ services:
       - atelie-network
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.minio.rule=Host(`${MINIO_HOST:-minio.ateliefilhosdearuanda.com.br}`)"
+      - "traefik.http.routers.minio.rule=Host(`${MINIO_HOST:-minio.srv1710396.hstgr.cloud}`)"
       - "traefik.http.routers.minio.entrypoints=websecure"
       - "traefik.http.routers.minio.tls.certresolver=letsencrypt"
       - "traefik.http.services.minio.loadbalancer.server.port=9000"
@@ -68,7 +68,7 @@ services:
       - traefik-public
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.atelie-api.rule=Host(`${API_HOST:-api.ateliefilhosdearuanda.com.br}`)"
+      - "traefik.http.routers.atelie-api.rule=Host(`${API_HOST:-api.srv1710396.hstgr.cloud}`)"
       - "traefik.http.routers.atelie-api.entrypoints=websecure"
       - "traefik.http.routers.atelie-api.tls.certresolver=letsencrypt"
       - "traefik.http.services.atelie-api.loadbalancer.server.port=8000"
