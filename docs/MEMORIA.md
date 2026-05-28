@@ -4,6 +4,70 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Store: 16 erros de lint, 6 erros de typecheck, 4 falhas de teste + flag --run inválida no store.sh (2026-05-27)
+
+### Problema Identificado
+`scripts/store.sh` falhava em 3 das 4 etapas: lint (16 erros), testes (flag `--run` inexistente no Jest 30 + 4 falhas por poluição de estado singleton), e typecheck (6 erros expostos pela remoção de `any`).
+
+### Causa Raiz
+1. **`--run` é flag do Vitest, não do Jest**: O `store.sh` usava `npm run test -- --run` mas o projeto usa Jest 30, que não reconhece `--run`. Deveria ser `--no-cache`.
+2. **`any` em produção e testes**: 7 usos de `any` no código de produção (`useCreatorAuth.ts`, `creatorService.ts`, `mercadopago.d.ts`) e testes (`AuthModal.test.tsx`, `CheckoutPage.test.tsx`, `authService.test.ts`).
+3. **Identificadores curtos**: `map` em `marketingService.ts`, `arr`/`p` em `BlogPostPage.test.tsx`, `s`/`i` em `checkoutCalculations.test.ts`.
+4. **`require()` no AuthModal.test.tsx**: Teste usava `require('../context/ToastContext')` e `require('../services/parseGoogleAuthError')` em vez de import ESM.
+5. **`handleClose` unused**: Variável `handleClose` declarada mas não usada no teste [CF] do AuthModal.
+6. **`configService` unused import**: Importado mas não referenciado em `CheckoutPage.tsx`.
+7. **Missing dep em useCallback**: `formData.metodoPagamento` usada dentro de `useCallback` mas não listada nas deps.
+8. **`mercadopago.d.ts` com `any[]`**: Tipo de retorno de `getInstallments` era `Promise<any[]>`, escondendo a estrutura real do dado.
+9. **Singleton state pollution no authService**: Testes [CF] falhavam por poluição de `currentUser`/`isInitialized` (variáveis privadas de módulo) entre testes — `beforeEach` limpava `localStorage` mas não resetava o estado interno do módulo.
+10. **`window.location` não é mockável no jsdom**: `Object.defineProperty(window, 'location', ...)` lança `Cannot redefine property` no jsdom moderno. `jest.spyOn(window, 'location', 'get')` também falha com `Property not declared configurable`.
+
+### Solução Adotada
+1. **`store.sh`**: Trocado `--run` por `--no-cache` (flag válida do Jest).
+2. **`useCreatorAuth.ts`**: `(error.response?.data as any)?.message` → `(error.response?.data as { message?: string })?.message`.
+3. **`creatorService.ts`**: `(error as any)?.response?.status` → `(error as { response?: { status?: number } })?.response?.status`.
+4. **`mercadopago.d.ts`**: Criadas interfaces `PayerCost`, `InstallmentResult` com campos reais do MP SDK. `getInstallments` agora retorna `Promise<InstallmentResult[]>`.
+5. **`marketingService.ts`**: `map` → `messageMap` (respeita id-length mínimo 4 chars).
+6. **`BlogPostPage.test.tsx`**: `arr` → `imageArr`, `p` → `post`.
+7. **`checkoutCalculations.test.ts`**: `s` → `totalSum`, `i` → `item`.
+8. **`AuthModal.test.tsx`**: Removido `handleClose` unused, `require()` → import estático de `parseGoogleAuthError`.
+9. **`CheckoutPage.test.tsx`**: `as any` → `as never` (type assertion segura para mock de `useLocation`).
+10. **`authService.test.ts`**: Removido mock de `window.location` (não mockável no jsdom) — teste de logout verifica apenas `api.post`, `isAuthenticated()` e `getUser()`.
+11. **`authService.ts`**: Adicionado `__resetState()` para isolamento de testes — reseta `currentUser`, `isInitialized`, `fetchMePromise`.
+12. **`authService.test.ts` `beforeEach`**: Chama `authService.__resetState()` para evitar poluição de estado singleton.
+13. **`CheckoutPage.tsx`**: Removido `configService` do import. Adicionado `formData.metodoPagamento` nas deps do `useCallback` de validação de cupom.
+
+### Arquivos Alterados
+- `scripts/store.sh` — `--run` → `--no-cache`
+- `store/src/hooks/useCreatorAuth.ts` — `as any` → `as { message?: string }`
+- `store/src/services/creatorService.ts` — `as any` → `as { response?: { status?: number } }`
+- `store/src/types/mercadopago.d.ts` — `any[]` → interfaces `PayerCost`, `InstallmentResult`
+- `store/src/services/marketingService.ts` — `map` → `messageMap`
+- `store/src/pages/CheckoutPage.tsx` — removed `configService` import, added `formData.metodoPagamento` dep
+- `store/src/pages/blog/__tests__/BlogPostPage.test.tsx` — `arr`/`p` → `imageArr`/`post`
+- `store/src/utils/checkoutCalculations.test.ts` — `s`/`i` → `totalSum`/`item`
+- `store/src/components/AuthModal.test.tsx` — removed unused `handleClose`, `require()` → static import
+- `store/src/pages/CheckoutPage.test.tsx` — `as any` → `as never`
+- `store/src/services/authService.ts` — added `__resetState()` for test isolation
+- `store/src/services/authService.test.ts` — `__resetState()` in beforeEach, removed `window.location` mock
+
+### Validação
+- Typecheck: 0 erros
+- Lint: 0 erros, 0 warnings
+- Testes: 254/254 passando (antes 250/254)
+- Build: sucesso (6.77s)
+
+### Branch
+`run/store-validation` (worktree `../run-store-validation`) a partir de `dev`.
+
+### Lição Aprendida
+**Singleton services com variáveis privadas de módulo (`let currentUser`) poluem estado entre testes.** `jest.clearAllMocks()` só limpa mocks — o estado interno do módulo persiste. Sempre expor um `__resetState()` (ou equivalente) para uso em `beforeEach` de testes. Sem isso, testes que dependem de estado limpo (login, auth) falham intermitentemente dependendo da ordem de execução.
+
+**`window.location` não é mockável no jsdom moderno.** `Object.defineProperty` lança `Cannot redefine property`, `jest.spyOn` lança `Property not declared configurable`. A solução robusta é: não testar o redirect de `logout()` no jsdom — testar apenas a lógica de negócio (API call, limpeza de sessão). O redirect é efeito colateral do navegador e não precisa de assertion unitária.
+
+**`--run` é flag do Vitest, não do Jest.** Projetos que migram de Vite+Vitest para Jest precisam auditar os scripts de CI (`store.sh`, `pre-push.sh`) para garantir que as flags CLI correspondam ao runner configurado no `package.json`.
+
+---
+
 ## Fix - Store: 15 testes falhando em componentes Creator (CreatorDashboard, MyCoupons, CommissionStatement) (2026-05-27)
 
 ### Problema Identificado

@@ -18,13 +18,15 @@ jest.mock('./cartService', () => ({
 }));
 
 describe('authService', () => {
-    beforeEach(() => {
-        jest.clearAllMocks();
-        // Garante isolamento entre testes: localStorage persiste entre testes
-        // por padrão no jsdom, e o fetchMe agora consulta `user`/`token` para
-        // decidir se vale a pena chamar /users/profile.
-        localStorage.clear();
-    });
+  beforeEach(() => {
+    jest.clearAllMocks();
+    localStorage.clear();
+    (authService as unknown as { __resetState: () => void }).__resetState();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
     it('should call register endpoint with user data', async () => {
         const userData = { email: 'test@example.com', name: 'Test', password: 'pass' };
@@ -97,32 +99,18 @@ describe('authService', () => {
     });
 
 it('should handle logout and clear session', async () => {
-  // First set a session
-  const userData = { id: 'user-123', email: 'test@example.com', name: 'Test', token: 'fake-token', role: 'USER', emailVerified: true };
-  authService.setSession(userData);
-  expect(authService.isAuthenticated()).toBe(true);
+    const userData = { id: 'user-123', email: 'test@example.com', name: 'Test', token: 'fake-token', role: 'USER', emailVerified: true };
+    authService.setSession(userData);
+    expect(authService.isAuthenticated()).toBe(true);
 
-  (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
+    (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
 
-  // Mock window.location.href safely
-  const originalLocation = window.location;
-  delete (window as any).location;
-  window.location = {
-    href: 'http://localhost/',
-    assign: jest.fn(),
-    replace: jest.fn(),
-    reload: jest.fn(),
-    toString: () => 'http://localhost/'
-  } as any;
+    await authService.logout();
 
-        await authService.logout();
-
-        expect(api.post).toHaveBeenCalledWith('/auth/logout');
-        expect(authService.isAuthenticated()).toBe(false);
-        expect(authService.getUser()).toBeNull();
-        
-        (window as unknown as Record<string, unknown>).location = originalLocation;
-    });
+    expect(api.post).toHaveBeenCalledWith('/auth/logout');
+    expect(authService.isAuthenticated()).toBe(false);
+    expect(authService.getUser()).toBeNull();
+  });
 
     it('should call requestPasswordReset endpoint with email', async () => {
         (api.post as jest.Mock).mockResolvedValueOnce({ data: null });

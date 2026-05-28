@@ -39,7 +39,7 @@ export const useCreatorAuth = () => {
           setIsNotAffiliate(true);
           setError(null);
         } else {
-          const serverMessage = (error.response?.data as any)?.message;
+          const serverMessage = (error.response?.data as { message?: string })?.message;
           setError(serverMessage || 'Erro ao buscar dados do affiliate');
           setAffiliate(null);
         }

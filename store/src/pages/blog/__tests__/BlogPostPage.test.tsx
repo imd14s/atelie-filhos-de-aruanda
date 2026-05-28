@@ -39,8 +39,8 @@ jest.mock('../../../services/productService', () => ({
 jest.mock('../../../utils/imageUtils', () => ({
   getImageUrl: jest.fn((url: string) => url),
   isVideoUrl: jest.fn(() => false),
-  getFirstImageFromList: jest.fn((arr: string[]) => arr?.[0]),
-  resolveMainMedia: jest.fn((p: { images?: string[] }) => p?.images?.[0] || ''),
+getFirstImageFromList: jest.fn((imageArr: string[]) => imageArr?.[0]),
+resolveMainMedia: jest.fn((post: { images?: string[] }) => post?.images?.[0] || ''),
 }));
 jest.mock('../../../components/SEO', () => {
   return function MockSEO() { return null; };

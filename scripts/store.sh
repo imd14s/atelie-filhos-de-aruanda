@@ -52,7 +52,7 @@ fi
 
 # 4. Testes Unitários
 echo "🧪 Passo 3: Executando testes unitários..." | tee -a "$LOG_FILE"
-if ! npm run test -- --run 2>&1 | tee -a "$LOG_FILE"; then
+if ! npm run test -- --no-cache 2>&1 | tee -a "$LOG_FILE"; then
     echo -e "\n❌ TESTES FALHARAM!" | tee -a "$LOG_FILE"
     exit 1
 fi

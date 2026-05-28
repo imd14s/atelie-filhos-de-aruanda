@@ -399,13 +399,13 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
   });
 
   it('should handle navigate from cart items', async () => {
-    jest.mocked(useLocation).mockReturnValue({
-      pathname: '/checkout',
-      search: '',
-      hash: '',
-      state: {},
-      key: 'default'
-    } as any);
+jest.mocked(useLocation).mockReturnValue({
+  pathname: '/checkout',
+  search: '',
+  hash: '',
+  state: {},
+  key: 'default'
+} as never);
     // We need to mock useNavigate specifically here if we want to test the click
     render(<CheckoutPage />);
     await screen.findByText(/Item/i);

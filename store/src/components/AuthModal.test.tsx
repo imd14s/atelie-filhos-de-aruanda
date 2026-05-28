@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '../test-utils';
 import AuthModal from './AuthModal';
 import { authService } from '../services/authService';
+import { parseGoogleAuthError } from '../services/parseGoogleAuthError';
 
 import React from 'react';
 
@@ -153,22 +154,16 @@ describe('AuthModal Component', () => {
     });
   });
 
-  it('[CF] should show specific 403 error message when Google login fails with permission error', async () => {
-    const handleClose = jest.fn();
-    const mockAddToast = jest.fn();
-    const { useToast } = require('../context/ToastContext');
-    useToast.mockImplementation(() => ({ addToast: mockAddToast }));
+it('[CF] should show specific 403 error message when Google login fails with permission error', async () => {
+  const errorResponse = {
+    response: {
+      status: 403,
+      data: { message: 'Role not allowed' }
+    }
+  };
+  (authService.googleLoginWithUserInfo as jest.Mock).mockRejectedValue(errorResponse);
 
-    const errorResponse = {
-      response: {
-        status: 403,
-        data: { message: 'Role not allowed' }
-      }
-    };
-    (authService.googleLoginWithUserInfo as jest.Mock).mockRejectedValue(errorResponse);
-
-    const { parseGoogleAuthError } = require('../services/parseGoogleAuthError');
-    const errorMessage = parseGoogleAuthError(errorResponse);
+  const errorMessage = parseGoogleAuthError(errorResponse);
     expect(errorMessage).toContain('permissão');
     expect(errorMessage).toBe('Esta conta Google não tem permissão para acessar a loja.');
   });

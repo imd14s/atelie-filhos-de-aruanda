@@ -238,13 +238,20 @@ export const authService = {
     }
   },
 
-    updateUserLocal: (data: Partial<User>): void => {
-        if (currentUser) {
-            currentUser = { ...currentUser, ...data };
-            localStorage.setItem('user', JSON.stringify(currentUser));
-            window.dispatchEvent(new Event('auth-changed'));
-        }
-    },
+  updateUserLocal: (data: Partial<User>): void => {
+    if (currentUser) {
+      currentUser = { ...currentUser, ...data };
+      localStorage.setItem('user', JSON.stringify(currentUser));
+      window.dispatchEvent(new Event('auth-changed'));
+    }
+  },
+
+  /** @internal Reset module state for unit test isolation. Not for production use. */
+  __resetState: (): void => {
+    currentUser = null;
+    isInitialized = false;
+    fetchMePromise = null;
+  },
 
     getUser: (): User | null => {
         return currentUser;
