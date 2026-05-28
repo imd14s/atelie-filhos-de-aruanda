@@ -1,15 +1,17 @@
 -- =============================================================================
 -- V1__init_schema.sql
--- SCHEMA CONSOLIDADO V1-V72 (incluindo V61 corretiva)
+-- SCHEMA CONSOLIDADO V1-V72 + V2-V5 (incrementais absorvidas)
 --
--- Reset de baseline: este arquivo substitui o histórico anterior de 37
--- migrations (V1 + V2 + V35..V72) e representa o estado atual do schema
--- como dumpado do banco dev em 2026-05-23, já com a coluna legada
--- `email_signatures.name` removida (intenção da V61, que havia sido
--- pulada no histórico do Flyway local).
+-- Reset de baseline: este arquivo substitui todo o histórico anterior de
+-- migrations e representa o estado atual completo do schema, incluindo:
+--   - Schema base (V1-V72 originais, já com V61 corretiva)
+--   - Tabela webhook_processed_events (ex-V2)
+--   - Coluna orders.paid_amount (ex-V3)
+--   - Colunas order_items.color / order_items.size (ex-V4)
+--   - Coluna orders.shipping_service_name (ex-V5)
 --
 -- Para aplicar: dropar o banco e reiniciar o backend — o Flyway recriará
--- tudo a partir desta única migration.
+-- tudo a partir desta única migration. Próxima migration = V2.
 -- =============================================================================
 
 
@@ -253,6 +255,23 @@ CREATE TABLE public.audit_logs (
     ip_address character varying(45),
     tenant_id character varying(255),
     "timestamp" timestamp without time zone DEFAULT now() NOT NULL
+);
+
+
+-- Name: webhook_processed_events; Type: TABLE; Schema: public; Owner: -
+-- Idempotency table for external webhook events (e.g. Mercado Pago notifications).
+-- Constraint UNIQUE (provider, data_id) lets the database itself reject duplicates
+-- atomically; the service code falls back to "already processed" on conflict.
+
+CREATE TABLE public.webhook_processed_events (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    provider character varying(50) NOT NULL,
+    data_id character varying(255) NOT NULL,
+    request_id character varying(255),
+    payload_hash character varying(64),
+    result character varying(50),
+    processed_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT uq_webhook_event UNIQUE (provider, data_id)
 );
 
 
@@ -649,9 +668,11 @@ CREATE TABLE public.order_items (
     product_id uuid,
     variant_id uuid,
     quantity integer NOT NULL,
-    unit_price numeric(38,2) NOT NULL,
-    total_price numeric(38,2) NOT NULL,
-    discount numeric(38,2)
+  unit_price numeric(38,2) NOT NULL,
+  total_price numeric(38,2) NOT NULL,
+  discount numeric(38,2),
+  color character varying(50),
+  size character varying(50)
 );
 
 
@@ -699,8 +720,10 @@ CREATE TABLE public.orders (
     coupon_code character varying(100),
     created_at timestamp without time zone DEFAULT now() NOT NULL,
     updated_at timestamp without time zone DEFAULT now() NOT NULL,
-    customer_document_encrypted text,
-    order_number character varying(255)
+  customer_document_encrypted text,
+  order_number character varying(255),
+  paid_amount numeric(19,2),
+  shipping_service_name character varying(255)
 );
 
 
@@ -1234,6 +1257,12 @@ ALTER TABLE ONLY public.analytics_events
 
 ALTER TABLE ONLY public.audit_logs
     ADD CONSTRAINT audit_logs_pkey PRIMARY KEY (id);
+
+
+-- Name: webhook_processed_events webhook_processed_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+
+ALTER TABLE ONLY public.webhook_processed_events
+    ADD CONSTRAINT webhook_processed_events_pkey PRIMARY KEY (id);
 
 
 --
@@ -2127,7 +2156,11 @@ CREATE INDEX idx_variants_product ON public.product_variants USING btree (produc
 CREATE INDEX idx_variants_sku ON public.product_variants USING btree (sku);
 
 
---
+-- Name: idx_webhook_processed_at; Type: INDEX; Schema: public; Owner: -
+
+CREATE INDEX idx_webhook_processed_at ON public.webhook_processed_events USING btree (processed_at);
+
+
 -- Name: abandoned_cart_configs abandoned_cart_configs_coupon_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
