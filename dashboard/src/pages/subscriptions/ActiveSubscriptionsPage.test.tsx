@@ -164,10 +164,10 @@ describe('ActiveSubscriptionsPage', () => {
         expect(screen.getByText('João Silva')).toBeInTheDocument();
       });
 
-      const row = screen.getByText('João Silva').closest('tr');
-      if (row) {
-        fireEvent.click(row);
-      }
+  const tableRow = screen.getByText('João Silva').closest('tr');
+  if (tableRow) {
+    fireEvent.click(tableRow);
+  }
 
       await waitFor(() => {
         expect(screen.getByText('Detalhes do Cliente')).toBeInTheDocument();

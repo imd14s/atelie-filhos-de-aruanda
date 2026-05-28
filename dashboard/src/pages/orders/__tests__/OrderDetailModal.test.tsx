@@ -14,99 +14,13 @@ jest.mock('../../../services/OrderService', () => ({
 
 const mockAddToast = jest.fn();
 
-jest.mock('../../../context/ToastContext', () => {
-  const React = require('react');
-  return {
-    ToastProvider: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
-    useToast: () => ({
-      addToast: mockAddToast,
-    }),
-  };
-});
+jest.mock('../../../context/ToastContext', () => ({
+  ToastProvider: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
+  useToast: () => ({
+    addToast: mockAddToast,
+  }),
+}));
 
-interface CancelScenario {
-    id: string;
-    description: string;
-    orderStatus: 'PENDING' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELED';
-    reason: string;
-    apiError: { response?: { status: number; data?: { message?: string } } } | null;
-    expectedToast: 'success' | 'error' | null;
-    expectedAlert: boolean;
-    expectedClose: boolean;
-}
-
-const CANCEL_SCENARIOS: readonly CancelScenario[] = [
-    {
-        id: 'CF01',
-        description: 'Cancela pedido com motivo válido',
-        orderStatus: 'PAID',
-        reason: 'Fora de estoque',
-        apiError: null,
-        expectedToast: 'success',
-        expectedAlert: false,
-        expectedClose: true
-    },
-    {
-        id: 'FE01',
-        description: 'Rejeita cancelamento sem motivo',
-        orderStatus: 'PAID',
-        reason: '',
-        apiError: null,
-        expectedToast: null,
-        expectedAlert: true,
-        expectedClose: false
-    },
-    {
-        id: 'FE02',
-        description: 'Trata erro 409 (pedido já cancelado)',
-        orderStatus: 'PAID',
-        reason: 'Desistência',
-        apiError: { response: { status: 409 } },
-        expectedToast: 'error',
-        expectedAlert: false,
-        expectedClose: false
-    },
-    {
-        id: 'FE03',
-        description: 'Treats error 500 (generic error)',
-        orderStatus: 'PAID',
-        reason: 'Erro sistema',
-        apiError: { response: { status: 500 } },
-        expectedToast: 'error',
-        expectedAlert: false,
-        expectedClose: false
-    },
-    {
-        id: 'BC01',
-        description: 'Cancela com motivo longo (500 chars)',
-        orderStatus: 'PAID',
-        reason: 'a'.repeat(500),
-        apiError: null,
-        expectedToast: 'success',
-        expectedAlert: false,
-        expectedClose: true
-    },
-    {
-        id: 'BC02',
-        description: 'Cancela com motivo mínimo (1 char)',
-        orderStatus: 'PAID',
-        reason: 'a',
-        apiError: null,
-        expectedToast: 'success',
-        expectedAlert: false,
-        expectedClose: true
-    },
-    {
-        id: 'SEC01',
-        description: 'XSS via cancelReason',
-        orderStatus: 'PAID',
-        reason: '<script>alert("xss")</script>',
-        apiError: { response: { status: 400 } },
-        expectedToast: 'error',
-        expectedAlert: false,
-        expectedClose: false
-    }
-] as const;
 
 const createMockOrder = (overrides: Partial<Order> = {}): Order => ({
     id: 'order-123',
@@ -179,7 +93,7 @@ describe('OrderDetailModal Component - DDT', () => {
             const mockOrder = createMockOrder({ status: 'PAID' });
             (OrderService.cancel as jest.Mock).mockImplementation(() => Promise.reject({ response: { status: 409 } }));
 
-            const { container } = render(
+            render(
                 <OrderDetailModal
                     isOpen={true}
                     onClose={mockOnClose}

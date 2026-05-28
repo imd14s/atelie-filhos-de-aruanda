@@ -82,78 +82,78 @@ export const ProductService = {
     };
 
     const endpoint = displayMode === 'variant' ? '/products/variants' : '/products';
-    const { data } = await api.get<any>(endpoint, { params: finalParams });
-    
-    const isArray = Array.isArray(data);
-    const rawContent = isArray ? data : (data.content || []);
-    const totalPages = isArray ? 1 : (data.totalPages || 1);
-    const totalElements = isArray ? rawContent.length : (data.totalElements || rawContent.length);
+  const { data } = await api.get<Record<string, unknown>>(endpoint, { params: finalParams });
 
-    const content = rawContent.map((item: any) => {
-      if (displayMode === 'variant') {
-        // Mapeamento de VARIANTE INDIVIDUAL para formato de PRODUTO
-        return {
-          id: item.variantId || item.id,
-          productId: item.productId,
-          title: item.title,
-          price: item.price,
-          stock: item.stock ?? 0,
-          description: item.description,
-          active: item.active !== false,
-          category: item.categoryId || '',
-          sku: item.sku,
-          imageUrl: item.imageUrl,
-          variants: [{
-            id: item.variantId || item.id,
-            sku: item.sku,
-            title: item.title,
-            price: item.price,
-            stock: item.stock ?? 0,
-            isMain: true,
-            active: item.active !== false,
-            imageUrl: item.imageUrl,
-            media: item.media
-          }],
-          createdAt: item.createdAt,
-          updatedAt: item.updatedAt
-        } as unknown as Product;
-      }
+  const isArray = Array.isArray(data);
+  const rawContent = isArray ? data : ((data as { content?: unknown[] }).content || []);
+  const totalPages = isArray ? 1 : ((data as { totalPages?: number }).totalPages || 1);
+  const totalElements = isArray ? rawContent.length : ((data as { totalElements?: number }).totalElements || rawContent.length);
 
-      // Mapeamento de PRODUTO AGRUPADO
-      const productId = item.productId || item.id;
-      const parentVariantId = item.parentVariantId;
-      const variants = (item.variants || []).map((_v: any) => ({
-        ..._v,
-        id: _v.variantId || _v.id, // Normalize
-        stock: _v.stock ?? 0
-      }));
-
+const content = rawContent.map((item: unknown) => {
+    const record = item as Record<string, unknown>;
+    if (displayMode === 'variant') {
+      // Mapeamento de VARIANTE INDIVIDUAL para formato de PRODUTO
       return {
-        id: productId,
-        active: item.active,
-        alertEnabled: item.alertEnabled,
-        category: (typeof item.category === 'string' ? item.category : item.category?.id || '') as string,
-        parentVariantId: item.parentVariantId,
-        stock: item.stock ?? 0,
-        variants: variants.map((v: any) => ({
-          ...v,
-          id: v.id,
-          sku: v.sku,
-          title: v.title,
-          description: v.description,
-          price: v.price,
-          stock: v.stock ?? 0,
-          color: v.color,
-          size: v.size,
-          isMain: v.isMain,
-          active: v.active,
-          media: v.media
-        })),
-        media: item.media,
-        tenantId: item.tenantId ?? '1',
-        createdAt: item.createdAt,
-        updatedAt: item.updatedAt
+        id: record.variantId || record.id,
+        productId: record.productId,
+        title: record.title,
+        price: record.price,
+        stock: record.stock ?? 0,
+        description: record.description,
+        active: record.active !== false,
+        category: record.categoryId || '',
+        sku: record.sku,
+        imageUrl: record.imageUrl,
+        variants: [{
+          id: record.variantId || record.id,
+          sku: record.sku,
+          title: record.title,
+          price: record.price,
+          stock: record.stock ?? 0,
+          isMain: true,
+          active: record.active !== false,
+          imageUrl: record.imageUrl,
+          media: record.media
+        }],
+        createdAt: record.createdAt,
+        updatedAt: record.updatedAt
       } as unknown as Product;
+    }
+
+    // Mapeamento de PRODUTO AGRUPADO
+    const productId = (record.productId || record.id) as string;
+    const variants = ((record.variants as Record<string, unknown>[]) || []).map((variantRaw: Record<string, unknown>) => ({
+      ...variantRaw,
+      id: (variantRaw.variantId || variantRaw.id) as string,
+      stock: (variantRaw.stock as number) ?? 0
+    }));
+
+    return {
+      id: productId,
+      active: record.active,
+      alertEnabled: record.alertEnabled,
+      category: (typeof record.category === 'string' ? record.category : ((record.category as { id?: string })?.id || '')) as string,
+      parentVariantId: record.parentVariantId as string | undefined,
+      stock: (record.stock as number) ?? 0,
+      variants: variants.map((variantItem: Record<string, unknown>) => ({
+        ...variantItem,
+        id: variantItem.id,
+        sku: variantItem.sku,
+        title: variantItem.title,
+        description: variantItem.description,
+        price: variantItem.price,
+        stock: (variantItem.stock as number) ?? 0,
+        color: variantItem.color,
+        size: variantItem.size,
+        isMain: variantItem.isMain,
+        active: variantItem.active,
+        media: variantItem.media
+      })),
+      media: record.media,
+      tenantId: record.tenantId ?? '1',
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt
+    } as unknown as Product;
     });
 
     return {
@@ -167,25 +167,25 @@ export const ProductService = {
     const { data } = await api.get<BackendProduct>(`/products/${id}`);
     const parentVariantId = data.parentVariantId;
 
-    const variants = (data.variants || []).map((_variant) => {
-      const vImageUrl = _variant.imageUrl || '';
+  const variants = (data.variants || []).map((variantItem) => {
+    const variantImageUrl = variantItem.imageUrl || '';
 
-      return {
-        ..._variant,
-        // O backend serializa o campo Java `variantId` com @JsonProperty("id"),
-        // então a resposta JSON traz `id` (não `variantId`). Mantemos o fallback
-        // para o caso de algum endpoint legado ainda usar `variantId`.
-        id: _variant.id || _variant.variantId,
-        stock: _variant.stock || 0,
-        color: _variant.color || '',
-        size: _variant.size || '',
-        weight: _variant.weight || 0,
-        height: _variant.height || 0,
-        width: _variant.width || 0,
-        length: _variant.length || 0,
-        media: (_variant.media || (_variant.images || []).map((url: string, index: number) => {
-          const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
-          const isMain = vImageUrl ? url === vImageUrl : (index === 0 && !isVideo);
+    return {
+      ...variantItem,
+      // O backend serializa o campo Java `variantId` com @JsonProperty("id"),
+      // então a resposta JSON traz `id` (não `variantId`). Mantemos o fallback
+      // para o caso de algum endpoint legado ainda usar `variantId`.
+      id: variantItem.id || variantItem.variantId,
+      stock: variantItem.stock || 0,
+      color: variantItem.color || '',
+      size: variantItem.size || '',
+      weight: variantItem.weight || 0,
+      height: variantItem.height || 0,
+      width: variantItem.width || 0,
+      length: variantItem.length || 0,
+      media: (variantItem.media || (variantItem.images || []).map((url: string, index: number) => {
+        const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
+        const isMain = variantImageUrl ? url === variantImageUrl : (index === 0 && !isVideo);
 
           return {
             id: url,
@@ -193,14 +193,14 @@ export const ProductService = {
             type: isVideo ? 'VIDEO' : 'IMAGE',
             isMain
           };
-        })).map((_message) => {
-          return {
-            ..._message,
-            id: _message.id || _message.url,
-            isMain: vImageUrl ? _message.url === vImageUrl : _message.isMain
+})).map((mediaItem) => {
+      return {
+        ...mediaItem,
+        id: mediaItem.id || mediaItem.url,
+        isMain: variantImageUrl ? mediaItem.url === variantImageUrl : mediaItem.isMain
           };
         })
-      } as Product['variants'][0];
+      } as unknown as ProductVariant;
     });
 
     // Adapter: Transform Backend Entity to Frontend Interface

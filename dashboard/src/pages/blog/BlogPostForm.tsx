@@ -96,10 +96,10 @@ export function BlogPostForm() {
           });
 
           if (current.products && current.products.length > 0) {
-            const selected = [...current.products]
-              .sort((a, b) => a.position - b.position)
-              .map(linked => flattenedProducts.find(fp => fp.id === linked.productId))
-              .filter((p): p is Product => p !== undefined);
+  const selected = [...current.products]
+  .sort((itemA, itemB) => itemA.position - itemB.position)
+  .map(linked => flattenedProducts.find(flatProduct => flatProduct.id === linked.productId))
+  .filter((productItem): productItem is Product => productItem !== undefined);
             setSelectedProducts(selected);
           }
         }
@@ -426,7 +426,7 @@ export function BlogPostForm() {
                         checked={isSelected}
                         onChange={() => {
                           if (isSelected) {
-                            setSelectedProducts(selectedProducts.filter(p => p.id !== product.id));
+                            setSelectedProducts(selectedProducts.filter(productItem => productItem.id !== product.id));
                           } else {
                             setSelectedProducts([...selectedProducts, product]);
                           }
@@ -528,7 +528,7 @@ export function BlogPostForm() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setSelectedProducts(selectedProducts.filter(p => p.id !== product.id))}
+                        onClick={() => setSelectedProducts(selectedProducts.filter(productItem => productItem.id !== product.id))}
                         className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
                       >
                         <Trash2 className="w-4 h-4" />

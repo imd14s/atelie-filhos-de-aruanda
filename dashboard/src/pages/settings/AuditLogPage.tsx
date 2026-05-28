@@ -48,7 +48,7 @@ export function AuditLogPage() {
   name="startDate"
   data-testid="audit-startDate"
   value={startDate}
-  onChange={(e) => setStartDate(e.target.value)}
+      onChange={(event) => setStartDate(event.target.value)}
   className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
 />
       <span className="text-gray-400">até</span>
@@ -57,7 +57,7 @@ export function AuditLogPage() {
   name="endDate"
   data-testid="audit-endDate"
   value={endDate}
-  onChange={(e) => setEndDate(e.target.value)}
+      onChange={(event) => setEndDate(event.target.value)}
   className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
 />
     </div>
@@ -65,7 +65,7 @@ export function AuditLogPage() {
   name="action"
   data-testid="audit-action"
   value={filterAction}
-  onChange={(e) => setFilterAction(e.target.value)}
+      onChange={(event) => setFilterAction(event.target.value)}
   className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
 >
       <option value="">Todas as Ações</option>
@@ -80,7 +80,7 @@ export function AuditLogPage() {
       data-testid="audit-resource"
       placeholder="Recurso"
       value={filterResource}
-      onChange={(e) => setFilterResource(e.target.value)}
+      onChange={(event) => setFilterResource(event.target.value)}
       className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
     />
     <input
@@ -89,7 +89,7 @@ export function AuditLogPage() {
       data-testid="audit-performedBy"
       placeholder="Usuário"
       value={filterPerformedBy}
-      onChange={(e) => setFilterPerformedBy(e.target.value)}
+      onChange={(event) => setFilterPerformedBy(event.target.value)}
       className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
     />
   </div>

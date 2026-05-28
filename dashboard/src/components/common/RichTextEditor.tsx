@@ -133,8 +133,7 @@ export function RichTextEditor({ value, onChange, placeholder, testId }: RichTex
                 }]
             ]
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }), []);
+}), []);
 
     return (
         <div className="gmail-editor-container" data-testid={testId}>

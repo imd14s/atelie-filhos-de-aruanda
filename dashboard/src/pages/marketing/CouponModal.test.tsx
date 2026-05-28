@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, cleanup, waitFor } from '../../test-utils';
 import { CouponModal } from './CouponModal';
 import { COUPON_LIMITS } from '../../types/marketing';
-import type { CreateCouponDTO } from '../../types/marketing';
+
 
 interface CouponValueScenario {
   readonly scenarioId: string;
