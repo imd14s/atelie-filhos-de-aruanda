@@ -13,6 +13,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@mercadopago/sdk-react": "^1.0.7",
     "@react-oauth/google": "^0.13.5",
     "@tailwindcss/vite": "^4.1.18",
     "@tensorflow/tfjs": "4.22.0",

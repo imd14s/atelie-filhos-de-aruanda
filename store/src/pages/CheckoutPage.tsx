@@ -10,10 +10,10 @@ import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
 import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
+import { CardPayment } from '@mercadopago/sdk-react';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
-import type { CardFormInstance } from '../types/mercadopago';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
-import { mapCardFormErrors, getFriendlyPaymentError, recycleCardForm } from '../utils/paymentUtils';
+import { getFriendlyPaymentError } from '../utils/paymentUtils';
 import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, CartItemForTotals } from '../utils/checkoutCalculations';
 import { useToast } from '../context/ToastContext';
 
@@ -112,16 +112,17 @@ const CheckoutPage: React.FC = () => {
 
     const { addToast } = useToast();
     const { mpInstance, loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
-    const cardFormRef = useRef<CardFormInstance | null>(null);
     const pendingOrderRef = useRef<CreateOrderData | null>(null);
     const successRef = useRef<HTMLDivElement>(null);
     const [isPaid, setIsPaid] = useState<boolean>(false);
 
-    // Refs lidas dentro dos callbacks do cardForm (onSubmit/onBinChange/onError).
-    // Mantemos cardForm montado uma vez por sessão; valores voláteis (total,
-    // selectedInstallments, addToast, handleFetchInstallments) NÃO entram nas
-    // deps do useEffect de mount — senão o iframe seria remontado a cada
-    // mudança, deixando o form trancado para o usuário até refresh.
+    // Quando true, o <CardPayment> renderiza com hidePaymentButton:false — fallback
+    // ativado se window.cardPaymentBrickController.getFormData não estiver
+    // disponível (ex: MP renomeou/removeu a API interna em update do sdk-react).
+    // Nesse cenário, o usuário usa o próprio botão do Brick em vez do nosso.
+    const [brickShowsOwnButton, setBrickShowsOwnButton] = useState<boolean>(false);
+
+    // Refs sincronizadas com state para callbacks de cartão salvo (handleFetchInstallments).
     const totalRef = useRef<number>(0);
     const selectedInstallmentsRef = useRef<number | null>(null);
     const addToastRef = useRef(addToast);
@@ -352,146 +353,59 @@ useEffect(() => {
     useEffect(() => { addToastRef.current = addToast; }, [addToast]);
     useEffect(() => { handleFetchInstallmentsRef.current = handleFetchInstallments; }, [handleFetchInstallments]);
 
-    // Monta o cardForm de forma imperativa, chamada do onClick que abre o form.
-    // Evita o useEffect que reage a state — esse padrão sofre com StrictMode
-    // (mount→cleanup→mount em dev), com race na disponibilidade do DOM e com
-    // re-execuções acidentais por mudança de dependência.
-    //
-    // Espera: nada (lê mpInstance/isConfigured/totalRef do escopo).
-    // Retorna: void. Atribui a instância em cardFormRef.current se conseguir.
-    // Idempotente: se já houver instância montada, retorna sem recriar.
-    const initCardFormInstance = useCallback(() => {
-        if (cardFormRef.current) return;
-        if (!mpInstance || !isConfigured) return;
-
-        let attempts = 0;
-        const MAX_ATTEMPTS = 30; // até ~3s aguardando o DOM ficar pronto após o setState do click
-
-        const tryMount = () => {
-            if (cardFormRef.current) return;
-            if (!mpInstance || !isConfigured) return;
-
-            const container = document.getElementById('cardNumber');
-            if (!container) {
-                if (attempts++ < MAX_ATTEMPTS) {
-                    setTimeout(tryMount, 100);
-                }
-                return;
-            }
-
-            try {
-                const cardFormConfig = mpInstance.cardForm({
-                    amount: totalRef.current.toFixed(2),
-                    autoMount: true,
-                    iframe: true,
-                    form: {
-                        id: 'form-checkout',
-                        cardNumber: { id: 'cardNumber', placeholder: '0000 0000 0000 0000' },
-                        expirationDate: { id: 'expirationDate', placeholder: 'MM/AA' },
-                        securityCode: { id: 'securityCode', placeholder: 'CVV' },
-                        cardholderName: { id: 'cardholderName' },
-                        identificationType: { id: 'identificationType' },
-                        identificationNumber: { id: 'identificationNumber' },
-                        issuer: { id: 'issuer' },
-                        installments: { id: 'installments' },
-                        cardholderEmail: { id: 'cardholderEmail' }
-                    },
-                    callbacks: {
-                        onFormMounted: (error: unknown) => {
-                            if (error) {
-                                cardFormRef.current = null;
-                            }
-                        },
-                        onBinChange: (bin: string) => {
-                            if (bin && bin.length >= 6) {
-                                handleFetchInstallmentsRef.current?.(totalRef.current, bin);
-                            }
-                        },
-                        onSubmit: async (event: React.FormEvent) => {
-                            event.preventDefault();
-                            setLoading(true);
-                            try {
-                                const liveConfig = cardFormRef.current;
-                                if (!liveConfig) throw new Error("Sistema de pagamento não inicializado.");
-
-                                const cardData = liveConfig.getCardFormData();
-                                if (!cardData || !cardData.token) throw new Error("Erro ao validar dados do cartão. Verifique os campos e tente novamente.");
-
-                                const pendingOrder = pendingOrderRef.current;
-                                if (pendingOrder) {
-                                    pendingOrder.paymentToken = cardData.token;
-                                    pendingOrder.installments = selectedInstallmentsRef.current ?? undefined;
-                                    pendingOrder.issuerId = cardData.issuer || null;
-
-                                    const brand = cardData.payment_method_id || (cardData as { paymentMethodId?: string }).paymentMethodId;
-                                    pendingOrder.paymentMethodId = brand || undefined;
-
-                                    const result = await orderService.createOrder(pendingOrder);
-                                    setSuccessOrder(result);
-                                    await cartService.clear();
-                                }
-                            } catch (cardError: unknown) {
-                                addToastRef.current(getFriendlyPaymentError(cardError), 'error');
-                                recycleCardForm(cardFormRef.current);
-                            } finally {
-                                setLoading(false);
-                                pendingOrderRef.current = null;
-                            }
-                        },
-                        onError: (errors: unknown[]) => {
-                            console.error('[Checkout] Erros no cardForm:', errors);
-                            const friendlyMessage = mapCardFormErrors(errors);
-                            if (friendlyMessage) {
-                                addToastRef.current(friendlyMessage, 'error');
-                            }
-                            setLoading(false);
-                        }
-                    }
-                });
-
-                cardFormRef.current = cardFormConfig;
-
-            } catch (mountError) {
-                console.error('[Checkout] cardForm mount failed:', mountError);
-            }
-        };
-
-        // setTimeout(0) garante que o React commitou o DOM (o <div id="cardNumber">
-        // só existe após o re-render disparado pelo setState do onClick).
-        setTimeout(tryMount, 0);
-    }, [mpInstance, isConfigured]);
-
     /**
-     * Desmonta a instância MP atual e libera a ref.
-     * Espera: nada. Retorna: void. Seguro chamar várias vezes.
+     * Aciona a tokenização do CardPayment Brick via a API global instalada
+     * pelo @mercadopago/sdk-react (`window.cardPaymentBrickController`).
+     * Como renderizamos o Brick com `hidePaymentButton: true` para preservar
+     * o botão único "Finalizar Pedido", precisamos disparar getFormData()
+     * manualmente em vez de aguardar o click no botão interno do Brick.
+     *
+     * Fallback: se `cardPaymentBrickController` ou `getFormData` não existem
+     * mais (ex: MP renomeou a API interna em um update), ativamos
+     * `brickShowsOwnButton`, instruímos o usuário a usar o botão do Brick e
+     * abortamos o fluxo atual sem quebrar — o próximo click do usuário no
+     * botão do Brick dispara o onSubmit do componente normalmente.
+     *
+     * Espera: nada (usa window). Retorna: dados tokenizados ou null em fallback.
      */
-    const teardownCardFormInstance = useCallback(() => {
-        if (!cardFormRef.current) return;
+    const submitBrickForm = useCallback(async (): Promise<{
+        token: string;
+        payment_method_id?: string;
+        issuer_id?: string;
+        installments?: number;
+    } | null> => {
+        const controller = (window as unknown as {
+            cardPaymentBrickController?: { getFormData?: () => Promise<unknown> };
+        }).cardPaymentBrickController;
+
+        if (!controller || typeof controller.getFormData !== 'function') {
+            setBrickShowsOwnButton(true);
+            addToastRef.current(
+                'Use o botão "Pagar" do formulário do cartão abaixo para concluir.',
+                'info'
+            );
+            return null;
+        }
+
         try {
-            cardFormRef.current.unmount();
-        } catch {
-            // SDK pode lançar se iframe já foi removido; ignoramos.
-        }
-        cardFormRef.current = null;
-    }, []);
-
-    // Cleanup quando o componente realmente desmonta (não no StrictMode mid-cycle).
-    useEffect(() => {
-        return () => {
-            teardownCardFormInstance();
-        };
-    }, [teardownCardFormInstance]);
-
-    // Atualiza o valor do formulário sem remontar
-    useEffect(() => {
-        if (cardFormRef.current && total) {
-            try {
-                cardFormRef.current.update('amount', total.toFixed(2));
- } catch (updateError) {
- console.warn('[Checkout] Erro ao atualizar valor (cardForm pode não estar pronto):', updateError);
+            const result = await controller.getFormData();
+            const data = result as { token?: string; payment_method_id?: string; issuer_id?: string; installments?: number };
+            if (!data?.token) {
+                addToastRef.current('Verifique os dados do cartão e tente novamente.', 'error');
+                return null;
             }
+            return {
+                token: data.token,
+                payment_method_id: data.payment_method_id,
+                issuer_id: data.issuer_id,
+                installments: data.installments
+            };
+        } catch (error) {
+            console.error('[Checkout] Brick getFormData falhou:', error);
+            addToastRef.current(getFriendlyPaymentError(error), 'error');
+            return null;
         }
-    }, [total]);
+    }, []);
 
 
     // Efeito para buscar parcelas ao selecionar cartão salvo
@@ -794,17 +708,30 @@ const handleRemoveCoupon = () => {
                     await cartService.clear();
                     setCvv('');
                 } else {
-                    const config = cardFormRef.current;
-                    if (!config) throw new Error("Sistema de pagamento não inicializado. Aguarde.");
-                    
-                    pendingOrderRef.current = order;
-                    const form = document.getElementById('form-checkout') as HTMLFormElement;
-                    if (form) {
-                        form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-                    } else {
-                        throw new Error("Formulário de cartão não encontrado.");
+                    // Cartão novo: tokeniza via <CardPayment> Brick e cria o pedido aqui.
+                    const brickData = await submitBrickForm();
+                    if (!brickData) {
+                        // Fallback ativado ou validação inválida — submitBrickForm já
+                        // emitiu o toast apropriado. Encerra o submit silenciosamente.
+                        setLoading(false);
+                        return;
                     }
-                    return;
+                    order.paymentToken = brickData.token;
+                    order.paymentMethodId = brickData.payment_method_id;
+                    order.issuerId = brickData.issuer_id || null;
+                    order.installments = brickData.installments ?? 1;
+
+                    const result = await orderService.createOrder(order);
+                    setSuccessOrder(result);
+                    trackPurchase(
+                        String(result.orderId),
+                        cart.map((item: CartItem) => ({ item_id: item.id, item_name: item.name, price: item.price, quantity: item.quantity })),
+                        total,
+                        currentShipping?.price,
+                        discount + pixDiscount,
+                        appliedCoupon?.code,
+                    );
+                    await cartService.clear();
                 }
             } else {
                 const result = await orderService.createOrder(order);
@@ -822,7 +749,6 @@ const handleRemoveCoupon = () => {
  } catch (orderError: unknown) {
  addToast(getFriendlyPaymentError(orderError), 'error');
             setCvv('');
-            recycleCardForm(cardFormRef.current);
         } finally {
             setLoading(false);
         }
@@ -1214,7 +1140,7 @@ const handleRemoveCoupon = () => {
                                 <div className="space-y-4">
                                     {isConfigured && config?.pix.active && (
                                         <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'pix' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
-                                            <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={(event) => { setFormData(prev => ({ ...prev, metodoPagamento: event.target.value as 'pix' | 'card' })); teardownCardFormInstance(); }} className="accent-[var(--azul-profundo)]" />
+                                            <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={(event) => setFormData(prev => ({ ...prev, metodoPagamento: event.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm italic font-bold">PIX</div>
                                                 <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Pix com {effectivePixDiscountPercent}% de desconto</span>
@@ -1224,7 +1150,7 @@ const handleRemoveCoupon = () => {
 
                                     {isConfigured && config?.card.active && (
                                         <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'card' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
-                                            <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={(event) => { setFormData(prev => ({ ...prev, metodoPagamento: event.target.value as 'pix' | 'card' })); if (isAddingNewCard) initCardFormInstance(); }} className="accent-[var(--azul-profundo)]" />
+                                            <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={(event) => setFormData(prev => ({ ...prev, metodoPagamento: event.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm">
                                                     <CreditCard size={20} />
@@ -1250,7 +1176,7 @@ const handleRemoveCoupon = () => {
                                                     {savedCards.map(card => (
                                                         <div
                                                             key={card.id}
-                                                            onClick={() => { setSelectedCardId(card.id); setIsAddingNewCard(false); teardownCardFormInstance(); }}
+                                                            onClick={() => { setSelectedCardId(card.id); setIsAddingNewCard(false); }}
                                                             className={`p-4 border flex items-center justify-between cursor-pointer transition-all ${selectedCardId === card.id && !isAddingNewCard ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white'}`}
                                                         >
                                                             <div className="flex items-center gap-4">
@@ -1264,7 +1190,7 @@ const handleRemoveCoupon = () => {
                                                         </div>
                                                     ))}
                                                     <button
-                                                        onClick={() => { setIsAddingNewCard(true); setSelectedCardId(null); initCardFormInstance(); }}
+                                                        onClick={() => { setIsAddingNewCard(true); setSelectedCardId(null); }}
                                                         className={`p-4 border border-dashed flex items-center justify-center gap-2 font-lato text-[10px] uppercase tracking-widest transition-all ${isAddingNewCard ? 'border-[var(--dourado-suave)] text-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)]/40 hover:border-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)]/60'}`}
                                                     >
                                                         + Novo Cartão
@@ -1285,65 +1211,50 @@ const handleRemoveCoupon = () => {
                                                             </div>
                                                         ) : (
                                                              <div className="md:col-span-2">
-                                                                 <form id="form-checkout" className="space-y-6">
-                                                                     <input 
-                                                                         type="email" 
-                                                                         id="cardholderEmail" 
-                                                                         value={formData.email} 
-                                                                         readOnly 
-                                                                         className="sr-only" 
-                                                                         tabIndex={-1} 
-                                                                         aria-hidden="true"
-                                                                     />
-                                                                     
-                                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                                                         <div className="md:col-span-2">
-                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Cartão</label>
-                                                                             <div id="cardNumber" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
-                                                                         </div>
-
-                                                                         <div className="md:col-span-2">
-                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Nome do Titular</label>
-                                                                             <input 
-                                                                                 type="text" 
-                                                                                 id="cardholderName" 
-                                                                                 placeholder="Como impresso no cartão" 
-                                                                                 className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm uppercase" 
-                                                                             />
-                                                                         </div>
-
-                                                                         <div>
-                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Vencimento</label>
-                                                                             <div id="expirationDate" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
-                                                                         </div>
-
-                                                                         <div>
-                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Código de Segurança</label>
-                                                                             <div id="securityCode" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
-                                                                         </div>
-
-                                                                         <div>
-                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Tipo de Documento</label>
-                                                                             <select id="identificationType" className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm"></select>
-                                                                         </div>
-
-                                                                         <div>
-                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Documento</label>
-                                                                             <input 
-                                                                                 type="text" 
-                                                                                 id="identificationNumber" 
-                                                                                 className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm" 
-                                                                             />
-                                                                         </div>
-
-                                                                         <div className="hidden">
-                                                                             <select id="issuer"></select>
-                                                                             <select id="installments"></select>
-                                                                         </div>
-                                                                     </div>
-
-
-                                                                 </form>
+                                                                <CardPayment
+                                                                    initialization={{
+                                                                        amount: Math.max(total, 0.01),
+                                                                        payer: { email: formData.email || undefined }
+                                                                    }}
+                                                                    customization={{
+                                                                        visual: {
+                                                                            hidePaymentButton: !brickShowsOwnButton,
+                                                                            hideFormTitle: true
+                                                                        },
+                                                                        paymentMethods: {
+                                                                            maxInstallments: config?.card?.maxInstallments || undefined
+                                                                        }
+                                                                    }}
+                                                                    onReady={() => {
+                                                                        // Brick montou — reseta flag de fallback caso tenha sido ativada antes.
+                                                                        setBrickShowsOwnButton(false);
+                                                                    }}
+                                                                    onSubmit={async (cardFormData) => {
+                                                                        // Só é chamado quando brickShowsOwnButton=true (botão interno visível).
+                                                                        // Quando o usuário usa o botão "Finalizar Pedido" nosso, o fluxo
+                                                                        // passa por handleSubmit → submitBrickForm → getFormData.
+                                                                        pendingOrderRef.current = pendingOrderRef.current || null;
+                                                                        if (pendingOrderRef.current) {
+                                                                            pendingOrderRef.current.paymentToken = cardFormData.token;
+                                                                            pendingOrderRef.current.paymentMethodId = cardFormData.payment_method_id;
+                                                                            pendingOrderRef.current.issuerId = cardFormData.issuer_id || null;
+                                                                            pendingOrderRef.current.installments = cardFormData.installments ?? 1;
+                                                                            try {
+                                                                                const result = await orderService.createOrder(pendingOrderRef.current);
+                                                                                setSuccessOrder(result);
+                                                                                await cartService.clear();
+                                                                            } catch (error) {
+                                                                                addToastRef.current(getFriendlyPaymentError(error), 'error');
+                                                                            } finally {
+                                                                                pendingOrderRef.current = null;
+                                                                            }
+                                                                        }
+                                                                    }}
+                                                                    onError={(brickError) => {
+                                                                        console.error('[Checkout] CardPayment Brick error:', brickError);
+                                                                        addToastRef.current(getFriendlyPaymentError(brickError), 'error');
+                                                                    }}
+                                                                />
                                                              </div>
                                                         )}
 

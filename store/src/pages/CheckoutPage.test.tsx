@@ -42,6 +42,15 @@ jest.mock('../context/ToastContext', () => {
 });
 // AuthContext was removed, using authService directly or localStorage as per project patterns
 jest.mock('../hooks/useMercadoPago');
+// @mercadopago/sdk-react: substitui CardPayment por placeholder testável e
+// initMercadoPago por noop — nenhum iframe real é montado nos testes unitários.
+jest.mock('@mercadopago/sdk-react', () => ({
+  initMercadoPago: jest.fn(),
+  CardPayment: (props: { onReady?: () => void }) => {
+    if (props.onReady) setTimeout(props.onReady, 0);
+    return null;
+  }
+}));
 jest.mock('../utils/imageUtils', () => ({
     getImageUrl: jest.fn((user) => user),
     isVideoUrl: jest.fn(() => false),

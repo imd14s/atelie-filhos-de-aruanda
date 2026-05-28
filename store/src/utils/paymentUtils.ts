@@ -105,50 +105,6 @@ export const getFriendlyPaymentError = (error: unknown): string => {
 };
 
 /**
- * Minimal contract for the lifecycle methods we need from a Mercado Pago
- * cardForm instance, declared here to keep this util free of MP SDK types.
- */
-export interface CardFormLifecycle {
-  unmount: () => void;
-  mount: () => void;
-}
-
-/**
- * Recycles a Mercado Pago cardForm instance after a failed payment attempt.
- *
- * Per official SDK docs the correct retry flow is `instance.unmount()` followed
- * by `instance.mount()` on the SAME instance — recreating via `mp.cardForm()`
- * (or via a React `key` remount) leaves orphan iframes and corrupts the SDK's
- * internal state, which manifests as the form appearing on screen but not
- * accepting any keystrokes until the user refreshes the page.
- *
- * The delay between unmount and mount gives the SDK time to flush its
- * internal queues (default 500ms aligns with the MP example).
- *
- * @param instance - The cardForm instance (or null if not yet initialised).
- * @param delayMs - Milliseconds to wait between unmount and mount. Defaults to 500.
- */
-export const recycleCardForm = (
-  instance: CardFormLifecycle | null,
-  delayMs: number = 500
-): void => {
-  if (!instance) return;
-  try {
-    instance.unmount();
-  } catch {
-    // SDK may throw if iframe was already detached; safe to ignore.
-  }
-  setTimeout(() => {
-    try {
-      instance.mount();
-    } catch {
-      // Same as above — at this point the worst case is the user needs to
-      // toggle PIX↔Cartão; we don't surface a toast for this transient error.
-    }
-  }, delayMs);
-};
-
-/**
  * Maps CardForm validation errors into a friendly pt-BR message.
  * @param errors - Array of CardForm field errors (each may carry a `field` name)
  * @returns Friendly pt-BR message pointing to the first invalid field, or empty string

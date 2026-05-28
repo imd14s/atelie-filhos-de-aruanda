@@ -1,5 +1,6 @@
 /* global MercadoPagoInstance */
 import { useState, useEffect, useRef } from 'react';
+import { initMercadoPago } from '@mercadopago/sdk-react';
 import { usePayment, PaymentSettings } from '../context/PaymentContext';
 
 const MP_SDK_SRC = 'https://sdk.mercadopago.com/js/v2';
@@ -13,6 +14,11 @@ interface UseMercadoPago {
   error: string | null;
   config: PaymentSettings['mercadoPago']['methods'] | null;
 }
+
+// Tracking module-level para inicializar o @mercadopago/sdk-react (Bricks) uma
+// única vez por chave pública. initMercadoPago é idempotente internamente, mas
+// manter o controle explícito ajuda a entender o ciclo de vida em código.
+let reactSdkInitializedKey: string | null = null;
 
 /**
  * Checks if the MP SDK script with data-mp-loaded attribute already
@@ -123,6 +129,14 @@ export const useMercadoPago = (): UseMercadoPago => {
             locale: 'pt-BR',
           });
           instanceCreated.current = true;
+
+          // Inicializa o @mercadopago/sdk-react (Bricks). Independe do mp.cardForm
+          // legado: o Brick <CardPayment> usa esta chave para tokenizar internamente.
+          if (reactSdkInitializedKey !== publicKey) {
+            initMercadoPago(publicKey, { locale: 'pt-BR' });
+            reactSdkInitializedKey = publicKey;
+          }
+
           if (!cancelled) {
             setMpInstance(mercadoPagoInstance);
             setSdkReady(true);
