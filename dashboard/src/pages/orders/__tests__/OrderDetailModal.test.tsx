@@ -431,8 +431,7 @@ describe('OrderDetailModal Component - DDT', () => {
 				/>
 			);
 
-			expect(screen.getByText('— Azul')).toBeInTheDocument();
-			expect(screen.getByText('/ G')).toBeInTheDocument();
+			expect(screen.getByText('Azul G')).toBeInTheDocument();
 		});
 
 		it('should not render color or size when absent', () => {
@@ -456,7 +455,7 @@ describe('OrderDetailModal Component - DDT', () => {
 			);
 
 			expect(screen.queryByText(/Azul/)).not.toBeInTheDocument();
-			expect(screen.queryByText(/\/ G/)).not.toBeInTheDocument();
+			expect(screen.queryByText(/\bG\b/)).not.toBeInTheDocument();
 		});
 	});
 
