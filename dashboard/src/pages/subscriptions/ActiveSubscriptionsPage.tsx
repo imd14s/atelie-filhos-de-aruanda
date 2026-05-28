@@ -54,10 +54,10 @@ export function ActiveSubscriptionsPage() {
   /**
    * Filters subscriptions based on search term.
    */
-const filteredSubscriptions = subscriptions.filter(sub =>
-  sub.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-  sub.userEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
-  sub.planName.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredSubscriptions = subscriptions.filter(subscription =>
+    subscription.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    subscription.userEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    subscription.planName.toLowerCase().includes(searchTerm.toLowerCase())
 );
 
   /**
@@ -78,16 +78,16 @@ const filteredSubscriptions = subscriptions.filter(sub =>
   /**
    * Formats document (CPF/CNPJ) for display.
    */
-const formatDocument = (doc: string | null): string => {
-  if (!doc) return '-';
-  const cleaned = doc.replace(/\D/g, '');
+  const formatDocument = (document: string | null): string => {
+    if (!document) return '-';
+    const cleaned = document.replace(/\D/g, '');
     if (cleaned.length === 11) {
       return `${cleaned.slice(0, 3)}.${cleaned.slice(3, 6)}.${cleaned.slice(6, 9)}-${cleaned.slice(9)}`;
     }
     if (cleaned.length === 14) {
       return `${cleaned.slice(0, 2)}.${cleaned.slice(2, 5)}.${cleaned.slice(5, 8)}/${cleaned.slice(8, 12)}-${cleaned.slice(12)}`;
     }
-    return doc;
+    return document;
   };
 
   /**
@@ -192,10 +192,10 @@ const formatDocument = (doc: string | null): string => {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {filteredSubscriptions.map((sub) => (
-                    <tr
-                      key={sub.subscriptionId}
-                      onClick={() => handleRowClick(sub)}
+    {filteredSubscriptions.map((subscription) => (
+      <tr
+        key={subscription.subscriptionId}
+        onClick={() => handleRowClick(subscription)}
                       className="hover:bg-gray-50 transition-colors cursor-pointer"
                     >
                       <td className="px-6 py-4">
@@ -203,17 +203,17 @@ const formatDocument = (doc: string | null): string => {
                           <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600">
                             <User size={16} />
                           </div>
-                          <span className="text-sm font-medium text-gray-900">{sub.userName}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm text-gray-600">{sub.userEmail}</span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm font-medium text-gray-900">{sub.planName}</span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm text-gray-600">{translateFrequency(sub.frequency)}</span>
+    <span className="text-sm font-medium text-gray-900">{subscription.userName}</span>
+            </div>
+          </td>
+          <td className="px-6 py-4">
+            <span className="text-sm text-gray-600">{subscription.userEmail}</span>
+          </td>
+          <td className="px-6 py-4">
+            <span className="text-sm font-medium text-gray-900">{subscription.planName}</span>
+          </td>
+          <td className="px-6 py-4">
+            <span className="text-sm text-gray-600">{translateFrequency(subscription.frequency)}</span>
                       </td>
                       <td className="px-6 py-4">
                         <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">

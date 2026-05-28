@@ -1,8 +1,6 @@
-
 import { render, screen, fireEvent, waitFor, cleanup } from '../../test-utils';
 import { ProductForm } from './ProductForm';
 import { CategoryService } from '../../services/CategoryService';
-import { ProductService } from '../../services/ProductService';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../../context/ToastContext';
 
@@ -15,27 +13,27 @@ jest.mock('../../context/ToastContext', () => ({
 }), { virtual: true });
 
 jest.mock('../../components/products/CreatableCategorySelect', () => ({
-    CreatableCategorySelect: ({ onChange, value, error }: { onChange: (val: string, name?: string) => void, value?: string, error?: string }) => (
-        <div data-testid="category-select">
-            <label htmlFor="category-input">Categoria</label>
-            <input 
-                id="category-input"
-                data-testid="category-input" 
-                value={value || ''}
-                onChange={(event) => {
-                    const val = event.target.value;
-                    onChange(val, val.startsWith('NEW_') ? 'Nova Cat' : undefined);
-                }} 
-            />
-            {error && <span data-testid="category-error">{error}</span>}
-        </div>
-    )
+  CreatableCategorySelect: ({ onChange, value, error }: { onChange: (changedValue: string, name?: string) => void, value?: string, error?: string }) => (
+    <div data-testid="category-select">
+      <label htmlFor="category-input">Categoria</label>
+      <input
+        id="category-input"
+        data-testid="category-input"
+        value={value || ''}
+        onChange={(event) => {
+          const changedValue = event.target.value;
+          onChange(changedValue, changedValue.startsWith('NEW_') ? 'Nova Cat' : undefined);
+        }}
+      />
+      {error && <span data-testid="category-error">{error}</span>}
+    </div>
+  )
 }));
 
 jest.mock('../../components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange, testId }: any) => (
-        <textarea data-testid={testId} value={value} onChange={e => onChange(e.target.value)} />
-    )
+  RichTextEditor: ({ value, onChange, testId }: { value?: string, onChange: (changedValue: string) => void, testId?: string }) => (
+    <textarea data-testid={testId} value={value} onChange={event => onChange(event.target.value)} />
+  )
 }));
 
 jest.mock('../../components/products/VariantsManager', () => ({
@@ -75,8 +73,8 @@ describe('ProductForm Category Reset Repro', () => {
             </MemoryRouter>
         );
 
-        // Wait for first render
-        const categorySelect = await screen.findByTestId('category-select');
+  // Wait for first render
+  await screen.findByTestId('category-select');
         const input = screen.getByTestId('category-input');
 
         // User types something immediately

@@ -80,8 +80,8 @@ export function AffiliateDetailPage() {
   const toggleSelectAllAvailable = () => {
     if (!commissions) return;
     const availableIds = commissions.commissions
-      .filter(c => c.status === CommissionStatus.AVAILABLE)
-      .map(c => c.id);
+  .filter(commission => commission.status === CommissionStatus.AVAILABLE)
+  .map(commission => commission.id);
 
     if (selectedCommissionIds.size === availableIds.length) {
       setSelectedCommissionIds(new Set());
@@ -216,7 +216,7 @@ export function AffiliateDetailPage() {
   };
 
   const availableCommissions = commissions?.commissions.filter(
-    c => c.status === CommissionStatus.AVAILABLE
+    commission => commission.status === CommissionStatus.AVAILABLE
   ) || [];
 
   const pendingCommissionsCount = commissions?.commissions.filter(
@@ -224,8 +224,8 @@ export function AffiliateDetailPage() {
   ).length || 0;
 
   const selectedTotalValue = commissions?.commissions
-    .filter(c => selectedCommissionIds.has(c.id))
-    .reduce((sum, c) => sum + c.value, 0) || 0;
+  .filter(commission => selectedCommissionIds.has(commission.id))
+  .reduce((total, commission) => total + commission.value, 0) || 0;
 
   if (loading) {
     return (

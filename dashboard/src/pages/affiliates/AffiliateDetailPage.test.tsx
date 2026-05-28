@@ -132,7 +132,7 @@ describe('AffiliateDetailPage - Commission Payment', () => {
 
       await waitFor(() => {
         const checkboxes = screen.getAllByRole('checkbox');
-        const selectableCheckboxes = checkboxes.filter(cb => cb.getAttribute('aria-label')?.startsWith('Selecionar comissão'));
+        const selectableCheckboxes = checkboxes.filter(checkbox => checkbox.getAttribute('aria-label')?.startsWith('Selecionar comissão'));
         expect(selectableCheckboxes.length).toBe(2);
       });
     });
@@ -179,17 +179,17 @@ describe('AffiliateDetailPage - Commission Payment', () => {
         expect(screen.getByText(/Pagar Selecionadas/)).toBeInTheDocument();
       });
 
-      const checkboxes = screen.getAllByRole('checkbox').filter(
-        cb => cb.getAttribute('aria-label')?.startsWith('Selecionar comissão')
-      );
-      fireEvent.click(checkboxes[0]);
+  const checkboxes = screen.getAllByRole('checkbox').filter(
+    checkbox => checkbox.getAttribute('aria-label')?.startsWith('Selecionar comissão')
+  );
+  fireEvent.click(checkboxes[0]);
 
-      await waitFor(() => {
-        expect(screen.getByText(/Pagar Selecionadas \(1\)/)).toBeInTheDocument();
-      });
-    });
+  await waitFor(() => {
+    expect(screen.getByText(/Pagar Selecionadas \(1\)/)).toBeInTheDocument();
+  });
+});
 
-    it('deve selecionar todas comissões disponíveis ao clicar no checkbox do header', async () => {
+it('deve selecionar todas comissões disponíveis ao clicar no checkbox do header', async () => {
       renderDetailPage();
 
       await waitFor(() => {
@@ -267,49 +267,49 @@ describe('AffiliateDetailPage - Commission Payment', () => {
         expect(screen.getByText(/Pagar Selecionadas/)).toBeInTheDocument();
       });
 
-      const checkboxes = screen.getAllByRole('checkbox').filter(
-        cb => cb.getAttribute('aria-label')?.startsWith('Selecionar comissão')
-      );
-      fireEvent.click(checkboxes[0]);
+  const checkboxes = screen.getAllByRole('checkbox').filter(
+    checkbox => checkbox.getAttribute('aria-label')?.startsWith('Selecionar comissão')
+  );
+  fireEvent.click(checkboxes[0]);
 
-      const payButton = screen.getByText(/Pagar Selecionadas \(1\)/).closest('button')!;
-      fireEvent.click(payButton);
+  const payButton = screen.getByText(/Pagar Selecionadas \(1\)/).closest('button')!;
+  fireEvent.click(payButton);
 
-      await waitFor(() => {
-        expect(screen.getByText('Confirmar Pagamento de Comissões')).toBeInTheDocument();
-      });
-    });
+  await waitFor(() => {
+    expect(screen.getByText('Confirmar Pagamento de Comissões')).toBeInTheDocument();
+  });
+});
 
-    it('deve exibir resumo do pagamento no modal', async () => {
+it('deve exibir resumo do pagamento no modal', async () => {
       renderDetailPage();
 
       await waitFor(() => {
         expect(screen.getByText(/Pagar Selecionadas/)).toBeInTheDocument();
       });
 
-      const checkboxes = screen.getAllByRole('checkbox').filter(
-        cb => cb.getAttribute('aria-label')?.startsWith('Selecionar comissão')
-      );
-      fireEvent.click(checkboxes[0]);
+  const checkboxes = screen.getAllByRole('checkbox').filter(
+    checkbox => checkbox.getAttribute('aria-label')?.startsWith('Selecionar comissão')
+  );
+  fireEvent.click(checkboxes[0]);
 
-      const payButton = screen.getByText(/Pagar Selecionadas \(1\)/).closest('button')!;
-      fireEvent.click(payButton);
+  const payButton = screen.getByText(/Pagar Selecionadas \(1\)/).closest('button')!;
+  fireEvent.click(payButton);
 
-      await waitFor(() => {
-        expect(screen.getByText('Confirmar Pagamento de Comissões')).toBeInTheDocument();
-        expect(screen.getByText('1')).toBeInTheDocument();
-      });
-    });
+  await waitFor(() => {
+    expect(screen.getByText('Confirmar Pagamento de Comissões')).toBeInTheDocument();
+    expect(screen.getByText('1')).toBeInTheDocument();
+  });
+});
 
-    it('deve exibir dados bancários do afiliado no modal', async () => {
+it('deve exibir dados bancários do afiliado no modal', async () => {
       renderDetailPage();
 
       await waitFor(() => {
         expect(screen.getByText(/Pagar Selecionadas/)).toBeInTheDocument();
       });
 
-      const checkboxes = screen.getAllByRole('checkbox').filter(
-        cb => cb.getAttribute('aria-label')?.startsWith('Selecionar comissão')
+const checkboxes = screen.getAllByRole('checkbox').filter(
+  checkbox => checkbox.getAttribute('aria-label')?.startsWith('Selecionar comissão')
       );
       fireEvent.click(checkboxes[0]);
 
@@ -331,19 +331,19 @@ describe('AffiliateDetailPage - Commission Payment', () => {
         expect(screen.getByText(/Pagar Selecionadas/)).toBeInTheDocument();
       });
 
-      const checkboxes = screen.getAllByRole('checkbox').filter(
-        cb => cb.getAttribute('aria-label')?.startsWith('Selecionar comissão')
-      );
-      fireEvent.click(checkboxes[0]);
+  const checkboxes = screen.getAllByRole('checkbox').filter(
+    checkbox => checkbox.getAttribute('aria-label')?.startsWith('Selecionar comissão')
+  );
+  fireEvent.click(checkboxes[0]);
 
-      const payButton = screen.getByText(/Pagar Selecionadas \(1\)/).closest('button')!;
-      fireEvent.click(payButton);
+  const payButton = screen.getByText(/Pagar Selecionadas \(1\)/).closest('button')!;
+  fireEvent.click(payButton);
 
-      await waitFor(() => {
-        expect(screen.getByText('Confirmar Pagamento de Comissões')).toBeInTheDocument();
-      });
+  await waitFor(() => {
+    expect(screen.getByText('Confirmar Pagamento de Comissões')).toBeInTheDocument();
+  });
 
-      const cancelButton = screen.getByText('Cancelar');
+  const cancelButton = screen.getByText('Cancelar');
       fireEvent.click(cancelButton);
 
       await waitFor(() => {
@@ -401,29 +401,29 @@ describe('AffiliateDetailPage - Commission Payment', () => {
         expect(screen.getByText(/Pagar Selecionadas/)).toBeInTheDocument();
       });
 
-      const checkboxes = screen.getAllByRole('checkbox').filter(
-        cb => cb.getAttribute('aria-label')?.startsWith('Selecionar comissão')
-      );
-      fireEvent.click(checkboxes[0]);
+  const checkboxes = screen.getAllByRole('checkbox').filter(
+    checkbox => checkbox.getAttribute('aria-label')?.startsWith('Selecionar comissão')
+  );
+  fireEvent.click(checkboxes[0]);
 
-      const payButton = screen.getByText(/Pagar Selecionadas \(1\)/).closest('button')!;
-      fireEvent.click(payButton);
+  const payButton = screen.getByText(/Pagar Selecionadas \(1\)/).closest('button')!;
+  fireEvent.click(payButton);
 
-      await waitFor(() => {
-        expect(screen.getByText('Confirmar Pagamento de Comissões')).toBeInTheDocument();
-      });
+  await waitFor(() => {
+    expect(screen.getByText('Confirmar Pagamento de Comissões')).toBeInTheDocument();
+  });
 
-      const confirmButton = screen.getByText('Confirmar Pagamento');
-      fireEvent.click(confirmButton);
+  const confirmButton = screen.getByText('Confirmar Pagamento');
+  fireEvent.click(confirmButton);
 
-      await waitFor(() => {
-        expect(AffiliateAdminService.getAffiliateById).toHaveBeenCalledTimes(2);
-        expect(AffiliateAdminService.getAffiliateMetrics).toHaveBeenCalledTimes(2);
-        expect(AffiliateAdminService.getAffiliateCommissions).toHaveBeenCalledTimes(2);
-      });
-    });
+  await waitFor(() => {
+    expect(AffiliateAdminService.getAffiliateById).toHaveBeenCalledTimes(2);
+    expect(AffiliateAdminService.getAffiliateMetrics).toHaveBeenCalledTimes(2);
+    expect(AffiliateAdminService.getAffiliateCommissions).toHaveBeenCalledTimes(2);
+  });
+});
 
-    it('deve exibir erro quando pagamento falha', async () => {
+it('deve exibir erro quando pagamento falha', async () => {
       (AffiliateAdminService.payCommission as jest.Mock).mockRejectedValue(new Error('API Error'));
 
       renderDetailPage();
@@ -432,27 +432,27 @@ describe('AffiliateDetailPage - Commission Payment', () => {
         expect(screen.getByText(/Pagar Selecionadas/)).toBeInTheDocument();
       });
 
-      const checkboxes = screen.getAllByRole('checkbox').filter(
-        cb => cb.getAttribute('aria-label')?.startsWith('Selecionar comissão')
-      );
-      fireEvent.click(checkboxes[0]);
+  const checkboxes = screen.getAllByRole('checkbox').filter(
+    checkbox => checkbox.getAttribute('aria-label')?.startsWith('Selecionar comissão')
+  );
+  fireEvent.click(checkboxes[0]);
 
-      const payButton = screen.getByText(/Pagar Selecionadas \(1\)/).closest('button')!;
-      fireEvent.click(payButton);
+  const payButton = screen.getByText(/Pagar Selecionadas \(1\)/).closest('button')!;
+  fireEvent.click(payButton);
 
-      await waitFor(() => {
-        expect(screen.getByText('Confirmar Pagamento de Comissões')).toBeInTheDocument();
-      });
+  await waitFor(() => {
+    expect(screen.getByText('Confirmar Pagamento de Comissões')).toBeInTheDocument();
+  });
 
-      const confirmButton = screen.getByText('Confirmar Pagamento');
-      fireEvent.click(confirmButton);
+  const confirmButton = screen.getByText('Confirmar Pagamento');
+  fireEvent.click(confirmButton);
 
-      await waitFor(() => {
-        expect(screen.getByText(/Erro ao pagar comissões/)).toBeInTheDocument();
-      });
-    });
+  await waitFor(() => {
+    expect(screen.getByText(/Erro ao pagar comissões/)).toBeInTheDocument();
+  });
+});
 
-    it('deve limpar seleção após pagamento bem-sucedido', async () => {
+it('deve limpar seleção após pagamento bem-sucedido', async () => {
       (AffiliateAdminService.payCommission as jest.Mock).mockResolvedValue({
         commissionId: 'comm-001',
         affiliateId: 'aff-001',
@@ -466,28 +466,28 @@ describe('AffiliateDetailPage - Commission Payment', () => {
         expect(screen.getByText(/Pagar Selecionadas/)).toBeInTheDocument();
       });
 
-      const checkboxes = screen.getAllByRole('checkbox').filter(
-        cb => cb.getAttribute('aria-label')?.startsWith('Selecionar comissão')
-      );
-      fireEvent.click(checkboxes[0]);
+  const checkboxes = screen.getAllByRole('checkbox').filter(
+    checkbox => checkbox.getAttribute('aria-label')?.startsWith('Selecionar comissão')
+  );
+  fireEvent.click(checkboxes[0]);
 
-      const payButton = screen.getByText(/Pagar Selecionadas \(1\)/).closest('button')!;
-      fireEvent.click(payButton);
+  const payButton = screen.getByText(/Pagar Selecionadas \(1\)/).closest('button')!;
+  fireEvent.click(payButton);
 
-      await waitFor(() => {
-        expect(screen.getByText('Confirmar Pagamento de Comissões')).toBeInTheDocument();
-      });
-
-      const confirmButton = screen.getByText('Confirmar Pagamento');
-      fireEvent.click(confirmButton);
-
-      await waitFor(() => {
-        expect(screen.queryByText('Confirmar Pagamento de Comissões')).not.toBeInTheDocument();
-      });
-    });
+  await waitFor(() => {
+    expect(screen.getByText('Confirmar Pagamento de Comissões')).toBeInTheDocument();
   });
 
-  describe('Métricas de Pagamento', () => {
+  const confirmButton = screen.getByText('Confirmar Pagamento');
+  fireEvent.click(confirmButton);
+
+  await waitFor(() => {
+    expect(screen.queryByText('Confirmar Pagamento de Comissões')).not.toBeInTheDocument();
+  });
+});
+});
+
+describe('Métricas de Pagamento', () => {
     it('deve exibir card de Total Pago quando paidCommissions > 0', async () => {
       renderDetailPage();
 

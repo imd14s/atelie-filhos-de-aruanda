@@ -45,9 +45,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(userProfile);
         setIsAuthenticated(true);
         setIsSessionExpired(false);
-      } catch (error: any) {
+      } catch (error: unknown) {
         // Retry logic: if 401, wait and retry once after 500ms
-        if (error.response?.status === 401) {
+        const axiosError = error as { response?: { status?: number } };
+    if (axiosError.response?.status === 401) {
           try {
             await new Promise(resolve => setTimeout(resolve, 500));
             const userProfile = await AuthService.getCurrentUser();

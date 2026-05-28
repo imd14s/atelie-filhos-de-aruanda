@@ -100,7 +100,7 @@ const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [newCategoryName, setNewCategoryName] = useState<string | null>(null);
   const [isCreatingCategory, setIsCreatingCategory] = useState(false);
 
-const { register, handleSubmit, reset, setValue, watch, control, formState: { errors } } = useForm<FormData>({
+const { handleSubmit, reset, setValue, watch, control, formState: { errors } } = useForm<FormData>({
   resolver: zodResolver(schema) as unknown as Resolver<FormData>,
   defaultValues: {
     tenantId: '1',
@@ -194,14 +194,14 @@ const loadCategories = useCallback(async () => {
     } catch (error) {
       console.error('Erro ao carregar produto', error);
     }
-  }, [id, reset]);
+  }, [id, setValue]);
 
 
   useEffect(() => {
     const init = async () => {
       // Carrega categorias PRIMEIRO antes de carregar o produto
-      if (categories.length === 0) {
-        const cats = await loadCategories();
+    if (categories.length === 0) {
+      await loadCategories();
         // Pequeno delay para garantir que o React atualizou o estado
         await new Promise(resolve => setTimeout(resolve, 100));
       }
@@ -243,7 +243,7 @@ const loadCategories = useCallback(async () => {
       }
     };
     init();
-  }, [id, loadCategories, loadProduct, reset, categories.length, watch]);
+  }, [id, loadCategories, loadProduct, reset, setValue, categories.length, watch]);
 
   // Sincronização Raiz -> Variantes (Herança) removida em favor de independência total de títulos/descrições
   // conforme solicitado. O formulário principal agora atua como o editor da variante selecionada.
@@ -1130,11 +1130,11 @@ const errorObj = error as Error;
             key={id || 'new'}
             categories={categories}
             value={field.value}
-            onChange={(val, newName) => {
-              field.onChange(val || '');
-              if (val && val.startsWith('NEW_') && newName) {
+            onChange={(categoryValue, newName) => {
+              field.onChange(categoryValue || '');
+              if (categoryValue && categoryValue.startsWith('NEW_') && newName) {
                 setNewCategoryName(newName);
-              } else if (!val || !val.startsWith('NEW_')) {
+              } else if (!categoryValue || !categoryValue.startsWith('NEW_')) {
                 setNewCategoryName(null);
               }
             }}

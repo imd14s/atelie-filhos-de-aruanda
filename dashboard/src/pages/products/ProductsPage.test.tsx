@@ -310,8 +310,8 @@ describe('ProductsPage Component', () => {
   await waitFor(() => {
     const tableBody = screen.getByRole('table').querySelector('tbody');
     const rows = tableBody?.querySelectorAll('tr') || [];
-    const rowProductData = [...rows].map(row => {
-      const titleEl = row.querySelector('[data-testid="product-title"]');
+    const rowProductData = [...rows].map(tableRow => {
+      const titleEl = tableRow.querySelector('[data-testid="product-title"]');
       const skuEl = row.querySelector('[data-testid="product-sku"]');
       const stockEl = row.querySelector('[data-testid="product-stock"]');
       return `${titleEl?.textContent || ''} ${skuEl?.textContent || ''} ${stockEl?.textContent || ''}`;

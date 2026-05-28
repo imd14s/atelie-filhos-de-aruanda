@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProductService } from '../../services/ProductService';
-import type { Product } from '../../types/product';
+import type { Product, ProductVariant } from '../../types/product';
 import { Package, Plus, Search, Edit, Trash2, Bell, Power } from 'lucide-react';
 import { StockAlertService, type StockAlertSettings } from '../../services/StockAlertService';
 import { calculatePriority, STOCK_COLORS, type ColorPreset } from '../../hooks/useStockAlerts';
 import clsx from 'clsx';
 import Skeleton from '../../components/ui/Skeleton';
 import { getImageUrl } from '../../utils/imageUtils';
+
+interface DisplayProduct extends Product {
+  displayId: string;
+  displayVariant?: ProductVariant;
+}
 
 export function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -186,9 +191,9 @@ export function ProductsPage() {
    * Returns: Array of display items with displayId and displayVariant properties.
    */
   const displayProducts = (() => {
-    let items: any[];
+    let items: DisplayProduct[];
     if (displayMode === 'variant') {
-      items = safeProducts.flatMap(product => 
+      items = safeProducts.flatMap(product =>
         (product.variants || []).map(variant => ({
           ...product,
           displayId: `${product.id}-${variant.id}`,
@@ -196,7 +201,7 @@ export function ProductsPage() {
         }))
       );
     } else {
-      items = safeProducts.map(p => ({ ...p, displayId: p.id, displayVariant: p.variants?.find((v: any) => v.id === p.parentVariantId || v.isMain) || p.variants?.[0] }));
+      items = safeProducts.map(productItem => ({ ...productItem, displayId: productItem.id, displayVariant: productItem.variants?.find(variantEntry => variantEntry.id === productItem.parentVariantId || variantEntry.isMain) || productItem.variants?.[0] }));
     }
 
     if (debouncedSearch.trim()) {
@@ -311,7 +316,7 @@ export function ProductsPage() {
             </thead>
             <tbody key={displayMode} className="divide-y divide-gray-100">
               {loading && safeProducts.length === 0 ? (
-                [...Array(5)].map((_, index) => (
+                [...Array(5)].map((_unused, index) => (
                   <tr key={index}>
                     <td className="p-4">
                       <div className="flex items-center gap-3">
@@ -341,12 +346,12 @@ export function ProductsPage() {
                       </td>
                     </tr>
                   ) : (
-                    displayProducts.map((item: any) => {
-                      const variant = item.displayVariant;
-                      const isVariantMode = displayMode === 'variant';
-                      const mainVariant = item.variants?.find((v: any) => v.id === item.parentVariantId || v.isMain) || item.variants?.[0];
-                      const isMainVariant = variant?.id === mainVariant?.id;
-                      const hasIntegrityError = displayMode === 'product' && item.parentVariantId && !item.variants?.some((v: any) => v.id === item.parentVariantId);
+    displayProducts.map((item: DisplayProduct) => {
+      const variant = item.displayVariant;
+      const isVariantMode = displayMode === 'variant';
+      const mainVariant = item.variants?.find(variantEntry => variantEntry.id === item.parentVariantId || variantEntry.isMain) || item.variants?.[0];
+      const isMainVariant = variant?.id === mainVariant?.id;
+      const hasIntegrityError = displayMode === 'product' && item.parentVariantId && !item.variants?.some(variantEntry => variantEntry.id === item.parentVariantId);
 
                       const imageUrl = variant?.imageUrl;
                       const title = variant?.title || "Título Indisponível";
@@ -355,7 +360,7 @@ export function ProductsPage() {
                       // listagem queremos um preview de texto puro, então removemos
                       // as tags. O HTML é preservado intacto no detalhe do produto.
                       const description = rawDescription.replace(/<[^>]*>/g, '').trim() || "Sem descrição";
-              const sku = variant?.sku;
+              const productSku = variant?.sku;
               const color = variant?.color;
               const size = variant?.size;
               const price = variant?.price;
@@ -398,9 +403,9 @@ export function ProductsPage() {
         >
           {hasIntegrityError ? `ERRO: ${title}` : title}
         </p>
-                    {sku && (
-                      <span data-testid="product-sku" className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">
-                        {sku}
+{productSku && (
+      <span data-testid="product-sku" className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">
+        {productSku}
                       </span>
                     )}
                     {color && (
@@ -437,7 +442,7 @@ export function ProductsPage() {
               );
             }
 
-                              let priority = calculatePriority(stock, alertSettings);
+                              const priority = calculatePriority(stock, alertSettings);
                               const preset = priority ? STOCK_COLORS[priority.color as ColorPreset] : null;
 
                               return (

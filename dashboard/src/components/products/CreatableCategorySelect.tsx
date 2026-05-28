@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import CreatableSelect from 'react-select/creatable';
 import type { Category } from '../../types/category';
 
@@ -21,9 +21,9 @@ interface CreatableCategorySelectProps {
 export function CreatableCategorySelect({ categories, value, onChange, onCreateCategory, error, testId, isLoading = false }: CreatableCategorySelectProps) {
   const [extraOptions, setExtraOptions] = useState<CategoryOption[]>([]);
 
-  const baseOptions = useMemo(() => categories.map((cat) => ({
-    value: cat.id,
-    label: cat.name,
+  const baseOptions = useMemo(() => categories.map((category) => ({
+    value: category.id,
+    label: category.name,
     isNew: false,
   })), [categories]);
 
@@ -34,7 +34,7 @@ export function CreatableCategorySelect({ categories, value, onChange, onCreateC
     if (value.startsWith('NEW_')) {
       return { value, label: value.replace('NEW_', ''), isNew: true };
     }
-    return localOptions.find((opt) => opt.value === value) || null;
+    return localOptions.find((option) => option.value === value) || null;
   }, [value, localOptions]);
 
   const handleChange = (newValue: unknown) => {
@@ -43,12 +43,12 @@ export function CreatableCategorySelect({ categories, value, onChange, onCreateC
       return;
     }
 
-    const val = newValue as { value: string; label: string; __isNew__?: boolean };
-    if (val.__isNew__) {
-      onChange(`NEW_${val.label}`, val.label);
-    } else {
-      onChange(val.value);
-    }
+  const selectedValue = newValue as { value: string; label: string; __isNew__?: boolean };
+  if (selectedValue.__isNew__) {
+    onChange(`NEW_${selectedValue.label}`, selectedValue.label);
+  } else {
+    onChange(selectedValue.value);
+  }
   };
 
   const handleCreateOption = async (inputValue: string) => {
@@ -62,15 +62,15 @@ export function CreatableCategorySelect({ categories, value, onChange, onCreateC
     try {
       const categoryId = await onCreateCategory(inputValue);
       setExtraOptions((prev) => {
-        const withoutTemp = prev.filter((opt) => opt.value !== tempValue);
-        if (!baseOptions.some((opt) => opt.value === categoryId) && !withoutTemp.some((opt) => opt.value === categoryId)) {
+    const withoutTemp = prev.filter((option) => option.value !== tempValue);
+    if (!baseOptions.some((option) => option.value === categoryId) && !withoutTemp.some((option) => option.value === categoryId)) {
           withoutTemp.push({ value: categoryId, label: inputValue, isNew: false });
         }
         return withoutTemp;
       });
       onChange(categoryId);
     } catch {
-      setExtraOptions((prev) => prev.filter((opt) => opt.value !== tempValue));
+      setExtraOptions((prev) => prev.filter((option) => option.value !== tempValue));
       onChange('');
     }
   };
@@ -78,8 +78,8 @@ export function CreatableCategorySelect({ categories, value, onChange, onCreateC
   const isValidNewOption = (inputValue: string, _selectValue: unknown, selectOptions: readonly unknown[]) => {
     if (inputValue.trim().length < 3) return false;
     const exactMatch = selectOptions.some(
-      (opt) => {
-        const label = (opt as { label?: string }).label;
+    (option) => {
+    const label = (option as { label?: string }).label;
         return label?.toLowerCase() === inputValue.trim().toLowerCase();
       }
     );
@@ -93,9 +93,9 @@ export function CreatableCategorySelect({ categories, value, onChange, onCreateC
         style={{ opacity: 0, position: 'absolute', pointerEvents: 'none' }}
         data-testid={testId}
         value={value || ''}
-        onChange={(e) => {
-          onChange(e.target.value);
-        }}
+  onChange={(event) => {
+    onChange(event.target.value);
+  }}
       />
       <CreatableSelect
         inputId="product-category-select"
