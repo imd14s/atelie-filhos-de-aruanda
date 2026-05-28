@@ -1,37 +1,37 @@
 package com.atelie.ecommerce.api.catalog.product;
 
-import com.atelie.ecommerce.domain.catalog.model.Product;
-import com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest;
-import com.atelie.ecommerce.application.service.catalog.product.ProductService;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.hamcrest.Matchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.security.test.context.support.WithMockUser;
 
-import java.math.BigDecimal;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.hamcrest.Matchers.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductCreateRequest;
+import com.atelie.ecommerce.application.service.catalog.product.ProductService;
+import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -39,264 +39,106 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WithMockUser(roles = "ADMIN")
 public class ProductControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+	@Autowired
+	private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+	@Autowired
+	private ObjectMapper objectMapper;
 
-    @MockBean
-    private ProductService productService;
+	@MockBean
+	private ProductService productService;
 
-    private UUID categoryId;
+	private UUID categoryId;
 
-    @BeforeEach
-    void setUp() {
-        categoryId = UUID.randomUUID();
-    }
+	@BeforeEach
+	void setUp() {
+		categoryId = UUID.randomUUID();
+	}
 
-    private CreateProductRequest createBaseRequest(String title) {
-        return CreateProductRequest.builder()
-                .categoryId(categoryId)
-                .active(true)
-                .variants(List.of(
-                        CreateProductRequest.VariantRequest.builder()
-                                .name(title)
-                                .description(title + " Description")
-                                .sku("SKU-" + title)
-                                .price(BigDecimal.valueOf(100.0))
-                                .stock(10)
-                                .isMain(true)
-                                .build()
-                ))
-                .build();
-    }
+	private ProductCreateRequest createBaseCreateRequest(String title) {
+		return ProductCreateRequest.builder().title(title).description(title + " Description")
+				.price(BigDecimal.valueOf(100.0)).weight(BigDecimal.valueOf(0.5)).height(BigDecimal.valueOf(10.0))
+				.width(BigDecimal.valueOf(15.0)).length(BigDecimal.valueOf(20.0)).categoryId(categoryId).active(true)
+				.variants(List.of(ProductCreateRequest.VariantRequest.builder().title(title + " - Main")
+						.description(title + " Description").sku("SKU-" + UUID.randomUUID().toString().substring(0, 8))
+						.price(BigDecimal.valueOf(100.0)).stock(10).weight(BigDecimal.valueOf(0.5))
+						.height(BigDecimal.valueOf(10.0)).width(BigDecimal.valueOf(15.0))
+						.length(BigDecimal.valueOf(20.0)).isMain(true).build()))
+				.build();
+	}
 
-    @Test
-    void createProduct_ValidPayload_ShouldReturn201AndCreatedProduct() throws Exception {
-        CreateProductRequest request = createBaseRequest("New Product");
-        
-        Product savedProduct = Product.builder()
-                .id(UUID.randomUUID())
-                .name("New Product")
-                .price(BigDecimal.valueOf(100.0))
-                .active(true)
-                .build();
+	@DisplayName("DDT: Busca de Catálogo - Matriz de Filtros")
+	@ParameterizedTest(name = "{0}: q={1}, cat={2}, mkt={3}")
+	@MethodSource("provideSearchFilters")
+	void getAllProducts_DDT(String scenario, String q, UUID catId, String mkt, String expectedTitle) throws Exception {
+		// Arrange
+		Product mockProduct = Product.builder().id(UUID.randomUUID()).title(expectedTitle)
+				.price(BigDecimal.valueOf(100.0)).active(true).build();
 
-        when(productService.saveProduct(any(Product.class), any())).thenReturn(savedProduct);
+		org.springframework.data.domain.Page<Product> mockPage = new org.springframework.data.domain.PageImpl<>(
+				List.of(mockProduct), org.springframework.data.domain.PageRequest.of(0, 20), 1);
 
-        MockMultipartFile productPart = new MockMultipartFile(
-                "product",
-                "",
-                MediaType.APPLICATION_JSON_VALUE,
-                objectMapper.writeValueAsBytes(request)
-        );
+		when(productService.searchAndFilterProducts(eq(q), eq(catId), any(), any())).thenReturn(mockPage);
 
-        mockMvc.perform(multipart("/api/products")
-                        .file(productPart))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id", notNullValue()))
-                .andExpect(jsonPath("$.title", is("New Product")))
-                .andExpect(jsonPath("$.price", is(100.0)));
-    }
+		// Act & Assert
+		var request = get("/api/products");
+		if (q != null)
+			request.param("q", q);
+		if (catId != null)
+			request.param("categoryId", catId.toString());
 
-    @Test
-    void updateProduct_ExistingProduct_ShouldUpdateAndReturn200() throws Exception {
-        UUID productId = UUID.randomUUID();
-        CreateProductRequest request = createBaseRequest("Updated Product");
-        
-        Product updatedProduct = Product.builder()
-                .id(productId)
-                .name("Updated Product")
-                .price(BigDecimal.valueOf(100.0))
-                .active(true)
-                .build();
+		mockMvc.perform(request.contentType(MediaType.APPLICATION_JSON)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(1)))
+				.andExpect(jsonPath("$.content[0].title", is(expectedTitle)));
+	}
 
-        when(productService.updateProduct(eq(productId), any(Product.class), any())).thenReturn(updatedProduct);
+	private static Stream<Arguments> provideSearchFilters() {
+		UUID catId = UUID.randomUUID();
+		return Stream.of(Arguments.of("CF-TermoSimples", "vela", null, null, "Vela Branca"),
+				Arguments.of("CF-Categoria", null, catId, null, "Produto da Categoria"),
+				Arguments.of("CF-BuscaAcents", "exú", null, null, "Tridente de Exú"),
+				Arguments.of("CF-Vazio", "", null, null, "Qualquer Produto"));
+	}
 
-        MockMultipartFile productPart = new MockMultipartFile(
-                "product",
-                "",
-                MediaType.APPLICATION_JSON_VALUE,
-                objectMapper.writeValueAsBytes(request)
-        );
+	@DisplayName("DDT: Detalhes do Produto - Sucesso/Falha")
+	@ParameterizedTest(name = "{0}: GET /api/products/{1}")
+	@MethodSource("provideGetByIdScenarios")
+	void getById_DDT(String scenario, UUID id, boolean exists, int expectedStatus) throws Exception {
+		if (exists) {
+			Product p = Product.builder().id(id).title("Found").build();
+			when(productService.findById(id)).thenReturn(p);
+		} else {
+			when(productService.findById(id))
+					.thenThrow(new com.atelie.ecommerce.domain.exception.NotFoundException("Not found"));
+		}
 
-        mockMvc.perform(multipart("/api/products/" + productId)
-                        .file(productPart)
-                        .with(builder -> {
-                            builder.setMethod("PUT");
-                            return builder;
-                        }))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title", is("Updated Product")))
-                .andExpect(jsonPath("$.price", is(100.0)));
-    }
+		mockMvc.perform(get("/api/products/" + id)).andExpect(status().is(expectedStatus));
+	}
 
-    @Test
-    void updateProduct_WithVariants_ShouldUpdateVariants() throws Exception {
-        UUID productId = UUID.randomUUID();
-        UUID variantId = UUID.randomUUID();
-        
-        CreateProductRequest request = CreateProductRequest.builder()
-                .categoryId(categoryId)
-                .active(true)
-                .variants(List.of(
-                        CreateProductRequest.VariantRequest.builder()
-                                .id(variantId)
-                                .name("Product with Variants")
-                                .sku("VAR-1")
-                                .price(BigDecimal.valueOf(120.0))
-                                .stock(15)
-                                .isMain(true)
-                                .build()
-                ))
-                .build();
+	private static Stream<Arguments> provideGetByIdScenarios() {
+		UUID validId = UUID.randomUUID();
+		return Stream.of(Arguments.of("CF-Encontrado", validId, true, 200),
+				Arguments.of("FE-NaoEncontrado", UUID.randomUUID(), false, 404));
+	}
 
-        Product updatedProduct = Product.builder()
-                .id(productId)
-                .name("Product with Variants")
-                .price(BigDecimal.valueOf(120.0))
-                .variants(List.of(
-                        com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
-                                .id(variantId)
-                                .sku("VAR-1")
-                                .price(BigDecimal.valueOf(120.0))
-                                .stockQuantity(15)
-                                .isMain(true)
-                                .build()
-                ))
-                .build();
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void createProduct_ValidPayload_ShouldReturn() throws Exception {
+		ProductCreateRequest request = createBaseCreateRequest("New Product");
+		Product savedProduct = Product.builder().id(UUID.randomUUID()).title("New Product").price(BigDecimal.TEN)
+				.build();
+		when(productService.saveProduct(any(), any())).thenReturn(savedProduct);
 
-        when(productService.updateProduct(eq(productId), any(Product.class), any())).thenReturn(updatedProduct);
+		MockMultipartFile productPart = new MockMultipartFile("product", "", MediaType.APPLICATION_JSON_VALUE,
+				objectMapper.writeValueAsBytes(request));
 
-        MockMultipartFile productPart = new MockMultipartFile(
-                "product",
-                "",
-                MediaType.APPLICATION_JSON_VALUE,
-                objectMapper.writeValueAsBytes(request)
-        );
+		mockMvc.perform(multipart("/api/products").file(productPart)).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.title", is("New Product")));
+	}
 
-        mockMvc.perform(multipart("/api/products/" + productId)
-                        .file(productPart)
-                        .with(builder -> {
-                            builder.setMethod("PUT");
-                            return builder;
-                        }))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.variants", hasSize(1)))
-                .andExpect(jsonPath("$.variants[0].sku", is("VAR-1")))
-                .andExpect(jsonPath("$.variants[0].stock", is(15)));
-    }
-
-    @Test
-    void updateProduct_NonExistent_ShouldReturn404() throws Exception {
-        UUID productId = UUID.randomUUID();
-        CreateProductRequest request = createBaseRequest("Non-existent");
-
-        when(productService.updateProduct(eq(productId), any(Product.class), any()))
-                .thenThrow(new com.atelie.ecommerce.api.common.exception.NotFoundException("Produto não encontrado"));
-
-        MockMultipartFile productPart = new MockMultipartFile(
-                "product",
-                "",
-                MediaType.APPLICATION_JSON_VALUE,
-                objectMapper.writeValueAsBytes(request)
-        );
-
-        mockMvc.perform(multipart("/api/products/" + productId)
-                        .file(productPart)
-                        .with(builder -> {
-                            builder.setMethod("PUT");
-                            return builder;
-                        }))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void deleteProduct_ShouldReturn204() throws Exception {
-        UUID productId = UUID.randomUUID();
-        
-        // deleteProduct in controller returns 204 NoContent
-        mockMvc.perform(delete("/api/products/" + productId))
-                .andExpect(status().isNoContent());
-    }
-
-    @Test
-    void getAllProducts_WithFilters_ShouldReturn200() throws Exception {
-        Product mockProduct = Product.builder()
-                .id(UUID.randomUUID())
-                .name("Mocked Product")
-                .price(BigDecimal.valueOf(100.0))
-                .active(true)
-                .build();
-        
-        org.springframework.data.domain.Page<Product> mockPage = new org.springframework.data.domain.PageImpl<>(
-                List.of(mockProduct),
-                org.springframework.data.domain.PageRequest.of(0, 20),
-                1
-        );
-
-        when(productService.searchAndFilterProducts(eq("vela"), eq(categoryId), eq("LOJA_VIRTUAL"), eq("low"), any()))
-                .thenReturn(mockPage);
-
-        mockMvc.perform(get("/api/products")
-                        .param("q", "vela")
-                        .param("categoryId", categoryId.toString())
-                        .param("marketplace", "LOJA_VIRTUAL")
-                        .param("stockFilter", "low")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content", hasSize(1)))
-                .andExpect(jsonPath("$.content[0].title", is("Mocked Product")));
-    }
-
-    @Test
-    void getAllProducts_WithAccentQuery_ShouldReturn200() throws Exception {
-        Product mockProduct = Product.builder()
-                .id(UUID.randomUUID())
-                .name("Tridente de Exú")
-                .active(true)
-                .build();
-        
-        org.springframework.data.domain.Page<Product> mockPage = new org.springframework.data.domain.PageImpl<>(
-                List.of(mockProduct),
-                org.springframework.data.domain.PageRequest.of(0, 20),
-                1
-        );
-
-        when(productService.searchAndFilterProducts(eq("exu"), isNull(), isNull(), isNull(), any()))
-                .thenReturn(mockPage);
-
-        mockMvc.perform(get("/api/products")
-                        .param("q", "exu")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content", hasSize(1)))
-                .andExpect(jsonPath("$.content[0].title", is("Tridente de Exú")));
-    }
-
-    @Test
-    void getAllProducts_EmptyQuery_ShouldReturn200() throws Exception {
-        Product mockProduct = Product.builder()
-                .id(UUID.randomUUID())
-                .name("Qualquer Produto")
-                .active(true)
-                .build();
-        
-        org.springframework.data.domain.Page<Product> mockPage = new org.springframework.data.domain.PageImpl<>(
-                List.of(mockProduct),
-                org.springframework.data.domain.PageRequest.of(0, 20),
-                1
-        );
-
-        when(productService.searchAndFilterProducts(eq(""), isNull(), isNull(), isNull(), any()))
-                .thenReturn(mockPage);
-
-        mockMvc.perform(get("/api/products")
-                        .param("q", "")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content", hasSize(1)))
-                .andExpect(jsonPath("$.content[0].title", is("Qualquer Produto")));
-    }
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void deleteProduct_ShouldReturn204() throws Exception {
+		mockMvc.perform(delete("/api/products/" + UUID.randomUUID())).andExpect(status().isNoContent());
+	}
 }

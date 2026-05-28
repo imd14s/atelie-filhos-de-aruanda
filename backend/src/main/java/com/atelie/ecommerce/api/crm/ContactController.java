@@ -1,28 +1,28 @@
 package com.atelie.ecommerce.api.crm;
 
-import com.atelie.ecommerce.api.crm.dto.ContactRequest;
-import com.atelie.ecommerce.application.service.crm.CustomerMessageService;
-import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 import lombok.RequiredArgsConstructor;
+
+import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import com.atelie.ecommerce.application.dto.crm.ContactRequest;
+import com.atelie.ecommerce.application.service.crm.CustomerMessageService;
+import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 
 @RestController
 @RequestMapping("/api/contact")
 @RequiredArgsConstructor
 public class ContactController {
 
-    private final CustomerMessageService messageService;
+	private final CustomerMessageService messageService;
 
-    @PostMapping
-    public ResponseEntity<Void> submit(@RequestBody ContactRequest request) {
-        CustomerMessage message = CustomerMessage.builder()
-                .name(request.getName())
-                .email(request.getEmail())
-                .subject(request.getSubject())
-                .message(request.getMessage())
-                .build();
-        messageService.receiveContactForm(message);
-        return ResponseEntity.ok().build();
-    }
+	@PostMapping
+	public ResponseEntity<Void> submit(@Valid @RequestBody ContactRequest request) {
+		CustomerMessage message = CustomerMessage.builder().name(request.name()).email(request.email())
+				.subject(request.subject()).message(request.message()).build();
+		messageService.receiveContactForm(message);
+		return ResponseEntity.noContent().build();
+	}
 }

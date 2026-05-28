@@ -1,20 +1,31 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.application.service.marketing.NewsletterService;
-import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
+import java.util.UUID;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import jakarta.validation.Valid;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.UUID;
+import com.atelie.ecommerce.api.marketing.mapper.NewsletterMapper;
+import com.atelie.ecommerce.application.dto.marketing.NewsletterMessageResponse;
+import com.atelie.ecommerce.application.dto.marketing.NewsletterTokenRequest;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.marketing.NewsletterService;
 
 @Slf4j
 @RestController
@@ -22,81 +33,72 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class NewsletterController {
 
-    private final NewsletterService newsletterService;
+	private final NewsletterService newsletterService;
+	private final NewsletterMapper newsletterMapper;
 
-    @PostMapping("/subscribe")
-    public ResponseEntity<?> subscribe() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("message", "Você precisa estar logado para assinar a newsletter."));
-        }
+	@PostMapping("/subscriptions")
+	@PreAuthorize("isAuthenticated()")
+	public ResponseEntity<NewsletterMessageResponse> subscribe(@AuthenticationPrincipal UserPrincipal principal) {
+		if (principal == null) {
+			log.error("[NewsletterController] Tentativa de assinatura sem principal autenticado");
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+		}
+		String email = principal.getEmail();
+		log.info("[NewsletterController] Iniciando assinatura para email: {}", email);
+		newsletterService.subscribe(email);
+		return ResponseEntity.status(HttpStatus.CREATED).body(NewsletterMessageResponse
+				.ofEmail("Assinatura realizada com sucesso! Você receberá nossas novidades por e-mail.", email));
+	}
 
-        String email = auth.getName();
+	@PostMapping("/verifications")
+	public ResponseEntity<NewsletterMessageResponse> verify(@Valid @RequestBody NewsletterTokenRequest request) {
+		String message = newsletterService.verify(request.getToken());
+		return ResponseEntity.ok(NewsletterMessageResponse.ofEmail(message));
+	}
 
-        try {
-            newsletterService.subscribe(email);
-            return ResponseEntity.ok(Map.of(
-                    "message", "Assinatura realizada com sucesso! Você receberá nossas novidades por e-mail.",
-                    "email", email));
-        } catch (Exception e) {
-            log.error("Erro ao processar assinatura de newsletter para {}: {}", email, e.getMessage());
-            return ResponseEntity.internalServerError()
-                    .body(Map.of("message", "Erro ao processar assinatura."));
-        }
-    }
+	@PostMapping("/unsubscriptions")
+	public ResponseEntity<NewsletterMessageResponse> unsubscribe(@Valid @RequestBody NewsletterTokenRequest request) {
+		String message = newsletterService.unsubscribe(request.getToken());
+		return ResponseEntity.ok(NewsletterMessageResponse.ofEmail(message));
+	}
 
-    @PostMapping("/verify")
-    public ResponseEntity<?> verify(@RequestBody Map<String, String> request) {
-        String token = request.get("token");
-        if (token == null || token.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Token não fornecido."));
-        }
+	@DeleteMapping("/subscriptions")
+	@PreAuthorize("isAuthenticated()")
+	public ResponseEntity<NewsletterMessageResponse> unsubscribeAuthenticated(
+			@AuthenticationPrincipal UserPrincipal principal) {
+		if (principal == null) {
+			log.error("[NewsletterController] Tentativa de cancelamento sem principal autenticado");
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+		}
+		String email = principal.getEmail();
+		log.info("[NewsletterController] Iniciando cancelamento de assinatura para email: {}", email);
+		String message = newsletterService.unsubscribeByEmail(email);
+		return ResponseEntity.ok(NewsletterMessageResponse.ofEmail(message, email));
+	}
 
-        try {
-            String message = newsletterService.verify(token);
-            return ResponseEntity.ok(Map.of("message", message));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
-        } catch (Exception e) {
-            log.error("Error verifying token {}: {}", token, e.getMessage());
-            return ResponseEntity.internalServerError().body(Map.of("message", "Erro ao verificar inscrição."));
-        }
-    }
+	@GetMapping("/subscriptions/status")
+	@PreAuthorize("isAuthenticated()")
+	public ResponseEntity<Boolean> getSubscriptionStatus(@AuthenticationPrincipal UserPrincipal principal) {
+		if (principal == null) {
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+		}
+		String email = principal.getEmail();
+		boolean isSubscribed = newsletterService.isSubscribed(email);
+		return ResponseEntity.ok(isSubscribed);
+	}
 
-    @PostMapping("/unsubscribe")
-    public ResponseEntity<?> unsubscribe(@RequestBody Map<String, String> request) {
-        String token = request.get("token");
-        if (token == null || token.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Token não fornecido."));
-        }
+	@GetMapping("/subscribers")
+	@PreAuthorize("hasRole('ADMIN')")
+	public Page<com.atelie.ecommerce.application.dto.marketing.NewsletterSubscriberResponse> getAllSubscribers(
+			Pageable pageable) {
+		return newsletterService.getAllSubscribers(pageable).map(newsletterMapper::toResponse);
+	}
 
-        try {
-            String message = newsletterService.unsubscribe(token);
-            return ResponseEntity.ok(Map.of("message", message));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
-        } catch (Exception e) {
-            log.error("Error unsubscribing token {}: {}", token, e.getMessage());
-            return ResponseEntity.internalServerError().body(Map.of("message", "Erro ao cancelar inscrição."));
-        }
-    }
-
-    @GetMapping("/subscribers")
-    public Page<NewsletterSubscriber> getAllSubscribers(Pageable pageable) {
-        return newsletterService.getAllSubscribers(pageable);
-    }
-
-    @DeleteMapping("/subscribers/{id}")
-    public ResponseEntity<?> deleteSubscriber(@PathVariable UUID id) {
-        try {
-            newsletterService.deleteSubscriber(id);
-            return ResponseEntity.ok(Map.of("message", "Inscrito removido com sucesso."));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Inscrito não encontrado."));
-        } catch (Exception e) {
-            log.error("Error deleting subscriber {}: {}", id, e.getMessage());
-            return ResponseEntity.internalServerError().body(Map.of("message", "Erro ao remover inscrito."));
-        }
-    }
+	@DeleteMapping("/subscribers/{entityId}")
+	@PreAuthorize("hasRole('ADMIN')")
+	public ResponseEntity<Void> deleteSubscriber(@PathVariable UUID entityId,
+			@AuthenticationPrincipal UserPrincipal principal) {
+		newsletterService.deleteSubscriber(entityId, principal);
+		return ResponseEntity.noContent().build();
+	}
 }

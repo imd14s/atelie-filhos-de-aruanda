@@ -1,11 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.inventory.entity;
 
-import com.atelie.ecommerce.domain.inventory.MovementType;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import jakarta.persistence.*;
-import lombok.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
+
+import lombok.*;
+
+import jakarta.persistence.*;
+
+import com.atelie.ecommerce.domain.inventory.MovementType;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 
 @Entity
 @Table(name = "inventory_movements")
@@ -15,18 +18,19 @@ import java.util.UUID;
 public class InventoryMovementEntity {
 
     @Id
-    private UUID id;
+    @Column(name = "id")
+    private UUID movementId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id", nullable = false)
     private ProductEntity product;
 
     @Column(name = "variant_id")
-    private UUID variantId; // Nova coluna
+    private UUID variantId;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private MovementType type;
+    @Column(name = "movement_type", nullable = false)
+    private MovementType movementType;
 
     @Column(nullable = false)
     private Integer quantity;
@@ -39,12 +43,21 @@ public class InventoryMovementEntity {
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
+    // Compatibility getters/setters
     public UUID getId() {
-        return id;
+        return movementId;
     }
 
-    public void setId(UUID id) {
-        this.id = id;
+    public void setId(UUID movementId) {
+        this.movementId = movementId;
+    }
+
+    public MovementType getType() {
+        return movementType;
+    }
+
+    public void setType(MovementType movementType) {
+        this.movementType = movementType;
     }
 
     public ProductEntity getProduct() {
@@ -61,14 +74,6 @@ public class InventoryMovementEntity {
 
     public void setVariantId(UUID variantId) {
         this.variantId = variantId;
-    }
-
-    public MovementType getType() {
-        return type;
-    }
-
-    public void setType(MovementType type) {
-        this.type = type;
     }
 
     public Integer getQuantity() {
@@ -105,8 +110,8 @@ public class InventoryMovementEntity {
 
     @PrePersist
     protected void onCreate() {
-        if (id == null) {
-            id = UUID.randomUUID();
+        if (movementId == null) {
+            movementId = UUID.randomUUID();
         }
         if (createdAt == null) {
             createdAt = LocalDateTime.now();

@@ -1,21 +1,21 @@
 package com.atelie.ecommerce.domain.shipping.model;
 
-import lombok.*;
 import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.UUID;
+
+import lombok.*;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class ShippingProvider {
-    private UUID id;
-    private String name;
-    private boolean enabled;
-    private Map<String, Object> config;
-    private Map<String, Object> rules;
-    private Map<String, Object> headers;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+ private UUID providerId;
+	private String name;
+	private boolean enabled;
+	private ShippingConfig config;
+	private ShippingRuleSet rules;
+	private ShippingHeaders headers;
+	private LocalDateTime createdAt;
+	private LocalDateTime updatedAt;
 }

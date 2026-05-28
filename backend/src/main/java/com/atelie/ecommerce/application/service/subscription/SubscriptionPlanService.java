@@ -1,102 +1,172 @@
 package com.atelie.ecommerce.application.service.subscription;
 
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.transaction.annotation.Transactional;
-
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.atelie.ecommerce.application.service.subscription.SubscriptionPriceCalculator.PriceBreakdown;
+import com.atelie.ecommerce.domain.exception.MediaStorageException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
+import com.atelie.ecommerce.domain.media.MediaGateway;
+import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionPlanGateway;
+import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanTemplateEntity;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanTemplateRepository;
+
 @Service
+@RequiredArgsConstructor
 public class SubscriptionPlanService {
 
-    private final JpaSubscriptionPlanRepository planRepository;
-    private final com.atelie.ecommerce.infrastructure.service.media.MediaStorageService mediaStorageService;
+	private final SubscriptionPlanGateway planGateway;
+	private final MediaGateway mediaGateway;
+	private final MediaCleanupRegistrar mediaCleanupRegistrar;
+	private final SubscriptionPriceCalculator priceCalculator;
+	private final JpaSubscriptionPlanTemplateRepository templateRepository;
+	private final com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository planRepository;
 
-    public SubscriptionPlanService(JpaSubscriptionPlanRepository planRepository,
-            com.atelie.ecommerce.infrastructure.service.media.MediaStorageService mediaStorageService) {
-        this.planRepository = planRepository;
-        this.mediaStorageService = mediaStorageService;
-    }
+	@Transactional(readOnly = true)
+	public List<SubscriptionPlan> listAll() {
+		return planGateway.findAll();
+	}
 
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
-    public List<SubscriptionPlanEntity> listAll() {
-        List<SubscriptionPlanEntity> plans = planRepository.findAll();
-        plans.forEach(this::initializePlan);
-        return plans;
-    }
+	@Cacheable("subscription-plans")
+	@Transactional(readOnly = true)
+	public List<SubscriptionPlan> listActive() {
+		return planGateway.findActive();
+	}
 
-    @Cacheable("subscription-plans")
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
-    public List<SubscriptionPlanEntity> listActive() {
-        List<SubscriptionPlanEntity> plans = planRepository.findByActiveTrue();
-        plans.forEach(this::initializePlan);
-        return plans;
-    }
+	@Transactional(readOnly = true)
+	public SubscriptionPlan getById(UUID planId) {
+		return planGateway.findById(planId).orElseThrow(() -> new NotFoundException("Plano não encontrado"));
+	}
 
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
-    public SubscriptionPlanEntity getById(UUID id) {
-        SubscriptionPlanEntity plan = planRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Plano não encontrado"));
-        initializePlan(plan);
-        return plan;
-    }
+	@CacheEvict(value = "subscription-plans", allEntries = true)
+	@Transactional
+	public SubscriptionPlan savePlan(SubscriptionPlan domain, MultipartFile image) {
 
-    private void initializePlan(SubscriptionPlanEntity plan) {
-        if (plan.getFrequencyRules() != null) plan.getFrequencyRules().size();
-        if (plan.getProducts() != null) {
-            plan.getProducts().size();
-            plan.getProducts().forEach(p -> {
-                if (p.getProduct() != null) {
-                    p.getProduct().getName();
-                }
-            });
+		String oldImageUrl = null;
+		if (domain.getId() == null) {
+			domain.setId(UUID.randomUUID());
+		} else {
+			oldImageUrl = planGateway.findById(domain.getId()).map(SubscriptionPlan::getImageUrl).orElse(null);
+		}
+
+		if (image != null && !image.isEmpty()) {
+			try {
+				var mediaAsset = mediaGateway.upload(image.getBytes(), image.getOriginalFilename(),
+						image.getContentType(), true);
+				domain.setImageUrl("/api/media/public/" + mediaAsset.getAssetId());
+        } catch (Exception exception) {
+            throw new MediaStorageException("Falha ao salvar imagem do plano: " + exception.getMessage());
         }
-    }
+		}
 
-    @CacheEvict(value = "subscription-plans", allEntries = true)
-    @Transactional
-    public SubscriptionPlanEntity save(SubscriptionPlanEntity plan,
-            org.springframework.web.multipart.MultipartFile image) {
-        if (plan.getId() == null) {
-            plan.setId(UUID.randomUUID());
-        }
+		// Garante integridade das relações no domínio se necessário
+		if (domain.getFrequencyRules() != null) {
+			domain.getFrequencyRules().forEach(rule -> {
+				if (rule.getId() == null)
+					rule.setId(UUID.randomUUID());
+			});
+		}
 
-        if (image != null && !image.isEmpty()) {
-            try {
-                var mediaAsset = mediaStorageService.upload(image, "subscription-plan", true);
-                plan.setImageUrl("/api/media/public/" + mediaAsset.getId());
-            } catch (Exception e) {
-                throw new RuntimeException("Falha ao salvar imagem do plano: " + e.getMessage());
-            }
-        }
+		SubscriptionPlan saved = planGateway.save(domain);
 
-        if (plan.getFrequencyRules() != null) {
-            plan.getFrequencyRules().removeIf(rule -> rule == null);
-            plan.getFrequencyRules().forEach(rule -> rule.setPlan(plan));
-        }
+		if (image != null && !image.isEmpty() && oldImageUrl != null && !oldImageUrl.isBlank()
+				&& !oldImageUrl.equals(saved.getImageUrl())) {
+			mediaCleanupRegistrar.scheduleCleanup(java.util.Set.of(oldImageUrl));
+		}
 
-        if (plan.getProducts() != null) {
-            plan.getProducts().removeIf(p -> p == null || p.getProduct() == null || p.getProduct().getId() == null);
-            plan.getProducts().forEach(p -> {
-                p.setPlan(plan);
-                p.setId(new SubscriptionPlanProductEntity.SubscriptionPlanProductId(
-                        plan.getId(),
-                        p.getProduct().getId()));
-            });
-        }
+		return saved;
+	}
 
-        return planRepository.save(plan);
-    }
+	@CacheEvict(value = "subscription-plans", allEntries = true)
+	@Transactional
+	public void delete(UUID planId) {
+		SubscriptionPlan plan = planGateway.findById(planId)
+				.orElseThrow(() -> new NotFoundException("Plano não encontrado"));
 
-    @CacheEvict(value = "subscription-plans", allEntries = true)
-    @Transactional
-    public void delete(UUID id) {
-        planRepository.deleteById(id);
-    }
+		java.util.Set<String> mediaUrls = new java.util.HashSet<>();
+		if (plan.getImageUrl() != null && !plan.getImageUrl().isBlank()) {
+			mediaUrls.add(plan.getImageUrl());
+		}
+
+		planGateway.deleteById(planId);
+
+		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
+	}
+
+	@Transactional(readOnly = true)
+	public PriceBreakdown calculatePrice(UUID planId, String frequency,
+			List<SubscriptionPlan.SubscriptionPlanProduct> selectedProducts, BigDecimal shippingCost,
+			Boolean includeShippingInTotal) {
+		SubscriptionPlan plan = getById(planId);
+		return priceCalculator.getPriceBreakdown(plan, frequency, selectedProducts, shippingCost,
+				includeShippingInTotal);
+	}
+
+	@Transactional
+	public SubscriptionPlanTemplateEntity createTemplate(UUID planId, SubscriptionPlanTemplateEntity template) {
+		var planEntity = planRepository.findById(planId).orElseThrow();
+		template.setPlan(planEntity);
+		return templateRepository.save(template);
+	}
+
+	@Transactional(readOnly = true)
+	public List<SubscriptionPlanTemplateEntity> getTemplatesByPlanId(UUID planId) {
+		return templateRepository.findByPlanIdAndActiveTrue(planId);
+	}
+
+	@Transactional(readOnly = true)
+	public SubscriptionPlanTemplateEntity getTemplateById(UUID templateId) {
+		return templateRepository.findById(templateId)
+				.orElseThrow(() -> new NotFoundException("Template não encontrado"));
+	}
+
+	@Transactional
+	public SubscriptionPlanTemplateEntity updateTemplate(UUID templateId, SubscriptionPlanTemplateEntity template) {
+		SubscriptionPlanTemplateEntity existing = getTemplateById(templateId);
+		if (template.getMinProducts() != null) {
+			existing.setMinProducts(template.getMinProducts());
+		}
+		if (template.getMaxProducts() != null) {
+			existing.setMaxProducts(template.getMaxProducts());
+		}
+		if (template.getBasePrice() != null) {
+			existing.setBasePrice(template.getBasePrice());
+		}
+		if (template.getAvailableFrequencies() != null) {
+			existing.setAvailableFrequencies(template.getAvailableFrequencies());
+		}
+		if (template.getPreSelectedProductIds() != null) {
+			existing.setPreSelectedProductIds(template.getPreSelectedProductIds());
+		}
+		if (template.getAllowCustomization() != null) {
+			existing.setAllowCustomization(template.getAllowCustomization());
+		}
+		if (template.getRequireApproval() != null) {
+			existing.setRequireApproval(template.getRequireApproval());
+		}
+		if (template.getDescription() != null) {
+			existing.setDescription(template.getDescription());
+		}
+		if (template.getActive() != null) {
+			existing.setActive(template.getActive());
+		}
+		return templateRepository.save(existing);
+	}
+
+	@Transactional
+	public void deleteTemplate(UUID templateId) {
+		SubscriptionPlanTemplateEntity template = getTemplateById(templateId);
+		templateRepository.delete(template);
+	}
 }

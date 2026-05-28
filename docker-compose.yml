@@ -2,30 +2,83 @@ services:
   db:
     image: postgres:16-alpine
     container_name: atelie_db
-    env_file:
-      - .env
     environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}
-      TZ: ${TZ}
+      POSTGRES_USER: ${DB_USER:-atelie_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-***REMOVED***}
+      POSTGRES_DB: ${DB_NAME:-atelie_db}
+      TZ: America/Sao_Paulo
     ports:
-      - ${DB_PORT}:${DB_PORT}
+      - "5432:5432"
     volumes:
       - ecommerce_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}" ]
+      test: ["CMD-SHELL", "pg_isready -U $${DB_USER:-atelie_user} -d $${DB_NAME:-atelie_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
-    mem_limit: 512m
-    cpus: "1"
     networks:
       - atelie-network
+
+  minio:
+    image: minio/minio:latest
+    container_name: atelie_minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_KEY}
+    volumes:
+      - minio_data:/data
+    networks:
+      - atelie-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.minio.rule=Host(`${MINIO_HOST:-minio.srv1710396.hstgr.cloud}`)"
+      - "traefik.http.routers.minio.entrypoints=websecure"
+      - "traefik.http.routers.minio.tls.certresolver=letsencrypt"
+      - "traefik.http.services.minio.loadbalancer.server.port=9000"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: atelie-backend:latest
+    container_name: atelie_backend
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
+      - STORAGE_PROVIDER=${STORAGE_PROVIDER}
+      - STORAGE_LOCAL_PATH=${STORAGE_LOCAL_PATH}
+      - STORAGE_LOCAL_BASE_URL=${STORAGE_LOCAL_BASE_URL}
+      - S3_ENDPOINT=http://minio:9000
+      - TZ=America/Sao_Paulo
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    volumes:
+      - ./backend/uploads:/app/uploads
+    networks:
+      - atelie-network
+      - traefik-public
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.atelie-api.rule=Host(`${API_HOST:-api.srv1710396.hstgr.cloud}`)"
+      - "traefik.http.routers.atelie-api.entrypoints=websecure"
+      - "traefik.http.routers.atelie-api.tls.certresolver=letsencrypt"
+      - "traefik.http.services.atelie-api.loadbalancer.server.port=8000"
 
 networks:
   atelie-network:
     driver: bridge
+  traefik-public:
+    external: true
 
 volumes:
   ecommerce_postgres_data:
+  minio_data:

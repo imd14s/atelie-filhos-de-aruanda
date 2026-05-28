@@ -1,59 +1,99 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import java.math.BigDecimal;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
+import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class PriceDropListener {
 
-    private final JpaProductRepository productRepository;
-    private final PriceDropNotificationService notificationService;
+	private final JpaProductRepository productRepository;
+	private final PriceDropNotificationService notificationService;
 
-    @EventListener
-    @Transactional
-    public void onProductSaved(ProductSavedEvent event) {
-        if (event.isNew()) {
-            return; // Novos produtos não têm "queda" de preço em relação ao anterior
-        }
+	@EventListener
+	@Transactional
+	public void onProductSaved(ProductSavedEvent event) {
+		if (event.isNew()) {
+			return;
+		}
 
-        productRepository.findById(event.productId()).ifPresent(product -> {
-            BigDecimal currentPrice = product.getPrice();
-            BigDecimal lastNotifiedPrice = product.getLastNotifiedPrice();
+		productRepository.findById(event.productId()).ifPresent(product -> {
+			ProductVariantEntity mainVariant = product.getMainVariant();
+			if (mainVariant == null) {
+				return;
+			}
 
-            if (lastNotifiedPrice == null) {
-                // Primeira vez rastreando esse produto
-                product.setLastNotifiedPrice(currentPrice);
-                productRepository.save(product);
-                return;
-            }
+			BigDecimal currentPrice = mainVariant.getPrice() != null ? mainVariant.getPrice() : BigDecimal.ZERO;
+			BigDecimal lastNotifiedPrice = mainVariant.getLastNotifiedPrice();
 
-            // Verificar se houve queda de preço significativa (ex: > 0.05 centavos ou
-            // qualquer queda)
-            if (currentPrice.compareTo(lastNotifiedPrice) < 0) {
-                log.info("Queda de preço detectada para o produto {}: {} -> {}. Iniciando notificações.",
-                        product.getName(), lastNotifiedPrice, currentPrice);
+			if (lastNotifiedPrice == null) {
+				mainVariant.setLastNotifiedPrice(currentPrice);
+				productRepository.save(product);
+				return;
+			}
 
-                notificationService.notifyPriceDrop(product);
+			if (priceChangedDueToMainVariantSwap(product, lastNotifiedPrice)) {
+				log.debug("Mudança de variante principal detectada para o produto. Atualizando referência de preço para {}.",
+						currentPrice);
+				mainVariant.setLastNotifiedPrice(currentPrice);
+				productRepository.save(product);
+				return;
+			}
 
-                // Atualizar o preço de referência para não notificar novamente a mesma queda
-                product.setLastNotifiedPrice(currentPrice);
-                productRepository.save(product);
-            } else if (currentPrice.compareTo(lastNotifiedPrice) > 0) {
-                // Se o preço subiu, apenas atualizamos a referência para detectar quedas
-                // futuras desse novo patamar
-                product.setLastNotifiedPrice(currentPrice);
-                productRepository.save(product);
-            }
-        });
-    }
+			if (currentPrice.compareTo(lastNotifiedPrice) < 0) {
+				log.info("Queda de preço detectada para o produto: {} -> {}. Iniciando notificações.",
+						lastNotifiedPrice, currentPrice);
+
+				notificationService.notifyPriceDrop(product);
+
+				mainVariant.setLastNotifiedPrice(currentPrice);
+				productRepository.save(product);
+			} else if (currentPrice.compareTo(lastNotifiedPrice) > 0) {
+				mainVariant.setLastNotifiedPrice(currentPrice);
+				productRepository.save(product);
+			}
+		});
+	}
+
+	/**
+	 * Verifica se a mudança no preço do produto foi causada apenas pela troca da
+	 * variante principal. Compara o preço de CADA variante com seu valor anterior
+	 * para detectar mudança real de preço.
+	 */
+	private boolean priceChangedDueToMainVariantSwap(ProductEntity product, BigDecimal lastNotifiedPrice) {
+		if (product.getVariants() == null || product.getVariants().isEmpty()) {
+			return false;
+		}
+
+		// Encontra a variante principal atual
+		ProductVariantEntity currentMainVariant = product.getVariants().stream()
+				.filter(variant -> variant.getIsMain() != null && variant.getIsMain()).findFirst().orElse(null);
+
+		if (currentMainVariant == null) {
+			return false;
+		}
+
+		// Se o preço da variante principal atual for DIFERENTE do lastNotifiedPrice,
+		// então houve mudança REAL de preço (não apenas troca de variante)
+		BigDecimal mainVariantPrice = currentMainVariant.getPrice();
+		if (mainVariantPrice == null) {
+			return false;
+		}
+
+		// Se o preço da variante principal for IGUAL ao lastNotifiedPrice,
+		// significa que a diferença foi apenas troca de variante principal
+		return mainVariantPrice.compareTo(lastNotifiedPrice) == 0;
+	}
 }

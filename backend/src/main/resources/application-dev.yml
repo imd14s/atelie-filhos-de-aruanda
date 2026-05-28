@@ -1,0 +1,26 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: ${DB_URL}
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+app:
+  frontend-url: http://localhost:5173
+
+  # Local storage configuration (no Cloudinary limits/costs)
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    local:
+      path: ${STORAGE_LOCAL_PATH}
+      base-url: ${STORAGE_LOCAL_BASE_URL}
+  
+    max-upload-mb: 50
+    allowed-mime-types: image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime
+
+logging:
+  level:
+    com.atelie.ecommerce: DEBUG

@@ -1,74 +1,109 @@
 package com.atelie.ecommerce.api.fiscal;
 
-import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationRequest;
-import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationResponse;
-import com.atelie.ecommerce.infrastructure.persistence.fiscal.entity.FiscalIntegrationEntity;
-import com.atelie.ecommerce.infrastructure.persistence.fiscal.JpaFiscalIntegrationRepository;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.Instant;
-import java.math.BigDecimal;
-import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
+import lombok.RequiredArgsConstructor;
+
+import jakarta.validation.Valid;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.api.fiscal.mapper.FiscalMapper;
+import com.atelie.ecommerce.application.dto.fiscal.FiscalIntegrationRequest;
+import com.atelie.ecommerce.application.dto.fiscal.FiscalIntegrationResponse;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.fiscal.FiscalIntegrationService;
+import com.atelie.ecommerce.domain.fiscal.FiscalIntegration;
+
+/**
+ * Controller para gestão de integrações fiscais. Todos os endpoints requerem
+ * permissão de ADMIN.
+ */
 @RestController
 @RequestMapping("/api/fiscal-integrations")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
 public class FiscalController {
 
-    private final JpaFiscalIntegrationRepository repository;
+	private final FiscalIntegrationService fiscalService;
+	private final FiscalMapper fiscalMapper;
 
-    @GetMapping
-    public org.springframework.data.domain.Page<FiscalIntegrationResponse> getAll(org.springframework.data.domain.Pageable pageable) {
-        return repository.findAll(pageable).map(this::toResponse);
-    }
+	/**
+	 * Lista todas as integrações fiscais com paginação.
+	 *
+	 * @param pageable
+	 *            Parâmetros de paginação.
+	 * @return Página de integrações fiscais.
+	 */
+	@GetMapping
+	public Page<FiscalIntegrationResponse> getAll(Pageable pageable) {
+		return fiscalService.findAll(pageable).map(fiscalMapper::toResponse);
+	}
 
-    @PostMapping
-    public ResponseEntity<FiscalIntegrationResponse> save(@Valid @RequestBody FiscalIntegrationRequest request) {
-        FiscalIntegrationEntity saved = repository.findByProviderName(request.providerName())
-                .map(existing -> {
-                    existing.setApiKey(request.apiKey());
-                    existing.setActive(request.active());
-                    existing.setApiUrl(request.apiUrl());
-                    return repository.save(existing);
-                })
-                .orElseGet(() -> {
-                    FiscalIntegrationEntity newEntity = new FiscalIntegrationEntity();
-                    newEntity.setId(request.id() != null ? request.id() : UUID.randomUUID());
-                    newEntity.setProviderName(request.providerName());
-                    newEntity.setApiKey(request.apiKey());
-                    newEntity.setApiUrl(request.apiUrl());
-                    newEntity.setActive(request.active());
-                    return repository.save(newEntity);
-                });
-        
-        return ResponseEntity.ok(toResponse(saved));
-    }
+	/**
+	 * Cria uma nova integração fiscal.
+	 *
+	 * @param request
+	 *            Dados da nova integração fiscal.
+	 * @return Integração fiscal criada.
+	 */
+	@PostMapping
+	public ResponseEntity<FiscalIntegrationResponse> create(@Valid @RequestBody FiscalIntegrationRequest request,
+			@AuthenticationPrincipal UserPrincipal principal) {
+		FiscalIntegration domain = fiscalMapper.toDomain(request);
+		FiscalIntegration saved = fiscalService.saveIntegration(domain, principal);
+		return ResponseEntity.status(HttpStatus.CREATED).body(fiscalMapper.toResponse(saved));
+	}
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        if (!repository.existsById(id)) {
-            return ResponseEntity.notFound().build();
-        }
-        repository.deleteById(id);
-        return ResponseEntity.noContent().build();
-    }
+	/**
+	 * Atualiza uma integração fiscal existente (Idempotente).
+	 *
+	 * @param id
+	 *            ID da integração a ser atualizada.
+	 * @param request
+	 *            Novos dados da integração.
+	 * @return Integração fiscal atualizada.
+	 */
+	@PutMapping("/{id}")
+	public ResponseEntity<FiscalIntegrationResponse> update(@PathVariable UUID id,
+			@Valid @RequestBody FiscalIntegrationRequest request, @AuthenticationPrincipal UserPrincipal principal) {
 
-    private FiscalIntegrationResponse toResponse(FiscalIntegrationEntity entity) {
-        if (entity == null) return null;
-        return new FiscalIntegrationResponse(
-            entity.getId(),
-            entity.getProviderName(),
-            entity.getApiUrl(),
-            entity.isActive(),
-            entity.getCreatedAt() != null ? LocalDateTime.ofInstant(entity.getCreatedAt(), ZoneId.systemDefault()) : null,
-            entity.getUpdatedAt() != null ? LocalDateTime.ofInstant(entity.getUpdatedAt(), ZoneId.systemDefault()) : null
-        );
-    }
+		FiscalIntegration domain = fiscalMapper.toDomain(request);
+		// Garantir que o ID da URL prevaleça
+		FiscalIntegration toUpdate = new FiscalIntegration(id, domain.providerName(), domain.apiUrl(), domain.active(),
+				null, null);
+
+		FiscalIntegration saved = fiscalService.saveIntegration(toUpdate, principal);
+		return ResponseEntity.ok(fiscalMapper.toResponse(saved));
+	}
+
+	/**
+	 * Remove uma integração fiscal pelo ID.
+	 *
+	 * @param id
+	 *            ID da integração fiscal.
+	 * @return 204 No Content se a remoção foi bem sucedida, ou 404 se não
+	 *         encontrada.
+	 */
+	@DeleteMapping("/{id}")
+	public ResponseEntity<Void> delete(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
+		if (!fiscalService.existsById(id)) {
+			return ResponseEntity.notFound().build();
+		}
+		fiscalService.deleteById(id, principal);
+		return ResponseEntity.noContent().build();
+	}
 }

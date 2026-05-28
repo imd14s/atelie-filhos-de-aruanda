@@ -1,91 +1,57 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.application.service.marketing.CouponService;
-import com.atelie.ecommerce.domain.marketing.model.Coupon;
-import com.atelie.ecommerce.api.marketing.dto.CouponValidateRequest;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.net.URI;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import jakarta.validation.Valid;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.api.marketing.mapper.CouponMapper;
+import com.atelie.ecommerce.application.dto.marketing.CouponResponseDTO;
+import com.atelie.ecommerce.application.dto.marketing.CouponValidationRequest;
+import com.atelie.ecommerce.application.dto.marketing.CouponValidationResponse;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.marketing.CouponService;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
+
+/** Controller público para consulta entity validação de cupons. */
+@Slf4j
 @RestController
-@RequestMapping("/api/marketing/coupons")
+@RequestMapping("/api/catalog/coupons")
 @RequiredArgsConstructor
 public class CouponController {
 
-    private final CouponService couponService;
+	private final CouponService couponService;
+	private final CouponMapper couponMapper;
 
-    @GetMapping
-    public List<Coupon> getAll() {
-        return couponService.getAll();
-    }
+	@GetMapping("/me")
+	@PreAuthorize("isAuthenticated()")
+	public ResponseEntity<Page<CouponResponseDTO>> getMyCoupons(@AuthenticationPrincipal UserPrincipal principal,
+			Pageable pageable) {
+		UUID userId = UUID.fromString(principal.getId());
+		return ResponseEntity.ok(couponService.getMyCoupons(userId, pageable).map(couponMapper::toResponse));
+	}
 
-    @PostMapping
-    public ResponseEntity<Coupon> create(@RequestBody Coupon coupon) {
-        try {
-            Coupon saved = couponService.create(coupon);
-            return ResponseEntity.created(URI.create("/api/marketing/coupons/" + saved.getId())).body(saved);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
-        }
-    }
-
-    @PatchMapping("/{id}")
-    public ResponseEntity<Coupon> updateStatus(@PathVariable UUID id, @RequestBody Map<String, Boolean> payload) {
-        return couponService.findById(id).map(coupon -> {
-            if (payload.containsKey("active")) {
-                coupon.setActive(payload.get("active"));
-            }
-            return ResponseEntity.ok(couponService.update(id, coupon));
-        }).orElse(ResponseEntity.notFound().build());
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<Coupon> update(@PathVariable UUID id, @RequestBody Coupon details) {
-        try {
-            return ResponseEntity.ok(couponService.update(id, details));
-        } catch (java.util.NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
-
-    @GetMapping("/my-coupons")
-    public ResponseEntity<List<Coupon>> getMyCoupons(@RequestParam UUID userId) {
-        return ResponseEntity.ok(couponService.getMyCoupons(userId));
-    }
-
-    @PostMapping("/validate")
-    public ResponseEntity<?> validate(@Valid @RequestBody CouponValidateRequest request) {
-        try {
-            Map<String, Object> result = couponService.validate(
-                    request.code(),
-                    request.userId(),
-                    request.cartTotal(),
-                    request.productIds()
-            );
-
-            if (Boolean.TRUE.equals(result.get("valid"))) {
-                return ResponseEntity.ok(result.get("coupon"));
-            } else {
-                return ResponseEntity.badRequest().body(Map.of("message", result.get("message")));
-            }
-        } catch (java.util.NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        try {
-            couponService.delete(id);
-            return ResponseEntity.noContent().build();
-        } catch (java.util.NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
+	@PostMapping("/validations")
+	@PreAuthorize("isAuthenticated()")
+	public ResponseEntity<CouponValidationResponse> validate(@Valid @RequestBody CouponValidationRequest request,
+			@AuthenticationPrincipal UserPrincipal principal) {
+		UUID userId = UUID.fromString(principal.getId());
+        CouponValidationResult result = couponService.validate(request.code(), userId, request.total(),
+                request.items(), request.paymentMethod());
+		return ResponseEntity
+				.ok(couponMapper.toValidationResponse(result, request.total().subtract(result.discountAmount())));
+	}
 }

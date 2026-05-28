@@ -1,188 +1,279 @@
 package com.atelie.ecommerce.application.service.payment;
 
-import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
-import com.atelie.ecommerce.api.serviceengine.ServiceOrchestrator;
-import com.atelie.ecommerce.api.serviceengine.ServiceResult;
-import com.atelie.ecommerce.application.service.payment.dto.CreatePixPaymentRequest;
-import com.atelie.ecommerce.domain.service.model.ServiceType;
-import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
-import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
-import java.util.HashMap;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.stereotype.Service;
+
+import com.atelie.ecommerce.application.service.payment.dto.CreatePixPaymentRequest;
+import com.atelie.ecommerce.domain.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.ForbiddenException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.PaymentProcessingException;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.domain.payment.model.PaymentMetadata;
+import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
+import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
+import com.atelie.ecommerce.domain.payment.model.SavedCard;
+import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
+import com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort;
+
+/**
+ * Serviço de aplicação para gestão de pagamentos. Implementa a lógica de
+ * negócio e segurança Zero Trust. Alinhado com a Mega Operação de
+ * Profissionalização na Fase 12-B.
+ */
 @Service
+@RequiredArgsConstructor
 public class PaymentService {
 
-    private final ServiceOrchestrator orchestrator;
-    private final Environment env;
-    private final MercadoPagoCustomerClient customerClient;
-    private final OrderRepository orderRepository;
+	private final PaymentGatewayPort gatewayPort;
+	private final OrderRepository orderRepository;
 
-    public PaymentService(ServiceOrchestrator orchestrator, Environment env, 
-                          MercadoPagoCustomerClient customerClient, OrderRepository orderRepository) {
-        this.orchestrator = orchestrator;
-        this.env = env;
-        this.customerClient = customerClient;
-        this.orderRepository = orderRepository;
-    }
+	public String getOrCreateCustomerId(UUID userId) {
+		return gatewayPort.getOrCreateCustomerId(userId);
+	}
 
-    public PaymentResponse createPixPayment(UUID orderId, String customerName, String customerEmail,
-            BigDecimal amount, String customerDocument) {
-        return processPayment(orderId, customerName, customerEmail, amount, "pix", null, null, null, null, null, customerDocument, null, null, null, null, null, null);
-    }
+	public SavedCard saveCard(String customerId, String cardToken) {
+		return gatewayPort.saveCard(customerId, cardToken);
+	}
 
-    public PaymentResponse processPayment(UUID orderId, String customerName, String customerEmail,
-            BigDecimal amountFromRequest, String paymentMethod, String paymentMethodId, String paymentToken, String cardId,
-            Integer installments, String issuerId, String customerDocument, 
-            java.util.List<com.atelie.ecommerce.domain.order.model.OrderItem> orderItems, String deviceId,
-            String customerPhone, com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest shipping,
-            String customerId, String securityCode) {
+	public List<SavedCard> listCards(String customerId) {
+		return gatewayPort.listCards(customerId);
+	}
 
-        // ZERO TRUST: Buscar o pedido no banco para garantir o valor real
-        Order order = orderRepository.findById(orderId.toString())
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado ID: " + orderId));
-        
-        BigDecimal actualAmount = order.getFinalTotal();
-        
-        // ZERO TRUST: Garantir que o pedido pertence ao usuário autenticado
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
-            String authenticatedEmail = auth.getName();
-            // Note: Order.userId is String, auth.getName() is email. 
-            // We should check if order.customerEmail matches or fetch the userId.
-            if (order.getCustomerEmail() != null && !order.getCustomerEmail().equals(authenticatedEmail)) {
-                // Se o email do pedido não coincide com o do token, bloquear.
-                org.slf4j.LoggerFactory.getLogger(PaymentService.class).warn(
-                    "[SECURITY-ALERT] Tentativa de pagamento de pedido de outro usuário! Autenticado: {}, Dono do Pedido: {}",
-                    authenticatedEmail, order.getCustomerEmail()
-                );
-                throw new com.atelie.ecommerce.api.common.exception.ForbiddenException("Você não tem permissão para pagar este pedido.");
-            }
-        }
-        
-        // Log de aviso se houver discrepância (tentativa de fraude ou erro de sync)
-        if (amountFromRequest != null && amountFromRequest.compareTo(actualAmount) != 0) {
-            org.slf4j.LoggerFactory.getLogger(PaymentService.class).warn(
-                "[SECURITY-ALERT] Discrepância de valor detectada! Frontend enviou: {}, Backend calculado: {}. Usando Backend.",
-                amountFromRequest, actualAmount
-            );
-        }
+	public void deleteCard(String customerId, String cardId) {
+		gatewayPort.deleteCard(customerId, cardId);
+	}
 
-        Map<String, Object> request = new HashMap<>();
-        request.put("orderId", orderId.toString());
-        request.put("customerName", customerName);
-        request.put("customerEmail", customerEmail);
-        request.put("customerDocument", customerDocument);
-        request.put("customerPhone", customerPhone);
-        request.put("amount", actualAmount);
-        request.put("device_id", deviceId);
-        request.put("shipping", shipping);
-        request.put("payer_id", customerId);
+	/** Processa um pagamento genérico com validação Zero Trust. */
+	public PaymentResponse processPayment(PaymentRequest request) {
+		UUID orderId = request.getOrderId();
+		BigDecimal amount = request.getAmount();
 
-        // LOG DE DEBUG PARA RASTREIO DE PARAMETROS (Temporário para Produção)
-        org.slf4j.LoggerFactory.getLogger(PaymentService.class).info(
-            ">>>> [PAYMENT-DEBUG] Recebido: method={}, methodId={}, token={}, cardId={}, customerId={}", 
-            paymentMethod, paymentMethodId, (paymentToken != null ? "PRESENTE" : "NULL"), cardId, customerId
-        );
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado: " + orderId));
 
-        // Mapeamento de itens para o Driver (Compliance Mercado Pago)
-        if (orderItems != null && !orderItems.isEmpty()) {
-            java.util.List<Map<String, Object>> items = orderItems.stream().map(item -> {
-                Map<String, Object> i = new HashMap<>();
-                i.put("id", item.getProductVariantId() != null ? item.getProductVariantId() : item.getProductId());
-                i.put("title", item.getProductName());
-                i.put("description", item.getProductName()); // COMPLIANCE
-                i.put("category_id", "others"); // COMPLIANCE
-                i.put("quantity", item.getQuantity());
-                i.put("unit_price", item.getPrice().doubleValue());
-                return i;
-            }).collect(java.util.stream.Collectors.toList());
-            request.put("items", items);
-        }
+		// Segurança Zero Trust: Validação de integridade do montante
+		if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+			throw new BusinessException("invalid amount: O valor do pagamento deve ser maior que zero.");
+		}
 
-        // Traduz o método de pagamento do frontend para o formato esperado pelo MP
-        request.put("payment_method_id", paymentMethodId != null ? paymentMethodId : paymentMethod);
-        request.put("payment_method", paymentMethod);
+		// Segurança Zero Trust: Validação de montante
+		BigDecimal expectedAmount = order.getTotalAmount()
+				.add(order.getShippingCost() != null ? order.getShippingCost() : BigDecimal.ZERO)
+				.subtract(order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO);
 
-        if (paymentToken != null) {
-            request.put("token", paymentToken);
-        } else if (cardId != null && customerId != null) {
-            // Tokenização automática no backend para canais que não tokenizaram no frontend (ex: One-Click)
-            org.slf4j.LoggerFactory.getLogger(PaymentService.class).info(">>>> [PAYMENT-DEBUG] Tokenizing cardId {} for customerId {}", cardId, customerId);
-            String generatedToken = customerClient.createCardToken(customerId, cardId, securityCode);
-            if (generatedToken != null) {
-                request.put("token", generatedToken);
-                org.slf4j.LoggerFactory.getLogger(PaymentService.class).info(">>>> [PAYMENT-DEBUG] Token generated successfully: {}", generatedToken);
-            } else {
-                org.slf4j.LoggerFactory.getLogger(PaymentService.class).warn(">>>> [PAYMENT-DEBUG] Failed to generate token for cardId {}", cardId);
-            }
-        }
-        if (cardId != null)
-            request.put("cardId", cardId);
-        if (installments != null)
-            request.put("installments", installments);
-        if (issuerId != null)
-            request.put("issuer_id", issuerId);
+		BigDecimal normalizedAmount = amount.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal normalizedExpected = expectedAmount.setScale(2, RoundingMode.HALF_UP);
+		if (normalizedExpected.compareTo(normalizedAmount) != 0) {
+			throw new ForbiddenException("Divergência de valores no pagamento.");
+		}
 
-        ServiceResult result = orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
+		// Validação de parcelas para pagamento com cartão
+		validateInstallments(request);
 
-        if (!result.success()) {
-            throw new RuntimeException("Falha ao processar pagamento com " + result.providerCode() + ": "
-                    + result.payload().get("message"));
-        }
+		// Se tiver cardId e customerId, mas não token, tenta gerar token (One-Click)
+		String customerId = request.getCustomerId();
+		String cardId = request.getCardId();
+		String token = request.getToken();
 
-        // HIGH-4: Campo sandbox determinado pelo prefixo da chave, eliminando a verificação de variável de ambiente MP_SANDBOX
-        boolean isSandbox = false;
-        
-        // O Driver pode nos informar através do request config se está operando no modo Sandbox.
-        // Uma verificação robusta é olhar para a secret key ou public key se começa com TEST
-        String activeKey = (String) result.payload().get("mp_public_key_used");
-        if (activeKey != null && activeKey.startsWith("TEST-")) {
-            isSandbox = true;
-        }
+		if (cardId != null && customerId != null && token == null) {
+			try {
+				token = gatewayPort.createCardToken(customerId, cardId, request.getSecurityCode());
+        } catch (RuntimeException exception) {
+            throw new PaymentProcessingException("Falha ao tokenizar cartão: " + exception.getMessage());
+			}
+			request = request.toBuilder().token(token).build();
+		}
 
-        return new PaymentResponse(
-                (String) result.payload().getOrDefault("status", "pending"),
-                result.providerCode(),
-                actualAmount,
-                isSandbox,
-                result.payload());
-    }
+		// Validação: cartão deve ter token ou cardId
+		String paymentMethod = request.getPaymentMethod();
+		if (paymentMethod != null && paymentMethod.toLowerCase().contains("card")) {
+			if (request.getToken() == null && request.getCardId() == null) {
+				throw new PaymentProcessingException(
+						"Falha no pagamento: token ou cardId é obrigatório para pagamento com cartão.");
+			}
+		}
 
-    public PaymentResponse createPixPayment(CreatePixPaymentRequest req) {
-        return createPixPayment(req.orderId(), "Cliente", req.email(), req.amount(), null);
-    }
+		TransactionResult result = gatewayPort.processPayment(request);
 
-    public ServiceResult refundPayment(String paymentExternalId, BigDecimal amount) {
-        Map<String, Object> request = new HashMap<>();
-        request.put("action", "REFUND");
-        request.put("paymentId", paymentExternalId);
-        if (amount != null) request.put("amount", amount);
+		if (result.isError()) {
+			throw new PaymentProcessingException("Falha no pagamento: " + result.getErrorMessage());
+		}
 
-        return orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
-    }
+		Map<String, Object> rawPayload = result.getRawPayload();
 
-    public ServiceResult getInstallments(BigDecimal amount, String bin, String paymentMethodId) {
-        Map<String, Object> request = new HashMap<>();
-        request.put("action", "GET_INSTALLMENTS");
-        request.put("amount", amount);
-        if (bin != null) request.put("bin", bin);
-        if (paymentMethodId != null) request.put("payment_method_id", paymentMethodId);
+		PaymentMetadata.CardMetadata cardMetadata = null;
+		if (rawPayload != null && rawPayload.get("card") instanceof Map<?, ?> cardData) {
+			cardMetadata = new PaymentMetadata.CardMetadata((String) cardData.get("id"),
+					(String) cardData.get("last_four_digits"),
+					cardData.get("expiration_month") instanceof Integer month ? month : null,
+					cardData.get("expiration_year") instanceof Integer year ? year : null,
+					(String) cardData.get("cardholder_name"));
+		}
 
-        return orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
-    }
+		PaymentMetadata metadata = null;
+		if (rawPayload != null) {
+			metadata = new PaymentMetadata((String) rawPayload.get("qr_code"),
+					(String) rawPayload.get("qr_code_base64"), (String) rawPayload.get("status_detail"),
+					(String) rawPayload.get("external_id"), (String) rawPayload.get("mp_public_key_used"),
+					cardMetadata);
+		}
 
-    public ServiceResult searchPaymentByReference(String externalReference) {
-        Map<String, Object> request = new HashMap<>();
-        request.put("action", "SEARCH");
-        request.put("external_reference", externalReference);
+		return new PaymentResponse(result.getStatus(), "MERCADO_PAGO", result.getAmount(), result.isSandbox(),
+				metadata);
+	}
 
-        return orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
-    }
+	/**
+	 * Valida o número de parcelas consultando o Mercado Pago.
+	 *
+	 * <p>Pré-validações locais (mantidas):
+	 * <ul>
+	 *   <li>Pagamento sem "card" no método → ignora (PIX/boleto não têm parcelas).</li>
+	 *   <li>Parcelas {@code <= 0} → {@link BusinessException} (não chama MP).</li>
+	 *   <li>Parcelas == 1 → aceita sem consulta (1x à vista sempre é válido).</li>
+	 * </ul>
+	 *
+	 * <p>Para parcelas > 1, consulta {@code GET /v1/payment_methods/installments} no MP
+	 * e checa se o número solicitado existe em {@code payer_costs[].installments}. Lista
+	 * vazia ou falha de comunicação → {@link BusinessException} com mensagem amigável
+	 * (sem expor access token ou URL interna).
+	 */
+	private void validateInstallments(PaymentRequest request) {
+		String paymentMethod = request.getPaymentMethod();
+		if (paymentMethod == null || !paymentMethod.toLowerCase().contains("card")) {
+			return;
+		}
+
+		Integer installments = request.getInstallments();
+		if (installments == null) {
+			installments = 1;
+		}
+
+		if (installments <= 0) {
+			throw new BusinessException("Número de parcelas deve ser maior que zero.");
+		}
+
+		if (installments == 1) {
+			return;
+		}
+
+		List<Integer> allowedInstallments = fetchAllowedInstallments(request.getAmount(),
+				request.getPaymentMethodId());
+		if (!allowedInstallments.contains(installments)) {
+			throw new BusinessException("Parcelamento não disponível: " + installments
+					+ " parcelas não permitidas para este pagamento. Permitidos: " + allowedInstallments);
+		}
+	}
+
+	/**
+	 * Consulta a lista de parcelas permitidas pelo Mercado Pago para um dado
+	 * valor + payment_method_id.
+	 *
+	 * <p>Não recebe o BIN do cartão por design — o backend nem sempre tem essa
+	 * informação no momento da validação. Sem BIN o MP retorna o leque genérico
+	 * por bandeira, o que é suficiente para barrar requisições obviamente
+	 * inválidas (ex.: 18x em Visa quando o padrão é até 12x). A rejeição final
+	 * por emissor continua sendo do MP no {@code executePayment}.
+	 *
+	 * @return lista de números de parcelas válidas (ex.: {@code [1, 2, 3, ... 12]}).
+	 * @throws BusinessException se o MP retorna lista vazia ou falha de comunicação.
+	 */
+	@SuppressWarnings("unchecked")
+	private List<Integer> fetchAllowedInstallments(BigDecimal amount, String paymentMethodId) {
+		TransactionResult result;
+		try {
+			result = gatewayPort.getInstallments(amount, null, paymentMethodId);
+		} catch (RuntimeException exception) {
+			throw new BusinessException("Não foi possível validar parcelas no momento. Tente novamente.");
+		}
+
+		if (result == null || result.isError() || result.getRawPayload() == null) {
+			throw new BusinessException("Não foi possível validar parcelas no momento. Tente novamente.");
+		}
+
+		Object rawInstallments = result.getRawPayload().get("installments");
+		if (!(rawInstallments instanceof List<?> methodsList) || methodsList.isEmpty()) {
+			throw new BusinessException("Parcelamento não disponível para esta combinação de cartão e valor.");
+		}
+
+		List<Integer> allowed = new ArrayList<>();
+		for (Object methodEntry : methodsList) {
+			if (!(methodEntry instanceof Map<?, ?> methodMap)) {
+				continue;
+			}
+			Object payerCosts = methodMap.get("payer_costs");
+			if (!(payerCosts instanceof List<?> costsList)) {
+				continue;
+			}
+			for (Object costEntry : costsList) {
+				if (!(costEntry instanceof Map<?, ?> costMap)) {
+					continue;
+				}
+				Object installmentsObj = costMap.get("installments");
+				if (installmentsObj instanceof Number numberValue) {
+					allowed.add(numberValue.intValue());
+				}
+			}
+		}
+
+		if (allowed.isEmpty()) {
+			throw new BusinessException("Parcelamento não disponível para esta combinação de cartão e valor.");
+		}
+		return allowed;
+	}
+
+	/** Atalho para criação de pagamento PIX. */
+	public PaymentResponse createPixPayment(UUID orderId, String customerName, String customerEmail, BigDecimal amount,
+			String customerDocument, String deviceId) {
+		PaymentRequest request = PaymentRequest.builder().orderId(orderId).amount(amount).customerName(customerName)
+				.customerEmail(customerEmail).customerDocument(customerDocument).paymentMethod("pix")
+				.paymentMethodId("pix").deviceId(deviceId).build();
+		return processPayment(request);
+	}
+
+	/** Atalho para criação de pagamento PIX via DTO. */
+	public PaymentResponse createPixPayment(UUID orderId, CreatePixPaymentRequest request, String deviceId) {
+		return createPixPayment(orderId, null, request.email(), request.amount(), request.cpf(), deviceId);
+	}
+
+	/** Realiza o estorno de um pagamento. */
+	public TransactionResult refundPayment(String externalId, BigDecimal amount) {
+		return gatewayPort.refund(externalId, amount);
+	}
+
+	/** Busca um pagamento pela referência. */
+	public TransactionResult searchPaymentByReference(String externalReference) {
+		return gatewayPort.searchByReference(externalReference);
+	}
+
+	/** Obtém as opções de parcelamento. */
+	public TransactionResult getInstallments(BigDecimal amount, String cardBin, String paymentMethodId) {
+		if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+			throw new BusinessException("Valor deve ser maior que zero para consultar parcelas.");
+		}
+		return gatewayPort.getInstallments(amount, cardBin, paymentMethodId);
+	}
+
+	/**
+	 * Busca transações de forma paginada para gestão administrativa. Alinhado com a
+	 * Onda 5 da Mega Operação de Profissionalização.
+	 */
+	public TransactionSearchResult listTransactions(int page, int size) {
+		return gatewayPort.searchTransactions(page, size);
+	}
+
+	/** Busca um pagamento específico pelo seu ID no provedor externo. */
+	public TransactionResult findByExternalId(String paymentId, boolean isLiveMode) {
+		return gatewayPort.findByExternalId(paymentId, isLiveMode);
+	}
 }

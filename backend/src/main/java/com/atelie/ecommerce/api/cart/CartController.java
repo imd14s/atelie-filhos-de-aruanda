@@ -1,91 +1,72 @@
 package com.atelie.ecommerce.api.cart;
 
-import com.atelie.ecommerce.application.service.cart.CartService;
-import com.atelie.ecommerce.infrastructure.persistence.cart.CartEntity;
-import com.atelie.ecommerce.api.common.exception.ForbiddenException;
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
-import org.springframework.transaction.annotation.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+import jakarta.validation.Valid;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.api.cart.mapper.CartMapper;
+import com.atelie.ecommerce.application.dto.cart.CartResponseDTO;
+import com.atelie.ecommerce.application.dto.cart.CartSyncRequest;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.cart.CartService;
+import com.atelie.ecommerce.domain.cart.model.Cart;
+
+/**
+ * Controller para gestão do carrinho do usuário autenticado. Todos os endpoints
+ * requerem autenticação via @PreAuthorize.
+ */
+@Slf4j
 @RestController
 @RequestMapping("/api/cart")
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@PreAuthorize("isAuthenticated()")
 public class CartController {
 
-    private final CartService cartService;
+	private final CartService cartService;
+	private final CartMapper cartMapper;
 
-    private void validateOwnership(UUID userId, Authentication authentication) {
-        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        
-        if (!isAdmin) {
-            if (authentication == null) {
-                throw new ForbiddenException("Autenticação necessária.");
-            }
-            UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
-            if (!userId.toString().equals(principal.getId())) {
-                throw new ForbiddenException("Você não tem permissão para esta ação.");
-            }
-        }
-    }
+	@GetMapping
+	public ResponseEntity<CartResponseDTO> getCart(@AuthenticationPrincipal UserPrincipal principal) {
+		UUID userId = UUID.fromString(principal.getId());
+		Cart cart = cartService.getCartByUserId(userId);
+		return ResponseEntity.ok(cartMapper.toResponse(cart));
+	}
 
-    @GetMapping("/{userId}")
-    public ResponseEntity<Map<String, Object>> getCart(@PathVariable UUID userId, Authentication authentication) {
-        validateOwnership(userId, authentication);
-        CartEntity cart = cartService.getCartByUserId(userId);
-        return ResponseEntity.ok(mapCartToResponse(cart));
-    }
+	@PutMapping
+	public ResponseEntity<CartResponseDTO> syncCart(@Valid @RequestBody CartSyncRequest request,
+			@AuthenticationPrincipal UserPrincipal principal) {
+		UUID userId = UUID.fromString(principal.getId());
 
-    @PostMapping("/{userId}/sync")
-    public ResponseEntity<Map<String, Object>> syncCart(
-            @PathVariable UUID userId,
-            @RequestBody List<Map<String, Object>> items, Authentication authentication) {
-        validateOwnership(userId, authentication);
-        CartEntity cart = cartService.syncCart(userId, items);
-        return ResponseEntity.ok(mapCartToResponse(cart));
-    }
+		var cartItems = new java.util.ArrayList<com.atelie.ecommerce.domain.cart.dto.CartSyncRequest.CartItem>();
+		if (request.items() != null) {
+			for (var item : request.items()) {
+				cartItems.add(new com.atelie.ecommerce.domain.cart.dto.CartSyncRequest.CartItem(item.id(),
+						item.variantId(), item.quantity()));
+			}
+		}
 
-    @DeleteMapping("/{userId}")
-    public ResponseEntity<Void> clearCart(@PathVariable UUID userId, Authentication authentication) {
-        validateOwnership(userId, authentication);
-        cartService.clearCart(userId);
-        return ResponseEntity.noContent().build();
-    }
+		var domainRequest = com.atelie.ecommerce.domain.cart.dto.CartSyncRequest.create(userId, cartItems);
+		Cart cart = cartService.syncCart(domainRequest);
+		return ResponseEntity.ok(cartMapper.toResponse(cart));
+	}
 
-    private Map<String, Object> mapCartToResponse(CartEntity cart) {
-        return Map.of(
-                "id", cart.getId(),
-                "items", cart.getItems().stream().map(item -> {
-                    // Prioriza imagem da variante (filtrando vídeos); fallback para imagem do produto
-                    String variantImage = (item.getVariant() != null && item.getVariant().getImages() != null && !item.getVariant().getImages().isEmpty())
-                            ? item.getVariant().getImages().stream()
-                                    .filter(url -> !item.getProduct().isVideoUrl(url))
-                                    .findFirst()
-                                    .orElse(item.getVariant().getImages().stream().findFirst().orElse(null))
-                            : (item.getVariant() != null && item.getVariant().getImageUrl() != null)
-                                ? item.getVariant().getImageUrl()
-                                : null;
-                    String finalImage = variantImage != null ? variantImage
-                            : (item.getProduct().getImageUrl() != null ? item.getProduct().getImageUrl() : "");
-
-                    java.util.Map<String, Object> itemMap = new java.util.HashMap<>();
-                    itemMap.put("id", item.getProduct().getId());
-                    itemMap.put("name", item.getProduct().getName() != null ? item.getProduct().getName() : "Produto sem nome");
-                    itemMap.put("price", item.getProduct().getPrice() != null ? item.getProduct().getPrice() : java.math.BigDecimal.ZERO);
-                    itemMap.put("images", finalImage.isEmpty() ? List.of() : List.of(finalImage));
-                    itemMap.put("quantity", item.getQuantity() != null ? item.getQuantity() : 0);
-                    itemMap.put("variantId", item.getVariant() != null ? item.getVariant().getId().toString() : "");
-                    return itemMap;
-                }).collect(Collectors.toList()));
-    }
+	@DeleteMapping
+	public ResponseEntity<Void> clearCart(@AuthenticationPrincipal UserPrincipal principal) {
+		UUID userId = UUID.fromString(principal.getId());
+		cartService.clearCart(userId);
+		return ResponseEntity.noContent().build();
+	}
 }

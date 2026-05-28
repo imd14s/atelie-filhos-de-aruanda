@@ -1,69 +1,59 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.ProductQuestionResponse;
+import java.util.UUID;
+
+import lombok.RequiredArgsConstructor;
+
+import jakarta.validation.Valid;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.api.marketing.mapper.ProductQuestionMapper;
+import com.atelie.ecommerce.application.dto.marketing.ProductQuestionRequest;
+import com.atelie.ecommerce.application.dto.marketing.ProductQuestionResponse;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.ProductQuestionService;
 import com.atelie.ecommerce.domain.marketing.model.ProductQuestion;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/questions")
 @RequiredArgsConstructor
 public class ProductQuestionController {
 
-    private final ProductQuestionService questionService;
+	private final ProductQuestionService questionService;
+	private final ProductQuestionMapper mapper;
 
-    @GetMapping
-    public List<ProductQuestionResponse> getMyQuestions(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new RuntimeException("User not authenticated");
-        }
-        UUID userId = UUID.fromString(authentication.getName());
-        return questionService.findByUserId(userId).stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
-    }
+	@GetMapping
+	@PreAuthorize("isAuthenticated()")
+	public Page<ProductQuestionResponse> getMyQuestions(@AuthenticationPrincipal UserPrincipal principal,
+			Pageable pageable) {
+		UUID userId = UUID.fromString(principal.getId());
+		return questionService.findByUserId(userId, pageable).map(mapper::toResponse);
+	}
 
-    @GetMapping("/product/{productId}")
-    public List<ProductQuestionResponse> getProductQuestions(@PathVariable UUID productId) {
-        return questionService.findByProductId(productId).stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
-    }
+	@GetMapping("/product/{productId}")
+	public Page<ProductQuestionResponse> getProductQuestions(@PathVariable UUID productId, Pageable pageable) {
+		return questionService.findByProductId(productId, pageable).map(mapper::toResponse);
+	}
 
-    @PostMapping
-    public ResponseEntity<ProductQuestionResponse> askQuestion(@RequestBody QuestionRequest request, Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return ResponseEntity.status(401).build();
-        }
-        UUID authUserId = UUID.fromString(authentication.getName());
-        
-        ProductQuestion question = questionService.askQuestion(request.productId(), authUserId, request.question());
+	@PostMapping
+	@PreAuthorize("isAuthenticated()")
+	public ResponseEntity<ProductQuestionResponse> askQuestion(@Valid @RequestBody ProductQuestionRequest request,
+			@AuthenticationPrincipal UserPrincipal principal) {
+		UUID authUserId = UUID.fromString(principal.getId());
 
-        return ResponseEntity.ok(toResponse(question));
-    }
-
-    private ProductQuestionResponse toResponse(ProductQuestion domain) {
-        if (domain == null) return null;
-        return new ProductQuestionResponse(
-                domain.getId(),
-                domain.getProductId(),
-                domain.getUserId(),
-                domain.getUserName(),
-                domain.getQuestion(),
-                domain.getAnswer(),
-                domain.getStatus(),
-                domain.getCreatedAt(),
-                domain.getUpdatedAt()
-        );
-    }
-
-    public record QuestionRequest(UUID productId, String question) {
-    }
+		ProductQuestion question = questionService.askQuestion(request.productId(), authUserId, request.question());
+		return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(question));
+	}
 }

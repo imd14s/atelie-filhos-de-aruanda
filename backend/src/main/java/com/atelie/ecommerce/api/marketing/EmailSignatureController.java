@@ -1,60 +1,73 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.application.service.marketing.EmailSignatureService;
-import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 import java.util.UUID;
 
+import jakarta.validation.Valid;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.application.dto.marketing.EmailSignatureRequest;
+import com.atelie.ecommerce.application.dto.marketing.EmailSignatureResponse;
+import com.atelie.ecommerce.application.service.marketing.EmailSignatureService;
+import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
+
+/** Controller para gerenciamento de assinaturas de entity-mail de marketing. */
 @RestController
 @RequestMapping("/api/marketing/signatures")
+@PreAuthorize("hasRole('ADMIN') or hasRole('EMPLOYEE')")
 public class EmailSignatureController {
 
-    private static final Logger logger = LoggerFactory.getLogger(EmailSignatureController.class);
-    private final EmailSignatureService service;
+	private final EmailSignatureService service;
 
-    public EmailSignatureController(EmailSignatureService service) {
-        this.service = service;
-    }
+	public EmailSignatureController(EmailSignatureService service) {
+		this.service = service;
+	}
 
-    @PostMapping
-    public ResponseEntity<EmailSignature> save(@RequestBody EmailSignature signature) {
-        try {
-            return ResponseEntity.ok(service.save(signature));
-        } catch (Exception e) {
-            logger.error("Erro ao salvar assinatura", e);
-            throw e;
-        }
-    }
+	@PostMapping
+	public ResponseEntity<EmailSignatureResponse> saveSignature(@Valid @RequestBody EmailSignatureRequest request) {
+		EmailSignature signature = service.saveSignature(request.toDomain(null));
+		return ResponseEntity.status(HttpStatus.CREATED).body(EmailSignatureResponse.fromDomain(signature));
+	}
 
-    @GetMapping
-    public ResponseEntity<List<EmailSignature>> listAll() {
-        try {
-            return ResponseEntity.ok(service.findAll());
-        } catch (Exception e) {
-            logger.error("Erro ao listar assinaturas", e);
-            throw e;
-        }
-    }
+	@GetMapping
+	public Page<EmailSignatureResponse> listAll(@PageableDefault(size = 20) Pageable pageable) {
+		return service.findAll(pageable).map(EmailSignatureResponse::fromDomain);
+	}
 
-    @GetMapping("/{id}")
-    public ResponseEntity<EmailSignature> findById(@PathVariable UUID id) {
-        return ResponseEntity.ok(service.findById(id));
-    }
+	@GetMapping("/{entityId}")
+	public EmailSignatureResponse findById(@PathVariable UUID entityId) {
+		return EmailSignatureResponse.fromDomain(service.findById(entityId));
+	}
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        service.delete(id);
-        return ResponseEntity.ok().build();
-    }
+	@PutMapping("/{entityId}")
+	public EmailSignatureResponse update(@PathVariable UUID entityId,
+			@Valid @RequestBody EmailSignatureRequest request) {
+		EmailSignature signature = service.saveSignature(request.toDomain(entityId));
+		return EmailSignatureResponse.fromDomain(signature);
+	}
 
-    @GetMapping("/{id}/preview")
-    public ResponseEntity<String> preview(@PathVariable UUID id) {
-        EmailSignature sig = service.findById(id);
-        return ResponseEntity.ok(service.generateHtml(sig));
-    }
+	@DeleteMapping("/{entityId}")
+	public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
+		service.delete(entityId);
+		return ResponseEntity.noContent().build();
+	}
+
+	@GetMapping("/{id}/preview")
+	public ResponseEntity<String> preview(@PathVariable UUID entityId) {
+		EmailSignature signature = service.findById(entityId);
+		return ResponseEntity.ok(service.generateHtml(signature));
+	}
 }

@@ -10,9 +10,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AnalyticsSettings {
-    private boolean ga4Enabled;
-    private String ga4MeasurementId;
-    
-    private boolean adsEnabled;
-    private String adsConversionId;
+	private boolean ga4Enabled;
+	private String ga4MeasurementId;
+
+	private boolean adsEnabled;
+	private String adsConversionId;
 }

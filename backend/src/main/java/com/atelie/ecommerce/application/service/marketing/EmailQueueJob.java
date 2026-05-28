@@ -1,93 +1,71 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
-import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+
+import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
+
+/**
+ * Job responsible for recovering emails in the queue. In a Zero-Polling
+ * architecture, this component is no longer a periodic scheduler. It acts as a
+ * safety net that runs ONLY ONCE at startup to pick up pending emails.
+ */
 @Service
 public class EmailQueueJob {
 
-    private static final Logger log = LoggerFactory.getLogger(EmailQueueJob.class);
-    private static final int DAILY_LIMIT = 450;
-    private static final int BATCH_SIZE = 20;
+	private static final Logger log = LoggerFactory.getLogger(EmailQueueJob.class);
 
-    private final EmailQueueService emailQueueService;
-    private final EmailService emailService;
-    private final EmailCampaignService campaignService;
+	private final EmailQueueService emailQueueService;
+	private final EmailEventListener emailEventListener;
 
-    public EmailQueueJob(EmailQueueService emailQueueService, 
-            EmailService emailService,
-            EmailCampaignService campaignService) {
-        this.emailQueueService = emailQueueService;
-        this.emailService = emailService;
-        this.campaignService = campaignService;
-    }
+	public EmailQueueJob(EmailQueueService emailQueueService, EmailEventListener emailEventListener) {
+		this.emailQueueService = emailQueueService;
+		this.emailEventListener = emailEventListener;
+	}
 
-    @Scheduled(fixedDelay = 60000)
-    @Transactional
-    public void processQueue() {
-        log.debug("[DEBUG-NEWSLETTER] EmailQueueJob.processQueue() executado em {}", LocalDateTime.now());
+	/**
+	 * Recovery Sweep (Startup Only). Eliminates persistent polling while
+	 * maintaining resilience.
+	 */
+	@EventListener(ApplicationReadyEvent.class)
+	public void startupRecoverySweep() {
+		log.info("Starting Zero-Polling Recovery Sweep (Startup Phase)...");
 
-        LocalDateTime today = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0).withNano(0);
-        long sentToday = emailQueueService.countByStatusAndSentAtAfter(EmailQueue.EmailStatus.SENT, today);
+		// Find everything that is PENDING or was being processed when the server
+		// stopped
+		// We consider anything scheduled until now or that should have been retried
+		LocalDateTime currentTime = LocalDateTime.now();
+		LocalDateTime retryThreshold = currentTime.minusMinutes(5);
 
-        if (sentToday >= DAILY_LIMIT) {
-            log.warn("Daily email limit reached ({}/{}). Skipping queue processing.", sentToday, DAILY_LIMIT);
-            return;
-        }
+		List<EmailQueue> pendingEmails = emailQueueService.findPendingEmails(currentTime, retryThreshold);
 
-        int remainingQuota = DAILY_LIMIT - (int) sentToday;
-        int limit = Math.min(BATCH_SIZE, remainingQuota);
+		if (pendingEmails.isEmpty()) {
+			log.info("No pending emails found during recovery sweep.");
+			return;
+		}
 
-        LocalDateTime retryThreshold = LocalDateTime.now().minusMinutes(5);
-        List<EmailQueue> pendingEmails = emailQueueService.findPendingEmails(LocalDateTime.now(), retryThreshold);
+		log.info("Found {} pending emails to recover. Re-scheduling deliveries...", pendingEmails.size());
 
-        if (pendingEmails.isEmpty()) {
-            return;
-        }
+		for (EmailQueue email : pendingEmails) {
+			// Re-schedule delivery via the reactive listener logic
+			emailEventListener.processDelivery(email.getId());
+		}
 
-        int count = Math.min(pendingEmails.size(), limit);
-        log.info("Processing {} emails from queue. Daily quota used: {}/{}", count, sentToday, DAILY_LIMIT);
+		log.info("Recovery sweep completed.");
+	}
 
-        for (int i = 0; i < count; i++) {
-            EmailQueue email = pendingEmails.get(i);
-            try {
-                email.setLastAttemptAt(LocalDateTime.now());
-                emailService.sendEmail(email);
-                email.setStatus(EmailQueue.EmailStatus.SENT);
-                email.setSentAt(LocalDateTime.now());
-
-                if (email.getCampaignId() != null) {
-                    campaignService.updateCampaignProgress(email.getCampaignId());
-                }
-            } catch (Exception e) {
-                log.error("Failed to send email to {}: {}", email.getRecipient(), e.getMessage());
-                email.setRetryCount(email.getRetryCount() + 1);
-                email.setLastError(e.getMessage());
-                if (email.getRetryCount() >= 3) {
-                    email.setStatus(EmailQueue.EmailStatus.FAILED);
-                }
-            }
-            emailQueueService.save(email);
-
-            // Skip delay for HIGH priority emails
-            if (email.getPriority() != EmailQueue.EmailPriority.HIGH) {
-                try {
-                    Thread.sleep(2000);
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                    break;
-                }
-            }
-        }
-    }
-
+	/**
+	 * @deprecated Polling is eliminated in favor of Event-Driven Push.
+	 */
+	@Deprecated
+	public void processQueue() {
+		// Method kept only for transition/reference if needed by tests, but no longer
+		// @Scheduled
+	}
 }

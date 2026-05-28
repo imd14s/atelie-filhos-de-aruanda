@@ -8,31 +8,36 @@ import org.springframework.stereotype.Component;
 @Component
 public class EncryptionUtility {
 
-    private final TextEncryptor encryptor;
+	private final TextEncryptor encryptor;
 
-    public EncryptionUtility(@Value("${INTEGRATION_ENCRYPTION_KEY:ATELIE_SECRET_TOKEN_2026_KEY}") String password,
-            @Value("${INTEGRATION_ENCRYPTION_SALT:5c0744940b5c369b}") String salt) {
-        String cleanSalt = salt != null ? salt.trim() : "5c0744940b5c369b";
-        // O Spring Expects exactly 8 bytes (16 hex chars)
-        if (cleanSalt.length() > 16) {
-            cleanSalt = cleanSalt.substring(0, 16);
-        }
-        this.encryptor = Encryptors.text(password.trim(), cleanSalt);
-    }
+	public EncryptionUtility(@Value("${app.encryption.key}") String encryptionKey,
+			@Value("${app.encryption.salt}") String salt) {
 
-    public String encrypt(String text) {
-        if (text == null)
-            return null;
-        return encryptor.encrypt(text);
-    }
+		if (encryptionKey == null || encryptionKey.isBlank()) {
+			throw new IllegalStateException(
+					"ENCRYPTION_KEY não configurada. Defina a variável app.encryption.key no application.yml ou variáveis de ambiente.");
+		}
 
-    public String decrypt(String encryptedText) {
-        if (encryptedText == null)
-            return null;
-        try {
-            return encryptor.decrypt(encryptedText);
-        } catch (Exception e) {
-            return null; // or throw custom exception
-        }
-    }
+		String cleanSalt = salt != null ? salt.trim() : "5c0744940b5c369b";
+		if (cleanSalt.length() > 16) {
+			cleanSalt = cleanSalt.substring(0, 16);
+		}
+		this.encryptor = Encryptors.text(encryptionKey.trim(), cleanSalt);
+	}
+
+	public String encrypt(String text) {
+		if (text == null)
+			return null;
+		return encryptor.encrypt(text);
+	}
+
+	public String decrypt(String encryptedText) {
+		if (encryptedText == null)
+			return null;
+		try {
+			return encryptor.decrypt(encryptedText);
+		} catch (Exception exception) {
+			return null;
+		}
+	}
 }

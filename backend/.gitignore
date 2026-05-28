@@ -22,3 +22,6 @@
 # Env
 .env
 .env.*
+
+# Local media uploads (runtime storage)
+uploads/

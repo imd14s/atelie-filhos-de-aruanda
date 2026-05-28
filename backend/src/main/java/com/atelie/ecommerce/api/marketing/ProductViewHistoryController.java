@@ -1,109 +1,90 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.ProductViewHistoryResponse;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductViewHistoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductViewHistoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
 import java.util.UUID;
-import java.time.LocalDateTime;
-import java.util.stream.Collectors;
 
+import jakarta.validation.Valid;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
+import com.atelie.ecommerce.application.dto.marketing.HistoryRequest;
+import com.atelie.ecommerce.application.dto.marketing.ProductViewHistoryResponse;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.marketing.ProductViewHistoryService;
+
+/**
+ * Controller para gestão do histórico de visualização de produtos. Todos os
+ * endpoints requerem autenticação via @PreAuthorize.
+ */
 @RestController
 @RequestMapping("/api/history")
-@Transactional(readOnly = true)
+@PreAuthorize("isAuthenticated()")
 public class ProductViewHistoryController {
 
-    private final JpaProductViewHistoryRepository historyRepository;
-    private final JpaProductRepository productRepository;
-    private final JpaUserRepository userRepository;
-    private final com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper productMapper;
-    private final com.atelie.ecommerce.application.service.catalog.product.ProductService productService;
+	private final ProductViewHistoryService historyService;
+	private final ProductResponseMapper productMapper;
 
-    public ProductViewHistoryController(JpaProductViewHistoryRepository historyRepository,
-            JpaProductRepository productRepository,
-            JpaUserRepository userRepository,
-            com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper productMapper,
-            com.atelie.ecommerce.application.service.catalog.product.ProductService productService) {
-        this.historyRepository = historyRepository;
-        this.productRepository = productRepository;
-        this.userRepository = userRepository;
-        this.productMapper = productMapper;
-        this.productService = productService;
-    }
+	public ProductViewHistoryController(ProductViewHistoryService historyService, ProductResponseMapper productMapper) {
+		this.historyService = historyService;
+		this.productMapper = productMapper;
+	}
 
-    private UUID getUserId(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new RuntimeException("User not authenticated");
-        }
-        
-        Object principal = authentication.getPrincipal();
-        if (principal instanceof com.atelie.ecommerce.infrastructure.security.UserPrincipal userPrincipal) {
-            return UUID.fromString(userPrincipal.getId());
-        }
-        
-        // Em casos de teste ou outros tipos de principal, tenta o name como fallback
-        return UUID.fromString(authentication.getName());
-    }
+	/**
+	 * Retorna o histórico de produtos visualizados pelo usuário autenticado.
+	 *
+	 * @param authentication
+	 *            Objeto de autenticação do Spring Security.
+	 * @return Lista de registros de visualização com os dados do produto.
+	 */
+	@GetMapping("/my")
+	public Page<ProductViewHistoryResponse> getMyHistory(@AuthenticationPrincipal UserPrincipal principal,
+			Pageable pageable) {
+		UUID userId = UUID.fromString(principal.getId());
+		return historyService.getFullHistoryByUserId(userId, pageable)
+				.map(record -> new ProductViewHistoryResponse(record.userId(), record.productId(),
+						productMapper.toResponse(record.product()), record.viewedAt()));
+	}
 
-    @GetMapping("/my")
-    public List<ProductViewHistoryResponse> getMyHistory(Authentication authentication) {
-        UUID userId = getUserId(authentication);
-        return historyRepository.findByUserIdOrderByViewedAtDesc(userId).stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
-    }
+	/**
+	 * Registra uma visualização de produto pelo usuário autenticado.
+	 *
+	 * @param request
+	 *            DTO com o ID do produto visualizado.
+	 * @param authentication
+	 *            Objeto de autenticação do Spring Security.
+	 * @return O registro de visualização criado com os dados do produto.
+	 */
+	@PostMapping
+	public ResponseEntity<ProductViewHistoryResponse> recordView(@Valid @RequestBody HistoryRequest request,
+			@AuthenticationPrincipal UserPrincipal principal) {
+		UUID userId = UUID.fromString(principal.getId());
+		var record = historyService.recordViewWithProduct(userId, request.productId());
+		return ResponseEntity.status(HttpStatus.CREATED).body(new ProductViewHistoryResponse(record.userId(),
+				record.productId(), productMapper.toResponse(record.product()), record.viewedAt()));
+	}
 
-    @PostMapping
-    @Transactional
-    public ResponseEntity<ProductViewHistoryResponse> recordView(@RequestBody HistoryRequest request, Authentication authentication) {
-        UUID authUserId = getUserId(authentication);
-
-        var product = productRepository.findById(request.productId())
-                .orElseThrow(() -> new RuntimeException("Product not found"));
-        var user = userRepository.findById(authUserId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        var history = ProductViewHistoryEntity.builder()
-                .id(new ProductViewHistoryEntity.HistoryId(authUserId, request.productId()))
-                .product(product)
-                .user(user)
-                .viewedAt(LocalDateTime.now())
-                .build();
-
-        return ResponseEntity.ok(toResponse(historyRepository.save(history)));
-    }
-
-    @DeleteMapping("/my")
-    @Transactional
-    public ResponseEntity<Void> clearHistory(Authentication authentication) {
-        UUID authUserId = getUserId(authentication);
-
-        var userHistory = historyRepository.findByUserIdOrderByViewedAtDesc(authUserId);
-        historyRepository.deleteAll(userHistory);
-        return ResponseEntity.noContent().build();
-    }
-
-    private ProductViewHistoryResponse toResponse(ProductViewHistoryEntity entity) {
-        if (entity == null) return null;
-        
-        var productDomain = (entity.getProduct() != null) 
-            ? productService.mapToDomain(entity.getProduct()) 
-            : null;
-
-        return new ProductViewHistoryResponse(
-            entity.getUser() != null ? entity.getUser().getId() : null,
-            entity.getProduct() != null ? entity.getProduct().getId() : null,
-            productMapper.toResponse(productDomain),
-            entity.getViewedAt()
-        );
-    }
-
-    public record HistoryRequest(UUID productId) {
-    }
+	/**
+	 * Limpa todo o histórico de visualizações do usuário autenticado.
+	 *
+	 * @param authentication
+	 *            Objeto de autenticação do Spring Security.
+	 * @return 204 No Content se a limpeza foi bem sucedida.
+	 */
+	@DeleteMapping("/my")
+	public ResponseEntity<Void> clearHistory(@AuthenticationPrincipal UserPrincipal principal) {
+		UUID userId = UUID.fromString(principal.getId());
+		historyService.clearHistory(userId);
+		return ResponseEntity.noContent().build();
+	}
 }

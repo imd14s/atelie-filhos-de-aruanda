@@ -1,0 +1,33 @@
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:postgresql://localhost:5432/atelie_test_db
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+  flyway:
+    enabled: false # Usualmente desativado em testes DDT se usar ddl-auto
+
+app:
+  mercadopago:
+    mode: sandbox
+  melhorenvio:
+    mode: sandbox
+
+  # Local storage for tests (no external dependencies)
+  storage:
+    provider: local
+    local:
+      path: ./test-uploads
+      base-url: http://localhost:8000/api/local-media
+
+# Mercado Pago API URL — hardcoded em testes para isolar do .env
+MP_API_URL: https://api.mercadopago.com
+
+logging:
+  level:
+    root: ERROR
+    com.atelie.ecommerce: WARN

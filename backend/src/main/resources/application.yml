@@ -1,10 +1,14 @@
 spring:
+  config:
+    import: "optional:file:.env[.properties]"
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE}
   application:
     name: ecommerce-api
   datasource:
-    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:atelie_db}}
-    username: ${DB_USER:atelie_user}
-    password: ${DB_PASSWORD:***REMOVED***}
+    # Dados sensíveis (Segredos) via .env
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10
@@ -15,22 +19,20 @@ spring:
       leak-detection-threshold: 10000
   jpa:
     open-in-view: false
-    hibernate:
-      ddl-auto: none
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         default_batch_fetch_size: 50
         order_inserts: true
         order_updates: true
-        generate_statistics: ${HIBERNATE_STATS:false}
+        generate_statistics: false
         jdbc:
           batch_size: 50
           time_zone: America/Sao_Paulo
   servlet:
     multipart:
-      max-file-size: ${MAX_UPLOAD_MB:50}MB
-      max-request-size: ${MAX_UPLOAD_MB:50}MB
+      max-file-size: 50MB
+      max-request-size: 50MB
   jackson:
     serialization:
       fail-on-empty-beans: false
@@ -49,65 +51,105 @@ spring:
     enabled: true
     validate-on-migrate: false
     placeholders:
-      PGCRYPTO_EXTENSION: ${PGCRYPTO_EXTENSION:CREATE EXTENSION IF NOT EXISTS pgcrypto;}
+      PGCRYPTO_EXTENSION: "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
   mail:
-    host: ${MAIL_HOST:localhost}
-    port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME:user}
-    password: ${MAIL_PASSWORD:pass}
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
     properties:
       mail:
         smtp:
-          auth: false
+          auth: true
           starttls:
-            enable: false
+            enable: true
 
-cloudinary:
-  url: ${CLOUDINARY_URL:}
+# --- INTEGRAÇÕES EXTERNAS (Mapeamento de Segredos) ---
 
 server:
-  port: ${PORT:8000}
+  port: 8000
   tomcat:
     threads:
       max: 200
       min-spare: 20
 
-# --- SEGURANÇA (JWT) ---
 app:
   frontend-url: ${FRONTEND_URL}
   security:
     jwt:
-      secret: ${JWT_SECRET:***REMOVED***}
-      expiration-ms: ${JWT_EXPIRATION_MS:86400000}
-      roles-claim: ${JWT_ROLES_CLAIM:roles}
-  upload:
-    allowed-mime-types: ${ALLOWED_IMAGE_MIME:image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime}
-    max-size-mb: ${MAX_UPLOAD_MB:50}
+      secret: ${JWT_SECRET}
+      expiration-ms: 86400000
+      roles-claim: roles
+    google:
+      client-id: ${GOOGLE_CLIENT_ID}
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS}
+    admin:
+      email: ${ADMIN_EMAIL}
+      password: ${ADMIN_PASSWORD}
+      
+  urls:
+    frontend: ${FRONTEND_URL}
+    api: ${BACKEND_URL}
+    allowed-mime-types: image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime
+    max-size-mb: 50
 
-# Em produção, estas variáveis DEVEM ser providas pelo Ambiente (Docker/K8s).
+  encryption:
+    key: ${ENCRYPTION_KEY}
+    salt: "5c0744940b5c369b"
 
-# --- MEDIA / UPLOADS ---
-# --- INTEGRAÇÕES ---
+  google-shopping:
+    feed:
+      base-url: ${GOOGLE_SHOPPING_BASE_URL:http://localhost:3000}
+      brand: "Ateliê Filhos de Aruanda"
+      store-name: "Ateliê Filhos de Aruanda"
+      store-description: "Artigos religiosos e artesanais"
+      default-category-id: "5144"
 
-# --- SWAGGER / OpenAPI ---
-# Em produção, definir SWAGGER_ENABLED=false via ENV.
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    local:
+      path: ${STORAGE_LOCAL_PATH:./uploads}
+      base-url: ${STORAGE_LOCAL_BASE_URL:http://localhost:8000/api/local-media}
+
+  ai:
+    gemini-api-key: ${GEMINI_API_KEY}
+
+  fiscal:
+    api-key: ${FISCAL_API_KEY}
+    api-url: https://api.focusnfe.com.br
+
+  mercadopago:
+    mode: ${MERCADOPAGO_MODE}
+    sandbox:
+      access-token: ${MERCADOPAGO_SANDBOX_ACCESS_TOKEN}
+      public-key: ${MERCADOPAGO_SANDBOX_PUBLIC_KEY}
+    production:
+      access-token: ${MERCADOPAGO_PRODUCTION_ACCESS_TOKEN}
+      public-key: ${MERCADOPAGO_PRODUCTION_PUBLIC_KEY}
+    webhook-secret: ${MERCADOPAGO_WEBHOOK_SECRET}
+
+  melhorenvio:
+    api-key: ${MELHORENVIO_API_KEY:}
+    mode: ${MELHORENVIO_MODE}
+    seller-name: "Ateliê Filhos de Aruanda"
+    seller-email: "mundodearuanda@gmail.com"
+    seller-cep: "03613-130"
+
+# Mercado Pago API URL (Required by Driver) — fonte: .env (sem fallback)
+MP_API_URL: ${MP_API_URL}
+
 springdoc:
   api-docs:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
     enabled: ${SPRING_DOC_ENABLED:false}
-    tags-sorter: alpha
-    operations-sorter: alpha
 
-
-# --- LOGGING ---
 logging:
   level:
     root: WARN
-    com.atelie.ecommerce: ${LOG_LEVEL:INFO}
-    org.springframework.security: WARN
-    org.hibernate.SQL: WARN
+    com.atelie.ecommerce: INFO
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
 

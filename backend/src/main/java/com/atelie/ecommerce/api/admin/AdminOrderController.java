@@ -1,41 +1,50 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.application.service.order.OrderService;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.UUID;
-import java.util.Map;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.api.admin.mapper.AdminOrderMapper;
+import com.atelie.ecommerce.application.dto.admin.AdminOrderSummaryResponse;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.order.OrderService;
+import com.atelie.ecommerce.domain.order.model.Order;
 
 @RestController
 @RequestMapping("/api/admin/orders")
+@RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
 public class AdminOrderController {
 
-    private final OrderService orderService;
+	private final OrderService orderService;
+	private final AdminOrderMapper orderMapper;
 
-    public AdminOrderController(OrderService orderService) {
-        this.orderService = orderService;
-    }
+	@GetMapping
+	public ResponseEntity<Page<AdminOrderSummaryResponse>> listOrders(Pageable pageable) {
+		return ResponseEntity.ok(orderService.getAllOrders(pageable).map(orderMapper::toSummaryResponse));
+	}
 
-    @PostMapping("/{id}/cancel")
-    public ResponseEntity<Void> cancel(@PathVariable UUID id, @RequestBody(required = false) Map<String, String> body) {
-        String reason = (body != null && body.containsKey("reason")) ? body.get("reason") : "Admin request";
-        orderService.cancelOrder(id, reason, null, true);
-        return ResponseEntity.ok().build();
-    }
+	@PostMapping("/{id}/refunds")
+	public ResponseEntity<AdminOrderSummaryResponse> refund(@PathVariable UUID id,
+			@AuthenticationPrincipal UserPrincipal principal) {
+		Order order = orderService.refundOrder(id, principal);
+		return ResponseEntity.ok(orderMapper.toSummaryResponse(order));
+	}
 
-    @PostMapping("/{id}/refund")
-    public ResponseEntity<Map<String, String>> refund(@PathVariable UUID id) {
-        var order = orderService.refundOrder(id);
-        return ResponseEntity.ok(Map.of(
-                "message", "Reembolso efetuado com sucesso",
-                "refundId", order.getRefundId() != null ? order.getRefundId() : ""
-        ));
-    }
-
-    @PostMapping("/{id}/shipping-label")
-    public ResponseEntity<Void> generateLabel(@PathVariable UUID id) {
-        orderService.generateShippingLabel(id);
-        return ResponseEntity.ok().build();
-    }
+	@PostMapping("/{id}/labels")
+	public ResponseEntity<Void> generateLabel(@PathVariable UUID id) {
+		orderService.generateShippingLabel(id);
+		return ResponseEntity.noContent().build();
+	}
 }

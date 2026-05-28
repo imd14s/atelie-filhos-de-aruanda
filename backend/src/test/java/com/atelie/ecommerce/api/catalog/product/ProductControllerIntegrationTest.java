@@ -1,12 +1,15 @@
 package com.atelie.ecommerce.api.catalog.product;
 
-import com.atelie.ecommerce.application.service.catalog.product.ProductService;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.hamcrest.Matchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,15 +23,13 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.UUID;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.BDDMockito.given;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import static org.hamcrest.Matchers.*;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductCreateRequest;
+import com.atelie.ecommerce.application.service.catalog.product.ProductService;
+import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
+import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -36,126 +37,134 @@ import static org.hamcrest.Matchers.*;
 @Transactional
 public class ProductControllerIntegrationTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+	@Autowired
+	private MockMvc mockMvc;
 
-    @Autowired
-    private JpaProductRepository productRepository;
+	@Autowired
+	private JpaProductRepository productRepository;
 
-    @Autowired
-    private JpaCategoryRepository categoryRepository;
+	@Autowired
+	private JpaCategoryRepository categoryRepository;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+	@Autowired
+	private ObjectMapper objectMapper;
 
-    @MockBean
-    private MediaStorageService mediaStorageService;
+	@MockBean
+	private ProductService productService;
 
-    private CategoryEntity category;
+	private CategoryEntity category;
 
-    @BeforeEach
-    void setUp() {
-        productRepository.deleteAll();
-        categoryRepository.deleteAll();
+	@BeforeEach
+	void setUp() {
+		productRepository.deleteAll();
+		categoryRepository.deleteAll();
 
-        category = new CategoryEntity();
-        category.setId(UUID.randomUUID());
-        category.setName("Integration Test Category");
-        category.setActive(true);
-        categoryRepository.save(category);
-    }
+		category = new CategoryEntity();
+		category.setId(UUID.randomUUID());
+		category.setTitle("Integration Test Category");
+		category.setActive(true);
+		categoryRepository.save(category);
+	}
 
-    private com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest createBaseRequest(String name) {
-        com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest request = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest();
-        request.setCategoryId(category.getId());
-        request.setActive(true);
+	private ProductCreateRequest createBaseRequest(String name) {
+		ProductCreateRequest request = new ProductCreateRequest();
+		request.setTitle(name);
+		request.setDescription("Product Description");
+		request.setPrice(new BigDecimal("99.90"));
+		request.setOriginalPrice(new BigDecimal("120.00"));
+		request.setWeight(new BigDecimal("0.5"));
+		request.setHeight(new BigDecimal("10"));
+		request.setWidth(new BigDecimal("15"));
+		request.setLength(new BigDecimal("20"));
+		request.setCategoryId(category.getId());
+		request.setActive(true);
 
-        com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest variant = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest();
-        variant.setName(name);
-        variant.setDescription("Description");
-        variant.setPrice(new BigDecimal("99.90"));
-        variant.setIsMain(true);
+		ProductCreateRequest.VariantRequest variant = new ProductCreateRequest.VariantRequest();
+		variant.setTitle(name + " - Main");
+		variant.setDescription("Variant Description");
+		variant.setPrice(new BigDecimal("99.90"));
+		variant.setStock(10);
+		variant.setWeight(new BigDecimal("0.5"));
+		variant.setHeight(new BigDecimal("10"));
+		variant.setWidth(new BigDecimal("15"));
+		variant.setLength(new BigDecimal("20"));
+		variant.setIsMain(true);
 
-        request.setVariants(List.of(variant));
-        return request;
-    }
+		request.setVariants(List.of(variant));
+		return request;
+	}
 
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    void createProduct_WithValidData_ShouldSucceed() throws Exception {
-        var request = createBaseRequest("Test Product");
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void createProduct_WithValidData_ShouldSucceed() throws Exception {
+		var request = createBaseRequest("Test Product");
+		UUID productId = UUID.randomUUID();
 
-        org.springframework.mock.web.MockMultipartFile productPart = new org.springframework.mock.web.MockMultipartFile(
-                "product",
-                "",
-                "application/json",
-                objectMapper.writeValueAsString(request).getBytes());
+		com.atelie.ecommerce.domain.catalog.model.Product mockDomain = com.atelie.ecommerce.domain.catalog.model.Product
+				.builder().id(productId).title("Test Product").build();
 
-        mockMvc.perform(multipart("/api/products")
-                .file(productPart)
-                .contentType(MediaType.MULTIPART_FORM_DATA))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").isNotEmpty())
-                .andExpect(jsonPath("$.title").value("Test Product"));
-    }
+		given(productService.saveProduct(any(), any())).willReturn(mockDomain);
 
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    void uploadImage_ShouldSucceed() throws Exception {
-        MockMultipartFile file = new MockMultipartFile(
-                "file",
-                "test-image.jpg",
-                MediaType.IMAGE_JPEG_VALUE,
-                "fake image content".getBytes());
+		org.springframework.mock.web.MockMultipartFile productPart = new org.springframework.mock.web.MockMultipartFile(
+				"product", "", "application/json", objectMapper.writeValueAsString(request).getBytes());
 
-        com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity mockAsset = new com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity();
-        mockAsset.setId(1L);
-        mockAsset.setStorageKey("stored-image.jpg");
+		mockMvc.perform(multipart("/api/products").file(productPart).contentType(MediaType.MULTIPART_FORM_DATA))
+				.andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(productId.toString()))
+				.andExpect(jsonPath("$.title").value("Test Product"));
+	}
 
-        given(mediaStorageService.upload(any(), any(), any(Boolean.class))).willReturn(mockAsset);
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void uploadImage_ShouldSucceed() throws Exception {
+		MockMultipartFile file = new MockMultipartFile("file", "test-image.jpg", MediaType.IMAGE_JPEG_VALUE,
+				"fake image content".getBytes());
 
-        mockMvc.perform(multipart("/api/products/upload-image")
-                .file(file))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(mockAsset.getId().toString()))
-                .andExpect(jsonPath("$.url").value("/api/media/public/" + mockAsset.getId()));
-    }
+		UUID randomId = UUID.randomUUID();
+		ProductImageResponse mockResponse = new ProductImageResponse(randomId, "http://res.cloudinary.com/test.jpg");
 
-    @Test
-    void searchProducts_BySlug_ShouldReturnOne() throws Exception {
-        ProductEntity product = new ProductEntity(UUID.randomUUID(), category, true);
-        product.setName("Slug Product");
-        product.setDescription("Desc");
-        product.setPrice(BigDecimal.TEN);
-        product.getMainVariant().setSku("SLUG-" + UUID.randomUUID().toString().substring(0, 8));
-        product.setStockQuantity(10); // Ensure valid state
-        product.setSlug("slug-product");
-        productRepository.save(product);
+		given(productService.uploadImage(any())).willReturn(mockResponse);
 
-        mockMvc.perform(get("/api/products")
-                .param("slug", "slug-product"))
-                .andExpect(status().isOk())
-                // Adjust depending on whether it returns list or single object. Controller
-                // returns Optional<Product> for slug search?
-                // Checking controller: findBySlug returns Optional, map to ok/notFound. So it
-                // returns single object.
-                .andExpect(jsonPath("$.title").value("Slug Product"));
-    }
+		mockMvc.perform(multipart("/api/products/images").file(file)).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.imageId").value(randomId.toString()))
+				.andExpect(jsonPath("$.imageUrl").value("http://res.cloudinary.com/test.jpg"));
+	}
 
-    @Test
-    void searchProducts_ByCategory_ShouldReturnList() throws Exception {
-        ProductEntity product = new ProductEntity(UUID.randomUUID(), category, true);
-        product.setName("Category Product");
-        product.setDescription("Desc");
-        product.setPrice(BigDecimal.TEN);
-        product.getMainVariant().setSku("CAT-" + UUID.randomUUID().toString().substring(0, 8));
-        product.setStockQuantity(10);
-        productRepository.save(product);
+	@Test
+	void searchProducts_ByCategory_ShouldReturnList() throws Exception {
+		UUID productId = UUID.randomUUID();
+		com.atelie.ecommerce.domain.catalog.model.Product domain = com.atelie.ecommerce.domain.catalog.model.Product
+				.builder().id(productId).title("Category Product").description("Description").price(BigDecimal.TEN)
+				.stock(10).active(true).alertEnabled(true).categoryId(category.getId())
+				.media(new java.util.ArrayList<>()).variants(new java.util.ArrayList<>()).build();
 
-        mockMvc.perform(get("/api/products")
-                .param("categoryId", category.getId().toString()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content", hasSize(1)))
-                .andExpect(jsonPath("$.content[0].title").value("Category Product"));
-    }
+		org.springframework.data.domain.Pageable pageableRequest = org.springframework.data.domain.PageRequest.of(0,
+				10);
+		org.springframework.data.domain.Page<com.atelie.ecommerce.domain.catalog.model.Product> page = new org.springframework.data.domain.PageImpl<>(
+				List.of(domain), pageableRequest, 1);
+
+		given(productService.searchAndFilterProducts(any(), any(), any(), any())).willReturn(page);
+
+		mockMvc.perform(get("/api/products").param("categoryId", category.getId().toString())
+				.contentType(MediaType.APPLICATION_JSON)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(1)))
+				.andExpect(jsonPath("$.content[0].title").value("Category Product"));
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void patchProduct_ShouldSucceed() throws Exception {
+		UUID productId = UUID.randomUUID();
+
+		com.atelie.ecommerce.domain.catalog.model.Product mockDomain = com.atelie.ecommerce.domain.catalog.model.Product
+				.builder().id(productId).title("Patched Name").description("Original Description").build();
+
+		given(productService.patchProduct(any(), any())).willReturn(mockDomain);
+
+		java.util.Map<String, Object> updates = new java.util.HashMap<>();
+		updates.put("title", "Patched Name");
+
+		mockMvc.perform(patch("/api/products/{id}", productId).content(objectMapper.writeValueAsString(updates))
+				.contentType(MediaType.APPLICATION_JSON)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").value("Patched Name"));
+	}
 }

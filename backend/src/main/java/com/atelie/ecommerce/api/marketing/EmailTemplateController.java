@@ -1,92 +1,68 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.application.service.marketing.EmailTemplateService;
-import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 import java.util.UUID;
 
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.application.dto.marketing.EmailTemplateRequest;
+import com.atelie.ecommerce.application.dto.marketing.EmailTemplateRequest.Create;
+import com.atelie.ecommerce.application.dto.marketing.EmailTemplateRequest.Update;
+import com.atelie.ecommerce.application.dto.marketing.EmailTemplateResponse;
+import com.atelie.ecommerce.application.service.marketing.EmailTemplateService;
+import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
+
+/** Controller para gerenciamento de templates de e-mail de marketing e automacao. */
 @RestController
 @RequestMapping("/api/marketing/email-templates")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN') or hasRole('EMPLOYEE')")
 public class EmailTemplateController {
 
     private final EmailTemplateService templateService;
 
     @GetMapping
-    public ResponseEntity<List<EmailTemplate>> listAll() {
-        return ResponseEntity.ok(templateService.getAllTemplates());
+    public Page<EmailTemplateResponse> listAll(@PageableDefault(size = 20) Pageable pageable) {
+        return templateService.getAllTemplates(pageable).map(EmailTemplateResponse::fromDomain);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<EmailTemplate> getById(@PathVariable UUID id) {
-        try {
-            return ResponseEntity.ok(templateService.getTemplateById(id));
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+    public EmailTemplateResponse getById(@PathVariable UUID id) {
+        return EmailTemplateResponse.fromDomain(templateService.getTemplateById(id));
     }
 
     @PostMapping
-    public ResponseEntity<EmailTemplate> create(@RequestBody EmailTemplate template) {
-        if (template.getSlug() == null || template.getSlug().trim().isEmpty()) {
-            if (template.getAutomationType() != null) {
-                template.setSlug(template.getAutomationType().name());
-            } else {
-                return ResponseEntity.badRequest().build();
-            }
-        }
-
-        if (template.getAutomationType() == null) {
-            try {
-                template.setAutomationType(AutomationType.valueOf(template.getSlug().toUpperCase()));
-            } catch (Exception e) {
-                // Slug manual
-            }
-        }
-
-        template.setId(null);
-        return ResponseEntity.ok(templateService.saveTemplate(template));
+    public ResponseEntity<EmailTemplateResponse> create(
+            @Validated(Create.class) @RequestBody EmailTemplateRequest request) {
+        EmailTemplate template = templateService.saveTemplate(request.toDomain(null));
+        return ResponseEntity.status(HttpStatus.CREATED).body(EmailTemplateResponse.fromDomain(template));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<EmailTemplate> update(@PathVariable UUID id, @RequestBody EmailTemplate template) {
-        try {
-            EmailTemplate existing = templateService.getTemplateById(id);
-            existing.setName(template.getName());
-            existing.setSubject(template.getSubject());
-            existing.setContent(template.getContent());
-            existing.setSignatureId(template.getSignatureId());
-            existing.setAutomationType(template.getAutomationType());
-            existing.setActive(template.isActive());
-
-            if (template.getAutomationType() != null) {
-                existing.setSlug(template.getAutomationType().name());
-            } else if (template.getSlug() != null) {
-                existing.setSlug(template.getSlug().toUpperCase());
-                try {
-                    existing.setAutomationType(AutomationType.valueOf(template.getSlug().toUpperCase()));
-                } catch (Exception e) {
-                    // Slug manual
-                }
-            }
-            return ResponseEntity.ok(templateService.saveTemplate(existing));
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+    public EmailTemplateResponse update(@PathVariable UUID id,
+            @Validated(Update.class) @RequestBody EmailTemplateRequest request) {
+        EmailTemplate template = templateService.updateTemplate(id, request.toDomain(id));
+        return EmailTemplateResponse.fromDomain(template);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        try {
-            templateService.deleteTemplate(id);
-            return ResponseEntity.noContent().build();
-        } catch (Exception e) {
-            return ResponseEntity.notFound().build();
-        }
+        templateService.deleteTemplate(id);
+        return ResponseEntity.noContent().build();
     }
 }

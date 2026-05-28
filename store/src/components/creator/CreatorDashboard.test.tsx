@@ -1,0 +1,117 @@
+import { describe, it, expect } from '@jest/globals';
+import '@testing-library/jest-dom';
+import { render, screen } from '@testing-library/react';
+import { CreatorDashboard } from './CreatorDashboard';
+import { AffiliateMetrics } from '@/types'
+
+// Mock do formatCurrency
+jest.mock('../../utils/creatorFormatters', () => ({
+  formatCurrency: (value: number) => `R$ ${value.toFixed(2)}`,
+}));
+
+const mockMetrics: AffiliateMetrics = {
+  totalSales: 1000,
+  totalCommissions: 100,
+  pendingCommissions: 50,
+  availableCommissions: 30,
+  paidCommissions: 20,
+  totalOrders: 10,
+  totalCouponsUsed: 15,
+  conversionRate: 0.15,
+};
+
+describe('CreatorDashboard', () => {
+  describe('Loading State', () => {
+    it('should display loading skeleton when loading is true', () => {
+      render(<CreatorDashboard metrics={null} loading={true} error={null} />);
+
+      const skeleton = document.querySelector('.animate-pulse');
+      expect(skeleton).toBeTruthy();
+    });
+  });
+
+  describe('Error State', () => {
+    it('should display error message when error is present', () => {
+      render(
+        <CreatorDashboard 
+          metrics={null} 
+          loading={false} 
+          error="Erro ao carregar métricas" 
+        />
+      );
+
+      expect(screen.getByText(/erro ao carregar métricas/i)).toBeDefined();
+    });
+  });
+
+  describe('Empty State', () => {
+    it('should display empty state when no metrics available', () => {
+      render(
+        <CreatorDashboard 
+          metrics={null} 
+          loading={false} 
+          error={null} 
+        />
+      );
+
+      expect(screen.getByText(/nenhuma métrica disponível/i)).toBeDefined();
+    });
+  });
+
+  describe('Success State', () => {
+    it('should display all metrics cards when metrics are available', () => {
+      render(
+        <CreatorDashboard 
+          metrics={mockMetrics} 
+          loading={false} 
+          error={null} 
+        />
+      );
+
+      // Verifica cards principais
+      expect(screen.getByText(/vendas totais/i)).toBeDefined();
+      expect(screen.getByText(/comissões totais/i)).toBeDefined();
+      expect(screen.getByText(/pedidos/i)).toBeDefined();
+      expect(screen.getByText(/cupons usados/i)).toBeDefined();
+
+      // Verifica valores
+      expect(screen.getByText('R$ 1000.00')).toBeDefined();
+      expect(screen.getByText('R$ 100.00')).toBeDefined();
+      expect(screen.getByText('10')).toBeDefined();
+      expect(screen.getByText('15')).toBeDefined();
+    });
+
+    it('should display financial summary cards', () => {
+      render(
+        <CreatorDashboard 
+          metrics={mockMetrics} 
+          loading={false} 
+          error={null} 
+        />
+      );
+
+      expect(screen.getByText(/comissões pendentes/i)).toBeDefined();
+      expect(screen.getByText(/comissões disponíveis/i)).toBeDefined();
+      expect(screen.getByText(/comissões pagas/i)).toBeDefined();
+
+      expect(screen.getByText('R$ 50.00')).toBeDefined();
+      expect(screen.getByText('R$ 30.00')).toBeDefined();
+      expect(screen.getByText('R$ 20.00')).toBeDefined();
+    });
+  });
+
+  describe('Accessibility', () => {
+    it('should render metric icons within the dashboard', () => {
+      render(
+        <CreatorDashboard
+          metrics={mockMetrics}
+          loading={false}
+          error={null}
+        />
+      );
+
+      const svgIcons = document.querySelectorAll('svg');
+      expect(svgIcons.length).toBeGreaterThan(0);
+    });
+  });
+});

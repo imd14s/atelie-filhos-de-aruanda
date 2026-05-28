@@ -1,9 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
+
+import lombok.*;
+
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "coupon_usages")
@@ -13,26 +15,27 @@ import java.util.UUID;
 @AllArgsConstructor
 public class CouponUsageEntity {
 
-    @Id
+@Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @Column(name = "id")
+    private UUID usageId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "coupon_id", nullable = false)
-    private CouponEntity coupon;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "coupon_id", nullable = false)
+	private CouponEntity coupon;
 
-    @Column(name = "user_id", nullable = false)
-    private UUID userId;
+	@Column(name = "user_id", nullable = false)
+	private UUID userId;
 
-    @Column(name = "order_id", nullable = false)
-    private UUID orderId;
+	@Column(name = "order_id", nullable = false)
+	private UUID orderId;
 
-    @Column(name = "used_at", nullable = false)
-    private LocalDateTime usedAt;
+	@Column(name = "used_at", nullable = false)
+	private LocalDateTime usedAt;
 
-    @PrePersist
-    protected void onCreate() {
-        if (usedAt == null)
-            usedAt = LocalDateTime.now();
-    }
+	@PrePersist
+	protected void onCreate() {
+		if (usedAt == null)
+			usedAt = LocalDateTime.now();
+	}
 }

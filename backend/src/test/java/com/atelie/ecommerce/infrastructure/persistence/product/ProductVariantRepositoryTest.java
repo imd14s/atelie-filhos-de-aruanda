@@ -1,6 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.product;
 
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.UUID;
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,110 +17,100 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
-import java.util.UUID;
-import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.*;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class ProductVariantRepositoryTest {
 
-    @Autowired
-    private TestEntityManager entityManager;
+	@Autowired
+	private TestEntityManager entityManager;
 
-    @Autowired
-    private JpaProductVariantRepository repository;
+	@Autowired
+	private JpaProductVariantRepository repository;
 
-    private ProductEntity product;
+	private ProductEntity product;
 
-    @BeforeEach
-    void setup() {
-        product = ProductEntity.builder()
-                .id(UUID.randomUUID())
-                .active(true)
-                .build();
-        entityManager.persistAndFlush(product);
-    }
+	@BeforeEach
+	void setup() {
+		product = ProductEntity.builder().id(UUID.randomUUID()).active(true).build();
+		entityManager.persistAndFlush(product);
+	}
 
-    record ConstraintTestCase(
-            String description,
-            String sku,
-            Integer stock,
-            boolean useProduct,
-            Class<? extends Throwable> expectedException
-    ) {}
+	record ConstraintTestCase(String description, String sku, Integer stock, boolean useProduct,
+			Class<? extends Throwable> expectedException) {
+	}
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("constraintScenarios")
-    void constraints_Ddt(ConstraintTestCase testCase) {
-        ProductVariantEntity variant = new ProductVariantEntity();
-        variant.setSku(testCase.sku);
-        variant.setStockQuantity(testCase.stock);
-        if (testCase.useProduct) {
-            variant.setProduct(product);
-        }
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("constraintScenarios")
+	void constraints_Ddt(ConstraintTestCase testCase) {
+		ProductVariantEntity variant = new ProductVariantEntity();
+		variant.setSku(testCase.sku);
+		variant.setStock(testCase.stock);
+		if (testCase.useProduct) {
+			variant.setProduct(product);
+		}
 
-        if (testCase.expectedException != null) {
-            assertThrows(testCase.expectedException, () -> {
-                entityManager.persistAndFlush(variant);
-            });
-        } else {
-            assertDoesNotThrow(() -> {
-                entityManager.persistAndFlush(variant);
-                assertNotNull(variant.getId());
-            });
-        }
-    }
+		if (testCase.expectedException != null) {
+			assertThrows(testCase.expectedException, () -> {
+				entityManager.persistAndFlush(variant);
+			});
+		} else {
+			assertDoesNotThrow(() -> {
+				entityManager.persistAndFlush(variant);
+				assertNotNull(variant.getId());
+			});
+		}
+	}
 
-    static Stream<Arguments> constraintScenarios() {
-        return Stream.of(
-                Arguments.of(new ConstraintTestCase("Sucesso", "SKU-123", 10, true, null)),
-                Arguments.of(new ConstraintTestCase("Erro: Sem Produto", "SKU-456", 10, false, Exception.class))
-        );
-    }
+	static Stream<Arguments> constraintScenarios() {
+		return Stream.of(
+				Arguments.of(new ConstraintTestCase("Sucesso",
+						"SKU-REPO-" + UUID.randomUUID().toString().substring(0, 8), 10, true, null)),
+				Arguments.of(new ConstraintTestCase("Erro: Sem Produto", "SKU-REPO-456", 10, false, Exception.class)));
+	}
 
-    @Test
-    @DisplayName("Erro: SKU Duplicado")
-    void duplicateSku_ThrowsException() {
-        ProductVariantEntity v1 = new ProductVariantEntity();
-        v1.setSku("UNIQUE-SKU");
-        v1.setProduct(product);
-        v1.setStockQuantity(10);
-        entityManager.persistAndFlush(v1);
+	@Test
+	@DisplayName("Erro: SKU Duplicado")
+	void duplicateSku_ThrowsException() {
+		ProductVariantEntity v1 = new ProductVariantEntity();
+		v1.setSku("UNIQUE-SKU");
+		v1.setProduct(product);
+		v1.setStock(10);
+		entityManager.persistAndFlush(v1);
 
-        ProductVariantEntity v2 = new ProductVariantEntity();
-        v2.setSku("UNIQUE-SKU");
-        v2.setProduct(product);
-        v2.setStockQuantity(5);
+		ProductVariantEntity v2 = new ProductVariantEntity();
+		v2.setSku("UNIQUE-SKU");
+		v2.setProduct(product);
+		v2.setStock(5);
 
-        assertThrows(Exception.class, () -> {
-            entityManager.persistAndFlush(v2);
-        });
-    }
+		assertThrows(Exception.class, () -> {
+			entityManager.persistAndFlush(v2);
+		});
+	}
 
-    @Test
-    @DisplayName("Teste de Incremento/Decremento Atômico")
-    void atomicStockOperations_Work() {
-        ProductVariantEntity v1 = new ProductVariantEntity();
-        v1.setSku("STOCK-TEST");
-        v1.setProduct(product);
-        v1.setStockQuantity(10);
-        entityManager.persistAndFlush(v1);
+	@Test
+	@DisplayName("Teste de Incremento/Decremento Atômico")
+	void atomicStockOperations_Work() {
+		ProductVariantEntity v1 = new ProductVariantEntity();
+		v1.setSku("STOCK-TEST");
+		v1.setProduct(product);
+		v1.setStock(10);
+		entityManager.persistAndFlush(v1);
 
-        // Decrement
-        int updated = repository.decrementStock(v1.getId(), 3);
-        assertEquals(1, updated);
-        
-        entityManager.clear(); // Refresh from DB
-        var found = repository.findById(v1.getId()).orElseThrow();
-        assertEquals(7, found.getStockQuantity());
+		// Decrement
+		int updated = repository.decrementStock(v1.getId(), 3);
+		assertEquals(1, updated);
 
-        // Increment
-        repository.incrementStock(v1.getId(), 5);
-        entityManager.clear();
-        found = repository.findById(v1.getId()).orElseThrow();
-        assertEquals(12, found.getStockQuantity());
-    }
+		entityManager.clear(); // Refresh from DB
+		var found = repository.findById(v1.getId()).orElseThrow();
+		assertEquals(7, found.getStock());
+
+		// Increment
+		repository.incrementStock(v1.getId(), 5);
+		entityManager.clear();
+		found = repository.findById(v1.getId()).orElseThrow();
+		assertEquals(12, found.getStock());
+	}
 }

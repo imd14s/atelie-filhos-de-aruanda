@@ -1,0 +1,169 @@
+import React, { Suspense, lazy, useEffect } from "react";
+import { authService } from "./services/authService";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import Header from "./components/Header";
+import Footer from "./components/Footer";
+import GlobalAlertModal from "./components/GlobalAlertModal";
+import { FavoritesProvider } from "./context/FavoritesContext";
+import { PaymentProvider } from "./context/PaymentContext";
+import { UIProvider, useUI } from "./context/UIContext";
+import ScrollToTop from "./components/ScrollToTop";
+import CartDrawer from "./components/CartDrawer";
+import AuthModal from "./components/AuthModal";
+import { initDynamicAnalytics } from "./utils/gtag";
+
+// Carregamento Preguiçoso (Lazy Loading) das Páginas
+const Home = lazy(() => import("./pages/Home"));
+const SearchPage = lazy(() => import("./pages/SearchPage"));
+const CategoryPage = lazy(() => import("./pages/CategoryPage"));
+const ProductPage = lazy(() => import("./pages/ProductPage"));
+const AboutPage = lazy(() => import("./pages/AboutPage"));
+const EthicsPage = lazy(() => import("./pages/EthicsPage"));
+const ShopPage = lazy(() => import("./pages/ShopPage"));
+const ContactPage = lazy(() => import("./pages/ContactPage"));
+const ShippingPolicyPage = lazy(() => import("./pages/ShippingPolicyPage"));
+const ReturnsPolicyPage = lazy(() => import("./pages/ReturnsPolicyPage"));
+const FAQPage = lazy(() => import("./pages/FAQPage"));
+const TermsOfUsePage = lazy(() => import("./pages/TermsOfUsePage"));
+const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
+const CartPage = lazy(() => import("./pages/CartPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const OrdersPage = lazy(() => import("./pages/OrdersPage"));
+const SubscriptionsPage = lazy(() => import("./pages/SubscriptionsPage"));
+const SavedCardsPage = lazy(() => import("./pages/SavedCardsPage"));
+const ReviewsPage = lazy(() => import("./pages/ReviewsPage"));
+const HistoryPage = lazy(() => import("./pages/HistoryPage"));
+const FavoritesPage = lazy(() => import("./pages/FavoritesPage"));
+const BenefitsPage = lazy(() => import("./pages/BenefitsPage"));
+const AddressesPage = lazy(() => import("./pages/AddressesPage"));
+const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage"));
+const AtelieSubscribePage = lazy(() => import("./pages/AtelieSubscribePage"));
+const VerifyNewsletter = lazy(() => import("./pages/VerifyNewsletter"));
+const UnsubscribeNewsletter = lazy(() => import("./pages/UnsubscribeNewsletter"));
+const PasswordResetPage = lazy(() => import("./pages/PasswordResetPage"));
+const UserLayout = lazy(() => import("./pages/UserLayout"));
+const SubscriptionCheckoutPage = lazy(() => import("./pages/SubscriptionCheckoutPage"));
+const SubscriptionDetailPage = lazy(() => import("./pages/SubscriptionDetailPage"));
+const BlogListPage = lazy(() => import("./pages/blog/BlogListPage").then(module => ({ default: module.BlogListPage })));
+const BlogPostPage = lazy(() => import("./pages/blog/BlogPostPage").then(module => ({ default: module.BlogPostPage })));
+const CreatorHubPage = lazy(() => import("./pages/creator/CreatorHubPage"));
+
+// Componente de Fallback Premium
+const PageLoader = () => (
+  <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+    <div className="w-12 h-12 border-4 border-[var(--dourado-suave)]/20 border-t-[var(--dourado-suave)] rounded-full animate-spin"></div>
+    <span className="font-playfair text-[var(--azul-profundo)] animate-pulse uppercase tracking-widest text-xs">
+      Carregando axé...
+    </span>
+  </div>
+);
+
+const AppContent: React.FC = () => {
+  const { isCartOpen, setIsCartOpen, isAuthOpen, setIsAuthOpen, cart, setCart } = useUI();
+
+  useEffect(() => {
+    initDynamicAnalytics().catch(console.error);
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col font-lato text-[var(--azul-profundo)]">
+      <ScrollToTop />
+      <GlobalAlertModal />
+      <Header />
+
+      <main className="flex-grow">
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/store" element={<ShopPage />} />
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/ethics" element={<EthicsPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/politicas-de-envio" element={<ShippingPolicyPage />} />
+            <Route path="/trocas-e-devolucoes" element={<ReturnsPolicyPage />} />
+            <Route path="/faq" element={<FAQPage />} />
+            <Route path="/termos" element={<TermsOfUsePage />} />
+            <Route path="/contato" element={<ContactPage />} />
+            <Route path="/assinaturas" element={<AtelieSubscribePage />} />
+            <Route path="/assinaturas/:id" element={<SubscriptionDetailPage />} />
+            <Route path="/verify-newsletter" element={<VerifyNewsletter />} />
+            <Route path="/unsubscribe" element={<UnsubscribeNewsletter />} />
+            <Route path="/assinar/:id" element={<SubscriptionCheckoutPage />} />
+            <Route path="/redefinir-senha" element={<PasswordResetPage />} />
+
+            {/* Blog */}
+            <Route path="/blog" element={<BlogListPage />} />
+            <Route path="/blog/:slug" element={<BlogPostPage />} />
+
+            <Route path="/carrinho" element={<CartPage />} />
+            <Route path="/categoria/:slug" element={<CategoryPage />} />
+            <Route path="/produto/:id" element={<ProductPage />} />
+
+              <Route path="/perfil" element={<UserLayout />}>
+                <Route index element={<ProfilePage />} />
+                <Route path="compras" element={<OrdersPage />} />
+                <Route path="beneficios" element={<BenefitsPage />} />
+                <Route path="assinaturas" element={<SubscriptionsPage />} />
+                <Route path="cartoes" element={<SavedCardsPage />} />
+                <Route path="opinioes" element={<ReviewsPage />} />
+                <Route path="historico" element={<HistoryPage />} />
+<Route path="favoritos" element={<FavoritesPage />} />
+<Route path="enderecos" element={<AddressesPage />} />
+<Route path="compras/:id" element={<OrderDetailPage />} />
+<Route path="affiliate-hub" element={<CreatorHubPage />} />
+</Route>
+
+            <Route
+              path="*"
+              element={
+                <div className="flex flex-col items-center justify-center py-40 font-playfair px-4 text-center">
+                  <h2 className="text-6xl mb-4">404</h2>
+                  <p className="font-lato uppercase tracking-[0.3em] text-[#C9A24D] text-sm">
+                    Caminho não encontrado no axé.
+                  </p>
+                  <a href="/" className="mt-8 text-xs uppercase tracking-widest border-b border-[#0f2A44] pb-1">
+                    Voltar para o início
+                  </a>
+                </div>
+              }
+            />
+          </Routes>
+        </Suspense>
+      </main>
+
+      <Footer />
+      
+      <CartDrawer 
+        isOpen={isCartOpen} 
+        onClose={() => setIsCartOpen(false)} 
+        cartItems={cart?.items || []} 
+        onUpdateCart={setCart} 
+      />
+      <AuthModal 
+        isOpen={isAuthOpen} 
+        onClose={() => setIsAuthOpen(false)} 
+      />
+    </div>
+  );
+};
+
+function App() {
+  useEffect(() => {
+    authService.fetchMe(true);
+  }, []);
+
+  return (
+    <Router>
+      <PaymentProvider>
+        <FavoritesProvider>
+          <UIProvider>
+            <AppContent />
+          </UIProvider>
+        </FavoritesProvider>
+      </PaymentProvider>
+    </Router>
+  );
+}
+
+export default App;

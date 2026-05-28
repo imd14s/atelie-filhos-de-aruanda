@@ -1,555 +1,659 @@
 package com.atelie.ecommerce.application.service.order;
- 
-import com.atelie.ecommerce.api.common.exception.ForbiddenException;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
-import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
-import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
+import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
-import com.atelie.ecommerce.api.shipping.service.ShippingService;
+import com.atelie.ecommerce.application.service.shipping.ShippingService;
+import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
-import com.atelie.ecommerce.api.serviceengine.ServiceResult;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
+import com.atelie.ecommerce.domain.exception.ForbiddenException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.PaymentProcessingException;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.domain.marketing.model.Coupon;
+import com.atelie.ecommerce.domain.marketing.model.CouponDiscountPolicy;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
+import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
+import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.Authentication;
- 
-import java.util.UUID;
-import java.util.Map;
-import java.util.List;
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.util.*;
-import java.util.stream.Collectors;
- 
+import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+
 @Service
-@RequiredArgsConstructor
-@Slf4j
 @org.springframework.transaction.annotation.Transactional(readOnly = true)
 public class OrderService {
- 
-    private final OrderRepository orderRepository;
-    private final UserRepository userRepository;
-    private final ProductRepository productRepository;
-    private final ProductVariantRepository variantRepository;
-    private final InventoryService inventoryService;
-    private final AuditService auditService;
-    private final CommunicationService communicationService;
-    private final InvoiceService invoiceService;
-    private final ShippingAutomationService shippingAutomationService;
-    private final PaymentService paymentService;
-    private final CouponService couponService;
-    private final ShippingService shippingService;
- 
-    @Transactional
-    public Order processMarketplaceOrder(String source, String externalId, String customerName, String customerEmail, String customerPhone, List<CreateOrderItemRequest> items) {
-        Optional<Order> existing = orderRepository.findByExternalIdAndSource(externalId, source);
-        if (existing.isPresent()) {
-            return existing.get();
-        }
- 
-        Order order = Order.builder()
-                .id(UUID.randomUUID().toString())
-                .source(source)
-                .externalId(externalId)
-                .customerName(customerName)
-                .customerEmail(customerEmail)
-                .customerPhone(customerPhone)
-                .status(OrderStatus.PENDING)
-                .createdAt(OffsetDateTime.now())
-                .updatedAt(OffsetDateTime.now())
-                .items(new ArrayList<>())
-                .build();
- 
-        for (CreateOrderItemRequest itemReq : items) {
-            com.atelie.ecommerce.domain.catalog.model.Product product = productRepository.findById(itemReq.productId())
-                    .orElseThrow(() -> new NotFoundException("Product not found: " + itemReq.productId()));
- 
-            final UUID finalVariantId;
-            com.atelie.ecommerce.domain.catalog.model.ProductVariant variant;
- 
-            if (itemReq.variantId() != null) {
-                finalVariantId = itemReq.variantId();
-                variant = variantRepository.findById(finalVariantId)
-                        .orElseThrow(() -> new NotFoundException("Variant not found: " + finalVariantId));
-            } else {
-                var variants = variantRepository.findByProductId(product.getId());
-                if (!variants.isEmpty()) {
-                    variant = variants.get(0);
-                    finalVariantId = variant.getId();
-                } else {
-                    variant = null;
-                    finalVariantId = null;
-                }
-            }
- 
-            if (variant != null) {
-                variantRepository.findById(finalVariantId).ifPresent(v -> {
-                    v.setStockQuantity(v.getStockQuantity() - itemReq.quantity());
-                    variantRepository.save(v);
-                });
-                
-                inventoryService.addMovement(
-                        finalVariantId,
-                        MovementType.OUT,
-                        itemReq.quantity(),
-                        "Order Created: " + order.getId(),
-                        order.getId());
-            }
- 
-            BigDecimal itemPrice = (variant != null && variant.getPrice() != null) ? variant.getPrice() : product.getPrice();
- 
-            order.getItems().add(OrderItem.builder()
-                    .id(UUID.randomUUID().toString())
-                    .productId(product.getId().toString())
-                    .productVariantId(finalVariantId != null ? finalVariantId.toString() : null)
-                    .productName(product.getName())
-                    .sku(variant != null ? variant.getSku() : null)
-                    .productImage(variant != null ? variant.getImageUrl() : product.getImageUrl())
-                    .quantity(itemReq.quantity())
-                    .price(itemPrice)
-                    .discount(BigDecimal.ZERO)
-                    .build());
-        }
- 
-        Order saved = orderRepository.save(order);
- 
-        auditService.log(
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.CREATE,
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
-                saved.getId(),
-                "Marketplace Order imported from " + source + " for " + customerName);
- 
-        return saved;
-    }
- 
-    @Transactional
-    public Order createOrder(CreateOrderRequest request) {
-        String userId = null;
-        if (request.userId() != null) {
-            final String requestUserId = request.userId().toString();
-            userId = requestUserId;
-            
-            // ZERO TRUST: Validar se o userId do request pertence ao usuário autenticado
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
-                final String authenticatedEmail = auth.getName();
-                
-                // Buscar o usuário autênticado para conferir o ID
-                userRepository.findByEmail(authenticatedEmail).ifPresent(authUser -> {
-                    if (!authUser.getId().toString().equals(requestUserId)) {
-                        log.warn("[SECURITY-ALERT] Usuário {} tentou criar pedido para outro userId: {}", authenticatedEmail, requestUserId);
-                        throw new ForbiddenException("Você não tem permissão para criar pedidos para outro usuário.");
-                    }
-                });
-            }
-        }
-        
-        Order order = Order.builder()
-                .id(UUID.randomUUID().toString())
-                .userId(userId)
-                .source(request.source())
-                .externalId(request.externalId() != null ? request.externalId() : UUID.randomUUID().toString())
-                .customerName(request.customerName())
-                .customerEmail(request.customerEmail())
-                .status(OrderStatus.PENDING)
-                .createdAt(OffsetDateTime.now())
-                .updatedAt(OffsetDateTime.now())
-                .utmSource(request.utmSource())
-                .utmMedium(request.utmMedium())
-                .utmCampaign(request.utmCampaign())
-                .shippingStreet(request.shippingStreet())
-                .shippingNumber(request.shippingNumber())
-                .shippingComplement(request.shippingComplement())
-                .shippingNeighborhood(request.shippingNeighborhood())
-                .shippingCity(request.shippingCity())
-                .shippingState(request.shippingState())
-                .shippingZipCode(request.shippingZipCode())
-                // .shippingCost(request.shippingCost()) // Ignorado: será recalculado abaixo
-                .shippingProvider(request.shippingProvider())
-                .shippingServiceId(request.shippingServiceId())
-                .customerDocument(request.customerDocument())
-                .customerPhone(request.customerPhone())
-                .installments(request.installments())
-                .paymentMethod(request.paymentMethod())
-                .items(new ArrayList<>())
-                .build();
- 
-        BigDecimal totalOrder = BigDecimal.ZERO;
- 
-        for (CreateOrderItemRequest itemReq : request.items()) {
-            com.atelie.ecommerce.domain.catalog.model.Product product = productRepository.findById(itemReq.productId())
-                    .orElseThrow(() -> new NotFoundException("Product not found: " + itemReq.productId()));
- 
-            if (Boolean.FALSE.equals(product.getActive())) {
-                throw new IllegalStateException("O produto '" + product.getName() + "' não está mais disponível.");
-            }
- 
-            final UUID finalTVariantId;
-            com.atelie.ecommerce.domain.catalog.model.ProductVariant variant;
- 
-            if (itemReq.variantId() != null) {
-                finalTVariantId = itemReq.variantId();
-                variant = variantRepository.findById(finalTVariantId)
-                        .orElseThrow(() -> new NotFoundException("Variante não encontrada: " + finalTVariantId));
-            } else {
-                var variants = variantRepository.findByProductId(product.getId());
-                if (!variants.isEmpty()) {
-                    variant = variants.get(0);
-                    finalTVariantId = variant.getId();
-                } else {
-                    throw new IllegalStateException("Produto sem variantes cadastradas.");
-                }
-            }
- 
-            if (variant.getStockQuantity() < itemReq.quantity()) {
-                throw new IllegalStateException("Estoque insuficiente para '" + product.getName() + "'.");
-            }
-            variant.setStockQuantity(variant.getStockQuantity() - itemReq.quantity());
-            variantRepository.save(variant);
- 
-            inventoryService.addMovement(finalTVariantId, MovementType.OUT, itemReq.quantity(), "Sale Order " + order.getId(), order.getId());
- 
-            BigDecimal finalPrice = (variant.getPrice() != null) ? variant.getPrice() : product.getPrice();
-            BigDecimal itemTotal = finalPrice.multiply(new BigDecimal(itemReq.quantity()));
-            totalOrder = totalOrder.add(itemTotal);
- 
-            order.getItems().add(OrderItem.builder()
-                    .id(UUID.randomUUID().toString())
-                    .productId(product.getId().toString())
-                    .productVariantId(finalTVariantId != null ? finalTVariantId.toString() : null)
-                    .productName(product.getName())
-                    .sku(variant != null ? variant.getSku() : null)
-                    .productImage(variant != null ? variant.getImageUrl() : product.getImageUrl())
-                    .quantity(itemReq.quantity())
-                    .price(finalPrice)
-                    .discount(BigDecimal.ZERO)
-                    .build());
-        }
- 
-        order.setTotalAmount(totalOrder);
- 
-        // 1. RE-CÁLCULO DE FRETE (Zero Trust)
-        BigDecimal recalculatedShippingCost = BigDecimal.ZERO;
-        if (request.shippingZipCode() != null && !request.shippingZipCode().isBlank()) {
-            try {
-                var shippingItems = request.items().stream()
-                        .map(i -> {
-                            var item = new com.atelie.ecommerce.api.shipping.dto.ShippingQuoteRequest.ShippingItem();
-                            item.setProductId(i.productId());
-                            item.setQuantity(i.quantity());
-                            return item;
-                        }).collect(Collectors.toList());
 
-                var quoteResponse = shippingService.quote(request.shippingZipCode(), totalOrder, request.shippingProvider(), shippingItems);
-                
-                if (quoteResponse != null && quoteResponse.getOptions() != null) {
-                    // Tenta encontrar o serviço exato pelo ID ou Provider
-                    recalculatedShippingCost = quoteResponse.getOptions().stream()
-                            .filter(opt -> {
-                                String optId = (String) opt.get("id");
-                                return optId != null && optId.equals(request.shippingServiceId());
-                            })
-                            .map(opt -> new BigDecimal(opt.get("price").toString()))
-                            .findFirst()
-                            .orElse(quoteResponse.getShippingCost() != null ? quoteResponse.getShippingCost() : BigDecimal.ZERO);
-                }
-            } catch (Exception e) {
-                log.error("Erro ao re-calcular frete para pedido. Usando valor do request como fallback (PERIGO), ou zero.", e);
-                recalculatedShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
-            }
-        }
-        order.setShippingCost(recalculatedShippingCost);
+	private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
-        // 2. RE-CÁLCULO DE DESCONTO (Zero Trust)
-        BigDecimal finalDiscount = BigDecimal.ZERO;
-        
+	private final OrderRepository orderRepository;
+	private final UserRepository userRepository;
+	private final ProductRepository productRepository;
+	private final ProductVariantRepository variantRepository;
+	private final InventoryService inventoryService;
+	private final AuditService auditService;
+	private final CommunicationService communicationService;
+	private final InvoiceService invoiceService;
+	private final ShippingAutomationService shippingAutomationService;
+	private final PaymentService paymentService;
+	private final CouponService couponService;
+	private final StaffNotificationService staffNotificationService;
+	private final ShippingService shippingService;
+	private final SecurityValidator securityValidator;
+
+private final AffiliateCommissionService commissionService;
+private final AffiliateCouponService affiliateCouponService;
+private final AffiliateService affiliateService;
+
+	public OrderService(OrderRepository orderRepository, UserRepository userRepository,
+			ProductRepository productRepository, ProductVariantRepository variantRepository,
+			InventoryService inventoryService, AuditService auditService, CommunicationService communicationService,
+			InvoiceService invoiceService, ShippingAutomationService shippingAutomationService,
+			PaymentService paymentService, CouponService couponService,
+			StaffNotificationService staffNotificationService, ShippingService shippingService,
+SecurityValidator securityValidator, AffiliateCommissionService commissionService,
+AffiliateCouponService affiliateCouponService, AffiliateService affiliateService) {
+		this.orderRepository = orderRepository;
+		this.userRepository = userRepository;
+		this.productRepository = productRepository;
+		this.variantRepository = variantRepository;
+		this.inventoryService = inventoryService;
+		this.auditService = auditService;
+		this.communicationService = communicationService;
+		this.invoiceService = invoiceService;
+		this.shippingAutomationService = shippingAutomationService;
+		this.paymentService = paymentService;
+		this.couponService = couponService;
+		this.staffNotificationService = staffNotificationService;
+		this.shippingService = shippingService;
+		this.securityValidator = securityValidator;
+this.commissionService = commissionService;
+this.affiliateCouponService = affiliateCouponService;
+this.affiliateService = affiliateService;
+	}
+
+	public BigDecimal sumTotalSales() {
+		return orderRepository.sumTotalSales();
+	}
+
+	public long countPendingOrders() {
+		return orderRepository.countPendingOrders();
+	}
+
+	public List<Order> findAll() {
+		return orderRepository.findAll();
+	}
+
+	@Transactional
+	public Order createOrder(CreateOrderRequest request, UserPrincipal principal) {
+		// Validações de Segurança (Hardening)
+		securityValidator.validateField("Customer Name", request.customerName(), true, true, false);
+		securityValidator.validateField("Customer Email", request.customerEmail(), false, true, false);
+		securityValidator.validateField("Shipping Street", request.shippingStreet(), true, true, false);
+		securityValidator.validateField("Shipping Neighborhood", request.shippingNeighborhood(), true, true, false);
+		securityValidator.validateField("Shipping City", request.shippingCity(), true, true, false);
+
+		String userId = (principal != null) ? principal.getId()
+				: (request.userId() != null ? request.userId().toString() : null);
+
+		String orderId = UUID.randomUUID().toString();
+		Order order = Order.builder().id(orderId).userId(userId).source(request.source())
+				.orderNumber(request.orderNumber() != null ? request.orderNumber() : generateOrderNumber(orderId))
+				.customerName(request.customerName()).customerEmail(request.customerEmail()).status(OrderStatus.PENDING)
+				.createdAt(OffsetDateTime.now()).updatedAt(OffsetDateTime.now()).utmSource(request.utmSource())
+				.utmMedium(request.utmMedium()).utmCampaign(request.utmCampaign())
+				.shippingStreet(request.shippingStreet()).shippingNumber(request.shippingNumber())
+				.shippingComplement(request.shippingComplement()).shippingNeighborhood(request.shippingNeighborhood())
+				.shippingCity(request.shippingCity()).shippingState(request.shippingState())
+				.shippingZipCode(request.shippingZipCode())
+				// .shippingCost(request.shippingCost()) // Ignorado: será recalculado abaixo
+				.shippingProvider(request.shippingProvider()).shippingServiceId(request.shippingServiceId()).shippingServiceName(request.shippingServiceName())
+				.customerDocument(request.customerDocument()).customerPhone(request.customerPhone())
+				.installments(request.installments()).paymentMethod(request.paymentMethod()).items(new ArrayList<>())
+				.build();
+
+		BigDecimal totalOrder = BigDecimal.ZERO;
+
+		for (CreateOrderRequest.OrderItem itemReq : request.items()) {
+			com.atelie.ecommerce.domain.catalog.model.Product product = productRepository.findById(itemReq.productId())
+					.orElseThrow(() -> new NotFoundException("Product not found: " + itemReq.productId()));
+
+			if (Boolean.FALSE.equals(product.getActive())) {
+				throw new IllegalStateException("O produto não está mais disponível.");
+			}
+
+			final UUID finalTVariantId;
+			com.atelie.ecommerce.domain.catalog.model.ProductVariant variant;
+
+			if (itemReq.variantId() != null) {
+				finalTVariantId = itemReq.variantId();
+				variant = variantRepository.findById(finalTVariantId)
+						.orElseThrow(() -> new NotFoundException("Variante não encontrada: " + finalTVariantId));
+			} else {
+				var variants = variantRepository.findByProductId(product.getId());
+				if (!variants.isEmpty()) {
+					variant = variants.get(0);
+					finalTVariantId = variant.getId();
+				} else {
+					throw new IllegalStateException("Produto sem variantes cadastradas.");
+				}
+			}
+
+			if (itemReq.quantity() <= 0) {
+				throw new IllegalArgumentException("Quantidade deve ser positiva.");
+			}
+
+            if (variant.getStock() < itemReq.quantity()) {
+                throw new IllegalStateException("Estoque insuficiente para '" + variant.getTitle() + "'.");
+            }
+
+            inventoryService.addMovement(finalTVariantId, MovementType.OUT, itemReq.quantity(),
+                "Sale Order " + order.getId(), order.getId());
+
+			BigDecimal finalPrice = variant.getPrice() != null ? variant.getPrice() : BigDecimal.ZERO;
+			BigDecimal itemTotal = finalPrice.multiply(new BigDecimal(itemReq.quantity()));
+			totalOrder = totalOrder.add(itemTotal);
+
+			order.getItems()
+					.add(OrderItem.builder().id(UUID.randomUUID().toString()).productId(product.getId().toString())
+							.variantId(finalTVariantId != null ? finalTVariantId.toString() : null)
+							.productName(variant.getTitle()).sku(variant != null ? variant.getSku() : null)
+							.productImage(variant != null ? variant.getImageUrl() : null)
+				.color(variant != null ? variant.getColor() : null)
+				.size(variant != null ? variant.getSize() : null)
+				.quantity(itemReq.quantity())
+							.price(finalPrice).discount(BigDecimal.ZERO).build());
+		}
+
+		order.setTotalAmount(totalOrder);
+
+		// 1. RE-CÁLCULO DE FRETE (Zero Trust)
+		BigDecimal recalculatedShippingCost = BigDecimal.ZERO;
+		if (request.shippingZipCode() != null && !request.shippingZipCode().isBlank()) {
+			try {
+				var shippingItems = request.items().stream().map(orderItem -> (Object) orderItem)
+						.collect(java.util.stream.Collectors.toList());
+
+				var quoteResponse = shippingService.quote(request.shippingZipCode(), totalOrder,
+						request.shippingProvider(), shippingItems);
+
+				if (quoteResponse != null && quoteResponse.options() != null && !quoteResponse.options().isEmpty()) {
+					recalculatedShippingCost = quoteResponse.options().stream().filter(optionalStock -> {
+						String optId = optionalStock.id();
+						return optId != null && optId.equals(request.shippingServiceId());
+					}).map(option -> option.price()).findFirst().orElse(
+							quoteResponse.shippingCost() != null ? quoteResponse.shippingCost() : BigDecimal.ZERO);
+				}
+			} catch (Exception exception) {
+				log.error("Erro ao re-calcular frete para pedido. Usando valor do request como fallback (PERIGO), ou zero.",
+						exception);
+				recalculatedShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+			}
+		}
+		order.setShippingCost(recalculatedShippingCost);
+
+		// 2. RE-CÁLCULO DE DESCONTO (Zero Trust)
+		BigDecimal finalDiscount = BigDecimal.ZERO;
+
         // Desconto por Cupom
         if (request.couponCode() != null && !request.couponCode().isBlank()) {
-            Map<String, Object> validation = couponService.validate(
-                    request.couponCode(),
-                    request.userId(),
-                    totalOrder,
-                    order.getItems().stream().map(OrderItem::getProductId).collect(Collectors.toList())
-            );
+            CouponValidationResult validation = couponService.validate(request.couponCode(), request.userId(),
+                    totalOrder, order.getItems().stream().map(OrderItem::getProductId).collect(Collectors.toList()),
+                    request.paymentMethod());
 
-            if (Boolean.TRUE.equals(validation.get("valid"))) {
-                Coupon coupon = (Coupon) validation.get("coupon");
-                if (coupon.getType() == Coupon.CouponType.PERCENTAGE) {
-                    finalDiscount = totalOrder.multiply(coupon.getValue().divide(new BigDecimal("100"), 2, java.math.RoundingMode.HALF_UP));
-                } else {
-                    finalDiscount = coupon.getValue();
-                }
-            }
-        }
+			if (validation.valid()) {
+				finalDiscount = validation.discountAmount();
+				log.info("Cupom {} aplicado com sucesso. Desconto: {}", request.couponCode(), finalDiscount);
+			} else {
+				log.warn("Tentativa de uso de cupom inválido: {}. Motivo: {}", request.couponCode(),
+						validation.message());
+				throw new IllegalArgumentException("Cupom " + request.couponCode() + " inválido: " + validation.message());
+			}
+		}
 
-        // Desconto de PIX (5% fixo se não houver cupom)
-        if (finalDiscount.compareTo(BigDecimal.ZERO) == 0 && "pix".equalsIgnoreCase(request.paymentMethod())) {
-            finalDiscount = totalOrder.multiply(new BigDecimal("0.05")).setScale(2, java.math.RoundingMode.HALF_UP);
-            log.info("Aplicando desconto automático de 5% para pagamento PIX.");
-        }
+		// Desconto de PIX (5% fixo). Acumula com o cupom — a base do PIX é o subtotal
+		// já reduzido pelo cupom para evitar "desconto sobre desconto" indo além do que
+		// o cliente pagaria pelo produto.
+		if ("pix".equalsIgnoreCase(request.paymentMethod())) {
+			BigDecimal pixBase = totalOrder.subtract(finalDiscount);
+			if (pixBase.compareTo(BigDecimal.ZERO) > 0) {
+				BigDecimal pixDiscount = pixBase.multiply(new BigDecimal("0.05"))
+						.setScale(2, java.math.RoundingMode.HALF_UP);
+				finalDiscount = finalDiscount.add(pixDiscount);
+				log.info("Aplicando desconto de 5% PIX sobre R$ {}: R$ {}", pixBase, pixDiscount);
+			}
+		}
 
-        BigDecimal maxDiscount = totalOrder.multiply(new BigDecimal("0.50")).setScale(2, java.math.RoundingMode.HALF_UP);
+        // Defense-in-depth: if the combined discount still exceeds the cap
+        // (should not happen — CouponService.validate() already rejects — but
+        // protects against bypasses or future regressions), throw instead of
+        // silently truncating. This prevents the FRETE15-style divergence where
+        // the frontend shows one total but the backend charges another.
+        boolean pixEligible = "pix".equalsIgnoreCase(request.paymentMethod());
+        BigDecimal maxDiscount = CouponDiscountPolicy.calculateEffectiveCap(totalOrder, pixEligible);
         if (finalDiscount.compareTo(maxDiscount) > 0) {
-            log.warn("Desconto de R$ {} excede o limite de 50% do pedido. Limitando a R$ {}", finalDiscount, maxDiscount);
-            finalDiscount = maxDiscount;
+            throw new IllegalStateException(
+                    "Desconto de R$ " + finalDiscount + " excede o limite de "
+                            + CouponDiscountPolicy.formatCapPercent(pixEligible)
+                            + " do subtotal (R$ " + maxDiscount + ").");
         }
 
-        order.setDiscount(finalDiscount);
-        order.setCouponCode(request.couponCode());
- 
-        Order saved = orderRepository.save(order);
- 
-        auditService.log(
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.CREATE,
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
-                saved.getId(),
-                "Order created for customer " + order.getCustomerName());
- 
-        return saved;
-    }
- 
-    @Transactional
-    public void approveOrder(UUID orderId) {
-        Order order = orderRepository.findById(orderId.toString())
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
-        if (order.getStatus() == OrderStatus.PAID) return;
- 
-        order.setStatus(OrderStatus.PAID);
-        orderRepository.save(order);
- 
-        if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
-            couponService.incrementUsage(order.getCouponCode());
-        }
- 
-        auditService.log(
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
-                order.getId(),
-                "Order marked as PAID (Approved)");
- 
-        if (order.getCustomerEmail() != null) {
-            String productNames = order.getItems().stream()
-                    .map(item -> item.getProductName() != null ? item.getProductName() : "Produto")
-                    .collect(Collectors.joining(", "));
- 
-            communicationService.sendAutomation(
-                    AutomationType.ORDER_PAYMENT_CONFIRMED,
-                    order.getCustomerEmail(),
-                    Map.of(
-                            "customer_name", order.getCustomerName(),
-                            "order_id", order.getExternalId() != null ? order.getExternalId() : order.getId(),
-                            "product_name", productNames,
-                            "total_amount", order.getTotalAmount() != null ? String.format("R$ %.2f", order.getTotalAmount()) : "R$ 0,00"));
-        }
- 
-        invoiceService.emitInvoiceForOrder(UUID.fromString(order.getId()));
-        shippingAutomationService.automateShipping(order);
-    }
- 
-    @Transactional
-    public void markAsShipped(UUID orderId) {
-        Order order = orderRepository.findById(orderId.toString())
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
-        if (!OrderStatus.PAID.equals(order.getStatus())) {
-            throw new IllegalStateException("Pedido precisa estar PAGO para ser enviado");
-        }
-        order.setStatus(OrderStatus.SHIPPED);
-        orderRepository.save(order);
- 
-        auditService.log(
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
-                order.getId(),
-                "Order marked as SHIPPED");
- 
-        if (order.getCustomerEmail() != null) {
-            communicationService.sendAutomation(
-                    AutomationType.ORDER_SHIPPED,
-                    order.getCustomerEmail(),
-                    Map.of(
-                            "customer_name", order.getCustomerName(),
-                            "order_id", order.getExternalId() != null ? order.getExternalId() : order.getId(),
-                            "tracking_url", order.getTrackingCode() != null ? order.getTrackingCode() : "Disponível no site"
-                    )
-            );
-        }
-    }
- 
-    @Transactional
-    public void markAsOutForDelivery(UUID orderId) {
-        Order order = orderRepository.findById(orderId.toString())
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
-        if (!OrderStatus.SHIPPED.equals(order.getStatus())) {
-            throw new IllegalStateException("Pedido precisa estar ENVIADO para sair para entrega");
-        }
-        order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
-        orderRepository.save(order);
- 
-        auditService.log(
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
-                order.getId(),
-                "Order marked as OUT_FOR_DELIVERY");
- 
-        if (order.getCustomerEmail() != null) {
-            communicationService.sendAutomation(
-                    AutomationType.ORDER_OUT_FOR_DELIVERY,
-                    order.getCustomerEmail(),
-                    Map.of(
-                            "customer_name", order.getCustomerName(),
-                            "order_id", order.getExternalId() != null ? order.getExternalId() : order.getId()
-                    )
-            );
-        }
-    }
- 
-    @Transactional
-    public void markAsDelivered(UUID orderId, String requesterId, boolean isAdmin) {
-        Order order = orderRepository.findById(orderId.toString())
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
-        if (!isAdmin && (requesterId == null || !requesterId.equals(order.getUserId()))) {
-            throw new ForbiddenException("Você não tem permissão.");
-        }
- 
-        order.setStatus(OrderStatus.DELIVERED);
-        orderRepository.save(order);
- 
-        auditService.log(
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
-                order.getId(),
-                "Order marked as DELIVERED");
-    }
- 
-    @Transactional
-    public void cancelOrder(UUID orderId, String reason, String requesterId, boolean isAdmin) {
-        Order order = orderRepository.findById(orderId.toString())
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
-        if (!isAdmin && (requesterId == null || !requesterId.equals(order.getUserId()))) {
-            throw new ForbiddenException("Você não tem permissão.");
-        }
-        if (order.getStatus() == OrderStatus.PAID) {
-            this.refundOrder(orderId);
-        }
- 
+		order.setDiscount(finalDiscount);
+		order.setCouponCode(request.couponCode());
+
+		Order saved = orderRepository.save(order);
+
+		// Notificação Staff
+		String orderIdStr = saved.getOrderNumber() != null ? saved.getOrderNumber() : saved.getId();
+		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(orderIdStr,
+				saved.getCustomerName(),
+				saved.getTotalAmount().add(saved.getShippingCost()).subtract(saved.getDiscount()), null);
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_PLACED, emailContext);
+
+		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.CREATE,
+				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, saved.getId(),
+				"Order created for customer " + order.getCustomerName(), principal);
+
+		return saved;
+	}
+
+	@Transactional
+	public void processPaymentNotification(UUID orderId, BigDecimal paidAmount, String status,
+			String externalPaymentId) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+		if ("approved".equalsIgnoreCase(status)) {
+			BigDecimal expectedAmount = order.getFinalTotal();
+			BigDecimal diff = expectedAmount.subtract(paidAmount != null ? paidAmount : BigDecimal.ZERO).abs();
+
+			if (paidAmount == null
+					|| (paidAmount.compareTo(expectedAmount) < 0 && diff.compareTo(new BigDecimal("0.02")) > 0)) {
+				log.error("Tentativa de aprovação com valor insuficiente. Pedido: {}, Esperado: {}, Pago: {}", orderId,
+						expectedAmount, paidAmount);
+				throw new java.lang.SecurityException("Valor pago insuficiente para o pedido " + orderId);
+			}
+
+			UserPrincipal systemPrincipal = UserPrincipal.create("SYSTEM", "Order System", "system@atelie.com", null,
+					List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")),
+					false);
+			this.updatePaymentInfo(orderId, externalPaymentId);
+			// Persist the actual amount charged by the provider so refunds can target
+			// the real value instead of the locally calculated finalTotal.
+			order.setPaidAmount(paidAmount);
+			orderRepository.save(order);
+			this.approveOrder(orderId, systemPrincipal);
+		} else if ("rejected".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status)) {
+			UserPrincipal systemPrincipal = UserPrincipal.create("SYSTEM", "Order System", "system@atelie.com", null,
+					List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")),
+					false);
+			this.cancelOrder(orderId, "Pagamento " + status, systemPrincipal);
+		}
+	}
+
+	@Transactional
+	public void approveOrder(UUID orderId, UserPrincipal principal) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+		if (order.getStatus() == OrderStatus.PAID)
+			return;
+
+		order.setStatus(OrderStatus.PAID);
+		orderRepository.save(order);
+
+		if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
+			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
+			couponService.incrementUsage(order.getCouponCode(), userId, UUID.fromString(order.getId()));
+
+			// Integrar comissão do criador
+			try {
+				handleAffiliateCommission(order);
+			} catch (Exception exception) {
+				log.error("Erro ao processar comissão do criador para o pedido {}", order.getId(), exception);
+			}
+		}
+
+		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(),
+				"Order marked as PAID (Approved)", principal);
+
+		if (order.getCustomerEmail() != null) {
+			String productNames = order.getItems() != null ? order.getItems().stream()
+					.map(item -> item.getProductName() != null ? item.getProductName() : "Produto")
+					.collect(Collectors.joining(", ")) : "Pedido";
+
+			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderConfirmation(
+					order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(), order.getCustomerName(),
+					productNames, order.getTotalAmount());
+			communicationService.sendAutomation(AutomationType.ORDER_PAYMENT_CONFIRMED, order.getCustomerEmail(),
+					emailContext);
+		}
+
+		invoiceService.emitInvoiceForOrder(UUID.fromString(order.getId()));
+		shippingAutomationService.automateShipping(order);
+	}
+
+private void handleAffiliateCommission(Order order) {
+if (order.getCouponCode() == null || order.getCouponCode().isBlank()) {
+return;
+}
+affiliateCouponService.findByCode(order.getCouponCode()).ifPresent(affiliateCoupon -> {
+try {
+Affiliate affiliate = affiliateService.findById(affiliateCoupon.getAffiliateId());
+if (AffiliateStatus.APPROVED.equals(affiliate.getStatus())) {
+BigDecimal shipping = order.getShippingCost() != null ? order.getShippingCost()
+: BigDecimal.ZERO;
+BigDecimal productSubtotal = order.getTotalAmount().subtract(shipping);
+
+BigDecimal commissionValue = AffiliateCommission.calculateCommission(productSubtotal,
+affiliate.getCommissionRate());
+
+commissionService.recordCommission(affiliate.getId(), UUID.fromString(order.getId()),
+commissionValue);
+log.info("Comissão de R$ {} registrada para o criador {} pelo pedido {}", commissionValue,
+affiliate.getId(), order.getId());
+}
+} catch (Exception exception) {
+log.error("Falha ao registrar comissão para o criador no pedido {}", order.getId(), exception);
+}
+});
+}
+
+	@Transactional
+	public void markAsShipped(UUID orderId, UserPrincipal principal) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+		if (!OrderStatus.PAID.equals(order.getStatus())) {
+			throw new IllegalStateException("Pedido precisa estar PAGO para ser enviado");
+		}
+		order.setStatus(OrderStatus.SHIPPED);
+		orderRepository.save(order);
+
+		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(), "Order marked as SHIPPED",
+				principal);
+
+		if (order.getCustomerEmail() != null) {
+			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderShipped(
+					order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(), order.getCustomerName(),
+					order.getTrackingCode() != null ? order.getTrackingCode() : "Disponível no site");
+			communicationService.sendAutomation(AutomationType.ORDER_SHIPPED, order.getCustomerEmail(), emailContext);
+		}
+	}
+
+	@Transactional
+	public void markAsOutForDelivery(UUID orderId, UserPrincipal principal) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+		if (!OrderStatus.SHIPPED.equals(order.getStatus())) {
+			throw new IllegalStateException("Pedido precisa estar ENVIADO para sair para entrega");
+		}
+		order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
+		orderRepository.save(order);
+
+		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(),
+				"Order marked as OUT_FOR_DELIVERY", principal);
+
+		if (order.getCustomerEmail() != null) {
+			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderShipped(
+					order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(), order.getCustomerName(),
+					null);
+			communicationService.sendAutomation(AutomationType.ORDER_OUT_FOR_DELIVERY, order.getCustomerEmail(),
+					emailContext);
+		}
+	}
+
+	@Transactional
+	public void markAsDelivered(UUID orderId, UserPrincipal principal) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+		if (principal == null
+				|| (!principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"))
+						&& !principal.getId().equals(order.getUserId()))) {
+			throw new ForbiddenException("Você não tem permissão.");
+		}
+
+		order.setStatus(OrderStatus.DELIVERED);
+		orderRepository.save(order);
+
+		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(), "Order marked as DELIVERED",
+				principal);
+	}
+
+	@Transactional
+	public void cancelOrder(UUID orderId, String reason, UserPrincipal principal) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+		if (principal == null
+				|| (!principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"))
+						&& !principal.getId().equals(order.getUserId()))) {
+			throw new ForbiddenException("Você não tem permissão.");
+		}
+
+		// Idempotency: mirrors approveOrder's early-return on PAID. Without this,
+		// duplicated internal calls (e.g. webhook retry that bypasses the dedupe)
+		// would double-count stock movements and re-notify staff.
+		if (order.getStatus() == OrderStatus.CANCELED) {
+			return;
+		}
+
+		// Coupon usage is incremented only at approveOrder (when status PAID).
+		// Mirror that here: release the usage only when the order was already PAID,
+		// so the customer can use the coupon again after a refund/cancel.
+		boolean wasPaid = order.getStatus() == OrderStatus.PAID;
+
+		if (wasPaid) {
+			this.refundOrder(orderId, principal);
+		}
+
         for (OrderItem item : order.getItems()) {
-            if (item.getProductVariantId() != null) {
-                variantRepository.findById(UUID.fromString(item.getProductVariantId())).ifPresent(v -> {
-                    v.setStockQuantity(v.getStockQuantity() + item.getQuantity());
-                    variantRepository.save(v);
-                });
+            if (item.getVariantId() != null) {
+                inventoryService.addMovement(UUID.fromString(item.getVariantId()),
+                    com.atelie.ecommerce.domain.inventory.MovementType.IN, item.getQuantity(),
+                    "Cancelamento do pedido " + order.getId(), order.getId());
             }
         }
- 
-        order.setStatus(OrderStatus.CANCELED);
-        order.setCancelReason(reason);
-        orderRepository.save(order);
-    }
- 
-    @Transactional(readOnly = true)
-    public Page<Order> getAllOrders(Pageable pageable) {
-        return orderRepository.findAll(pageable);
-    }
- 
-    @Transactional(readOnly = true)
-    public List<Order> getUserOrders(UUID userId, String requesterId, boolean isAdmin) {
-        if (!isAdmin && (requesterId == null || !userId.toString().equals(requesterId))) {
-            throw new ForbiddenException("Acesso negado.");
-        }
-        return orderRepository.findByUserId(userId.toString());
-    }
- 
-    @Transactional(readOnly = true)
-    public Order getOrderById(UUID id, String requesterId, boolean isAdmin) {
-        Order order = orderRepository.findById(id.toString())
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
-        if (!isAdmin && (requesterId == null || !requesterId.equals(order.getUserId()))) {
-            throw new ForbiddenException("Acesso negado.");
-        }
-        return order;
-    }
- 
-    @Transactional
-    public void updatePaymentInfo(UUID orderId, String externalPaymentId) {
-        Order order = orderRepository.findById(orderId.toString())
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
-        order.setPaymentIdExternal(externalPaymentId);
-        orderRepository.save(order);
-    }
- 
-    @Transactional
-    public Order refundOrder(UUID orderId) {
-        Order order = orderRepository.findById(orderId.toString())
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
-        String paymentIdExternal = order.getPaymentIdExternal();
- 
-        if (paymentIdExternal == null || paymentIdExternal.isBlank()) {
-            log.info("Tentando recuperar paymentIdExternal para o pedido {}...", orderId);
-            ServiceResult searchResult = paymentService.searchPaymentByReference(orderId.toString());
-            if (searchResult.success() && Boolean.TRUE.equals(searchResult.payload().get("found"))) {
-                paymentIdExternal = String.valueOf(searchResult.payload().get("external_id"));
-                order.setPaymentIdExternal(paymentIdExternal);
-                orderRepository.save(order);
-                log.info("paymentIdExternal recuperado com sucesso: {}", paymentIdExternal);
-            } else {
-                log.error("Não foi possível recuperar o paymentIdExternal para o pedido {}. Estorno não pode ser processado automaticamente.", orderId);
-                throw new RuntimeException("Não foi possível localizar o pagamento no Mercado Pago. O estorno automático requer o ID do pagamento.");
-            }
-        }
- 
-        ServiceResult result = paymentService.refundPayment(paymentIdExternal, order.getTotalAmount());
-        if (!result.success()) {
-            String errorMessage = result.payload() != null ? String.valueOf(result.payload().getOrDefault("message", "Erro desconhecido")) : "Erro desconhecido";
-            
-            if (errorMessage.contains("not valid for the current payment state") || errorMessage.contains("2063")) {
-                log.warn("Mercado Pago informou que o pagamento já não permite estorno (provavelmente já estornado). Sincronizando estado local para pedido {}.", orderId);
-                order.setStatus(OrderStatus.CANCELED);
-                order.setRefundId("ALREADY_REFUNDED_EXTERNAL");
-                return orderRepository.save(order);
-            }
-            
-            throw new RuntimeException("Falha no estorno: " + errorMessage);
-        }
- 
-        String refundId = String.valueOf(result.payload().getOrDefault("refund_id", UUID.randomUUID().toString()));
-        order.setRefundId(refundId);
-        order.setStatus(OrderStatus.CANCELED);
-        return orderRepository.save(order);
-    }
- 
-    @Transactional
-    public void generateShippingLabel(UUID orderId) {
-        Order order = orderRepository.findById(orderId.toString())
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
-        
-        if (!"Melhor Envio".equalsIgnoreCase(order.getShippingProvider())) {
-            throw new IllegalStateException("Pedido não utiliza Melhor Envio");
-        }
-        
-        shippingAutomationService.automateShipping(order);
-    }
+
+		order.setStatus(OrderStatus.CANCELED);
+		order.setCancelReason(reason);
+		orderRepository.save(order);
+
+		if (wasPaid && order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
+			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
+			try {
+				couponService.decrementUsage(order.getCouponCode(), userId);
+			} catch (Exception exception) {
+				log.error("Falha ao liberar uso do cupom {} no cancelamento do pedido {}",
+						order.getCouponCode(), order.getId(), exception);
+			}
+		}
+
+		// Notificação Staff
+		String orderIdStr = order.getOrderNumber() != null ? order.getOrderNumber() : order.getId();
+		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(orderIdStr,
+				order.getCustomerName(), null, reason != null ? reason : "Não especificado");
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_CANCELLED, emailContext);
+	}
+
+	@Transactional(readOnly = true)
+	public Page<Order> getAllOrders(Pageable pageable) {
+		return orderRepository.findAll(pageable);
+	}
+
+	@Transactional(readOnly = true)
+	public Page<Order> getUserOrders(UUID userIdentifier, Pageable pageable, UserPrincipal principal) {
+		if (principal == null
+				|| (!principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"))
+						&& !principal.getId().equals(userIdentifier.toString()))) {
+			throw new ForbiddenException("Você não tem permissão.");
+		}
+		return orderRepository.findByUserId(userIdentifier.toString(), pageable);
+	}
+
+	@Transactional(readOnly = true)
+	public Order getOrderById(UUID orderId, UserPrincipal principal) {
+		Order order = orderRepository.findByIdWithDetails(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+		if (principal == null
+				|| (!principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"))
+						&& !principal.getId().equals(order.getUserId()))) {
+			throw new ForbiddenException("Você não tem permissão.");
+		}
+		return order;
+	}
+
+	@Transactional
+	public void updatePaymentInfo(UUID orderId, String externalPaymentId) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+		order.setPaymentIdExternal(externalPaymentId);
+		orderRepository.save(order);
+	}
+
+	@Transactional
+	public Order refundOrder(UUID orderId, UserPrincipal principal) {
+		return refundOrder(orderId, null, principal);
+	}
+
+	/**
+	 * Issues a refund for an order. When {@code amount} is null, refunds the
+	 * full paid amount (or {@code finalTotal} as fallback for legacy orders
+	 * without {@code paidAmount}). Pass a smaller value for a partial refund.
+	 *
+	 * @param orderId   order to refund; must not be null
+	 * @param amount    explicit amount to refund; null means full refund
+	 * @param principal authenticated user invoking the refund
+	 * @return the updated Order
+	 */
+	@Transactional
+	public Order refundOrder(UUID orderId, BigDecimal amount, UserPrincipal principal) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+		// Idempotency: if a refund was already executed for this order, return the
+		// existing record without hitting the payment provider again. This prevents
+		// double-refunds when concurrent callers (webhook retry + admin click) race.
+		if (order.getRefundId() != null && !order.getRefundId().isBlank()) {
+			log.info("Refund already recorded for order {} (refundId={}). Skipping duplicate call.", orderId,
+					order.getRefundId());
+			return order;
+		}
+
+		String paymentIdExternal = order.getPaymentIdExternal();
+
+		if (paymentIdExternal == null || paymentIdExternal.isBlank()) {
+			log.info("Tentando recuperar paymentIdExternal para o pedido {}...", orderId);
+			TransactionResult searchResult = paymentService.searchPaymentByReference(orderId.toString());
+			if (!searchResult.isError() && Boolean.TRUE.equals(searchResult.getRawPayload().get("found"))) {
+				paymentIdExternal = String.valueOf(searchResult.getRawPayload().get("external_id"));
+				order.setPaymentIdExternal(paymentIdExternal);
+				orderRepository.save(order);
+				log.info("paymentIdExternal recuperado com sucesso: {}", paymentIdExternal);
+			} else {
+				log.error(
+						"Não foi possível recuperar o paymentIdExternal para o pedido {}. Estorno não pode ser processado automaticamente.",
+						orderId);
+				throw new PaymentProcessingException(
+						"Não foi possível localizar o pagamento no Mercado Pago. O estorno automático requer o ID do pagamento.");
+			}
+		}
+
+		// Refund the actual amount the provider charged (paidAmount) when known.
+		// Fall back to finalTotal for legacy orders. A non-null amount overrides
+		// for partial refunds.
+		BigDecimal refundAmount = amount != null ? amount
+				: (order.getPaidAmount() != null ? order.getPaidAmount() : order.getFinalTotal());
+		TransactionResult result = paymentService.refundPayment(paymentIdExternal, refundAmount);
+		if (result.isError()) {
+			String errorMessage = result.getErrorMessage() != null ? result.getErrorMessage() : "Erro desconhecido";
+
+			if (errorMessage.contains("not valid for the current payment state") || errorMessage.contains("2063")) {
+				log.warn(
+						"Mercado Pago informou que o pagamento já não permite estorno (provavelmente já estornado). Sincronizando estado local para pedido {}.",
+						orderId);
+				order.setStatus(OrderStatus.CANCELED);
+				order.setRefundId("ALREADY_REFUNDED_EXTERNAL");
+				return orderRepository.save(order);
+			}
+
+			throw new PaymentProcessingException("Falha ao processar estorno: " + errorMessage);
+		}
+
+		String refundId = String.valueOf(result.getRawPayload().getOrDefault("refund_id", UUID.randomUUID().toString()));
+		order.setRefundId(refundId);
+		order.setStatus(OrderStatus.CANCELED);
+		return orderRepository.save(order);
+	}
+
+	@Transactional
+	public void generateShippingLabel(UUID orderId) {
+		Order order = orderRepository.findById(orderId.toString()).orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+		if (!"Melhor Envio".equalsIgnoreCase(order.getShippingProvider())) {
+			throw new IllegalStateException("Pedido não utiliza Melhor Envio");
+		}
+
+		shippingAutomationService.automateShipping(order);
+	}
+
+	/**
+	 * Gera número do pedido em Base36 com 13 caracteres fixos (padding de zeros à
+	 * esquerda). Base36 usa dígitos (0-9) e letras (A-Z), resultando em IDs curtos
+	 * e únicos. Utiliza os últimos 16 hex do UUID para maior unicidade.
+	 *
+	 * @param idString
+	 *            ID do pedido (UUID)
+	 * @return Número do pedido formatado em Base36 (ex: "1PBCVY7P6LGCG")
+	 */
+	private String generateOrderNumber(String idString) {
+		try {
+			// Remover hifens do UUID e pegar últimos 16 caracteres hex (mais únicos)
+			String cleanId = idString.replace("-", "");
+			long hash = Long.parseLong(cleanId.substring(cleanId.length() - 16), 16);
+
+			// Converter para Base36 e aplicar padding para 13 caracteres
+			String base36 = Long.toString(Math.abs(hash), 36).toUpperCase();
+			return String.format("%13s", base36).replace(' ', '0');
+		} catch (Exception exception) {
+			// Fallback: UUID aleatório formatado em Base36 com 13 chars
+			String fallback = Long.toString(Math.abs(UUID.randomUUID().getLeastSignificantBits()), 36).toUpperCase();
+			return String.format("%13s", fallback).replace(' ', '0');
+		}
+	}
 }

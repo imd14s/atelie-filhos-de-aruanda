@@ -1,151 +1,92 @@
 package com.atelie.ecommerce.infrastructure.persistence.review;
 
-import com.atelie.ecommerce.domain.catalog.model.Review;
-import com.atelie.ecommerce.domain.catalog.repository.ReviewRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
-import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import lombok.RequiredArgsConstructor;
+
+import jakarta.persistence.EntityManager;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+
+import com.atelie.ecommerce.domain.catalog.model.Review;
+import com.atelie.ecommerce.domain.catalog.repository.ReviewRepository;
+import com.atelie.ecommerce.infrastructure.persistence.review.mapper.ReviewPersistenceMapper;
+
 @Component
 @RequiredArgsConstructor
 public class JpaReviewRepositoryAdapter implements ReviewRepository {
-    private final JpaReviewRepository jpaRepository;
-    private final EntityManager entityManager;
 
-    @Override
-    public Review save(Review review) {
-        ReviewEntity entity = toEntity(review);
-        ReviewEntity saved = jpaRepository.save(entity);
-        return toDomain(saved);
-    }
+	private final JpaReviewRepository jpaReviewRepository;
+	private final ReviewPersistenceMapper mapper;
+	private final EntityManager entityManager;
 
-    @Override
-    public Optional<Review> findById(String id) {
-        if (id == null || id.isBlank()) return Optional.empty();
-        try {
-            return jpaRepository.findById(UUID.fromString(id)).map(this::toDomain);
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
-    }
+	@Override
+	public Review save(Review review) {
+		ReviewEntity entity = mapper.toEntity(review, entityManager);
+		ReviewEntity saved = jpaReviewRepository.save(entity);
+		return mapper.toDomain(saved);
+	}
 
-    @Override
-    public List<Review> findByProductId(String productId) {
-        if (productId == null || productId.isBlank()) return List.of();
-        try {
-            return jpaRepository.findByProductIdAndStatus(UUID.fromString(productId), "APPROVED")
-                    .stream().map(this::toDomain).collect(Collectors.toList());
-        } catch (IllegalArgumentException e) {
-            return List.of();
-        }
-    }
+	@Override
+	public Optional<Review> findById(UUID reviewId) {
+		return jpaReviewRepository.findById(reviewId).map(mapper::toDomain);
+	}
 
-    @Override
-    public List<Review> findByUserId(String userId) {
-        if (userId == null || userId.isBlank()) return List.of();
-        try {
-            return jpaRepository.findByUserId(UUID.fromString(userId))
-                    .stream().map(this::toDomain).collect(Collectors.toList());
-        } catch (IllegalArgumentException e) {
-            return List.of();
-        }
-    }
+	@Override
+	public Page<Review> findByProductId(UUID productId, Pageable pageable) {
+		return jpaReviewRepository.findByProductId(productId, pageable).map(mapper::toDomain);
+	}
 
-    @Override
-    public boolean existsByUserIdAndOrderIdAndProductId(String userId, String orderId, String productId) {
-        if (userId == null || orderId == null || productId == null || 
-            userId.isBlank() || orderId.isBlank() || productId.isBlank()) return false;
-        try {
-            return jpaRepository.existsByUserIdAndOrderIdAndProductId(
-                UUID.fromString(userId), UUID.fromString(orderId), UUID.fromString(productId));
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
-    }
+	@Override
+	public List<Review> findByProductIdAndStatus(UUID productId, String status) {
+		return jpaReviewRepository.findByProductIdAndStatus(productId, status).stream().map(mapper::toDomain)
+				.collect(Collectors.toList());
+	}
 
-    @Override
-    public boolean existsByUserIdAndProductId(String userId, String productId) {
-        if (userId == null || productId == null || userId.isBlank() || productId.isBlank()) return false;
-        try {
-            return !jpaRepository.findByUserIdAndProductId(UUID.fromString(userId), UUID.fromString(productId)).isEmpty();
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
-    }
+	@Override
+	public Page<Review> findByUserId(UUID userId, Pageable pageable) {
+		return jpaReviewRepository.findByUserId(userId, pageable).map(mapper::toDomain);
+	}
 
-    @Override
-    public List<Review> findAll() {
-        return jpaRepository.findAll().stream()
-                .map(this::toDomain)
-                .collect(Collectors.toList());
-    }
+	@Override
+	public List<Review> findByUserId(UUID userId) {
+		return jpaReviewRepository.findByUserId(userId).stream().map(mapper::toDomain).collect(Collectors.toList());
+	}
 
-    @Override
-    public void deleteById(String id) {
-        if (id != null && !id.isBlank()) {
-            jpaRepository.deleteById(UUID.fromString(id));
-        }
-    }
+	@Override
+	public boolean existsByUserIdAndOrderIdAndProductId(UUID userId, UUID orderId, UUID productId) {
+		return jpaReviewRepository.existsByUserIdAndOrderIdAndProductId(userId, orderId, productId);
+	}
 
-    private ReviewEntity toEntity(Review review) {
-        ReviewEntity entity = new ReviewEntity();
-        if (review.getId() != null) entity.setId(UUID.fromString(review.getId()));
-        
-        if (review.getUserId() != null) {
-            UserEntity user = entityManager.getReference(UserEntity.class, UUID.fromString(review.getUserId()));
-            entity.setUser(user);
-        }
+	@Override
+	public List<Review> findAll() {
+		return jpaReviewRepository.findAll().stream().map(mapper::toDomain).collect(Collectors.toList());
+	}
 
-        if (review.getProductId() != null) {
-            ProductEntity product = entityManager.getReference(ProductEntity.class, UUID.fromString(review.getProductId()));
-            entity.setProduct(product);
-        }
+	@Override
+	public Page<Review> findAll(Pageable pageable) {
+		return jpaReviewRepository.findAll(pageable).map(mapper::toDomain);
+	}
 
-        if (review.getOrderId() != null) {
-            entity.setOrderId(UUID.fromString(review.getOrderId()));
-        }
+	@Override
+	public Page<Review> findAll(String status, Pageable pageable) {
+		return jpaReviewRepository.findAllWithFilter(status, pageable).map(mapper::toDomain);
+	}
 
-        entity.setRating(review.getRating());
-        entity.setComment(review.getComment());
-        entity.setCreatedAt(review.getCreatedAt());
-        entity.setStatus(review.isApproved() ? "APPROVED" : "PENDING");
-        entity.setReply(review.getReply());
-        
-        if (review.getMediaUrls() != null) {
-            List<ReviewMediaEntity> media = review.getMediaUrls().stream().map(url -> {
-                ReviewMediaEntity m = new ReviewMediaEntity();
-                m.setUrl(url);
-                m.setType("IMAGE");
-                m.setReview(entity);
-                return m;
-            }).collect(Collectors.toList());
-            entity.setMedia(media);
-        }
-        
-        return entity;
-    }
+	@Override
+	public void deleteById(UUID reviewId) {
+		jpaReviewRepository.deleteById(reviewId);
+	}
 
-    private Review toDomain(ReviewEntity entity) {
-        return Review.builder()
-                .id(entity.getId().toString())
-                .productId(entity.getProduct().getId().toString())
-                .userId(entity.getUser().getId().toString())
-                .orderId(entity.getOrderId() != null ? entity.getOrderId().toString() : null)
-                .userName(entity.getUser().getName())
-                .rating(entity.getRating())
-                .comment(entity.getComment())
-                .createdAt(entity.getCreatedAt())
-                .approved("APPROVED".equals(entity.getStatus()))
-                .reply(entity.getReply())
-                .userPhotoUrl(entity.getUser() != null ? entity.getUser().getPhotoUrl() : null)
-                .mediaUrls(entity.getMedia().stream().map(ReviewMediaEntity::getUrl).collect(Collectors.toList()))
-                .build();
-    }
+	@Override
+	public void delete(Review review) {
+		if (review.getId() != null) {
+			jpaReviewRepository.deleteById(review.getId());
+		}
+	}
 }

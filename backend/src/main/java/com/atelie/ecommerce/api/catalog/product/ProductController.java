@@ -1,305 +1,208 @@
 package com.atelie.ecommerce.api.catalog.product;
 
+import java.util.Map;
+import java.util.UUID;
 
-import com.atelie.ecommerce.application.service.catalog.product.ProductService;
-import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
-import com.atelie.ecommerce.api.common.exception.BusinessException;
+import jakarta.validation.Valid;
 
-import java.math.BigDecimal;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.ArrayList;
+import com.atelie.ecommerce.api.catalog.product.hateoas.ProductAssembler;
+import com.atelie.ecommerce.api.catalog.product.mapper.ProductRequestMapper;
+import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductCreateRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductUpdateRequest;
+import com.atelie.ecommerce.application.service.catalog.product.ProductService;
+import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
 
-import java.util.Map;
-import java.util.HashMap;
-import java.util.UUID;
-import java.util.List;
-
-import java.util.stream.Collectors;
-
-
-import lombok.extern.slf4j.Slf4j;
-import com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest;
-
-import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductMediaResponse;
-
-@Slf4j
+/**
+ * Main controller for product catalog management. Handles CRUD operations,
+ * advanced search, and media management.
+ */
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
 
-    private final ProductService productService;
-    private final MediaStorageService mediaStorageService;
+	private static final Logger log = LoggerFactory.getLogger(ProductController.class);
 
-    public ProductController(ProductService productService,
-            MediaStorageService mediaStorageService) {
-        this.productService = productService;
-        this.mediaStorageService = mediaStorageService;
-    }
+	private final ProductService productService;
+	private final ProductResponseMapper responseMapper;
+	private final ProductRequestMapper requestMapper;
+	private final ProductAssembler productAssembler;
 
-    @GetMapping
-    @Transactional(readOnly = true)
-    public ResponseEntity<?> getAll(
-            @RequestParam(required = false) String slug,
-            @RequestParam(required = false) UUID categoryId,
-            @RequestParam(required = false) String q,
-            @RequestParam(required = false) String marketplace,
-            @RequestParam(required = false) String stockFilter,
-            org.springframework.data.domain.Pageable pageable) {
+	public ProductController(ProductService productService, ProductResponseMapper responseMapper,
+			ProductRequestMapper requestMapper, ProductAssembler productAssembler) {
+		this.productService = productService;
+		this.responseMapper = responseMapper;
+		this.requestMapper = requestMapper;
+		this.productAssembler = productAssembler;
+	}
 
-        if (slug != null) {
-            return ResponseEntity.ok(toResponse(productService.findBySlug(slug)));
-        }
+	/**
+	 * Lists products with filters for search query, category, and stock.
+	 *
+	 * @param categoryId
+	 *            Optional category ID.
+	 * @param q
+	 *            Textual search term.
+	 * @param stockFilter
+	 *            Stock level filter.
+	 * @param pageable
+	 *            Pagination settings.
+	 * @return Page of ProductResponse.
+	 */
+	@GetMapping
+	public ResponseEntity<Page<ProductResponse>> getAll(@RequestParam(required = false) UUID categoryId,
+			@RequestParam(value = "q", required = false) String query, @RequestParam(required = false) String stockFilter,
+			Pageable pageable) {
 
-        return ResponseEntity.ok(productService.searchAndFilterProducts(q, categoryId, marketplace, stockFilter, pageable).map(this::toResponse));
-    }
+		log.debug("Listing products with filters: query={}, categoryId={}, stockFilter={}", query, categoryId, stockFilter);
+		return ResponseEntity.ok(productService.searchAndFilterProducts(query, categoryId, stockFilter, pageable)
+				.map(responseMapper::toResponse).map(productAssembler::toModel));
+	}
 
-    @GetMapping("/{id}")
-    @Transactional(readOnly = true)
-    public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
-        return ResponseEntity.ok(toResponse(productService.findById(id)));
-    }
+	/**
+	 * Fetches complete product details by ID.
+	 *
+	 * @param id
+	 *            Product UUID.
+	 * @return Product details.
+	 */
+	@GetMapping("/{id}")
+	public ResponseEntity<ProductResponse> getById(@PathVariable("id") UUID entityId) {
+		return ResponseEntity.ok(productAssembler.toModel(responseMapper.toResponse(productService.findById(entityId))));
+	}
 
-    @PostMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
-    @Transactional
-    public ResponseEntity<?> create(
-            @RequestPart("product") CreateProductRequest request,
-            @RequestPart(value = "images", required = false) MultipartFile[] images) {
+	/**
+	 * Creates a new product with multipart support for image uploads.
+	 *
+	 * @param request
+	 *            Basic product data (JSON).
+	 * @param images
+	 *            Optional array of image files.
+	 * @return Created product.
+	 */
+	@PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+	public ResponseEntity<ProductResponse> create(@RequestPart("product") @Valid ProductCreateRequest request,
+			@RequestPart(value = "images", required = false) MultipartFile[] images) {
 
-        validateRequest(request);
+		log.info("Starting product creation for category: {}", request.getCategoryId());
+		Product product = requestMapper.toDomain(request);
+		Product savedProduct = productService.saveProduct(product, images);
 
-        com.atelie.ecommerce.domain.catalog.model.Product product = mapRequestToDomain(request);
-        com.atelie.ecommerce.domain.catalog.model.Product savedProduct = productService.saveProduct(product, images);
-        
-        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(savedProduct));
-    }
+		return ResponseEntity.status(HttpStatus.CREATED).body(responseMapper.toResponse(savedProduct));
+	}
 
-    @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
-    @Transactional
-    public ResponseEntity<?> update(
-            @PathVariable UUID id,
-            @RequestPart("product") CreateProductRequest request,
-            @RequestPart(value = "images", required = false) MultipartFile[] images) {
-        log.info("DEBUG: Controller recebeu update para ID: {}", id);
+	/**
+	 * Updates an existing product. Accepts both pure JSON and Multipart.
+	 *
+	 * @param id
+	 *            Product UUID.
+	 * @param request
+	 *            New product data.
+	 * @param images
+	 *            New image files (optional).
+	 * @return Updated product.
+	 */
+	@PutMapping(value = "/{id}", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+	public ResponseEntity<ProductResponse> update(@PathVariable("id") UUID entityId,
+			@RequestPart(value = "/product") @Valid ProductUpdateRequest request,
+			@RequestPart(value = "images", required = false) MultipartFile[] images) {
 
-        validateRequest(request);
+		Product product = requestMapper.toDomain(request);
+		product.setId(entityId);
 
-        com.atelie.ecommerce.domain.catalog.model.Product product = mapRequestToDomain(request);
-        product.setId(id); // Garantir que o ID da URL seja usado
+		Product updatedProduct = productService.updateProduct(entityId, product, images);
 
-        com.atelie.ecommerce.domain.catalog.model.Product updatedProduct = productService.updateProduct(id, product, images);
-        
-        return ResponseEntity.ok(toResponse(updatedProduct));
-    }
+		return ResponseEntity.ok(responseMapper.toResponse(updatedProduct));
+	}
 
-    private void validateRequest(CreateProductRequest request) {
-        if (request.getCategoryId() == null) {
-            throw new BusinessException("A categoria é obrigatória.");
-        }
-    }
+	/**
+	 * Physically removes a product and its variants from the catalog.
+	 *
+	 * @param id
+	 *            Product UUID.
+	 * @return 204 No Content.
+	 */
+	@DeleteMapping("/{id}")
+	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+	public ResponseEntity<Void> delete(@PathVariable("id") UUID entityId) {
+		productService.deleteProduct(entityId);
+		return ResponseEntity.noContent().build();
+	}
 
-    private List<com.atelie.ecommerce.domain.catalog.model.ProductVariant> mapRequestVariantsToDomain(List<CreateProductRequest.VariantRequest> variantRequests) {
-        if (variantRequests == null) return new ArrayList<>();
-        
-        return variantRequests.stream().map(v -> {
-            com.atelie.ecommerce.domain.catalog.model.ProductVariant variant = com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
-                .id(v.id())
-                .sku(v.sku())
-                .price(v.price())
-                .originalPrice(v.originalPrice())
-                .stockQuantity(v.stock() != null ? v.stock() : 0)
-                .name(v.name())
-                .description(v.description())
-                .active(true)
-                .color(v.color())
-                .size(v.size())
-                .imageUrl(v.imageUrl())
-                .isMain(v.isMain())
-                .weight(v.weight())
-                .height(v.height())
-                .width(v.width())
-                .length(v.length())
-                .build();
-            
-            if (v.media() != null) {
-                variant.setMedia(v.media().stream()
-                        .map(m -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
-                                .url(m.url())
-                                .type(m.type())
-                                .isMain(m.isMain())
-                                .build())
-                        .collect(Collectors.toList()));
-                
-                // Definir imageUrl se houver uma mídia marcada como isMain E for imagem
-                v.media().stream()
-                        .filter(m -> m.isMain() && !"VIDEO".equals(m.type()))
-                        .findFirst()
-                        .ifPresent(m -> variant.setImageUrl(m.url()));
-            }
-            
-            return variant;
-        }).collect(Collectors.toList());
-    }
+	@PatchMapping("/{id}")
+	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+	public ResponseEntity<ProductResponse> partialUpdate(@PathVariable("id") UUID entityId,
+			@RequestBody Map<String, Object> updates) {
+		log.info("Partial update for product: {}", entityId);
+		Product updatedProduct = productService.patchProduct(entityId, updates);
+		return ResponseEntity.ok(responseMapper.toResponse(updatedProduct));
+	}
 
-    private com.atelie.ecommerce.domain.catalog.model.Product mapRequestToDomain(CreateProductRequest request) {
-        // Obter dados comerciais da primeira variante, já que o produto grupo não os possui mais
-        com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest firstVariant = 
-            (request.getVariants() != null && !request.getVariants().isEmpty()) ? request.getVariants().get(0) : null;
+	/**
+	 * Activates or deactivates a product for store display. Replaces the old
+	 * '/toggle-active' with a RESTful pattern.
+	 *
+	 * @param id
+	 *            Product UUID.
+	 * @return 200 OK.
+	 */
+	@PatchMapping("/{id}/active")
+	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+	public ResponseEntity<Void> toggleActive(@PathVariable("id") UUID entityId) {
+		productService.toggleProductActive(entityId);
+		return ResponseEntity.ok().build();
+	}
 
-        com.atelie.ecommerce.domain.catalog.model.Product product = com.atelie.ecommerce.domain.catalog.model.Product.builder()
-            .name(firstVariant != null ? firstVariant.name() : "Produto sem título")
-            .description(firstVariant != null ? firstVariant.description() : "")
-            .price(firstVariant != null ? firstVariant.price() : BigDecimal.ZERO)
-            .originalPrice(firstVariant != null ? firstVariant.originalPrice() : BigDecimal.ZERO)
-            .categoryId(request.getCategoryId())
-            .active(request.getActive() != null ? request.getActive() : true)
-            .weight(firstVariant != null && firstVariant.weight() != null ? firstVariant.weight() : BigDecimal.ZERO)
-            .height(firstVariant != null && firstVariant.height() != null ? firstVariant.height() : BigDecimal.ZERO)
-            .width(firstVariant != null && firstVariant.width() != null ? firstVariant.width() : BigDecimal.ZERO)
-            .length(firstVariant != null && firstVariant.length() != null ? firstVariant.length() : BigDecimal.ZERO)
-            .marketplaceIds(request.getMarketplaceIds() != null ? request.getMarketplaceIds() : new ArrayList<>())
-            .parentVariantId(request.getParentVariantId())
-            .alertEnabled(request.getAlertEnabled() != null ? request.getAlertEnabled() : false)
-            .variants(mapRequestVariantsToDomain(request.getVariants()))
-            .build();
-        
-        if (firstVariant != null && firstVariant.imageUrl() != null) {
-            product.setImageUrl(firstVariant.imageUrl());
-        }
-        
-        return product;
-    }
+	/**
+	 * Enables or disables stock alerts for this product. Replaces the old
+	 * '/toggle-alert' with a RESTful pattern.
+	 *
+	 * @param id
+	 *            Product UUID.
+	 * @return 200 OK.
+	 */
+	@PatchMapping("/{id}/alert")
+	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+	public ResponseEntity<Void> toggleAlert(@PathVariable("id") UUID entityId) {
+		productService.toggleAlert(entityId);
+		return ResponseEntity.ok().build();
+	}
 
-
-    private ProductResponse toResponse(com.atelie.ecommerce.domain.catalog.model.Product product) {
-        if (product == null) return null;
-        List<String> images = product.getImages() != null ? new ArrayList<>(product.getImages()) : new ArrayList<>();
-        
-        return ProductResponse.builder()
-                .id(product.getId())
-                .name(product.getName())
-                .description(product.getDescription())
-                .price(product.getPrice())
-                .originalPrice(product.getOriginalPrice())
-                .stockQuantity(product.getStockQuantity())
-                .weight(product.getWeight())
-                .height(product.getHeight())
-                .width(product.getWidth())
-                .length(product.getLength())
-                .imageUrl(product.getImageUrl())
-                .discountPercentage(product.getDiscountPercentage())
-                .categoryId(product.getCategoryId())
-                .images(images)
-                .media(product.getMedia() != null ? product.getMedia().stream()
-                        .map(m -> ProductMediaResponse.builder()
-                                .url(m.getUrl())
-                                .type(m.getType())
-                                .isMain(m.isMain())
-                                .build())
-                        .collect(Collectors.toList()) : new ArrayList<ProductMediaResponse>())
-                .variants(product.getVariants() != null ? product.getVariants().stream().map(this::toVariantResponse).collect(Collectors.toList()) : null)
-                .marketplaceIds(product.getMarketplaceIds())
-                .active(product.getActive())
-                .alertEnabled(product.getAlertEnabled())
-                .createdAt(product.getCreatedAt())
-                .updatedAt(product.getUpdatedAt())
-                .slug(product.getSlug())
-                .parentVariantId(product.getParentVariantId())
-                .build();
-    }
-
-    private ProductVariantResponse toVariantResponse(com.atelie.ecommerce.domain.catalog.model.ProductVariant variant) {
-        if (variant == null) return null;
-        List<String> images = variant.getImages() != null ? new ArrayList<>(variant.getImages()) : new ArrayList<>();
-        
-        return ProductVariantResponse.builder()
-                .id(variant.getId())
-                .sku(variant.getSku())
-                .gtin(variant.getGtin())
-                .name(variant.getName())
-                .description(variant.getDescription())
-                .price(variant.getPrice())
-                .originalPrice(variant.getOriginalPrice())
-                .stockQuantity(variant.getStockQuantity())
-                .color(variant.getColor())
-                .size(variant.getSize())
-                .imageUrl(variant.getImageUrl())
-                .images(images)
-                .media(variant.getMedia() != null ? variant.getMedia().stream()
-                        .map(m -> ProductMediaResponse.builder()
-                                .url(m.getUrl())
-                                .type(m.getType())
-                                .isMain(m.isMain())
-                                .build())
-                        .collect(Collectors.toList()) : new ArrayList<ProductMediaResponse>())
-                .active(variant.getActive())
-                .weight(variant.getWeight())
-                .height(variant.getHeight())
-                .width(variant.getWidth())
-                .length(variant.getLength())
-                .createdAt(variant.getCreatedAt())
-                .updatedAt(variant.getUpdatedAt())
-                .build();
-    }
-
-    @PostMapping("/upload-image")
-    public ResponseEntity<?> uploadImage(@RequestParam("file") MultipartFile file) {
-        try {
-            var mediaAsset = mediaStorageService.upload(file, "product-image", true);
-            Map<String, String> response = new HashMap<>();
-            response.put("id", mediaAsset.getId().toString());
-            response.put("url", "/api/media/public/" + mediaAsset.getId());
-            return ResponseEntity.ok(response);
-        } catch (Exception ex) {
-            return ResponseEntity.internalServerError().body("Falha no upload: " + ex.getMessage());
-        }
-    }
-
-    @PutMapping("/{id}/toggle-alert")
-    public ResponseEntity<Void> toggleAlert(@PathVariable UUID id) {
-        productService.toggleAlert(id);
-        return ResponseEntity.ok().build();
-    }
-
-    @PostMapping("/generate-description")
-    public ResponseEntity<?> generateDescription(@RequestBody Map<String, String> payload) {
-        String title = payload.get("title");
-        String imageUrl = payload.get("imageUrl");
-
-        if (title == null || title.isBlank() || imageUrl == null || imageUrl.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Título e imagem são obrigatórios."));
-        }
-
-        try {
-            Map<String, String> desc = productService.generateProductInfo(title, imageUrl);
-            return ResponseEntity.ok(desc);
-        } catch (com.atelie.ecommerce.api.common.exception.BusinessException e) {
-            return ResponseEntity.status(422).body(Map.of("error", e.getMessage()));
-        } catch (Exception e) {
-            log.error("Erro ao processar IA: {}", e.getMessage(), e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Erro ao processar IA: " + e.getMessage()));
-        }
-    }
-
-    @PatchMapping("/{id}/toggle")
-    public ResponseEntity<Void> toggleActive(@PathVariable UUID id) {
-        productService.toggleProductActive(id);
-        return ResponseEntity.ok().build();
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        productService.deleteProduct(id);
-        return ResponseEntity.noContent().build();
-    }
-
+	/**
+	 * Performs isolated image upload for later processing.
+	 *
+	 * @param file
+	 *            Image file.
+	 * @return Response containing the URL and temporary image ID.
+	 */
+	@PostMapping("/images")
+	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+	public ResponseEntity<ProductImageResponse> uploadImage(@RequestParam("file") MultipartFile file) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(productService.uploadImage(file));
+	}
 }

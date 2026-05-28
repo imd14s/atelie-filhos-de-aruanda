@@ -1,82 +1,55 @@
 package com.atelie.ecommerce.infrastructure.persistence.config;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+
 @Entity
 @Table(name = "configuracoes_ia")
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class AiConfigEntity {
 
     @Id
+    @Column(name = "id")
     private UUID id;
 
-    @Column(name = "nome_ia", nullable = false)
-    private String nomeIa;
+	@Column(name = "nome_ia", nullable = false)
+	private String nomeIa;
 
-    @Column(name = "api_key", nullable = false)
-    private String apiKey;
+	@Column(name = "pre_prompt", columnDefinition = "TEXT")
+	private String prePrompt;
 
-    @Column(name = "pre_prompt", columnDefinition = "TEXT")
-    private String prePrompt;
+	@Column(name = "created_at")
+	private LocalDateTime createdAt;
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
+	@Column(name = "updated_at")
+	private LocalDateTime updatedAt;
 
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+	@PrePersist
+	protected void onCreate() {
+		if (this.id == null) {
+			this.id = UUID.randomUUID();
+		}
+		this.createdAt = LocalDateTime.now();
+		this.updatedAt = LocalDateTime.now();
+	}
 
-    public AiConfigEntity() {
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
-    public String getNomeIa() {
-        return nomeIa;
-    }
-
-    public void setNomeIa(String nomeIa) {
-        this.nomeIa = nomeIa;
-    }
-
-    public String getApiKey() {
-        return apiKey;
-    }
-
-    public void setApiKey(String apiKey) {
-        this.apiKey = apiKey;
-    }
-
-    public String getPrePrompt() {
-        return prePrompt;
-    }
-
-    public void setPrePrompt(String prePrompt) {
-        this.prePrompt = prePrompt;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
+	@PreUpdate
+	protected void onUpdate() {
+		this.updatedAt = LocalDateTime.now();
+	}
 }

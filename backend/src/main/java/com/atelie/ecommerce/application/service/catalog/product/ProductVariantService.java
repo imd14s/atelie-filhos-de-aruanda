@@ -1,95 +1,352 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
-import com.atelie.ecommerce.api.catalog.product.dto.CreateVariantRequest;
-import com.atelie.ecommerce.api.common.exception.ConflictException;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
-import com.atelie.ecommerce.application.service.inventory.InventoryService;
-import com.atelie.ecommerce.domain.inventory.MovementType;
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.UUID;
-import java.math.BigDecimal;
+import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.UpdateVariantRequest;
+import com.atelie.ecommerce.application.service.inventory.InventoryService;
+import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
+import com.atelie.ecommerce.domain.exception.ConflictException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.inventory.MovementType;
+import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 
+/**
+ * Service para gestão de variantes de produtos. Responsável pela criação,
+ * listagem e regras de negócio específicas de variantes (SKU, GTIN, Estoque).
+ */
 @Service
+@RequiredArgsConstructor
 public class ProductVariantService {
 
-    private final JpaProductRepository productRepository;
-    private final JpaProductVariantRepository variantRepository;
-    private final GtinGeneratorService gtinGenerator;
-    private final InventoryService inventoryService;
+	private final JpaProductRepository productRepository;
+	private final JpaProductVariantRepository variantRepository;
+	private final GtinGeneratorService gtinGenerator;
+	private final InventoryService inventoryService;
+	private final ProductPersistenceMapper persistenceMapper;
+	private final SecurityValidator securityValidator;
+	private final MediaCleanupRegistrar mediaCleanupRegistrar;
 
-    public ProductVariantService(JpaProductRepository productRepository,
-            JpaProductVariantRepository variantRepository,
-            GtinGeneratorService gtinGenerator,
-            InventoryService inventoryService) {
-        this.productRepository = productRepository;
-        this.variantRepository = variantRepository;
-        this.gtinGenerator = gtinGenerator;
-        this.inventoryService = inventoryService;
+	/**
+	 * Cria uma nova variante para um produto existente. Gera SKU e GTIN
+	 * automaticamente se não fornecidos.
+	 *
+	 * @param productId
+	 *            ID do produto pai.
+	 * @param request
+	 *            Dados da nova variante.
+	 * @return Modelo de domínio da variante criada.
+	 */
+	@Transactional
+	public ProductVariant create(UUID productId, CreateVariantRequest request) {
+		// Validações de segurança (Hardening)
+		securityValidator.validateField("Variant SKU", request.sku(), true, true, true);
+		securityValidator.validateField("Variant GTIN", request.gtin(), false, true, false);
+		securityValidator.validateField("Variant Color", request.color(), true, true, false);
+		securityValidator.validateField("Variant Size", request.size(), true, true, false);
+
+		ProductEntity product = productRepository.findById(productId)
+				.orElseThrow(() -> new NotFoundException("Produto pai não encontrado"));
+
+		String variantSku = (request.sku() == null || request.sku().isBlank())
+				? "SKU-" + product.getId().toString().substring(0, 8).toUpperCase() + "-"
+						+ UUID.randomUUID().toString().substring(0, 4)
+				: request.sku();
+
+		if (variantRepository.existsBySku(variantSku)) {
+			if (request.sku() != null && !request.sku().isBlank()) {
+				throw new ConflictException("SKU já existe: " + variantSku);
+			}
+			variantSku = "SKU-" + product.getId().toString().substring(0, 8).toUpperCase() + "-"
+					+ UUID.randomUUID().toString().substring(0, 4);
+		}
+
+		String gtin = (request.gtin() == null || request.gtin().isBlank())
+				? gtinGenerator.generateInternalEan13()
+				: request.gtin();
+
+		Integer stock = request.initialStock() != null ? request.initialStock() : 0;
+
+		BigDecimal price = request.price() != null && request.price().compareTo(BigDecimal.ZERO) > 0
+				? request.price()
+				: BigDecimal.ZERO;
+
+		ProductVariantEntity variant = ProductVariantEntity.builder()
+				.product(product)
+				.sku(variantSku)
+				.gtin(gtin)
+				.price(price)
+				.stock(stock)
+				.color(request.color())
+				.size(request.size())
+				.active(true)
+				.build();
+
+		ProductVariantEntity saved = variantRepository.save(variant);
+
+		if (stock > 0) {
+			inventoryService.addMovement(saved.getId(), MovementType.IN, stock, "Estoque inicial da variante",
+					"ProductVariantService");
+		}
+
+		return persistenceMapper.toDomainVariant(saved);
+	}
+
+	/**
+	 * Lista todas as variantes vinculadas a um produto.
+	 *
+	 * @param productId
+	 *            ID do produto.
+	 * @param pageable
+	 *            Informação de paginação.
+	 * @return Página de modelos de domínio das variantes.
+	 */
+	@Transactional(readOnly = true)
+	public Page<ProductVariant> listByProduct(UUID productId, Pageable pageable) {
+		return persistenceMapper.toDomainVariantsPage(variantRepository.findByProductId(productId, pageable));
+	}
+
+  /**
+   * Partially updates an existing product variant. Only non-null fields
+   * from the request are applied (PATCH semantics). Validates SKU uniqueness
+   * and resets main variant flag when setting a new main variant.
+   *
+   * @param productId  ID of the parent product (used for lookup and main-variant reset).
+   * @param variantId  ID of the variant to update.
+   * @param request    DTO containing the fields to update (nullable entries are skipped).
+   * @return Domain model of the updated variant.
+   * @throws NotFoundException  if the product or variant does not exist.
+   * @throws ConflictException  if the requested SKU is already in use by another variant.
+   */
+  @Transactional
+  public ProductVariant update(UUID productId, UUID variantId, UpdateVariantRequest request) {
+    productRepository.findById(productId)
+        .orElseThrow(() -> new NotFoundException("Product not found"));
+
+    ProductVariantEntity variant = variantRepository.findByIdWithLock(variantId)
+        .orElseThrow(() -> new NotFoundException("Variant not found"));
+
+    if (request.sku() != null) {
+      securityValidator.validateField("Variant SKU", request.sku(), true, true, true);
+      if (variantRepository.existsBySkuAndIdNot(request.sku(), variantId)) {
+        throw new ConflictException("SKU already exists: " + request.sku());
+      }
+      variant.setSku(request.sku());
     }
 
-    @Transactional
-    public ProductVariantEntity create(UUID productId, CreateVariantRequest request) {
-        ProductEntity product = productRepository.findById(productId)
-                .orElseThrow(() -> new NotFoundException("Produto pai não encontrado"));
+    if (request.gtin() != null) {
+      securityValidator.validateField("Variant GTIN", request.gtin(), false, true, false);
+      variant.setGtin(request.gtin());
+    }
 
-        // Gera SKU automático se não vier
-        String sku = (request.sku() == null || request.sku().isBlank())
-                ? "SKU-" + product.getId().toString().substring(0, 8).toUpperCase() + "-"
-                        + UUID.randomUUID().toString().substring(0, 4)
-                : request.sku();
+    if (Boolean.TRUE.equals(request.isMain())) {
+      variantRepository.resetMainVariant(productId);
+      variant.setIsMain(true);
+    }
 
-        if (variantRepository.existsBySku(sku)) {
-            // Se foi gerado automático e colidiu, tenta mais uma vez ou falha (improvável
-            // com UUID part)
-            // Se foi fornecido, é erro de conflito real.
-            if (request.sku() != null && !request.sku().isBlank()) {
-                throw new ConflictException("SKU já existe: " + sku);
-            }
-            // Regenerate once more to be safe? Or just proceed (low collision prob)
-            sku = "SKU-" + product.getId().toString().substring(0, 8).toUpperCase() + "-"
-                    + UUID.randomUUID().toString().substring(0, 4);
+    if (request.title() != null) {
+      variant.setTitle(request.title());
+    }
+    if (request.description() != null) {
+      variant.setDescription(request.description());
+    }
+    if (request.price() != null) {
+      variant.setPrice(request.price());
+    }
+    if (request.stock() != null) {
+      variant.setStock(request.stock());
+    }
+    if (request.weight() != null) {
+      variant.setWeight(request.weight());
+    }
+    if (request.height() != null) {
+      variant.setHeight(request.height());
+    }
+    if (request.width() != null) {
+      variant.setWidth(request.width());
+    }
+    if (request.length() != null) {
+      variant.setLength(request.length());
+    }
+    if (request.color() != null) {
+      variant.setColor(request.color());
+    }
+    if (request.size() != null) {
+      variant.setSize(request.size());
+    }
+    if (request.active() != null) {
+      variant.setActive(request.active());
+    }
+    if (request.isMain() != null && !Boolean.TRUE.equals(request.isMain())) {
+      variant.setIsMain(request.isMain());
+    }
+
+    if (request.media() != null) {
+      syncMedia(variant, request.media());
+    }
+
+    ProductVariantEntity saved = variantRepository.save(variant);
+    return persistenceMapper.toDomainVariant(saved);
+  }
+
+  /**
+   * Reconciles the variant's media list against the requested one. Existing
+   * entries are matched by url so the persisted IDs survive across edits.
+   * Missing urls are removed; new urls are appended; isCover and sortOrder
+   * are applied from the request. Cleanup of removed media URLs is scheduled
+   * via MediaCleanupRegistrar.
+   *
+   * @param variant       the variant whose media collection will be reconciled
+   * @param requestedItems the desired end-state list (already validated for
+   *                       at-most-one cover by the caller, but this method
+   *                       also enforces the invariant defensively)
+   */
+  private void syncMedia(ProductVariantEntity variant, List<UpdateVariantRequest.MediaItem> requestedItems) {
+    LinkedHashSet<ProductMediaEntity> current = variant.getMedia() != null
+        ? new LinkedHashSet<>(variant.getMedia())
+        : new LinkedHashSet<>();
+    Map<String, ProductMediaEntity> byUrl = new HashMap<>();
+    for (ProductMediaEntity entry : current) {
+      if (entry.getUrl() != null) {
+        byUrl.put(entry.getUrl(), entry);
+      }
+    }
+
+    LinkedHashSet<String> keptUrls = new LinkedHashSet<>();
+    LinkedHashSet<ProductMediaEntity> nextMedia = new LinkedHashSet<>();
+    boolean coverAssigned = false;
+    int order = 0;
+
+    for (UpdateVariantRequest.MediaItem item : requestedItems) {
+      if (item == null || item.url() == null || item.url().isBlank()) {
+        continue;
+      }
+      keptUrls.add(item.url());
+      ProductMediaEntity media = byUrl.get(item.url());
+      if (media == null) {
+        media = ProductMediaEntity.builder()
+            .url(item.url())
+            .type(item.type() != null ? item.type() : "IMAGE")
+            .isCover(false)
+            .sortOrder(order)
+            .build();
+        media.setVariant(variant);
+        media.setProduct(variant.getProduct());
+      } else {
+        if (item.type() != null) {
+          media.setType(item.type());
         }
-
-        // Gera GTIN automático se não vier no request
-        String gtin = (request.gtin() == null || request.gtin().isBlank())
-                ? gtinGenerator.generateInternalEan13()
-                : request.gtin();
-
-        // Stock default 0
-        Integer stock = request.initialStock() != null ? request.initialStock() : 0;
-
-        // Price default to product price
-        BigDecimal price = (request.price() != null && request.price().compareTo(BigDecimal.ZERO) > 0)
-                ? request.price()
-                : product.getPrice();
-
-        ProductVariantEntity variant = new ProductVariantEntity(
-                product,
-                sku,
-                gtin,
-                price,
-                stock,
-                request.color(),
-                request.size(),
-                true);
-
-        ProductVariantEntity saved = variantRepository.save(variant);
-
-        if (stock > 0) {
-            inventoryService.addMovement(saved.getId(), MovementType.IN, stock, "Estoque inicial da variante", "ProductVariantService");
-        }
-
-        return saved;
+        media.setSortOrder(item.sortOrder() != null ? item.sortOrder() : order);
+      }
+      boolean wantsCover = Boolean.TRUE.equals(item.isCover()) && !coverAssigned
+          && !"VIDEO".equalsIgnoreCase(media.getType());
+      media.setIsCover(wantsCover);
+      if (wantsCover) {
+        coverAssigned = true;
+      }
+      nextMedia.add(media);
+      order++;
     }
 
-    public List<ProductVariantEntity> listByProduct(UUID productId) {
-        return variantRepository.findByProductId(productId);
+    List<String> orphanUrls = current.stream()
+        .filter(entry -> entry.getUrl() != null && !keptUrls.contains(entry.getUrl()))
+        .map(ProductMediaEntity::getUrl)
+        .toList();
+
+    variant.setMedia(nextMedia);
+
+    if (!orphanUrls.isEmpty()) {
+      mediaCleanupRegistrar.scheduleCleanup(orphanUrls);
     }
+  }
+
+  /**
+  * Busca e filtra variantes globalmente (para uso no catálogo).
+  *
+  * @param query
+  * Termo de busca (nome ou SKU).
+  * @param categoryId
+  * ID da categoria.
+  * @param stockFilter
+  * Filtro de estoque.
+  * @param pageable
+  * Paginação.
+  * @return Página de variantes filtradas.
+  */
+	@Transactional(readOnly = true)
+	public Page<ProductVariant> searchAndFilterVariants(String query, UUID categoryId, String stockFilter,
+			Pageable pageable) {
+		return persistenceMapper.toDomainVariantsPage(variantRepository.findAll(
+				com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantSpecification
+						.filterVariants(query, categoryId, stockFilter),
+				pageable));
+	}
+
+	/**
+	 * Deletes a product variant by its ID. Enforces business rules:
+	 * - Product must exist
+	 * - Variant must exist and belong to the product
+	 * - Product must retain at least one variant
+	 * - If the deleted variant is the main variant, auto-promotes another variant
+	 * - Schedules cleanup of variant media URLs
+	 *
+	 * @param productId the ID of the parent product; must not be null
+	 * @param variantId the ID of the variant to delete; must not be null
+	 * @throws NotFoundException if the product or variant is not found
+	 * @throws ConflictException if the variant is the only one for the product
+	 */
+	@SuppressWarnings("PMD.UnusedLocalVariable")
+	@Transactional
+	public void delete(UUID productId, UUID variantId) {
+		ProductEntity product = productRepository.findById(productId)
+				.orElseThrow(() -> new NotFoundException("Produto não encontrado"));
+
+		ProductVariantEntity variantEntity = variantRepository.findById(variantId)
+				.orElseThrow(() -> new NotFoundException("Variante não encontrada"));
+
+		if (!variantEntity.getProduct().getId().equals(productId)) {
+			throw new NotFoundException("Variante não encontrada");
+		}
+
+		List<ProductVariantEntity> productVariants = variantRepository.findByProductId(productId);
+
+		if (productVariants.size() <= 1) {
+			throw new ConflictException("Produto deve ter ao menos 1 variante");
+		}
+
+		if (Boolean.TRUE.equals(variantEntity.getIsMain())) {
+			variantRepository.resetMainVariant(productId);
+			productVariants.stream()
+					.filter(remaining -> !remaining.getId().equals(variantId))
+					.findFirst()
+					.ifPresent(nextMain -> nextMain.setIsMain(true));
+		}
+
+		List<String> mediaUrls = variantEntity.getMedia().stream()
+				.map(ProductMediaEntity::getUrl)
+				.toList();
+
+		variantRepository.delete(variantEntity);
+
+		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
+	}
 }

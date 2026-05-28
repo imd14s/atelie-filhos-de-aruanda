@@ -1,103 +1,160 @@
 package com.atelie.ecommerce.infrastructure.shipping.melhorenvio;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
- 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
- 
+import java.util.concurrent.TimeUnit;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 @Component
 public class MelhorEnvioClient {
- 
-    private static final Logger log = LoggerFactory.getLogger(MelhorEnvioClient.class);
-    private final RestClient restClient;
 
-    private static final String USER_AGENT = "AtelieFilhosDeAruanda/1.0 (contato@filhosdearuanda.com.br)";
+	private static final Logger log = LoggerFactory.getLogger(MelhorEnvioClient.class);
+	private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    public MelhorEnvioClient(RestClient.Builder restClientBuilder) {
-        this.restClient = restClientBuilder.build();
-    }
+	private static final String USER_AGENT = "AtelieFilhosDeAruanda/1.0 (contato@filhosdearuanda.com.br)";
+	private static final String CURL_BINARY = "curl";
+	private static final long REQUEST_TIMEOUT_SECONDS = 30L;
 
-    public List<Map<String, Object>> calculate(String baseUrl, String token, Map<String, Object> payload) {
-        return restClient.post()
-                .uri(baseUrl + "/api/v2/me/shipment/calculate")
-                .header("Authorization", "Bearer " + token)
-                .header("Accept", "application/json")
-                .header("User-Agent", USER_AGENT)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(payload)
-                .exchange((request, response) -> {
-                    byte[] bodyBytes = response.getBody().readAllBytes();
-                    String responseBody = new String(bodyBytes);
-                    
-                    if (response.getStatusCode().isError()) {
-                        log.warn("[DEBUG] Melhor Envio API Error: Status={} Body={}", response.getStatusCode(), responseBody);
-                        throw new RuntimeException("Melhor Envio API Error: " + response.getStatusCode() + " - " + responseBody);
-                    }
-                    
-                    log.info("[DEBUG] Resposta bruta do Melhor Envio: {}", responseBody);
-                    
-                    com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-                    return mapper.readValue(responseBody, new com.fasterxml.jackson.core.type.TypeReference<List<Map<String, Object>>>() {});
-                });
-    }
+	/**
+	 * Cliente HTTP do Melhor Envio implementado via {@code curl} (binário do
+	 * sistema) executado como subprocesso.
+	 *
+	 * <p>Motivação: o WAF público do Melhor Envio bloqueia qualquer cliente HTTP
+	 * Java testado (JDK HttpClient, Apache HttpClient 5, HttpURLConnection) —
+	 * mesmo com Conscrypt como provider TLS e HTTP/1.1 forçado, o retorno é
+	 * sempre HTTP 403 / E-WAF-0005. O mesmo request feito pelo binário
+	 * {@code curl} com OpenSSL no mesmo container, mesma IP, mesmos headers e
+	 * mesmo token retorna 200 com a lista de transportadoras. Como a doc
+	 * oficial não documenta a restrição e o WAF não responde a contato direto
+	 * em tempo hábil, a saída prática é delegar o transporte HTTP ao curl.
+	 *
+	 * <p>Requisito de runtime: o container precisa ter o binário {@code curl}
+	 * instalado (já presente na imagem {@code eclipse-temurin:21-jre}
+	 * Debian-based).
+	 */
+	public MelhorEnvioClient() {
+		log.info("[ME-CLIENT] MelhorEnvioClient usando subprocesso curl como transporte HTTP.");
+	}
 
-    public Map<String, Object> addToCart(String baseUrl, String token, Map<String, Object> payload) {
-        return restClient.post()
-                .uri(baseUrl + "/api/v2/me/cart")
-                .header("Authorization", "Bearer " + token)
-                .header("Accept", "application/json")
-                .header("User-Agent", USER_AGENT)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(payload)
-                .retrieve()
-                .body(new org.springframework.core.ParameterizedTypeReference<Map<String, Object>>() {
-                });
-    }
+	public List<Map<String, Object>> calculate(String baseUrl, String token, Map<String, Object> payload) {
+		String responseBody = curlPost(baseUrl + "/api/v2/me/shipment/calculate", token, payload);
+		try {
+			return MAPPER.readValue(responseBody, new TypeReference<List<Map<String, Object>>>() {
+			});
+		} catch (Exception parseError) {
+			throw new RuntimeException("Falha ao parsear resposta do Melhor Envio (calculate): " + parseError.getMessage(),
+					parseError);
+		}
+	}
 
-    public Map<String, Object> checkout(String baseUrl, String token, Map<String, Object> payload) {
-        return restClient.post()
-                .uri(baseUrl + "/api/v2/me/shipment/checkout")
-                .header("Authorization", "Bearer " + token)
-                .header("Accept", "application/json")
-                .header("User-Agent", USER_AGENT)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(payload)
-                .retrieve()
-                .body(new org.springframework.core.ParameterizedTypeReference<Map<String, Object>>() {
-                });
-    }
+	public Map<String, Object> addToCart(String baseUrl, String token, Map<String, Object> payload) {
+		return parseMap(curlPost(baseUrl + "/api/v2/me/cart", token, payload), "addToCart");
+	}
 
-    public Map<String, Object> generatePrint(String baseUrl, String token, Map<String, Object> payload) {
-        return restClient.post()
-                .uri(baseUrl + "/api/v2/me/shipment/print")
-                .header("Authorization", "Bearer " + token)
-                .header("Accept", "application/json")
-                .header("User-Agent", USER_AGENT)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(payload)
-                .retrieve()
-                .body(new org.springframework.core.ParameterizedTypeReference<Map<String, Object>>() {
-                });
-    }
+	public Map<String, Object> checkout(String baseUrl, String token, Map<String, Object> payload) {
+		return parseMap(curlPost(baseUrl + "/api/v2/me/shipment/checkout", token, payload), "checkout");
+	}
 
-    public Map<String, Object> refreshToken(String baseUrl, String clientId, String clientSecret, String refreshToken) {
-        Map<String, String> payload = Map.of(
-                "grant_type", "refresh_token",
-                "client_id", clientId,
-                "client_secret", clientSecret,
-                "refresh_token", refreshToken
-        );
+	public Map<String, Object> generatePrint(String baseUrl, String token, Map<String, Object> payload) {
+		return parseMap(curlPost(baseUrl + "/api/v2/me/shipment/print", token, payload), "generatePrint");
+	}
 
-        return restClient.post()
-                .uri(baseUrl + "/oauth/token")
-                .header("User-Agent", USER_AGENT)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(payload)
-                .retrieve()
-                .body(new org.springframework.core.ParameterizedTypeReference<Map<String, Object>>() {});
-    }
+	public Map<String, Object> refreshToken(String baseUrl, String clientId, String clientSecret, String refreshToken) {
+		Map<String, String> payload = Map.of("grant_type", "refresh_token", "client_id", clientId, "client_secret",
+				clientSecret, "refresh_token", refreshToken);
+		// O endpoint /oauth/token não exige Bearer; passamos null como token.
+		return parseMap(curlPost(baseUrl + "/oauth/token", null, payload), "refreshToken");
+	}
+
+	/**
+	 * Executa um POST via {@code curl} retornando o body cru.
+	 *
+	 * <p>O exit code do curl é verificado, e qualquer status HTTP &gt;= 400 vira
+	 * {@link RuntimeException} com o body completo da resposta — preservando o
+	 * comportamento do antigo cliente baseado em {@code RestClient.exchange}.
+	 *
+	 * @param url     URL completa do endpoint Melhor Envio.
+	 * @param token   token Bearer (pode ser {@code null} para endpoints não autenticados).
+	 * @param payload mapa que será serializado como JSON no corpo da requisição.
+	 * @return corpo da resposta como {@link String}.
+	 */
+	private String curlPost(String url, String token, Object payload) {
+		String body;
+		try {
+			body = MAPPER.writeValueAsString(payload);
+		} catch (Exception serializationError) {
+			throw new RuntimeException("Falha ao serializar payload para Melhor Envio: " + serializationError.getMessage(),
+					serializationError);
+		}
+
+		ProcessBuilder builder = new ProcessBuilder(CURL_BINARY, "--silent", "--show-error", "--fail-with-body",
+				"--max-time", String.valueOf(REQUEST_TIMEOUT_SECONDS), "--http1.1", "-X", "POST", url, "-H",
+				"User-Agent: " + USER_AGENT, "-H", "Accept: application/json", "-H", "Content-Type: application/json",
+				"--data-binary", "@-");
+		if (token != null && !token.isBlank()) {
+			builder.command().add("-H");
+			builder.command().add("Authorization: Bearer " + token);
+		}
+		builder.redirectErrorStream(false);
+
+		Process process;
+		try {
+			process = builder.start();
+			process.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
+			process.getOutputStream().close();
+		} catch (IOException ioError) {
+			throw new RuntimeException("Falha ao iniciar curl: " + ioError.getMessage(), ioError);
+		}
+
+		String stdout;
+		String stderr;
+		try {
+			if (!process.waitFor(REQUEST_TIMEOUT_SECONDS + 5L, TimeUnit.SECONDS)) {
+				process.destroyForcibly();
+				throw new RuntimeException("Timeout aguardando curl para " + url);
+			}
+			stdout = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+			stderr = new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
+		} catch (Exception waitError) {
+			process.destroyForcibly();
+			throw new RuntimeException("Falha lendo saída do curl: " + waitError.getMessage(), waitError);
+		}
+
+		int exit = process.exitValue();
+		// --fail-with-body retorna exit code != 0 para HTTP >= 400 mas ainda escreve o body em stdout.
+		if (exit != 0) {
+			String message = "Melhor Envio API Error (curl exit=" + exit + ") - " + stdout
+					+ (stderr.isBlank() ? "" : " | stderr=" + stderr.trim());
+			log.warn("[ME-CLIENT] {}", message);
+			throw new RuntimeException(message);
+		}
+
+		return stdout;
+	}
+
+	/**
+	 * Faz o parse do body retornado por {@link #curlPost} para um {@link Map}.
+	 *
+	 * @param responseBody body cru da resposta.
+	 * @param operation    rótulo da operação para diagnóstico do erro.
+	 * @return o JSON parseado como mapa.
+	 */
+	private Map<String, Object> parseMap(String responseBody, String operation) {
+		try {
+			return MAPPER.readValue(responseBody, new TypeReference<Map<String, Object>>() {
+			});
+		} catch (Exception parseError) {
+			throw new RuntimeException(
+					"Falha ao parsear resposta do Melhor Envio (" + operation + "): " + parseError.getMessage(),
+					parseError);
+		}
+	}
 }

@@ -1,106 +1,77 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.ProductSubscriptionResponse;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductSubscriptionRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductSubscriptionEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.application.dto.marketing.ProductSubscriptionRequest;
+import com.atelie.ecommerce.application.dto.marketing.ProductSubscriptionResponse;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.marketing.ProductSubscriptionService;
+import com.atelie.ecommerce.domain.exception.UnauthorizedException;
+import com.atelie.ecommerce.domain.marketing.model.ProductSubscription;
+
+/** Controller para gerenciamento de assinaturas recorrentes de produtos. */
 @RestController
 @RequestMapping("/api/product-subscriptions")
 public class ProductSubscriptionController {
 
-    private final JpaProductSubscriptionRepository subscriptionRepository;
-    private final JpaProductRepository productRepository;
-    private final JpaUserRepository userRepository;
+	private final ProductSubscriptionService subscriptionService;
 
-    public ProductSubscriptionController(JpaProductSubscriptionRepository subscriptionRepository,
-            JpaProductRepository productRepository,
-            JpaUserRepository userRepository) {
-        this.subscriptionRepository = subscriptionRepository;
-        this.productRepository = productRepository;
-        this.userRepository = userRepository;
-    }
+	public ProductSubscriptionController(ProductSubscriptionService subscriptionService) {
+		this.subscriptionService = subscriptionService;
+	}
 
-    @GetMapping("/my")
-    public List<ProductSubscriptionResponse> getMySubscriptions(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new RuntimeException("User not authenticated");
-        }
-        UUID userId = UUID.fromString(authentication.getName());
-        return subscriptionRepository.findByUserId(userId).stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
-    }
+	@GetMapping("/my")
+	@PreAuthorize("isAuthenticated()")
+	public List<ProductSubscriptionResponse> getMySubscriptions(Authentication authentication) {
+		UUID userId = getAuthenticatedUserId(authentication);
+		return subscriptionService.getMySubscriptions(userId).stream().map(ProductSubscriptionResponse::fromDomain)
+				.collect(Collectors.toList());
+	}
 
-    @PostMapping
-    public ResponseEntity<ProductSubscriptionResponse> createSubscription(@RequestBody SubscriptionRequest request, Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return ResponseEntity.status(401).build();
-        }
-        UUID authUserId = UUID.fromString(authentication.getName());
+	@PostMapping
+	@PreAuthorize("isAuthenticated()")
+	public ResponseEntity<ProductSubscriptionResponse> createSubscription(
+			@Valid @RequestBody ProductSubscriptionRequest request, Authentication authentication) {
 
-        var product = productRepository.findById(request.productId())
-                .orElseThrow(() -> new RuntimeException("Product not found"));
-        var user = userRepository.findById(authUserId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+		UUID userId = getAuthenticatedUserId(authentication);
+		ProductSubscription subscription = subscriptionService.createSubscription(userId, request.productId(),
+				request.frequencyDays());
+		return ResponseEntity.status(HttpStatus.CREATED).body(ProductSubscriptionResponse.fromDomain(subscription));
+	}
 
-        var subscription = ProductSubscriptionEntity.builder()
-                .product(product)
-                .user(user)
-                .frequencyDays(request.frequencyDays())
-                .nextDelivery(LocalDate.now().plusDays(request.frequencyDays() != null ? request.frequencyDays() : 30))
-                .status("ACTIVE")
-                .price(product.getPrice())
-                .createdAt(LocalDateTime.now())
-                .build();
+	@PatchMapping("/{id}/status")
+	@PreAuthorize("isAuthenticated()")
+	public ProductSubscriptionResponse updateStatus(@PathVariable("id") UUID subscriptionId, @RequestParam String status,
+			Authentication authentication) {
 
-        return ResponseEntity.ok(toResponse(subscriptionRepository.save(subscription)));
-    }
+		UUID userId = getAuthenticatedUserId(authentication);
+		boolean isAdmin = authentication.getAuthorities().stream().anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN"));
 
-    @PatchMapping("/{id}/status")
-    public ResponseEntity<ProductSubscriptionResponse> updateStatus(@PathVariable UUID id, @RequestParam String status, Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return ResponseEntity.status(401).build();
-        }
-        var subscription = subscriptionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Subscription not found"));
-        
-        // Ownership Validation (IDOR Protection)
-        UUID authUserId = UUID.fromString(authentication.getName());
-        boolean isAdmin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        if (!isAdmin && (subscription.getUser() == null || !subscription.getUser().getId().equals(authUserId))) {
-            return ResponseEntity.status(403).build(); // Forbidden
-        }
+		ProductSubscription subscription = subscriptionService.updateStatus(userId, subscriptionId, status, isAdmin);
+		return ProductSubscriptionResponse.fromDomain(subscription);
+	}
 
-        subscription.setStatus(status);
-        subscription.setUpdatedAt(LocalDateTime.now());
-        return ResponseEntity.ok(toResponse(subscriptionRepository.save(subscription)));
-    }
-
-    private ProductSubscriptionResponse toResponse(ProductSubscriptionEntity entity) {
-        if (entity == null) return null;
-        return new ProductSubscriptionResponse(
-            entity.getId(),
-            entity.getProduct() != null ? entity.getProduct().getId() : null,
-            entity.getUser() != null ? entity.getUser().getId() : null,
-            entity.getFrequencyDays(),
-            entity.getNextDelivery(),
-            entity.getStatus(),
-            entity.getPrice(),
-            entity.getCreatedAt(),
-            entity.getUpdatedAt()
-        );
-    }
-
-    public record SubscriptionRequest(UUID productId, Integer frequencyDays) {
-    }
+	private UUID getAuthenticatedUserId(Authentication authentication) {
+		if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
+			throw new UnauthorizedException("Usuário não autenticado");
+		}
+		return UUID.fromString(principal.getId());
+	}
 }

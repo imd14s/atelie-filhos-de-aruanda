@@ -1,3 +1,4 @@
+SPRING_PROFILES_ACTIVE: test
 spring:
   application:
     name: ecommerce-api-test
@@ -9,11 +10,11 @@ spring:
   jpa:
     database-platform: org.hibernate.dialect.H2Dialect
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: create
     properties:
       hibernate:
         dialect: org.hibernate.dialect.H2Dialect
-    show-sql: false
+        show-sql: false
   flyway:
     enabled: false
 
@@ -21,6 +22,7 @@ spring:
 JWT_SECRET: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
 JWT_EXPIRATION_MS: 86400000
 JWT_ROLES_CLAIM: roles
+JWT_USE_CLAIM_ROLES: false
 
 # Media / Uploads Mock
 UPLOAD_DIR: target/test-uploads
@@ -29,11 +31,48 @@ ALLOWED_IMAGE_MIME: image/png,image/jpeg
 
 # Integrations Mock
 WEBHOOK_SECRET: "test-webhook-secret-123"
-CLOUDINARY_URL: "cloudinary://000000000000000:fake-secret@fake-cloud"
 
 # Admin Bootstrap Mock
 ADMIN_EMAIL: "admin@test.com"
 ADMIN_PASSWORD: "admin-password-test"
+
+# Missing Placeholders for Test Context
+MERCADOPAGO_MODE: sandbox
+MERCADOPAGO_SANDBOX_ACCESS_TOKEN: test
+MERCADOPAGO_SANDBOX_PUBLIC_KEY: test
+MERCADOPAGO_PRODUCTION_ACCESS_TOKEN: test
+MERCADOPAGO_PRODUCTION_PUBLIC_KEY: test
+MERCADOPAGO_WEBHOOK_SECRET: test
+ENCRYPTION_KEY: MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIz
+MAIL_USERNAME: test
+MAIL_PASSWORD: test
+GOOGLE_CLIENT_ID: test
+FISCAL_API_KEY: test
+GEMINI_API_KEY: test
+FRONTEND_URL: http://localhost:3000
+BACKEND_URL: http://localhost:8000
+MP_API_URL: https://api.mercadopago.com
+MELHORENVIO_MODE: sandbox
+MELHORENVIO_API_KEY: test
+CORS_ALLOWED_ORIGINS: http://localhost:3000
+
+app:
+  google-shopping:
+    feed:
+      base-url: http://localhost:3000
+      brand: "Ateliê Filhos de Aruanda"
+      store-name: "Ateliê Filhos de Aruanda"
+      store-description: "Artigos religiosos e artesanais"
+      default-category-id: "5144"
+  storage:
+    provider: local
+  crm:
+    default-email: contact@atelie.com
+    reply-prefix: "[Ateliê] "
+  storage.local:
+    path: ./target/test-uploads
+    base-url: http://localhost:8000/local-media
+
 
 logging:
   level:

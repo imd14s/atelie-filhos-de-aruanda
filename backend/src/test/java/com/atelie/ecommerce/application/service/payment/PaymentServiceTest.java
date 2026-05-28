@@ -1,196 +1,215 @@
 package com.atelie.ecommerce.application.service.payment;
 
-import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
-import com.atelie.ecommerce.api.serviceengine.ServiceOrchestrator;
-import com.atelie.ecommerce.api.serviceengine.ServiceResult;
-import com.atelie.ecommerce.domain.service.model.ServiceType;
-import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.env.Environment;
-
-import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
+import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
+import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+import com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort;
+
 @ExtendWith(MockitoExtension.class)
 class PaymentServiceTest {
 
-    @Mock
-    private ServiceOrchestrator orchestrator;
+	@Mock
+	private PaymentGatewayPort gatewayPort;
 
-    @Mock
-    private Environment env;
+	@Mock
+	private OrderRepository orderRepository;
 
-    @Mock
-    private MercadoPagoCustomerClient customerClient;
+	@InjectMocks
+	private PaymentService paymentService;
 
-    @Mock
-    private OrderRepository orderRepository;
+	private UUID orderId;
+	private String customerName;
+	private String customerEmail;
+	private BigDecimal amount;
 
-    @InjectMocks
-    private PaymentService paymentService;
+	@BeforeEach
+	void setUp() {
+		orderId = UUID.randomUUID();
+		customerName = "Maria Silva";
+		customerEmail = "maria@test.com";
+		amount = new BigDecimal("150.00");
+	}
 
-    private UUID orderId;
-    private String customerName;
-    private String customerEmail;
-    private BigDecimal amount;
+	@ParameterizedTest
+	@MethodSource("providePaymentScenarios")
+	@DisplayName("🛡️ DDT: Validação de Processamento de Pagamento (Fronteiras, Erros e Segurança)")
+	void shouldProcessPaymentAccordingToScenario(PaymentScenario scenario) {
+		// Arrange
+		Order order = Order.builder().id(orderId.toString()).customerName(customerName).customerEmail(customerEmail)
+				.totalAmount(scenario.amount()).build();
 
-    @BeforeEach
-    void setUp() {
-        orderId = UUID.randomUUID();
-        customerName = "Maria Silva";
-        customerEmail = "maria@test.com";
-        amount = new BigDecimal("150.00");
-    }
+		if (scenario.orderFound()) {
+			when(orderRepository.findById(orderId.toString())).thenReturn(Optional.of(order));
+		} else {
+			when(orderRepository.findById(orderId.toString())).thenReturn(Optional.empty());
+		}
 
-    @Test
-    @DisplayName("Deve processar pagamento PIX com sucesso")
-    void shouldProcessPixPaymentSuccessfully() {
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("status", "pending");
-        payload.put("qr_code", "000201...");
-        payload.put("mp_public_key_used", "APP_USR-123");
+		if (scenario.expectedError() == null) {
+			Map<String, Object> mockRaw = new java.util.HashMap<>();
+			mockRaw.put("qr_code", "pix-123");
+			mockRaw.put("status_detail", "accredited");
 
-        ServiceResult result = new ServiceResult(true, "MERCADOPAGO", payload, null);
+			TransactionResult result = TransactionResult.builder().status(scenario.gatewayStatus())
+					.externalId("ext_123").amount(scenario.amount()).sandbox(scenario.isSandbox()).rawPayload(mockRaw)
+					.error(false).build();
+			when(gatewayPort.processPayment(any(PaymentRequest.class))).thenReturn(result);
+		}
 
-        when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), eq("PRODUCTION")))
-                .thenReturn(result);
-        
-        Order order = Order.builder()
-                .id(orderId.toString())
-                .customerName(customerName)
-                .customerEmail(customerEmail)
-                .items(new java.util.ArrayList<>())
-                .totalAmount(amount)
-                .discount(BigDecimal.ZERO)
-                .shippingCost(BigDecimal.ZERO)
-                .build();
-        when(orderRepository.findById(orderId.toString())).thenReturn(java.util.Optional.of(order));
+		// Act & Assert
+		if (scenario.expectedError() != null) {
+			Exception ex = assertThrows(scenario.expectedError(), () -> paymentService.createPixPayment(orderId,
+					customerName, customerEmail, scenario.amount(), null, null));
+			if (scenario.errorMessage() != null) {
+				assertTrue(ex.getMessage().contains(scenario.errorMessage()));
+			}
+		} else {
+			PaymentResponse response = paymentService.createPixPayment(orderId, customerName, customerEmail,
+					scenario.amount(), null, null);
+			assertNotNull(response);
+			assertEquals(scenario.expectedStatus(), response.status());
+			assertEquals(scenario.isSandbox(), response.sandbox());
+		}
+	}
 
-        PaymentResponse response = paymentService.createPixPayment(orderId, customerName, customerEmail, amount, null);
+	static java.util.stream.Stream<PaymentScenario> providePaymentScenarios() {
+		return java.util.stream.Stream.of(
+				// [Caminho Feliz]
+				new PaymentScenario("approved", new BigDecimal("150.00"), true, "approved", false, true, null, null,
+						"Sucesso - Aprovado", null, "LOW"),
+				new PaymentScenario("pending", new BigDecimal("150.00"), true, "pending", false, true, null, null,
+						"Sucesso - Pendente", null, "LOW"),
 
-        assertNotNull(response);
-        assertEquals("pending", response.status());
-        assertEquals("MERCADOPAGO", response.provider());
-        assertFalse(response.sandbox());
-        assertEquals(amount, response.amount());
-    }
+				// [Edge Cases / Fronteiras]
+				new PaymentScenario("approved", new BigDecimal("0.01"), true, "approved", false, true, null, null,
+						"Valor Mínimo", null, "MEDIUM"),
 
-    @Test
-    @DisplayName("Deve detectar modo Sandbox via chave pública")
-    void shouldDetectSandboxModeViaKey() {
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("status", "approved");
-        payload.put("mp_public_key_used", "TEST-12345");
+				// [Falhas de Domínio]
+				new PaymentScenario(null, new BigDecimal("150.00"), false, null, false, false,
+						com.atelie.ecommerce.domain.exception.NotFoundException.class, "não encontrado",
+						"Pedido não encontrado", "NOT_FOUND", "MEDIUM"),
 
-        ServiceResult result = new ServiceResult(true, "MERCADOPAGO", payload, null);
+				// [Segurança / Integridade]
+				new PaymentScenario(null, new BigDecimal("-10.00"), true, null, false, true,
+						com.atelie.ecommerce.domain.exception.BusinessException.class, "maior que zero",
+						"Valor negativo (Ataque)", "INVALID_INPUT", "CRITICAL"));
+	}
 
-        when(orchestrator.execute(any(), anyMap(), anyString())).thenReturn(result);
+	record PaymentScenario(String gatewayStatus, BigDecimal amount, boolean orderFound, String expectedStatus,
+			boolean isSandbox, boolean gatewayCalled, Class<? extends Exception> expectedError, String errorMessage,
+			String description, String expectedErrorType, String securityLevel) {
+	}
 
-        Order order = Order.builder()
-                .id(orderId.toString())
-                .customerName(customerName)
-                .customerEmail(customerEmail)
-                .items(new java.util.ArrayList<>())
-                .totalAmount(amount)
-                .discount(BigDecimal.ZERO)
-                .shippingCost(BigDecimal.ZERO)
-                .build();
-        when(orderRepository.findById(orderId.toString())).thenReturn(java.util.Optional.of(order));
+	@Test
+	@DisplayName("Deve detectar modo Sandbox via resultado do Gateway")
+	void shouldDetectSandboxModeViaResult() {
+		Map<String, Object> payload = new HashMap<>();
+		payload.put("status", "approved");
+		payload.put("mp_public_key_used", "TEST-12345");
 
-        PaymentResponse response = paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", "token_123", null, 1, null, null, null, null, null, null, null, null);
+		TransactionResult result = TransactionResult.builder().status("approved").externalId("ext_test").sandbox(true)
+				.rawPayload(payload).error(false).build();
 
-        assertTrue(response.sandbox());
-    }
+		when(gatewayPort.processPayment(any())).thenReturn(result);
 
-    @Test
-    @DisplayName("Deve lançar exceção quando o orquestrador falhar")
-    void shouldThrowExceptionWhenOrchestratorFails() {
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("message", "Cartão recusado");
-        ServiceResult result = new ServiceResult(false, "MERCADOPAGO", payload, "REJECTED");
+		Order order = Order.builder().id(orderId.toString()).customerName(customerName).customerEmail(customerEmail)
+				.items(new java.util.ArrayList<>()).totalAmount(amount).discount(BigDecimal.ZERO)
+				.shippingCost(BigDecimal.ZERO).build();
+		when(orderRepository.findById(orderId.toString())).thenReturn(Optional.of(order));
 
-        when(orchestrator.execute(any(), anyMap(), anyString())).thenReturn(result);
+		PaymentRequest paymentRequest = PaymentRequest.builder().orderId(orderId).amount(amount)
+				.customerName(customerName).customerEmail(customerEmail).paymentMethod("card").paymentMethodId("visa")
+				.token("token_123").installments(1).build();
 
-        Order order = Order.builder()
-                .id(orderId.toString())
-                .customerName(customerName)
-                .customerEmail(customerEmail)
-                .items(new java.util.ArrayList<>())
-                .totalAmount(amount)
-                .discount(BigDecimal.ZERO)
-                .shippingCost(BigDecimal.ZERO)
-                .build();
-        when(orderRepository.findById(orderId.toString())).thenReturn(java.util.Optional.of(order));
+		PaymentResponse response = paymentService.processPayment(paymentRequest);
 
-        RuntimeException exception = assertThrows(RuntimeException.class, () -> 
-            paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "master", "invalid", null, 1, null, null, null, null, null, null, null, null)
-        );
+		assertTrue(response.sandbox());
+	}
 
-        assertTrue(exception.getMessage().contains("Cartão recusado"));
-    }
+	@Test
+	@DisplayName("Deve lançar exceção quando o GatewayPort reportar erro")
+	void shouldThrowExceptionWhenGatewayFails() {
+		TransactionResult result = TransactionResult.builder().error(true).errorMessage("Cartão recusado").build();
 
-    @Test
-    @DisplayName("Deve processar reembolso com sucesso")
-    void shouldProcessRefundSuccessfully() {
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("status", "refunded");
-        ServiceResult result = new ServiceResult(true, "MERCADOPAGO", payload, null);
+		when(gatewayPort.processPayment(any())).thenReturn(result);
 
-        when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), eq("PRODUCTION"))).thenReturn(result);
+		Order order = Order.builder().id(orderId.toString()).customerName(customerName).customerEmail(customerEmail)
+				.items(new java.util.ArrayList<>()).totalAmount(amount).discount(BigDecimal.ZERO)
+				.shippingCost(BigDecimal.ZERO).build();
+		when(orderRepository.findById(orderId.toString())).thenReturn(Optional.of(order));
 
-        ServiceResult response = paymentService.refundPayment("pay_123", amount);
+		PaymentRequest paymentRequest = PaymentRequest.builder().orderId(orderId).amount(amount)
+				.customerName(customerName).customerEmail(customerEmail).paymentMethod("card").paymentMethodId("master")
+				.token("invalid").installments(1).build();
 
-        assertTrue(response.success());
-        assertEquals("refunded", response.payload().get("status"));
-    }
+		RuntimeException exception = assertThrows(RuntimeException.class,
+				() -> paymentService.processPayment(paymentRequest));
 
-    @Test
-    @DisplayName("Deve tokenizar cartão salvo automaticamente quando cardId é enviado")
-    void shouldTokenizeSavedCardWhenCardIdIsProvided() {
-        String cardId = "card_999";
-        String customerId = "cust_123";
-        String generatedToken = "token_generated_by_client";
+		assertTrue(exception.getMessage().contains("Cartão recusado"));
+	}
 
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("status", "approved");
-        payload.put("mp_public_key_used", "APP_USR-123");
-        ServiceResult result = new ServiceResult(true, "MERCADOPAGO", payload, null);
+	@Test
+	@DisplayName("Deve processar reembolso com sucesso via GatewayPort")
+	void shouldProcessRefundSuccessfully() {
+		TransactionResult result = TransactionResult.builder().status("refunded").error(false).build();
 
-        when(customerClient.createCardToken(eq(customerId), eq(cardId), any())).thenReturn(generatedToken);
-        when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), eq("PRODUCTION"))).thenReturn(result);
+		when(gatewayPort.refund(eq("pay_123"), any())).thenReturn(result);
 
-        Order order = Order.builder()
-                .id(orderId.toString())
-                .customerName(customerName)
-                .customerEmail(customerEmail)
-                .items(new java.util.ArrayList<>())
-                .totalAmount(amount)
-                .discount(BigDecimal.ZERO)
-                .shippingCost(BigDecimal.ZERO)
-                .build();
-        when(orderRepository.findById(orderId.toString())).thenReturn(java.util.Optional.of(order));
+		TransactionResult response = paymentService.refundPayment("pay_123", amount);
 
-        paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", null, cardId, 1, null, null, null, null, null, null, customerId, null);
+		assertFalse(response.isError());
+		assertEquals("refunded", response.getStatus());
+	}
 
-        // Verifica se o orquestrador recebeu o token gerado e não o cardId original
-        org.mockito.ArgumentCaptor<Map<String, Object>> captor = org.mockito.ArgumentCaptor.forClass(Map.class);
-        org.mockito.Mockito.verify(orchestrator).execute(any(), captor.capture(), anyString());
-        
-        Map<String, Object> capturedRequest = captor.getValue();
-        assertEquals(generatedToken, capturedRequest.get("token"));
-        assertEquals(cardId, capturedRequest.get("cardId"));
-    }
+	@Test
+	@DisplayName("Deve tokenizar cartão salvo automaticamente via GatewayPort")
+	void shouldTokenizeSavedCardWhenCardIdIsProvided() {
+		String cardId = "card_999";
+		String customerId = "cust_123";
+		String generatedToken = "token_generated";
+
+		TransactionResult result = TransactionResult.builder().status("approved").error(false)
+				.rawPayload(new HashMap<>()).build();
+
+		when(gatewayPort.createCardToken(eq(customerId), eq(cardId), any())).thenReturn(generatedToken);
+		when(gatewayPort.processPayment(any())).thenReturn(result);
+
+		Order order = Order.builder().id(orderId.toString()).customerName(customerName).customerEmail(customerEmail)
+				.items(new java.util.ArrayList<>()).totalAmount(amount).discount(BigDecimal.ZERO)
+				.shippingCost(BigDecimal.ZERO).build();
+		when(orderRepository.findById(orderId.toString())).thenReturn(Optional.of(order));
+
+		PaymentRequest paymentRequest = PaymentRequest.builder().orderId(orderId).amount(amount)
+				.customerName(customerName).customerEmail(customerEmail).paymentMethod("card").paymentMethodId("visa")
+				.cardId(cardId).customerId(customerId).installments(1).build();
+
+		paymentService.processPayment(paymentRequest);
+
+		// Verifica se o GatewayPort recebeu o token correto
+		org.mockito.ArgumentCaptor<PaymentRequest> captor = org.mockito.ArgumentCaptor.forClass(PaymentRequest.class);
+		org.mockito.Mockito.verify(gatewayPort).processPayment(captor.capture());
+
+		assertEquals(generatedToken, captor.getValue().getToken());
+	}
 }

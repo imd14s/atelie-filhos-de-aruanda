@@ -1,59 +1,42 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.application.service.audit.AuditService;
-import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEntity;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.stream.Collectors;
+import com.atelie.ecommerce.api.admin.mapper.AuditMapper;
+import com.atelie.ecommerce.application.dto.admin.AuditLogResponse;
+import com.atelie.ecommerce.application.service.audit.AuditService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/admin/audit-logs")
 @Tag(name = "Auditoria", description = "Logs de auditoria do sistema")
+@PreAuthorize("hasRole('ADMIN')")
 public class AuditController {
 
-    private final AuditService service;
+	private final AuditService service;
+	private final AuditMapper mapper;
 
-    public AuditController(AuditService service) {
-        this.service = service;
-    }
+	public AuditController(AuditService service, AuditMapper mapper) {
+		this.service = service;
+		this.mapper = mapper;
+	}
 
-    @GetMapping
-    @Operation(summary = "Listar logs", description = "Retorna o histórico de atividades")
-    public List<AuditLogResponse> list() {
-        return service.findAll().stream().map(this::toResponse).collect(Collectors.toList());
-    }
+	@GetMapping
+	@Operation(summary = "Listar logs", description = "Retorna o histórico de atividades")
+	public Page<AuditLogResponse> listAll(
+			@org.springframework.web.bind.annotation.RequestParam(required = false) String action,
+			@org.springframework.web.bind.annotation.RequestParam(required = false) String startDate,
+			@org.springframework.web.bind.annotation.RequestParam(required = false) String endDate,
+			Pageable pageable) {
+		return service.findAll(action, startDate, endDate, pageable).map(mapper::toResponse);
+	}
 
-    private AuditLogResponse toResponse(AuditLogEntity entity) {
-        return new AuditLogResponse(
-                entity.getId().toString(),
-                entity.getAction().name(),
-                entity.getResource().name(),
-                entity.getResourceId(),
-                entity.getDetails(),
-                new PerformedBy(
-                        entity.getPerformedByUserId(),
-                        entity.getPerformedByUserName(),
-                        entity.getPerformedByUserEmail()),
-                entity.getTimestamp().toString(),
-                entity.getTenantId());
-    }
 
-    public record AuditLogResponse(
-            String id,
-            String action,
-            String resource,
-            String resourceId,
-            String details,
-            PerformedBy performedBy,
-            String timestamp,
-            String tenantId) {
-    }
-
-    public record PerformedBy(String id, String name, String email) {
-    }
 }

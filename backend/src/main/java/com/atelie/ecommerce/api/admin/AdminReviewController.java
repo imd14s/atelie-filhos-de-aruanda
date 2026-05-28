@@ -1,19 +1,33 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.catalog.dto.ReviewResponse;
+import java.util.UUID;
+
+import lombok.RequiredArgsConstructor;
+
+import jakarta.validation.Valid;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.api.catalog.mapper.ReviewMapper;
+import com.atelie.ecommerce.application.dto.admin.AdminCreateReviewRequest;
+import com.atelie.ecommerce.application.dto.admin.ReviewReplyRequest;
+import com.atelie.ecommerce.application.dto.catalog.ReviewResponse;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.application.service.review.ReviewService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.Review;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin/reviews")
@@ -21,79 +35,67 @@ import java.util.stream.Collectors;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminReviewController {
 
-    private final ReviewService reviewService;
-    private final ProductService productService;
+	private final ReviewService reviewService;
+	private final ProductService productService;
+	private final ReviewMapper reviewMapper;
 
-    @GetMapping
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
-    public ResponseEntity<List<ReviewResponse>> getAllReviews(@RequestParam(required = false) String status) {
-        List<Review> reviews = reviewService.getAllReviews(status);
-        return ResponseEntity.ok(reviews.stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList()));
-    }
+	@GetMapping
+	public ResponseEntity<Page<ReviewResponse>> getAllReviews(
+			@org.springframework.web.bind.annotation.RequestParam(required = false, defaultValue = "all") String status,
+			Pageable pageable) {
+		Page<Review> reviews = reviewService.getAllReviewsPaginated(status, pageable);
+		return ResponseEntity.ok(reviews.map(this::fetchDetailsAndMap));
+	}
 
-    private ReviewResponse toResponse(Review review) {
-        String productName = null;
-        String productImage = null;
+	/**
+	 * Creates a new review as admin (auto-approved, no order required).
+	 *
+	 * @param request the review creation data
+	 * @return 201 Created with the created ReviewResponse
+	 */
+	@PostMapping
+	public ResponseEntity<ReviewResponse> createReview(@Valid @RequestBody AdminCreateReviewRequest request) {
+		Review review = reviewService.createAdminReview(
+				request.productId(), request.userName(), request.userPhotoUrl(),
+				request.rating(), request.comment(), request.mediaUrls());
+		ReviewResponse response = fetchDetailsAndMap(review);
+		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
 
-        try {
-            if (review.getProductId() != null && !review.getProductId().trim().isEmpty()) {
-                UUID productId = null;
-                try {
-                    productId = UUID.fromString(review.getProductId());
-                } catch (IllegalArgumentException e) {
-                    // ID não é um UUID válido
-                }
+	private ReviewResponse fetchDetailsAndMap(Review review) {
+		String productName = null;
+		String productImage = null;
 
-                if (productId != null) {
-                    Product product = productService.findById(productId);
-                    if (product != null) {
-                        productName = product.getName();
-                        productImage = product.getImages() != null && !product.getImages().isEmpty() 
-                            ? product.getImages().stream().findFirst().orElse(null) : null;
-                    }
-                }
-            }
-        } catch (Exception e) {
-            // Log error or ignore if product not found
-        }
+		if (review.getProductId() != null) {
+			Product product = productService.findById(review.getProductId());
+			if (product != null) {
+				productName = product.getTitle();
+				productImage = (product.getMedia() != null && !product.getMedia().isEmpty())
+						? product.getMedia().get(0).getUrl()
+						: null;
+			}
+		}
 
-        return ReviewResponse.builder()
-                .id(review.getId())
-                .productId(review.getProductId())
-                .orderId(review.getOrderId())
-                .userId(review.getUserId())
-                .userName(review.getUserName())
-                .productName(productName)
-                .productImage(productImage)
-                .rating(review.getRating())
-                .comment(review.getComment())
-                .mediaUrls(review.getMediaUrls())
-                .createdAt(review.getCreatedAt())
-                .approved(review.isApproved())
-                .reply(review.getReply())
-                .userPhotoUrl(review.getUserPhotoUrl())
-                .build();
-    }
+		return reviewMapper.toResponse(review, productName, productImage);
+	}
 
-    @PutMapping("/{id}/approve")
-    public ResponseEntity<Void> approveReview(@PathVariable String id) {
-        reviewService.approveReview(id);
-        return ResponseEntity.ok().build();
-    }
+	@PatchMapping("/{id}/status")
+	public ResponseEntity<Void> approveReview(@PathVariable UUID id) {
+		reviewService.approveReview(id);
+		return ResponseEntity.noContent().build();
+	}
 
-    @PutMapping("/{id}/reply")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> replyReview(@PathVariable String id, @RequestBody Map<String, String> body) {
-        reviewService.replyReview(id, body.get("reply"));
-        return ResponseEntity.ok().build();
-    }
+	@PostMapping("/{id}/replies")
+	@PreAuthorize("hasRole('ADMIN')")
+	public ResponseEntity<Void> replyReview(@PathVariable UUID id, @Valid @RequestBody ReviewReplyRequest body) {
+		reviewService.replyReview(id, body.reply());
+		return ResponseEntity.noContent().build();
+	}
 
-    @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteReview(@PathVariable String id) {
-        reviewService.deleteReview(id);
-        return ResponseEntity.noContent().build();
-    }
+	@DeleteMapping("/{id}")
+	@PreAuthorize("hasRole('ADMIN')")
+	public ResponseEntity<Void> deleteReview(@PathVariable UUID id) {
+		reviewService.deleteReview(id);
+		return ResponseEntity.noContent().build();
+	}
 }

@@ -1,58 +1,52 @@
 package com.atelie.ecommerce.application.service.config;
 
-import com.atelie.ecommerce.infrastructure.persistence.config.AiConfigEntity;
-import com.atelie.ecommerce.infrastructure.persistence.config.JpaAiConfigRepository;
+import java.util.List;
+import java.util.Optional;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import com.atelie.ecommerce.domain.config.gateway.AiConfigGateway;
+import com.atelie.ecommerce.domain.config.model.AiConfig;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 
 @Service
+@RequiredArgsConstructor
 public class AiConfigService {
 
-    private final JpaAiConfigRepository aiConfigRepository;
+	private final AiConfigGateway aiConfigGateway;
 
-    public AiConfigService(JpaAiConfigRepository aiConfigRepository) {
-        this.aiConfigRepository = aiConfigRepository;
-    }
+	@Value("${app.ai.gemini-api-key:}")
+	private String geminiApiKey;
 
-    @Transactional(readOnly = true)
-    public List<AiConfigEntity> getAllConfigs() {
-        return aiConfigRepository.findAll();
-    }
+	@Transactional(readOnly = true)
+	public List<AiConfig> getAllConfigs() {
+		return aiConfigGateway.findAll();
+	}
 
-    @Transactional(readOnly = true)
-    public Optional<AiConfigEntity> getConfigByName(String nomeIa) {
-        return aiConfigRepository.findByNomeIaIgnoreCase(nomeIa);
-    }
+	@Transactional(readOnly = true)
+	public Optional<AiConfig> getConfigByName(String nomeIa) {
+		return aiConfigGateway.findByNomeIa(nomeIa);
+	}
 
-    @Transactional(readOnly = true)
-    public AiConfigEntity getGeminiConfig() {
-        return aiConfigRepository.findByNomeIaIgnoreCase("Gemini")
-                .orElseThrow(() -> new RuntimeException(
-                        "Configuração do Gemini não encontrada. Configure no painel primeiro."));
-    }
+	@Transactional(readOnly = true)
+	public AiConfig getGeminiConfig() {
+		if (geminiApiKey != null && !geminiApiKey.isBlank()) {
+			return AiConfig.builder().nomeIa("Gemini").build();
+		}
+		return aiConfigGateway.findByNomeIa("Gemini").orElseThrow(() -> new NotFoundException(
+				"Configuração do Gemini não encontrada. Configure no painel primeiro ou defina app.ai.gemini-api-key."));
+	}
 
-    @Transactional
-    public AiConfigEntity saveConfig(AiConfigEntity config) {
-        if (config.getId() == null) {
-            config.setId(UUID.randomUUID());
-            config.setCreatedAt(LocalDateTime.now());
-        }
+	public String getGeminiApiKey() {
+		return (geminiApiKey != null && !geminiApiKey.isBlank()) ? geminiApiKey : null;
+	}
 
-        Optional<AiConfigEntity> existing = aiConfigRepository.findByNomeIaIgnoreCase(config.getNomeIa());
-        if (existing.isPresent() && !existing.get().getId().equals(config.getId())) {
-            AiConfigEntity toUpdate = existing.get();
-            toUpdate.setApiKey(config.getApiKey());
-            toUpdate.setPrePrompt(config.getPrePrompt());
-            toUpdate.setUpdatedAt(LocalDateTime.now());
-            return aiConfigRepository.save(toUpdate);
-        }
-
-        config.setUpdatedAt(LocalDateTime.now());
-        return aiConfigRepository.save(config);
-    }
+	@Transactional
+	public AiConfig saveConfig(AiConfig config) {
+		return aiConfigGateway.save(config);
+	}
 }

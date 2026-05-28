@@ -1,94 +1,105 @@
 package com.atelie.ecommerce.infrastructure.persistence.product;
 
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import jakarta.persistence.criteria.Join;
-import jakarta.persistence.criteria.JoinType;
-import jakarta.persistence.criteria.Predicate;
-import org.springframework.data.jpa.domain.Specification;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
+
+import org.springframework.data.jpa.domain.Specification;
+
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+
 public class ProductSpecification {
 
-    public static Specification<ProductEntity> filterProducts(String query, UUID categoryId, String marketplace, String stockFilter) {
-        return (root, cq, cb) -> {
-            // DISTINCT garantido se o resultado multiplicar as linhas (como joins)
-            cq.distinct(true);
-            
-            List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.isTrue(root.get("active")));
+	public static Specification<ProductEntity> filterProducts(String query, UUID categoryId, String stockFilter) {
+		return (root, criteriaQuery, criteriaBuilder) -> {
+			criteriaQuery.distinct(true);
 
-            Join<ProductEntity, ProductVariantEntity> variantsJoin = root.join("variants", JoinType.INNER);
-            
-            // Text Search (Name, SKU, Description from the main variant or product)
-            if (query != null && !query.isBlank()) {
-                List<String> tokens = SearchNormalizer.tokenize(query);
-                if (!tokens.isEmpty()) {
-                    List<Predicate> tokenPredicates = new ArrayList<>();
-                    for (String token : tokens) {
-                        String escapedToken = SearchNormalizer.escapeLikePattern(token);
-                        String searchPattern = "%" + escapedToken + "%";
+			List<Predicate> predicates = new ArrayList<>();
 
-                        jakarta.persistence.criteria.Expression<String> translateName = cb.function(
-                                "translate",
-                                String.class,
-                                cb.lower(variantsJoin.get("name")),
-                                cb.literal(SearchNormalizer.ACCENTED_CHARS),
-                                cb.literal(SearchNormalizer.PLAIN_CHARS)
-                        );
-                        Predicate variantNameMatch = cb.like(translateName, searchPattern);
-                        
-                        jakarta.persistence.criteria.Expression<String> translateDesc = cb.function(
-                                "translate",
-                                String.class,
-                                cb.lower(variantsJoin.get("description")),
-                                cb.literal(SearchNormalizer.ACCENTED_CHARS),
-                                cb.literal(SearchNormalizer.PLAIN_CHARS)
-                        );
-                        Predicate descMatch = cb.like(translateDesc, searchPattern);
-                        
-                        Predicate skuMatch = cb.like(cb.lower(variantsJoin.get("sku")), searchPattern);
-                        
-                        // OR clause for current token in any field (Variant Name OR Description OR SKU)
-                        tokenPredicates.add(cb.or(variantNameMatch, descMatch, skuMatch));
-                    }
-                    // AND clause combine all tokens (e.g. "vela" AND "7")
-                    predicates.add(cb.and(tokenPredicates.toArray(new Predicate[0])));
-                }
-            }
+			Join<ProductEntity, ProductVariantEntity> variantsJoin = null;
 
-            // Category Filter
-            if (categoryId != null) {
-                predicates.add(cb.equal(root.get("category").get("id"), categoryId));
-            }
+			if ((query != null && !query.isBlank()) || (stockFilter != null && !stockFilter.isBlank())) {
+				// Se temos filtro de estoque, precisamos de um INNER JOIN para garantir que o produto tenha ao menos uma variante válida
+				JoinType joinType = (stockFilter != null && !stockFilter.isBlank()) ? JoinType.INNER : JoinType.LEFT;
+				variantsJoin = root.join("variants", joinType);
+			}
 
-            // Marketplace Filter
-            if (marketplace != null && !marketplace.isBlank()) {
-                Join<ProductEntity, com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity> marketplacesJoin = root.join("marketplaces", JoinType.INNER);
-                predicates.add(cb.equal(marketplacesJoin.get("code"), marketplace));
-            }
+			if (query != null && !query.isBlank()) {
+				List<String> tokens = SearchNormalizer.tokenize(query);
+				if (!tokens.isEmpty()) {
+					List<Predicate> tokenPredicates = new ArrayList<>();
+					for (String token : tokens) {
+String escapedToken = SearchNormalizer.escapeLikePattern(token);
+			String searchPattern = "%" + escapedToken + "%";
 
-            // Stock Filter
-            if (stockFilter != null && !stockFilter.isBlank()) {
-                // By business rules: Main variant defines the product's representative stock
-                Predicate isMainVariant = cb.isTrue(variantsJoin.get("isMain"));
-                
-                if (stockFilter.equalsIgnoreCase("out")) {
-                    // Out of stock (<= 0)
-                    predicates.add(cb.and(isMainVariant, cb.lessThanOrEqualTo(variantsJoin.get("stockQuantity"), 0)));
-                } else if (stockFilter.equalsIgnoreCase("low")) {
-                    // Low stock (> 0 && <= 10) // 10 is the generic threshold for low stock alert
-                    predicates.add(cb.and(
-                            isMainVariant,
-                            cb.greaterThan(variantsJoin.get("stockQuantity"), 0),
-                            cb.lessThanOrEqualTo(variantsJoin.get("stockQuantity"), 10)
-                    ));
-                }
-            }
+			jakarta.persistence.criteria.Expression<String> translateVariantName = criteriaBuilder.function("translate", String.class, criteriaBuilder.lower(variantsJoin.get("title")), criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS), criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
+			Predicate variantNameMatch = criteriaBuilder.like(translateVariantName, searchPattern);
 
-            return cb.and(predicates.toArray(new Predicate[0]));
-        };
-    }
+			Predicate skuMatch = criteriaBuilder.like(criteriaBuilder.lower(variantsJoin.get("sku")), searchPattern);
+
+			Predicate nameMatch = criteriaBuilder.or(variantNameMatch, skuMatch);
+			tokenPredicates.add(nameMatch);
+					}
+					predicates.add(criteriaBuilder.and(tokenPredicates.toArray(new Predicate[0])));
+				}
+			}
+
+			if (categoryId != null) {
+				predicates.add(criteriaBuilder.equal(root.get("category").get("id"), categoryId));
+			}
+
+			if (stockFilter != null && !stockFilter.isBlank()) {
+				// Apenas produtos com ao menos uma variante ativa contam para filtros de estoque
+				predicates.add(criteriaBuilder.equal(variantsJoin.get("active"), true));
+
+				if (stockFilter.equalsIgnoreCase("out")) {
+					predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("stock"), 0));
+				} else if (stockFilter.equalsIgnoreCase("low")) {
+					predicates.add(criteriaBuilder.and(
+							criteriaBuilder.greaterThan(root.get("stock"), 0),
+							criteriaBuilder.lessThanOrEqualTo(root.get("stock"), 10)
+					));
+				}
+			}
+			
+			// Por padrão, admin vê tudo, mas podemos filtrar aqui se necessário. 
+			// Como o Dashboard Admin é o principal consumidor, vamos manter a visibilidade total 
+			// mas garantir que os filtros de estoque sejam precisos.
+
+			return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+		};
+	}
+	public static Specification<ProductEntity> fullTextFallback(String term, UUID categoryId) {
+		return (root, criteriaQuery, criteriaBuilder) -> {
+			criteriaQuery.distinct(true);
+			List<Predicate> predicates = new ArrayList<>();
+
+			if (term != null && !term.isBlank()) {
+				Join<ProductEntity, ProductVariantEntity> variantsJoin = root.join("variants", JoinType.LEFT);
+				String pattern = "%" + SearchNormalizer.normalize(term).toLowerCase() + "%";
+				
+				// Normalização de acentos no DB usando function translate se disponível, ou LIKE simples como fallback
+				Predicate titleMatch = criteriaBuilder.like(
+						criteriaBuilder.lower(root.get("title")), pattern);
+				
+				Predicate variantTitleMatch = criteriaBuilder.like(
+						criteriaBuilder.lower(variantsJoin.get("title")), pattern);
+				
+				Predicate skuMatch = criteriaBuilder.like(
+						criteriaBuilder.lower(variantsJoin.get("sku")), pattern);
+
+				predicates.add(criteriaBuilder.or(titleMatch, variantTitleMatch, skuMatch));
+			}
+
+			if (categoryId != null) {
+				predicates.add(criteriaBuilder.equal(root.get("category").get("id"), categoryId));
+			}
+
+			return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+		};
+	}
 }

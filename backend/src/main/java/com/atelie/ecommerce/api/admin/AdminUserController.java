@@ -1,79 +1,70 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.admin.dto.CreateUserDTO;
-import com.atelie.ecommerce.api.admin.dto.AdminUserResponse;
-import com.atelie.ecommerce.api.admin.dto.AdminUserUpdateRequest;
-import com.atelie.ecommerce.application.service.auth.AuthService;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.domain.auth.model.User;
-import com.atelie.ecommerce.domain.auth.model.Role;
+import java.util.UUID;
+
+import lombok.RequiredArgsConstructor;
+
 import jakarta.validation.Valid;
+
+import org.springframework.data.domain.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
+import com.atelie.ecommerce.api.admin.mapper.AdminUserResponseMapper;
+import com.atelie.ecommerce.application.dto.admin.AdminUserResponse;
+import com.atelie.ecommerce.application.dto.admin.AdminUserUpdateRequest;
+import com.atelie.ecommerce.application.dto.admin.CreateUserDTO;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.admin.AdminUserService;
 
+/**
+ * Controller para gestão de usuários administrativa. Segue princípios RESTful
+ * entity Clean Architecture, delegando lógica para a camada de serviço.
+ */
 @RestController
 @RequestMapping("/api/admin/users")
+@RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
 public class AdminUserController {
 
-    private final AuthService authService;
-    private final JpaUserRepository userRepository;
+	private final AdminUserService adminUserService;
+	private final AdminUserResponseMapper userMapper;
 
-    public AdminUserController(AuthService authService, JpaUserRepository userRepository) {
-        this.authService = authService;
-        this.userRepository = userRepository;
-    }
+	@PostMapping
+	@PreAuthorize("hasRole('ADMIN')")
+	public ResponseEntity<AdminUserResponse> createEmployee(@Valid @RequestBody CreateUserDTO request,
+			@AuthenticationPrincipal UserPrincipal principal) {
+		com.atelie.ecommerce.domain.admin.dto.CreateUserRequest domain = new com.atelie.ecommerce.domain.admin.dto.CreateUserRequest(
+				request.getName(), request.getEmail(), request.getPassword(), request.getRole(), request.getCellphone(),
+				request.getBirthDate(), request.getGender());
+		return ResponseEntity.status(HttpStatus.CREATED)
+				.body(userMapper.toResponse(adminUserService.createEmployee(domain, principal)));
+	}
 
-    @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> createEmployee(@Valid @RequestBody CreateUserDTO request) {
-        authService.createEmployee(request);
-        return ResponseEntity.status(HttpStatus.CREATED).build();
-    }
+	@GetMapping
+	public ResponseEntity<Page<AdminUserResponse>> listEmployees(@RequestParam(required = false) String role,
+			@RequestParam(required = false) String search, Pageable pageable) {
+		return ResponseEntity.ok(adminUserService.listByRole(role, search, pageable).map(userMapper::toResponse));
+	}
 
-    @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<AdminUserResponse>> listEmployees() {
-        return ResponseEntity.ok(userRepository.findAll().stream()
-                .map(AdminUserResponse::fromEntity)
-                .collect(Collectors.toList()));
-    }
+	@PutMapping("/{id}")
+	@PreAuthorize("hasRole('ADMIN')")
+	public ResponseEntity<AdminUserResponse> updateEmployee(@PathVariable UUID id,
+			@Valid @RequestBody AdminUserUpdateRequest details, @AuthenticationPrincipal UserPrincipal principal) {
+		com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest domain = new com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest(
+				details.getName(), details.getEmail(), details.getRole(), details.getActive(), details.getBirthDate(),
+				details.getGender(), details.getCellphone());
+		return ResponseEntity.ok(userMapper.toResponse(adminUserService.update(id, domain, principal)));
+	}
 
-    @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<AdminUserResponse> updateEmployee(@PathVariable UUID id, @RequestBody AdminUserUpdateRequest details) {
-        return userRepository.findById(id)
-                .map(user -> {
-                    if (!user.getEmail().equalsIgnoreCase(details.getEmail()) && 
-                        userRepository.existsByEmail(details.getEmail())) {
-                        throw new com.atelie.ecommerce.api.common.exception.ConflictException("Este e-mail já está em uso por outro usuário.");
-                    }
-                    user.setName(details.getName());
-                    user.setEmail(details.getEmail());
-                    if (details.getRole() != null) {
-                        user.setRole(details.getRole().toUpperCase());
-                    }
-                    user.setActive(details.getActive());
-                    user.setBirthDate(details.getBirthDate());
-                    user.setGender(details.getGender());
-                    user.setCellphone(details.getCellphone());
-                    return ResponseEntity.ok(AdminUserResponse.fromEntity(userRepository.save(user)));
-                })
-                .orElse(ResponseEntity.notFound().build());
-    }
-
-    @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteUser(@PathVariable UUID id) {
-        if (userRepository.existsById(id)) {
-            userRepository.deleteById(id);
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
-    }
+	@DeleteMapping("/{id}")
+	@PreAuthorize("hasRole('ADMIN')")
+	public ResponseEntity<Void> deleteUser(@PathVariable UUID id,
+			@AuthenticationPrincipal UserPrincipal principal) {
+		adminUserService.delete(id, principal);
+		return ResponseEntity.noContent().build();
+	}
 }

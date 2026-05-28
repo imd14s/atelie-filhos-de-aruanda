@@ -1,162 +1,139 @@
 package com.atelie.ecommerce.application.service.shipping;
 
+import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import com.atelie.ecommerce.domain.exception.ShippingException;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderConfigRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
+/**
+ * Service for Melhor Envio authentication and token management. Supports OAuth2 with dynamic refresh.
+ */
 @Service
 public class MelhorEnvioAuthService {
 
-    private static final Logger log = LoggerFactory.getLogger(MelhorEnvioAuthService.class);
-    private static final String DRIVER_KEY = "shipping.melhorenvio";
+	private static final Logger log = LoggerFactory.getLogger(MelhorEnvioAuthService.class);
 
-    private final MelhorEnvioClient client;
-    private final JpaServiceProviderConfigRepository configRepository;
-    private final JpaServiceProviderRepository providerRepository;
-    private final ObjectMapper objectMapper;
+	private final MelhorEnvioClient client;
+	private final JpaServiceProviderRepository providerRepo;
+	private final JpaServiceProviderConfigRepository configRepo;
+	private final ObjectMapper objectMapper;
 
-    public MelhorEnvioAuthService(
-            MelhorEnvioClient client,
-            JpaServiceProviderConfigRepository configRepository,
-            JpaServiceProviderRepository providerRepository,
-            ObjectMapper objectMapper) {
-        this.client = client;
-        this.configRepository = configRepository;
-        this.providerRepository = providerRepository;
-        this.objectMapper = objectMapper;
-    }
+	@Value("${app.melhorenvio.api-key:}")
+	private String apiKey;
 
-    private ServiceProviderConfigEntity getConfigEntity() {
-        return providerRepository.findByCode("MELHOR_ENVIO")
-                .flatMap(provider -> configRepository.findTopByProviderIdAndEnvironmentIgnoreCaseOrderByVersionDesc(provider.getId(), "PRODUCTION"))
-                .orElseThrow(() -> new RuntimeException("Provedor ou Configuração de frete não encontrada para o Melhor Envio"));
-    }
+	@Value("${app.melhorenvio.mode}")
+	private String mode;
 
-    private Map<String, Object> parseJson(String json) {
-        try {
-            return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
-        } catch (Exception e) {
-            throw new RuntimeException("Falha ao analisar JSON de configuração do Melhor Envio", e);
-        }
-    }
+	public MelhorEnvioAuthService(MelhorEnvioClient client, JpaServiceProviderRepository providerRepo,
+			JpaServiceProviderConfigRepository configRepo, ObjectMapper objectMapper) {
+		this.client = client;
+		this.providerRepo = providerRepo;
+		this.configRepo = configRepo;
+		this.objectMapper = objectMapper;
+	}
 
-    private String toJson(Map<String, Object> map) {
-        try {
-            return objectMapper.writeValueAsString(map);
-        } catch (Exception e) {
-            throw new RuntimeException("Falha ao serializar JSON de configuração do Melhor Envio", e);
-        }
-    }
+	/**
+	 * Retrieves a valid token, either from database or static fallback. Refreshes if expired.
+	 *
+	 * @param providerName The provider name
+	 * @return A valid access token
+	 */
+	public String getValidToken(String providerName) {
+		// 1. Tenta buscar do Banco de Dados (Fluxo OAuth2 Dinâmico)
+		Optional<ServiceProviderConfigEntity> configOpt = providerRepo
+				.findByCode("MELHOR_ENVIO")
+				.flatMap(provider -> configRepo.findTopByProviderIdAndEnvironmentIgnoreCaseOrderByVersionDesc(
+						provider.getId(), "PRODUCTION"));
 
-    @Transactional
-    public String getValidToken(String providerName) {
-        ServiceProviderConfigEntity configEntity = getConfigEntity();
-        Map<String, Object> config = parseJson(configEntity.getConfigJson());
+		if (configOpt.isPresent()) {
+			return processConfig(configOpt.get());
+		}
 
-        // Default to entity exact environment if mode is missing in JSON
-        String mode = (String) config.getOrDefault("mode", configEntity.getEnvironment());
-        String baseUrl = "sandbox".equalsIgnoreCase(mode)
-                ? "https://sandbox.melhorenvio.com.br"
-                : "https://www.melhorenvio.com.br";
+		// 2. Fallback para API Key estática (Env Var)
+		if (apiKey == null || apiKey.isBlank()) {
+			throw new ShippingException(
+					"Falha na Cotação: O 'Token' do Melhor Envio não foi configurado. Defina app.melhorenvio.api-key.");
+		}
 
-        log.info("[MELHOR-ENVIO] Recuperando token para modo: {} ({})", mode, baseUrl);
+		log.info("[MELHOR-ENVIO] Usando token estático para modo: {}", mode);
+		return apiKey;
+	}
 
-        String accessToken = (String) config.getOrDefault("accessToken", config.get("token"));
-        String refreshToken = (String) config.get("refreshToken");
-        String expiresAtStr = (String) config.get("expiresAt");
+	private String processConfig(ServiceProviderConfigEntity entity) {
+		try {
+			Map<String, Object> config = objectMapper.readValue(entity.getConfigJson(),
+					new TypeReference<Map<String, Object>>() {
+					});
+			String accessToken = (String) config.get("accessToken");
+			String expiresAtStr = (String) config.get("expiresAt");
 
-        if (accessToken == null || accessToken.isBlank()) {
-            throw new RuntimeException("Falha na Cotação: O 'Token' do Melhor Envio não foi configurado no Painel Admin.");
-        }
+			if (expiresAtStr != null) {
+				LocalDateTime expiresAt = LocalDateTime.parse(expiresAtStr);
+				if (expiresAt.isBefore(LocalDateTime.now())) {
+					return refreshToken(entity, config);
+				}
+			}
+			return accessToken != null ? accessToken : apiKey;
+		} catch (Exception exception) {
+			log.error("Erro ao processar config do Melhor Envio: {}", exception.getMessage());
+			return apiKey;
+		}
+	}
 
-        boolean isOAuthToken = refreshToken != null && !refreshToken.isBlank();
+	private String refreshToken(ServiceProviderConfigEntity entity, Map<String, Object> config) {
+		String clientId = (String) config.get("client_id");
+		String clientSecret = (String) config.get("client_secret");
+		String refreshToken = (String) config.get("refreshToken");
 
-        if (isOAuthToken && isExpired(expiresAtStr)) {
-            log.info("[MELHOR-ENVIO] Token O-Auth expirado ou ausente. Iniciando renovação para o modo: {}", mode);
+		if (clientId == null || clientSecret == null || refreshToken == null) {
+			log.warn("[MELHOR-ENVIO] Credenciais OAuth incompletas para refresh. Usando token expirado ou estático.");
+			return (String) config.getOrDefault("accessToken", apiKey);
+		}
 
-            String clientId = (String) config.get("client_id");
-            String clientSecret = (String) config.get("client_secret");
+		try {
+			Map<String, Object> response = client.refreshToken(getBaseUrl(""), clientId, clientSecret, refreshToken);
+			String newToken = (String) response.get("access_token");
+			String newRefreshToken = (String) response.get("refresh_token");
+			Object expiresInObj = response.get("expires_in");
+			long expiresIn = expiresInObj instanceof Number number ? number.longValue() : 3600;
 
-            if (clientId == null || clientSecret == null) {
-                log.warn("[MELHOR-ENVIO] O refreshToken existe mas falta client_id/client_secret. Retornando token vencido na esperança de milagre.");
-                return accessToken;
-            }
+			config.put("accessToken", newToken);
+			config.put("refreshToken", newRefreshToken);
+			config.put("expiresAt", LocalDateTime.now().plusSeconds(expiresIn).toString());
 
-            try {
-                Map<String, Object> response = client.refreshToken(baseUrl, clientId, clientSecret, refreshToken);
+			entity.setConfigJson(objectMapper.writeValueAsString(config));
+			configRepo.save(entity);
 
-                accessToken = (String) response.get("access_token");
-                String newRefreshToken = (String) response.get("refresh_token");
-                Integer expiresIn = (Integer) response.get("expires_in"); // segundos
+			return newToken;
+		} catch (Exception exception) {
+			log.error("[MELHOR-ENVIO] Erro ao renovar token: {}", exception.getMessage());
+			return (String) config.getOrDefault("accessToken", apiKey);
+		}
+	}
 
-                LocalDateTime expiresAt = LocalDateTime.now().plusSeconds(expiresIn - 60); // 1 minuto de margem
-
-                // Update configuration map
-                Map<String, Object> updatedConfig = new HashMap<>(config);
-                updatedConfig.put("accessToken", accessToken);
-                updatedConfig.put("refreshToken", newRefreshToken != null ? newRefreshToken : refreshToken);
-                updatedConfig.put("expiresAt", expiresAt.toString());
-
-                // Create a new version of the config
-                UUID providerId = configEntity.getProviderId();
-                int newVersion = configEntity.getVersion() + 1;
-
-                ServiceProviderConfigEntity newConfigEntity = new ServiceProviderConfigEntity();
-                newConfigEntity.setId(UUID.randomUUID());
-                newConfigEntity.setProviderId(providerId);
-                newConfigEntity.setEnvironment("PRODUCTION");
-                newConfigEntity.setConfigJson(toJson(updatedConfig));
-                newConfigEntity.setVersion(newVersion);
-                newConfigEntity.setActive(true);
-                newConfigEntity.setUpdatedAt(LocalDateTime.now());
-
-                configRepository.save(newConfigEntity);
-
-                log.info("[MELHOR-ENVIO] Token renovado com sucesso (Nova Versão: {}). Expira em: {}", newVersion, expiresAt);
-            } catch (Exception e) {
-                log.error("[MELHOR-ENVIO] Falha ao renovar token O-Auth", e);
-                throw new RuntimeException("Falha crítica na renovação do token dinâmico do Melhor Envio: " + e.getMessage());
-            }
-        } else if (!isOAuthToken) {
-             log.info("[MELHOR-ENVIO] Operando com Token de Acesso Pessoal estático (Mecanismo Padrão Antigo). Ignorando validação de vencimento.");
-        }
-
-        return accessToken;
-    }
-
-    private boolean isExpired(String expiresAtStr) {
-        if (expiresAtStr == null) return true;
-        try {
-            LocalDateTime expiresAt = LocalDateTime.parse(expiresAtStr);
-            return LocalDateTime.now().isAfter(expiresAt);
-        } catch (Exception e) {
-            return true;
-        }
-    }
-
-    public String getBaseUrl(String providerName) {
-        try {
-            ServiceProviderConfigEntity configEntity = getConfigEntity();
-            Map<String, Object> config = parseJson(configEntity.getConfigJson());
-            String mode = (String) config.getOrDefault("mode", configEntity.getEnvironment());
-            return "sandbox".equalsIgnoreCase(mode)
-                    ? "https://sandbox.melhorenvio.com.br"
-                    : "https://www.melhorenvio.com.br";
-        } catch (Exception e) {
-            log.warn("[MELHOR-ENVIO] Falha ao recuperar config_json para deduzir URL base, caindo em fallback seguro de sandbox.", e);
-            return "https://sandbox.melhorenvio.com.br";
-        }
-    }
+	/**
+	 * Returns the Melhor Envio base URL.
+	 *
+	 * <p>Decisão arquitetural: o sandbox público do Melhor Envio exige um token próprio
+	 * (distinto do de produção). Como mantemos apenas um {@code MELHORENVIO_API_KEY} no
+	 * {@code .env}, todos os perfis (dev/prod) consultam a API de produção.
+	 *
+	 * @param providerName Ignored for now
+	 * @return The Melhor Envio production base URL
+	 */
+	public String getBaseUrl(String providerName) {
+		return "https://www.melhorenvio.com.br";
+	}
 }

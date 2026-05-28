@@ -1,158 +1,168 @@
 package com.atelie.ecommerce.api.config;
 
-import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.HashMap;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import com.atelie.ecommerce.application.service.config.SystemConfigService;
-import com.atelie.ecommerce.domain.config.SystemConfig;
-import com.atelie.ecommerce.application.service.payment.PaymentService;
-import com.atelie.ecommerce.api.serviceengine.ServiceResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import java.math.BigDecimal;
+import org.springframework.web.bind.annotation.RestController;
 
+import com.atelie.ecommerce.application.dto.config.InstallmentsResponse;
+import com.atelie.ecommerce.application.service.config.PublicConfigService;
+import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
+import com.atelie.ecommerce.application.service.config.dto.MercadoPagoConfigResponse;
+import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+
+/**
+ * Controller providing public configuration settings for the front-end
+ * application. Follows Clean Architecture by delegating processing and
+ * retrieval logic to services.
+ */
 @RestController
 @RequestMapping("/api/config/public")
 public class PublicConfigController {
 
-    private static final Logger log = LoggerFactory.getLogger(PublicConfigController.class);
+	private static final Logger log = LoggerFactory.getLogger(PublicConfigController.class);
 
-    private final ServiceProviderConfigGateway configGateway;
-    private final ObjectMapper objectMapper;
-    private final SystemConfigService systemConfigService;
-    private final PaymentService paymentService;
+	private final PublicConfigService publicConfigService;
+	private final PaymentService paymentService;
 
-    public PublicConfigController(ServiceProviderConfigGateway configGateway, ObjectMapper objectMapper, SystemConfigService systemConfigService, PaymentService paymentService) {
-        this.configGateway = configGateway;
-        this.objectMapper = objectMapper;
-        this.systemConfigService = systemConfigService;
-        this.paymentService = paymentService;
-    }
+	public PublicConfigController(PublicConfigService publicConfigService, PaymentService paymentService) {
+		this.publicConfigService = publicConfigService;
+		this.paymentService = paymentService;
+	}
 
-    @GetMapping("/mercado-pago/public-key")
-    public ResponseEntity<Map<String, Object>> getMercadoPagoPublicKey() {
-        log.info("[DEBUG] Iniciando busca da chave pública do Mercado Pago");
-        return configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION")
-                .map(json -> {
-                    try {
-                        log.debug("[DEBUG] JSON bruto recuperado: {}", json);
-                        JsonNode root = objectMapper.readTree(json);
-                        
-                        // 1. Detecta o modo (sandbox ou production) do toggle do Dashboard
-                        String mode = root.path("mode").asText("production").toLowerCase();
-                        
-                        // 2. Seleciona as credenciais baseadas no ambiente
-                        JsonNode credentialsBase;
-                        if ("sandbox".equals(mode)) {
-                            credentialsBase = root.path("test_credentials");
-                        } else {
-                            credentialsBase = root.path("production_credentials");
-                        }
-                        
-                        // 3. Fallback para chaves legado se as novas pastas estiverem vazias
-                        if (credentialsBase.isMissingNode() || credentialsBase.path("publicKey").isMissingNode() || credentialsBase.path("publicKey").asText().isBlank()) {
-                            credentialsBase = root.path("credentials");
-                        }
-                        
-                        String publicKey = credentialsBase.path("publicKey").asText();
-                        log.info("[MP-PUBLIC-CONFIG] Modo: {}. Public Key: {}...", mode.toUpperCase(), (publicKey != null && publicKey.length() > 10 ? publicKey.substring(0, 10) : "VAZIA"));
+	/**
+	 * Retrieves the public key and basic configuration for Mercado Pago
+	 * integration.
+	 *
+	 * @return ResponseEntity with MercadoPagoConfigResponse data.
+	 */
+	@GetMapping("/mercado-pago/public-key")
+	public ResponseEntity<MercadoPagoConfigResponse> getMercadoPagoPublicKey() {
+		log.debug("Fetching public Mercado Pago configuration");
+		return ResponseEntity.ok(publicConfigService.getMercadoPagoPublicKey());
+	}
 
-                        if (publicKey == null || publicKey.isBlank()) {
-                            log.warn("[DEBUG] Chave pública encontrada está vazia ou nula no JSON");
-                            Map<String, Object> empty = new HashMap<>();
-                            empty.put("enabled", false);
-                            empty.put("reason", "PUBLIC_KEY_EMPTY");
-                            return ResponseEntity.ok(empty);
-                        }
+	/**
+	 * Provides dynamic installment options based on the transaction amount and card
+	 * BIN. Aligned with Phase 3 Audit: Strictly typed response.
+	 *
+	 * @param amount
+	 *            Transaction value.
+	 * @param bin
+	 *            First six digits of the card (BIN).
+	 * @param paymentMethodId
+	 *            Selected payment method ID.
+	 * @return Installment options or error details.
+	 */
+	@GetMapping("/mercado-pago/installments")
+	public ResponseEntity<InstallmentsResponse> getInstallments(@RequestParam BigDecimal amount,
+			@RequestParam(value = "bin", required = false) String cardBin,
+			@RequestParam(required = false) String paymentMethodId) {
+		log.debug("Fetching dynamic installments for amount: {} (BIN: {}, PM: {})", amount, cardBin, paymentMethodId);
+		TransactionResult result = paymentService.getInstallments(amount, cardBin, paymentMethodId);
 
-                        boolean pixActive = false;
-                        double pixDiscountPercent = 0;
-                        boolean cardActive = false;
+		if (result.isError() || result.getRawPayload() == null || !result.getRawPayload().containsKey("installments")) {
+			return ResponseEntity.badRequest().build();
+		}
 
-                        JsonNode methodsNode = root.path("methods").path("enabled");
-                        if (!methodsNode.isMissingNode()) {
-                            JsonNode pixNode = methodsNode.path("pix");
-                            if (!pixNode.isMissingNode()) {
-                                pixActive = pixNode.path("active").asBoolean(false);
-                                pixDiscountPercent = pixNode.path("discountPercent").asDouble(0);
-                            }
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> installmentsList = (List<Map<String, Object>>) result.getRawPayload()
+				.get("installments");
 
-                            JsonNode cardNode = methodsNode.path("card");
-                            if (!cardNode.isMissingNode()) {
-                                cardActive = cardNode.path("active").asBoolean(false);
-                            }
-                        }
+		if (installmentsList == null) {
+			return ResponseEntity.ok(new InstallmentsResponse(Collections.emptyList()));
+		}
 
-                        Map<String, Object> responseConfig = new HashMap<>();
-                        responseConfig.put("publicKey", publicKey);
-                        responseConfig.put("pixActive", pixActive);
-                        responseConfig.put("pixDiscountPercent", pixDiscountPercent);
-                        responseConfig.put("cardActive", cardActive);
+		List<InstallmentsResponse.InstallmentOption> options = installmentsList.stream()
+				.map(this::mapToInstallmentOption).collect(Collectors.toList());
 
-                        return ResponseEntity.ok(responseConfig);
-                    } catch (Exception e) {
-                        log.error("[DEBUG] Erro catastrófico ao processar JSON: {}", e.getMessage(), e);
-                        return ResponseEntity.internalServerError().<Map<String, Object>>build();
-                    }
-                })
-                .orElseGet(() -> {
-                    log.warn(
-                            "[DEBUG] Configuração MERCADO_PAGO/PRODUCTION não encontrada no banco. O administrador ainda não configurou as chaves.");
-                    Map<String, Object> fallback = new HashMap<>();
-                    fallback.put("enabled", false);
-                    fallback.put("reason", "CONFIG_MISSING");
-                    fallback.put("message", "A configuração de pagamento ainda não foi realizada pelo administrador.");
-                    return ResponseEntity.ok(fallback);
-                });
-    }
+		return ResponseEntity.ok(new InstallmentsResponse(options));
+	}
 
-    @GetMapping("/mercado-pago/installments")
-    public ResponseEntity<Object> getInstallments(
-            @RequestParam BigDecimal amount,
-            @RequestParam(required = false) String bin,
-            @RequestParam(required = false) String paymentMethodId
-    ) {
-        log.info("[PUBLIC-CONFIG] Buscando parcelamento dinâmico para valor: {} (BIN: {}, PM: {})", amount, bin, paymentMethodId);
-        ServiceResult result = paymentService.getInstallments(amount, bin, paymentMethodId);
-        if (result.success()) {
-            return ResponseEntity.ok(result.payload().get("installments"));
-        }
-        return ResponseEntity.badRequest().body(result.payload());
-    }
+	private InstallmentsResponse.InstallmentOption mapToInstallmentOption(Map<String, Object> installmentMap) {
+		@SuppressWarnings("unchecked")
+		Map<String, Object> issuerMap = (Map<String, Object>) installmentMap.get("issuer");
+		InstallmentsResponse.Issuer issuer = null;
+		if (issuerMap != null) {
+			issuer = new InstallmentsResponse.Issuer(String.valueOf(issuerMap.get("id")),
+					(String) issuerMap.get("name"));
+		}
 
-    @GetMapping("/analytics")
-    public ResponseEntity<Map<String, Object>> getAnalyticsConfig() {
-        log.info("[DEBUG] Fetching public analytics configuration");
-        
-        List<SystemConfig> allConfigs = systemConfigService.listAll();
-        Map<String, String> configMap = allConfigs.stream()
-                .filter(c -> c.key().startsWith("ANALYTICS_"))
-                .collect(Collectors.toMap(SystemConfig::key, SystemConfig::value));
-                
-        boolean ga4Enabled = Boolean.parseBoolean(configMap.getOrDefault("ANALYTICS_GA4_ENABLED", "false"));
-        String ga4MeasurementId = configMap.getOrDefault("ANALYTICS_GA4_MEASUREMENT_ID", "");
-        
-        boolean adsEnabled = Boolean.parseBoolean(configMap.getOrDefault("ANALYTICS_ADS_ENABLED", "false"));
-        String adsConversionId = configMap.getOrDefault("ANALYTICS_ADS_CONVERSION_ID", "");
-        
-        // Retornamos estritamente IDs públicos necessários para o tracking de frontend.
-        Map<String, Object> responseConfig = new HashMap<>();
-        responseConfig.put("ga4Enabled", ga4Enabled);
-        responseConfig.put("ga4MeasurementId", ga4Enabled ? ga4MeasurementId : null);
-        responseConfig.put("adsEnabled", adsEnabled);
-        responseConfig.put("adsConversionId", adsEnabled ? adsConversionId : null);
-        
-        return ResponseEntity.ok(responseConfig);
-    }
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> payerCostsList = (List<Map<String, Object>>) installmentMap.get("payer_costs");
+		List<InstallmentsResponse.PayerCost> payerCosts = Collections.emptyList();
+
+		if (payerCostsList != null) {
+			payerCosts = payerCostsList.stream()
+					.map(payerCost -> new InstallmentsResponse.PayerCost((Integer) payerCost.get("installments"),
+							mapToBigDecimal(payerCost.get("installment_rate")),
+							mapToBigDecimal(payerCost.get("discount_rate")),
+							mapToBigDecimal(payerCost.get("installment_amount")),
+							mapToBigDecimal(payerCost.get("total_amount")),
+							(String) payerCost.get("recommended_message")))
+					.collect(Collectors.toList());
+		}
+
+		return new InstallmentsResponse.InstallmentOption((String) installmentMap.get("payment_method_id"),
+				(String) installmentMap.get("payment_type_id"), issuer, payerCosts);
+	}
+
+	private BigDecimal mapToBigDecimal(Object value) {
+		if (value instanceof BigDecimal decimalValue) {
+			return decimalValue;
+		}
+		if (value instanceof Double doubleValue) {
+			return BigDecimal.valueOf(doubleValue);
+		}
+		if (value instanceof String stringValue) {
+			try {
+				return new BigDecimal(stringValue);
+			} catch (Exception exception) {
+				return BigDecimal.ZERO;
+			}
+		}
+		return BigDecimal.ZERO;
+	}
+
+	/**
+	 * Retrieves GA4 and Google Ads tracking IDs for front-end analytics.
+	 *
+	 * @return ResponseEntity with AnalyticsConfigResponse tracking IDs.
+	 */
+	@GetMapping("/analytics")
+	public ResponseEntity<AnalyticsConfigResponse> getAnalyticsConfig() {
+		log.debug("Fetching public analytics trackings");
+		AnalyticsConfigResponse config = publicConfigService.getAnalyticsConfig();
+
+		String etag = generateEtag(config);
+
+		return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "public, max-age=300")
+				.header(HttpHeaders.ETAG, etag).body(config);
+	}
+
+	private String generateEtag(AnalyticsConfigResponse config) {
+		try {
+			String content = config.ga4Enabled() + ":" + config.ga4MeasurementId() + ":" + config.adsEnabled() + ":"
+					+ config.adsConversionId();
+			MessageDigest messageDigest = MessageDigest.getInstance("MD5");
+			byte[] digest = messageDigest.digest(content.getBytes(StandardCharsets.UTF_8));
+			return "\"" + Base64.getEncoder().encodeToString(digest).substring(0, 16) + "\"";
+		} catch (Exception exception) {
+			return "\"" + System.currentTimeMillis() + "\"";
+		}
+	}
 }

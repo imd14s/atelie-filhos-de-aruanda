@@ -1,8 +1,9 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaAbandonedCartConfigRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.hamcrest.Matchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,52 +14,44 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.List;
-import java.util.Map;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import static org.hamcrest.Matchers.*;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaAbandonedCartConfigRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public class AbandonedCartControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+	@Autowired
+	private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+	@Autowired
+	private ObjectMapper objectMapper;
 
-    @Autowired
-    private JpaAbandonedCartConfigRepository repository;
+	@Autowired
+	private JpaAbandonedCartConfigRepository repository;
 
-    @BeforeEach
-    void setup() {
-        repository.deleteAll();
-    }
+	@BeforeEach
+	void setup() {
+		repository.deleteAll();
+	}
 
-    @Test
-    @WithMockUser(username = "admin", roles = { "ADMIN" })
-    void get_ShouldReturnNotFoundInitially_OrEmpty() throws Exception {
-        // Depending on impl it might return 404 or empty config
-        // Assuming current impl might return 200 with null
-        mockMvc.perform(get("/api/marketing/abandoned-carts"))
-                .andExpect(status().isOk());
-    }
+	@Test
+	@WithMockUser(username = "admin", roles = {"ADMIN"})
+	void get_ShouldReturnNotFoundInitially_OrEmpty() throws Exception {
+		// Depending on impl it might return 404 or empty config
+		// Assuming current impl might return 200 with null
+		mockMvc.perform(get("/api/marketing/abandoned-carts")).andExpect(status().isOk());
+	}
 
-    @Test
-    @WithMockUser(username = "admin", roles = { "ADMIN" })
-    void update_ShouldSaveConfig() throws Exception {
-        AbandonedCartConfig config = new AbandonedCartConfig();
-        config.setEnabled(true);
-        config.setTriggers(List.of(Map.of("minutes", 60)));
+	@Test
+	@WithMockUser(username = "admin", roles = {"ADMIN"})
+	void update_ShouldSaveConfig() throws Exception {
+		com.atelie.ecommerce.application.dto.marketing.AbandonedCartRequest config = new com.atelie.ecommerce.application.dto.marketing.AbandonedCartRequest(
+				true, 60, "welcome-back");
 
-        mockMvc.perform(put("/api/marketing/abandoned-carts")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(config)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.enabled", is(true)));
-    }
+		mockMvc.perform(put("/api/marketing/abandoned-carts").contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(config))).andExpect(status().isOk())
+				.andExpect(jsonPath("$.enabled", is(true)));
+	}
 }

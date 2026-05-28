@@ -1,11 +1,16 @@
 package com.atelie.ecommerce.api.auth;
 
-import com.atelie.ecommerce.api.auth.dto.LoginRequest;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,134 +20,106 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.atelie.ecommerce.application.dto.auth.LoginRequest;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
+/**
+ * 🕵️ Matriz de Regras de Papéis e Fronteiras (RBAC & App-ID)
+ *
+ * <p>
+ * Validação da separação estrita entre o Ecossistema de Cliente (Store) e o
+ * Ecossistema Administrativo (Dashboard).
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
 public class RoleRulesIntegrationTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+	@Autowired
+	private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+	@Autowired
+	private ObjectMapper objectMapper;
 
-    @Autowired
-    private JpaUserRepository userRepository;
+	@Autowired
+	private JpaUserRepository userRepository;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+	@Autowired
+	private PasswordEncoder passwordEncoder;
 
-    @BeforeEach
-    void setUp() {
-        userRepository.deleteAll();
-        
-        // Criar um Cliente
-        UserEntity customer = new UserEntity("Client", "client@example.com", passwordEncoder.encode("pass123"), "CUSTOMER");
-        customer.setEmailVerified(true);
-        customer.setActive(true);
-        userRepository.save(customer);
+	@Autowired
+	private com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository orderRepository;
 
-        // Criar um Admin
-        UserEntity admin = new UserEntity("Admin", "admin@example.com", passwordEncoder.encode("pass123"), "ADMIN");
-        admin.setEmailVerified(true);
-        admin.setActive(true);
-        userRepository.save(admin);
-    }
+	@Autowired
+	private com.atelie.ecommerce.infrastructure.persistence.affiliate.repository.JpaAffiliateRepository affiliateRepository;
 
-    @Test
-    void login_CustomerInStore_ShouldSucceed() throws Exception {
-        LoginRequest request = new LoginRequest("client@example.com", "pass123");
+	@BeforeEach
+	void setUp() {
+		orderRepository.deleteAll();
+		affiliateRepository.deleteAll();
+		userRepository.deleteAll();
 
-        mockMvc.perform(post("/api/auth/login")
-                .header("X-App-ID", "store")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk());
-    }
+		// Setup inicial de usuários para os testes de login
+		createUser("client@example.com", "CUSTOMER");
+		createUser("admin@example.com", "ADMIN");
+		createUser("emp@example.com", "EMPLOYEE");
+	}
 
-    @Test
-    void login_CustomerInDashboard_ShouldFail() throws Exception {
-        LoginRequest request = new LoginRequest("client@example.com", "pass123");
+	private void createUser(String email, String role) {
+		UserEntity user = new UserEntity("Test " + role, email, passwordEncoder.encode("pass123"), role);
+		user.setEmailVerified(true);
+		user.setActive(true);
+		userRepository.save(user);
+	}
 
-        mockMvc.perform(post("/api/auth/login")
-                .header("X-App-ID", "dashboard")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
-    }
+	@DisplayName("DDT: Login Cruzado entre Aplicações (Store vs Dashboard)")
+	@ParameterizedTest(name = "{0}: Login de {1} no app {2} espera {3}")
+	@MethodSource("provideCrossAppLoginScenarios")
+	void crossAppLogin_DDT(String scenario, String email, String appId, int expectedStatus) throws Exception {
+		LoginRequest request = new LoginRequest(email, "pass123");
 
-    @Test
-    void login_AdminInStore_ShouldFail() throws Exception {
-        LoginRequest request = new LoginRequest("admin@example.com", "pass123");
+		mockMvc.perform(post("/api/auth/login").header("X-App-ID", appId).contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)).with(csrf())).andExpect(status().is(expectedStatus));
+	}
 
-        mockMvc.perform(post("/api/auth/login")
-                .header("X-App-ID", "store")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
-    }
+	private static Stream<Arguments> provideCrossAppLoginScenarios() {
+		return Stream.of(Arguments.of("SA-ClienteNaLoja", "client@example.com", "store", 200),
+				Arguments.of("SA-ClienteNoDash", "client@example.com", "dashboard", 403),
+				Arguments.of("SA-AdminNaLoja", "admin@example.com", "store", 403),
+				Arguments.of("SA-AdminNoDash", "admin@example.com", "dashboard", 200),
+				Arguments.of("SA-FuncNoDash", "emp@example.com", "dashboard", 200),
+				Arguments.of("SA-FuncNaLoja", "emp@example.com", "store", 403));
+	}
 
-    @Test
-    void login_AdminInDashboard_ShouldSucceed() throws Exception {
-        LoginRequest request = new LoginRequest("admin@example.com", "pass123");
+	@DisplayName("DDT: Ações Administrativas de Gestão de Equipe")
+	@ParameterizedTest(name = "{0}: Role {1} criando usuário espera {2}")
+	@MethodSource("provideAdminActionScenarios")
+	void adminActions_DDT(String scenario, String role, String emailToCreate, int expectedStatus) throws Exception {
+		com.atelie.ecommerce.application.dto.admin.CreateUserDTO request = new com.atelie.ecommerce.application.dto.admin.CreateUserDTO();
+		request.setName("New User");
+		request.setEmail(emailToCreate);
+		request.setPassword("pass123");
+		request.setRole("EMPLOYEE");
 
-        mockMvc.perform(post("/api/auth/login")
-                .header("X-App-ID", "dashboard")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk());
-    }
+		var mvcRequest = post("/api/admin/users").contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)).with(csrf());
 
-    @Test
-    @org.springframework.security.test.context.support.WithMockUser(roles = "ADMIN")
-    @Transactional
-    void createEmployee_UsingExistingCustomerEmail_ShouldFail() throws Exception {
-        com.atelie.ecommerce.api.admin.dto.CreateUserDTO request = new com.atelie.ecommerce.api.admin.dto.CreateUserDTO();
-        request.setName("New Team Member");
-        request.setEmail("client@example.com"); // Email already used by a CUSTOMER
-        request.setPassword("newpass123");
-        request.setRole("EMPLOYEE");
+		if (!"ANONYMOUS".equals(role)) {
+			mvcRequest.with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+					.user("admin").roles(role));
+		}
 
-        mockMvc.perform(post("/api/admin/users")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isConflict()); // Deve retornar 409 Conflict conforme regra de ecossistema separado
-    }
+		mockMvc.perform(mvcRequest).andExpect(status().is(expectedStatus));
+	}
 
-    @Test
-    @org.springframework.security.test.context.support.WithMockUser(roles = "EMPLOYEE")
-    @Transactional
-    void createEmployee_AsEmployee_ShouldFail() throws Exception {
-        // Funcionário comum NÃO pode criar outro membro na equipe
-        com.atelie.ecommerce.api.admin.dto.CreateUserDTO request = new com.atelie.ecommerce.api.admin.dto.CreateUserDTO();
-        request.setName("Another Member");
-        request.setEmail("new_member@example.com");
-        request.setPassword("pass123");
-        request.setRole("EMPLOYEE");
-
-        mockMvc.perform(post("/api/admin/users")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    @org.springframework.security.test.context.support.WithMockUser(roles = "ADMIN")
-    @Transactional
-    void createEmployee_AsAdmin_ShouldSucceed() throws Exception {
-        com.atelie.ecommerce.api.admin.dto.CreateUserDTO request = new com.atelie.ecommerce.api.admin.dto.CreateUserDTO();
-        request.setName("New Employee");
-        request.setEmail("new_emp@example.com");
-        request.setPassword("pass123");
-        request.setRole("EMPLOYEE");
-
-        mockMvc.perform(post("/api/admin/users")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isCreated());
-    }
+	private static Stream<Arguments> provideAdminActionScenarios() {
+		return Stream.of(Arguments.of("CF-AdminCriaNovo", "ADMIN", "new_emp@test.com", 201),
+				Arguments.of("FE-FuncCriaNovo", "EMPLOYEE", "new_emp2@test.com", 403),
+				Arguments.of("FE-ClienteCriaNovo", "CUSTOMER", "new_emp3@test.com", 403),
+				Arguments.of("SA-AdminCriaDuplicadoCliente", "ADMIN", "client@example.com", 409),
+				Arguments.of("SI-AnonimoCria", "ANONYMOUS", "new_emp4@test.com", 401));
+	}
 }

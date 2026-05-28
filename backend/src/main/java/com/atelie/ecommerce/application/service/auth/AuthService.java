@@ -1,368 +1,503 @@
 package com.atelie.ecommerce.application.service.auth;
 
-import com.atelie.ecommerce.api.auth.dto.LoginRequest;
-import com.atelie.ecommerce.api.auth.dto.RegisterRequest;
-import com.atelie.ecommerce.api.auth.dto.GoogleLoginRequest;
-import com.atelie.ecommerce.api.auth.dto.LoginResponse;
-import com.atelie.ecommerce.api.admin.dto.CreateUserDTO;
-import com.atelie.ecommerce.api.common.exception.ConflictException;
-import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
-import com.atelie.ecommerce.domain.auth.UserRepository;
-import com.atelie.ecommerce.domain.auth.model.User;
-import com.atelie.ecommerce.domain.auth.model.Role;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
-import com.atelie.ecommerce.infrastructure.security.TokenProvider;
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
-import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestTemplate;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
-import java.time.LocalDateTime;
-import java.time.LocalDate;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.UUID;
+import com.atelie.ecommerce.application.dto.auth.GoogleLoginRequest;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.dto.GoogleUserInfo;
+import com.atelie.ecommerce.domain.auth.model.Role;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.exception.ConflictException;
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.infrastructure.security.TokenProvider;
+import com.atelie.ecommerce.infrastructure.service.GoogleAuthService;
 
 @Service
 @Slf4j
 public class AuthService {
 
-    private final AuthenticationManager authenticationManager;
-    private final TokenProvider tokenProvider;
-    private final PasswordEncoder passwordEncoder;
-    private final UserRepository userRepository;
-    private final JpaEmailQueueRepository emailQueueRepository;
-    private final CommunicationService communicationService;
-    private final com.atelie.ecommerce.application.service.audit.AuditService auditService;
+	private final AuthenticationManager authenticationManager;
+	private final TokenProvider tokenProvider;
+	private final PasswordEncoder passwordEncoder;
+	private final UserRepository userRepository;
+	private final CommunicationService communicationService;
+	private final com.atelie.ecommerce.application.service.audit.AuditService auditService;
+	private final GoogleAuthService googleAuthService;
+ 
+	public AuthService(AuthenticationManager authenticationManager, TokenProvider tokenProvider,
+			PasswordEncoder passwordEncoder, UserRepository userRepository,
+			com.atelie.ecommerce.application.service.audit.AuditService auditService,
+			CommunicationService communicationService, GoogleAuthService googleAuthService) {
+		this.authenticationManager = authenticationManager;
+		this.tokenProvider = tokenProvider;
+		this.passwordEncoder = passwordEncoder;
+		this.userRepository = userRepository;
+		this.auditService = auditService;
+		this.communicationService = communicationService;
+		this.googleAuthService = googleAuthService;
+	}
 
-    public AuthService(AuthenticationManager authenticationManager,
-            TokenProvider tokenProvider,
-            PasswordEncoder passwordEncoder,
-            UserRepository userRepository,
-            JpaEmailQueueRepository emailQueueRepository,
-            com.atelie.ecommerce.application.service.audit.AuditService auditService,
-            CommunicationService communicationService) {
-        this.authenticationManager = authenticationManager;
-        this.tokenProvider = tokenProvider;
-        this.passwordEncoder = passwordEncoder;
-        this.userRepository = userRepository;
-        this.emailQueueRepository = emailQueueRepository;
-        this.auditService = auditService;
-        this.communicationService = communicationService;
-    }
+@Transactional
+public com.atelie.ecommerce.application.dto.auth.LoginResponse login(String email, String password, String appId) {
+	User user = userRepository.findByEmail(email)
+			.orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException("Invalid credentials."));
 
-    public LoginResponse login(LoginRequest request, String appId) {
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
-                        "Usuário não encontrado."));
+// Strict role validation based on the target Application (App-ID)
+validateAppAccess(user.getRole(), appId, email);
 
-        // Validação estrita de Role baseada no App
-        Role role = user.getRole();
-        if ("dashboard".equalsIgnoreCase(appId)) {
-            if (role != Role.ADMIN && role != Role.EMPLOYEE) {
-                log.warn("[AuthService] Tentativa de acesso negado ao Dashboard por CLIENTE: {}", request.getEmail());
-                throw new AccessDeniedException("Acesso negado: Clientes não podem acessar o Dashboard.");
-            }
-        } else if ("store".equalsIgnoreCase(appId)) {
-            if (role != Role.CUSTOMER) {
-                log.warn("[AuthService] Tentativa de acesso negado à Loja por ADMIN/EMPLOYEE: {}", request.getEmail());
-                throw new AccessDeniedException("Acesso negado: Administradores e funcionários devem usar o Dashboard.");
-            }
+if (Boolean.FALSE.equals(user.getEmailVerified())) {
+throw new com.atelie.ecommerce.domain.exception.BusinessException(
+"Please verify your email before logging in.");
+}
+
+// Validate brute force protection
+validateLoginAttempts(user);
+
+		try {
+			Authentication authentication = authenticationManager
+				.authenticate(new UsernamePasswordAuthenticationToken(email, password));
+
+			String token = tokenProvider.generateToken(authentication);
+
+			// Login successful - reset attempts
+			user.setLoginAttempts(0);
+			user.setLoginLockedUntil(null);
+			userRepository.save(user);
+
+			try {
+				UserPrincipal principal = (authentication.getPrincipal() instanceof UserPrincipal)
+					? (UserPrincipal) authentication.getPrincipal()
+					: null;
+auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.LOGIN,
+com.atelie.ecommerce.domain.audit.model.AuditResource.USER, email,
+"Login realizado com sucesso no app: " + appId, principal);
+} catch (Exception exception) {
+log.error("Failed to audit login: {}", exception.getMessage());
+}
+
+return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().token(token).id(user.getId())
+.name(user.getName()).email(user.getEmail()).role(user.getRole().name())
+.emailVerified(user.getEmailVerified()).photoUrl(user.getPhotoUrl()).googleId(user.getGoogleId())
+.subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
+.cellphone(user.getCellphone()).document(user.getDocument()).documentType(user.getDocumentType())
+.birthDate(user.getBirthDate()).gender(user.getGender()).build();
+} catch (org.springframework.security.authentication.BadCredentialsException exception) {
+// Record failed attempt
+recordFailedLogin(user);
+throw exception;
+}
+}
+
+	@Transactional
+	public void registerCustomer(String email, String password, String name, String cellphone, LocalDate birthDate,
+			String gender) {
+
+		userRepository.findByEmail(email).ifPresent(user -> {
+			if (Boolean.TRUE.equals(user.getEmailVerified())) {
+				throw new ConflictException("E-mail já cadastrado.");
+			}
+
+			// Cooldown de 1 minuto para re-registro/reenvio
+			if (user.getVerificationSentAt() != null
+					&& user.getVerificationSentAt().isAfter(LocalDateTime.now().minusMinutes(1))) {
+				throw new com.atelie.ecommerce.domain.exception.BusinessException(
+						"Aguarde 1 minuto antes de solicitar um novo código.");
+			}
+
+			String newCode = String.valueOf((int) (Math.random() * 900000) + 100000);
+			user.setVerificationCode(newCode);
+			user.setVerificationSentAt(LocalDateTime.now());
+			userRepository.save(user);
+
+			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext
+					.forVerification(user.getName() != null ? user.getName() : "Usuário", newCode);
+			communicationService.sendAutomation(AutomationType.USER_VERIFY, user.getEmail(), emailContext);
+		});
+
+		if (userRepository.existsByEmail(email)) {
+			return;
+		}
+
+		String code = String.valueOf((int) (Math.random() * 900000) + 100000);
+
+		String resolvedName = name != null ? name : "Usuário";
+
+		User newUser = User.builder().name(resolvedName).email(email).password(passwordEncoder.encode(password))
+				.role(Role.CUSTOMER).active(false).emailVerified(false).verificationCode(code)
+				.verificationSentAt(LocalDateTime.now()).birthDate(birthDate).gender(gender).cellphone(cellphone)
+				.build();
+
+		userRepository.save(newUser);
+
+		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forVerification(resolvedName, code);
+		communicationService.sendAutomation(AutomationType.USER_VERIFY, email, emailContext);
+	}
+
+	@Transactional
+	public void resendVerificationCode(String email) {
+		User user = userRepository.findByEmail(email).orElseThrow(
+				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Usuário não encontrado."));
+
+		if (Boolean.TRUE.equals(user.getEmailVerified())) {
+			throw new com.atelie.ecommerce.domain.exception.BusinessException("Este e-mail já está verificado.");
+		}
+
+		if (user.getVerificationSentAt() != null
+				&& user.getVerificationSentAt().isAfter(LocalDateTime.now().minusMinutes(1))) {
+			throw new com.atelie.ecommerce.domain.exception.BusinessException(
+					"Aguarde 1 minuto antes de solicitar um novo código.");
+		}
+
+		String newCode = String.valueOf((int) (Math.random() * 900000) + 100000);
+		user.setVerificationCode(newCode);
+		user.setVerificationSentAt(LocalDateTime.now());
+		userRepository.save(user);
+
+		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext
+				.forVerification(user.getName() != null ? user.getName() : "Usuário", newCode);
+		communicationService.sendAutomation(AutomationType.USER_VERIFY, user.getEmail(), emailContext);
+	}
+
+	@Transactional
+	public String verifyCustomer(String email, String verificationCode) {
+		User user = userRepository.findByEmail(email).orElseThrow(
+				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Usuário não encontrado."));
+
+		if (!verificationCode.equals(user.getVerificationCode())) {
+			throw new IllegalArgumentException("Código inválido.");
+		}
+
+		user.setEmailVerified(true);
+		user.setActive(true);
+		user.setVerificationCode(null);
+		userRepository.save(user);
+
+		return "Conta verificada com sucesso.";
+	}
+
+	/**
+	 * Valida código de verificação com regras de negócio (Fase 2): - Expira em 5
+	 * minutos - Máximo 3 tentativas - Bloqueio temporário após exceder tentativas
+	 */
+	@Transactional
+	public com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse validateVerificationCode(String email,
+			String verificationCode) {
+
+		User user = userRepository.findByEmail(email).orElseThrow(
+				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Usuário não encontrado."));
+
+		// Verificar se está bloqueado temporariamente
+		if (user.getVerificationCodeLockedUntil() != null
+				&& user.getVerificationCodeLockedUntil().isAfter(LocalDateTime.now())) {
+			return new com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse(false,
+					"Muitas tentativas. Aguarde até " + user.getVerificationCodeLockedUntil()
+							+ " para tentar novamente.",
+					null);
+		}
+
+		// Verificar expiração (5 minutos)
+		if (user.getVerificationSentAt() != null
+				&& user.getVerificationSentAt().plusMinutes(5).isBefore(LocalDateTime.now())) {
+			return new com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse(false,
+					"Código expirado. Solicite um novo código.", null);
+		}
+
+		// Validar código
+		if (!verificationCode.equals(user.getVerificationCode())) {
+			// Incrementar tentativas
+			int attempts = user.getVerificationCodeAttempts() != null ? user.getVerificationCodeAttempts() : 0;
+			attempts++;
+			user.setVerificationCodeAttempts(attempts);
+
+			// Bloquear após 3 tentativas
+			if (attempts >= 3) {
+				user.setVerificationCodeLockedUntil(LocalDateTime.now().plusMinutes(15));
+				user.setVerificationCodeAttempts(0);
+				userRepository.save(user);
+				return new com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse(false,
+						"Muitas tentativas incorretas. Sua conta foi bloqueada por 15 minutos.", null);
+			}
+
+			userRepository.save(user);
+			return new com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse(false,
+					"Código inválido. Tentativas restantes: " + (3 - attempts), null);
+		}
+
+		// Código válido - verificar usuário
+		user.setEmailVerified(true);
+		user.setActive(true);
+		user.setVerificationCode(null);
+		user.setVerificationCodeAttempts(0);
+		user.setVerificationCodeLockedUntil(null);
+		userRepository.save(user);
+
+		// Gerar token de acesso
+		String token = tokenProvider.generateToken(
+				new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(email, null));
+
+		return new com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse(true, "Código verificado com sucesso.",
+				token);
+	}
+
+    @Transactional
+    public com.atelie.ecommerce.application.dto.auth.LoginResponse googleLogin(GoogleLoginRequest request, String appId) {
+        GoogleUserInfo googleUser;
+
+        if (request.getAccessToken() != null && !request.getAccessToken().isBlank()) {
+            googleUser = googleAuthService.fetchUserInfoByAccessToken(request.getAccessToken());
+        } else if (request.getIdToken() != null && !request.getIdToken().isBlank()) {
+            googleUser = googleAuthService.validateIdToken(request.getIdToken());
         } else {
-            throw new AccessDeniedException("Identificador de aplicação inválido.");
+            throw new IllegalArgumentException("Google access token or ID token is required.");
         }
 
-        if (Boolean.FALSE.equals(user.getEmailVerified())) {
-            throw new com.atelie.ecommerce.api.common.exception.BusinessException(
-                    "Por favor, verifique seu e-mail antes de realizar o login.");
+        if (googleUser.email() == null || googleUser.email().isBlank()) {
+            throw new IllegalArgumentException("Google email cannot be blank.");
         }
 
-        Authentication auth = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
+        log.info("[AuthService] Google Login received for app {}: email={} (validated)", appId, googleUser.email());
 
-        String token = tokenProvider.generateToken(auth);
-
-        try {
-            SecurityContextHolder.getContext().setAuthentication(auth);
-            auditService.log(
-                    com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.LOGIN,
-                    com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.USER,
-                    request.getEmail(),
-                    "Login realizado com sucesso no app: " + appId);
-        } catch (Exception e) {
-            log.error("Failed to audit login: {}", e.getMessage());
-        }
-
-        return LoginResponse.builder()
-                .token(token)
-                .id(user.getId())
-                .name(user.getName())
-                .email(user.getEmail())
-                .role(user.getRole().name())
-                .emailVerified(user.getEmailVerified())
-                .photoUrl(user.getPhotoUrl())
-                .googleId(user.getGoogleId())
-                .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
-                .cellphone(user.getCellphone())
-                .document(user.getDocument())
-                .documentType(user.getDocumentType())
-                .birthDate(user.getBirthDate())
-                .gender(user.getGender())
-                .build();
-    }
-
-    @Transactional
-    public void registerCustomer(RegisterRequest request) {
-        userRepository.findByEmail(request.getEmail()).ifPresent(user -> {
-            if (Boolean.TRUE.equals(user.getEmailVerified())) {
-                throw new ConflictException("E-mail já cadastrado.");
-            }
-            
-            // Cooldown de 1 minuto para re-registro/reenvio
-            if (user.getVerificationSentAt() != null && 
-                user.getVerificationSentAt().isAfter(LocalDateTime.now().minusMinutes(1))) {
-                throw new com.atelie.ecommerce.api.common.exception.BusinessException(
-                    "Aguarde 1 minuto antes de solicitar um novo código.");
-            }
-            
-            String newCode = String.valueOf((int) (Math.random() * 900000) + 100000);
-            user.setVerificationCode(newCode);
-            user.setVerificationSentAt(LocalDateTime.now());
-            userRepository.save(user);
-            
-            communicationService.sendAutomation(
-                AutomationType.USER_VERIFY,
-                user.getEmail(),
-                Map.of("code", newCode, "name", user.getName()));
-        });
-
-        if (userRepository.existsByEmail(request.getEmail())) {
-            return;
-        }
-
-        String code = String.valueOf((int) (Math.random() * 900000) + 100000);
-
-        String name = request.getName() != null ? request.getName() : "Usuário";
-
-        User newUser = User.builder()
-                .name(name)
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .role(Role.CUSTOMER)
-                .active(false)
-                .emailVerified(false)
-                .verificationCode(code)
-                .verificationSentAt(LocalDateTime.now())
-                .birthDate(request.getBirthDate())
-                .gender(request.getGender())
-                .cellphone(request.getCellphone())
-                .build();
-
-        userRepository.save(newUser);
-
-        communicationService.sendAutomation(
-                AutomationType.USER_VERIFY,
-                request.getEmail(),
-                Map.of("code", code, "name", name));
-    }
-
-    @Transactional
-    public void resendVerificationCode(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
-                        "Usuário não encontrado."));
-
-        if (Boolean.TRUE.equals(user.getEmailVerified())) {
-            throw new com.atelie.ecommerce.api.common.exception.BusinessException(
-                    "Este e-mail já está verificado.");
-        }
-
-        if (user.getVerificationSentAt() != null && 
-            user.getVerificationSentAt().isAfter(LocalDateTime.now().minusMinutes(1))) {
-            throw new com.atelie.ecommerce.api.common.exception.BusinessException(
-                    "Aguarde 1 minuto antes de solicitar um novo código.");
-        }
-
-        String newCode = String.valueOf((int) (Math.random() * 900000) + 100000);
-        user.setVerificationCode(newCode);
-        user.setVerificationSentAt(LocalDateTime.now());
-        userRepository.save(user);
-
-        communicationService.sendAutomation(
-                AutomationType.USER_VERIFY,
-                user.getEmail(),
-                Map.of("code", newCode, "name", user.getName()));
-    }
-
-    @Transactional
-    public String verifyCustomer(com.atelie.ecommerce.api.auth.dto.VerifyRequest request) {
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
-                        "Usuário não encontrado."));
-
-        if (!request.getCode().equals(user.getVerificationCode())) {
-            throw new IllegalArgumentException("Código inválido.");
-        }
-
-        user.setEmailVerified(true);
-        user.setActive(true);
-        user.setVerificationCode(null);
-        userRepository.save(user);
-
-        return "Conta verificada com sucesso.";
-    }
-
-    @Transactional
-    public LoginResponse googleLogin(GoogleLoginRequest request, String appId) {
-        log.info("[AuthService] Google Login recebido para app {}: {}", appId, request);
-        
-        String email = request.getEmail();
-        String name = request.getName();
-
-        if (email == null || email.isBlank()) {
-             throw new IllegalArgumentException("Email Google não informado.");
-        }
-
-        final String resolvedEmail = email;
-        final String resolvedName = name != null ? name : "Usuário Google";
+        final String resolvedEmail = googleUser.email();
+        final String resolvedName = googleUser.name() != null ? googleUser.name() : "Usuário Google";
+        final String resolvedPicture = googleUser.picture();
+        final String resolvedGoogleId = googleUser.googleId();
 
         User user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
-            log.info("[AuthService] Criando novo usuário via Google: {} (CUSTOMER)", resolvedEmail);
-            User newUser = User.builder()
-                    .name(resolvedName)
-                    .email(resolvedEmail)
-                    .password(passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID()))
-                    .role(Role.CUSTOMER)
-                    .emailVerified(true)
-                    .active(true)
-                    .build();
+            log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", resolvedEmail);
+            User newUser = User.builder().name(resolvedName).email(resolvedEmail)
+                    .password(passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID())).role(Role.CUSTOMER)
+                    .emailVerified(true).active(true).build();
             return userRepository.save(newUser);
         });
 
-        Role role = user.getRole();
-        if ("dashboard".equalsIgnoreCase(appId)) {
-            if (role != Role.ADMIN && role != Role.EMPLOYEE) {
-                log.warn("[AuthService] Google Login negado para Dashboard (CLIENTE): {}", resolvedEmail);
-                throw new AccessDeniedException("Acesso negado: Clientes não podem acessar o Dashboard.");
-            }
-        } else if ("store".equalsIgnoreCase(appId)) {
-            if (role != Role.CUSTOMER) {
-                log.warn("[AuthService] Google Login negado para Loja (ADMIN/EMPLOYEE): {}", resolvedEmail);
-                throw new AccessDeniedException("Acesso negado: Administradores e funcionários devem usar o Dashboard.");
-            }
-        } else {
-            throw new AccessDeniedException("Identificador de aplicação inválido.");
-        }
+        validateAppAccess(user.getRole(), appId, resolvedEmail);
 
         boolean changed = false;
-        if (resolvedName != null && !resolvedName.equals(user.getName())) { user.setName(resolvedName); changed = true; }
-        // Só atualiza a foto via Google se o usuário ainda não tiver uma foto definida
-        if (request.getPicture() != null && (user.getPhotoUrl() == null || user.getPhotoUrl().isBlank())) {
-            user.setPhotoUrl(request.getPicture());
+        if (resolvedName != null && !resolvedName.equals(user.getName())) {
+            user.setName(resolvedName);
             changed = true;
         }
-        
-        if (changed) userRepository.save(user);
+        if (resolvedPicture != null && (user.getPhotoUrl() == null || user.getPhotoUrl().isBlank())) {
+            user.setPhotoUrl(resolvedPicture);
+            changed = true;
+        }
+        if (resolvedGoogleId != null && (user.getGoogleId() == null || !resolvedGoogleId.equals(user.getGoogleId()))) {
+            user.setGoogleId(resolvedGoogleId);
+            changed = true;
+        }
+
+        if (changed)
+            userRepository.save(user);
 
         UserPrincipal principal = UserPrincipal.create(user);
         Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
         String token = tokenProvider.generateToken(auth);
 
-        return LoginResponse.builder()
-                .token(token)
-                .id(user.getId())
-                .name(user.getName())
-                .email(user.getEmail())
-                .role(user.getRole().name())
-                .emailVerified(user.getEmailVerified())
-                .photoUrl(user.getPhotoUrl())
+        return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().token(token).id(user.getId())
+                .name(user.getName()).email(user.getEmail()).role(user.getRole().name())
+                .emailVerified(user.getEmailVerified()).photoUrl(user.getPhotoUrl()).googleId(user.getGoogleId())
                 .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
-                .cellphone(user.getCellphone())
-                .document(user.getDocument())
-                .documentType(user.getDocumentType())
-                .birthDate(user.getBirthDate())
-                .gender(user.getGender())
-                .build();
+                .cellphone(user.getCellphone()).document(user.getDocument()).documentType(user.getDocumentType())
+                .birthDate(user.getBirthDate()).gender(user.getGender()).build();
     }
 
+    /**
+     * @deprecated Use {@link #googleLogin(GoogleLoginRequest, String)} instead.
+     *             Kept for backward compatibility with idToken-only callers.
+     */
+    @Deprecated
     @Transactional
-    public void createEmployee(com.atelie.ecommerce.api.admin.dto.CreateUserDTO request) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isAdmin = auth != null
-                && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        
-        if (!isAdmin) {
-             throw new AccessDeniedException("Acesso negado: Apenas administradores podem gerenciar a equipe.");
-        }
+    public com.atelie.ecommerce.application.dto.auth.LoginResponse googleLogin(String idTokenString, String appId) {
+		GoogleUserInfo googleUser = googleAuthService.validateIdToken(idTokenString);
+		if (googleUser.email() == null || googleUser.email().isBlank()) {
+			throw new IllegalArgumentException("Google email cannot be blank.");
+		}
 
-        userRepository.findByEmail(request.getEmail()).ifPresent(user -> {
-            if (user.getRole() == Role.CUSTOMER) {
-                throw new ConflictException("Este e-mail pertence a um CLIENTE e não pode ser usado na equipe.");
-            }
-            throw new ConflictException("Este membro já está cadastrado na equipe.");
-        });
+		log.info("[AuthService] Google Login received for app {}: email={} (validated)", appId, googleUser.email());
 
-        Role role = request.getRole() != null ? Role.valueOf(request.getRole().toUpperCase()) : Role.EMPLOYEE;
+		final String resolvedEmail = googleUser.email();
+		final String resolvedName = googleUser.name() != null ? googleUser.name() : "Usuário Google";
+		final String resolvedPicture = googleUser.picture();
+		final String resolvedGoogleId = googleUser.googleId();
 
-        User newUser = User.builder()
-                .name(request.getName())
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .role(role)
-                .emailVerified(true)
-                .active(true)
-                .birthDate(request.getBirthDate())
-                .gender(request.getGender())
-                .cellphone(request.getCellphone())
-                .build();
+		User user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
+			log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", resolvedEmail);
+			// Placeholder para satisfazer @NotNull password no schema. Usuários
+			// criados via OAuth nunca usam essa senha — o sinal canônico de
+			// "conta Google" é `googleId != null`, não o prefixo. Não use o prefixo
+			// para detecção de origem.
+			User newUser = User.builder().name(resolvedName).email(resolvedEmail)
+					.password(passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID())).role(Role.CUSTOMER)
+					.emailVerified(true).active(true).build();
+			return userRepository.save(newUser);
+		});
 
-        userRepository.save(newUser);
-    }
+		// Strict role validation based on the target Application (App-ID)
+		validateAppAccess(user.getRole(), appId, resolvedEmail);
 
-    @Transactional
-    public void register(RegisterRequest request) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isAdmin = auth != null
-                && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+		boolean changed = false;
+		if (resolvedName != null && !resolvedName.equals(user.getName())) {
+			user.setName(resolvedName);
+			changed = true;
+		}
+		if (resolvedPicture != null && (user.getPhotoUrl() == null || user.getPhotoUrl().isBlank())) {
+			user.setPhotoUrl(resolvedPicture);
+			changed = true;
+		}
+		if (resolvedGoogleId != null && (user.getGoogleId() == null || !resolvedGoogleId.equals(user.getGoogleId()))) {
+			user.setGoogleId(resolvedGoogleId);
+			changed = true;
+		}
 
-        if (isAdmin) {
-            CreateUserDTO dto = new CreateUserDTO(request.getName(), request.getEmail(), request.getPassword(),
-                    request.getRole(), request.getCellphone(), request.getBirthDate(), request.getGender());
-            createEmployee(dto);
-        } else {
-            registerCustomer(request);
-        }
-    }
+		if (changed)
+			userRepository.save(user);
 
-    public LoginResponse getUserProfile(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
-                        "Usuário não encontrado."));
+		UserPrincipal principal = UserPrincipal.create(user);
+		Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+		String token = tokenProvider.generateToken(auth);
 
-        return LoginResponse.builder()
-                .id(user.getId())
-                .name(user.getName())
-                .email(user.getEmail())
-                .role(user.getRole().name())
-                .emailVerified(user.getEmailVerified())
-                .photoUrl(user.getPhotoUrl())
-                .googleId(user.getGoogleId())
-                .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
-                .cellphone(user.getCellphone())
-                .document(user.getDocument())
-                .documentType(user.getDocumentType())
-                .birthDate(user.getBirthDate())
-                .gender(user.getGender())
-                .build();
-    }
+
+		return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().token(token).id(user.getId())
+				.name(user.getName()).email(user.getEmail()).role(user.getRole().name())
+				.emailVerified(user.getEmailVerified()).photoUrl(user.getPhotoUrl()).googleId(user.getGoogleId())
+				.subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
+				.cellphone(user.getCellphone()).document(user.getDocument()).documentType(user.getDocumentType())
+				.birthDate(user.getBirthDate()).gender(user.getGender()).build();
+	}
+
+@Transactional
+public void createEmployee(String employeeName, String email, String password, String role, String cellphone,
+LocalDate birthDate, String gender, UserPrincipal principal) {
+boolean isAdmin = principal != null
+				&& principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+
+		if (!isAdmin) {
+			throw new AccessDeniedException("Acesso negado: Apenas administradores podem gerenciar a equipe.");
+		}
+
+		userRepository.findByEmail(email).ifPresent(user -> {
+			if (user.getRole() == Role.CUSTOMER) {
+				throw new ConflictException("Este e-mail pertence a um CLIENTE e não pode ser usado na equipe.");
+			}
+			throw new ConflictException("Este membro já está cadastrado na equipe.");
+		});
+
+		Role userRole = role != null ? Role.valueOf(role.toUpperCase()) : Role.EMPLOYEE;
+
+		User newUser = User.builder().name(employeeName).email(email).password(passwordEncoder.encode(password)).role(userRole)
+				.emailVerified(true).active(true).birthDate(birthDate).gender(gender).cellphone(cellphone).build();
+
+		userRepository.save(newUser);
+	}
+
+	@Transactional
+	public void register(String email, String password, String userName, String role, String cellphone, LocalDate birthDate,
+			String gender, UserPrincipal principal) {
+		boolean isAdmin = principal != null
+				&& principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+
+		if (isAdmin) {
+			createEmployee(userName, email, password, role, cellphone, birthDate, gender, principal);
+		} else {
+			registerCustomer(email, password, userName, cellphone, birthDate, gender);
+		}
+	}
+
+	public com.atelie.ecommerce.application.dto.auth.LoginResponse getUserProfile(String email) {
+		User user = userRepository.findByEmail(email)
+				.orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("User not found."));
+
+		return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().id(user.getId()).name(user.getName())
+				.email(user.getEmail()).role(user.getRole().name()).emailVerified(user.getEmailVerified())
+				.photoUrl(user.getPhotoUrl()).googleId(user.getGoogleId())
+				.subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
+				.cellphone(user.getCellphone()).document(user.getDocument()).documentType(user.getDocumentType())
+				.birthDate(user.getBirthDate()).gender(user.getGender()).build();
+	}
+
+	/**
+	 * Validates if a user role has access to a specific application (Dashboard vs
+	 * Store). This ensures cross-application security boundaries.
+	 */
+	public void validateAppAccess(Role role, String appId, String email) {
+		if ("dashboard".equalsIgnoreCase(appId)) {
+			if (role != Role.ADMIN && role != Role.EMPLOYEE) {
+				log.warn("[AuthService] Access denied to Dashboard for CLIENT: {}", email);
+				throw new AccessDeniedException("Access denied: Customers cannot access the Dashboard.");
+			}
+		} else if ("store".equalsIgnoreCase(appId)) {
+			if (role != Role.CUSTOMER) {
+				log.warn("[AuthService] Access denied to Store for ADMIN/EMPLOYEE: {}", email);
+				throw new AccessDeniedException("Access denied: Staff must use the Dashboard.");
+			}
+		} else {
+			throw new AccessDeniedException("Invalid application identifier.");
+		}
+	}
+
+	private void validateLoginAttempts(User user) {
+		LocalDateTime currentTime = LocalDateTime.now();
+
+		Integer loginAttempts = user.getLoginAttempts();
+		LocalDateTime lockedUntil = user.getLoginLockedUntil();
+
+		if (loginAttempts != null && loginAttempts >= 10) {
+			if (lockedUntil == null || lockedUntil.isBefore(currentTime)) {
+				user.setLoginAttempts(0);
+				user.setLoginLockedUntil(null);
+				userRepository.save(user);
+				return;
+			}
+
+			long minutesLeft = java.time.Duration.between(currentTime, lockedUntil).toMinutes();
+			log.warn("[SECURITY] Brute force attempt detected. User {} blocked for {} more minutes",
+				user.getEmail(), minutesLeft);
+			throw new com.atelie.ecommerce.domain.exception.BusinessException(
+				"Too many login attempts. Account temporarily blocked. Try again in " + minutesLeft + " minutes.");
+		}
+
+		if (lockedUntil != null && lockedUntil.isAfter(currentTime)) {
+			long minutesLeft = java.time.Duration.between(currentTime, lockedUntil).toMinutes();
+			log.warn("[SECURITY] Brute force attempt detected. User {} blocked for {} more minutes",
+				user.getEmail(), minutesLeft);
+			throw new com.atelie.ecommerce.domain.exception.BusinessException(
+				"Too many login attempts. Account temporarily blocked. Try again in " + minutesLeft + " minutes.");
+		}
+
+		if (lockedUntil != null && lockedUntil.isBefore(currentTime)) {
+			user.setLoginAttempts(0);
+			user.setLoginLockedUntil(null);
+			userRepository.save(user);
+		}
+	}
+
+@Transactional
+public void recordFailedLogin(User user) {
+int attempts = user.getLoginAttempts() != null ? user.getLoginAttempts() : 0;
+attempts++;
+
+log.warn("[SECURITY] Failed login attempt {} for user {}", attempts, user.getEmail());
+
+if (attempts >= 10) {
+user.setLoginLockedUntil(LocalDateTime.now().plusMinutes(15));
+log.warn("[SECURITY] User {} blocked after {} failed login attempts", user.getEmail(), attempts);
+}
+
+user.setLoginAttempts(attempts);
+userRepository.save(user);
+}
 }

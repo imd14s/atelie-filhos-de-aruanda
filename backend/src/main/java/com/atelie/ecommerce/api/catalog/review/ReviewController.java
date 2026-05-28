@@ -1,114 +1,125 @@
 package com.atelie.ecommerce.api.catalog.review;
 
-import com.atelie.ecommerce.api.catalog.dto.ReviewResponse;
-import com.atelie.ecommerce.application.service.review.ReviewService;
-import com.atelie.ecommerce.application.service.review.ReviewService.PendingReviewProduct;
-import com.atelie.ecommerce.application.service.catalog.product.ProductService;
-import com.atelie.ecommerce.domain.catalog.model.Product;
-import com.atelie.ecommerce.domain.catalog.model.Review;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
-
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import lombok.RequiredArgsConstructor;
+
+import jakarta.validation.Valid;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.api.catalog.mapper.ReviewMapper;
+import com.atelie.ecommerce.application.dto.catalog.ReviewCreateRequest;
+import com.atelie.ecommerce.application.dto.catalog.ReviewMediaRequest;
+import com.atelie.ecommerce.application.dto.catalog.ReviewResponse;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.catalog.product.ProductService;
+import com.atelie.ecommerce.application.service.review.ReviewService;
+import com.atelie.ecommerce.application.service.review.ReviewService.PendingReviewProduct;
+import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.domain.catalog.model.Review;
+import com.atelie.ecommerce.domain.media.MediaStorageProvider;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
-@RequestMapping("/api/reviews")
+@RequestMapping("/api/catalog/reviews")
 @RequiredArgsConstructor
+@Tag(name = "Reviews", description = "Public endpoints for product reviews")
 public class ReviewController {
 
-    private final ReviewService reviewService;
-    private final ProductService productService;
+	private final ReviewService reviewService;
+	private final ProductService productService;
+	private final ReviewMapper reviewMapper;
+	private final MediaStorageProvider storageProvider;
 
-    @PostMapping
-    public ResponseEntity<ReviewResponse> create(@RequestBody ReviewCreateRequest request, Authentication authentication) {
-        String userId = null;
-        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal principal) {
-            userId = principal.getId();
-        } else if (request.userId() != null) {
-            userId = request.userId().toString();
-        } else {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
+	@PostMapping
+	@PreAuthorize("isAuthenticated()")
+	@Operation(summary = "Create a new product review")
+	public ResponseEntity<ReviewResponse> create(@Valid @RequestBody ReviewCreateRequest request,
+			@AuthenticationPrincipal UserPrincipal userPrincipal) {
 
-        Review review = reviewService.createReview(
-                userId,
-                request.productId().toString(),
-                request.orderId() != null ? request.orderId().toString() : null,
-                request.rating(),
-                request.comment(),
-                request.media());
-        return ResponseEntity.ok(toResponse(review));
-    }
+		boolean isCustomer = isCustomerRole(userPrincipal);
 
-    @GetMapping("/product/{productId}")
-    public ResponseEntity<List<ReviewResponse>> getByProduct(@PathVariable String productId) {
-        return ResponseEntity.ok(reviewService.getProductReviews(productId).stream()
-                .map(this::toResponse).collect(Collectors.toList()));
-    }
+		List<String> mediaUrls = request.media() != null
+				? request.media().stream().map(ReviewMediaRequest::url)
+						.map(url -> isCustomer ? storageProvider.transformToWebP(url) : url)
+						.collect(Collectors.toList())
+				: List.of();
 
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<List<ReviewResponse>> getByUser(@PathVariable String userId) {
-        return ResponseEntity.ok(reviewService.getUserReviews(userId).stream()
-                .map(this::toResponse).collect(Collectors.toList()));
-    }
+		Review review = reviewService.createReview(UUID.fromString(userPrincipal.getId()), request.productId(),
+				request.orderId(), request.rating(), request.comment(), mediaUrls, userPrincipal.getName(),
+				userPrincipal.getPhotoUrl());
 
-    @GetMapping("/user/{userId}/pending")
-    public ResponseEntity<List<PendingReviewProduct>> getPending(@PathVariable String userId) {
-        return ResponseEntity.ok(reviewService.getPendingReviews(userId));
-    }
+		return ResponseEntity.status(HttpStatus.CREATED).body(mapToResponse(review));
+	}
 
-    private ReviewResponse toResponse(Review review) {
-        String productName = null;
-        String productImage = null;
+	private boolean isCustomerRole(UserPrincipal userPrincipal) {
+		String role = userPrincipal.getRole();
+		return "USER".equalsIgnoreCase(role) || "CUSTOMER".equalsIgnoreCase(role);
+	}
 
-        try {
-            if (review.getProductId() != null) {
-                Product product = productService.findById(UUID.fromString(review.getProductId()));
-                if (product != null) {
-                    productName = product.getName();
-                    productImage = product.getMedia() != null && !product.getMedia().isEmpty() 
-                        ? product.getMedia().stream()
-                            .filter(m -> !"VIDEO".equals(m.getType()))
-                            .map(com.atelie.ecommerce.domain.catalog.model.ProductMedia::getUrl)
-                            .findFirst().orElse(null) : null;
-                }
-            }
-        } catch (Exception e) {
-            // Log error or ignore if product not found
-        }
+	@GetMapping("/product/{productId}")
+	@Operation(summary = "Get all approved reviews for a product")
+	public ResponseEntity<Page<ReviewResponse>> getByProduct(@PathVariable UUID productId, Pageable pageable) {
+		return ResponseEntity.ok(reviewService.getProductReviews(productId, pageable).map(this::mapToResponse));
+	}
 
-        return ReviewResponse.builder()
-                .id(review.getId())
-                .productId(review.getProductId())
-                .orderId(review.getOrderId())
-                .userId(review.getUserId())
-                .userName(review.getUserName())
-                .productName(productName)
-                .productImage(productImage)
-                .rating(review.getRating())
-                .comment(review.getComment())
-                .mediaUrls(review.getMediaUrls())
-                .createdAt(review.getCreatedAt())
-                .approved(review.isApproved())
-                .reply(review.getReply())
-                .userPhotoUrl(review.getUserPhotoUrl())
-                .build();
-    }
+	@GetMapping("/me")
+	@PreAuthorize("isAuthenticated()")
+	@Operation(summary = "Get reviews created by the authenticated user")
+	public ResponseEntity<Page<ReviewResponse>> getMyReviews(@AuthenticationPrincipal UserPrincipal userPrincipal,
+			Pageable pageable) {
+		return ResponseEntity.ok(reviewService.getUserReviews(UUID.fromString(userPrincipal.getId()), pageable)
+				.map(this::mapToResponse));
+	}
 
-    public record ReviewCreateRequest(
-            UUID userId,
-            UUID productId,
-            UUID orderId,
-            Integer rating,
-            String comment,
-            List<Map<String, String>> media) {
-    }
+	@GetMapping("/me/pending")
+	@PreAuthorize("isAuthenticated()")
+	@Operation(summary = "Get products pending review by the authenticated user")
+	public ResponseEntity<List<PendingReviewProduct>> getMyPending(
+			@AuthenticationPrincipal UserPrincipal userPrincipal) {
+		return ResponseEntity.ok(reviewService.getPendingReviews(UUID.fromString(userPrincipal.getId())));
+	}
+
+	@GetMapping("/status")
+	@PreAuthorize("isAuthenticated()")
+	@Operation(summary = "Check if a product in an order has already been reviewed by the user")
+	public ResponseEntity<Boolean> checkProductReviewed(@AuthenticationPrincipal UserPrincipal userPrincipal,
+			@RequestParam UUID orderId, @RequestParam UUID productId) {
+		boolean reviewed = reviewService.isProductReviewed(UUID.fromString(userPrincipal.getId()), orderId, productId);
+		return ResponseEntity.ok(reviewed);
+	}
+
+	private ReviewResponse mapToResponse(Review review) {
+		String productName = null;
+		String productImage = null;
+
+		if (review.getProductId() != null) {
+			Product product = productService.findById(review.getProductId());
+			if (product != null) {
+				productName = product.getTitle();
+				productImage = (product.getMedia() != null && !product.getMedia().isEmpty())
+						? product.getMedia().get(0).getUrl()
+						: null;
+			}
+		}
+
+		return reviewMapper.toResponse(review, productName, productImage);
+	}
 }

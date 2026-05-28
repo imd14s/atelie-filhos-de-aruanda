@@ -1,71 +1,65 @@
 package com.atelie.ecommerce.infrastructure.persistence.product;
 
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import jakarta.persistence.LockModeType;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
-import java.util.UUID;
-import java.util.List;
 
-import org.springframework.data.jpa.repository.Lock;
-import jakarta.persistence.LockModeType;
-import java.util.Optional;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 
 @Repository
-public interface JpaProductRepository extends JpaRepository<ProductEntity, UUID>, JpaSpecificationExecutor<ProductEntity> {
+public interface JpaProductRepository
+extends
+        JpaRepository<ProductEntity, UUID>,
+        JpaSpecificationExecutor<ProductEntity> {
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"variants", "variants.media", "category"})
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT p FROM ProductEntity p WHERE p.id = :id")
-    Optional<ProductEntity> findByIdWithLock(@org.springframework.data.repository.query.Param("id") UUID id);
+    @Query("SELECT p FROM ProductEntity p WHERE p.id = :productId")
+    Optional<ProductEntity> findByIdWithLock(@org.springframework.data.repository.query.Param("productId") UUID productId);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
-    Optional<ProductEntity> findById(UUID id);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"variants", "variants.media", "category"})
+    Optional<ProductEntity> findById(UUID productId);
 
     Page<ProductEntity> findAll(Pageable pageable);
 
     Page<ProductEntity> findByActiveTrue(Pageable pageable);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
-    @Query("SELECT p FROM ProductEntity p WHERE p.active = true AND EXISTS (SELECT 1 FROM ProductVariantEntity v WHERE v.product = p AND v.stockQuantity <= 5 AND v.active = true)")
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"variants", "variants.media", "category"})
+    @Query("SELECT DISTINCT p FROM ProductEntity p JOIN p.variants v WHERE p.active = true AND v.stock <= 5 AND v.active = true")
     List<ProductEntity> findCriticalStock();
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
-    java.util.Optional<ProductEntity> findBySlug(String slug);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"variants", "variants.media", "category"})
+    @Query("SELECT p FROM ProductEntity p WHERE p.category.id = :categoryId")
+    List<ProductEntity> findByCategoryId(@org.springframework.data.repository.query.Param("categoryId") UUID categoryId);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
-    List<ProductEntity> findByCategory_Id(UUID categoryId);
+    @Query("SELECT p FROM ProductEntity p WHERE p.category.id = :categoryId")
+    Page<ProductEntity> findByCategoryId(@org.springframework.data.repository.query.Param("categoryId") UUID categoryId, Pageable pageable);
 
-    Page<ProductEntity> findByCategory_Id(UUID categoryId, Pageable pageable);
+@Query("SELECT p FROM ProductEntity p JOIN p.variants v WHERE LOWER(v.title) LIKE LOWER(CONCAT('%', :variantName, '%'))")
+Page<ProductEntity> findByNameContainingIgnoreCase(
+@org.springframework.data.repository.query.Param("variantName") String variantName, Pageable pageable);
 
-    @Query("SELECT p FROM ProductEntity p JOIN p.variants v WHERE LOWER(v.name) LIKE LOWER(CONCAT('%', :name, '%'))")
-    Page<ProductEntity> findByNameContainingIgnoreCase(@org.springframework.data.repository.query.Param("name") String name, Pageable pageable);
-
-    @Query(value = "SELECT p.* FROM products p " +
-                   "JOIN product_variants pv ON pv.product_id = p.id " +
-                   "WHERE pv.is_main = true " +
-                   "AND (to_tsvector('portuguese', pv.name || ' ' || COALESCE(pv.description, '')) @@ plainto_tsquery('portuguese', :query))", 
-           countQuery = "SELECT count(*) FROM products p " +
-                        "JOIN product_variants pv ON pv.product_id = p.id " +
-                        "WHERE pv.is_main = true " +
-                        "AND (to_tsvector('portuguese', pv.name || ' ' || COALESCE(pv.description, '')) @@ plainto_tsquery('portuguese', :query))", 
-           nativeQuery = true)
-    Page<ProductEntity> fullTextSearch(@org.springframework.data.repository.query.Param("query") String query, Pageable pageable);
-
-    @Query("SELECT p FROM ProductEntity p JOIN p.marketplaces m WHERE m.code = :code AND p.active = true")
-    Page<ProductEntity> findByMarketplaces_CodeAndActiveTrue(@org.springframework.data.repository.query.Param("code") String code, Pageable pageable);
-
-    @Query("SELECT p FROM ProductEntity p JOIN p.marketplaces m WHERE m.code = :code AND p.category.id = :categoryId AND p.active = true")
-    Page<ProductEntity> findByMarketplaces_CodeAndCategory_IdAndActiveTrue(
-            @org.springframework.data.repository.query.Param("code") String code, 
-            @org.springframework.data.repository.query.Param("categoryId") UUID categoryId, 
-            Pageable pageable);
+@Query(value = "SELECT p.* FROM products p "
++ "JOIN product_variants pv ON pv.product_id = p.id "
++ "WHERE pv.is_main = true "
++ "AND (to_tsvector('portuguese', pv.title || ' ' || COALESCE(pv.description, '')) @@ plainto_tsquery('portuguese', :query))",
+countQuery = "SELECT count(*) FROM products p "
++ "JOIN product_variants pv ON pv.product_id = p.id " + "WHERE pv.is_main = true "
++ "AND (to_tsvector('portuguese', pv.title || ' ' || COALESCE(pv.description, '')) @@ plainto_tsquery('portuguese', :query))",
+nativeQuery = true)
+Page<ProductEntity> fullTextSearch(@org.springframework.data.repository.query.Param("query") String query,
+Pageable pageable);
 
     long countByActiveTrue();
 
-        boolean existsBySlug(String slug);
 }

@@ -1,0 +1,41 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${DB_URL}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+server:
+  port: 8000
+  forward-headers-strategy: framework
+  tomcat:
+    remoteip:
+      remote-ip-header: X-Forwarded-For
+      protocol-header: X-Forwarded-Proto
+      internal-proxies: "127\\.0\\.0\\.1|0:0:0:0:0:0:0:1|172\\.(1[6-9]|2[0-9]|3[01])\\..*"
+
+app:
+  mercadopago:
+    mode: production
+  melhorenvio:
+    mode: production
+  
+  # Cloudinary storage for production
+  storage:
+    provider: s3
+
+aws:
+  s3:
+    bucket: ${S3_BUCKET:atelie-media}
+    endpoint: ${S3_ENDPOINT:http://minio:9000}
+    public-url: ${S3_PUBLIC_URL:https://minio.ateliefilhosdearuanda.com.br}
+    region: ${AWS_REGION:us-east-1}
+  access-key: ${AWS_ACCESS_KEY}
+  secret-key: ${AWS_SECRET_KEY}
+
+springdoc:
+  swagger-ui:
+    enabled: ${SPRING_DOC_ENABLED:false}

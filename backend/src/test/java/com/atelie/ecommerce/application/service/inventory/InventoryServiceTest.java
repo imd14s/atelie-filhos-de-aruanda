@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.application.service.inventory;
 
-import com.atelie.ecommerce.domain.inventory.InventoryRepository;
-import com.atelie.ecommerce.domain.inventory.MovementType;
-import com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.util.UUID;
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,93 +16,86 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
-import java.util.UUID;
-import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import com.atelie.ecommerce.domain.inventory.InventoryGateway;
+import com.atelie.ecommerce.domain.inventory.MovementType;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("Arquitetura e Domínio: InventoryService (Regras de Estoque)")
 class InventoryServiceTest {
 
-    @Mock
-    private InventoryRepository inventoryRepository;
+	@Mock
+	private InventoryGateway inventoryGateway;
 
-    @Mock
-    private JpaProductVariantRepository variantRepository;
+	@InjectMocks
+	private InventoryService inventoryService;
 
-    @Mock
-    private JpaProductRepository productRepository;
+	private static final String VALID_VARIANT_ID = "550e8400-e29b-41d4-a716-446655440000";
 
-    @InjectMocks
-    private InventoryService inventoryService;
+	record AddMovementTestCase(String description, UUID variantId, MovementType type, Integer quantity, String reason,
+			String source, Class<? extends Throwable> expectedException, String expectedMessage) {
+	}
 
-    private static final String VALID_VARIANT_ID = "550e8400-e29b-41d4-a716-446655440000";
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("addMovementScenarios")
+	void addMovement_Ddt(AddMovementTestCase testCase) {
+		if (testCase.variantId != null) {
+			lenient().when(inventoryGateway.getStock(testCase.variantId)).thenReturn(100);
+			lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+					.thenReturn(java.util.Optional.of(mock(com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity.class))); // Sucesso mockado
+		}
 
-    record AddMovementTestCase(
-            String description,
-            UUID variantId,
-            MovementType type,
-            Integer quantity,
-            String reason,
-            String source,
-            boolean variantExists,
-            Class<? extends Throwable> expectedException,
-            String expectedMessage
-    ) {}
+		if (testCase.expectedException != null) {
+			Throwable ex = assertThrows(testCase.expectedException,
+					() -> inventoryService.addMovement(testCase.variantId, testCase.type, testCase.quantity,
+							testCase.reason, testCase.source));
+			if (testCase.expectedMessage != null) {
+				assertTrue(ex.getMessage().contains(testCase.expectedMessage));
+			}
+		} else {
+			inventoryService.addMovement(testCase.variantId, testCase.type, testCase.quantity, testCase.reason,
+					testCase.source);
+			if (testCase.type == MovementType.IN) {
+				verify(inventoryGateway).save(testCase.variantId, testCase.type, testCase.quantity, testCase.reason,
+						testCase.source);
+			} else {
+				verify(inventoryGateway).decrementStockWithValidation(testCase.variantId, testCase.quantity,
+						testCase.reason, testCase.source);
+			}
+		}
+	}
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("addMovementScenarios")
-    void addMovement_Ddt(AddMovementTestCase testCase) {
-        if (testCase.variantId != null && testCase.variantExists) {
-            ProductVariantEntity variant = mock(ProductVariantEntity.class);
-            lenient().when(variantRepository.findById(testCase.variantId)).thenReturn(Optional.of(variant));
-        } else if (testCase.variantId != null) {
-            lenient().when(variantRepository.findById(testCase.variantId)).thenReturn(Optional.empty());
-        }
+	static Stream<Arguments> addMovementScenarios() {
+		UUID variantId = UUID.fromString(VALID_VARIANT_ID);
+		return Stream.of(
+				Arguments.of(new AddMovementTestCase("Sucesso com todos os campos", variantId, MovementType.IN, 10,
+						"Reason", "Source", null, null)),
+				Arguments.of(new AddMovementTestCase("Sucesso com campos nulos", variantId, MovementType.OUT, 5, null,
+						null, null, null)),
+				Arguments.of(new AddMovementTestCase("Erro: variantId nulo", null, MovementType.IN, 10, null, null,
+						IllegalArgumentException.class, "variantId is required")),
+				Arguments.of(new AddMovementTestCase("Erro: tipo nulo", variantId, null, 10, null, null,
+						IllegalArgumentException.class, "type is required")),
+				Arguments.of(new AddMovementTestCase("Erro: quantidade nula", variantId, MovementType.IN, null, null,
+						null, IllegalArgumentException.class, "quantity must be >= 0")),
+				Arguments.of(new AddMovementTestCase("Erro: quantidade negativa", variantId, MovementType.IN, -1, null,
+						null, IllegalArgumentException.class, "quantity must be >= 0")));
+	}
 
-        if (testCase.expectedException != null) {
-            Throwable ex = assertThrows(testCase.expectedException, 
-                () -> inventoryService.addMovement(testCase.variantId, testCase.type, testCase.quantity, testCase.reason, testCase.source));
-            if (testCase.expectedMessage != null) {
-                assertTrue(ex.getMessage().contains(testCase.expectedMessage));
-            }
-        } else {
-            inventoryService.addMovement(testCase.variantId, testCase.type, testCase.quantity, testCase.reason, testCase.source);
-            verify(inventoryRepository).save(any(InventoryMovementEntity.class));
-        }
-    }
+	@Test
+	@DisplayName("getStock - Sucesso")
+	void getStock_Success() {
+		UUID variantId = UUID.randomUUID();
+		when(inventoryGateway.getStock(variantId)).thenReturn(50);
 
-    static Stream<Arguments> addMovementScenarios() {
-        UUID variantId = UUID.fromString(VALID_VARIANT_ID);
-        return Stream.of(
-                Arguments.of(new AddMovementTestCase("Sucesso com todos os campos", variantId, MovementType.IN, 10, "Reason", "Source", true, null, null)),
-                Arguments.of(new AddMovementTestCase("Sucesso com campos nulos", variantId, MovementType.OUT, 5, null, null, true, null, null)),
-                Arguments.of(new AddMovementTestCase("Erro: variantId nulo", null, MovementType.IN, 10, null, null, true, IllegalArgumentException.class, "variantId is required")),
-                Arguments.of(new AddMovementTestCase("Erro: tipo nulo", variantId, null, 10, null, null, true, IllegalArgumentException.class, "type is required")),
-                Arguments.of(new AddMovementTestCase("Erro: quantidade nula", variantId, MovementType.IN, null, null, null, true, IllegalArgumentException.class, "quantity must be >= 0")),
-                Arguments.of(new AddMovementTestCase("Erro: quantidade negativa", variantId, MovementType.IN, -1, null, null, true, IllegalArgumentException.class, "quantity must be >= 0")),
-                Arguments.of(new AddMovementTestCase("Erro: Variante não encontrada", variantId, MovementType.IN, 10, null, null, false, IllegalArgumentException.class, "Variant not found"))
-        );
-    }
+		int result = inventoryService.getStock(variantId);
 
-    @Test
-    @DisplayName("getStock - Sucesso")
-    void getStock_Success() {
-        UUID variantId = UUID.randomUUID();
-        when(inventoryRepository.auditCalculatedStockByVariant(variantId)).thenReturn(50);
+		assertEquals(50, result);
+		verify(inventoryGateway).getStock(variantId);
+	}
 
-        int result = inventoryService.getStock(variantId);
-
-        assertEquals(50, result);
-        verify(inventoryRepository).auditCalculatedStockByVariant(variantId);
-    }
-
-    @Test
-    @DisplayName("getStock - Erro variantId nulo")
-    void getStock_NullId_ThrowsException() {
-        assertThrows(IllegalArgumentException.class, () -> inventoryService.getStock(null));
-    }
+	@Test
+	@DisplayName("getStock - Erro variantId nulo")
+	void getStock_NullId_ThrowsException() {
+		assertThrows(IllegalArgumentException.class, () -> inventoryService.getStock(null));
+	}
 }

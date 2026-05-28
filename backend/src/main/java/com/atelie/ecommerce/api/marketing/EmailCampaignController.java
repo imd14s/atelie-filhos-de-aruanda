@@ -1,58 +1,75 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.application.service.marketing.EmailCampaignService;
-import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 import java.util.UUID;
 
+import lombok.RequiredArgsConstructor;
+
+import jakarta.validation.Valid;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import com.atelie.ecommerce.application.dto.marketing.CampaignStatusUpdateRequest;
+import com.atelie.ecommerce.application.dto.marketing.EmailCampaignRequest;
+import com.atelie.ecommerce.application.dto.marketing.EmailCampaignResponse;
+import com.atelie.ecommerce.application.service.marketing.EmailCampaignService;
+import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
+
+/** Controller para gerenciamento de campanhas de entity-mail marketing. */
 @RestController
 @RequestMapping("/api/marketing/campaigns")
+@RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN') or hasRole('EMPLOYEE')")
 public class EmailCampaignController {
 
-    private final EmailCampaignService campaignService;
+	private final EmailCampaignService campaignService;
 
-    public EmailCampaignController(EmailCampaignService campaignService) {
-        this.campaignService = campaignService;
-    }
+	@PostMapping
+	public ResponseEntity<EmailCampaignResponse> createCampaign(@Valid @RequestBody EmailCampaignRequest request) {
+		EmailCampaign campaign = campaignService.createCampaign(request.toDomain(null));
+		return ResponseEntity.status(HttpStatus.CREATED).body(EmailCampaignResponse.fromDomain(campaign));
+	}
 
-    @PostMapping
-    public ResponseEntity<EmailCampaign> createCampaign(@RequestBody EmailCampaign campaign) {
-        return ResponseEntity.ok(campaignService.createCampaign(campaign));
-    }
+	@GetMapping
+	public Page<EmailCampaignResponse> listAll(@PageableDefault(size = 20) Pageable pageable) {
+		return campaignService.listAll(pageable).map(EmailCampaignResponse::fromDomain);
+	}
 
-    @GetMapping
-    public ResponseEntity<List<EmailCampaign>> listAll() {
-        return ResponseEntity.ok(campaignService.listAll());
-    }
+	@GetMapping("/{entityId}")
+	public EmailCampaignResponse getStatus(@PathVariable UUID entityId) {
+		return EmailCampaignResponse.fromDomain(campaignService.getCampaignStatus(entityId));
+	}
 
-    @GetMapping("/{id}")
-    public ResponseEntity<EmailCampaign> getStatus(@PathVariable UUID id) {
-        return ResponseEntity.ok(campaignService.getCampaignStatus(id));
-    }
+	@PatchMapping("/{entityId}/status")
+	public ResponseEntity<Void> updateStatus(@PathVariable UUID entityId,
+			@Valid @RequestBody CampaignStatusUpdateRequest request) {
+		String action = request.action();
+		if ("START".equalsIgnoreCase(action)) {
+			campaignService.startCampaign(entityId);
+		} else if ("CANCEL".equalsIgnoreCase(action)) {
+			campaignService.cancelCampaign(entityId);
+		} else {
+			// Outras ações poderiam ser implementadas no service (PAUSE, RESUME)
+			return ResponseEntity.badRequest().build();
+		}
+		return ResponseEntity.ok().build();
+	}
 
-    @PostMapping("/{id}/start")
-    public ResponseEntity<Void> startCampaign(@PathVariable UUID id) {
-        campaignService.startCampaign(id);
-        return ResponseEntity.ok().build();
-    }
+	@PutMapping("/{entityId}")
+	public EmailCampaignResponse updateCampaign(@PathVariable UUID entityId,
+			@Valid @RequestBody EmailCampaignRequest request) {
+		EmailCampaign campaign = campaignService.updateCampaign(entityId, request.toDomain(entityId));
+		return EmailCampaignResponse.fromDomain(campaign);
+	}
 
-    @PutMapping("/{id}")
-    public ResponseEntity<EmailCampaign> updateCampaign(@PathVariable UUID id, @RequestBody EmailCampaign campaign) {
-        return ResponseEntity.ok(campaignService.updateCampaign(id, campaign));
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCampaign(@PathVariable UUID id) {
-        campaignService.deleteCampaign(id);
-        return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping("/{id}/cancel")
-    public ResponseEntity<Void> cancelCampaign(@PathVariable UUID id) {
-        campaignService.cancelCampaign(id);
-        return ResponseEntity.ok().build();
-    }
+	@DeleteMapping("/{entityId}")
+	public ResponseEntity<Void> deleteCampaign(@PathVariable UUID entityId) {
+		campaignService.deleteCampaign(entityId);
+		return ResponseEntity.noContent().build();
+	}
 }

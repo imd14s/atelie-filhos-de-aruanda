@@ -1,11 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.order;
 
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import jakarta.persistence.*;
-import lombok.*;
 import java.math.BigDecimal;
 import java.util.UUID;
+
+import lombok.*;
+
+import jakarta.persistence.*;
+
+import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 
 @Entity
 @Table(name = "order_items")
@@ -15,43 +18,52 @@ import java.util.UUID;
 @Builder
 public class OrderItemEntity {
 
-    @Id
-    private UUID id;
+	@Id
+	@Column(name = "id")
+	private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "order_id")
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private OrderEntity order;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "order_id")
+	@EqualsAndHashCode.Exclude
+	@ToString.Exclude
+	private OrderEntity order;
 
-    // Relacionamento real com Produto (não apenas ID)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "product_id")
-    private ProductEntity product;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "product_id")
+	private ProductEntity product;
 
-    // Relacionamento com Variante (SKU)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "variant_id")
-    private ProductVariantEntity variant;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "variant_id")
+	private ProductVariantEntity variant;
 
-    @Column(name = "product_name")
-    private String productName;
+	@Column(name = "product_name")
+	private String productName;
 
-    @Column(name = "product_sku")
-    private String sku;
+	@Column(name = "product_sku")
+	private String sku;
 
-    @Column(name = "product_image_url")
-    private String productImageUrl;
+	@Column(name = "product_image_url")
+	private String productImageUrl;
 
-    private Integer quantity;
-    
-    @Column(name = "unit_price")
-    private BigDecimal unitPrice;
+	private Integer quantity;
 
-    @Column(name = "total_price")
-    private BigDecimal totalPrice;
+	@Column(name = "unit_price")
+	private BigDecimal unitPrice;
 
-    private BigDecimal discount;
+	@Column(name = "total_price")
+	private BigDecimal totalPrice;
 
+	private BigDecimal discount;
 
+	@Column(name = "color")
+	private String color;
+
+	@Column(name = "size")
+	private String size;
+
+	@PrePersist
+	protected void onCreate() {
+		if (id == null)
+			id = UUID.randomUUID();
+	}
 }

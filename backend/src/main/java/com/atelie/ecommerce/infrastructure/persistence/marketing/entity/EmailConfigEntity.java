@@ -1,9 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
+
+import lombok.*;
+
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "email_configs")
@@ -13,34 +15,29 @@ import java.util.UUID;
 @AllArgsConstructor
 public class EmailConfigEntity {
 
-    @Id
+@Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
     private UUID id;
 
-    @Column(name = "mail_host", nullable = false)
-    private String mailHost;
+	@Column(name = "mail_host", nullable = false)
+	private String mailHost;
 
-    @Column(name = "mail_port", nullable = false)
-    private Integer mailPort;
-
-    @Column(name = "mail_username")
-    private String mailUsername;
-
-    @Column(name = "mail_password")
-    private String mailPassword;
+	@Column(name = "mail_port", nullable = false)
+	private Integer mailPort;
 
     @Column(name = "mail_sender_address", nullable = false)
-    private String mailSenderAddress;
+	private String mailSenderAddress;
 
-    @Column(name = "mail_sender_name", nullable = false)
-    private String mailSenderName;
+	@Column(name = "mail_sender_name", nullable = false)
+	private String mailSenderName;
 
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+	@Column(name = "updated_at")
+	private LocalDateTime updatedAt;
 
-    @PrePersist
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
+	@PrePersist
+	@PreUpdate
+	protected void onUpdate() {
+		updatedAt = LocalDateTime.now();
+	}
 }

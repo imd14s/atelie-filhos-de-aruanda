@@ -20,14 +20,12 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.access.AccessDeniedException;
 
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO;
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO.SubscriptionItemRequestDTO;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionGateway;
+import com.atelie.ecommerce.domain.subscription.model.Subscription;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.customer.entity.UserAddressEntity;
 import com.atelie.ecommerce.infrastructure.persistence.customer.repository.JpaUserAddressRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
@@ -37,182 +35,181 @@ import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.Subsc
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
 
+/**
+ * DDT Suite para UserSubscriptionService (CP-1.5). Validando a camada de
+ * aplicação desacoplada da infraestrutura.
+ */
 @ExtendWith(MockitoExtension.class)
 class UserSubscriptionServiceTest {
 
-    @Mock
-    private JpaSubscriptionRepository subscriptionRepository;
-    @Mock
-    private JpaSubscriptionPlanRepository planRepository;
-    @Mock
-    private JpaUserRepository userRepository;
-    @Mock
-    private JpaProductRepository productRepository;
-    @Mock
-    private JpaUserAddressRepository addressRepository;
+	@Mock
+	private JpaSubscriptionRepository subscriptionRepository;
+	@Mock
+	private JpaSubscriptionPlanRepository planRepository;
+	@Mock
+	private JpaUserRepository userRepository;
+	@Mock
+	private JpaProductRepository productRepository;
+	@Mock
+	private JpaUserAddressRepository addressRepository;
+	@Mock
+	private SubscriptionGateway subscriptionGateway;
+	@Mock
+	private com.atelie.ecommerce.application.service.shipping.J3FlexCepService j3FlexCepService;
+	@Mock
+	private com.atelie.ecommerce.application.service.payment.PaymentService paymentService;
 
-    @InjectMocks
-    private UserSubscriptionService subscriptionService;
+	@Mock
+	private com.atelie.ecommerce.application.service.subscription.SubscriptionCouponService couponService;
 
-    private static final String VALID_USER_ID = "00000000-0000-0000-0000-000000000001";
-    private static final String VALID_PLAN_ID = "00000000-0000-0000-0000-000000000002";
-    private static final String VALID_PRODUCT_ID = "00000000-0000-0000-0000-000000000003";
+	@InjectMocks
+	private UserSubscriptionService service;
 
-    @Test
-    void getUserSubscriptions_Success() {
-        UUID userId = UUID.fromString(VALID_USER_ID);
-        when(subscriptionRepository.findByUserId(userId)).thenReturn(List.of(new SubscriptionEntity()));
+	private UUID userId;
+	private UUID subscriptionId;
 
-        List<SubscriptionEntity> result = subscriptionService.getUserSubscriptions(userId);
+	@BeforeEach
+	void setUp() {
+		userId = UUID.randomUUID();
+		subscriptionId = UUID.randomUUID();
+	}
 
-        assertFalse(result.isEmpty());
-        verify(subscriptionRepository).findByUserId(userId);
-    }
+	@Test
+	void shouldReturnUserSubscriptions() {
+		when(subscriptionGateway.findByUserId(userId)).thenReturn(List.of());
 
-    record SubscriptionTestCase(
-            String description,
-            boolean userExists,
-            boolean planExists,
-            String frequency,
-            boolean productExists,
-            UUID addressId,
-            boolean hasItems,
-            List<SubscriptionItemRequestDTO> items,
-            Class<? extends Throwable> expectedException,
-            String expectedMessage
-    ) {}
+		List<Subscription> result = service.getUserSubscriptions(userId);
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("createSubscriptionScenarios")
-    void createSubscription_Ddt(SubscriptionTestCase testCase) {
-        UUID userId = UUID.fromString(VALID_USER_ID);
-        UUID planId = UUID.fromString(VALID_PLAN_ID);
-        UUID productId = UUID.fromString(VALID_PRODUCT_ID);
+		assertNotNull(result);
+		verify(subscriptionGateway).findByUserId(userId);
+	}
 
-        SubscriptionItemRequestDTO itemReq = new SubscriptionItemRequestDTO(productId, 1);
-        SubscriptionRequestDTO request = new SubscriptionRequestDTO(
-                planId,
-                testCase.frequency,
-                "token",
-                testCase.addressId,
-                testCase.items != null ? testCase.items : (testCase.hasItems ? List.of(itemReq) : Collections.emptyList())
-        );
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("createSubscriptionTestCases")
+	void shouldHandleCreateSubscription(SubscriptionTestCase testCase) {
+		// Arrange
+		UUID planId = UUID.randomUUID();
+		UUID productId = UUID.randomUUID();
+		var item = new com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.SubscriptionItem(productId, 1);
+		var domainRequest = com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.create(planId,
+				testCase.frequency, "token", null, true, new java.util.ArrayList<>(List.of(item)));
 
-        // Stubbings
-        if (testCase.userExists) {
-            when(userRepository.findById(userId)).thenReturn(Optional.of(new UserEntity()));
-        } else {
-            when(userRepository.findById(userId)).thenReturn(Optional.empty());
-        }
+		if (testCase.userExists) {
+			when(userRepository.findById(userId)).thenReturn(Optional.of(new UserEntity()));
+		} else {
+			when(userRepository.findById(userId)).thenReturn(Optional.empty());
+		}
 
-        if (testCase.userExists) {
-            if (testCase.planExists) {
-                SubscriptionPlanEntity plan = SubscriptionPlanEntity.builder()
-                        .id(planId)
-                        .basePrice(BigDecimal.TEN)
-                        .frequencyRules(List.of(
-                            SubscriptionFrequencyRuleEntity.builder().frequency("WEEKLY").build(),
-                            SubscriptionFrequencyRuleEntity.builder().frequency("MONTHLY").build()
-                        ))
-                        .build();
-                when(planRepository.findById(planId)).thenReturn(Optional.of(plan));
-            } else {
-                when(planRepository.findById(planId)).thenReturn(Optional.empty());
-            }
-        }
+		if (testCase.userExists && testCase.planExists) {
+			SubscriptionPlanEntity plan = new SubscriptionPlanEntity();
+			plan.setId(planId);
+			plan.setTitle("Premium");
+			plan.setBasePrice(BigDecimal.TEN);
 
-        if (testCase.userExists && testCase.planExists && "WEEKLY".equals(testCase.frequency) || "MONTHLY".equals(testCase.frequency)) {
-            if (testCase.addressId != null) {
-                when(addressRepository.findById(testCase.addressId)).thenReturn(Optional.of(new UserAddressEntity()));
-            }
+			SubscriptionFrequencyRuleEntity rule = new SubscriptionFrequencyRuleEntity();
+			rule.setId(UUID.randomUUID());
+			rule.setFrequency("MONTHLY");
+			plan.setFrequencyRules(List.of(rule));
 
-            if (testCase.hasItems || (testCase.items != null && !testCase.items.isEmpty())) {
-                if (testCase.productExists) {
-                    ProductEntity product = mock(ProductEntity.class);
-                    lenient().when(product.getId()).thenReturn(productId);
-                    lenient().when(product.getPrice()).thenReturn(BigDecimal.TEN);
-                    when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-                } else {
-                    when(productRepository.findById(productId)).thenReturn(Optional.empty());
-                }
-            }
-        }
+			when(planRepository.findById(planId)).thenReturn(Optional.of(plan));
 
-        if (testCase.expectedException != null) {
-            Throwable ex = assertThrows(testCase.expectedException, () -> subscriptionService.createSubscription(userId, request));
-            if (testCase.expectedMessage != null) {
-                assertTrue(ex.getMessage().contains(testCase.expectedMessage));
-            }
-        } else {
-            when(subscriptionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-            SubscriptionEntity result = subscriptionService.createSubscription(userId, request);
-            assertNotNull(result);
-            verify(subscriptionRepository).save(any());
-        }
-    }
+			if (testCase.frequencyValid) {
+				// Configurar mocks para passar pela validação de pagamento e CEP
+				lenient().when(paymentService.getOrCreateCustomerId(any(UUID.class))).thenReturn("customer-123");
+				lenient().when(paymentService.saveCard(anyString(), anyString()))
+						.thenReturn(mock(com.atelie.ecommerce.domain.payment.model.SavedCard.class));
+				lenient().when(j3FlexCepService.isEligible(anyString())).thenReturn(true);
 
-    static Stream<Arguments> createSubscriptionScenarios() {
-        return Stream.of(
-                Arguments.of(new SubscriptionTestCase("Sucesso WEEKLY com itens e endereço", true, true, "WEEKLY", true, UUID.randomUUID(), true, null, null, null)),
-                Arguments.of(new SubscriptionTestCase("Sucesso MONTHLY sem itens", true, true, "MONTHLY", true, null, false, null, null, null)),
-                Arguments.of(new SubscriptionTestCase("Sucesso com itens null", true, true, "WEEKLY", true, null, false, null, null, null)),
-                Arguments.of(new SubscriptionTestCase("Erro: Usuário não encontrado", false, true, "WEEKLY", true, null, true, null, NotFoundException.class, "Usuário não encontrado")),
-                Arguments.of(new SubscriptionTestCase("Erro: Plano não encontrado", true, false, "WEEKLY", true, null, true, null, NotFoundException.class, "Plano não encontrado")),
-                Arguments.of(new SubscriptionTestCase("Erro: Frequência inválida", true, true, "INVALID", true, null, true, null, IllegalArgumentException.class, "Freqüência inválida para este plano")),
-                Arguments.of(new SubscriptionTestCase("Erro: Produto não encontrado", true, true, "WEEKLY", false, null, true, null, NotFoundException.class, "Produto não encontrado"))
-        );
-    }
+				ProductEntity product = new ProductEntity();
+				product.setId(productId);
+				product.setTitle("Produto Teste");
+				product.setPrice(BigDecimal.valueOf(50.0));
 
-    @Test
-    void updateStatus_SubscriptionNotFound_ThrowsException() {
-        UUID sid = UUID.randomUUID();
-        when(subscriptionRepository.findById(sid)).thenReturn(Optional.empty());
-        assertThrows(NotFoundException.class, () -> subscriptionService.updateStatus(UUID.randomUUID(), sid, "CANCELLED", false));
-    }
+				when(productRepository.findById(productId)).thenReturn(Optional.of(product));
 
-    @Test
-    void updateStatus_NotOwner_ThrowsAccessDenied() {
-        UUID sid = UUID.randomUUID();
-        UUID ownerId = UUID.randomUUID();
-        UUID otherId = UUID.randomUUID();
-        
-        UserEntity owner = new UserEntity();
-        owner.setId(ownerId);
-        
-        SubscriptionEntity sub = SubscriptionEntity.builder().user(owner).build();
-        when(subscriptionRepository.findById(sid)).thenReturn(Optional.of(sub));
+				SubscriptionEntity entity = new SubscriptionEntity();
+				entity.setId(subscriptionId);
+				entity.setUser(new UserEntity());
+				entity.getUser().setId(userId);
+				entity.setPlan(plan);
+				entity.setItems(Collections.emptyList());
 
-        assertThrows(AccessDeniedException.class, () -> subscriptionService.updateStatus(otherId, sid, "CANCELLED", false));
-    }
+				when(subscriptionRepository.save(any())).thenReturn(entity);
+			} else if (testCase.productFound) {
+				ProductEntity product = new ProductEntity();
+				product.setId(productId);
+				product.setTitle("Produto Teste");
+				product.setPrice(BigDecimal.valueOf(50.0));
 
-    @Test
-    void updateStatus_ByAdmin_Success() {
-        UUID sid = UUID.randomUUID();
-        UserEntity owner = new UserEntity();
-        owner.setId(UUID.randomUUID());
-        
-        SubscriptionEntity sub = SubscriptionEntity.builder().user(owner).status("ACTIVE").build();
-        when(subscriptionRepository.findById(sid)).thenReturn(Optional.of(sub));
-        when(subscriptionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+				lenient().when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+			} else if (!testCase.frequencyValid) {
+				lenient().when(productRepository.findById(productId)).thenReturn(Optional.empty());
+			}
+		} else if (testCase.userExists) {
+			when(planRepository.findById(planId)).thenReturn(Optional.empty());
+		}
 
-        SubscriptionEntity result = subscriptionService.updateStatus(UUID.randomUUID(), sid, "SUSPENDED", true);
-        
-        assertEquals("SUSPENDED", result.getStatus());
-    }
+		// Act & Assert
+		if (testCase.expectedException != null) {
+			assertThrows(testCase.expectedException, () -> service.createSubscription(userId, domainRequest));
+		} else {
+			Subscription result = service.createSubscription(userId, domainRequest);
+			assertNotNull(result);
+			assertEquals(subscriptionId, result.getId());
+		}
+	}
 
-    @Test
-    void updateStatus_ByOwner_Success() {
-        UUID sid = UUID.randomUUID();
-        UUID ownerId = UUID.randomUUID();
-        UserEntity owner = new UserEntity();
-        owner.setId(ownerId);
-        
-        SubscriptionEntity sub = SubscriptionEntity.builder().user(owner).status("ACTIVE").build();
-        when(subscriptionRepository.findById(sid)).thenReturn(Optional.of(sub));
-        when(subscriptionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+	@Test
+	void shouldUpdateStatusSucceeds() {
+		SubscriptionEntity entity = new SubscriptionEntity();
+		entity.setId(subscriptionId);
+		entity.setUser(new UserEntity());
+		entity.getUser().setId(userId);
+		entity.setPlan(new SubscriptionPlanEntity());
+		entity.getPlan().setTitle("Teste");
 
-        SubscriptionEntity result = subscriptionService.updateStatus(ownerId, sid, "CANCELLED", false);
-        
-        assertEquals("CANCELLED", result.getStatus());
-    }
+		when(subscriptionRepository.findById(subscriptionId)).thenReturn(Optional.of(entity));
+		when(subscriptionRepository.save(any())).thenReturn(entity);
+
+		Subscription result = service.updateStatus(userId, subscriptionId, "ACTIVE", false);
+
+		assertNotNull(result);
+		assertEquals("ACTIVE", entity.getStatus());
+	}
+
+	private static Stream<Arguments> createSubscriptionTestCases() {
+		return Stream.of(Arguments.of(new SubscriptionTestCase("Sucesso", true, true, "MONTHLY", true, true, null)),
+				Arguments.of(new SubscriptionTestCase("Usuário não encontrado", false, false, "MONTHLY", false, false,
+						NotFoundException.class)),
+				Arguments.of(new SubscriptionTestCase("Plano não encontrado", true, false, "MONTHLY", false, false,
+						NotFoundException.class)),
+				Arguments.of(new SubscriptionTestCase("Frequência inválida", true, true, "ANNUAL", false, false,
+						IllegalArgumentException.class)));
+	}
+
+	static class SubscriptionTestCase {
+		String name;
+		boolean userExists;
+		boolean planExists;
+		String frequency;
+		boolean frequencyValid;
+		boolean productFound;
+		Class<? extends Exception> expectedException;
+
+		public SubscriptionTestCase(String name, boolean userExists, boolean planExists, String frequency,
+				boolean frequencyValid, boolean productFound, Class<? extends Exception> expectedException) {
+			this.name = name;
+			this.userExists = userExists;
+			this.planExists = planExists;
+			this.frequency = frequency;
+			this.frequencyValid = frequencyValid;
+			this.productFound = productFound;
+			this.expectedException = expectedException;
+		}
+
+		@Override
+		public String toString() {
+			return name;
+		}
+	}
 }

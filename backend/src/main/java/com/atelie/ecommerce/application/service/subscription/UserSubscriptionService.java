@@ -1,115 +1,185 @@
 package com.atelie.ecommerce.application.service.subscription;
 
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.customer.repository.JpaUserAddressRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionItemEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
+import com.atelie.ecommerce.domain.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest;
+import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionGateway;
+import com.atelie.ecommerce.domain.subscription.model.Subscription;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.customer.repository.JpaUserAddressRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionItemEntity;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
+
+/**
+ * Serviço de aplicação para gestão de assinaturas (CP-1.5). Refatorado para
+ * isolar a infraestrutura e retornar Modelos de Domínio.
+ */
 @Service
+@RequiredArgsConstructor
 public class UserSubscriptionService {
 
-        private static final Logger log = LoggerFactory.getLogger(UserSubscriptionService.class);
+	private final JpaSubscriptionRepository subscriptionRepository;
+	private final JpaSubscriptionPlanRepository planRepository;
+	private final JpaUserRepository userRepository;
+	private final JpaProductRepository productRepository;
+	private final JpaUserAddressRepository addressRepository;
+	private final SubscriptionGateway subscriptionGateway;
+	private final J3FlexCepService j3FlexCepService;
+	private final PaymentService paymentService;
+	private final SubscriptionCouponService couponService;
 
-        private final JpaSubscriptionRepository subscriptionRepository;
-        private final JpaSubscriptionPlanRepository planRepository;
-        private final JpaUserRepository userRepository;
-        private final JpaProductRepository productRepository;
-        private final JpaUserAddressRepository addressRepository;
+	@Transactional(readOnly = true)
+	public List<Subscription> getUserSubscriptions(UUID userId) {
+		return subscriptionGateway.findByUserId(userId);
+	}
 
-        public UserSubscriptionService(JpaSubscriptionRepository subscriptionRepository,
-                        JpaSubscriptionPlanRepository planRepository,
-                        JpaUserRepository userRepository,
-                        JpaProductRepository productRepository,
-                        JpaUserAddressRepository addressRepository) {
-                this.subscriptionRepository = subscriptionRepository;
-                this.planRepository = planRepository;
-                this.userRepository = userRepository;
-                this.productRepository = productRepository;
-                this.addressRepository = addressRepository;
-        }
+	@Transactional
+	public Subscription createSubscription(UUID userId, SubscriptionRequest request) {
+		var user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
 
-        public List<SubscriptionEntity> getUserSubscriptions(UUID userId) {
-                return subscriptionRepository.findByUserId(userId);
-        }
+		var plan = planRepository.findById(request.planId())
+				.orElseThrow(() -> new NotFoundException("Plano não encontrado"));
 
-        @Transactional
-        public SubscriptionEntity createSubscription(UUID userId, SubscriptionRequestDTO request) {
-                var user = userRepository.findById(userId)
-                                .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
+		// Validar frequência
+        boolean frequencyValid = plan.getFrequencyRules().stream()
+            .anyMatch(frequencyRule -> frequencyRule.getFrequency().equals(request.frequency()));
+		if (!frequencyValid) {
+			throw new IllegalArgumentException("Frequência inválida para este plano");
+		}
 
-                var plan = planRepository.findById(request.planId())
-                                .orElseThrow(() -> new NotFoundException("Plano não encontrado"));
+		// Validar cartão obrigatório
+		if (request.cardToken() == null || request.cardToken().isBlank()) {
+			throw new BusinessException("Cartão de crédito é obrigatório para criar assinatura");
+		}
 
-                var frequencyRule = plan.getFrequencyRules().stream()
-                                .filter(r -> r.getFrequency().equals(request.frequency()))
-                                .findFirst()
-                                .orElseThrow(() -> new IllegalArgumentException("Freqüência inválida para este plano"));
+		// Validar se o cartão é válido (tentar obter customerId e salvar cartão)
+		try {
+			String customerId = paymentService.getOrCreateCustomerId(userId);
+			var savedCard = paymentService.saveCard(customerId, request.cardToken());
+			if (savedCard == null) {
+				throw new BusinessException("Falha ao validar cartão: não foi possível salvar o cartão");
+			}
+        } catch (BusinessException businessException) {
+            throw businessException;
+        } catch (Exception exception) {
+            throw new BusinessException("Falha ao validar cartão: " + exception.getMessage());
+		}
 
-                var address = request.shippingAddressId() != null
-                                ? addressRepository.findById(request.shippingAddressId()).orElse(null)
-                                : null;
+		// Validar CEP com J3Flex
+		String cepToValidate = null;
+		if (request.shippingAddressId() != null) {
+			var address = addressRepository.findById(request.shippingAddressId())
+					.orElseThrow(() -> new NotFoundException("Endereço não encontrado"));
+			cepToValidate = address.getZipCode();
+		} else if (request.useDynamicAddress() != null && request.useDynamicAddress()) {
+			// Buscar endereço principal do usuário
+			var mainAddress = addressRepository.findFirstByUserIdOrderByIsDefaultDescCreatedAtDesc(userId);
+			if (mainAddress.isPresent()) {
+				cepToValidate = mainAddress.get().getZipCode();
+			}
+		}
 
-                SubscriptionEntity subscription = SubscriptionEntity.builder()
-                                .user(user)
-                                .plan(plan)
-                                .frequency(request.frequency())
-                                .status("ACTIVE")
-                                .totalPrice(plan.getBasePrice()) // Simplificado: usa o preço base do plano
-                                .cardToken(request.cardToken())
-                                .shippingAddress(address)
-                                .nextBillingAt(LocalDateTime.now()
-                                                .plusWeeks(request.frequency().equals("WEEKLY") ? 1 : 4)) // Mock
-                                                                                                          // logic
-                                .build();
+		if (cepToValidate != null && !j3FlexCepService.isEligible(cepToValidate)) {
+			throw new IllegalArgumentException("CEP não disponível para entrega. Verifique se sua região é atendida.");
+		}
 
-                if (request.items() != null && !request.items().isEmpty()) {
-                        List<SubscriptionItemEntity> items = request.items().stream()
-                                        .map(itemReq -> {
-                                                var product = productRepository.findById(itemReq.productId())
-                                                                .orElseThrow(
-                                                                                () -> new NotFoundException(
-                                                                                                "Produto não encontrado: "
-                                                                                                                + itemReq.productId()));
-                                                return SubscriptionItemEntity.builder()
-                                                                .subscription(subscription)
-                                                                .product(product)
-                                                                .quantity(itemReq.quantity())
-                                                                .unitPrice(product.getPrice())
-                                                                .build();
-                                        })
-                                        .collect(Collectors.toList());
-                        subscription.setItems(items);
-                }
+		SubscriptionEntity subscription = SubscriptionEntity.builder().user(user).plan(plan).status("ACTIVE")
+				.frequency(request.frequency()).nextBillingAt(LocalDateTime.now().plusMonths(1))
+				.totalPrice(plan.getBasePrice())
+				.useDynamicAddress(request.useDynamicAddress() != null ? request.useDynamicAddress() : true).build();
 
-                return subscriptionRepository.save(subscription);
-        }
+		if (request.shippingAddressId() != null) {
+			var address = addressRepository.findById(request.shippingAddressId())
+					.orElseThrow(() -> new NotFoundException("Endereço não encontrado"));
+			subscription.setShippingAddress(address);
+		}
 
-        @Transactional
-        public SubscriptionEntity updateStatus(UUID requesterId, UUID id, String status, boolean isAdmin) {
-                var subscription = subscriptionRepository.findById(id)
-                                .orElseThrow(() -> new NotFoundException("Assinatura não encontrada"));
-                
-                if (!isAdmin && !subscription.getUser().getId().equals(requesterId)) {
-                        throw new org.springframework.security.access.AccessDeniedException("Você não tem permissão para alterar o status desta assinatura");
-                }
-                
-                subscription.setStatus(status);
-                return subscriptionRepository.save(subscription);
-        }
+		if (request.items() != null && !request.items().isEmpty()) {
+			List<SubscriptionItemEntity> items = request.items().stream().map(itemReq -> {
+				var product = productRepository.findById(itemReq.productId())
+						.orElseThrow(() -> new NotFoundException("Produto não encontrado"));
+
+				return SubscriptionItemEntity.builder().subscription(subscription).product(product)
+						.quantity(itemReq.quantity()).unitPrice(product.getPrice()).build();
+			}).collect(Collectors.toList());
+			subscription.setItems(items);
+
+    // Recalcular total se houver itens
+    BigDecimal itemsTotal = items.stream()
+        .map(subscriptionItem -> subscriptionItem.getUnitPrice().multiply(BigDecimal.valueOf(subscriptionItem.getQuantity())))
+					.reduce(BigDecimal.ZERO, BigDecimal::add);
+			subscription.setTotalPrice(plan.getBasePrice().add(itemsTotal));
+		}
+
+		SubscriptionEntity savedSubscription = subscriptionRepository.save(subscription);
+
+		// Gerar cupons automaticamente se o plano for um pacote de cupons
+		if (Boolean.TRUE.equals(plan.getIsCouponPack())
+				|| (plan.getCouponBundleCount() != null && plan.getCouponBundleCount() > 0)) {
+			couponService.generateCouponsForSubscription(savedSubscription);
+		}
+
+		return toDomain(savedSubscription);
+	}
+
+	@Transactional
+	public void cancelSubscription(UUID userId, UUID subscriptionId) {
+		var subscription = subscriptionRepository.findById(subscriptionId)
+				.orElseThrow(() -> new NotFoundException("Assinatura não encontrada"));
+
+		if (!subscription.getUser().getId().equals(userId)) {
+			throw new org.springframework.security.access.AccessDeniedException("Não autorizado");
+		}
+
+		subscription.setStatus("CANCELLED");
+		subscriptionRepository.save(subscription);
+	}
+
+	@Transactional
+	public Subscription updateStatus(UUID userId, UUID subscriptionId, String status, boolean isAdmin) {
+		var subscription = subscriptionRepository.findById(subscriptionId)
+				.orElseThrow(() -> new NotFoundException("Assinatura não encontrada"));
+
+		if (!isAdmin && !subscription.getUser().getId().equals(userId)) {
+			throw new org.springframework.security.access.AccessDeniedException("Não autorizado");
+		}
+
+		subscription.setStatus(status);
+		return toDomain(subscriptionRepository.save(subscription));
+	}
+
+	private Subscription toDomain(SubscriptionEntity entity) {
+		return Subscription.builder().id(entity.getId()).userId(entity.getUser().getId())
+				.planId(entity.getPlan().getId()).planName(entity.getPlan().getName()).status(
+						entity.getStatus())
+				.totalPrice(
+						entity.getTotalPrice())
+				.frequency(entity.getFrequency()).nextBillingAt(entity.getNextBillingAt())
+				.createdAt(entity.getCreatedAt())
+				.items(entity.getItems() != null
+						? entity.getItems().stream()
+								.map(item -> Subscription.SubscriptionItem.builder()
+										.productId(item.getProduct().getId())
+										.productName(item.getProduct().getTitle())
+										.quantity(item.getQuantity()).unitPrice(item.getUnitPrice()).build())
+								.collect(Collectors.toList())
+						: new java.util.ArrayList<>())
+				.build();
+	}
 }
