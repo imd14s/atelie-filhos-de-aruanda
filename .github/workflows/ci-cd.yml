@@ -169,48 +169,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Extract metadata (store)
-        id: meta-store
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/store
-          tags: |
-            type=sha,prefix=
-            type=ref,event=branch
-
-      - name: Build & Push Store
-        uses: docker/build-push-action@v6
-        with:
-          context: ./store
-          push: true
-          build-args: |
-            VITE_API_URL=${{ secrets.VITE_API_URL }}
-            VITE_GOOGLE_CLIENT_ID=${{ secrets.VITE_GOOGLE_CLIENT_ID }}
-          tags: ${{ steps.meta-store.outputs.tags }}
-          labels: ${{ steps.meta-store.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Extract metadata (dashboard)
-        id: meta-dashboard
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/dashboard
-          tags: |
-            type=sha,prefix=
-            type=ref,event=branch
-
-      - name: Build & Push Dashboard
-        uses: docker/build-push-action@v6
-        with:
-          context: ./dashboard
-          push: true
-          build-args: |
-            VITE_API_URL=${{ secrets.VITE_API_URL }}
-          tags: ${{ steps.meta-dashboard.outputs.tags }}
-          labels: ${{ steps.meta-dashboard.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+    
 
   # =============================================================================
   # Job 3: Deploy — SSH na VPS Hostinger (somente push na branch main)
@@ -246,7 +205,7 @@ jobs:
             docker compose pull
 
             echo "--- Recreate services (zero-downtime) ---"
-            docker compose up -d --remove-orphans --no-deps backend store dashboard
+            docker compose up -d --remove-orphans --no-deps backend
 
             echo "--- Cleanup old images ---"
             docker image prune -f
