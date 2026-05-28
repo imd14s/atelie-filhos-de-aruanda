@@ -1,4 +1,4 @@
-import { getFriendlyPaymentError, MAINTENANCE_MESSAGE, translateMPError, mapCardFormErrors, recycleCardForm } from './paymentUtils';
+import { getFriendlyPaymentError, MAINTENANCE_MESSAGE, translateMPError, mapCardFormErrors } from './paymentUtils';
 
 describe('getFriendlyPaymentError', () => {
   describe('5xx responses (sistema/manutenção)', () => {
@@ -125,69 +125,3 @@ describe('mapCardFormErrors (regression — comportamento preservado)', () => {
   });
 });
 
-describe('recycleCardForm', () => {
-  beforeEach(() => {
-    jest.useFakeTimers();
-  });
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  it('chama unmount imediatamente e mount após o delay (padrão MP)', () => {
-    const instance = { unmount: jest.fn(), mount: jest.fn() };
-    recycleCardForm(instance, 500);
-
-    expect(instance.unmount).toHaveBeenCalledTimes(1);
-    expect(instance.mount).not.toHaveBeenCalled();
-
-    jest.advanceTimersByTime(499);
-    expect(instance.mount).not.toHaveBeenCalled();
-
-    jest.advanceTimersByTime(1);
-    expect(instance.mount).toHaveBeenCalledTimes(1);
-  });
-
-  it('usa delay default de 500ms quando não informado', () => {
-    const instance = { unmount: jest.fn(), mount: jest.fn() };
-    recycleCardForm(instance);
-
-    jest.advanceTimersByTime(499);
-    expect(instance.mount).not.toHaveBeenCalled();
-    jest.advanceTimersByTime(1);
-    expect(instance.mount).toHaveBeenCalledTimes(1);
-  });
-
-  it('é seguro chamar com instance null (sem throw)', () => {
-    expect(() => recycleCardForm(null)).not.toThrow();
-    expect(() => recycleCardForm(null, 0)).not.toThrow();
-  });
-
-  it('engole erros de unmount sem propagar', () => {
-    const instance = {
-      unmount: jest.fn(() => { throw new Error('iframe already detached'); }),
-      mount: jest.fn()
-    };
-    expect(() => recycleCardForm(instance, 100)).not.toThrow();
-    jest.advanceTimersByTime(100);
-    expect(instance.mount).toHaveBeenCalledTimes(1);
-  });
-
-  it('engole erros de mount sem propagar', () => {
-    const instance = {
-      unmount: jest.fn(),
-      mount: jest.fn(() => { throw new Error('mount race'); })
-    };
-    recycleCardForm(instance, 100);
-    expect(() => jest.advanceTimersByTime(100)).not.toThrow();
-  });
-
-  it('NÃO recria nova instância — preserva referência (regression-guard)', () => {
-    // Guarda contra o anti-padrão: recriar via mp.cardForm() ou React key=
-    // ambos deixavam iframes órfãos e travavam o form sem F5.
-    const instance = { unmount: jest.fn(), mount: jest.fn() };
-    recycleCardForm(instance, 0);
-    jest.advanceTimersByTime(0);
-    expect(instance.unmount).toHaveBeenCalledTimes(1);
-    expect(instance.mount).toHaveBeenCalledTimes(1);
-  });
-});

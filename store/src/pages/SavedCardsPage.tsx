@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { CreditCard, Plus, Trash2, ShieldCheck, AlertTriangle, Loader2, AlertCircle } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
 import cardService from '../services/cardService';
 import { useMercadoPago } from '../hooks/useMercadoPago';
+import { CardPayment } from '@mercadopago/sdk-react';
 import { User, Card } from '../types';
-import type { CardFormInstance } from '../types/mercadopago';
-import { translateMPError, mapCardFormErrors } from '../utils/paymentUtils';
+import { translateMPError } from '../utils/paymentUtils';
 import { useToast } from '../context/ToastContext';
 
 interface UserContext {
@@ -23,16 +23,13 @@ const brandLogos: Record<string, string> = {
 
 const SavedCardsPage: React.FC = () => {
     const { user } = useOutletContext<UserContext>();
-    const { mpInstance, loading: mpLoading, isConfigured } = useMercadoPago();
+    const { loading: mpLoading, isConfigured } = useMercadoPago();
     const [cards, setCards] = useState<Card[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [showAddForm, setShowAddForm] = useState<boolean>(false);
     const [saving, setSaving] = useState<boolean>(false);
     const { addToast } = useToast();
-    const cardFormRef = useRef<CardFormInstance | null>(null);
-    // Mantém o callback mais recente em ref para os callbacks do cardForm
-    // sem depender de addToast nas deps do mount — evita reset do iframe
-    // a cada re-render do ToastProvider em mid-input.
+    // Ref mantém o callback mais recente sem invalidar o Brick a cada re-render.
     const addToastRef = useRef(addToast);
     useEffect(() => { addToastRef.current = addToast; }, [addToast]);
 
@@ -43,118 +40,9 @@ const SavedCardsPage: React.FC = () => {
         } else {
             setLoading(false);
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user]);
 
-    /**
-     * Inicializa o cardForm imperativamente — chamada pelo onClick que abre o form.
-     * Evita useEffect reativo (StrictMode duplo-mount + race do DOM em dev deixava
-     * iframes órfãos que travavam os campos sem F5).
-     * Espera: nada. Retorna: void. Idempotente — não recria se já houver instância.
-     */
-    const initCardFormInstance = useCallback(() => {
-        if (cardFormRef.current) return;
-        if (!mpInstance || !isConfigured) return;
-
-        let attempts = 0;
-        const MAX_ATTEMPTS = 30;
-
-        const tryMount = () => {
-            if (cardFormRef.current) return;
-            if (!mpInstance || !isConfigured) return;
-
-            const container = document.getElementById('mp-card-number');
-            if (!container) {
-                if (attempts++ < MAX_ATTEMPTS) {
-                    setTimeout(tryMount, 100);
-                }
-                return;
-            }
-
-            try {
-                const config = mpInstance.cardForm({
-                    amount: '1.0',
-                    autoMount: true,
-                    iframe: true,
-                    form: {
-                        id: 'mp-card-form',
-                        cardNumber: { id: 'mp-card-number', placeholder: '0000 0000 0000 0000' },
-                        expirationDate: { id: 'mp-expiration-date', placeholder: 'MM/AA' },
-                        securityCode: { id: 'mp-security-code', placeholder: 'CVV' },
-                        cardholderName: { id: 'mp-cardholder-name' },
-                        identificationType: { id: 'mp-identification-type' },
-                        identificationNumber: { id: 'mp-identification-number' },
-                        cardholderEmail: { id: 'mp-cardholder-email' },
-                        issuer: { id: 'mp-issuer' },
-                        installments: { id: 'mp-installments' }
-                    },
-                    callbacks: {
-                        onFormMounted: (error: unknown) => {
-                            if (error) {
-                                addToastRef.current('Erro ao carregar campos seguros. Tente recarregar a página.', 'error');
-                                cardFormRef.current = null;
-                            }
-                        },
-                        onSubmit: async (event: React.FormEvent) => {
-                            event.preventDefault();
-                            setSaving(true);
-
-                            try {
-                                if (!cardFormRef.current) return;
-
-                                const formData = cardFormRef.current.getCardFormData();
-                                if (formData.token) {
-                                    await cardService.saveCard(formData.token);
-                                    fetchCards();
-                                    setShowAddForm(false);
-                                    addToastRef.current('Cartão salvo com sucesso!', 'success');
-                                    teardownCardFormInstance();
-                                } else {
-                                    throw new Error('empty_token');
-                                }
-                            } catch (error: unknown) {
-                                console.error(error);
-                                addToastRef.current(translateMPError(error), 'error');
-                            } finally {
-                                setSaving(false);
-                            }
-                        },
-                        onError: (errors: unknown[]) => {
-                            console.error('[SavedCardsPage] Erros no cardForm:', errors);
-                            addToastRef.current(mapCardFormErrors(errors), 'error');
-                            setSaving(false);
-                        }
-                    }
-                });
-
-                cardFormRef.current = config;
-            } catch (mountError) {
-                console.error('[SavedCardsPage] cardForm mount failed:', mountError);
-            }
-        };
-
-        setTimeout(tryMount, 0);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [mpInstance, isConfigured]);
-
-    /**
-     * Desmonta a instância MP e zera a ref. Seguro chamar várias vezes.
-     */
-    const teardownCardFormInstance = useCallback(() => {
-        if (!cardFormRef.current) return;
-        try {
-            cardFormRef.current.unmount();
-        } catch {
-            // SDK pode lançar se iframe já foi removido; ignoramos.
-        }
-        cardFormRef.current = null;
-    }, []);
-
-    // Cleanup quando o componente desmonta de verdade.
-    useEffect(() => {
-        return () => {
-            teardownCardFormInstance();
-        };
-    }, [teardownCardFormInstance]);
     const fetchCards = () => {
         setLoading(true);
         cardService.listCards()
@@ -174,13 +62,6 @@ const SavedCardsPage: React.FC = () => {
         }
     };
 
-    const handleFormSubmit = (event: React.FormEvent) => {
-        event.preventDefault();
-        if (cardFormRef.current) {
-            cardFormRef.current.submit();
-        }
-    };
-
     if (!user) return null;
 
     return (
@@ -195,15 +76,7 @@ const SavedCardsPage: React.FC = () => {
                         <p className="text-gray-500 text-sm mt-1">Gerencie seus métodos de pagamento para compras e assinaturas.</p>
                     </div>
                     <button
-                        onClick={() => {
-                            if (showAddForm) {
-                                teardownCardFormInstance();
-                                setShowAddForm(false);
-                            } else {
-                                setShowAddForm(true);
-                                initCardFormInstance();
-                            }
-                        }}
+                        onClick={() => setShowAddForm(prev => !prev)}
                         className="flex items-center gap-2 bg-[var(--azul-profundo)] text-white px-5 py-2.5 rounded text-sm font-semibold hover:bg-[#0a1e33] transition-colors"
                     >
                         <Plus size={18} />
@@ -241,7 +114,10 @@ const SavedCardsPage: React.FC = () => {
                     </div>
                 )}
 
-                {/* Formulário para Adicionar Cartão */}
+                {/* Formulário para Adicionar Cartão — <CardPayment> Brick.
+                    Por design do Brick: o amount é obrigatório (não há modo "só salvar"),
+                    então enviamos 0.01 simbólico — o token gerado vai para cardService.saveCard
+                    que registra o cartão no customer MP sem cobrar nada de fato. */}
                 {showAddForm && (
                     <div className="bg-white rounded-md shadow-sm border border-gray-200 p-8 mb-6 animate-in fade-in slide-in-from-top-4">
                         <h3 className="text-sm font-bold text-[var(--azul-profundo)] mb-6 flex items-center gap-2">
@@ -260,91 +136,47 @@ const SavedCardsPage: React.FC = () => {
                                 <p className="text-[10px] uppercase font-bold tracking-widest text-gray-400">Os campos seguros serão carregados automaticamente <br /> após a configuração da Chave Pública no Dashboard.</p>
                             </div>
                         ) : (
-                            <div>
-                                <form id="mp-card-form" onSubmit={handleFormSubmit} className="space-y-6">
-                                <input 
-                                    type="email" 
-                                    id="mp-cardholder-email" 
-                                    value={user.email} 
-                                    readOnly 
-                                    className="sr-only" 
-                                    tabIndex={-1} 
-                                    aria-hidden="true" 
-                                />
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="md:col-span-2">
-                                        <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Cartão</label>
-                                        <div id="mp-card-number" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
-                                    </div>
+                            <CardPayment
+                                initialization={{
+                                    amount: 0.01,
+                                    payer: { email: user.email || undefined }
+                                }}
+                                customization={{
+                                    visual: { hideFormTitle: true }
+                                }}
+                                onSubmit={async (cardFormData) => {
+                                    setSaving(true);
+                                    try {
+                                        if (!cardFormData.token) {
+                                            throw new Error('empty_token');
+                                        }
+                                        await cardService.saveCard(cardFormData.token);
+                                        fetchCards();
+                                        setShowAddForm(false);
+                                        addToastRef.current('Cartão salvo com sucesso!', 'success');
+                                    } catch (error: unknown) {
+                                        console.error('[SavedCardsPage] Erro ao salvar cartão:', error);
+                                        addToastRef.current(translateMPError(error), 'error');
+                                    } finally {
+                                        setSaving(false);
+                                    }
+                                }}
+                                onError={(brickError) => {
+                                    console.error('[SavedCardsPage] CardPayment Brick error:', brickError);
+                                    addToastRef.current(translateMPError(brickError), 'error');
+                                    setSaving(false);
+                                }}
+                            />
+                        )}
 
-                                    <div className="md:col-span-2">
-                                        <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Nome do Titular</label>
-                                        <input 
-                                            type="text" 
-                                            id="mp-cardholder-name" 
-                                            placeholder="Como impresso no cartão" 
-                                            className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm uppercase" 
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Vencimento</label>
-                                        <div id="mp-expiration-date" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Código de Segurança</label>
-                                        <div id="mp-security-code" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Tipo de Documento</label>
-                                        <select id="mp-identification-type" className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm"></select>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Documento</label>
-                                        <input 
-                                            type="text" 
-                                            id="mp-identification-number" 
-                                            className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm" 
-                                        />
-                                    </div>
-
-                                    {/* Campos ocultos exigidos pelo SDK do MercadoPago para montar o cardForm */}
-                                    <select id="mp-issuer" className="hidden" aria-hidden="true"></select>
-                                    <select id="mp-installments" className="hidden" aria-hidden="true"></select>
-                                </div>
-
-                                <div className="flex gap-4 pt-4">
-                                    <button
-                                        type="button"
-                                        onClick={() => { teardownCardFormInstance(); setShowAddForm(false); }}
-                                        className="flex-1 px-6 py-3 border border-gray-300 rounded-md text-xs font-bold uppercase tracking-widest text-gray-500 hover:bg-gray-50 transition-colors"
-                                    >
-                                        Cancelar
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        id="mp-form-submit"
-                                        disabled={saving}
-                                        className="flex-1 bg-[var(--azul-profundo)] text-white px-6 py-3 rounded-md text-xs font-bold uppercase tracking-widest hover:bg-[#0a1e33] transition disabled:opacity-50 flex items-center justify-center gap-2"
-                                    >
-                                        {saving ? (
-                                            <>
-                                                <Loader2 size={16} className="animate-spin" />
-                                                Validando...
-                                            </>
-                                        ) : (
-                                            'Salvar Cartão'
-                                        )}
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    )}
-                </div>
-            )}
+                        {saving && (
+                            <div className="mt-4 flex items-center justify-center gap-2 text-xs text-gray-500">
+                                <Loader2 size={14} className="animate-spin" />
+                                Validando cartão...
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* Loading */}
                 {loading ? (
@@ -358,7 +190,7 @@ const SavedCardsPage: React.FC = () => {
                         <h3 className="text-lg font-medium text-gray-800 mb-2">Nenhum cartão salvo</h3>
                         <p className="text-gray-500 text-sm mb-4">Adicione um cartão para agilizar suas compras e assinaturas recorrentes.</p>
                         <button
-                            onClick={() => { setShowAddForm(true); initCardFormInstance(); }}
+                            onClick={() => setShowAddForm(true)}
                             className="text-sm text-blue-600 font-semibold hover:underline"
                         >
                             + Adicionar meu primeiro cartão
