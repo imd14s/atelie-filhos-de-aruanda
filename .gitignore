@@ -33,6 +33,8 @@ client_secret.json
 frontend/coverage/
 dashboard-admin/coverage/
 .vitest-result/
+**/playwright-report/
+**/test-results/
 
 # --- LOGS & TEMP ---
 backend/logs/java_error_in_*.log
