@@ -23,7 +23,7 @@ export function AiConfigPage() {
         try {
             setIsLoading(true);
             const { data } = await api.get('/configs/ai');
-            const geminiConfig = Array.isArray(data) ? data.find((_category: { nomeIa?: string }) => c.nomeIa === 'Gemini') : undefined;
+            const geminiConfig = Array.isArray(data) ? data.find((config: { nomeIa?: string }) => config.nomeIa === 'Gemini') : undefined;
 
             if (geminiConfig) {
                 setFormData(prev => ({
@@ -43,13 +43,13 @@ export function AiConfigPage() {
         loadConfig();
     }, [loadConfig]);
 
-    const handleChange = (_event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const { name, value } = e.target;
+    const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const { name, value } = event.target;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = async (_event: React.FormEvent) => {
-        e.preventDefault();
+    const handleSubmit = async (event: React.FormEvent) => {
+        event.preventDefault();
         setSuccessMsg('');
         setErrorMsg('');
         setIsLoading(true);
@@ -57,10 +57,10 @@ export function AiConfigPage() {
         try {
             await api.post('/configs/ai', formData);
             setSuccessMsg('Configurações salvas com sucesso!');
-        } catch (_error: unknown) {
-            const error = error as { response?: { data?: { detail?: string; message?: string } } };
-            console.error('Erro ao salvar configuração de IA:', error);
-            setErrorMsg(err.response?.data?.detail || err.response?.data?.message || 'Erro ao salvar configuração.');
+        } catch (exception: unknown) {
+            const errorTyped = exception as { response?: { data?: { detail?: string; message?: string } } };
+            console.error('Erro ao salvar configuração de IA:', errorTyped);
+            setErrorMsg(errorTyped.response?.data?.detail || errorTyped.response?.data?.message || 'Erro ao salvar configuração.');
         } finally {
             setIsLoading(false);
         }

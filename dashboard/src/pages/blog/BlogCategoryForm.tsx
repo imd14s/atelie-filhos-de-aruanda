@@ -87,7 +87,7 @@ export function BlogCategoryForm({ id, isOpen, onClose, onSuccess }: BlogCategor
       console.error('Erro ao salvar categoria:', exception);
       let errorMessage = 'Erro ao processar sua solicitação';
       
-      const axiosError = err as { 
+      const axiosError = exception as {
         response?: { 
           status?: number; 
           data?: { message?: string; detail?: string } 

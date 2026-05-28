@@ -196,7 +196,7 @@ export function StockAlertPage() {
                                         return (
                                             <div key={_stockProduct.id} className="bg-white p-4 rounded-xl flex items-center justify-between group cursor-default">
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="text-gray-900 font-semibold text-sm truncate">{_stockProduct.title}</p>
+                                                    <p className="text-gray-900 font-semibold text-sm truncate">{_stockProduct.variants[0]?.title}</p>
                                                     <div className="flex items-center gap-2 mt-1">
                                                         <span className="text-xs text-gray-500 font-medium">Qtd: {_stockProduct.stock}</span>
                                                         {preset && (

@@ -33,7 +33,7 @@ export function TokenModal({ isOpen, onClose, onSave }: TokenModalProps) {
                 <input
                     type="password"
                     value={token}
-                    onChange={(_event) => setToken(e.target.value)}
+                    onChange={(event) => setToken(event.target.value)}
                     placeholder="sk-..."
                     className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-mono text-sm"
                     autoFocus

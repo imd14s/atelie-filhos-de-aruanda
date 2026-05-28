@@ -5,6 +5,9 @@ import type { BlogPostRequest, BlogCategory } from '../../services/api/blog.serv
 import { BlogService } from '../../services/api/blog.service';
 import { MediaService } from '../../services/MediaService';
 import { ProductService, type Product } from '../../services/ProductService';
+
+type FlatProduct = Product & { title?: string; price?: number };
+
 import { getImageUrl } from '../../utils/imageUtils';
 import { useToast } from '../../context/ToastContext';
 import { RichTextEditor } from '../../components/common/RichTextEditor';
@@ -36,8 +39,8 @@ export function BlogPostForm() {
   const [coverError, setCoverError] = useState('');
   
   // Product Selector State (Coupon Pattern)
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [selectedProducts, setSelectedProducts] = useState<Product[]>([]);
+  const [allProducts, setAllProducts] = useState<FlatProduct[]>([]);
+  const [selectedProducts, setSelectedProducts] = useState<FlatProduct[]>([]);
   const [productSearchTerm, setProductSearchTerm] = useState('');
   const [loadingProducts, setLoadingProducts] = useState(false);
 
@@ -64,18 +67,18 @@ export function BlogPostForm() {
 
       setCategories(catData.filter(category => category.active));
 
-      const flattenedProducts: Product[] = [];
+      const flattenedProducts: FlatProduct[] = [];
       productsResp.content.forEach(product => {
         if (product.variants && product.variants.length > 0) {
           product.variants.forEach(variant => {
             flattenedProducts.push({
               ...product,
               id: variant.id || product.id,
-              title: `${product.title} - ${variant.title || [variant.color, variant.size].filter(Boolean).join(' / ') || variant.sku}`,
+              title: `${product.variants[0]?.title ?? ''} - ${variant.title || [variant.color, variant.size].filter(Boolean).join(' / ') || variant.sku}`,
               price: variant.price,
               stock: variant.stock,
               variants: [variant]
-            } as Product);
+            });
           });
         } else {
           flattenedProducts.push(product);

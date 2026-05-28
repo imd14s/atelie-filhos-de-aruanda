@@ -38,7 +38,7 @@ export function ConfigPage() {
         if (!confirm(`Tem certeza que deseja remover a configuração ${keyToDelete}?`)) return;
         try {
             await ConfigService.delete(keyToDelete);
-            setConfigs((prev: SystemConfig[]) => prev.filter(_category => c.configKey !== keyToDelete));
+            setConfigs((prev: SystemConfig[]) => prev.filter(config => config.configKey !== keyToDelete));
             addToast('Configuração removida.', 'success');
         } catch (error) {
             addToast('Não foi possível excluir esta configuração.', 'error');
@@ -46,8 +46,8 @@ export function ConfigPage() {
         }
     }
 
-    const handleSave = async (_event: React.FormEvent) => {
-        e.preventDefault();
+    const handleSave = async (event: React.FormEvent) => {
+        event.preventDefault();
         setIsSaving(true);
         try {
             await ConfigService.upsert({ configKey, configValue });
@@ -153,7 +153,7 @@ export function ConfigPage() {
                             className="w-full border rounded-xl p-3 font-mono uppercase focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="EX: SITE_MAINTENANCE"
                             value={configKey}
-                            onChange={_event => setConfigKey(e.target.value.toUpperCase())}
+                            onChange={event => setConfigKey(event.target.value.toUpperCase())}
                         />
                     </div>
                     <div>
@@ -163,7 +163,7 @@ export function ConfigPage() {
                             className="w-full border rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="true / false / 123"
                             value={configValue}
-                            onChange={_event => setConfigValue(e.target.value)}
+                            onChange={event => setConfigValue(event.target.value)}
                         />
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t">
