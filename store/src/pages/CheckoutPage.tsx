@@ -3,7 +3,7 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, User as UserIcon, Pencil, X } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
-import { orderService } from '../services/orderService';
+import { orderService, configService } from '../services/orderService';
 import marketingService from '../services/marketingService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
@@ -111,7 +111,7 @@ const CheckoutPage: React.FC = () => {
     const [configMissing, setConfigMissing] = useState<{ mp: boolean; shipping: boolean }>({ mp: false, shipping: false });
 
     const { addToast } = useToast();
-    const { mpInstance, loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
+    const { loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
     const pendingOrderRef = useRef<CreateOrderData | null>(null);
     const successRef = useRef<HTMLDivElement>(null);
     const [isPaid, setIsPaid] = useState<boolean>(false);
@@ -332,24 +332,24 @@ useEffect(() => {
     }, [successOrder, isPaid, formData.metodoPagamento]);
 
     const handleFetchInstallments = useCallback(async (amount: number, bin?: string, paymentMethodId?: string) => {
-        if (!mpInstance || !isConfigured) return;
+        if (!isConfigured) return;
         setFetchingInstallments(true);
         try {
-            const installments = await mpInstance.getInstallments({
-                amount: amount.toString(),
-                bin: bin,
-                paymentMethodId: paymentMethodId
-            });
-        if (installments && installments.length > 0) {
-          setInstallmentOptions(installments[0].payer_costs);
-          setSelectedInstallments(installments[0].payer_costs.length > 0 ? installments[0].payer_costs[0].installments : null);
-        }
+            // Antes consultávamos `mpInstance.getInstallments` via SDK MP no client.
+            // Foi removido porque manter o script mp.js v2 carregado em paralelo ao
+            // @mercadopago/sdk-react gerava "MercadoPago has already been initialized".
+            // O endpoint de backend devolve o mesmo shape (payer_costs[]).
+            const installments = await configService.getInstallments(amount, bin, paymentMethodId);
+            if (installments && installments.length > 0) {
+                setInstallmentOptions(installments[0].payer_costs);
+                setSelectedInstallments(installments[0].payer_costs.length > 0 ? installments[0].payer_costs[0].installments : null);
+            }
         } catch (fetchInstallmentsError) {
             console.error('[Checkout] Error fetching installments:', fetchInstallmentsError);
         } finally {
             setFetchingInstallments(false);
         }
-    }, [mpInstance, isConfigured]);
+    }, [isConfigured]);
 
     // Mantém refs sincronizadas com state/callbacks; lidas pelos callbacks
     // do cardForm sem disparar remount do iframe.
@@ -1231,6 +1231,7 @@ const handleRemoveCoupon = () => {
                                                         ) : (
                                                              <div className="md:col-span-2">
                                                                 <CardPayment
+                                                                    id="cardPaymentBrick_checkout"
                                                                     initialization={{
                                                                         // Brick exige amount >= ~R$ 1. Para valores menores ele dispara
                                                                         // card_payment_brick_initialization_failed e iniciaria loop com onError → addToast.

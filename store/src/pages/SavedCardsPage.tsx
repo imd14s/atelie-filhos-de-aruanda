@@ -164,12 +164,19 @@ const SavedCardsPage: React.FC = () => {
                                  * sem disparar /v1/payments. Usamos 10 para margem
                                  * confortável com qualquer bandeira.
                                  */
+                                id="cardPaymentBrick_saved"
                                 initialization={{
                                     amount: 10,
                                     payer: { email: user.email || undefined }
                                 }}
                                 customization={{
-                                    visual: { hideFormTitle: true }
+                                    visual: {
+                                        hideFormTitle: true,
+                                        // texts.formSubmit muda o texto do botão "Pagar" para "Salvar Cartão".
+                                        // Não tipado em ICardPaymentBrickVisual mas documentado em
+                                        // sdk-js/docs/bricks/card-payment.md (CustomTexts).
+                                        texts: { formSubmit: 'Salvar Cartão' }
+                                    } as unknown as object
                                 }}
                                 onSubmit={async (cardFormData) => {
                                     setSaving(true);
