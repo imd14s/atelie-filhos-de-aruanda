@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { CreditCard, Plus, Trash2, ShieldCheck, AlertTriangle, Loader2, AlertCircle } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
 import cardService from '../services/cardService';
 import { useMercadoPago } from '../hooks/useMercadoPago';
-import { CardPayment } from '@mercadopago/sdk-react';
+import CardPaymentBrick from '../components/checkout/CardPaymentBrick';
 import { User, Card } from '../types';
 import { translateMPError } from '../utils/paymentUtils';
 import { useToast } from '../context/ToastContext';
@@ -68,41 +68,7 @@ const SavedCardsPage: React.FC = () => {
         }
     };
 
-    // ───────────────────────────────────────────────────────────────────────
-    // Props ESTÁVEIS para <CardPayment>. O useEffect interno do sdk-react tem
-    // deps em [initialization, customization, onBinChange, onReady, onError, onSubmit];
-    // sem useMemo/useCallback, cada re-render do componente pai (toast, hover,
-    // qualquer setState) cria novas referências e dispara unmount+remount —
-    // apagando tudo que o usuário digitou no iframe MP.
-    // ───────────────────────────────────────────────────────────────────────
-    const brickInitialization = useMemo(() => ({
-        amount: 10, // simbólico — token vai para cardService.saveCard, não /v1/payments
-        payer: { email: user?.email || undefined }
-    }), [user?.email]);
-
-    const brickCustomization = useMemo(() => ({
-        visual: {
-            hideFormTitle: true,
-            texts: { formSubmit: 'Salvar Cartão' },
-            style: {
-                theme: 'default' as const,
-                customVariables: {
-                    baseColor: '#0f2A44',
-                    baseColorFirstVariant: '#C9A24D',
-                    baseColorSecondVariant: '#0f2A44',
-                    outlinePrimaryColor: '#C9A24D',
-                    buttonTextColor: '#FFFFFF',
-                    formBackgroundColor: '#FFFFFF',
-                    borderRadiusFull: '0',
-                    borderRadiusLarge: '0',
-                    borderRadiusMedium: '0',
-                    borderRadiusSmall: '0',
-                    formInputsTextColor: '#0f2A44'
-                }
-            }
-        } as unknown as object
-    }), []);
-
+    // Handlers do Brick — <CardPaymentBrick> wrapper memoiza initialization/customization sozinho.
     const brickOnSubmit = useCallback(async (cardFormData: { token?: string }) => {
         setSaving(true);
         try {
@@ -227,10 +193,11 @@ const SavedCardsPage: React.FC = () => {
                                 </button>
                             </div>
                         ) : (
-                            <CardPayment
-                                id="cardPaymentBrick_saved"
-                                initialization={brickInitialization}
-                                customization={brickCustomization}
+                            <CardPaymentBrick
+                                brickId="cardPaymentBrick_saved"
+                                initialAmount={10}
+                                customerEmail={user.email}
+                                submitText="Salvar Cartão"
                                 onSubmit={brickOnSubmit}
                                 onError={brickOnError}
                             />
