@@ -10,7 +10,7 @@ import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
 import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
-import { CardPayment } from '@mercadopago/sdk-react';
+import CardPaymentBrick from '../components/checkout/CardPaymentBrick';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
 import { getFriendlyPaymentError } from '../utils/paymentUtils';
@@ -358,55 +358,10 @@ useEffect(() => {
     useEffect(() => { addToastRef.current = addToast; }, [addToast]);
     useEffect(() => { handleFetchInstallmentsRef.current = handleFetchInstallments; }, [handleFetchInstallments]);
 
-    // ───────────────────────────────────────────────────────────────────────
-    // Props ESTÁVEIS para <CardPayment>.
-    //
-    // O useEffect interno do @mercadopago/sdk-react/.../cardPayment/index.js:55
-    // tem deps [initialization, customization, onBinChange, onReady, onError, onSubmit].
-    // A cada mudança de QUALQUER uma, o cleanup chama
-    // window.cardPaymentBrickController.unmount() e remonta. Sem useMemo/useCallback,
-    // cada re-render do CheckoutPage cria NOVAS referências, fazendo o Brick
-    // desmontar/remontar a cada keystroke ou toast (= apaga tudo que o usuário
-    // digitou no cartão).
-    // ───────────────────────────────────────────────────────────────────────
-    const brickInitialization = React.useMemo(() => ({
-        amount: Math.max(total, 1),
-        payer: { email: formData.email || undefined }
-    }), [total, formData.email]);
-
-    const brickCustomization = React.useMemo(() => ({
-        visual: {
-            hidePaymentButton: !brickShowsOwnButton,
-            hideFormTitle: true,
-            // CSS custom variables — alinha o Brick com o design do site
-            // (paleta Ateliê: azul-profundo, dourado-suave, branco-off-white).
-            style: {
-                theme: 'default' as const,
-                customVariables: {
-                    baseColor: '#0f2A44',
-                    baseColorFirstVariant: '#C9A24D',
-                    baseColorSecondVariant: '#0f2A44',
-                    successColor: '#16a34a',
-                    errorColor: '#dc2626',
-                    outlinePrimaryColor: '#C9A24D',
-                    outlineSecondaryColor: '#0f2A44',
-                    buttonTextColor: '#FFFFFF',
-                    formBackgroundColor: '#FFFFFF',
-                    borderRadiusFull: '0',
-                    borderRadiusLarge: '0',
-                    borderRadiusMedium: '0',
-                    borderRadiusSmall: '0',
-                    formInputsTextColor: '#0f2A44',
-                    formPadding: '0',
-                    inputVerticalPadding: '0.75rem'
-                }
-            }
-        } as unknown as object,
-        paymentMethods: {
-            maxInstallments: config?.card?.maxInstallments || undefined
-        }
-    }), [brickShowsOwnButton, config?.card?.maxInstallments]);
-
+    // Handlers do Brick — todos com refs estáveis (useCallback). O
+    // <CardPaymentBrick> wrapper memoiza initialization/customization sozinho
+    // e usa useCardPaymentBrick().update({amount}) para sincronizar `total`
+    // sem desmontar o iframe (mesmo padrão da v0.2 `cardForm.update('amount', total)`).
     const brickOnReady = useCallback(() => {
         setBrickShowsOwnButton(false);
     }, []);
@@ -1318,10 +1273,13 @@ const handleRemoveCoupon = () => {
                                                              </div>
                                                         ) : (
                                                              <div className="md:col-span-2">
-                                                                <CardPayment
-                                                                    id="cardPaymentBrick_checkout"
-                                                                    initialization={brickInitialization}
-                                                                    customization={brickCustomization}
+                                                                <CardPaymentBrick
+                                                                    brickId="cardPaymentBrick_checkout"
+                                                                    initialAmount={Math.max(total, 1)}
+                                                                    currentAmount={total}
+                                                                    customerEmail={formData.email}
+                                                                    hidePaymentButton={!brickShowsOwnButton}
+                                                                    maxInstallments={config?.card?.maxInstallments || undefined}
                                                                     onReady={brickOnReady}
                                                                     onSubmit={brickOnSubmit}
                                                                     onError={brickOnError}
