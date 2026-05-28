@@ -312,8 +312,8 @@ describe('ProductsPage Component', () => {
     const rows = tableBody?.querySelectorAll('tr') || [];
     const rowProductData = [...rows].map(tableRow => {
       const titleEl = tableRow.querySelector('[data-testid="product-title"]');
-      const skuEl = row.querySelector('[data-testid="product-sku"]');
-      const stockEl = row.querySelector('[data-testid="product-stock"]');
+            const skuEl = tableRow.querySelector('[data-testid="product-sku"]');
+            const stockEl = tableRow.querySelector('[data-testid="product-stock"]');
       return `${titleEl?.textContent || ''} ${skuEl?.textContent || ''} ${stockEl?.textContent || ''}`;
     });
     expectedTexts.forEach(text => {

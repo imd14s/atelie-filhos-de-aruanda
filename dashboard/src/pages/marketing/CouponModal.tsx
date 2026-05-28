@@ -59,7 +59,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
 
   useEffect(() => {
     if (isOpen) {
-      ProductService.getAll({ size: 1000 }).then(response => setProducts(response.data.content || [])).catch(console.error);
+      ProductService.getAll({ size: 1000 }).then(response => setProducts(response.content || [])).catch(console.error);
       if (initialData) {
         setFormData({
           code: initialData.code || '',
@@ -222,11 +222,11 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
           <div className="border rounded-lg max-h-[200px] overflow-y-auto divide-y bg-gray-50/50">
             {products.length === 0 ? (
               <div className="p-4 text-center text-sm text-gray-500 italic">Carregando produtos...</div>
-            ) : products.filter((product: Product) => !searchTerm || product.title?.toLowerCase().includes(searchTerm.toLowerCase())).length === 0 ? (
+            ) : products.filter((product: Product) => !searchTerm || product.variants[0]?.title?.toLowerCase().includes(searchTerm.toLowerCase())).length === 0 ? (
               <div className="p-4 text-center text-sm text-gray-500">Nenhum produto encontrado.</div>
             ) : (
               products
-                .filter((product: Product) => !searchTerm || product.title?.toLowerCase().includes(searchTerm.toLowerCase()))
+                .filter((product: Product) => !searchTerm || product.variants[0]?.title?.toLowerCase().includes(searchTerm.toLowerCase()))
                 .map((product: Product) => (
                   <label key={product.id} className="flex items-center p-2 hover:bg-white cursor-pointer transition">
                     <input
@@ -245,7 +245,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                       {product.variants?.[0]?.media && product.variants[0].media.length > 0 && (
                         <img src={product.variants[0].media[0].url} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
                       )}
-                      <span className="text-sm text-gray-700 truncate">{product.title}</span>
+                      <span className="text-sm text-gray-700 truncate">{product.variants[0]?.title}</span>
                     </div>
 
                   </label>

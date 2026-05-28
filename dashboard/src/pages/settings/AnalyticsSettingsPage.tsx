@@ -117,7 +117,7 @@ const handleSave = async () => {
                                     type="checkbox"
                                     className="sr-only"
                                     checked={settings.ga4Enabled}
-                                    onChange={(_event) => setSettings({ ...settings, ga4Enabled: e.target.checked })}
+                                    onChange={(event) => setSettings({ ...settings, ga4Enabled: event.target.checked })}
                                 />
                                 <div className={`block w-14 h-8 rounded-full transition-colors ${settings.ga4Enabled ? 'bg-blue-500' : 'bg-gray-200'}`}></div>
                                 <div className={`dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition-transform ${settings.ga4Enabled ? 'transform translate-x-6' : ''}`}></div>
@@ -137,7 +137,7 @@ const handleSave = async () => {
                                     type="text"
                                     placeholder="PV88B2GXXX"
                                     value={(settings.ga4MeasurementId || '').replace('G-', '')}
-                                    onChange={(_event) => setSettings({ ...settings, ga4MeasurementId: `G-${e.target.value.toUpperCase()}` })}
+                                    onChange={(event) => setSettings({ ...settings, ga4MeasurementId: `G-${event.target.value.toUpperCase()}` })}
                                     className="pl-10 w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-2xl focus:border-blue-500 focus:bg-white outline-none transition-all font-medium text-gray-800"
                                 />
                             </div>
@@ -167,7 +167,7 @@ const handleSave = async () => {
                                     type="checkbox"
                                     className="sr-only"
                                     checked={settings.adsEnabled}
-                                    onChange={(_event) => setSettings({ ...settings, adsEnabled: e.target.checked })}
+                                    onChange={(event) => setSettings({ ...settings, adsEnabled: event.target.checked })}
                                 />
                                 <div className={`block w-14 h-8 rounded-full transition-colors ${settings.adsEnabled ? 'bg-yellow-500' : 'bg-gray-200'}`}></div>
                                 <div className={`dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition-transform ${settings.adsEnabled ? 'transform translate-x-6' : ''}`}></div>
@@ -187,7 +187,7 @@ const handleSave = async () => {
                                     type="text"
                                     placeholder="123456789"
                                     value={(settings.adsConversionId || '').replace('AW-', '')}
-                                    onChange={(_event) => setSettings({ ...settings, adsConversionId: `AW-${e.target.value.toUpperCase()}` })}
+                                    onChange={(event) => setSettings({ ...settings, adsConversionId: `AW-${event.target.value.toUpperCase()}` })}
                                     className="pl-12 w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-2xl focus:border-yellow-500 focus:bg-white outline-none transition-all font-medium text-gray-800"
                                 />
                             </div>

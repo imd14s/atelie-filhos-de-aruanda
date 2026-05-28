@@ -59,9 +59,9 @@ const loadSignatures = useCallback(async () => {
         loadSignatures();
     }, [loadSignatures]);
 
-    const handleSelect = (_sigParam: Signature) => {
-        setSelectedId(sig.id || null);
-        setFormData(sig);
+    const handleSelect = (signature: Signature) => {
+        setSelectedId(signature.id || null);
+        setFormData(signature);
     };
 
     const handleNew = () => {
@@ -79,8 +79,8 @@ const loadSignatures = useCallback(async () => {
         });
     };
 
-    const handleSave = async (_event: React.FormEvent) => {
-        e.preventDefault();
+    const handleSave = async (event: React.FormEvent) => {
+        event.preventDefault();
         setIsSaving(true);
         try {
             await api.post('/marketing/signatures', formData);
@@ -105,9 +105,9 @@ const loadSignatures = useCallback(async () => {
         }
     };
 
-    const handleLogoUpload = async (_event: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files[0]) {
-            const file = e.target.files[0];
+    const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        if (event.target.files && event.target.files[0]) {
+            const file = event.target.files[0];
             setIsUploading(true);
             setUploadProgress(0);
             try {
@@ -115,8 +115,8 @@ const loadSignatures = useCallback(async () => {
                     setUploadProgress(progress);
                 });
                 setFormData(prev => ({ ...prev, logoUrl: response.url }));
-            } catch (_exception) {
-                console.error("Upload failed", err);
+            } catch (exception) {
+                console.error("Upload failed", exception);
                 alert("Erro ao fazer upload do logo.");
             } finally {
                 setIsUploading(false);
@@ -191,18 +191,18 @@ const loadSignatures = useCallback(async () => {
                         </div>
                     ) : (
                         <div className="space-y-2">
-                            {signatures.map(_sigParam => (
+                            {signatures.map(signature => (
                                 <button
-                                    key={sig.id}
-                                    onClick={() => handleSelect(sig)}
-                                    className={`w-full text-left p-4 rounded-xl border transition-all flex justify-between items-center ${selectedId === sig.id ? 'border-indigo-600 bg-indigo-50 shadow-md ring-1 ring-indigo-600' : 'bg-white border-gray-200 hover:border-indigo-300'
+                                    key={signature.id}
+                                    onClick={() => handleSelect(signature)}
+                                    className={`w-full text-left p-4 rounded-xl border transition-all flex justify-between items-center ${selectedId === signature.id ? 'border-indigo-600 bg-indigo-50 shadow-md ring-1 ring-indigo-600' : 'bg-white border-gray-200 hover:border-indigo-300'
                                         }`}
                                 >
                                     <div>
-                                        <p className={`font-bold text-sm ${selectedId === sig.id ? 'text-indigo-900' : 'text-gray-700'}`}>{sig.name}</p>
-                                        <p className="text-xs text-gray-500">{sig.ownerName}</p>
+                                        <p className={`font-bold text-sm ${selectedId === signature.id ? 'text-indigo-900' : 'text-gray-700'}`}>{signature.name}</p>
+                                        <p className="text-xs text-gray-500">{signature.ownerName}</p>
                                     </div>
-                                    {selectedId === sig.id && <CheckCircle size={18} className="text-indigo-600" />}
+                                    {selectedId === signature.id && <CheckCircle size={18} className="text-indigo-600" />}
                                 </button>
                             ))}
                         </div>
@@ -232,7 +232,7 @@ const loadSignatures = useCallback(async () => {
                                         <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Nome Interno</label>
                                         <input
                                             type="text" required value={formData.name}
-                                            onChange={_event => setFormData({ ...formData, name: e.target.value })}
+                                            onChange={event => setFormData({ ...formData, name: event.target.value })}
                                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
                                         />
                                     </div>
@@ -240,7 +240,7 @@ const loadSignatures = useCallback(async () => {
                                         <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Seu Nome (Exibido)</label>
                                         <input
                                             type="text" required value={formData.ownerName}
-                                            onChange={_event => setFormData({ ...formData, ownerName: e.target.value })}
+                                            onChange={event => setFormData({ ...formData, ownerName: event.target.value })}
                                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
                                         />
                                     </div>
@@ -248,7 +248,7 @@ const loadSignatures = useCallback(async () => {
                                         <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Cargo / Função</label>
                                         <input
                                             type="text" required value={formData.role}
-                                            onChange={_event => setFormData({ ...formData, role: e.target.value })}
+                                            onChange={event => setFormData({ ...formData, role: event.target.value })}
                                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
                                         />
                                     </div>
@@ -295,7 +295,7 @@ const loadSignatures = useCallback(async () => {
                                         <label className="block text-xs font-bold text-gray-500 uppercase mb-1">WhatsApp</label>
                                         <input
                                             type="text" required value={formData.whatsapp}
-                                            onChange={_event => setFormData({ ...formData, whatsapp: e.target.value })}
+                                            onChange={event => setFormData({ ...formData, whatsapp: event.target.value })}
                                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
                                         />
                                     </div>
@@ -303,7 +303,7 @@ const loadSignatures = useCallback(async () => {
                                         <label className="block text-xs font-bold text-gray-500 uppercase mb-1">E-mail de Contato</label>
                                         <input
                                             type="email" required value={formData.email}
-                                            onChange={_event => setFormData({ ...formData, email: e.target.value })}
+                                            onChange={event => setFormData({ ...formData, email: event.target.value })}
                                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
                                         />
                                     </div>
@@ -318,7 +318,7 @@ const loadSignatures = useCallback(async () => {
                                     <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Nome da Loja</label>
                                     <input
                                         type="text" required value={formData.storeName}
-                                        onChange={_event => setFormData({ ...formData, storeName: e.target.value })}
+                                        onChange={event => setFormData({ ...formData, storeName: event.target.value })}
                                         className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
                                     />
                                 </div>
@@ -326,7 +326,7 @@ const loadSignatures = useCallback(async () => {
                                     <label className="block text-xs font-bold text-gray-500 uppercase mb-1">URL da Loja</label>
                                     <input
                                         type="url" required value={formData.storeUrl}
-                                        onChange={_event => setFormData({ ...formData, storeUrl: e.target.value })}
+                                        onChange={event => setFormData({ ...formData, storeUrl: event.target.value })}
                                         className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
                                     />
                                 </div>
@@ -335,7 +335,7 @@ const loadSignatures = useCallback(async () => {
                                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Lema / Frase de Efeito</label>
                                 <input
                                     type="text" required value={formData.motto}
-                                    onChange={_event => setFormData({ ...formData, motto: e.target.value })}
+                                    onChange={event => setFormData({ ...formData, motto: event.target.value })}
                                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
                                 />
                             </div>

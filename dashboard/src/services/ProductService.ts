@@ -345,7 +345,7 @@ const content = rawContent.map((item: unknown) => {
       }]
     };
 
-    const created = await ProductService.createJson(tempProduct as CreateProductDTO);
+    const created = await ProductService.createJson(tempProduct as unknown as CreateProductDTO);
     const productId = created.data.productId || created.data.id;
 
     const { data } = await api.post<{ title: string, description: string }>(`/products/${productId}/ai-descriptions`);

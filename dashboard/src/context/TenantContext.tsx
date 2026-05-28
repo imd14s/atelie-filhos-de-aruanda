@@ -38,7 +38,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
 
             // Restaurar seleção anterior ou selecionar o primeiro
             const savedId = localStorage.getItem('current_tenant_id');
-            const selected = data.find(_tenant => t.id === savedId) || data[0];
+            const selected = data.find(tenant => tenant.id === savedId) || data[0];
 
             if (selected) {
                 selectTenant(selected);
@@ -55,7 +55,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     }, [loadTenants]);
 
     const switchTenant = (tenantId: string) => {
-        const tenant = tenants.find(_tenant => t.id === tenantId);
+        const tenant = tenants.find(tenant => tenant.id === tenantId);
         if (tenant) {
             selectTenant(tenant);
             // Opcional: Recarregar a página para limpar estados antigos de produtos/pedidos
