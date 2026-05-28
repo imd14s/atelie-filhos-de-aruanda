@@ -13,7 +13,7 @@ import { useMercadoPago } from '../hooks/useMercadoPago';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
 import type { CardFormInstance } from '../types/mercadopago';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
-import { mapCardFormErrors, getFriendlyPaymentError } from '../utils/paymentUtils';
+import { mapCardFormErrors, getFriendlyPaymentError, recycleCardForm } from '../utils/paymentUtils';
 import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, CartItemForTotals } from '../utils/checkoutCalculations';
 import { useToast } from '../context/ToastContext';
 
@@ -113,11 +113,6 @@ const CheckoutPage: React.FC = () => {
     const { addToast } = useToast();
     const { mpInstance, loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
     const cardFormRef = useRef<CardFormInstance | null>(null);
-    // formKey vira a key do container do cardForm e entra nas deps do useEffect de mount.
-    // Incrementá-lo após uma falha de pagamento força o iframe MP a desmontar/remontar,
-    // descartando o token one-shot já consumido e devolvendo um form utilizável ao usuário
-    // sem precisar dar F5 na página. Regressão coberta em paymentUtils.test.ts.
-    const [formKey, setFormKey] = useState<number>(Date.now());
     const pendingOrderRef = useRef<CreateOrderData | null>(null);
     const successRef = useRef<HTMLDivElement>(null);
     const [isPaid, setIsPaid] = useState<boolean>(false);
@@ -359,14 +354,23 @@ useEffect(() => {
 
     // Inicializa/Reseta CardForm.
     // Deps intencionalmente reduzidas a sinalizadores estáveis (mpInstance/
-    // isConfigured/isAddingNewCard/metodoPagamento/formKey). Valores voláteis
+    // isConfigured/isAddingNewCard/metodoPagamento). Valores voláteis
     // (total, selectedInstallments, handleFetchInstallments, addToast) são lidos
     // via refs dentro dos callbacks — caso contrário o iframe MP é desmontado
     // a cada digitação do BIN e o usuário precisa dar refresh.
     useEffect(() => {
+        // StrictMode em dev faz o React rodar mount → cleanup → mount no mesmo
+        // ciclo. Se o MP cardForm fosse criado de forma síncrona dentro do effect,
+        // o cleanup intermediário chamaria unmount() em uma instância recém-criada
+        // — race condition que deixa o iframe MP no DOM mas com event listeners
+        // órfãos: campos abrem visualmente e não aceitam digitação até F5.
+        // Diferir o mount via setTimeout faz com que o cleanup do StrictMode
+        // cancele o timer ANTES de o cardForm ser criado — assim ele só é montado
+        // depois que o React estabilizou (apenas 1x na vida real do componente).
         let mounted = true;
         let retryCount = 0;
         const MAX_RETRIES = 10;
+        let initTimer: ReturnType<typeof setTimeout> | null = null;
 
         const initCardForm = () => {
             if (!mounted) return;
@@ -381,7 +385,7 @@ useEffect(() => {
             if (!container) {
                 if (retryCount < MAX_RETRIES) {
                     retryCount++;
-                    setTimeout(initCardForm, 200);
+                    initTimer = setTimeout(initCardForm, 200);
                 }
                 return;
             }
@@ -389,6 +393,7 @@ useEffect(() => {
             try {
                 const cardFormConfig = mpInstance.cardForm({
                     amount: totalRef.current.toFixed(2),
+                    autoMount: true,
                     iframe: true,
                     form: {
                         id: 'form-checkout',
@@ -438,7 +443,7 @@ useEffect(() => {
                                 }
                             } catch (cardError: unknown) {
                                 addToastRef.current(getFriendlyPaymentError(cardError), 'error');
-                                setFormKey(Date.now());
+                                recycleCardForm(cardFormRef.current);
                             } finally {
                                 setLoading(false);
                                 pendingOrderRef.current = null;
@@ -462,10 +467,18 @@ useEffect(() => {
             }
         };
 
-        initCardForm();
+        // Defere o mount inicial para o próximo macrotask. O cleanup do
+        // StrictMode roda síncrono entre os dois mounts simulados, então
+        // clearTimeout cancela essa primeira tentativa antes do cardForm ser
+        // sequer criado. Só o segundo mount real efetiva initCardForm.
+        initTimer = setTimeout(initCardForm, 0);
 
         return () => {
             mounted = false;
+            if (initTimer) {
+                clearTimeout(initTimer);
+                initTimer = null;
+            }
             if (cardFormRef.current) {
                 try {
                     cardFormRef.current.unmount();
@@ -475,7 +488,7 @@ useEffect(() => {
                 cardFormRef.current = null;
             }
         };
-    }, [mpInstance, isConfigured, isAddingNewCard, formData.metodoPagamento, formKey]);
+    }, [mpInstance, isConfigured, isAddingNewCard, formData.metodoPagamento]);
 
     // Atualiza o valor do formulário sem remontar
     useEffect(() => {
@@ -817,7 +830,7 @@ const handleRemoveCoupon = () => {
  } catch (orderError: unknown) {
  addToast(getFriendlyPaymentError(orderError), 'error');
             setCvv('');
-            setFormKey(Date.now());
+            recycleCardForm(cardFormRef.current);
         } finally {
             setLoading(false);
         }
@@ -1279,7 +1292,7 @@ const handleRemoveCoupon = () => {
                                                                 </div>
                                                             </div>
                                                         ) : (
-                                                             <div key={formKey} className="md:col-span-2">
+                                                             <div className="md:col-span-2">
                                                                  <form id="form-checkout" className="space-y-6">
                                                                      <input 
                                                                          type="email" 

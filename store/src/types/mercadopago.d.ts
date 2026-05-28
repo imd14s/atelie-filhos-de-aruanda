@@ -25,6 +25,7 @@ export interface CardFormInstance {
     payment_method_id?: string
   };
   submit(): void;
+  mount(): void;
   unmount(): void;
   update(field: string, value: unknown): void;
 }
