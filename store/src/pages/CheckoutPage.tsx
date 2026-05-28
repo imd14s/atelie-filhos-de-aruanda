@@ -352,40 +352,29 @@ useEffect(() => {
     useEffect(() => { addToastRef.current = addToast; }, [addToast]);
     useEffect(() => { handleFetchInstallmentsRef.current = handleFetchInstallments; }, [handleFetchInstallments]);
 
-    // Inicializa/Reseta CardForm.
-    // Deps intencionalmente reduzidas a sinalizadores estáveis (mpInstance/
-    // isConfigured/isAddingNewCard/metodoPagamento). Valores voláteis
-    // (total, selectedInstallments, handleFetchInstallments, addToast) são lidos
-    // via refs dentro dos callbacks — caso contrário o iframe MP é desmontado
-    // a cada digitação do BIN e o usuário precisa dar refresh.
-    useEffect(() => {
-        // StrictMode em dev faz o React rodar mount → cleanup → mount no mesmo
-        // ciclo. Se o MP cardForm fosse criado de forma síncrona dentro do effect,
-        // o cleanup intermediário chamaria unmount() em uma instância recém-criada
-        // — race condition que deixa o iframe MP no DOM mas com event listeners
-        // órfãos: campos abrem visualmente e não aceitam digitação até F5.
-        // Diferir o mount via setTimeout faz com que o cleanup do StrictMode
-        // cancele o timer ANTES de o cardForm ser criado — assim ele só é montado
-        // depois que o React estabilizou (apenas 1x na vida real do componente).
-        let mounted = true;
-        let retryCount = 0;
-        const MAX_RETRIES = 10;
-        let initTimer: ReturnType<typeof setTimeout> | null = null;
+    // Monta o cardForm de forma imperativa, chamada do onClick que abre o form.
+    // Evita o useEffect que reage a state — esse padrão sofre com StrictMode
+    // (mount→cleanup→mount em dev), com race na disponibilidade do DOM e com
+    // re-execuções acidentais por mudança de dependência.
+    //
+    // Espera: nada (lê mpInstance/isConfigured/totalRef do escopo).
+    // Retorna: void. Atribui a instância em cardFormRef.current se conseguir.
+    // Idempotente: se já houver instância montada, retorna sem recriar.
+    const initCardFormInstance = useCallback(() => {
+        if (cardFormRef.current) return;
+        if (!mpInstance || !isConfigured) return;
 
-        const initCardForm = () => {
-            if (!mounted) return;
+        let attempts = 0;
+        const MAX_ATTEMPTS = 30; // até ~3s aguardando o DOM ficar pronto após o setState do click
 
-            if (!mpInstance || !isConfigured || !isAddingNewCard || formData.metodoPagamento !== 'card') {
-                return;
-            }
-
+        const tryMount = () => {
             if (cardFormRef.current) return;
+            if (!mpInstance || !isConfigured) return;
 
             const container = document.getElementById('cardNumber');
             if (!container) {
-                if (retryCount < MAX_RETRIES) {
-                    retryCount++;
-                    initTimer = setTimeout(initCardForm, 200);
+                if (attempts++ < MAX_ATTEMPTS) {
+                    setTimeout(tryMount, 100);
                 }
                 return;
             }
@@ -462,33 +451,36 @@ useEffect(() => {
 
                 cardFormRef.current = cardFormConfig;
 
-            } catch (unmountError) {
-                console.error(unmountError);
+            } catch (mountError) {
+                console.error('[Checkout] cardForm mount failed:', mountError);
             }
         };
 
-        // Defere o mount inicial para o próximo macrotask. O cleanup do
-        // StrictMode roda síncrono entre os dois mounts simulados, então
-        // clearTimeout cancela essa primeira tentativa antes do cardForm ser
-        // sequer criado. Só o segundo mount real efetiva initCardForm.
-        initTimer = setTimeout(initCardForm, 0);
+        // setTimeout(0) garante que o React commitou o DOM (o <div id="cardNumber">
+        // só existe após o re-render disparado pelo setState do onClick).
+        setTimeout(tryMount, 0);
+    }, [mpInstance, isConfigured]);
 
+    /**
+     * Desmonta a instância MP atual e libera a ref.
+     * Espera: nada. Retorna: void. Seguro chamar várias vezes.
+     */
+    const teardownCardFormInstance = useCallback(() => {
+        if (!cardFormRef.current) return;
+        try {
+            cardFormRef.current.unmount();
+        } catch {
+            // SDK pode lançar se iframe já foi removido; ignoramos.
+        }
+        cardFormRef.current = null;
+    }, []);
+
+    // Cleanup quando o componente realmente desmonta (não no StrictMode mid-cycle).
+    useEffect(() => {
         return () => {
-            mounted = false;
-            if (initTimer) {
-                clearTimeout(initTimer);
-                initTimer = null;
-            }
-            if (cardFormRef.current) {
-                try {
-                    cardFormRef.current.unmount();
-                } catch {
-                    // Ignore unmount errors
-                }
-                cardFormRef.current = null;
-            }
+            teardownCardFormInstance();
         };
-    }, [mpInstance, isConfigured, isAddingNewCard, formData.metodoPagamento]);
+    }, [teardownCardFormInstance]);
 
     // Atualiza o valor do formulário sem remontar
     useEffect(() => {
@@ -1222,7 +1214,7 @@ const handleRemoveCoupon = () => {
                                 <div className="space-y-4">
                                     {isConfigured && config?.pix.active && (
                                         <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'pix' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
-                                            <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={(event) => setFormData(prev => ({ ...prev, metodoPagamento: event.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
+                                            <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={(event) => { setFormData(prev => ({ ...prev, metodoPagamento: event.target.value as 'pix' | 'card' })); teardownCardFormInstance(); }} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm italic font-bold">PIX</div>
                                                 <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Pix com {effectivePixDiscountPercent}% de desconto</span>
@@ -1232,7 +1224,7 @@ const handleRemoveCoupon = () => {
 
                                     {isConfigured && config?.card.active && (
                                         <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'card' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
-                                            <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={(event) => setFormData(prev => ({ ...prev, metodoPagamento: event.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
+                                            <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={(event) => { setFormData(prev => ({ ...prev, metodoPagamento: event.target.value as 'pix' | 'card' })); if (isAddingNewCard) initCardFormInstance(); }} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm">
                                                     <CreditCard size={20} />
@@ -1258,7 +1250,7 @@ const handleRemoveCoupon = () => {
                                                     {savedCards.map(card => (
                                                         <div
                                                             key={card.id}
-                                                            onClick={() => { setSelectedCardId(card.id); setIsAddingNewCard(false); }}
+                                                            onClick={() => { setSelectedCardId(card.id); setIsAddingNewCard(false); teardownCardFormInstance(); }}
                                                             className={`p-4 border flex items-center justify-between cursor-pointer transition-all ${selectedCardId === card.id && !isAddingNewCard ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white'}`}
                                                         >
                                                             <div className="flex items-center gap-4">
@@ -1272,7 +1264,7 @@ const handleRemoveCoupon = () => {
                                                         </div>
                                                     ))}
                                                     <button
-                                                        onClick={() => { setIsAddingNewCard(true); setSelectedCardId(null); }}
+                                                        onClick={() => { setIsAddingNewCard(true); setSelectedCardId(null); initCardFormInstance(); }}
                                                         className={`p-4 border border-dashed flex items-center justify-center gap-2 font-lato text-[10px] uppercase tracking-widest transition-all ${isAddingNewCard ? 'border-[var(--dourado-suave)] text-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)]/40 hover:border-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)]/60'}`}
                                                     >
                                                         + Novo Cartão

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { CreditCard, Plus, Trash2, ShieldCheck, AlertTriangle, Loader2, AlertCircle } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
@@ -30,10 +30,9 @@ const SavedCardsPage: React.FC = () => {
     const [saving, setSaving] = useState<boolean>(false);
     const { addToast } = useToast();
     const cardFormRef = useRef<CardFormInstance | null>(null);
-    const [formKey, setFormKey] = useState<number>(Date.now());
     // Mantém o callback mais recente em ref para os callbacks do cardForm
-    // sem depender de addToast nas deps do useEffect de mount — evita
-    // remontar o iframe a cada re-render do ToastProvider.
+    // sem depender de addToast nas deps do mount — evita reset do iframe
+    // a cada re-render do ToastProvider em mid-input.
     const addToastRef = useRef(addToast);
     useEffect(() => { addToastRef.current = addToast; }, [addToast]);
 
@@ -46,110 +45,116 @@ const SavedCardsPage: React.FC = () => {
         }
     }, [user]);
 
-    // Inicializa CardForm quando o formulário é exibido e MercadoPago está pronto
-    useEffect(() => {
-        let mounted = true;
-        let retryCount = 0;
-        const MAX_RETRIES = 10;
+    /**
+     * Inicializa o cardForm imperativamente — chamada pelo onClick que abre o form.
+     * Evita useEffect reativo (StrictMode duplo-mount + race do DOM em dev deixava
+     * iframes órfãos que travavam os campos sem F5).
+     * Espera: nada. Retorna: void. Idempotente — não recria se já houver instância.
+     */
+    const initCardFormInstance = useCallback(() => {
+        if (cardFormRef.current) return;
+        if (!mpInstance || !isConfigured) return;
 
-        const initCardForm = () => {
-            if (!mounted) return;
+        let attempts = 0;
+        const MAX_ATTEMPTS = 30;
 
-            if (showAddForm && mpInstance && isConfigured) {
-                // Se já temos uma instância ativa, não reinicializamos sem necessidade
-                if (cardFormRef.current) return;
+        const tryMount = () => {
+            if (cardFormRef.current) return;
+            if (!mpInstance || !isConfigured) return;
 
-                const container = document.getElementById('mp-card-number');
-                if (!container) {
-                    if (retryCount < MAX_RETRIES) {
-                        retryCount++;
-                        setTimeout(initCardForm, 200);
-                    }
-                    return;
+            const container = document.getElementById('mp-card-number');
+            if (!container) {
+                if (attempts++ < MAX_ATTEMPTS) {
+                    setTimeout(tryMount, 100);
                 }
+                return;
+            }
 
-                try {
-                    const config = mpInstance.cardForm({
-                        amount: '1.0',
-                        iframe: true,
-                        form: {
-                            id: 'mp-card-form',
-                            cardNumber: { id: 'mp-card-number', placeholder: '0000 0000 0000 0000' },
-                            expirationDate: { id: 'mp-expiration-date', placeholder: 'MM/AA' },
-                            securityCode: { id: 'mp-security-code', placeholder: 'CVV' },
-                            cardholderName: { id: 'mp-cardholder-name' },
-                            identificationType: { id: 'mp-identification-type' },
-                            identificationNumber: { id: 'mp-identification-number' },
-                            cardholderEmail: { id: 'mp-cardholder-email' },
-                            issuer: { id: 'mp-issuer' },
-                            installments: { id: 'mp-installments' }
+            try {
+                const config = mpInstance.cardForm({
+                    amount: '1.0',
+                    autoMount: true,
+                    iframe: true,
+                    form: {
+                        id: 'mp-card-form',
+                        cardNumber: { id: 'mp-card-number', placeholder: '0000 0000 0000 0000' },
+                        expirationDate: { id: 'mp-expiration-date', placeholder: 'MM/AA' },
+                        securityCode: { id: 'mp-security-code', placeholder: 'CVV' },
+                        cardholderName: { id: 'mp-cardholder-name' },
+                        identificationType: { id: 'mp-identification-type' },
+                        identificationNumber: { id: 'mp-identification-number' },
+                        cardholderEmail: { id: 'mp-cardholder-email' },
+                        issuer: { id: 'mp-issuer' },
+                        installments: { id: 'mp-installments' }
+                    },
+                    callbacks: {
+                        onFormMounted: (error: unknown) => {
+                            if (error) {
+                                addToastRef.current('Erro ao carregar campos seguros. Tente recarregar a página.', 'error');
+                                cardFormRef.current = null;
+                            }
                         },
-                        callbacks: {
-                            onFormMounted: (error: unknown) => {
-                                    if (error) {
-                                        addToastRef.current('Erro ao carregar campos seguros. Tente recarregar a página.', 'error');
-                                        cardFormRef.current = null;
-                                    }
-                                },
-                                onSubmit: async (event: React.FormEvent) => {
-                                    event.preventDefault();
-                                    setSaving(true);
+                        onSubmit: async (event: React.FormEvent) => {
+                            event.preventDefault();
+                            setSaving(true);
 
-                                    try {
-                                        if (!cardFormRef.current) return;
+                            try {
+                                if (!cardFormRef.current) return;
 
-                                        const formData = cardFormRef.current.getCardFormData();
-                                        if (formData.token) {
-                                            await cardService.saveCard(formData.token);
-                                            fetchCards();
-                                            setShowAddForm(false);
-                                            addToastRef.current('Cartão salvo com sucesso!', 'success');
-                                        } else {
-                                            throw new Error('empty_token');
-                                        }
-                                    } catch (error: unknown) {
-                                        console.error(error);
-                                        addToastRef.current(translateMPError(error), 'error');
-                                    } finally {
-                                        setSaving(false);
-                                    }
-                                },
-                                onError: (errors: unknown[]) => {
-                                    console.error('[SavedCardsPage] Erros no cardForm:', errors);
-                                    addToastRef.current(mapCardFormErrors(errors), 'error');
-                                    setSaving(false);
+                                const formData = cardFormRef.current.getCardFormData();
+                                if (formData.token) {
+                                    await cardService.saveCard(formData.token);
+                                    fetchCards();
+                                    setShowAddForm(false);
+                                    addToastRef.current('Cartão salvo com sucesso!', 'success');
+                                    teardownCardFormInstance();
+                                } else {
+                                    throw new Error('empty_token');
                                 }
+                            } catch (error: unknown) {
+                                console.error(error);
+                                addToastRef.current(translateMPError(error), 'error');
+                            } finally {
+                                setSaving(false);
+                            }
+                        },
+                        onError: (errors: unknown[]) => {
+                            console.error('[SavedCardsPage] Erros no cardForm:', errors);
+                            addToastRef.current(mapCardFormErrors(errors), 'error');
+                            setSaving(false);
                         }
-                    });
-                    
-                    cardFormRef.current = config;
-                } catch (error) {
-                    console.error(error);
-                }
+                    }
+                });
+
+                cardFormRef.current = config;
+            } catch (mountError) {
+                console.error('[SavedCardsPage] cardForm mount failed:', mountError);
             }
         };
 
-        if (showAddForm) {
-            initCardForm();
-        }
+        setTimeout(tryMount, 0);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [mpInstance, isConfigured]);
 
+    /**
+     * Desmonta a instância MP e zera a ref. Seguro chamar várias vezes.
+     */
+    const teardownCardFormInstance = useCallback(() => {
+        if (!cardFormRef.current) return;
+        try {
+            cardFormRef.current.unmount();
+        } catch {
+            // SDK pode lançar se iframe já foi removido; ignoramos.
+        }
+        cardFormRef.current = null;
+    }, []);
+
+    // Cleanup quando o componente desmonta de verdade.
+    useEffect(() => {
         return () => {
-            mounted = false;
-// Opção 1: Chamada obrigatória do unmount() para limpar iframes e listeners PCI
-if (cardFormRef.current) {
-  try {
-    cardFormRef.current.unmount();
-  } catch (error) {
-    console.warn("[SavedCards] Unmount error:", error);
-  }
-  cardFormRef.current = null;
-}
+            teardownCardFormInstance();
         };
-        // Deps mínimas: o cardForm precisa ser remontado apenas quando o
-        // form é exibido/escondido, o MP instancia, ou formKey é regenerado.
-        // addToast vai por ref para evitar remount em re-renders do
-        // ToastProvider que invalidariam o iframe em mid-input.
-    }, [showAddForm, mpInstance, isConfigured, formKey]);
+    }, [teardownCardFormInstance]);
     const fetchCards = () => {
         setLoading(true);
         cardService.listCards()
@@ -191,8 +196,13 @@ if (cardFormRef.current) {
                     </div>
                     <button
                         onClick={() => {
-                            if (!showAddForm) setFormKey(Date.now());
-                            setShowAddForm(!showAddForm);
+                            if (showAddForm) {
+                                teardownCardFormInstance();
+                                setShowAddForm(false);
+                            } else {
+                                setShowAddForm(true);
+                                initCardFormInstance();
+                            }
                         }}
                         className="flex items-center gap-2 bg-[var(--azul-profundo)] text-white px-5 py-2.5 rounded text-sm font-semibold hover:bg-[#0a1e33] transition-colors"
                     >
@@ -250,7 +260,7 @@ if (cardFormRef.current) {
                                 <p className="text-[10px] uppercase font-bold tracking-widest text-gray-400">Os campos seguros serão carregados automaticamente <br /> após a configuração da Chave Pública no Dashboard.</p>
                             </div>
                         ) : (
-                            <div key={formKey}>
+                            <div>
                                 <form id="mp-card-form" onSubmit={handleFormSubmit} className="space-y-6">
                                 <input 
                                     type="email" 
@@ -309,7 +319,7 @@ if (cardFormRef.current) {
                                 <div className="flex gap-4 pt-4">
                                     <button
                                         type="button"
-                                        onClick={() => setShowAddForm(false)}
+                                        onClick={() => { teardownCardFormInstance(); setShowAddForm(false); }}
                                         className="flex-1 px-6 py-3 border border-gray-300 rounded-md text-xs font-bold uppercase tracking-widest text-gray-500 hover:bg-gray-50 transition-colors"
                                     >
                                         Cancelar
@@ -348,7 +358,7 @@ if (cardFormRef.current) {
                         <h3 className="text-lg font-medium text-gray-800 mb-2">Nenhum cartão salvo</h3>
                         <p className="text-gray-500 text-sm mb-4">Adicione um cartão para agilizar suas compras e assinaturas recorrentes.</p>
                         <button
-                            onClick={() => setShowAddForm(true)}
+                            onClick={() => { setShowAddForm(true); initCardFormInstance(); }}
                             className="text-sm text-blue-600 font-semibold hover:underline"
                         >
                             + Adicionar meu primeiro cartão
