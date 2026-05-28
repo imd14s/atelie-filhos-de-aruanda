@@ -56,6 +56,55 @@ export const translateMPError = (error: unknown): string => {
 };
 
 /**
+ * pt-BR message used when the system is unavailable, the response is 5xx,
+ * the network failed, or no friendly message could be extracted. Customer-facing.
+ */
+export const MAINTENANCE_MESSAGE =
+  'O sistema está temporariamente indisponível. Estamos passando por manutenção. ' +
+  'Tente novamente em alguns instantes ou entre em contato com nosso suporte.';
+
+/**
+ * Extracts a customer-friendly pt-BR message from any error thrown during
+ * checkout/payment flows. Never exposes raw axios messages
+ * ("Request failed with status code X"), stack traces, exception class names
+ * or any 5xx detail. RFC 7807 fields (response.data.detail / .message) coming
+ * from the backend handlers are already friendly and are forwarded for 4xx.
+ *
+ * @param error - The thrown value (AxiosError, Error, or unknown).
+ * @returns A pt-BR message safe to display to the end user.
+ */
+export const getFriendlyPaymentError = (error: unknown): string => {
+  if (!error) return MAINTENANCE_MESSAGE;
+
+  const axiosLike = error as {
+    response?: { status?: number; data?: { detail?: string; message?: string } };
+    message?: string;
+  };
+  const response = axiosLike.response;
+
+  if (response) {
+    const status = response.status ?? 0;
+    if (status >= 500) return MAINTENANCE_MESSAGE;
+
+    const backendMessage = response.data?.detail || response.data?.message;
+    if (backendMessage && typeof backendMessage === 'string' && backendMessage.trim().length > 0) {
+      return backendMessage;
+    }
+    return MAINTENANCE_MESSAGE;
+  }
+
+  if (error instanceof Error && error.message) {
+    const message = error.message;
+    if (/^Request failed with status code/i.test(message)) return MAINTENANCE_MESSAGE;
+    if (/^Network Error$/i.test(message)) return MAINTENANCE_MESSAGE;
+    if (/timeout of \d+ms exceeded/i.test(message)) return MAINTENANCE_MESSAGE;
+    return message;
+  }
+
+  return MAINTENANCE_MESSAGE;
+};
+
+/**
  * Maps CardForm validation errors into a friendly pt-BR message.
  * @param errors - Array of CardForm field errors (each may carry a `field` name)
  * @returns Friendly pt-BR message pointing to the first invalid field, or empty string

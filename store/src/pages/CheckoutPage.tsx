@@ -13,7 +13,7 @@ import { useMercadoPago } from '../hooks/useMercadoPago';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
 import type { CardFormInstance } from '../types/mercadopago';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
-import { mapCardFormErrors } from '../utils/paymentUtils';
+import { mapCardFormErrors, getFriendlyPaymentError } from '../utils/paymentUtils';
 import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, CartItemForTotals } from '../utils/checkoutCalculations';
 import { useToast } from '../context/ToastContext';
 
@@ -113,7 +113,11 @@ const CheckoutPage: React.FC = () => {
     const { addToast } = useToast();
     const { mpInstance, loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
     const cardFormRef = useRef<CardFormInstance | null>(null);
-    const [formKey] = useState<number>(Date.now()); // setFormKey removed as it's not being used for now
+    // formKey vira a key do container do cardForm e entra nas deps do useEffect de mount.
+    // Incrementá-lo após uma falha de pagamento força o iframe MP a desmontar/remontar,
+    // descartando o token one-shot já consumido e devolvendo um form utilizável ao usuário
+    // sem precisar dar F5 na página. Regressão coberta em paymentUtils.test.ts.
+    const [formKey, setFormKey] = useState<number>(Date.now());
     const pendingOrderRef = useRef<CreateOrderData | null>(null);
     const successRef = useRef<HTMLDivElement>(null);
     const [isPaid, setIsPaid] = useState<boolean>(false);
@@ -433,7 +437,8 @@ useEffect(() => {
                                     await cartService.clear();
                                 }
                             } catch (cardError: unknown) {
-                                addToastRef.current((cardError as { message?: string }).message || "Payment processing error. Check card details.", 'error');
+                                addToastRef.current(getFriendlyPaymentError(cardError), 'error');
+                                setFormKey(Date.now());
                             } finally {
                                 setLoading(false);
                                 pendingOrderRef.current = null;
@@ -810,9 +815,9 @@ const handleRemoveCoupon = () => {
                 await cartService.clear();
             }
  } catch (orderError: unknown) {
- const _errorInfo = orderError as { message?: string };
- addToast((orderError as { message?: string }).message || "Erro ao processar o pedido. Tente novamente.", 'error');
+ addToast(getFriendlyPaymentError(orderError), 'error');
             setCvv('');
+            setFormKey(Date.now());
         } finally {
             setLoading(false);
         }
