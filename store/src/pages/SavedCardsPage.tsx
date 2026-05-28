@@ -28,6 +28,13 @@ const SavedCardsPage: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(true);
     const [showAddForm, setShowAddForm] = useState<boolean>(false);
     const [saving, setSaving] = useState<boolean>(false);
+    // Guarda contra loop infinito: quando o Brick falha na INICIALIZAÇÃO
+    // (ex: amount inválido para os métodos disponíveis), o onError chama
+    // addToast, que dispara re-render do componente, que re-monta o
+    // <CardPayment>, que falha de novo, que chama addToast, ad infinitum.
+    // Ao setar brickFatalError, paramos de renderizar o <CardPayment> e
+    // mostramos uma mensagem estática — quebra o loop e dá ao usuário ação.
+    const [brickFatalError, setBrickFatalError] = useState<string | null>(null);
     const { addToast } = useToast();
     // Ref mantém o callback mais recente sem invalidar o Brick a cada re-render.
     const addToastRef = useRef(addToast);
@@ -40,7 +47,6 @@ const SavedCardsPage: React.FC = () => {
         } else {
             setLoading(false);
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user]);
 
     const fetchCards = () => {
@@ -135,10 +141,31 @@ const SavedCardsPage: React.FC = () => {
                                 <AlertTriangle size={32} className="mx-auto text-amber-500 mb-4 opacity-40" />
                                 <p className="text-[10px] uppercase font-bold tracking-widest text-gray-400">Os campos seguros serão carregados automaticamente <br /> após a configuração da Chave Pública no Dashboard.</p>
                             </div>
+                        ) : brickFatalError ? (
+                            <div className="text-center py-12 border-2 border-dashed border-red-200 rounded-lg bg-red-50/50">
+                                <AlertTriangle size={32} className="mx-auto text-red-500 mb-4" />
+                                <p className="text-xs text-red-700 font-medium mb-4">{brickFatalError}</p>
+                                <button
+                                    onClick={() => { setBrickFatalError(null); setShowAddForm(false); }}
+                                    className="text-xs text-blue-600 font-semibold hover:underline"
+                                >
+                                    Voltar
+                                </button>
+                            </div>
                         ) : (
                             <CardPayment
+                                /*
+                                 * IMPORTANTE: amount mínimo do Brick é >= R$ 1,00.
+                                 * Valores muito baixos (ex: 0.01) causam
+                                 * card_payment_brick_initialization_failed e iniciam
+                                 * loop infinito com onError → addToast → re-render.
+                                 * O amount aqui é SIMBÓLICO — o token gerado vai para
+                                 * cardService.saveCard que registra no customer MP
+                                 * sem disparar /v1/payments. Usamos 10 para margem
+                                 * confortável com qualquer bandeira.
+                                 */
                                 initialization={{
-                                    amount: 0.01,
+                                    amount: 10,
                                     payer: { email: user.email || undefined }
                                 }}
                                 customization={{
@@ -162,7 +189,21 @@ const SavedCardsPage: React.FC = () => {
                                     }
                                 }}
                                 onError={(brickError) => {
+                                    const brickErr = brickError as { type?: string; cause?: string; message?: string };
                                     console.error('[SavedCardsPage] CardPayment Brick error:', brickError);
+
+                                    // Erro crítico de inicialização → setar fatal flag, NÃO chamar
+                                    // addToast (evita loop). O JSX vai re-renderizar mostrando o painel
+                                    // de erro estático em vez do <CardPayment>.
+                                    if (brickErr.type === 'critical' || brickErr.cause?.includes('initialization_failed')) {
+                                        setBrickFatalError(
+                                            'Não foi possível carregar o formulário de cartão agora. ' +
+                                            'Tente novamente em instantes ou entre em contato com o suporte.'
+                                        );
+                                        return;
+                                    }
+
+                                    // Erros não-críticos (validação de campo, etc): mostrar toast normal.
                                     addToastRef.current(translateMPError(brickError), 'error');
                                     setSaving(false);
                                 }}

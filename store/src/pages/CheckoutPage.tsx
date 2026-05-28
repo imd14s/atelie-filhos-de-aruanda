@@ -122,6 +122,11 @@ const CheckoutPage: React.FC = () => {
     // Nesse cenário, o usuário usa o próprio botão do Brick em vez do nosso.
     const [brickShowsOwnButton, setBrickShowsOwnButton] = useState<boolean>(false);
 
+    // Guarda contra loop infinito quando o Brick falha na INICIALIZAÇÃO
+    // (ex: amount inválido para métodos disponíveis). Sem isso o onError
+    // chamaria addToast → re-render → re-mount do Brick → mesmo erro → loop.
+    const [brickFatalError, setBrickFatalError] = useState<string | null>(null);
+
     // Refs sincronizadas com state para callbacks de cartão salvo (handleFetchInstallments).
     const totalRef = useRef<number>(0);
     const selectedInstallmentsRef = useRef<number | null>(null);
@@ -1209,11 +1214,27 @@ const handleRemoveCoupon = () => {
                                                                     <p className="opacity-80">A configuração do Mercado Pago está pendente. Por favor, utilize PIX ou aguarde a ativação pelo administrador.</p>
                                                                 </div>
                                                             </div>
+                                                        ) : brickFatalError ? (
+                                                             <div className="md:col-span-2 bg-red-50 border border-red-200 p-4 rounded text-red-800 text-xs flex items-start gap-3">
+                                                                <AlertTriangle size={18} className="shrink-0" />
+                                                                <div>
+                                                                    <p className="font-bold uppercase tracking-widest mb-1">Não foi possível carregar o cartão</p>
+                                                                    <p className="opacity-80">{brickFatalError}</p>
+                                                                    <button
+                                                                        onClick={() => { setBrickFatalError(null); setFormData(prev => ({ ...prev, metodoPagamento: 'pix' })); }}
+                                                                        className="mt-2 text-blue-700 font-bold hover:underline"
+                                                                    >
+                                                                        Pagar com PIX
+                                                                    </button>
+                                                                </div>
+                                                             </div>
                                                         ) : (
                                                              <div className="md:col-span-2">
                                                                 <CardPayment
                                                                     initialization={{
-                                                                        amount: Math.max(total, 0.01),
+                                                                        // Brick exige amount >= ~R$ 1. Para valores menores ele dispara
+                                                                        // card_payment_brick_initialization_failed e iniciaria loop com onError → addToast.
+                                                                        amount: Math.max(total, 1),
                                                                         payer: { email: formData.email || undefined }
                                                                     }}
                                                                     customization={{
@@ -1226,13 +1247,9 @@ const handleRemoveCoupon = () => {
                                                                         }
                                                                     }}
                                                                     onReady={() => {
-                                                                        // Brick montou — reseta flag de fallback caso tenha sido ativada antes.
                                                                         setBrickShowsOwnButton(false);
                                                                     }}
                                                                     onSubmit={async (cardFormData) => {
-                                                                        // Só é chamado quando brickShowsOwnButton=true (botão interno visível).
-                                                                        // Quando o usuário usa o botão "Finalizar Pedido" nosso, o fluxo
-                                                                        // passa por handleSubmit → submitBrickForm → getFormData.
                                                                         pendingOrderRef.current = pendingOrderRef.current || null;
                                                                         if (pendingOrderRef.current) {
                                                                             pendingOrderRef.current.paymentToken = cardFormData.token;
@@ -1251,7 +1268,19 @@ const handleRemoveCoupon = () => {
                                                                         }
                                                                     }}
                                                                     onError={(brickError) => {
+                                                                        const brickErr = brickError as { type?: string; cause?: string; message?: string };
                                                                         console.error('[Checkout] CardPayment Brick error:', brickError);
+
+                                                                        // Erro crítico de inicialização → setar fatal flag, NÃO chamar
+                                                                        // addToast (que causaria loop de re-render do Brick).
+                                                                        if (brickErr.type === 'critical' || brickErr.cause?.includes('initialization_failed')) {
+                                                                            setBrickFatalError(
+                                                                                'O formulário de cartão não pôde ser carregado. ' +
+                                                                                'Você pode tentar PIX agora ou recarregar a página.'
+                                                                            );
+                                                                            return;
+                                                                        }
+
                                                                         addToastRef.current(getFriendlyPaymentError(brickError), 'error');
                                                                     }}
                                                                 />
