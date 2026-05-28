@@ -1,4 +1,22 @@
- 
+
+export interface PayerCost {
+  installments: number;
+  installment_rate: number;
+  installment_amount: number;
+  total_amount: number;
+  recommended_message: string;
+  labels: string[];
+  payment_method_option_id: string;
+}
+
+export interface InstallmentResult {
+  payment_method_id: string;
+  payment_type_id: string;
+  issuer: { id: string; name: string };
+  payer_costs: PayerCost[];
+  agreements: unknown;
+}
+
 export interface CardFormInstance {
   getCardFormData(): {
     token?: string,
@@ -19,7 +37,7 @@ declare global {
       bin?: string,
       paymentTypeId?: string,
       paymentMethodId?: string
-    }): Promise<any[]>;
+    }): Promise<InstallmentResult[]>;
   }
 
   interface Window {

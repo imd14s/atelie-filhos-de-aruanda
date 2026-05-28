@@ -68,7 +68,7 @@ const response = await api.get('/affiliate/coupon', { headers: TENANT_HEADER });
 if (response.status === 204 || !response.data) return null;
 return response.data;
 } catch (error) {
-const status = (error as any)?.response?.status;
+const status = (error as { response?: { status?: number } })?.response?.status;
 if (status === 404 || status === 204) return null;
 console.error('[creatorService] Error fetching coupon:', error);
 throw error;

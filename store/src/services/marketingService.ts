@@ -14,7 +14,7 @@ import { extractErrorMessage } from './errorUtils';
 const friendlyCouponMessage = (backendMessage: string | undefined | null): string => {
   if (!backendMessage) return 'Não foi possível aplicar este cupom.';
   const trimmed = backendMessage.trim();
-  const map: Record<string, string> = {
+  const messageMap: Record<string, string> = {
     'Código de cupom é obrigatório': 'Digite o código do cupom.',
     'Este cupom expirou.': 'Este cupom expirou e não pode mais ser usado.',
     'Este cupom atingiu o limite de uso.': 'Este cupom não está mais disponível.',
@@ -25,7 +25,7 @@ const friendlyCouponMessage = (backendMessage: string | undefined | null): strin
     'Este cupom é válido apenas para produtos específicos.': 'Este cupom só vale para produtos específicos.',
     'Este cupom não é válido para os produtos no seu carrinho.': 'Este cupom não pode ser aplicado aos produtos do seu carrinho.',
   };
-  if (map[trimmed]) return map[trimmed];
+  if (messageMap[trimmed]) return messageMap[trimmed];
   if (trimmed.startsWith('Valor mínimo para este cupom')) {
     return trimmed.replace('Valor mínimo para este cupom:', 'Compra mínima para este cupom:');
   }

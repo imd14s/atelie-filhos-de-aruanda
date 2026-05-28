@@ -3,7 +3,7 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, User as UserIcon, Pencil, X } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
-import { orderService, configService } from '../services/orderService';
+import { orderService } from '../services/orderService';
 import marketingService from '../services/marketingService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
@@ -537,7 +537,7 @@ useEffect(() => {
         } finally {
             setValidatingCoupon(false);
         }
-    }, [user.id, cart, subtotal]);
+    }, [user.id, cart, subtotal, formData.metodoPagamento]);
 
 const handleApplyCoupon = () => {
   validateCurrentCoupon(couponCode);

@@ -107,7 +107,7 @@ describe('checkoutCalculations', () => {
 
   describe('integration scenario from the bug report', () => {
     it('subtotal 120 + cupom 25% + frete 8.90 + PIX 5% acumulativo = 94.40', () => {
-      const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+      const subtotal = cart.reduce((totalSum, item) => totalSum + item.price * item.quantity, 0);
       const couponDiscount = calculateCouponDiscount(cart, percentageCoupon(25));
       const pixDiscount = calculatePixDiscount(subtotal, couponDiscount, 'pix', 5, true);
       const total = calculateFinalTotal(subtotal, 8.9, couponDiscount, pixDiscount);
