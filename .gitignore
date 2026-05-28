@@ -22,7 +22,7 @@ yarn-error.log*
 .env.*.local
 **/*.env
 **/*.env.*
-!.env.example
+.env.example
 
 # --- DOCKER ---
 postgres_data/
