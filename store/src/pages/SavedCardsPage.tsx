@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { CreditCard, Plus, Trash2, ShieldCheck, AlertTriangle, Loader2, AlertCircle } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
@@ -67,6 +67,80 @@ const SavedCardsPage: React.FC = () => {
             addToast('Erro ao remover cartão.', 'error');
         }
     };
+
+    // ───────────────────────────────────────────────────────────────────────
+    // Props ESTÁVEIS para <CardPayment>. O useEffect interno do sdk-react tem
+    // deps em [initialization, customization, onBinChange, onReady, onError, onSubmit];
+    // sem useMemo/useCallback, cada re-render do componente pai (toast, hover,
+    // qualquer setState) cria novas referências e dispara unmount+remount —
+    // apagando tudo que o usuário digitou no iframe MP.
+    // ───────────────────────────────────────────────────────────────────────
+    const brickInitialization = useMemo(() => ({
+        amount: 10, // simbólico — token vai para cardService.saveCard, não /v1/payments
+        payer: { email: user?.email || undefined }
+    }), [user?.email]);
+
+    const brickCustomization = useMemo(() => ({
+        visual: {
+            hideFormTitle: true,
+            texts: { formSubmit: 'Salvar Cartão' },
+            style: {
+                theme: 'default' as const,
+                customVariables: {
+                    baseColor: '#0f2A44',
+                    baseColorFirstVariant: '#C9A24D',
+                    baseColorSecondVariant: '#0f2A44',
+                    outlinePrimaryColor: '#C9A24D',
+                    buttonTextColor: '#FFFFFF',
+                    formBackgroundColor: '#FFFFFF',
+                    borderRadiusFull: '0',
+                    borderRadiusLarge: '0',
+                    borderRadiusMedium: '0',
+                    borderRadiusSmall: '0',
+                    formInputsTextColor: '#0f2A44'
+                }
+            }
+        } as unknown as object
+    }), []);
+
+    const brickOnSubmit = useCallback(async (cardFormData: { token?: string }) => {
+        setSaving(true);
+        try {
+            if (!cardFormData.token) {
+                throw new Error('empty_token');
+            }
+            await cardService.saveCard(cardFormData.token);
+            // fetchCards é estável o suficiente (declarada acima, captura state via setCards funcional via .then).
+            // O setShowAddForm muda state → re-render → o <CardPayment> desmonta naturalmente
+            // (showAddForm=false, condicional do JSX). Não há mais re-mount enquanto o form está aberto
+            // porque as props são memoizadas.
+            cardService.listCards()
+                .then(data => setCards(data as Card[]))
+                .catch(() => setCards([]));
+            setShowAddForm(false);
+            addToastRef.current('Cartão salvo com sucesso!', 'success');
+        } catch (error: unknown) {
+            console.error('[SavedCardsPage] Erro ao salvar cartão:', error);
+            addToastRef.current(translateMPError(error), 'error');
+        } finally {
+            setSaving(false);
+        }
+    }, []);
+
+    const brickOnError = useCallback((brickError: unknown) => {
+        const brickErr = brickError as { type?: string; cause?: string; message?: string };
+        console.error('[SavedCardsPage] CardPayment Brick error:', brickError);
+
+        if (brickErr.type === 'critical' || brickErr.cause?.includes('initialization_failed')) {
+            setBrickFatalError(
+                'Não foi possível carregar o formulário de cartão agora. ' +
+                'Tente novamente em instantes ou entre em contato com o suporte.'
+            );
+            return;
+        }
+        addToastRef.current(translateMPError(brickError), 'error');
+        setSaving(false);
+    }, []);
 
     if (!user) return null;
 
@@ -154,66 +228,11 @@ const SavedCardsPage: React.FC = () => {
                             </div>
                         ) : (
                             <CardPayment
-                                /*
-                                 * IMPORTANTE: amount mínimo do Brick é >= R$ 1,00.
-                                 * Valores muito baixos (ex: 0.01) causam
-                                 * card_payment_brick_initialization_failed e iniciam
-                                 * loop infinito com onError → addToast → re-render.
-                                 * O amount aqui é SIMBÓLICO — o token gerado vai para
-                                 * cardService.saveCard que registra no customer MP
-                                 * sem disparar /v1/payments. Usamos 10 para margem
-                                 * confortável com qualquer bandeira.
-                                 */
                                 id="cardPaymentBrick_saved"
-                                initialization={{
-                                    amount: 10,
-                                    payer: { email: user.email || undefined }
-                                }}
-                                customization={{
-                                    visual: {
-                                        hideFormTitle: true,
-                                        // texts.formSubmit muda o texto do botão "Pagar" para "Salvar Cartão".
-                                        // Não tipado em ICardPaymentBrickVisual mas documentado em
-                                        // sdk-js/docs/bricks/card-payment.md (CustomTexts).
-                                        texts: { formSubmit: 'Salvar Cartão' }
-                                    } as unknown as object
-                                }}
-                                onSubmit={async (cardFormData) => {
-                                    setSaving(true);
-                                    try {
-                                        if (!cardFormData.token) {
-                                            throw new Error('empty_token');
-                                        }
-                                        await cardService.saveCard(cardFormData.token);
-                                        fetchCards();
-                                        setShowAddForm(false);
-                                        addToastRef.current('Cartão salvo com sucesso!', 'success');
-                                    } catch (error: unknown) {
-                                        console.error('[SavedCardsPage] Erro ao salvar cartão:', error);
-                                        addToastRef.current(translateMPError(error), 'error');
-                                    } finally {
-                                        setSaving(false);
-                                    }
-                                }}
-                                onError={(brickError) => {
-                                    const brickErr = brickError as { type?: string; cause?: string; message?: string };
-                                    console.error('[SavedCardsPage] CardPayment Brick error:', brickError);
-
-                                    // Erro crítico de inicialização → setar fatal flag, NÃO chamar
-                                    // addToast (evita loop). O JSX vai re-renderizar mostrando o painel
-                                    // de erro estático em vez do <CardPayment>.
-                                    if (brickErr.type === 'critical' || brickErr.cause?.includes('initialization_failed')) {
-                                        setBrickFatalError(
-                                            'Não foi possível carregar o formulário de cartão agora. ' +
-                                            'Tente novamente em instantes ou entre em contato com o suporte.'
-                                        );
-                                        return;
-                                    }
-
-                                    // Erros não-críticos (validação de campo, etc): mostrar toast normal.
-                                    addToastRef.current(translateMPError(brickError), 'error');
-                                    setSaving(false);
-                                }}
+                                initialization={brickInitialization}
+                                customization={brickCustomization}
+                                onSubmit={brickOnSubmit}
+                                onError={brickOnError}
                             />
                         )}
 

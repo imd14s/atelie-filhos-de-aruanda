@@ -358,6 +358,94 @@ useEffect(() => {
     useEffect(() => { addToastRef.current = addToast; }, [addToast]);
     useEffect(() => { handleFetchInstallmentsRef.current = handleFetchInstallments; }, [handleFetchInstallments]);
 
+    // ───────────────────────────────────────────────────────────────────────
+    // Props ESTÁVEIS para <CardPayment>.
+    //
+    // O useEffect interno do @mercadopago/sdk-react/.../cardPayment/index.js:55
+    // tem deps [initialization, customization, onBinChange, onReady, onError, onSubmit].
+    // A cada mudança de QUALQUER uma, o cleanup chama
+    // window.cardPaymentBrickController.unmount() e remonta. Sem useMemo/useCallback,
+    // cada re-render do CheckoutPage cria NOVAS referências, fazendo o Brick
+    // desmontar/remontar a cada keystroke ou toast (= apaga tudo que o usuário
+    // digitou no cartão).
+    // ───────────────────────────────────────────────────────────────────────
+    const brickInitialization = React.useMemo(() => ({
+        amount: Math.max(total, 1),
+        payer: { email: formData.email || undefined }
+    }), [total, formData.email]);
+
+    const brickCustomization = React.useMemo(() => ({
+        visual: {
+            hidePaymentButton: !brickShowsOwnButton,
+            hideFormTitle: true,
+            // CSS custom variables — alinha o Brick com o design do site
+            // (paleta Ateliê: azul-profundo, dourado-suave, branco-off-white).
+            style: {
+                theme: 'default' as const,
+                customVariables: {
+                    baseColor: '#0f2A44',
+                    baseColorFirstVariant: '#C9A24D',
+                    baseColorSecondVariant: '#0f2A44',
+                    successColor: '#16a34a',
+                    errorColor: '#dc2626',
+                    outlinePrimaryColor: '#C9A24D',
+                    outlineSecondaryColor: '#0f2A44',
+                    buttonTextColor: '#FFFFFF',
+                    formBackgroundColor: '#FFFFFF',
+                    borderRadiusFull: '0',
+                    borderRadiusLarge: '0',
+                    borderRadiusMedium: '0',
+                    borderRadiusSmall: '0',
+                    formInputsTextColor: '#0f2A44',
+                    formPadding: '0',
+                    inputVerticalPadding: '0.75rem'
+                }
+            }
+        } as unknown as object,
+        paymentMethods: {
+            maxInstallments: config?.card?.maxInstallments || undefined
+        }
+    }), [brickShowsOwnButton, config?.card?.maxInstallments]);
+
+    const brickOnReady = useCallback(() => {
+        setBrickShowsOwnButton(false);
+    }, []);
+
+    const brickOnSubmit = useCallback(async (cardFormData: { token?: string; payment_method_id?: string; issuer_id?: string; installments?: number }) => {
+        // Só chamado quando hidePaymentButton=false (fallback ativo). Quando o
+        // usuário usa nosso botão externo "Finalizar Pedido", o fluxo passa por
+        // handleSubmit → submitBrickForm → window.cardPaymentBrickController.getFormData().
+        const pendingOrder = pendingOrderRef.current;
+        if (!pendingOrder) return;
+        pendingOrder.paymentToken = cardFormData.token;
+        pendingOrder.paymentMethodId = cardFormData.payment_method_id;
+        pendingOrder.issuerId = cardFormData.issuer_id || null;
+        pendingOrder.installments = cardFormData.installments ?? 1;
+        try {
+            const result = await orderService.createOrder(pendingOrder);
+            setSuccessOrder(result);
+            await cartService.clear();
+        } catch (error) {
+            addToastRef.current(getFriendlyPaymentError(error), 'error');
+        } finally {
+            pendingOrderRef.current = null;
+        }
+    }, []);
+
+    const brickOnError = useCallback((brickError: unknown) => {
+        const brickErr = brickError as { type?: string; cause?: string; message?: string };
+        console.error('[Checkout] CardPayment Brick error:', brickError);
+
+        if (brickErr.type === 'critical' || brickErr.cause?.includes('initialization_failed')) {
+            setBrickFatalError(
+                'O formulário de cartão não pôde ser carregado. ' +
+                'Você pode tentar PIX agora ou recarregar a página.'
+            );
+            return;
+        }
+        addToastRef.current(getFriendlyPaymentError(brickError), 'error');
+    }, []);
+
     /**
      * Aciona a tokenização do CardPayment Brick via a API global instalada
      * pelo @mercadopago/sdk-react (`window.cardPaymentBrickController`).
@@ -1232,58 +1320,11 @@ const handleRemoveCoupon = () => {
                                                              <div className="md:col-span-2">
                                                                 <CardPayment
                                                                     id="cardPaymentBrick_checkout"
-                                                                    initialization={{
-                                                                        // Brick exige amount >= ~R$ 1. Para valores menores ele dispara
-                                                                        // card_payment_brick_initialization_failed e iniciaria loop com onError → addToast.
-                                                                        amount: Math.max(total, 1),
-                                                                        payer: { email: formData.email || undefined }
-                                                                    }}
-                                                                    customization={{
-                                                                        visual: {
-                                                                            hidePaymentButton: !brickShowsOwnButton,
-                                                                            hideFormTitle: true
-                                                                        },
-                                                                        paymentMethods: {
-                                                                            maxInstallments: config?.card?.maxInstallments || undefined
-                                                                        }
-                                                                    }}
-                                                                    onReady={() => {
-                                                                        setBrickShowsOwnButton(false);
-                                                                    }}
-                                                                    onSubmit={async (cardFormData) => {
-                                                                        pendingOrderRef.current = pendingOrderRef.current || null;
-                                                                        if (pendingOrderRef.current) {
-                                                                            pendingOrderRef.current.paymentToken = cardFormData.token;
-                                                                            pendingOrderRef.current.paymentMethodId = cardFormData.payment_method_id;
-                                                                            pendingOrderRef.current.issuerId = cardFormData.issuer_id || null;
-                                                                            pendingOrderRef.current.installments = cardFormData.installments ?? 1;
-                                                                            try {
-                                                                                const result = await orderService.createOrder(pendingOrderRef.current);
-                                                                                setSuccessOrder(result);
-                                                                                await cartService.clear();
-                                                                            } catch (error) {
-                                                                                addToastRef.current(getFriendlyPaymentError(error), 'error');
-                                                                            } finally {
-                                                                                pendingOrderRef.current = null;
-                                                                            }
-                                                                        }
-                                                                    }}
-                                                                    onError={(brickError) => {
-                                                                        const brickErr = brickError as { type?: string; cause?: string; message?: string };
-                                                                        console.error('[Checkout] CardPayment Brick error:', brickError);
-
-                                                                        // Erro crítico de inicialização → setar fatal flag, NÃO chamar
-                                                                        // addToast (que causaria loop de re-render do Brick).
-                                                                        if (brickErr.type === 'critical' || brickErr.cause?.includes('initialization_failed')) {
-                                                                            setBrickFatalError(
-                                                                                'O formulário de cartão não pôde ser carregado. ' +
-                                                                                'Você pode tentar PIX agora ou recarregar a página.'
-                                                                            );
-                                                                            return;
-                                                                        }
-
-                                                                        addToastRef.current(getFriendlyPaymentError(brickError), 'error');
-                                                                    }}
+                                                                    initialization={brickInitialization}
+                                                                    customization={brickCustomization}
+                                                                    onReady={brickOnReady}
+                                                                    onSubmit={brickOnSubmit}
+                                                                    onError={brickOnError}
                                                                 />
                                                              </div>
                                                         )}
@@ -1412,8 +1453,10 @@ const handleRemoveCoupon = () => {
                                         <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total)}</span>
                                     </div>
 
-                                    {/* Seletor de Parcelamento Refatorado (Summary) */}
-                                    {formData.metodoPagamento === 'card' && (
+                                    {/* Seletor de parcelamento custom — só para CARTÃO SALVO.
+                                        Para cartão novo, o <CardPayment> Brick mostra suas próprias
+                                        parcelas inline (evita o duplo seletor que aparecia antes). */}
+                                    {formData.metodoPagamento === 'card' && !isAddingNewCard && selectedCardId && (
                                         <div className="mt-4 pt-4 border-t border-[#0f2A44]/5 animate-in fade-in slide-in-from-right-1">
                                             <div className="flex items-center justify-between mb-2">
                                                 <label className="text-[10px] font-bold text-[#0f2A44]/40 uppercase tracking-widest flex items-center gap-2">
@@ -1422,7 +1465,7 @@ const handleRemoveCoupon = () => {
                                                 </label>
                                                 {fetchingInstallments && <Loader2 size={12} className="animate-spin text-[var(--dourado-suave)]" />}
                                             </div>
-                                            
+
         <select
           value={selectedInstallments ?? ''}
           onChange={(event) => setSelectedInstallments(Number(event.target.value))}
@@ -1440,12 +1483,6 @@ const handleRemoveCoupon = () => {
             <option value="" disabled>Aguarde as opções de parcelamento...</option>
           )}
                                             </select>
-                                            
-                                            {installmentOptions.length === 0 && !fetchingInstallments && isAddingNewCard && (
-                                                <p className="text-[9px] text-[#0f2A44]/40 mt-2 font-lato uppercase tracking-wider italic">
-                                                    * Digite o cartão para ver as parcelas
-                                                </p>
-                                            )}
                                         </div>
                                     )}
                                 </div>
