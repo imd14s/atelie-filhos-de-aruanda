@@ -4,10 +4,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.stream.Stream;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 @DisplayName("AuthCookieHelper DDT Tests")
@@ -29,7 +33,49 @@ class AuthCookieHelperDDTTest {
 		assertTrue(setCookie.contains("HttpOnly"));
 		assertEquals(scenario.expectedSecure, setCookie.contains("Secure"));
 		assertTrue(setCookie.contains("SameSite=" + scenario.expectedSameSite));
-		assertTrue(setCookie.contains("Max-Age=604800")); // 7 days
+		assertTrue(setCookie.contains("Max-Age=900")); // 15 minutes (aligned with JWT TTL)
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("cookieScenarios")
+	@DisplayName("[DDT] addRefreshCookie issues a 30-day HttpOnly cookie with refresh_token_{app} name")
+	void addRefreshCookie_Scenarios(CookieScenario scenario) {
+		AuthCookieHelper helper = new AuthCookieHelper(scenario.profile);
+		MockHttpServletResponse response = new MockHttpServletResponse();
+		String expectedRefreshName = scenario.expectedName.replace("auth_token_", "refresh_token_");
+
+		helper.addRefreshCookie(response, "rotating-refresh-token", scenario.appId);
+
+		String setCookie = response.getHeader("Set-Cookie");
+		assertNotNull(setCookie);
+		assertTrue(setCookie.contains(expectedRefreshName));
+		assertTrue(setCookie.contains("rotating-refresh-token"));
+		assertTrue(setCookie.contains("HttpOnly"));
+		assertEquals(scenario.expectedSecure, setCookie.contains("Secure"));
+		assertTrue(setCookie.contains("SameSite=" + scenario.expectedSameSite));
+		assertTrue(setCookie.contains("Max-Age=2592000")); // 30 days
+	}
+
+	@Test
+	@DisplayName("[DDT] extractRefreshToken returns the cookie value scoped to the requested appId")
+	void extractRefreshToken_ScopedByAppId() {
+		AuthCookieHelper helper = new AuthCookieHelper("test");
+		MockHttpServletRequest request = new MockHttpServletRequest();
+		request.setCookies(new Cookie("refresh_token_customer", "customer-value"),
+				new Cookie("refresh_token_admin", "admin-value"));
+
+		assertEquals("customer-value", helper.extractRefreshToken(request, "store"));
+		assertEquals("admin-value", helper.extractRefreshToken(request, "dashboard"));
+	}
+
+	@Test
+	@DisplayName("[DDT] extractRefreshToken returns null when the scoped cookie is missing")
+	void extractRefreshToken_MissingCookieReturnsNull() {
+		AuthCookieHelper helper = new AuthCookieHelper("test");
+		MockHttpServletRequest request = new MockHttpServletRequest();
+		request.setCookies(new Cookie("refresh_token_admin", "admin-value"));
+
+		assertNull(helper.extractRefreshToken(request, "store"));
 	}
 
 	@ParameterizedTest(name = "{0}")

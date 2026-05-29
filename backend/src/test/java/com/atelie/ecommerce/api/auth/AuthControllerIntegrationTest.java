@@ -24,11 +24,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.atelie.ecommerce.application.dto.auth.GoogleLoginRequest;
+import com.atelie.ecommerce.application.dto.auth.IssuedRefreshToken;
 import com.atelie.ecommerce.application.dto.auth.LoginRequest;
 import com.atelie.ecommerce.application.dto.auth.LoginResponse;
 import com.atelie.ecommerce.application.dto.auth.RegisterRequest;
 import com.atelie.ecommerce.application.dto.auth.VerifyRequest;
 import com.atelie.ecommerce.application.service.auth.AuthService;
+import com.atelie.ecommerce.application.service.auth.RefreshTokenService;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -55,13 +57,21 @@ public class AuthControllerIntegrationTest {
 	@MockBean
 	private AuthService authService;
 
+	@MockBean
+	private RefreshTokenService refreshTokenService;
+
 	@DisplayName("DDT: Integração de Login - Status Codes e Cookies")
 	@ParameterizedTest(name = "{0}: login({1}) deve retornar {2}")
 	@MethodSource("provideLoginScenarios")
 	void login_DDT(String scenario, LoginRequest request, int expectedStatus, String securityLevel) throws Exception {
 
 		if (expectedStatus == 200) {
-			given(authService.login(anyString(), anyString(), anyString())).willReturn(new LoginResponse("mock-token"));
+			given(authService.login(anyString(), anyString(), anyString()))
+					.willReturn(LoginResponse.builder().token("mock-token").id(java.util.UUID.randomUUID()).build());
+			given(refreshTokenService.issue(any(), anyString(), anyString(), anyString(),
+					any(java.time.Duration.class)))
+					.willReturn(new IssuedRefreshToken("mock-refresh", java.util.UUID.randomUUID(),
+							java.time.LocalDateTime.now().plusDays(30), java.util.UUID.randomUUID(), "store"));
 		} else if (expectedStatus == 401) {
 			given(authService.login(anyString(), anyString(), anyString()))
 					.willThrow(new BadCredentialsException("Invalid"));
@@ -96,7 +106,12 @@ public class AuthControllerIntegrationTest {
         request.setGoogleId("google-123");
 
         if (expectedStatus == 200) {
-            given(authService.googleLogin(any(GoogleLoginRequest.class), anyString())).willReturn(new LoginResponse("mock-token"));
+            given(authService.googleLogin(any(GoogleLoginRequest.class), anyString()))
+                    .willReturn(LoginResponse.builder().token("mock-token").id(java.util.UUID.randomUUID()).build());
+            given(refreshTokenService.issue(any(), anyString(), anyString(), anyString(),
+                    any(java.time.Duration.class)))
+                    .willReturn(new IssuedRefreshToken("mock-refresh", java.util.UUID.randomUUID(),
+                            java.time.LocalDateTime.now().plusDays(30), java.util.UUID.randomUUID(), "store"));
         } else if (expectedStatus == 422) {
             given(authService.googleLogin(any(GoogleLoginRequest.class), anyString()))
                     .willThrow(new IllegalArgumentException("Invalid Google access token."));
