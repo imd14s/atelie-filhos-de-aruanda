@@ -4,7 +4,7 @@ import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
 import cardService from '../services/cardService';
 import { useMercadoPago } from '../hooks/useMercadoPago';
-import CardPaymentBrick from '../components/checkout/CardPaymentBrick';
+import SaveCardForm from '../components/cards/SaveCardForm';
 import { User, Card } from '../types';
 import { translateMPError } from '../utils/paymentUtils';
 import { useToast } from '../context/ToastContext';
@@ -28,15 +28,8 @@ const SavedCardsPage: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(true);
     const [showAddForm, setShowAddForm] = useState<boolean>(false);
     const [saving, setSaving] = useState<boolean>(false);
-    // Guarda contra loop infinito: quando o Brick falha na INICIALIZAÇÃO
-    // (ex: amount inválido para os métodos disponíveis), o onError chama
-    // addToast, que dispara re-render do componente, que re-monta o
-    // <CardPayment>, que falha de novo, que chama addToast, ad infinitum.
-    // Ao setar brickFatalError, paramos de renderizar o <CardPayment> e
-    // mostramos uma mensagem estática — quebra o loop e dá ao usuário ação.
-    const [brickFatalError, setBrickFatalError] = useState<string | null>(null);
     const { addToast } = useToast();
-    // Ref mantém o callback mais recente sem invalidar o Brick a cada re-render.
+    // Ref mantém o callback mais recente sem invalidar memoizations.
     const addToastRef = useRef(addToast);
     useEffect(() => { addToastRef.current = addToast; }, [addToast]);
 
@@ -68,44 +61,26 @@ const SavedCardsPage: React.FC = () => {
         }
     };
 
-    // Handlers do Brick — <CardPaymentBrick> wrapper memoiza initialization/customization sozinho.
-    const brickOnSubmit = useCallback(async (cardFormData: { token?: string }) => {
+    // Recebe o token gerado pelo SaveCardForm (SecureFields) e o persiste via
+    // POST /api/customer/cards. Sem amount/parcelas — apenas tokenização e
+    // registro no customer MP. Em caso de falha, propaga o erro pro form para
+    // exibir a mensagem técnica e mantém o form aberto.
+    const handleTokenizedCard = useCallback(async (token: string) => {
         setSaving(true);
         try {
-            if (!cardFormData.token) {
-                throw new Error('empty_token');
-            }
-            await cardService.saveCard(cardFormData.token);
-            // fetchCards é estável o suficiente (declarada acima, captura state via setCards funcional via .then).
-            // O setShowAddForm muda state → re-render → o <CardPayment> desmonta naturalmente
-            // (showAddForm=false, condicional do JSX). Não há mais re-mount enquanto o form está aberto
-            // porque as props são memoizadas.
+            await cardService.saveCard(token);
             cardService.listCards()
                 .then(data => setCards(data as Card[]))
                 .catch(() => setCards([]));
             setShowAddForm(false);
             addToastRef.current('Cartão salvo com sucesso!', 'success');
-        } catch (error: unknown) {
-            console.error('[SavedCardsPage] Erro ao salvar cartão:', error);
-            addToastRef.current(translateMPError(error), 'error');
+        } catch (saveError: unknown) {
+            console.error('[SavedCardsPage] Erro ao salvar cartão:', saveError);
+            addToastRef.current(translateMPError(saveError), 'error');
+            throw saveError;
         } finally {
             setSaving(false);
         }
-    }, []);
-
-    const brickOnError = useCallback((brickError: unknown) => {
-        const brickErr = brickError as { type?: string; cause?: string; message?: string };
-        console.error('[SavedCardsPage] CardPayment Brick error:', brickError);
-
-        if (brickErr.type === 'critical' || brickErr.cause?.includes('initialization_failed')) {
-            setBrickFatalError(
-                'Não foi possível carregar o formulário de cartão agora. ' +
-                'Tente novamente em instantes ou entre em contato com o suporte.'
-            );
-            return;
-        }
-        addToastRef.current(translateMPError(brickError), 'error');
-        setSaving(false);
     }, []);
 
     if (!user) return null;
@@ -152,18 +127,19 @@ const SavedCardsPage: React.FC = () => {
                         <div>
                             <p className="text-sm text-gray-800 font-semibold mb-1">Seus dados estão seguros</p>
                             <p className="text-xs text-gray-500">Os cartões são tokenizados pelo Mercado Pago. Nunca armazenamos dados sensíveis do cartão diretamente.</p>
-                            <p className="text-[10px] text-amber-600 font-medium mt-2 flex items-center gap-1">
+                            <p className="text-[10px] text-gray-500 font-medium mt-2 flex items-center gap-1">
                                 <AlertCircle size={10} />
-                                Uma pequena cobrança temporária poderá ser feita para validar o cartão e será estornada imediatamente.
+                                Adicionar um cartão a esta conta não gera cobrança alguma.
                             </p>
                         </div>
                     </div>
                 )}
 
-                {/* Formulário para Adicionar Cartão — <CardPayment> Brick.
-                    Por design do Brick: o amount é obrigatório (não há modo "só salvar"),
-                    então enviamos 0.01 simbólico — o token gerado vai para cardService.saveCard
-                    que registra o cartão no customer MP sem cobrar nada de fato. */}
+                {/* Formulário de adição — SecureFields do MP (apenas tokenização).
+                    Sem amount, sem parcelas, sem botão "Pagar": o SaveCardForm gera
+                    o token via createCardToken() e o pai registra o cartão via
+                    POST /api/customer/cards. Diferente do CardPayment Brick, este
+                    fluxo NÃO dispara cobrança em nenhuma etapa. */}
                 {showAddForm && (
                     <div className="bg-white rounded-md shadow-sm border border-gray-200 p-8 mb-6 animate-in fade-in slide-in-from-top-4">
                         <h3 className="text-sm font-bold text-[var(--azul-profundo)] mb-6 flex items-center gap-2">
@@ -181,33 +157,8 @@ const SavedCardsPage: React.FC = () => {
                                 <AlertTriangle size={32} className="mx-auto text-amber-500 mb-4 opacity-40" />
                                 <p className="text-[10px] uppercase font-bold tracking-widest text-gray-400">Os campos seguros serão carregados automaticamente <br /> após a configuração da Chave Pública no Dashboard.</p>
                             </div>
-                        ) : brickFatalError ? (
-                            <div className="text-center py-12 border-2 border-dashed border-red-200 rounded-lg bg-red-50/50">
-                                <AlertTriangle size={32} className="mx-auto text-red-500 mb-4" />
-                                <p className="text-xs text-red-700 font-medium mb-4">{brickFatalError}</p>
-                                <button
-                                    onClick={() => { setBrickFatalError(null); setShowAddForm(false); }}
-                                    className="text-xs text-blue-600 font-semibold hover:underline"
-                                >
-                                    Voltar
-                                </button>
-                            </div>
                         ) : (
-                            <CardPaymentBrick
-                                brickId="cardPaymentBrick_saved"
-                                initialAmount={10}
-                                customerEmail={user.email}
-                                submitText="Salvar Cartão"
-                                onSubmit={brickOnSubmit}
-                                onError={brickOnError}
-                            />
-                        )}
-
-                        {saving && (
-                            <div className="mt-4 flex items-center justify-center gap-2 text-xs text-gray-500">
-                                <Loader2 size={14} className="animate-spin" />
-                                Validando cartão...
-                            </div>
+                            <SaveCardForm onTokenize={handleTokenizedCard} saving={saving} />
                         )}
                     </div>
                 )}
