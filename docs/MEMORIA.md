@@ -4,6 +4,54 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Upload de mídia retorna 500 NoSuchBucketException em produção (2026-05-29)
+
+### Problema Identificado
+Em produção, ao tentar fazer upload de mídia (ex: foto de perfil na página `/perfil`), o endpoint `POST /api/media` retornava 500 Internal Server Error com `NoSuchBucketException: The specified bucket does not exist`. O usuário reportou como "erro ao salvar assinatura" mas o erro real era no upload de foto de perfil — ambos convivem na mesma página `/perfil`.
+
+### Causa Raiz
+Dois bugs combinados:
+
+1. **`application-prod.yml` hardcodeia `provider: s3`**: A propriedade `app.storage.provider` no profile `prod` (linha 28) estava hardcoded como `s3`, ignorando completamente a variável de ambiente `STORAGE_PROVIDER=local`. No Spring Boot, propriedades do profile específico sobrescrevem as do `application.yml` base. Mesmo que o `.env` e o `docker-compose.yml` repassem `STORAGE_PROVIDER=local`, o profile `prod` forçava `s3`.
+
+2. **Bucket MinIO `atelie-media` nunca é criado**: O `docker-compose.yml` sobe o MinIO mas não possui nenhum passo de inicialização do bucket. Não há `@PostConstruct` no `S3Config`, nem init container com `mc mb`. Quando `S3StorageService.uploadToS3()` faz `s3Client.putObject(bucket="atelie-media", ...)`, o MinIO retorna `NoSuchBucketException`.
+
+Fluxo do erro: `ProfilePage.handleUploadCrop → POST /api/media → MediaController → S3MediaStorageService → S3StorageService.uploadToS3 → s3Client.putObject → NoSuchBucketException → GlobalExceptionHandler.handleGenericException → 500`
+
+### Solução Adotada
+
+1. **`application-prod.yml`**: Trocado `provider: s3` por `provider: ${STORAGE_PROVIDER:s3}`. Agora a variável de ambiente é respeitada; o default `s3` é mantido caso a variável não esteja definida.
+
+2. **`S3Config.java`**: Adicionado `@PostConstruct ensureBucketExists()` que chama `s3Client.createBucket(CreateBucketRequest)` ao iniciar. `BucketAlreadyOwnedByYouException` e `BucketAlreadyExistsException` são tratados como sucesso (idempotente). Outras falhas são logadas como WARN mas não impedem o startup.
+
+3. **`GlobalExceptionHandler.java`**: Adicionado `@ExceptionHandler(NoSuchBucketException.class)` que retorna 503 Service Unavailable com código `ARMAZENAMENTO_INDISPONIVEL` em vez de cair no handler genérico (500 genérico).
+
+4. **`docker-compose.yml`**: Adicionado container `minio-init` (imagem `minio/mc`) que aguarda o MinIO ficar disponível e executa `mc mb myminio/atelie-media || true` — garantindo que o bucket exista antes do backend tentar usar.
+
+### Arquivos Modificados
+- `backend/src/main/resources/application-prod.yml` — `provider: s3` → `provider: ${STORAGE_PROVIDER:s3}`
+- `backend/src/main/java/com/atelie/ecommerce/infrastructure/config/S3Config.java` — `@PostConstruct ensureBucketExists()` com createBucket idempotente
+- `backend/src/main/java/com/atelie/ecommerce/api/common/exception/GlobalExceptionHandler.java` — handler `NoSuchBucketException` → 503
+- `docker-compose.yml` — container `minio-init` para criar bucket no startup
+
+### Validação
+- Checkstyle: 0 erros
+- PMD: 0 erros
+- Compilação: sucesso
+- Testes focados (96 testes): 96/96 passando (GlobalExceptionHandlerDDTTest, S3StorageServiceDDTTest, MediaControllerDDTTest, MediaControllerIntegrationTest, MediaApplicationServiceDDTTest, NewsletterControllerIntegrationTest, NewsletterServiceDDTTest, NewsletterServiceTest)
+
+### Branch
+`fix/storage-s3-nosuchbucket` (worktree `../fix-storage-s3-nosuchbucket`) a partir de `dev`.
+
+### Lição Aprendida
+**Propriedades de profile no Spring Boot sobrescrevem variáveis de ambiente do base.** Quando `application-prod.yml` declara `provider: s3` (sem placeholder), a variável `STORAGE_PROVIDER` do ambiente é completamente ignorada em produção. Sempre usar `${VARIAVEL:default}` nas propriedades de profile para permitir override via ambiente.
+
+**Buckets S3/MinIO não são criados automaticamente.** O MinIO sobe vazio — nenhum bucket existe até que alguém os crie explicitamente. Duas defesas complementares: init container no compose (garantia infra) e `@PostConstruct` no `S3Config` (garantia aplicação). Isso evita que deploy limpo ou reinicialização do volume cause `NoSuchBucketException`.
+
+**`NoSuchBucketException` não é `MediaStorageException`** — é exceção do SDK AWS que cai no handler genérico (500). Sempre mapear exceções de infraestrutura S3 para handlers específicos (503) para não mascarar o erro real e sinalizar corretamente ao cliente que o problema é temporário/de configuração.
+
+---
+
 ## Fix - Cartão salvo no checkout não aparecia em /perfil/cartoes (regressão) (2026-05-29)
 
 ### Problema Identificado
