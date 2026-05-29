@@ -98,7 +98,10 @@ const CardPaymentBrick: React.FC<CardPaymentBrickProps> = ({
       },
       texts: {
         cardNumber: { label: 'NÚMERO DO CARTÃO' },
-        expirationDate: { label: 'VENCIMENTO' },
+        // Sobrescreve o placeholder padrão 'mm/aa' do SDK para 'MM/AA' —
+        // `formInputsTextTransform: 'uppercase'` afeta o valor digitado dentro
+        // do iframe, mas NÃO o placeholder herdado dos textos default do MP.
+        expirationDate: { label: 'VENCIMENTO', placeholder: 'MM/AA' },
         securityCode: { label: 'CVV' },
         cardholderName: { label: 'TITULAR', placeholder: 'COMO IMPRESSO NO CARTÃO' },
         ...(submitText ? { formSubmit: submitText } : {}),
