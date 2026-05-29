@@ -4,6 +4,56 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Chore - Configuração de proteção npm contra ataques na cadeia de suprimentos (2026-05-29)
+
+### Problema Identificado
+O repositório não possuía nenhum arquivo `.npmrc` nos projetos frontend (`store/`, `dashboard/`), deixando o ecossistema npm sem proteção contra ataques de supply chain (execução de scripts pós-instalação maliciosos, instalação de pacotes recém-publicados com malware, dependências de repositórios Git não confiáveis). Além disso, 87 pacotes nos `package.json` usavam prefixos `^` e `~`, permitindo instalação de versões não validadas.
+
+### Causa Raiz
+1. Nenhum `.npmrc` configurado — `ignore-scripts` era `false` (default), `save-exact` era `false` (default).
+2. Todos os `package.json` usavam `^` (caret) e `~` (tilde), permitindo atualizações automáticas de minor/patch que podem introduzir vulnerabilidades silenciosamente.
+3. Os `package-lock.json` existentes garantiam reprodutibilidade para `npm ci`, mas um `npm install` limpo poderia instalar versões diferentes das validadas.
+
+### Solução Adotada
+1. **`store/.npmrc`** e **`dashboard/.npmrc`** criados com:
+   - `ignore-scripts=true` — bloqueia execução automática de scripts pós-instalação (vetor de injeção de código).
+   - `save-exact=true` — `npm install <pacote>` grava versão exata (sem `^`/`~`) no `package.json`, garantindo reprodutibilidade.
+2. **Remoção de todos os prefixos `^` e `~`** dos `package.json` de ambos projetos (87 pacotes ajustados para versão exata).
+3. **Regeneração dos `package-lock.json`** via `npm install` limpo para alinhar lockfiles com as versões exatas.
+
+### Nota sobre `min-release-age` e `allow-git`
+As configs `min-release-age=7` e `allow-git=none` (sugeridas pelo vídeo de referência da task) **não são suportadas pelo npm v11** — são nativas do Bun. O npm gera warn `Unknown project config` e ignora essas entradas. Para obter proteção equivalente no npm:
+- `min-release-age`: usar `npm audit` regularmente + revisar pacotes antes de adicionar.
+- `allow-git`: evitar `npm install <git-url>` manualmente; o `ignore-scripts` já mitiga parte do risco.
+
+### Arquivos Alterados
+- `store/.npmrc` — NOVO: `ignore-scripts=true`, `save-exact=true`
+- `dashboard/.npmrc` — NOVO: `ignore-scripts=true`, `save-exact=true`
+- `store/package.json` — 48 dependências alteradas de `^` para versão exata
+- `dashboard/package.json` — 40 dependências alteradas de `^`/`~` para versão exata
+- `store/package-lock.json` — regenerado com versões exatas
+- `dashboard/package-lock.json` — regenerado com versões exatas
+
+### Validação
+- Store typecheck: 0 erros
+- Store lint: 0 erros
+- Store testes: 282/282 passando
+- Store build: sucesso (7.50s)
+- Dashboard typecheck: 0 erros
+- Dashboard lint: 0 erros
+- Dashboard testes: 347/348 passando (1 skipped, pré-existente)
+- Dashboard build: sucesso (12.64s)
+
+### Branch
+`task-1-npm-protection` (worktree `../task-1-npm-protection`) a partir de `dev`.
+
+### Lição Aprendida
+**`ignore-scripts=true` e `save-exact=true` são as duas proteções efetivas contra supply chain attacks no ecossistema npm.** A primeira bloqueia o vetor mais comum de infecção (scripts de post-install); a segunda garante que apenas versões explicitamente validadas sejam instaladas. `min-release-age` e `allow-git` são proteções do Bun que não existem no npm — ao tentar usá-las no `.npmrc`, o npm gera warn e ignora, dando falsa sensação de segurança. Sempre verificar quais configs o gerenciador de pacotes em uso realmente suporta antes de adicionar ao `.npmrc`.
+
+**Pacotes que dependem de scripts de instalação (esbuild, sharp) continuam funcionando com `ignore-scripts=true`** porque seus binários nativos são resolvidos via `optionalDependencies` com platform-specific tarballs, não via post-install scripts. Se um pacote futuro precisar de script de build manual, usar `npm rebuild <pacote>` após a instalação.
+
+---
+
 ## Fix - Cartão salvo no checkout não aparecia em /perfil/cartoes (regressão) (2026-05-29)
 
 ### Problema Identificado
