@@ -32,6 +32,7 @@ import com.atelie.ecommerce.domain.exception.UnauthorizedException;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 
 /**
  * Handler global de exceções para a API.
@@ -351,18 +352,34 @@ public class GlobalExceptionHandler {
      * Trata erros de armazenamento de mídia (Cloudinary, S3, etc). Retorna 503
      * Service Unavailable.
      */
-	@ExceptionHandler(MediaStorageException.class)
-	public ResponseEntity<ErrorResponse> handleMediaStorageException(MediaStorageException exception,
-			HttpServletRequest request) {
+    @ExceptionHandler(MediaStorageException.class)
+    public ResponseEntity<ErrorResponse> handleMediaStorageException(MediaStorageException exception,
+            HttpServletRequest request) {
 
-		log.error("Erro no armazenamento de mídia: {}", exception.getMessage(), exception);
+        log.error("Erro no armazenamento de mídia: {}", exception.getMessage(), exception);
 
-		ErrorResponse response = new ErrorResponse("about:blank", "Erro no Upload",
-				HttpStatus.SERVICE_UNAVAILABLE.value(), exception.getMessage(), request.getRequestURI());
+        ErrorResponse response = new ErrorResponse("about:blank", "Erro no Upload",
+                HttpStatus.SERVICE_UNAVAILABLE.value(), exception.getMessage(), request.getRequestURI());
 
-		error5xxCounter.increment();
-		return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(response);
-	}
+        error5xxCounter.increment();
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(response);
+    }
+
+    /**
+     * Trata NoSuchBucketException do S3/MinIO — bucket não existe no storage.
+     * Retorna 503 Service Unavailable em vez de 500 genérico, indicando que o
+     * serviço de armazenamento está desconfigurado.
+     */
+    @ExceptionHandler(NoSuchBucketException.class)
+    public ResponseEntity<ErrorResponse> handleNoSuchBucketException(NoSuchBucketException exception,
+            HttpServletRequest request) {
+
+        log.error("Bucket S3 não encontrado [NoSuchBucketException]: {}", exception.getMessage());
+
+        return buildErrorResponse(HttpStatus.SERVICE_UNAVAILABLE, "ARMAZENAMENTO_INDISPONIVEL",
+                "O serviço de armazenamento de arquivos está temporariamente indisponível. Por favor, tente novamente mais tarde.",
+                request);
+    }
 
 	/**
 	 * Trata IllegalStateException como erro de validação de negócio. Retorna 422

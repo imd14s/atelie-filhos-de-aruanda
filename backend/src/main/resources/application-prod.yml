@@ -23,9 +23,9 @@ app:
   melhorenvio:
     mode: production
   
-  # Cloudinary storage for production
-  storage:
-    provider: s3
+# S3 storage for production — respeita STORAGE_PROVIDER do ambiente
+storage:
+  provider: ${STORAGE_PROVIDER:s3}
 
 aws:
   s3:

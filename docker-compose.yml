@@ -40,6 +40,24 @@ services:
       - "traefik.http.routers.minio.tls.certresolver=letsencrypt"
       - "traefik.http.services.minio.loadbalancer.server.port=9000"
 
+  minio-init:
+    image: minio/mc
+    container_name: atelie_minio_init
+    depends_on:
+      minio:
+        condition: service_started
+    networks:
+      - atelie-network
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set myminio http://minio:9000 ${AWS_ACCESS_KEY} ${AWS_SECRET_KEY}; do
+        echo 'Aguardando MinIO ficar disponível...';
+        sleep 2;
+      done;
+      mc mb myminio/${S3_BUCKET:-atelie-media} || true;
+      echo 'Bucket ${S3_BUCKET:-atelie-media} garantido.';
+      "
+
   backend:
     build:
       context: ./backend
