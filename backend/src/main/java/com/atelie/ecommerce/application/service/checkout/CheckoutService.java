@@ -22,6 +22,8 @@ import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.payment.model.PaymentMetadata;
 import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
+import com.atelie.ecommerce.infrastructure.persistence.payment.JpaSavedCardRepository;
+import com.atelie.ecommerce.infrastructure.persistence.payment.entity.SavedCardEntity;
 
 /**
  * Serviço de orquestração de checkout unificado. Responsável por garantir a
@@ -37,13 +39,16 @@ public class CheckoutService {
 	private final PaymentService paymentService;
 	private final UserProfileService userProfileService;
 	private final CheckoutValidationService validationService;
+	private final JpaSavedCardRepository savedCardRepository;
 
 	public CheckoutService(OrderService orderService, PaymentService paymentService,
-			UserProfileService userProfileService, CheckoutValidationService validationService) {
+			UserProfileService userProfileService, CheckoutValidationService validationService,
+			JpaSavedCardRepository savedCardRepository) {
 		this.orderService = orderService;
 		this.paymentService = paymentService;
 		this.userProfileService = userProfileService;
 		this.validationService = validationService;
+		this.savedCardRepository = savedCardRepository;
 	}
 
 	/**
@@ -159,7 +164,7 @@ public class CheckoutService {
 		}
 
 		// 7. Salvar Cartão (Background — não deve falhar o checkout)
-		handleCardSaving(request, payment, mpCustomerId);
+		handleCardSaving(request, payment, mpCustomerId, authenticatedUserId);
 
 		CheckoutResult.PaymentInfo paymentInfo = new CheckoutResult.PaymentInfo(payment.status(), "MERCADO_PAGO",
 				payment.metadata() != null ? payment.metadata().externalId() : null,
@@ -170,18 +175,27 @@ public class CheckoutService {
 	}
 
 	/**
-	 * Confirma o salvamento automático do cartão. O registro real é efeito
-	 * colateral do POST /v1/payments quando o driver envia
-	 * {@code payer.type="customer"} junto com {@code payer.id}; este método
-	 * apenas loga. A chamada redundante a {@code paymentService.saveCard(token)}
-	 * foi removida porque o token MP é one-shot e já tinha sido consumido pelo
-	 * /v1/payments — tentativas pós-pagamento retornavam 400 silencioso.
+	 * Confirma o salvamento do cartão e persiste o registro local em
+	 * {@code saved_cards}. O registro no MP é efeito colateral do POST
+	 * /v1/payments quando o driver envia {@code payer.type="customer"} junto
+	 * com {@code payer.id}; este método espelha esse cartão em
+	 * {@link SavedCardEntity} usando o {@code id} retornado em
+	 * {@code payment.metadata.card.id} — sem o registro local, o
+	 * CustomerCardController.listCards filtra o cartão e ele não aparece para
+	 * o usuário em /perfil/cartoes (regressão histórica documentada em
+	 * docs/MEMORIA.md).
 	 *
-	 * @param request o pedido (lê {@code saveCard} e {@code paymentMethod})
-	 * @param payment a resposta MP (lê {@code metadata.card.id} para confirmar)
+	 * Idempotente: verifica {@code findByUserIdAndGatewayCardId} antes de
+	 * inserir, então re-cobranças do mesmo cartão não duplicam linhas.
+	 *
+	 * @param request o pedido (lê {@code saveCard}, {@code paymentMethod} e
+	 *                {@code paymentMethodId})
+	 * @param payment a resposta MP (lê {@code metadata.card} para id e bandeira)
 	 * @param mpCustomerId id do customer MP — sem ele, o salvamento é impossível
+	 * @param authenticatedUserId UUID do usuário interno — chave do registro local
 	 */
-	private void handleCardSaving(CheckoutProcessRequest request, PaymentResponse payment, String mpCustomerId) {
+	private void handleCardSaving(CheckoutProcessRequest request, PaymentResponse payment, String mpCustomerId,
+			UUID authenticatedUserId) {
 		if (!Boolean.TRUE.equals(request.saveCard()) || !"card".equals(request.paymentMethod())) {
 			return;
 		}
@@ -189,12 +203,39 @@ public class CheckoutService {
 			log.warn("saveCard solicitado mas customer MP indisponível — cartão não pôde ser registrado.");
 			return;
 		}
+		if (authenticatedUserId == null) {
+			log.warn("saveCard solicitado mas usuário anônimo — sem como persistir saved_cards.");
+			return;
+		}
 		PaymentMetadata.CardMetadata card = payment.metadata() != null ? payment.metadata().card() : null;
 		String savedCardId = card != null ? card.id() : null;
-		if (savedCardId != null && !savedCardId.equals("null")) {
-			log.info("Cartão {} registrado no customer {} via payer.type=customer.", savedCardId, mpCustomerId);
-		} else {
-			log.info("saveCard solicitado para customer {} — registro confirmado pelo MP.", mpCustomerId);
+		if (savedCardId == null || savedCardId.isBlank() || savedCardId.equals("null")) {
+			log.info("saveCard solicitado para customer {} mas MP não retornou card.id — saved_cards não atualizada.",
+					mpCustomerId);
+			return;
+		}
+
+		try {
+			if (savedCardRepository.findByUserIdAndGatewayCardId(authenticatedUserId, savedCardId).isPresent()) {
+				log.debug("Cartão {} já existe em saved_cards para usuário {} — nada a fazer.", savedCardId,
+						authenticatedUserId);
+				return;
+			}
+			SavedCardEntity entity = SavedCardEntity.builder()
+					.userId(authenticatedUserId)
+					.gatewayCardId(savedCardId)
+					.lastFourDigits(card.lastFourDigits())
+					.paymentMethodId(request.paymentMethodId())
+					.expirationMonth(card.expirationMonth())
+					.expirationYear(card.expirationYear())
+					.build();
+			savedCardRepository.save(entity);
+			log.info("Cartão {} persistido em saved_cards para usuário {} (customer MP {}).", savedCardId,
+					authenticatedUserId, mpCustomerId);
+		} catch (Exception persistError) {
+			// Não pode quebrar o checkout — pagamento já foi aprovado.
+			log.error("Falha ao persistir saved_cards para cartão {} (user {}): {}", savedCardId,
+					authenticatedUserId, persistError.getMessage(), persistError);
 		}
 	}
 }
