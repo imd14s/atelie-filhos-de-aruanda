@@ -85,15 +85,20 @@ describe('ProductCard Component', () => {
         jest.useRealTimers();
     });
 
-it('should show "Esgotado" when out of stock', () => {
-    render(<ProductCard product={outOfStockProduct} />);
-    expect(screen.getByText('Encomende')).toBeInTheDocument();
+  it('should show "Sob encomenda" tag on image when out of stock without dark overlay', () => {
+    const { container } = render(<ProductCard product={outOfStockProduct} />);
+    expect(screen.getByText('Sob encomenda')).toBeInTheDocument();
+    const overlay = container.querySelector('.bg-white\\/60');
+    expect(overlay).not.toBeInTheDocument();
+    const backdropBlur = container.querySelector('.backdrop-blur-\\[1px\\]');
+    expect(backdropBlur).not.toBeInTheDocument();
   });
 
-  it('should show "Fazer Encomenda" button when out of stock', () => {
+  it('should show "Fazer Encomenda" button with delivery info when out of stock', () => {
     render(<ProductCard product={outOfStockProduct} />);
     expect(screen.getByTestId('order-via-whatsapp-quick')).toBeInTheDocument();
     expect(screen.queryByTestId('add-to-cart-quick')).not.toBeInTheDocument();
+    expect(screen.getByText(/Prazo sob consulta/i)).toBeInTheDocument();
   });
 
   it('should open WhatsApp URL when clicking order button on out-of-stock product', () => {

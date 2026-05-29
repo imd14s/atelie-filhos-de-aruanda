@@ -188,11 +188,9 @@ const isOutOfStock = stockToConsider <= 0;
           onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { event.currentTarget.src = '/images/default.webp'; }}
           className="h-full w-full object-contain object-center transition-transform duration-700 group-hover:scale-110 px-4"
         />
-{isOutOfStock && (
-          <div className="absolute inset-0 bg-white/60 flex items-center justify-center backdrop-blur-[1px]">
-            <span className="bg-[#25D366] text-white text-[9px] font-lato font-bold px-4 py-1.5 uppercase tracking-[0.2em] shadow-lg">Encomende</span>
-          </div>
-        )}
+      {isOutOfStock && (
+            <span className="absolute top-3 left-3 bg-[#25D366]/90 text-white text-[8px] font-lato font-bold px-2.5 py-1 uppercase tracking-[0.15em] rounded-sm shadow-sm z-[5]">Sob encomenda</span>
+          )}
             </div>
 
             <div className="p-4 flex flex-col flex-1">
@@ -230,18 +228,21 @@ const isOutOfStock = stockToConsider <= 0;
                     </div>
 
 {isOutOfStock ? (
-          <Button
-            data-testid="order-via-whatsapp-quick"
-            onClick={handleOrderViaWhatsApp}
-            variant="primary"
-            className="w-full py-3 px-4 font-lato text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 bg-[#25D366] hover:bg-[#20BD5A] text-white"
-            aria-label={`${WHATSAPP_ORDER_LABEL} ${product.name} — abre WhatsApp`}
-          >
-            <div className="flex items-center justify-center gap-2">
-              <MessageCircle size={14} />
-              <span>{WHATSAPP_ORDER_LABEL}</span>
-            </div>
-          </Button>
+        <Button
+              data-testid="order-via-whatsapp-quick"
+              onClick={handleOrderViaWhatsApp}
+              variant="primary"
+              className="w-full py-3 px-4 font-lato text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 bg-[#25D366] hover:bg-[#20BD5A] text-white"
+              aria-label={`${WHATSAPP_ORDER_LABEL} ${product.name} — abre WhatsApp`}
+            >
+              <div className="flex flex-col items-center justify-center gap-0.5">
+                <div className="flex items-center gap-2">
+                  <MessageCircle size={14} />
+                  <span>{WHATSAPP_ORDER_LABEL}</span>
+                </div>
+                <span className="text-[8px] font-normal normal-case tracking-normal opacity-90">Prazo sob consulta</span>
+              </div>
+            </Button>
         ) : (
           <Button
             data-testid="add-to-cart-quick"
