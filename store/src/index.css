@@ -187,3 +187,21 @@ input[type="range"],
     scrollbar-width: none;
     /* Firefox */
 }
+
+/*
+ * Mercado Pago CardPayment Brick — força UPPERCASE no input do titular.
+ * Os iframes PCI (número/vencimento/CVV) já recebem uppercase via
+ * customization.style.customVariables.formInputsTextTransform em
+ * CardPaymentBrick.tsx; CSS externo não os atinge (cross-origin).
+ * O campo "cardholderName" é renderizado como input HTML normal pelo
+ * sdk-react@1.0.7 e fica fora do iframe — esta regra cobre exatamente esse
+ * caso, em CheckoutPage e SavedCardsPage (ambos consomem o wrapper).
+ * Mantém o ::placeholder em case original para legibilidade.
+ */
+.mp-cardform-uppercase input {
+    text-transform: uppercase;
+}
+
+.mp-cardform-uppercase input::placeholder {
+    text-transform: none;
+}

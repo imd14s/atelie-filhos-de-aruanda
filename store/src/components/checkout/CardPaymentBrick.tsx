@@ -100,7 +100,7 @@ const CardPaymentBrick: React.FC<CardPaymentBrickProps> = ({
         cardNumber: { label: 'NÚMERO DO CARTÃO' },
         expirationDate: { label: 'VENCIMENTO' },
         securityCode: { label: 'CVV' },
-        cardholderName: { label: 'TITULAR', placeholder: 'Como impresso no cartão' },
+        cardholderName: { label: 'TITULAR', placeholder: 'COMO IMPRESSO NO CARTÃO' },
         ...(submitText ? { formSubmit: submitText } : {}),
       },
     };
@@ -130,15 +130,24 @@ const CardPaymentBrick: React.FC<CardPaymentBrickProps> = ({
     }
   }, [currentAmount, lockedAmount]);
 
+  // Wrapper class "mp-cardform-uppercase" alvo da regra CSS em store/src/index.css
+  // que força text-transform: uppercase em qualquer <input> visível fora do iframe
+  // do Mercado Pago — principalmente o campo "Titular do Cartão" (cardholderName),
+  // que na sdk-react@1.0.7 é renderizado como input HTML normal (não PCI iframe).
+  // Para os campos PCI (número, vencimento, CVV) que ficam em iframes cross-origin,
+  // o uppercase é entregue via `customVariables.formInputsTextTransform` acima —
+  // CSS externo não atravessa o iframe.
   return (
-    <CardPayment
-      id={brickId}
-      initialization={initialization}
-      customization={customization}
-      onReady={onReady}
-      onSubmit={onSubmit}
-      onError={onError}
-    />
+    <div className="mp-cardform-uppercase">
+      <CardPayment
+        id={brickId}
+        initialization={initialization}
+        customization={customization}
+        onReady={onReady}
+        onSubmit={onSubmit}
+        onError={onError}
+      />
+    </div>
   );
 };
 

@@ -4,6 +4,45 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Uppercase nos inputs do CardPayment Brick (MP) — Checkout + SavedCards (2026-05-29)
+
+### Problema Identificado
+Em `/checkout` e `/perfil/cartoes` (consumidores do wrapper `CardPaymentBrick`), os valores digitados nos campos do formulário de cartão saíam em minúsculas — em especial o campo **Titular** (`cardholderName`). A `customVariable` `formInputsTextTransform: 'uppercase'` já estava declarada no wrapper, mas só afetava os iframes PCI; o titular continuava como digitado.
+
+### Causa Raiz
+O `@mercadopago/sdk-react@1.0.7` renderiza o formulário em duas camadas distintas:
+
+1. **Iframes PCI cross-origin** (`mercadopago.com`) para número do cartão, vencimento e CVV. Recebem CSS apenas via a customVariable `formInputsTextTransform`, repassada por `postMessage`. CSS externo da app **não atravessa** o iframe.
+2. **Input HTML normal no DOM principal** para `cardholderName` (titular). Esse input **não é alcançado** pela customVariable do MP — só por CSS da própria app.
+
+Resultado: a configuração `formInputsTextTransform: 'uppercase'` cobria 3 dos 4 campos, mas o titular (justamente o campo onde o uppercase é visualmente significativo) ficava de fora.
+
+### Solução Aplicada
+Duas camadas combinadas, ambas no wrapper compartilhado (`store/src/components/checkout/CardPaymentBrick.tsx`):
+
+1. **Manter** `customization.style.customVariables.formInputsTextTransform: 'uppercase'` — atinge os iframes PCI.
+2. **Envolver** `<CardPayment>` em `<div className="mp-cardform-uppercase">` + nova regra em `store/src/index.css`:
+   ```css
+   .mp-cardform-uppercase input { text-transform: uppercase; }
+   .mp-cardform-uppercase input::placeholder { text-transform: none; }
+   ```
+   A regra de `::placeholder` evita empilhar uppercase em hints longos como "COMO IMPRESSO NO CARTÃO".
+3. Atualizar `texts.cardholderName.placeholder` para `'COMO IMPRESSO NO CARTÃO'` (reforço visual).
+
+Como ambos `CheckoutPage` e `SavedCardsPage` consomem o wrapper, a correção é única e cobre os dois fluxos.
+
+### Lição Aprendida
+**`formInputsTextTransform` do `@mercadopago/sdk-react` NÃO cobre o input do titular** — apenas os campos em iframe PCI. Sempre que precisar aplicar estilo visual a TODO o `<CardPayment>`, combinar a customVariable do MP (iframes) + CSS local no wrapper (`cardholderName`). Verificar no `node_modules/@mercadopago/sdk-react/esm/bricks/util/types/common.d.ts` quais variáveis o SDK realmente tipa antes de inventar nomes.
+
+### Arquivos modificados
+- `store/src/components/checkout/CardPaymentBrick.tsx` — wrapper `<div className="mp-cardform-uppercase">` + placeholder uppercase
+- `store/src/index.css` — regra `.mp-cardform-uppercase input { text-transform: uppercase }`
+
+### Verificação
+- `./scripts/store.sh` no worktree `feat/cardform-uppercase`: typecheck ✅ · lint ✅ · 37/37 testes (`CheckoutPage`, `paymentUtils`) ✅ · build ✅
+
+---
+
 ## Fix - Loop de 401 + AuthModal abrindo sozinho quando JWT expira (2026-05-29)
 
 ### Problema Identificado
