@@ -417,6 +417,40 @@ boolean isAdmin = principal != null
 		}
 	}
 
+	/**
+	 * Mints a brand-new access JWT for the user identified by {@code userId}.
+	 * Intended to be called by the refresh endpoint after RefreshTokenService
+	 * has already validated and rotated the refresh token. Returns the same
+	 * LoginResponse shape as a regular login so the controller can reuse the
+	 * cookie/body wiring.
+	 *
+	 * Re-checks active status and app access on every call: a token rotation
+	 * must never resurrect a banned or cross-app user.
+	 */
+	public com.atelie.ecommerce.application.dto.auth.LoginResponse issueAccessTokenForRefresh(UUID userId,
+			String appId) {
+		User user = userRepository.findById(userId).orElseThrow(
+				() -> new com.atelie.ecommerce.domain.exception.UnauthorizedException("User no longer exists."));
+
+		if (Boolean.FALSE.equals(user.getActive())) {
+			throw new com.atelie.ecommerce.domain.exception.UnauthorizedException("User account is inactive.");
+		}
+
+		validateAppAccess(user.getRole(), appId, user.getEmail());
+
+		UserPrincipal principal = UserPrincipal.create(user);
+		Authentication authentication = new UsernamePasswordAuthenticationToken(principal, null,
+				principal.getAuthorities());
+		String token = tokenProvider.generateToken(authentication);
+
+		return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().token(token).id(user.getId())
+				.name(user.getName()).email(user.getEmail()).role(user.getRole().name())
+				.emailVerified(user.getEmailVerified()).photoUrl(user.getPhotoUrl()).googleId(user.getGoogleId())
+				.subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
+				.cellphone(user.getCellphone()).document(user.getDocument()).documentType(user.getDocumentType())
+				.birthDate(user.getBirthDate()).gender(user.getGender()).build();
+	}
+
 	public com.atelie.ecommerce.application.dto.auth.LoginResponse getUserProfile(String email) {
 		User user = userRepository.findByEmail(email)
 				.orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("User not found."));

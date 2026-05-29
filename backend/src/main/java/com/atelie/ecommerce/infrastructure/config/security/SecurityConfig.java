@@ -91,6 +91,8 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						.requestMatchers(HttpMethod.POST, "/api/auth/verification-codes/resend").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/sessions/google").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/refresh").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/logout").permitAll()
 						.requestMatchers("/api/auth/password-reset/**").permitAll()
 
 						// Webhooks (devem ser públicos para receber notificações de provedores)

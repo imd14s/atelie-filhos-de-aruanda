@@ -4,6 +4,55 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Loop de 401 + AuthModal abrindo sozinho quando JWT expira (2026-05-29)
+
+### Problema Identificado
+No projeto `store`, ao expirar o token de login, o `AuthModal` abria sozinho repetidamente sem ação do usuário e o backend logava cascata contínua de `Invalid JWT: JWT expired`.
+
+```
+atelie_backend  | WARN c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T17:45:20Z
+atelie_backend  | WARN c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T17:45:21Z
+```
+
+### Causa Raiz
+1. **Desalinhamento entre cookie e JWT**: `AuthCookieHelper` setava o cookie `auth_token_customer` com `maxAge=7 dias`, mas o JWT dentro durava `expiration-ms=86400000` (24h). Após 24h o cookie continuava válido no browser mas o backend rejeitava o JWT, gerando 401 em qualquer request autenticada.
+2. **Interceptor abria modal sozinho**: `store/src/services/api.ts` no 401 disparava `window.dispatchEvent(new Event('open-auth-modal'))`, fazendo o `AuthModal` abrir sem ação do usuário. O flag `isRedirecting` só prevenia reabertura por 3s — qualquer nova request 401 depois disso (ex.: navegação para outra página) reabria o modal.
+3. **Backend não tinha refresh token**: Só havia `app.security.jwt` com expiration fixa. Não havia mecanismo para renovar a sessão silenciosamente.
+
+### Solução Adotada
+Implementação completa de **refresh token httpOnly com rotação + detecção de reuso** (padrão OAuth 2.1):
+
+**Backend (Spring Boot)**
+1. **Migration `V2__refresh_tokens.sql`**: tabela `refresh_tokens(id, user_id, token_hash, family_id, app_id, expires_at, created_at, revoked_at, replaced_by_id, user_agent, ip_address)`. SHA-256 hex (64 chars) — o valor opaco nunca é persistido em claro.
+2. **`RefreshTokenService`**: `issue`/`rotate`/`revoke`/`revokeFamily`/`cleanupExpired`. `rotate` marca o token anterior como revogado, gera novo na mesma família e linka `replaced_by_id`; se o token recebido já estava revogado, é tratado como reuso → revoga toda a família e lança `UnauthorizedException` (defesa contra token roubado).
+3. **Endpoint `POST /api/auth/refresh`**: lê cookie `refresh_token_{appId}` (escopo por app evita cross-app cookie leak), rotaciona, devolve novo access JWT no cookie `auth_token_{appId}` e novo refresh cookie. 401 em cookie ausente/forjado/expirado limpa ambos os cookies.
+4. **`AuthCookieHelper` estendido**: novo `addRefreshCookie`/`clearRefreshCookie`/`extractRefreshToken`. Access cookie passou a ter `maxAge=900s` (15min, alinhado com JWT). Refresh cookie `maxAge=2592000s` (30 dias).
+5. **`AuthService.issueAccessTokenForRefresh`**: recheca user ativo + acesso ao app antes de mintar JWT — rotação não pode ressuscitar usuário banido nem cruzar tenants.
+6. **`AuthController.login`/`google`/`logout`**: login emite refresh cookie no `Set-Cookie`. Logout chama `refreshTokenService.revoke(...)` antes de limpar os cookies.
+7. **JWT TTL reduzido**: `app.security.jwt.expiration-ms: 86400000` → `900000` (15 minutos). Janela curta de exposição em caso de vazamento.
+
+**Frontend (`store`)**
+1. **`api.ts` interceptor 401**: singleton `pendingRefresh` (Promise compartilhado) chama `POST /auth/refresh` uma única vez mesmo com várias requests em paralelo. Sucesso → replay da request original; falha → limpa `localStorage`, dispara `auth-changed` e `show-toast` ("Sua sessão expirou. Faça login novamente quando quiser continuar.").
+2. **`open-auth-modal` removido do interceptor**: modal só abre por ação explícita do usuário (clique em "Entrar", "Finalizar", etc.). Esses dispatches permanecem em `Header.tsx`, `Footer.tsx`, `CheckoutPage.tsx`, `FavoritesContext.toggleFavorite`, etc.
+3. **`isAuthFlowEndpoint`**: lista `/auth/login`, `/auth/register`, `/auth/verify`, `/auth/sessions/google`, `/auth/refresh`, `/auth/logout` — esses endpoints não disparam refresh em 401 (evita loop).
+
+### Como Verificar
+- Backend: `mvn test` → **4043 testes verdes** (12 novos no `RefreshTokenServiceDDTTest`, 5 no `AuthControllerRefreshDDTTest`, 12 atualizados no `AuthCookieHelperDDTTest`, 14 atualizados no `AuthControllerIntegrationTest`).
+- Store: `npx jest --testPathIgnorePatterns='/tests-e2e/'` → **282 testes verdes** (7 novos no `api.test.ts` cobrindo refresh transparente, refresh em paralelo, refresh em endpoint auth, 403).
+- Manual: logar no store, esperar 16+ minutos sem interação, navegar — o refresh deve acontecer transparentemente, sem modal piscar; sem 401 no log do backend.
+- Reuso: pegar refresh token velho (após rotação) e bater no `/auth/refresh` de novo → 401 + toda a família é revogada (testar via curl).
+
+### Padrão Estabelecido
+- **Cookie de access token deve sempre alinhar `maxAge` com `expiration-ms` do JWT.** Cookie maior que o JWT é a receita de 401 silencioso.
+- **Nunca abrir modal de auth via efeito de interceptor.** Modal de login é ação explícita do usuário. Para sinalizar sessão expirada, use toast informativo + limpeza de estado local.
+- **Refresh transparente exige singleton Promise.** Múltiplas requests autenticadas em paralelo todas batendo 401 chamariam N refreshes simultâneos sem o `pendingRefresh` compartilhado — gerando rotações duplicadas e detecção espúria de reuso.
+- **Rotação por uso + detecção de reuso é OWASP / OAuth 2.1**: cada refresh devolve novo token e invalida o anterior; reuso do anterior revoga a família inteira (compromise contention).
+
+### Nota técnica — `moduleNameMapper` em testes
+O `jest.config.ts` do store mapeia `'api$'` → `src/services/__mocks__/api.ts`. Isso impede que `import './api'` (ou mesmo `jest.requireActual('./api')`) carregue o módulo real. Para testar o `api.ts` de verdade no `api.test.ts`, usamos `require('./api.ts')` — a extensão `.ts` no path quebra o regex `'api$'` e contorna o mapper.
+
+---
+
 ## Fix - Store: 16 erros de lint, 6 erros de typecheck, 4 falhas de teste + flag --run inválida no store.sh (2026-05-27)
 
 ### Problema Identificado
