@@ -4,6 +4,54 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Cartão salvo no checkout não aparecia em /perfil/cartoes (regressão) (2026-05-29)
+
+### Problema Identificado
+Usuário finalizou compra em `/checkout` com a opção "Salvar cartão para futuras compras" marcada e pagamento aprovado, mas ao acessar `/perfil/cartoes` o cartão não aparecia. `GET /api/customer/cards` retornava lista vazia mesmo com `GET /v1/customers/{id}/cards` (MP) contendo o cartão.
+
+### Causa Raiz
+Regressão silenciosa pós-fix anterior de "salvamento via payer.type=customer".
+
+`CustomerCardController.listCards` (`backend/.../api/payment/CustomerCardController.java:52-73`) **filtra** os cartões retornados pelo MP pela tabela local `saved_cards`:
+
+```java
+Set<String> localCardIds = savedCardRepository.findByUserId(user.getId())
+        .stream().map(SavedCardEntity::getGatewayCardId).collect(...);
+List<SavedCard> gatewayCards = mpClient.listCards(customerId);
+List<SavedCard> filtered = gatewayCards.stream()
+        .filter(card -> localCardIds.contains(card.getCardId())) // filtro
+        .collect(...);
+```
+
+O propósito do filtro é não exibir cartões herdados de outras integrações MP que compartilhem o mesmo customer.
+
+Quando o fix anterior **removeu** a chamada redundante a `paymentService.saveCard(token)` no `CheckoutService.handleCardSaving` (token MP é one-shot, já consumido), também eliminou — sem que ninguém percebesse — a **única gravação em `saved_cards`** durante o fluxo de checkout. A partir daí, `handleCardSaving` virou apenas log; o cartão era salvo no MP via `payer.type=customer` mas o espelho local nunca era criado. Resultado: o filtro de `listCards` excluía o cartão da resposta para o frontend.
+
+### Solução Aplicada
+**`CheckoutService.handleCardSaving`** passou a persistir um `SavedCardEntity` quando o MP confirma o salvamento:
+
+1. Injetada dependência `JpaSavedCardRepository`.
+2. Quando `saveCard=true`, `paymentMethod="card"`, `mpCustomerId != null`, `authenticatedUserId != null` e `payment.metadata().card().id()` vier preenchido (e não literal `"null"` / blank), insere `SavedCardEntity` com `userId`, `gatewayCardId`, `lastFourDigits`, `paymentMethodId`, `expirationMonth/Year`.
+3. **Idempotente**: checa `findByUserIdAndGatewayCardId` antes do `save` — se já existir, não duplica.
+4. Falhas de persistência são logadas mas **não quebram** o checkout (pagamento já foi aprovado).
+
+### Lição Aprendida
+**`/api/customer/cards` filtra pela tabela local `saved_cards`** — qualquer fluxo que registre cartão no MP precisa espelhar em `saved_cards`, ou o cartão simplesmente "desaparece" da UI. Hoje há 2 entradas que devem manter sincronia:
+- `POST /api/customer/cards` (SavedCardsPage) — já fazia o INSERT.
+- `CheckoutService.handleCardSaving` (checkout com saveCard=true) — **agora também faz o INSERT**.
+
+Ao tocar em qualquer um desses fluxos, sempre verificar que `saved_cards` recebe a linha correspondente.
+
+### Arquivos modificados
+- `backend/.../application/service/checkout/CheckoutService.java` — injeção de `JpaSavedCardRepository`, `handleCardSaving` agora persiste `SavedCardEntity` idempotentemente
+- `backend/.../test/.../checkout/CheckoutServiceDDTTest.java` — novo @Nested `SavedCardsPersistenceTests` com 5 cenários (PC01..PC05) cobrindo: cartão novo, cartão já existente, card.id ausente, saveCard=false, card.id literal `"null"`
+
+### Verificação
+- `CheckoutServiceDDTTest`: 34/34 passando (29 anteriores + 5 novos PC01..PC05)
+- `./scripts/backend.sh`: compilação + suite completa verdes no worktree `fix/save-card-checkout-persist`
+
+---
+
 ## Fix - Uppercase nos inputs do CardPayment Brick (MP) — Checkout + SavedCards (2026-05-29)
 
 ### Problema Identificado
