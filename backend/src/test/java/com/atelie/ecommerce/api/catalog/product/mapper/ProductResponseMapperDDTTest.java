@@ -19,10 +19,15 @@ import com.atelie.ecommerce.application.dto.catalog.product.ProductVariantRespon
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.infrastructure.persistence.media.JpaMediaAssetRepository;
 
 class ProductResponseMapperDDTTest {
 
-    private final ProductResponseMapper mapper = new ProductResponseMapper();
+    // Mock retorna Optional.empty() em findByStorageKey por padrão, então o id da
+    // mídia resolvido fica null — não afeta as asserções de url/type/isMain abaixo.
+    private final JpaMediaAssetRepository mediaAssetRepository =
+            org.mockito.Mockito.mock(JpaMediaAssetRepository.class);
+    private final ProductResponseMapper mapper = new ProductResponseMapper(mediaAssetRepository);
 
     @Nested
     @DisplayName("ProductResponseMapper - toResponse Tests")

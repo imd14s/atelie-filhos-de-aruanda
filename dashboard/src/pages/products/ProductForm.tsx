@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ProductService } from '../../services/ProductService';
-import { MediaService } from '../../services/MediaService';
+import { syncMediaToBackend } from './productMediaSync';
 import { CategoryService } from '../../services/CategoryService';
 import ReviewService from '../../services/ReviewService';
 import { VariantsManager } from '../../components/products/VariantsManager';
@@ -320,7 +320,10 @@ const loadCategories = useCallback(async () => {
       if (existingMedia) {
         setCurrentMedia([{ ...existingMedia, isMain: true }]);
       } else {
-        setCurrentMedia([{ id: variant.imageUrl, url: variant.imageUrl, isMain: true, type: 'IMAGE', isCover: false }]);
+        // Mídia legada: a variante só tem imageUrl, sem registro na tabela media.
+        // Não fabricar id a partir da URL — id é UUID do backend ou ausente. Com id
+        // ausente, syncMediaToBackend não tenta DELETE /media/{url} (não há registro a remover).
+        setCurrentMedia([{ url: variant.imageUrl, isMain: true, type: 'IMAGE', isCover: false }]);
       }
     } else {
       setCurrentMedia([]);
@@ -687,74 +690,6 @@ const syncVariantsToBackend = async (
   }
 
   await syncMediaToBackend(original, current, resolveUrl);
-};
-
-/**
- * Diffs media collections between original (server snapshot) and current
- * (UI state) and applies granular media operations (option B):
- * - Media present in original but absent in current → DELETE /media/{id} (F4C)
- * - Cover changed from one media to another → PATCH /media/{newId}/cover (F4D)
- *
- * Matches media by url (resolved via resolveUrl for uploaded blobs) so
- * persisted IDs survive across edits.
- */
-const syncMediaToBackend = async (
-  original: ProductVariant[],
-  current: ProductVariant[],
-  resolveUrl: (url: string) => string,
-): Promise<void> => {
-  const originalByUrl = new Map<string, ProductMedia>();
-  for (const variant of original) {
-    for (const mediaItem of variant.media || []) {
-      const resolved = resolveUrl(mediaItem.url);
-      if (resolved && mediaItem.id) {
-        originalByUrl.set(resolved, mediaItem);
-      }
-    }
-  }
-
-  const currentByUrl = new Map<string, ProductMedia>();
-  for (const variant of current) {
-    for (const mediaItem of variant.media || []) {
-      const resolved = resolveUrl(mediaItem.url);
-      if (resolved) {
-        currentByUrl.set(resolved, mediaItem);
-      }
-    }
-  }
-
-  const deletedMedia: ProductMedia[] = [];
-  for (const [url, mediaItem] of originalByUrl.entries()) {
-    if (!currentByUrl.has(url)) {
-      deletedMedia.push(mediaItem);
-    }
-  }
-
-  for (const mediaItem of deletedMedia) {
-    if (mediaItem.id) {
-      try {
-        await MediaService.delete(mediaItem.id);
-      } catch (deleteError) {
-        console.error('Erro ao deletar mídia', mediaItem.id, deleteError);
-        throw deleteError;
-      }
-    }
-  }
-
-  const originalCoverUrl = [...originalByUrl.entries()].find(([, mediaItem]) => mediaItem.isCover)?.[0];
-  const currentCoverUrl = [...currentByUrl.entries()].find(([, mediaItem]) => mediaItem.isCover)?.[0];
-
-  if (currentCoverUrl && currentCoverUrl !== originalCoverUrl) {
-    const newCoverMedia = currentByUrl.get(currentCoverUrl);
-    if (newCoverMedia?.id) {
-      try {
-        await MediaService.setAsCover(newCoverMedia.id);
-      } catch (coverError) {
-        console.error('Erro ao definir capa', newCoverMedia.id, coverError);
-        throw coverError;
-      }
-    }
-  }
 };
 
 const onSubmit: SubmitHandler<FormData> = async (data) => {

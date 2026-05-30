@@ -67,11 +67,10 @@ public interface OrderMapper {
 
 	@Named("formatImageUrl")
 	default String formatImageUrl(String imageUrl) {
+		// O item de pedido guarda um snapshot da URL da imagem do produto (já uma
+		// URL completa do s3). Apenas linka o que tem; só cai no default se vazio.
 		if (imageUrl == null || imageUrl.isEmpty()) {
 			return "/images/default.png";
-		}
-		if (!imageUrl.startsWith("http") && !imageUrl.startsWith("/") && !imageUrl.equals("/images/default.png")) {
-			return "/api/local-media/" + imageUrl;
 		}
 		return imageUrl;
 	}
