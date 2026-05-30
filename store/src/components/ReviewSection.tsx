@@ -68,9 +68,6 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewsLoade
                                                 <Star key={starValue} size={16} className={starValue <= review.rating ? "fill-[#C9A24D] text-[#C9A24D]" : "text-gray-200"} />
                                             ))}
                                         </div>
-                                        {review.orderId && (
-                                            <span className="font-lato text-[10px] text-gray-400 uppercase tracking-widest">Compra Verificada</span>
-                                        )}
                                     </div>
                                     <p className="font-lato text-gray-600 leading-relaxed italic mb-4">"{review.comment}"</p>
                                     
