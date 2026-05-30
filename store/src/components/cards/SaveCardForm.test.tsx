@@ -14,9 +14,9 @@ const cardNumberStyles: unknown[] = [];
 
 jest.mock('@mercadopago/sdk-react', () => ({
   createCardToken: jest.fn().mockResolvedValue({ id: 'tok_123' }),
-  CardNumber: (props: { style?: unknown }) => {
+  CardNumber: (props: { style?: unknown; onFocus?: () => void; onBlur?: () => void }) => {
     cardNumberStyles.push(props.style);
-    return <div data-testid="mp-card-number" />;
+    return <input data-testid="mp-card-number" readOnly onFocus={props.onFocus} onBlur={props.onBlur} />;
   },
   ExpirationDate: (props: { style?: unknown }) => <div data-testid="mp-expiration" data-style={JSON.stringify(props.style)} />,
   SecurityCode: () => <div data-testid="mp-security" />,
@@ -62,5 +62,32 @@ describe('SaveCardForm — estabilidade do style dos SecureFields', () => {
     render(<SaveCardForm onTokenize={jest.fn().mockResolvedValue(undefined)} saving={false} />);
     const holderInput = screen.getByPlaceholderText('COMO IMPRESSO NO CARTÃO');
     expect(holderInput).toHaveClass('uppercase');
+  });
+
+  /**
+   * Regressão: a borda dourada de foco precisa funcionar nos campos PCI. Como
+   * `:focus-within` do CSS NÃO atravessa o iframe cross-origin do MP, o foco é
+   * dirigido pelos eventos onFocus/onBlur do SecureField. A caixa deve ter borda
+   * discreta (azul/10) em repouso e dourada quando focada.
+   */
+  it('aplica borda dourada ao focar o campo (via onFocus/onBlur, não focus-within)', () => {
+    const { container } = render(<SaveCardForm onTokenize={jest.fn().mockResolvedValue(undefined)} saving={false} />);
+    const numberBox = container.querySelector('#saveCardNumber') as HTMLElement;
+    const numberField = screen.getByTestId('mp-card-number');
+
+    // Repouso: borda discreta azul/10, sem dourado.
+    expect(numberBox.className).toContain('border-[var(--azul-profundo)]/10');
+    expect(numberBox.className).not.toContain('border-[var(--dourado-suave)]');
+
+    // Foco: vira dourada (com anel), sai o azul/10.
+    fireEvent.focus(numberField);
+    expect(numberBox.className).toContain('border-[var(--dourado-suave)]');
+    expect(numberBox.className).toContain('ring-[var(--dourado-suave)]/20');
+    expect(numberBox.className).not.toContain('border-[var(--azul-profundo)]/10');
+
+    // Blur: volta ao discreto.
+    fireEvent.blur(numberField);
+    expect(numberBox.className).toContain('border-[var(--azul-profundo)]/10');
+    expect(numberBox.className).not.toContain('border-[var(--dourado-suave)]');
   });
 });
