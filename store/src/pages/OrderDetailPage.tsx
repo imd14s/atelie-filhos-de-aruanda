@@ -134,10 +134,13 @@ const OrderDetailPage: React.FC = () => {
     );
 
     const STATUS = statusMap[order.status] || statusMap.PENDING;
-    const subtotal = order.totalAmount || order.total || 0;
-    const shipping = order.shippingCost || 0;
-    const discount = order.discount || 0;
-    const total = subtotal + shipping - discount;
+	const subtotal = order.totalAmount || order.total || 0;
+	const shipping = order.shippingCost || 0;
+	const discount = order.discount || 0;
+	const total = subtotal + shipping - discount;
+	const installmentValue = order.paidAmount && order.installments
+		? order.paidAmount / order.installments
+		: (order.installments ? total / order.installments : total);
     const createdAt = order.createdAt ? new Date(order.createdAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
     return (
@@ -273,12 +276,12 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
           <span>Pago via PIX (à vista)</span>
         </div>
       )}
-      {order.installments && order.installments > 1 && order.paymentMethod !== 'pix' && (
-        <div className="flex justify-between text-indigo-600 text-xs pt-2">
-          <span>Parcelamento</span>
-          <span>{order.installments}x de {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total / order.installments)}</span>
-        </div>
-      )}
+		{order.installments && order.installments > 1 && order.paymentMethod !== 'pix' && (
+			<div className="flex justify-between text-indigo-600 text-xs pt-2">
+				<span>Parcelamento</span>
+				<span>{order.installments}x de {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(installmentValue)}</span>
+			</div>
+		)}
       {order.shippingProvider && (
         <div className="flex justify-between text-gray-500 text-xs pt-1">
           <span>Transportadora</span>
@@ -351,7 +354,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                 <CreditCard size={14} /> Pagamento
                             </h3>
       <p className="text-sm text-gray-600">
-        {order.paymentMethod === 'pix' ? 'PIX (à vista)' : `Cartão de Crédito${order.installments && order.installments > 1 ? ` — ${order.installments}x de ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total / order.installments)}` : ''}`}
+		{order.paymentMethod === 'pix' ? 'PIX (à vista)' : `Cartão de Crédito${order.installments && order.installments > 1 ? ` — ${order.installments}x de ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(installmentValue)}` : ''}`}
       </p>
                             {order.paymentStatus && (
                                 <p className="text-xs text-gray-400 mt-1">

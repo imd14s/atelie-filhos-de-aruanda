@@ -27,10 +27,10 @@ class OrderDtoTest {
 	@Test
 	@DisplayName("OrderResponse: Serialization of record works")
 	void orderResponse_Serialization() throws Exception {
-OrderResponse response = new OrderResponse(UUID.randomUUID(), OrderStatus.PAID, "SITE", "EXT-123", "Customer",
-                new BigDecimal("100.00"), new BigDecimal("15.00"), "Address", "Provider", "ServiceId", "ServiceName", "PIX", "approved",
-                BigDecimal.ZERO, null, OffsetDateTime.now(), List.of(), null, null, null, null, null, null, null,
-                "cust@test.com", "123456789", "11999999999", 1);
+		OrderResponse response = new OrderResponse(UUID.randomUUID(), OrderStatus.PAID, "SITE", "EXT-123", "Customer",
+				new BigDecimal("100.00"), new BigDecimal("15.00"), "Address", "Provider", "ServiceId", "ServiceName", "PIX", "approved",
+				BigDecimal.ZERO, null, OffsetDateTime.now(), List.of(), null, null, null, null, null, null, null,
+				"cust@test.com", "123456789", "11999999999", 1, null);
 
 		var json = responseTester.write(response);
 
