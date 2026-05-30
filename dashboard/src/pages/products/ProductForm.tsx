@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ProductService } from '../../services/ProductService';
 import { syncMediaToBackend } from './productMediaSync';
+import { buildVariantMediaPayload } from './buildVariantMediaPayload';
 import { CategoryService } from '../../services/CategoryService';
 import ReviewService from '../../services/ReviewService';
 import { VariantsManager } from '../../components/products/VariantsManager';
@@ -582,13 +583,17 @@ const loadCategories = useCallback(async () => {
 
 /**
  * Builds the PATCH /variants/{vid} payload (UpdateVariantRequest) from a
- * variant in current state. Only variant-level fields are included; media
- * mutations travel through the granular F4C/F4D endpoints (DELETE /media/{id}
- * and PATCH /media/{id}/cover) for race-safety.
+ * variant in current state. The full `media` list is included (replace
+ * semantics) so newly uploaded images get linked to the variant — without it,
+ * additions made during an edit were uploaded to storage but never persisted.
+ * Removals, reordering and cover (derived from isMain) are reconciled by the
+ * backend from the same list; `resolveUrl` maps blob: previews to their
+ * uploaded URLs before sending.
  */
 const buildVariantPatchPayload = (
   variant: ProductVariant,
   isMain: boolean,
+  resolveUrl: (url: string) => string,
 ): Record<string, unknown> => {
   return {
     title: variant.title,
@@ -605,6 +610,7 @@ const buildVariantPatchPayload = (
     size: variant.size || null,
     active: variant.active ?? true,
     isMain,
+    media: buildVariantMediaPayload(variant, resolveUrl),
   };
 };
 
@@ -678,14 +684,14 @@ const syncVariantsToBackend = async (
     await ProductService.patchVariant(
       productId,
       variant.id as string,
-      buildVariantPatchPayload(variant, false),
+      buildVariantPatchPayload(variant, false, resolveUrl),
     );
   }
   for (const variant of promotions) {
     await ProductService.patchVariant(
       productId,
       variant.id as string,
-      buildVariantPatchPayload(variant, true),
+      buildVariantPatchPayload(variant, true, resolveUrl),
     );
   }
 
