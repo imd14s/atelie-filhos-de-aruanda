@@ -1,6 +1,12 @@
 import React, { useCallback, useMemo, useState, useImperativeHandle, forwardRef, useRef, useEffect } from 'react';
 import { CardNumber, ExpirationDate, SecurityCode, createCardToken } from '@mercadopago/sdk-react';
 
+/** Shape retornado pelo SDK no evento binChange do CardNumber. */
+interface BinChangeArg {
+  field: string;
+  bin?: string;
+}
+
 export interface CheckoutCardFormHandle {
   /** Tokeniza o cartão e retorna token + payment_method_id. Retorna null em falha. */
   getToken: () => Promise<{ token: string; paymentMethodId: string } | null>;
@@ -43,10 +49,12 @@ const CheckoutCardForm = forwardRef<CheckoutCardFormHandle, CheckoutCardFormProp
   // Ref para o BIN atual — evita que handleBinChange dependa de state e
   // recrie a cada mudança de BIN, o que faria o iframe remontar.
   const currentBinRef = useRef<string>('');
-  // Ref estável para onBinChange — evita que mudanças no callback do pai
-  // recriem handleBinChange e disparem remount do iframe.
+  // Refs estáveis para callbacks do pai — evita que mudanças de referência
+  // entrem no useEffect do SecureField e remontem o iframe.
   const onBinChangeRef = useRef(onBinChange);
   useEffect(() => { onBinChangeRef.current = onBinChange; }, [onBinChange]);
+  const onSaveCardChangeRef = useRef(onSaveCardChange);
+  useEffect(() => { onSaveCardChangeRef.current = onSaveCardChange; }, [onSaveCardChange]);
 
   const handleFocusNumber = useCallback(() => setFocusedField('number'), []);
   const handleFocusExpiration = useCallback(() => setFocusedField('expiration'), []);
@@ -67,7 +75,7 @@ const CheckoutCardForm = forwardRef<CheckoutCardFormHandle, CheckoutCardFormProp
    * a mudança de referência entraria no useEffect do SecureField e
    * remontaria o iframe, apagando o que o usuário digitou.
    */
-  const handleBinChange = useCallback((binData: { bin?: string }) => {
+  const handleBinChange = useCallback((binData: BinChangeArg) => {
     const bin = binData?.bin || '';
     if (bin.length >= 6 && bin !== currentBinRef.current) {
       currentBinRef.current = bin;
@@ -169,15 +177,15 @@ const CheckoutCardForm = forwardRef<CheckoutCardFormHandle, CheckoutCardFormProp
         <p className="md:col-span-12 text-xs text-[var(--dourado-suave)] font-medium ml-1 animate-pulse">Validando cartão…</p>
       )}
 
-      {showSaveCardCheckbox && onSaveCardChange && (
-        <div className="md:col-span-12">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={saveCard}
-              onChange={(event) => onSaveCardChange(event.target.checked)}
-              className="accent-[var(--azul-profundo)]"
-            />
+  {showSaveCardCheckbox && onSaveCardChange && (
+    <div className="md:col-span-12">
+      <label className="flex items-center gap-2 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={saveCard}
+          onChange={(event) => onSaveCardChangeRef.current?.(event.target.checked)}
+          className="accent-[var(--azul-profundo)]"
+        />
             <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">
               Salvar este cartão para futuras compras
             </span>
