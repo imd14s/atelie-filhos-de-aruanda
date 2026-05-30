@@ -79,68 +79,59 @@ const SaveCardForm: React.FC<SaveCardFormProps> = ({ onTokenize, saving, submitL
 
   const busy = saving || tokenizing;
 
+  // Classes replicadas do bloco "Informações de Contato" do checkout (padrão
+  // oficial de formulário da loja): label discreto azul/60 + campo com borda
+  // azul/10, foco dourado e anel suave. Para os SecureFields (iframe), a borda/
+  // anel respondem a focus-within; min-h garante que o iframe não colapse.
+  const labelClass = 'block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1';
+  const fieldBoxClass = 'w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 min-h-[50px] font-lato text-sm outline-none transition-all duration-200 focus-within:border-[var(--dourado-suave)] focus-within:ring-1 focus-within:ring-[var(--dourado-suave)]/20';
+  const inputClass = 'w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200';
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <div>
-        <label htmlFor="saveCardNumber" className="block text-xs font-bold uppercase tracking-widest text-[var(--azul-profundo)] mb-1.5">
-          Número do Cartão
-        </label>
-        <div
-          id="saveCardNumber"
-          className="border border-gray-300 rounded-md px-3 py-2.5 min-h-[42px] bg-white focus-within:border-[var(--dourado-suave)]"
-        >
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-6">
+      <div className="md:col-span-12 space-y-1.5 group">
+        <label htmlFor="saveCardNumber" className={labelClass}>Número do Cartão</label>
+        <div id="saveCardNumber" className={fieldBoxClass}>
           <CardNumber placeholder="0000 0000 0000 0000" style={fieldStyle} />
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="saveCardExpiration" className="block text-xs font-bold uppercase tracking-widest text-[var(--azul-profundo)] mb-1.5">
-            Vencimento
-          </label>
-          <div
-            id="saveCardExpiration"
-            className="border border-gray-300 rounded-md px-3 py-2.5 min-h-[42px] bg-white focus-within:border-[var(--dourado-suave)]"
-          >
-            <ExpirationDate placeholder="MM/AA" style={fieldStyle} />
-          </div>
-        </div>
-        <div>
-          <label htmlFor="saveCardCvv" className="block text-xs font-bold uppercase tracking-widest text-[var(--azul-profundo)] mb-1.5">
-            CVV
-          </label>
-          <div
-            id="saveCardCvv"
-            className="border border-gray-300 rounded-md px-3 py-2.5 min-h-[42px] bg-white focus-within:border-[var(--dourado-suave)]"
-          >
-            <SecurityCode placeholder="000" style={fieldStyle} />
-          </div>
+      <div className="md:col-span-6 space-y-1.5 group">
+        <label htmlFor="saveCardExpiration" className={labelClass}>Vencimento</label>
+        <div id="saveCardExpiration" className={fieldBoxClass}>
+          <ExpirationDate placeholder="MM/AA" style={fieldStyle} />
         </div>
       </div>
 
-      <div>
-        <label htmlFor="saveCardholderName" className="block text-xs font-bold uppercase tracking-widest text-[var(--azul-profundo)] mb-1.5">
-          Titular
-        </label>
+      <div className="md:col-span-6 space-y-1.5 group">
+        <label htmlFor="saveCardCvv" className={labelClass}>CVV</label>
+        <div id="saveCardCvv" className={fieldBoxClass}>
+          <SecurityCode placeholder="000" style={fieldStyle} />
+        </div>
+      </div>
+
+      <div className="md:col-span-12 space-y-1.5 group">
+        <label htmlFor="saveCardholderName" className={labelClass}>Titular</label>
         <input
           id="saveCardholderName"
           type="text"
           value={cardholderName}
           onChange={(changeEvent) => setCardholderName(changeEvent.target.value)}
           placeholder="COMO IMPRESSO NO CARTÃO"
+          aria-label="Titular do cartão"
           autoComplete="cc-name"
-          className="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm uppercase placeholder:normal-case focus:border-[var(--dourado-suave)] outline-none"
+          className={inputClass}
         />
       </div>
 
       {formError && (
-        <p className="text-xs text-red-600 font-medium">{formError}</p>
+        <p className="md:col-span-12 text-xs text-red-600 font-medium ml-1">{formError}</p>
       )}
 
       <button
         type="submit"
         disabled={busy}
-        className="w-full flex items-center justify-center gap-2 bg-[var(--azul-profundo)] text-white py-3 rounded text-sm font-semibold uppercase tracking-widest hover:bg-[#0a1e33] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+        className="md:col-span-12 w-full flex items-center justify-center gap-2 bg-[var(--azul-profundo)] text-white py-3.5 font-lato text-sm font-semibold uppercase tracking-widest hover:bg-[#0a1e33] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
       >
         {busy ? <Loader2 size={16} className="animate-spin" /> : null}
         {busy ? 'Validando…' : submitLabel}
