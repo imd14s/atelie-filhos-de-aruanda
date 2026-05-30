@@ -187,8 +187,10 @@ const content = rawContent.map((item: unknown) => {
         const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
         const isMain = variantImageUrl ? url === variantImageUrl : (index === 0 && !isVideo);
 
+          // Fallback de variantItem.images (lista de URLs sem registro de mídia):
+          // não há id de media_asset, então id fica ausente — sem deleção granular.
           return {
-            id: url,
+            id: undefined,
             url: url,
             type: isVideo ? 'VIDEO' : 'IMAGE',
             isMain
@@ -196,7 +198,9 @@ const content = rawContent.map((item: unknown) => {
 })).map((mediaItem) => {
       return {
         ...mediaItem,
-        id: mediaItem.id || mediaItem.url,
+        // id real do media_asset vindo do backend (ProductMediaResponse.id). Sem
+        // fallback para url: id ausente = mídia não deletável granularmente.
+        id: mediaItem.id,
         isMain: variantImageUrl ? mediaItem.url === variantImageUrl : mediaItem.isMain
           };
         })

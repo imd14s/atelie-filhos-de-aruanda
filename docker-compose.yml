@@ -60,7 +60,6 @@ services:
     env_file: .env
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
-      - STORAGE_PROVIDER=${STORAGE_PROVIDER}
       - S3_ENDPOINT=http://minio:9000
       - AWS_REGION=${AWS_REGION:-us-east-1}
       - TZ=America/Sao_Paulo

@@ -12,7 +12,7 @@ app:
   frontend-url: http://localhost:5173
 
   storage:
-    provider: ${STORAGE_PROVIDER:s3}
+    provider: s3
 
   max-upload-mb: 50
   allowed-mime-types: image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime
@@ -22,7 +22,7 @@ aws:
     bucket: ${S3_BUCKET:atelie-media}
     endpoint: ${S3_ENDPOINT:http://minio:9000}
     public-url: ${S3_PUBLIC_URL:http://localhost:8000/api/s3-media}
-  region: ${AWS_REGION:us-east-1}
+    region: ${AWS_REGION:us-east-1}
   access-key: ${AWS_ACCESS_KEY:***REMOVED***}
   secret-key: ${AWS_SECRET_KEY:***REMOVED***}
 

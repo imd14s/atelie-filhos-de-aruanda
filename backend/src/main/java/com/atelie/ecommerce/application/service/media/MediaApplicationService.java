@@ -69,8 +69,12 @@ public class MediaApplicationService {
 	 */
 	@Transactional
 	public void delete(Long mediaId) {
-		mediaGateway.findById(mediaId)
+		MediaAsset asset = mediaGateway.findById(mediaId)
 				.orElseThrow(() -> new NotFoundException("Media not found with id: " + mediaId));
+		// Remove a referência em product_media (url == storageKey) para a imagem sair
+		// do produto; sem isso o asset/arquivo somem mas a linha continua apontando
+		// para uma URL morta e a imagem reaparece quebrada.
+		productMediaRepository.findByUrl(asset.getStorageKey()).ifPresent(productMediaRepository::delete);
 		mediaGateway.delete(mediaId);
 	}
 
