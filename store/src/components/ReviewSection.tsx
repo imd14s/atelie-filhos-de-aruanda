@@ -53,15 +53,11 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewsLoade
 
                     {/* Lista de Comentários */}
                     <div className="space-y-8">
-                        <div className="flex justify-between items-center border-b border-gray-100 pb-4">
-                            <h4 className="font-playfair text-sm text-[var(--azul-profundo)] uppercase tracking-widest flex items-center gap-2">
-                                <MessageSquare size={16} className="text-[#C9A24D]" /> Comentários
-                            </h4>
-                            <div className="flex gap-4 text-[10px] font-lato uppercase tracking-widest text-gray-400">
-                                <button className="text-[var(--azul-profundo)] font-bold border-b border-[var(--azul-profundo)]">Mais Recentes</button>
-                                <button className="hover:text-[var(--azul-profundo)] transition-colors">Mais Relevantes</button>
-                            </div>
-                        </div>
+		<div className="border-b border-gray-100 pb-4">
+			<h4 className="font-playfair text-sm text-[var(--azul-profundo)] uppercase tracking-widest flex items-center gap-2">
+				<MessageSquare size={16} className="text-[#C9A24D]" /> Comentários
+			</h4>
+		</div>
 
                         <div className="grid gap-8">
                             {reviews.map(review => (
