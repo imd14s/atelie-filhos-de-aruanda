@@ -71,7 +71,7 @@ export const authService = {
         window.dispatchEvent(new Event('auth-changed'));
         return response.data;
       }
-      throw new Error("Invalid login response");
+      throw new Error("Resposta de login inválida");
     } catch (error) {
       console.error("[authService] Login error:", error);
       throw error;
@@ -105,7 +105,7 @@ export const authService = {
         window.dispatchEvent(new Event('auth-changed'));
         return response.data;
       }
-      throw new Error("Invalid Google login response");
+      throw new Error("Resposta de login com Google inválida");
     } catch (error) {
       console.error('[authService] Google Login error:', error);
       throw error;
