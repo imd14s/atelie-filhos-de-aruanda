@@ -3,6 +3,7 @@ package com.atelie.ecommerce.infrastructure.service.payment;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -402,10 +403,23 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 			if (mpResponse != null) {
 				result.put("status", mpResponse.get("status"));
 				result.put("status_detail", mpResponse.get("status_detail"));
-				// MP retorna "id" como Long; força String para o contrato downstream (PaymentService).
-				Object mpId = mpResponse.get("id");
-				result.put("external_id", mpId != null ? mpId.toString() : null);
+		// MP retorna "id" como Long; força String para o contrato downstream (PaymentService).
+			Object mpId = mpResponse.get("id");
+			result.put("external_id", mpId != null ? mpId.toString() : null);
+			// Normaliza o map "card" para que todos os valores sejam String,
+			// evitando ClassCastException downstream quando PaymentService faz
+			// cardData.get("id") — MP retorna card.id como Long, não String.
+			if (mpResponse.get("card") instanceof Map<?, ?> rawCard) {
+				Map<String, Object> normalizedCard = new LinkedHashMap<>();
+				for (Map.Entry<?, ?> entry : rawCard.entrySet()) {
+					String cardKey = entry.getKey() != null ? entry.getKey().toString() : null;
+					Object cardValue = entry.getValue();
+					normalizedCard.put(cardKey, cardValue != null ? cardValue.toString() : null);
+				}
+				result.put("card", normalizedCard);
+			} else {
 				result.put("card", mpResponse.get("card"));
+			}
 
 				if (mpResponse.get("point_of_interaction") instanceof Map pointOfInteraction
 						&& pointOfInteraction.get("transaction_data") instanceof Map transactionData) {
