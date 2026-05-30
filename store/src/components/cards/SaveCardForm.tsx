@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { CardNumber, ExpirationDate, SecurityCode, createCardToken } from '@mercadopago/sdk-react';
 import { Loader2 } from 'lucide-react';
 
@@ -30,6 +30,17 @@ const SaveCardForm: React.FC<SaveCardFormProps> = ({ onTokenize, saving, submitL
   const [cardholderName, setCardholderName] = useState<string>('');
   const [formError, setFormError] = useState<string | null>(null);
   const [tokenizing, setTokenizing] = useState<boolean>(false);
+  // Qual SecureField está focado, para aplicar a borda dourada.
+  // `:focus-within` do CSS NÃO detecta foco dentro do iframe cross-origin do MP,
+  // então a borda dourada de foco é dirigida pelos eventos onFocus/onBlur que os
+  // próprios SecureFields emitem. Os handlers PRECISAM ser estáveis (useCallback):
+  // onFocus/onBlur entram nas deps do useEffect interno do SecureField e, se
+  // recriados a cada render, remontariam o iframe.
+  const [focusedField, setFocusedField] = useState<'number' | 'expiration' | 'cvv' | null>(null);
+  const handleFocusNumber = useCallback(() => setFocusedField('number'), []);
+  const handleFocusExpiration = useCallback(() => setFocusedField('expiration'), []);
+  const handleFocusCvv = useCallback(() => setFocusedField('cvv'), []);
+  const handleBlurField = useCallback(() => setFocusedField(null), []);
 
   // Estilo dos iframes PCI — alinhado com a paleta do site. Apenas chaves
   // documentadas no FieldStyle do SDK (text-transform NÃO é suportada).
@@ -81,10 +92,16 @@ const SaveCardForm: React.FC<SaveCardFormProps> = ({ onTokenize, saving, submitL
 
   // Classes replicadas do bloco "Informações de Contato" do checkout (padrão
   // oficial de formulário da loja): label discreto azul/60 + campo com borda
-  // azul/10, foco dourado e anel suave. Para os SecureFields (iframe), a borda/
-  // anel respondem a focus-within; min-h garante que o iframe não colapse.
+  // azul/10 discreta, virando dourada (com anel suave) quando o campo está
+  // focado. min-h garante que o iframe não colapse.
   const labelClass = 'block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1';
-  const fieldBoxClass = 'w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 min-h-[50px] font-lato text-sm outline-none transition-all duration-200 focus-within:border-[var(--dourado-suave)] focus-within:ring-1 focus-within:ring-[var(--dourado-suave)]/20';
+  const fieldBoxBase = 'w-full border bg-white px-5 py-3.5 min-h-[50px] font-lato text-sm outline-none transition-all duration-200';
+  // Exatamente UMA classe de cor de borda por estado (evita conflito de cascata
+  // entre azul/10 e dourado quando ambas estão presentes).
+  const fieldBoxIdle = 'border-[var(--azul-profundo)]/10';
+  const fieldBoxFocused = 'border-[var(--dourado-suave)] ring-1 ring-[var(--dourado-suave)]/20';
+  const fieldBoxClass = (field: 'number' | 'expiration' | 'cvv') =>
+    `${fieldBoxBase} ${focusedField === field ? fieldBoxFocused : fieldBoxIdle}`;
   // `uppercase` força o texto digitado em maiúsculas (nome impresso no cartão),
   // mesmo que o usuário digite minúsculo; `placeholder:normal-case` mantém o
   // placeholder legível. O .mp-cardform-uppercase do index.css só cobre o Brick
@@ -95,22 +112,22 @@ const SaveCardForm: React.FC<SaveCardFormProps> = ({ onTokenize, saving, submitL
     <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-6">
       <div className="md:col-span-12 space-y-1.5 group">
         <label htmlFor="saveCardNumber" className={labelClass}>Número do Cartão</label>
-        <div id="saveCardNumber" className={fieldBoxClass}>
-          <CardNumber placeholder="0000 0000 0000 0000" style={fieldStyle} />
+        <div id="saveCardNumber" className={fieldBoxClass('number')}>
+          <CardNumber placeholder="0000 0000 0000 0000" style={fieldStyle} onFocus={handleFocusNumber} onBlur={handleBlurField} />
         </div>
       </div>
 
       <div className="md:col-span-6 space-y-1.5 group">
         <label htmlFor="saveCardExpiration" className={labelClass}>Vencimento</label>
-        <div id="saveCardExpiration" className={fieldBoxClass}>
-          <ExpirationDate placeholder="MM/AA" style={fieldStyle} />
+        <div id="saveCardExpiration" className={fieldBoxClass('expiration')}>
+          <ExpirationDate placeholder="MM/AA" style={fieldStyle} onFocus={handleFocusExpiration} onBlur={handleBlurField} />
         </div>
       </div>
 
       <div className="md:col-span-6 space-y-1.5 group">
         <label htmlFor="saveCardCvv" className={labelClass}>CVV</label>
-        <div id="saveCardCvv" className={fieldBoxClass}>
-          <SecurityCode placeholder="000" style={fieldStyle} />
+        <div id="saveCardCvv" className={fieldBoxClass('cvv')}>
+          <SecurityCode placeholder="000" style={fieldStyle} onFocus={handleFocusCvv} onBlur={handleBlurField} />
         </div>
       </div>
 
