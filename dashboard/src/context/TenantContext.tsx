@@ -26,15 +26,10 @@ export function TenantProvider({ children }: { children: ReactNode }) {
         api.defaults.headers.common['X-Tenant-ID'] = tenant.id;
     }, []);
 
-    const loadTenants = useCallback(async () => {
-        const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-        if (!token) {
-            setIsLoading(false);
-            return;
-        }
-        try {
-            const data = await TenantService.getAll();
-            setTenants(data);
+  const loadTenants = useCallback(async () => {
+    try {
+      const data = await TenantService.getAll();
+      setTenants(data);
 
             // Restaurar seleção anterior ou selecionar o primeiro
             const savedId = localStorage.getItem('current_tenant_id');

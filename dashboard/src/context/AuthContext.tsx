@@ -36,8 +36,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     /**
      * Validates the current session by calling /auth/me.
      * If the HttpOnly cookie is valid, sets the user profile and authenticated state.
-     * If the cookie is invalid/expired, clears the auth state.
-     * Implements retry logic to handle timing issues with cookie availability.
+     * If the access token expired (401), attempts a transparent refresh via
+     * POST /auth/refresh before giving up. This avoids redirecting the admin
+     * to /login when the refresh token is still valid (up to 30 days).
      */
     const validateSession = async () => {
       try {
@@ -46,11 +47,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsAuthenticated(true);
         setIsSessionExpired(false);
       } catch (error: unknown) {
-        // Retry logic: if 401, wait and retry once after 500ms
         const axiosError = error as { response?: { status?: number } };
-    if (axiosError.response?.status === 401) {
+        if (axiosError.response?.status === 401) {
           try {
-            await new Promise(resolve => setTimeout(resolve, 500));
+            await AuthService.refresh();
             const userProfile = await AuthService.getCurrentUser();
             setUser(userProfile);
             setIsAuthenticated(true);
@@ -58,8 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           } catch {
             setUser(null);
             setIsAuthenticated(false);
-          } finally {
-            setIsLoading(false);
+            setIsSessionExpired(true);
           }
         } else {
           setUser(null);
