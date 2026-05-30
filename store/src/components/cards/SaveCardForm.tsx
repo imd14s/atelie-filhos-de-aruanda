@@ -85,7 +85,11 @@ const SaveCardForm: React.FC<SaveCardFormProps> = ({ onTokenize, saving, submitL
   // anel respondem a focus-within; min-h garante que o iframe não colapse.
   const labelClass = 'block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1';
   const fieldBoxClass = 'w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 min-h-[50px] font-lato text-sm outline-none transition-all duration-200 focus-within:border-[var(--dourado-suave)] focus-within:ring-1 focus-within:ring-[var(--dourado-suave)]/20';
-  const inputClass = 'w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200';
+  // `uppercase` força o texto digitado em maiúsculas (nome impresso no cartão),
+  // mesmo que o usuário digite minúsculo; `placeholder:normal-case` mantém o
+  // placeholder legível. O .mp-cardform-uppercase do index.css só cobre o Brick
+  // do checkout, não este form — por isso o uppercase fica aqui na classe.
+  const inputClass = 'w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm uppercase placeholder:normal-case outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200';
 
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-6">
