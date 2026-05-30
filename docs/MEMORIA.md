@@ -4,6 +4,28 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Formatação "bizarra" do form de cartão em /perfil/cartoes (style instável remontava SecureFields) (2026-05-30)
+
+### Problema Identificado
+Na loja, em `/perfil/cartoes`, os campos do `SaveCardForm` (número/vencimento/CVV) apareciam com formatação quebrada/instável — piscando, perdendo foco e conteúdo ao digitar. A refatoração `ba51d4c54` (que corretamente removeu a "cobrança simbólica" de R$10 ao trocar o `<CardPayment>` Brick pelos SecureFields) introduziu a regressão visual.
+
+### Causa Raiz
+Os componentes SecureField do `@mercadopago/sdk-react` (`CardNumber`, `ExpirationDate`, `SecurityCode`) montam o iframe PCI num `useEffect` cujo array de dependências inclui **`style`** (confirmado no source: `getInitializationDependencies(params, ['placeholder','length',...])` — `style` NÃO é excluído). O `SaveCardForm` definia `fieldStyle` como **objeto literal recriado a cada render**. Como o componente re-renderiza a cada tecla no campo "Titular" (e em cada mudança de `formError`/`tokenizing`), a referência de `style` mudava → o `useEffect` desmontava e **remontava o iframe a cada render** (com debounce), quebrando a renderização.
+
+Além disso, `fieldStyle` passava `'text-transform': 'uppercase'`, chave **inexistente** no `FieldStyle` do SDK.
+
+### Correção
+- `store/src/components/cards/SaveCardForm.tsx`: `fieldStyle` envolvido em `useMemo(() => ({...}), [])` (referência estável). Removida a chave inválida `text-transform`.
+- Regressão `SaveCardForm.test.tsx`: captura o `style` recebido pelo `CardNumber` a cada render e exige `toBe` (mesma referência) após digitação no Titular; valida ausência de `text-transform` e presença de `placeholderColor`.
+
+### Validação
+Typecheck + lint limpos; testes de cartão/pagamento 282/282 verdes. Branch `fix-savecard-style-remount` a partir de `dev`.
+
+### Lição
+Reforça o aprendizado de widgets PCI/iframe (MP Bricks/SecureFields, Stripe): **toda prop não-primitiva (style, callbacks, settings) DEVE ser memoizada** (`useMemo`/`useCallback`), porque o widget tem `useEffect` interno com deps nessas props e remonta o iframe a cada render do pai. Abrir o source do componente confirma quais props entram nas deps.
+
+---
+
 ## Fix - Mídia adicionada na edição de produto não era salva (PATCH de variante omitia `media`) (2026-05-30)
 
 ### Problema Identificado

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CardNumber, ExpirationDate, SecurityCode, createCardToken } from '@mercadopago/sdk-react';
 import { Loader2 } from 'lucide-react';
 
@@ -32,14 +32,20 @@ const SaveCardForm: React.FC<SaveCardFormProps> = ({ onTokenize, saving, submitL
   const [tokenizing, setTokenizing] = useState<boolean>(false);
 
   // Estilo dos iframes PCI — alinhado com a paleta do site. Apenas chaves
-  // documentadas no FieldStyle do SDK.
-  const fieldStyle = {
+  // documentadas no FieldStyle do SDK (text-transform NÃO é suportada).
+  //
+  // CRÍTICO: precisa ser memoizado. Os componentes SecureField (CardNumber,
+  // ExpirationDate, SecurityCode) incluem `style` no array de dependências do
+  // useEffect interno que monta o iframe. Um objeto recriado a cada render
+  // (este componente re-renderiza a cada tecla no campo Titular e em cada
+  // mudança de erro/loading) faz o iframe desmontar e remontar a cada render,
+  // perdendo foco/conteúdo e quebrando a formatação dos campos.
+  const fieldStyle = useMemo(() => ({
     color: '#0f2A44',
     fontFamily: 'Lato, sans-serif',
     fontSize: '14px',
     placeholderColor: '#9ca3af',
-    'text-transform': 'uppercase',
-  };
+  }), []);
 
   /**
    * Captura o submit do form, valida o titular e dispara `createCardToken`.
