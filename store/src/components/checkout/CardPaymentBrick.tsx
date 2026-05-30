@@ -87,8 +87,12 @@ const CardPaymentBrick: React.FC<CardPaymentBrickProps> = ({
           baseColor: '#0f2A44',              // azul-profundo do site
           baseColorFirstVariant: '#C9A24D',  // dourado-suave
           baseColorSecondVariant: '#0f2A44',
-          outlinePrimaryColor: '#C9A24D',
-          outlineSecondaryColor: '#0f2A44',
+          // Borda dos inputs (outline). Comportamento observado: outlinePrimary =
+          // borda em REPOUSO e outlineSecondary = borda em FOCO. Antes estava
+          // invertido (repouso dourado, foco azul). Agora: repouso discreto
+          // (azul/10 ~ alpha 1A) e foco dourado — alinhado ao bloco de contato.
+          outlinePrimaryColor: '#0f2A441A',
+          outlineSecondaryColor: '#C9A24D',
           errorColor: '#dc2626',
           successColor: '#16a34a',
           buttonTextColor: '#FFFFFF',
