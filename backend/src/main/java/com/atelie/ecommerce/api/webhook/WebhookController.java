@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.api.webhook;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -118,7 +119,8 @@ public class WebhookController {
 
 		try {
 			UUID orderId = UUID.fromString(orderIdStr);
-			orderService.processPaymentNotification(orderId, payment.getAmount(), payment.getStatus(), dataId);
+			BigDecimal webhookPaidAmount = payment.getPaidAmount() != null ? payment.getPaidAmount() : payment.getAmount();
+			orderService.processPaymentNotification(orderId, webhookPaidAmount, payment.getStatus(), dataId);
 		} catch (IllegalArgumentException exception) {
 			throw new BusinessException("Invalid order ID format in external reference: " + orderIdStr);
 		}

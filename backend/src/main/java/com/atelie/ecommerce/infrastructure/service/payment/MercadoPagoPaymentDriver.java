@@ -398,21 +398,32 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 				throw new RuntimeException("Mercado Pago API Error: " + responseObj.getStatusCode() + " - " + responseBody);
 			}).body(Map.class);
 
-			Map<String, Object> result = new HashMap<>();
-			if (mpResponse != null) {
-				result.put("status", mpResponse.get("status"));
-				result.put("status_detail", mpResponse.get("status_detail"));
-				// MP retorna "id" como Long; força String para o contrato downstream (PaymentService).
-				Object mpId = mpResponse.get("id");
-				result.put("external_id", mpId != null ? mpId.toString() : null);
-				result.put("card", mpResponse.get("card"));
+        Map<String, Object> result = new HashMap<>();
+        if (mpResponse != null) {
+            result.put("status", mpResponse.get("status"));
+            result.put("status_detail", mpResponse.get("status_detail"));
+            // MP retorna "id" como Long; força String para o contrato downstream (PaymentService).
+            Object mpId = mpResponse.get("id");
+            result.put("external_id", mpId != null ? mpId.toString() : null);
+            result.put("card", mpResponse.get("card"));
 
-				if (mpResponse.get("point_of_interaction") instanceof Map pointOfInteraction
-						&& pointOfInteraction.get("transaction_data") instanceof Map transactionData) {
-					result.put("qr_code", transactionData.get("qr_code"));
-					result.put("qr_code_base64", transactionData.get("qr_code_base64"));
-				}
-			}
+            if (mpResponse.get("point_of_interaction") instanceof Map pointOfInteraction
+                    && pointOfInteraction.get("transaction_data") instanceof Map transactionData) {
+                result.put("qr_code", transactionData.get("qr_code"));
+                result.put("qr_code_base64", transactionData.get("qr_code_base64"));
+            }
+
+            // transaction_details.total_paid_amount = valor efetivamente cobrado (com juros de parcelamento).
+            // transaction_amount = valor base (sem juros). Usado pelo webhook para persistir paidAmount correto.
+            if (mpResponse.get("transaction_details") instanceof Map<?, ?> txDetails) {
+                Object totalPaidAmount = txDetails.get("total_paid_amount");
+                if (totalPaidAmount != null) {
+                    result.put("total_paid_amount", totalPaidAmount);
+                }
+            }
+
+            result.put("installments", mpResponse.get("installments"));
+        }
 			return result;
     } catch (IllegalArgumentException exception) {
       throw exception;
