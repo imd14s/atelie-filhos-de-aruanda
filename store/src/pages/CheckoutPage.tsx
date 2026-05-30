@@ -1,20 +1,21 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, User as UserIcon, Pencil, X } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
+import cardService from '../services/cardService';
 import marketingService from '../services/marketingService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
 import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
-import CardPaymentBrick from '../components/checkout/CardPaymentBrick';
+import CheckoutCardForm, { CheckoutCardFormHandle } from '../components/checkout/CheckoutCardForm';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
 import { getFriendlyPaymentError } from '../utils/paymentUtils';
-import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, CartItemForTotals } from '../utils/checkoutCalculations';
+import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, calculateInstallmentInterest, CartItemForTotals } from '../utils/checkoutCalculations';
 import { useToast } from '../context/ToastContext';
 
 interface CheckoutFormData {
@@ -110,30 +111,16 @@ const CheckoutPage: React.FC = () => {
     const [currentShipping, setCurrentShipping] = useState<ShippingOption | null>(shippingSelected || null);
     const [configMissing, setConfigMissing] = useState<{ mp: boolean; shipping: boolean }>({ mp: false, shipping: false });
 
-    const { addToast } = useToast();
-    const { loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
-    const pendingOrderRef = useRef<CreateOrderData | null>(null);
-    const successRef = useRef<HTMLDivElement>(null);
+  const { addToast } = useToast();
+  const { loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
+  const successRef = useRef<HTMLDivElement>(null);
     const [isPaid, setIsPaid] = useState<boolean>(false);
 
-    // Quando true, o <CardPayment> renderiza com hidePaymentButton:false — fallback
-    // ativado se window.cardPaymentBrickController.getFormData não estiver
-    // disponível (ex: MP renomeou/removeu a API interna em update do sdk-react).
-    // Nesse cenário, o usuário usa o próprio botão do Brick em vez do nosso.
-    const [brickShowsOwnButton, setBrickShowsOwnButton] = useState<boolean>(false);
+  // Ref para o CheckoutCardForm — expõe getToken() via useImperativeHandle
+  const checkoutCardFormRef = useRef<CheckoutCardFormHandle>(null);
 
-    // Guarda contra loop infinito quando o Brick falha na INICIALIZAÇÃO
-    // (ex: amount inválido para métodos disponíveis). Sem isso o onError
-    // chamaria addToast → re-render → re-mount do Brick → mesmo erro → loop.
-    const [brickFatalError, setBrickFatalError] = useState<string | null>(null);
-
-    // Refs sincronizadas com state para callbacks de cartão salvo (handleFetchInstallments).
-    const totalRef = useRef<number>(0);
-    const selectedInstallmentsRef = useRef<number | null>(null);
-    const addToastRef = useRef(addToast);
-    const handleFetchInstallmentsRef = useRef<((amount: number, bin?: string, paymentMethodId?: string) => void) | null>(null);
-    const [showCvvModal, setShowCvvModal] = useState<boolean>(false);
-    const [cvv, setCvv] = useState<string>('');
+  const [showCvvModal, setShowCvvModal] = useState<boolean>(false);
+  const [cvv, setCvv] = useState<string>('');
 
   // Installment state delegated to Mercado Pago
   const [installmentOptions, setInstallmentOptions] = useState<InstallmentOption[]>([]);
@@ -147,6 +134,15 @@ const CheckoutPage: React.FC = () => {
     const effectivePixDiscountPercent = config?.pix?.discountPercent ?? 0;
     const pixDiscount = calculatePixDiscount(subtotal, discount, formData.metodoPagamento, effectivePixDiscountPercent, !!user.id);
     const total = calculateFinalTotal(subtotal, currentShipping?.price || 0, discount, pixDiscount);
+
+  // Cálculo de juros do parcelamento — baseado na opção selecionada
+  // Retorna 0 se não houver juros (à vista ou sem taxa)
+  const installmentInterest = useMemo(
+    () => calculateInstallmentInterest(total, selectedInstallments, installmentOptions),
+    [total, selectedInstallments, installmentOptions]
+  );
+
+  const totalWithInterest = total + installmentInterest;
 
     /**
      * Calcula opções de frete para o CEP informado e ajusta o frete atualmente selecionado.
@@ -349,126 +345,22 @@ useEffect(() => {
         } finally {
             setFetchingInstallments(false);
         }
-    }, [isConfigured]);
+  }, [isConfigured]);
 
-    // Mantém refs sincronizadas com state/callbacks; lidas pelos callbacks
-    // do cardForm sem disparar remount do iframe.
-    useEffect(() => { totalRef.current = total; }, [total]);
-    useEffect(() => { selectedInstallmentsRef.current = selectedInstallments; }, [selectedInstallments]);
-    useEffect(() => { addToastRef.current = addToast; }, [addToast]);
-    useEffect(() => { handleFetchInstallmentsRef.current = handleFetchInstallments; }, [handleFetchInstallments]);
+  // Handler de BIN change — busca parcelas quando o usuário digita os 6 primeiros dígitos
+  const handleBinChange = useCallback((bin: string) => {
+    handleFetchInstallments(total, bin);
+  }, [total, handleFetchInstallments]);
 
-    // Handlers do Brick — todos com refs estáveis (useCallback). O
-    // <CardPaymentBrick> wrapper memoiza initialization/customization sozinho
-    // e usa useCardPaymentBrick().update({amount}) para sincronizar `total`
-    // sem desmontar o iframe (mesmo padrão da v0.2 `cardForm.update('amount', total)`).
-    const brickOnReady = useCallback(() => {
-        setBrickShowsOwnButton(false);
-    }, []);
-
-    const brickOnSubmit = useCallback(async (cardFormData: { token?: string; payment_method_id?: string; issuer_id?: string; installments?: number }) => {
-        // Só chamado quando hidePaymentButton=false (fallback ativo). Quando o
-        // usuário usa nosso botão externo "Finalizar Pedido", o fluxo passa por
-        // handleSubmit → submitBrickForm → window.cardPaymentBrickController.getFormData().
-        const pendingOrder = pendingOrderRef.current;
-        if (!pendingOrder) return;
-        pendingOrder.paymentToken = cardFormData.token;
-        pendingOrder.paymentMethodId = cardFormData.payment_method_id;
-        pendingOrder.issuerId = cardFormData.issuer_id || null;
-        pendingOrder.installments = cardFormData.installments ?? 1;
-        try {
-            const result = await orderService.createOrder(pendingOrder);
-            setSuccessOrder(result);
-            await cartService.clear();
-        } catch (error) {
-            addToastRef.current(getFriendlyPaymentError(error), 'error');
-        } finally {
-            pendingOrderRef.current = null;
-        }
-    }, []);
-
-    const brickOnError = useCallback((brickError: unknown) => {
-        const brickErr = brickError as { type?: string; cause?: string; message?: string };
-        console.error('[Checkout] CardPayment Brick error:', brickError);
-
-        if (brickErr.type === 'critical' || brickErr.cause?.includes('initialization_failed')) {
-            setBrickFatalError(
-                'O formulário de cartão não pôde ser carregado. ' +
-                'Você pode tentar PIX agora ou recarregar a página.'
-            );
-            return;
-        }
-        addToastRef.current(getFriendlyPaymentError(brickError), 'error');
-    }, []);
-
-    /**
-     * Aciona a tokenização do CardPayment Brick via a API global instalada
-     * pelo @mercadopago/sdk-react (`window.cardPaymentBrickController`).
-     * Como renderizamos o Brick com `hidePaymentButton: true` para preservar
-     * o botão único "Finalizar Pedido", precisamos disparar getFormData()
-     * manualmente em vez de aguardar o click no botão interno do Brick.
-     *
-     * Fallback: se `cardPaymentBrickController` ou `getFormData` não existem
-     * mais (ex: MP renomeou a API interna em um update), ativamos
-     * `brickShowsOwnButton`, instruímos o usuário a usar o botão do Brick e
-     * abortamos o fluxo atual sem quebrar — o próximo click do usuário no
-     * botão do Brick dispara o onSubmit do componente normalmente.
-     *
-     * Espera: nada (usa window). Retorna: dados tokenizados ou null em fallback.
-     */
-    const submitBrickForm = useCallback(async (): Promise<{
-        token: string;
-        payment_method_id?: string;
-        issuer_id?: string;
-        installments?: number;
-    } | null> => {
-        const controller = (window as unknown as {
-            cardPaymentBrickController?: { getFormData?: () => Promise<unknown> };
-        }).cardPaymentBrickController;
-
-        if (!controller || typeof controller.getFormData !== 'function') {
-            setBrickShowsOwnButton(true);
-            addToastRef.current(
-                'Use o botão "Pagar" do formulário do cartão abaixo para concluir.',
-                'info'
-            );
-            return null;
-        }
-
-        try {
-            const result = await controller.getFormData();
-            const data = result as { token?: string; payment_method_id?: string; issuer_id?: string; installments?: number };
-            if (!data?.token) {
-                addToastRef.current('Verifique os dados do cartão e tente novamente.', 'error');
-                return null;
-            }
-            return {
-                token: data.token,
-                payment_method_id: data.payment_method_id,
-                issuer_id: data.issuer_id,
-                installments: data.installments
-            };
-        } catch (error) {
-            console.error('[Checkout] Brick getFormData falhou:', error);
-            addToastRef.current(getFriendlyPaymentError(error), 'error');
-            return null;
-        }
-    }, []);
-
-
-    // Efeito para buscar parcelas ao selecionar cartão salvo
-    useEffect(() => {
-        if (!isAddingNewCard && selectedCardId && formData.metodoPagamento === 'card') {
-            const card = savedCards?.find(category => category.id === selectedCardId);
-            if (card) {
-                // Para cartões salvos, usamos o payment_method_id e o issuer se disponível
-                handleFetchInstallments(total, undefined, card.payment_method?.id);
-            }
-        } else if (isAddingNewCard) {
-            // Limpa as opções se mudar para novo cartão (espera digitar o BIN)
-            setInstallmentOptions([]);
-        }
-    }, [selectedCardId, isAddingNewCard, formData.metodoPagamento, total, savedCards, handleFetchInstallments]);
+  // Efeito para buscar parcelas ao selecionar cartão salvo
+  useEffect(() => {
+    if (!isAddingNewCard && selectedCardId && formData.metodoPagamento === 'card') {
+      const card = savedCards?.find(category => category.id === selectedCardId);
+      if (card) {
+        handleFetchInstallments(total, undefined, card.payment_method?.id);
+      }
+    }
+  }, [selectedCardId, isAddingNewCard, formData.metodoPagamento, total, savedCards, handleFetchInstallments]);
 
 
 
@@ -755,21 +647,30 @@ const handleRemoveCoupon = () => {
                     );
                     await cartService.clear();
                     setCvv('');
-                } else {
-                    // Cartão novo: tokeniza via <CardPayment> Brick e cria o pedido aqui.
-                    const brickData = await submitBrickForm();
-                    if (!brickData) {
-                        // Fallback ativado ou validação inválida — submitBrickForm já
-                        // emitiu o toast apropriado. Encerra o submit silenciosamente.
-                        setLoading(false);
-                        return;
-                    }
-                    order.paymentToken = brickData.token;
-                    order.paymentMethodId = brickData.payment_method_id;
-                    order.issuerId = brickData.issuer_id || null;
-                    order.installments = brickData.installments ?? 1;
+      } else {
+        // Cartão novo: tokeniza via CheckoutCardForm (SecureFields + createCardToken)
+        const cardTokenData = await checkoutCardFormRef.current?.getToken();
+        if (!cardTokenData) {
+          // CheckoutCardForm já emitiu erro interno (formError state)
+          setLoading(false);
+          return;
+        }
 
-                    const result = await orderService.createOrder(order);
+        // Se o usuário marcou "Salvar cartão", registra no MP/customer antes do pagamento
+        if (formData.saveCard && user.id) {
+          try {
+            await cardService.saveCard(cardTokenData.token);
+          } catch (saveCardError) {
+            console.error('[Checkout] Falha ao salvar cartão — prosseguindo com pagamento:', saveCardError);
+            addToast('Não foi possível salvar o cartão, mas o pagamento continuará.', 'info');
+          }
+        }
+
+        order.paymentToken = cardTokenData.token;
+        order.paymentMethodId = cardTokenData.paymentMethodId;
+        order.installments = selectedInstallments ?? 1;
+
+        const result = await orderService.createOrder(order);
                     setSuccessOrder(result);
                     trackPurchase(
                         String(result.orderId),
@@ -1246,76 +1147,44 @@ const handleRemoveCoupon = () => {
                                                 </div>
                                             )}
 
-                                            {isAddingNewCard && (
-                                                <div className="mt-6 border-t border-gray-100 pt-8 animate-in fade-in slide-in-from-top-4 duration-500">
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                        {!isConfigured && !mpLoading ? (
-                                                            <div className="md:col-span-2 bg-amber-50 border border-amber-200 p-4 rounded text-amber-800 text-xs flex items-start gap-3">
-                                                                <AlertTriangle size={18} className="shrink-0" />
-                                                                <div>
-                                                                    <p className="font-bold uppercase tracking-widest mb-1">Pagamento com Cartão Indisponível</p>
-                                                                    <p className="opacity-80">A configuração do Mercado Pago está pendente. Por favor, utilize PIX ou aguarde a ativação pelo administrador.</p>
-                                                                </div>
-                                                            </div>
-                                                        ) : brickFatalError ? (
-                                                             <div className="md:col-span-2 bg-red-50 border border-red-200 p-4 rounded text-red-800 text-xs flex items-start gap-3">
-                                                                <AlertTriangle size={18} className="shrink-0" />
-                                                                <div>
-                                                                    <p className="font-bold uppercase tracking-widest mb-1">Não foi possível carregar o cartão</p>
-                                                                    <p className="opacity-80">{brickFatalError}</p>
-                                                                    <button
-                                                                        onClick={() => { setBrickFatalError(null); setFormData(prev => ({ ...prev, metodoPagamento: 'pix' })); }}
-                                                                        className="mt-2 text-blue-700 font-bold hover:underline"
-                                                                    >
-                                                                        Pagar com PIX
-                                                                    </button>
-                                                                </div>
-                                                             </div>
-                                                        ) : (
-                                                             <div className="md:col-span-2">
-                                                                <CardPaymentBrick
-                                                                    brickId="cardPaymentBrick_checkout"
-                                                                    initialAmount={Math.max(total, 1)}
-                                                                    currentAmount={total}
-                                                                    customerEmail={formData.email}
-                                                                    hidePaymentButton={!brickShowsOwnButton}
-                                                                    maxInstallments={config?.card?.maxInstallments || undefined}
-                                                                    onReady={brickOnReady}
-                                                                    onSubmit={brickOnSubmit}
-                                                                    onError={brickOnError}
-                                                                />
-                                                             </div>
-                                                        )}
-
-                                                        {user.id && (
-                                                            <div className="md:col-span-2 space-y-2 mt-2">
-                                                                <label className="flex items-center gap-2 cursor-pointer">
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        checked={formData.saveCard}
-                                                                        onChange={(event) => setFormData(prev => ({ ...prev, saveCard: event.target.checked }))}
-                                                                        className="accent-[var(--azul-profundo)]"
-                                                                    />
-                                                                    <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este cartão para futuras compras</span>
-                                                                </label>
-                                                                <p className="text-[10px] text-amber-600 font-medium flex items-center gap-1.5 ml-0.5">
-                                                                    <AlertCircle size={12} />
-                                                                    Uma pequena cobrança temporária poderá ser feita para validar o cartão e será estornada imediatamente.
-                                                                </p>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                            ) : (
-                                <div className="p-8 border border-[var(--azul-profundo)]/10 bg-gray-50/50 text-center animate-in fade-in zoom-in-95 duration-700">
-                                    <p className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">Aguardando identificação para processar pagamento</p>
-                                </div>
-                            )}
-                        </section>
+            {isAddingNewCard && (
+              <div className="mt-6 border-t border-gray-100 pt-8 animate-in fade-in slide-in-from-top-4 duration-500">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {!isConfigured && !mpLoading ? (
+                    <div className="md:col-span-2 bg-amber-50 border border-amber-200 p-4 rounded text-amber-800 text-xs flex items-start gap-3">
+                      <AlertTriangle size={18} className="shrink-0" />
+                      <div>
+                        <p className="font-bold uppercase tracking-widest mb-1">Pagamento com Cartão Indisponível</p>
+                        <p className="opacity-80">A configuração do Mercado Pago está pendente. Por favor, utilize PIX ou aguarde a ativação pelo administrador.</p>
+                      </div>
+                    </div>
+                  ) : (
+                  <div className="md:col-span-2">
+                    <CheckoutCardForm
+                      ref={checkoutCardFormRef}
+                      onBinChange={handleBinChange}
+                      showSaveCardCheckbox={!!user.id}
+                      saveCard={formData.saveCard}
+                      onSaveCardChange={(value) => setFormData(prev => ({ ...prev, saveCard: value }))}
+                    />
+                  </div>
+                )}
+              </div>
+              <p className="text-[10px] text-amber-600 font-medium flex items-center gap-1.5 ml-0.5">
+                <AlertCircle size={12} />
+                Uma pequena cobrança temporária poderá ser feita para validar o cartão e será estornada imediatamente.
+              </p>
+          </div>
+        )}
+      </div>
+    )}
+  </div>
+) : (
+  <div className="p-8 border border-[var(--azul-profundo)]/10 bg-gray-50/50 text-center animate-in fade-in zoom-in-95 duration-700">
+    <p className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">Aguardando identificação para processar pagamento</p>
+  </div>
+)}
+</section>
 
                         {!user.id && (
                             <div className="p-6 border border-dashed border-[var(--azul-profundo)]/20 bg-white/50 flex flex-col items-center gap-4 text-center mt-8 group hover:border-[var(--dourado-suave)]/40 transition-all duration-500">
@@ -1406,44 +1275,57 @@ const handleRemoveCoupon = () => {
                                         </div>
                                     )}
 
-                                    <div className="flex justify-between text-[#0f2A44] font-lato text-lg font-bold pt-4 border-t border-[#0f2A44]/5">
-                                        <span>Total</span>
-                                        <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total)}</span>
-                                    </div>
+        <div className="flex justify-between text-[#0f2A44] font-lato text-lg font-bold pt-4 border-t border-[#0f2A44]/5">
+          <span>Total</span>
+          <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total)}</span>
+        </div>
 
-                                    {/* Seletor de parcelamento custom — só para CARTÃO SALVO.
-                                        Para cartão novo, o <CardPayment> Brick mostra suas próprias
-                                        parcelas inline (evita o duplo seletor que aparecia antes). */}
-                                    {formData.metodoPagamento === 'card' && !isAddingNewCard && selectedCardId && (
-                                        <div className="mt-4 pt-4 border-t border-[#0f2A44]/5 animate-in fade-in slide-in-from-right-1">
-                                            <div className="flex items-center justify-between mb-2">
-                                                <label className="text-[10px] font-bold text-[#0f2A44]/40 uppercase tracking-widest flex items-center gap-2">
-                                                    <CreditCard size={12} />
-                                                    Opções de Parcelamento
-                                                </label>
-                                                {fetchingInstallments && <Loader2 size={12} className="animate-spin text-[var(--dourado-suave)]" />}
-                                            </div>
+        {installmentInterest > 0 && (
+          <div className="flex justify-between text-[#0f2A44]/60 font-lato text-xs animate-in fade-in">
+            <span>Juros ({selectedInstallments}x)</span>
+            <span>+{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(installmentInterest)}</span>
+          </div>
+        )}
 
-        <select
-          value={selectedInstallments ?? ''}
-          onChange={(event) => setSelectedInstallments(Number(event.target.value))}
-          disabled={fetchingInstallments || (installmentOptions.length === 0)}
-          className="w-full bg-white border border-[var(--azul-profundo)]/10 px-4 py-3 font-lato text-[11px] outline-none focus:border-[var(--dourado-suave)] shadow-sm transition-all appearance-none cursor-pointer disabled:opacity-50"
-          style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'currentColor\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\' /%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1rem center', backgroundSize: '1rem' }}
-        >
-          {installmentOptions.length > 0 ? (
-            (installmentOptions as InstallmentOption[]).map((option) => (
-              <option key={option.installments} value={option.installments}>
-                {option.recommended_message}
-              </option>
-            ))
-          ) : (
-            <option value="" disabled>Aguarde as opções de parcelamento...</option>
-          )}
-                                            </select>
-                                        </div>
-                                    )}
-                                </div>
+        {installmentInterest > 0 && (
+          <div className="flex justify-between text-[#0f2A44] font-lato text-base font-bold pt-3 border-t border-[#0f2A44]/5 animate-in fade-in">
+            <span>Total final</span>
+            <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalWithInterest)}</span>
+          </div>
+        )}
+
+        {formData.metodoPagamento === 'card' && (
+          <div className="mt-4 pt-4 border-t border-[#0f2A44]/5 animate-in fade-in slide-in-from-right-1">
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-[10px] font-bold text-[#0f2A44]/40 uppercase tracking-widest flex items-center gap-2">
+                <CreditCard size={12} />
+                Opções de Parcelamento
+              </label>
+              {fetchingInstallments && <Loader2 size={12} className="animate-spin text-[var(--dourado-suave)]" />}
+            </div>
+
+            <select
+              value={selectedInstallments ?? ''}
+              onChange={(event) => setSelectedInstallments(Number(event.target.value))}
+              disabled={fetchingInstallments || (installmentOptions.length === 0)}
+              className="w-full bg-white border border-[var(--azul-profundo)]/10 px-4 py-3 font-lato text-[11px] outline-none focus:border-[var(--dourado-suave)] shadow-sm transition-all appearance-none cursor-pointer disabled:opacity-50"
+              style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'currentColor\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\' /%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1rem center', backgroundSize: '1rem' }}
+            >
+              {installmentOptions.length > 0 ? (
+                (installmentOptions as InstallmentOption[]).map((option) => (
+                  <option key={option.installments} value={option.installments}>
+                    {option.recommended_message}
+                  </option>
+                ))
+              ) : (
+                <option value="" disabled>
+                  {isAddingNewCard ? 'Digite o número do cartão para ver parcelas' : 'Aguarde as opções de parcelamento...'}
+                </option>
+              )}
+            </select>
+          </div>
+        )}
+      </div>
 
 {/* Cupom */}
 <div className="pt-4 border-t border-[#0f2A44]/5">

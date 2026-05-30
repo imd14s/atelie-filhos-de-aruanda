@@ -85,3 +85,24 @@ export function calculateFinalTotal(
 ): number {
   return Math.max(0, subtotal + shippingPrice - couponDiscount - pixDiscount);
 }
+
+/**
+ * Computes the installment interest amount for a selected installment option.
+ * Returns 0 if no interest (à vista or installment_rate = 0), otherwise the
+ * difference between the installment total_amount and the base total.
+ *
+ * @param baseTotal the checkout total WITHOUT interest (subtotal + shipping - discounts)
+ * @param selectedInstallment the number of installments selected by the user
+ * @param installmentOptions array of InstallmentOption from MP API (payer_costs)
+ * @returns the interest amount in BRL (0 when no interest)
+ */
+export function calculateInstallmentInterest(
+  baseTotal: number,
+  selectedInstallment: number | null,
+  installmentOptions: { installments: number; total_amount: number; installment_rate?: number }[],
+): number {
+  if (!selectedInstallment || !installmentOptions || installmentOptions.length === 0) return 0;
+  const option = installmentOptions.find(item => item.installments === selectedInstallment);
+  if (!option) return 0;
+  return Math.max(0, option.total_amount - baseTotal);
+}
