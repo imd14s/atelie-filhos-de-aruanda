@@ -10,8 +10,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
+import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 import com.atelie.ecommerce.infrastructure.persistence.crm.CustomerMessageEntity;
 import com.atelie.ecommerce.infrastructure.persistence.crm.JpaCustomerMessageRepository;
 
@@ -19,8 +22,9 @@ import com.atelie.ecommerce.infrastructure.persistence.crm.JpaCustomerMessageRep
 @RequiredArgsConstructor
 public class CustomerMessageService {
 
-	private final JpaCustomerMessageRepository messageRepository;
-	private final com.atelie.ecommerce.application.service.marketing.CommunicationService communicationService;
+private final JpaCustomerMessageRepository messageRepository;
+private final com.atelie.ecommerce.application.service.marketing.CommunicationService communicationService;
+private final StaffNotificationService staffNotificationService;
 
 	@Transactional
 	public CustomerMessage receiveContactForm(CustomerMessage message) {
@@ -33,24 +37,14 @@ entity.setMessageId(UUID.randomUUID());
 		entity.setCreatedAt(LocalDateTime.now());
 		entity.setReplied(false);
 
-		CustomerMessageEntity saved = messageRepository.save(entity);
+	CustomerMessageEntity saved = messageRepository.save(entity);
 
-		// Notifica o administrador sobre o novo contato
-		java.util.Map<String, Object> context = new java.util.HashMap<>();
-		context.put("customer_name", saved.getName());
-		context.put("customer_email", saved.getEmail());
-		context.put("subject", saved.getSubject());
-		context.put("message_content", saved.getMessage());
+	// Notifica o administrador sobre o novo contato via sistema de notificações de staff
+	EmailContext emailContext = EmailContext.forContactMessage(saved.getName(), saved.getEmail(),
+	saved.getSubject(), saved.getMessage());
+	staffNotificationService.notifyStaff(StaffNotificationType.NEW_CONTACT_MESSAGE, emailContext);
 
-		communicationService.sendAutomation(
-				com.atelie.ecommerce.domain.marketing.model.AutomationType.ADMIN_NEW_CONTACT, null, // null enviará para
-																									// o e-mail padrão
-																									// do admin
-																									// configurado no
-																									// serviço
-				context);
-
-		return toDomain(saved);
+	return toDomain(saved);
 	}
 
 	public List<CustomerMessage> getAllMessages() {
