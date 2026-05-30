@@ -347,10 +347,20 @@ useEffect(() => {
         }
   }, [isConfigured]);
 
-  // Handler de BIN change — busca parcelas quando o usuário digita os 6 primeiros dígitos
+  // Refs estáveis para que handleBinChange não dependa de state/props que mudam
+  // frequentemente (total, handleFetchInstallments) — evita remount do iframe
+  // no CheckoutCardForm quando o callback prop muda de referência.
+  const totalRef = useRef(total);
+  useEffect(() => { totalRef.current = total; }, [total]);
+  const handleFetchInstallmentsRef = useRef(handleFetchInstallments);
+  useEffect(() => { handleFetchInstallmentsRef.current = handleFetchInstallments; }, [handleFetchInstallments]);
+
+  // Handler de BIN change — busca parcelas quando o usuário digita os 6 primeiros dígitos.
+  // Refs estáveis garantem identidade fixa (deps = []) → prop onBinChange nunca muda
+  // → CheckoutCardForm não remonta o iframe.
   const handleBinChange = useCallback((bin: string) => {
-    handleFetchInstallments(total, bin);
-  }, [total, handleFetchInstallments]);
+    handleFetchInstallmentsRef.current(totalRef.current, bin);
+  }, []);
 
   // Efeito para buscar parcelas ao selecionar cartão salvo
   useEffect(() => {

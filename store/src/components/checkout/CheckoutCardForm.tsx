@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState, useImperativeHandle, forwardRef } from 'react';
+import React, { useCallback, useMemo, useState, useImperativeHandle, forwardRef, useRef, useEffect } from 'react';
 import { CardNumber, ExpirationDate, SecurityCode, createCardToken } from '@mercadopago/sdk-react';
 
 export interface CheckoutCardFormHandle {
@@ -39,7 +39,14 @@ const CheckoutCardForm = forwardRef<CheckoutCardFormHandle, CheckoutCardFormProp
   const [formError, setFormError] = useState<string | null>(null);
   const [tokenizing, setTokenizing] = useState<boolean>(false);
   const [focusedField, setFocusedField] = useState<'number' | 'expiration' | 'cvv' | null>(null);
-  const [currentBin, setCurrentBin] = useState<string>('');
+
+  // Ref para o BIN atual — evita que handleBinChange dependa de state e
+  // recrie a cada mudança de BIN, o que faria o iframe remontar.
+  const currentBinRef = useRef<string>('');
+  // Ref estável para onBinChange — evita que mudanças no callback do pai
+  // recriem handleBinChange e disparem remount do iframe.
+  const onBinChangeRef = useRef(onBinChange);
+  useEffect(() => { onBinChangeRef.current = onBinChange; }, [onBinChange]);
 
   const handleFocusNumber = useCallback(() => setFocusedField('number'), []);
   const handleFocusExpiration = useCallback(() => setFocusedField('expiration'), []);
@@ -55,15 +62,18 @@ const CheckoutCardForm = forwardRef<CheckoutCardFormHandle, CheckoutCardFormProp
 
   /**
    * Callback de BIN do CardNumber. O SDK chama quando o usuário digita
-   * os primeiros 6 dígitos. Repassa ao pai via onBinChange para buscar parcelas.
+   * os primeiros 6 dígitos. Usa refs internas para ter referência estável
+   * (sem deps de state/props) — se dependesse de currentBin/onBinChange,
+   * a mudança de referência entraria no useEffect do SecureField e
+   * remontaria o iframe, apagando o que o usuário digitou.
    */
   const handleBinChange = useCallback((binData: { bin?: string }) => {
     const bin = binData?.bin || '';
-    if (bin.length >= 6 && bin !== currentBin) {
-      setCurrentBin(bin);
-      onBinChange?.(bin);
+    if (bin.length >= 6 && bin !== currentBinRef.current) {
+      currentBinRef.current = bin;
+      onBinChangeRef.current?.(bin);
     }
-  }, [currentBin, onBinChange]);
+  }, []);
 
   /**
    * Tokeniza o cartão via createCardToken. Chamado pelo pai através do ref.
@@ -101,7 +111,7 @@ const CheckoutCardForm = forwardRef<CheckoutCardFormHandle, CheckoutCardFormProp
   useImperativeHandle(formRef, () => ({ getToken }), [getToken]);
 
   const labelClass = 'block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1';
-  const fieldBoxBase = 'w-full border bg-white px-5 py-3.5 min-h-[50px] font-lato text-sm outline-none transition-all duration-200';
+  const fieldBoxBase = 'w-full border bg-white px-5 py-3.5 h-[50px] font-lato text-sm outline-none transition-all duration-200';
   const fieldBoxIdle = 'border-[var(--azul-profundo)]/10';
   const fieldBoxFocused = 'border-[var(--dourado-suave)] ring-1 ring-[var(--dourado-suave)]/20';
   const fieldBoxClass = (field: 'number' | 'expiration' | 'cvv') =>
