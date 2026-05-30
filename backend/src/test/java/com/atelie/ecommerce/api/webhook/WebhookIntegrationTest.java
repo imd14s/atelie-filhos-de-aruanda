@@ -77,12 +77,16 @@ public class WebhookIntegrationTest {
 	}
 
 	@Test
-	void mercadoPagoWebhook_ShouldReject_WithoutSignature() throws Exception {
-		Map<String, Object> payload = Map.of("action", "payment.created", "data", Map.of("id", "123456"));
+	void mercadoPagoWebhook_ShouldAck_WithoutSignature_ZeroTrust() throws Exception {
+		Map<String, Object> payload = Map.of("action", "payment.created", "data", Map.of("id", "123456"),
+				"live_mode", true);
 
-		// Sem headers de assinatura → deve retornar 403
+		org.mockito.Mockito.when(paymentService.findByExternalId("123456", true)).thenReturn(null);
+
 		mockMvc.perform(post("/api/webhooks/mercadopago").contentType(MediaType.APPLICATION_JSON)
-				.content(objectMapper.writeValueAsString(payload))).andExpect(status().isForbidden());
+				.content(objectMapper.writeValueAsString(payload))).andExpect(status().isOk());
+
+		org.mockito.Mockito.verify(paymentService).findByExternalId("123456", true);
 	}
 
 	@Test
