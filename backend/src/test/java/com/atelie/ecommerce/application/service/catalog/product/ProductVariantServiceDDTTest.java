@@ -332,6 +332,57 @@ assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLo
     }
   }
 
+  /**
+   * Regressão: a coleção {@code media} é @OneToMany(orphanRemoval = true). Trocar
+   * a instância gerenciada (variant.setMedia(novaInstancia)) faz o Hibernate
+   * lançar "A collection with cascade=all-delete-orphan was no longer referenced
+   * by the owning entity instance" no flush, derrubando o PATCH da variante com
+   * 500. O sync deve MUTAR a coleção existente (clear()/addAll()), preservando a
+   * identidade do PersistentSet. Este teste falha se alguém reintroduzir o
+   * setMedia(novaInstancia).
+   */
+  @org.junit.jupiter.api.Test
+  @DisplayName("update() reconcilia media in-place sem trocar a instância da coleção (orphanRemoval)")
+  void update_ReconcilesMediaInPlace_PreservingCollectionInstance() {
+    UUID productId = UUID.randomUUID();
+    UUID variantId = UUID.randomUUID();
+
+    ProductEntity productEntity = ProductEntity.builder().id(productId).title("Produto")
+        .price(new BigDecimal("100.00")).build();
+    when(productRepository.findById(productId)).thenReturn(Optional.of(productEntity));
+
+    ProductMediaEntity existing = ProductMediaEntity.builder()
+        .url("http://h/keep.jpg").type("IMAGE").isCover(true).sortOrder(0).build();
+    ProductVariantEntity variantEntity = ProductVariantEntity.builder()
+        .id(variantId).sku("SKU-1").title("Original").price(new BigDecimal("100.00")).stock(5)
+        .isMain(false).media(new LinkedHashSet<>(List.of(existing))).build();
+    variantEntity.setProduct(productEntity);
+    when(variantRepository.findByIdWithLock(variantId)).thenReturn(Optional.of(variantEntity));
+    when(variantRepository.save(any(ProductVariantEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(persistenceMapper.toDomainVariant(any(ProductVariantEntity.class)))
+        .thenReturn(ProductVariant.builder().id(variantId).sku("SKU-1").build());
+
+    // Referência da instância gerenciada ANTES do update — não pode ser trocada.
+    java.util.Set<ProductMediaEntity> managedBefore = variantEntity.getMedia();
+
+    UpdateVariantRequest request = new UpdateVariantRequest(
+        null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+        List.of(
+            new UpdateVariantRequest.MediaItem("http://h/keep.jpg", "IMAGE", true, 0),
+            new UpdateVariantRequest.MediaItem("http://h/new.jpg", "IMAGE", false, 1)));
+
+    productVariantService.update(productId, variantId, request);
+
+    // Invariante central: mesma instância de coleção, apenas mutada.
+    assertSame(managedBefore, variantEntity.getMedia(),
+        "A coleção media deve ser mutada in-place, não substituída (orphanRemoval)");
+
+    List<String> urls = variantEntity.getMedia().stream().map(ProductMediaEntity::getUrl).toList();
+    assertEquals(List.of("http://h/keep.jpg", "http://h/new.jpg"), urls);
+    assertTrue(variantEntity.getMedia().stream()
+        .anyMatch(media -> "http://h/new.jpg".equals(media.getUrl())), "mídia nova deve ser adicionada");
+  }
+
 	/**
 	 * Record representing a single delete scenario for data-driven testing.
 	 */
