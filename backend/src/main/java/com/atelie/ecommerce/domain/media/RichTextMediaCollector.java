@@ -21,9 +21,7 @@ import org.jsoup.nodes.Element;
  */
 public final class RichTextMediaCollector {
 
-	// Só consideramos URLs do nosso storage (s3/MinIO via proxy /api/s3-media).
-	// URLs de CDNs externas ficam de fora porque não temos posse sobre elas.
-	private static final String STORAGE_MARKER = "/api/s3-media/";
+	private static final String LOCAL_STORAGE_MARKER = "/api/local-media/";
 
 	private RichTextMediaCollector() {
 	}
@@ -40,7 +38,7 @@ public final class RichTextMediaCollector {
 		Document document = Jsoup.parse(html);
 		for (Element element : document.select("img[src], video[src], source[src]")) {
 			String mediaSrc = element.attr("src");
-			if (mediaSrc != null && mediaSrc.contains(STORAGE_MARKER)) {
+			if (mediaSrc != null && mediaSrc.contains(LOCAL_STORAGE_MARKER)) {
 				urls.add(mediaSrc);
 			}
 		}

@@ -107,10 +107,9 @@ app:
       default-category-id: "5144"
 
   storage:
-    # Runtime usa exclusivamente S3/MinIO. O provider 'local' existe apenas no
-    # profile de teste (application-test.yml), como backend de storage sem
-    # dependência externa. Não há toggle por env em runtime.
-    provider: s3
+    local:
+      path: ${STORAGE_LOCAL_PATH:./uploads}
+      base-url: ${STORAGE_LOCAL_BASE_URL:http://localhost:8000/api/local-media}
 
   ai:
     gemini-api-key: ${GEMINI_API_KEY}

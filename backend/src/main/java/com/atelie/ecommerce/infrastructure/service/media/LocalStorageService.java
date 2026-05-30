@@ -20,7 +20,6 @@ import jakarta.persistence.EntityManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -36,7 +35,6 @@ import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetType;
 import com.atelie.ecommerce.infrastructure.persistence.media.mapper.MediaPersistenceMapper;
 
 @Service
-@ConditionalOnProperty(name = "app.storage.provider", havingValue = "local", matchIfMissing = false)
 public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 
 	private static final Logger log = LoggerFactory.getLogger(LocalStorageService.class);

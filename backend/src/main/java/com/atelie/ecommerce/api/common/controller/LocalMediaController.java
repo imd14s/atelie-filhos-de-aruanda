@@ -5,7 +5,6 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -19,19 +18,16 @@ import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
 import com.atelie.ecommerce.infrastructure.service.media.LocalStorageService;
 
 /**
- * Controller to serve locally stored media files in development/test
- * environments.
+ * Controller to serve locally stored media files.
  *
  * <p>
- * This controller is only activated when app.storage.provider=local. It serves
- * files from the local filesystem instead of cloud storage.
+ * Serves files from the local filesystem (único storage do projeto).
  *
  * <p>
  * URL pattern: http://localhost:8000/api/local-media/{filename}
  */
 @RestController
 @RequestMapping("/api/local-media")
-@ConditionalOnProperty(name = "app.storage.provider", havingValue = "local", matchIfMissing = false)
 public class LocalMediaController {
 
 	private static final Logger log = LoggerFactory.getLogger(LocalMediaController.class);
