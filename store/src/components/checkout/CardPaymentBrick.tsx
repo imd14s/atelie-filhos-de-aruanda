@@ -84,13 +84,15 @@ const CardPaymentBrick: React.FC<CardPaymentBrickProps> = ({
       style: {
         theme: 'default' as const,
         customVariables: {
-          baseColor: '#0f2A44',              // azul-profundo do site
+          // `baseColor` é a cor de destaque do Brick e controla a BORDA DO INPUT
+          // EM FOCO. Em dourado para o foco ficar dourado (o foco não vem do
+          // outlineSecondaryColor, como se viu na prática). O botão "Pagar" do MP
+          // fica oculto no checkout (hidePaymentButton), então não há botão
+          // visível para dourar.
+          baseColor: '#C9A24D',              // dourado-suave — borda em foco
           baseColorFirstVariant: '#C9A24D',  // dourado-suave
           baseColorSecondVariant: '#0f2A44',
-          // Borda dos inputs (outline). Comportamento observado: outlinePrimary =
-          // borda em REPOUSO e outlineSecondary = borda em FOCO. Antes estava
-          // invertido (repouso dourado, foco azul). Agora: repouso discreto
-          // (azul/10 ~ alpha 1A) e foco dourado — alinhado ao bloco de contato.
+          // Borda dos inputs em REPOUSO (outline) — discreta (azul/10 ~ alpha 1A).
           outlinePrimaryColor: '#0f2A441A',
           outlineSecondaryColor: '#C9A24D',
           errorColor: '#dc2626',
