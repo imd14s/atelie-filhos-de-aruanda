@@ -36,6 +36,17 @@ Apenas o produto sofre porque usa relação separada (`product_media` ↔ varian
 ### Lição
 Refactors para "edição granular" (PATCH por recurso + sync por diff) precisam cobrir **todas** as mutações — incluindo **adição**. Aqui o diff só tratava remoção e capa; a adição ficou órfã. Antes de criar um caminho de sync paralelo, verifique se o PATCH da entidade-dona já reconcilia a coleção (aqui já reconciliava: bastava enviar a lista).
 
+### Follow-up (2026-05-30) — 500 JpaSystemException ao trocar mídia na edição
+Após o fix de frontend, o `PATCH /variants/{vid}` passou a enviar `media` e o `ProductVariantService.syncMedia` começou de fato a rodar (antes nunca rodava, pois vinha `null`), **expondo um bug latente no backend**: `A collection with cascade="all-delete-orphan" was no longer referenced by the owning entity instance: ProductVariantEntity.media` (500 no flush).
+
+**Causa:** `media` é `@OneToMany(mappedBy="variant", cascade=ALL, orphanRemoval=true)`. O `syncMedia` fazia `variant.setMedia(nextMedia)` — **substituir a instância** de uma coleção orphanRemoval é proibido pelo Hibernate.
+
+**Correção:** mutar a coleção gerenciada in-place — `variant.getMedia().clear(); variant.getMedia().addAll(nextMedia);` (fallback para `setMedia` só quando a coleção é `null`). Preserva a identidade do `PersistentSet`; `clear()` dispara o delete em cascata dos órfãos e `addAll()` insere mantidos/novos.
+
+**Regressão:** `ProductVariantServiceDDTTest.update_ReconcilesMediaInPlace_PreservingCollectionInstance` — `assertSame` na instância da coleção antes/depois, falha se alguém reintroduzir `setMedia(novaInstancia)`. Testes relacionados (ProductVariantServiceDDTTest, ProductVariantDDTTest, ProductVariantControllerIntegrationTest, ProductVariantRepositoryTest): 75/75 verdes.
+
+**Lição:** coleções JPA com `orphanRemoval=true`/`all-delete-orphan` nunca devem ter a instância trocada — sempre mutar in-place (clear/addAll). Branch `fix-variant-media-orphan-removal` a partir de `dev`.
+
 ---
 
 ## Fix - ClassCastException: MP retorna card.id como Long, PaymentService fazia (String) cast (2026-05-29)
