@@ -519,22 +519,60 @@ new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cid
             verify(savedCardRepository, never()).findByUserIdAndGatewayCardId(any(), any());
         }
 
-        @org.junit.jupiter.api.Test
-        @DisplayName("[PC05] saveCard=true + card.id literal \"null\" string → trata como ausente, não persiste")
-        void saveCardTrueLiteralNullString_ShouldNotPersist() {
-            UUID userId = UUID.randomUUID();
-            UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
-                    List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
-            CheckoutProcessRequest request = persistenceRequest(true, "null");
+@org.junit.jupiter.api.Test
+@DisplayName("[PC05] saveCard=true + card.id literal \"null\" string → trata como ausente, não persiste")
+void saveCardTrueLiteralNullString_ShouldNotPersist() {
+UUID userId = UUID.randomUUID();
+UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+CheckoutProcessRequest request = persistenceRequest(true, "null");
 
-            PaymentMetadata.CardMetadata cardMetadata = new PaymentMetadata.CardMetadata("null", "0000", 1, 2030,
-                    "JOAO SILVA");
-            stubFlow(cardMetadata);
+PaymentMetadata.CardMetadata cardMetadata = new PaymentMetadata.CardMetadata("null", "0000", 1, 2030, "JOAO SILVA");
+stubFlow(cardMetadata);
 
-            checkoutService.processCheckout(request, principal);
+checkoutService.processCheckout(request, principal);
 
-            verify(savedCardRepository, never()).save(any());
-        }
+verify(savedCardRepository, never()).save(any());
+}
+
+@org.junit.jupiter.api.Test
+@DisplayName("[PC06] saveCard=true + card.id numérico como String (\"1524839671\") → persiste normalmente")
+void saveCardTrueNumericStringId_ShouldPersist() {
+UUID userId = UUID.randomUUID();
+UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+CheckoutProcessRequest request = persistenceRequest(true, "visa");
+
+PaymentMetadata.CardMetadata cardMetadata = new PaymentMetadata.CardMetadata("1524839671", "4242", 12, 2030, "JOAO SILVA");
+stubFlow(cardMetadata);
+when(savedCardRepository.findByUserIdAndGatewayCardId(eq(userId), eq("1524839671")))
+.thenReturn(Optional.empty());
+
+checkoutService.processCheckout(request, principal);
+
+ArgumentCaptor<SavedCardEntity> captor = ArgumentCaptor.forClass(SavedCardEntity.class);
+verify(savedCardRepository).save(captor.capture());
+SavedCardEntity persisted = captor.getValue();
+assertEquals("1524839671", persisted.getGatewayCardId(),
+"Numeric card.id from Long→toString should persist as String");
+assertEquals("4242", persisted.getLastFourDigits());
+}
+
+@org.junit.jupiter.api.Test
+@DisplayName("[PC07] saveCard=true + card.id null no CardMetadata → não persiste, loga aviso")
+void saveCardTrueNullCardId_ShouldNotPersist() {
+UUID userId = UUID.randomUUID();
+UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+CheckoutProcessRequest request = persistenceRequest(true, "visa");
+
+stubFlow(null);
+
+checkoutService.processCheckout(request, principal);
+
+verify(savedCardRepository, never()).save(any());
+verify(savedCardRepository, never()).findByUserIdAndGatewayCardId(any(), any());
+}
 
         private CheckoutProcessRequest persistenceRequest(boolean saveCard, String paymentMethodId) {
             return new CheckoutProcessRequest("Joao", "joao@test.com", "card", paymentMethodId, "token", null,

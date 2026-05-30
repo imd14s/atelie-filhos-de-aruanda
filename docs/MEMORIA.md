@@ -4,6 +4,50 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - ClassCastException: MP retorna card.id como Long, PaymentService fazia (String) cast (2026-05-29)
+
+### Problema Identificado
+Usuário finalizou compra com "Salvar cartão" marcado, pagamento aprovado, mas cartão não aparecia em `/perfil/cartoes`. Log de produção: `saveCard solicitado para customer 2386079965-MmdvD6nS4Squ1d mas MP não retornou card.id — saved_cards não atualizada.`
+
+### Causa Raiz
+Mercado Pago retorna `card.id` como `Long` (ex: `1524839671`), Jackson desserializa como `Long` no `rawPayload`. O `PaymentService` (L117) fazia cast direto `(String) cardData.get("id")` → `ClassCastException` → `cardMetadata` ficava `null` → `handleCardSaving` via `card.id()` retornava `null` → logava "MP não retornou card.id" e não persistia em `saved_cards`.
+
+O `MercadoPagoPaymentDriver` (L405) já documentava `"MP retorna 'id' como Long"` e usava `.toString()` para o `id` do payment, mas NÃO aplicava ao `card.id` aninhado no map `card`.
+
+Fluxo `/perfil/cartoes` funciona porque usa `JsonNode.path("id").asText()` no `MercadoPagoCustomerClient.mapToSavedCard()` — que converte numeric→String corretamente.
+
+### Solução Adotada (defense in depth — 2 camadas)
+1. **PaymentService.java** (L117-125): Substituído `(String) cardData.get("id")` por `rawCardId.toString()` com null-safe (`rawCardId != null ? rawCardId.toString() : null`). Aplicado igualmente a `last_four_digits` e `cardholder_name`. Para `expiration_month/year`: `instanceof Number` → `intValue()` (cobrindo Long e Integer).
+2. **MercadoPagoPaymentDriver.java** (L408): Normaliza todos os valores do map `card` para `String` via `LinkedHashMap` antes de colocar no `rawPayload`. Garante que qualquer consumidor downstream receba Strings, independentemente do que o Jackson desserializar.
+
+### Testes Adicionados
+- **PaymentServiceDDTTest** — 4 cenários `[CARD-CAST]`:
+  - CARD-CAST01: `card.id` as Long → `.toString()` → `"1524839671"` (CRITICAL — reproduz o bug exato)
+  - CARD-CAST02: `card.id` null → null em metadata (HIGH)
+  - CARD-CAST03: `card.id` as String retrocompatível (MEDIUM)
+  - CARD-CAST04: `expiration_month/year` as Long → `intValue()` (CRITICAL)
+- **CheckoutServiceDDTTest** — 2 cenários `[PC06-PC07]`:
+  - PC06: `card.id` numérico como String `"1524839671"` → persiste normalmente
+  - PC07: `card.id` null no CardMetadata → não persiste, loga aviso
+
+### Arquivos Modificados
+- `backend/.../application/service/payment/PaymentService.java` — extração de CardMetadata com `.toString()` e `instanceof Number`
+- `backend/.../infrastructure/service/payment/MercadoPagoPaymentDriver.java` — normalização do card map via LinkedHashMap
+- `backend/.../test/.../payment/PaymentServiceDDTTest.java` — novo `@Nested CardIdTypeCoercionTests` com 4 cenários
+- `backend/.../test/.../checkout/CheckoutServiceDDTTest.java` — 2 novos testes PC06-PC07 em `SavedCardsPersistenceTests`
+
+### Validação
+- `PaymentServiceDDTTest`: 37/37 passando (33 anteriores + 4 novos CARD-CAST)
+- `CheckoutServiceDDTTest`: 86/86 passando (incluindo 7 SavedCardsPersistence: 5 anteriores + 2 novos PC06-PC07)
+
+### Lição Aprendida
+**Nunca fazer cast direto `(String)` em valores de `Map<String, Object>` desserializados por Jackson.** O Jackson pode desserializar números como `Long` ou `Integer` dependendo do valor — usar `.toString()` com null-check para campos String, e `instanceof Number` + `intValue()` para campos numéricos. Sempre que um campo for consumido por múltiplos fluxos, normalizar na origem (driver) E usar extração segura no destino (service).
+
+### Branch
+`task-5-fix-save-card-checkout` (worktree `../task-5-fix-save-card-checkout`) a partir de `dev`.
+
+---
+
 ## Chore - Configuração de proteção npm contra ataques na cadeia de suprimentos (2026-05-29)
 
 ### Problema Identificado

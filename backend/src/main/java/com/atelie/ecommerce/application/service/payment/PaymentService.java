@@ -112,13 +112,17 @@ public class PaymentService {
 
 		Map<String, Object> rawPayload = result.getRawPayload();
 
-		PaymentMetadata.CardMetadata cardMetadata = null;
+	PaymentMetadata.CardMetadata cardMetadata = null;
 		if (rawPayload != null && rawPayload.get("card") instanceof Map<?, ?> cardData) {
-			cardMetadata = new PaymentMetadata.CardMetadata((String) cardData.get("id"),
-					(String) cardData.get("last_four_digits"),
-					cardData.get("expiration_month") instanceof Integer month ? month : null,
-					cardData.get("expiration_year") instanceof Integer year ? year : null,
-					(String) cardData.get("cardholder_name"));
+			Object rawCardId = cardData.get("id");
+			Object rawLastFour = cardData.get("last_four_digits");
+			Object rawCardholder = cardData.get("cardholder_name");
+			cardMetadata = new PaymentMetadata.CardMetadata(
+				rawCardId != null ? rawCardId.toString() : null,
+				rawLastFour != null ? rawLastFour.toString() : null,
+				cardData.get("expiration_month") instanceof Number month ? month.intValue() : null,
+				cardData.get("expiration_year") instanceof Number year ? year.intValue() : null,
+				rawCardholder != null ? rawCardholder.toString() : null);
 		}
 
 		PaymentMetadata metadata = null;
