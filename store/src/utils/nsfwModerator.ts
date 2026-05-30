@@ -67,7 +67,7 @@ export const fileToImage = (file: File | Blob): Promise<HTMLImageElement> => {
             if (event.target?.result) {
                 image.src = event.target.result as string;
             } else {
-                reject(new Error('Failed to read file target result'));
+                reject(new Error('Falha ao ler resultado do arquivo'));
             }
         };
         reader.onerror = reject;

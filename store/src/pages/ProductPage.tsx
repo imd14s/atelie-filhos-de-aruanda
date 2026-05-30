@@ -539,7 +539,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
 
                                 {!mainMedia && (
                                     <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-                                        <span className="font-playfair text-[var(--azul-profundo)]/30 text-xl font-bold tracking-widest text-center uppercase">Image<br />Unavailable</span>
+                                        <span className="font-playfair text-[var(--azul-profundo)]/30 text-xl font-bold tracking-widest text-center uppercase">Imagem<br />Indisponível</span>
                                     </div>
                                 )}
 
@@ -625,10 +625,10 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                                                             );
                                                         })}
                                                     </div>
-<span className="text-sm font-lato text-gray-400">({total} {total === 1 ? 'review' : 'reviews'})</span>
+<span className="text-sm font-lato text-gray-400">({total} {total === 1 ? 'avaliação' : 'avaliações'})</span>
                                             </>
                                         ) : (
-                                            <span className="text-xs font-lato text-gray-400 uppercase tracking-widest">No reviews yet</span>
+                                            <span className="text-xs font-lato text-gray-400 uppercase tracking-widest">Nenhuma avaliação ainda</span>
                                             )}
                                         </div>
                                     );
