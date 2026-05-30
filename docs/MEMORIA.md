@@ -4,6 +4,40 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Mídia adicionada na edição de produto não era salva (PATCH de variante omitia `media`) (2026-05-30)
+
+### Problema Identificado
+No dashboard, ao **editar** um produto e adicionar uma nova imagem a uma variante existente, o arquivo era enviado ao storage (`POST /api/products/images` criava a linha em `media_assets`), mas a imagem **nunca era vinculada** ao produto/variante. Ao recarregar, a imagem sumia — "erro no armazenamento de mídia na edição de produtos".
+
+### Causa Raiz
+O fluxo de edição usa endpoints granulares: `syncVariantsToBackend` → `PATCH /products/{pid}/variants/{vid}` (campos da variante) + `syncMediaToBackend` (só `DELETE /media/{id}` e troca de capa). O `buildVariantPatchPayload` **omitia o campo `media`**, e o `syncMediaToBackend` só sabia **deletar** e **definir capa** — **nenhuma operação ADICIONAVA** mídia nova.
+
+O backend, porém, **já tinha a capacidade pronta**: `UpdateVariantRequest.media` tem semântica de *replace* e `ProductVariantService.syncMedia` adiciona/remove/reordena/define capa a partir da lista. Como o front mandava `media = null`, o backend pulava a mídia inteira (`if (request.media() != null)`).
+
+### Armadilha evitada (regressão de capa)
+`syncMedia` (replace) **reseta a capa** conforme o `isCover` enviado. O GET não expõe um campo `isCover` separado — mas a cadeia toda usa `isMain` como capa: `ProductPersistenceMapper.mapMediaToDomain` faz `.isMain(mediaEntity.getIsCover())`, o `ProductMediaResponse.isMain` reflete isso, e o `MediaGallery` alterna `isMain` ao "Definir Capa". Logo, o payload deriva `isCover` de **`isMain`** — preservando a capa existente sem resetá-la.
+
+### Correção (frontend-only, reusa capacidade do backend)
+- Novo helper testável `dashboard/src/pages/products/buildVariantMediaPayload.ts`: serializa `variant.media` para `{ url, type, isCover (=isMain), sortOrder }`, resolvendo URLs `blob:` para a URL final e descartando previews não enviados.
+- `ProductForm.tsx` → `buildVariantPatchPayload` passou a incluir `media` (e recebe `resolveUrl`); as duas chamadas em `syncVariantsToBackend` repassam `resolveUrl`.
+- Backend, `CreateVariantRequest` e o `ProductImageResponse.ofUrl` (id UUID fabricado) **não foram tocados**: o id do upload é ignorado pelo front e a mídia é casada por URL no replace, então o UUID falso é inofensivo no novo fluxo.
+
+### Escopo — outros sistemas de mídia NÃO afetados
+Apenas o produto sofre porque usa relação separada (`product_media` ↔ variante) sincronizada por endpoints granulares. Blog (`BlogPostForm`), assinaturas de e-mail, planos e avaliações **embutem a URL no próprio payload da entidade no save** (criação e edição), então persistem corretamente. Criação de produto também funciona (envia `variants[].media` no `POST /products`).
+
+### Testes
+- DDT `buildVariantMediaPayload.test.ts` (5 cenários: mídia existente+nova com ordem, resolução de blob, descarte de blob não resolvido, lista vazia, capa derivada de isMain).
+- Regressão `ProductForm.syncMedia.test.ts` preservada (não modificada).
+- `scripts/dashboard.sh`: typecheck + lint + 361 testes + build, tudo verde.
+
+### Branch/Worktree
+`fix-product-edit-media-persist` (worktree `../fix-product-edit-media-persist`) a partir de `dev`.
+
+### Lição
+Refactors para "edição granular" (PATCH por recurso + sync por diff) precisam cobrir **todas** as mutações — incluindo **adição**. Aqui o diff só tratava remoção e capa; a adição ficou órfã. Antes de criar um caminho de sync paralelo, verifique se o PATCH da entidade-dona já reconcilia a coleção (aqui já reconciliava: bastava enviar a lista).
+
+---
+
 ## Fix - ClassCastException: MP retorna card.id como Long, PaymentService fazia (String) cast (2026-05-29)
 
 ### Problema Identificado
