@@ -327,24 +327,25 @@ useEffect(() => {
         };
     }, [successOrder, isPaid, formData.metodoPagamento]);
 
-    const handleFetchInstallments = useCallback(async (amount: number, bin?: string, paymentMethodId?: string) => {
-        if (!isConfigured) return;
-        setFetchingInstallments(true);
-        try {
-            // Antes consultávamos `mpInstance.getInstallments` via SDK MP no client.
-            // Foi removido porque manter o script mp.js v2 carregado em paralelo ao
-            // @mercadopago/sdk-react gerava "MercadoPago has already been initialized".
-            // O endpoint de backend devolve o mesmo shape (payer_costs[]).
-            const installments = await configService.getInstallments(amount, bin, paymentMethodId);
-            if (installments && installments.length > 0) {
-                setInstallmentOptions(installments[0].payer_costs);
-                setSelectedInstallments(installments[0].payer_costs.length > 0 ? installments[0].payer_costs[0].installments : null);
-            }
-        } catch (fetchInstallmentsError) {
-            console.error('[Checkout] Error fetching installments:', fetchInstallmentsError);
-        } finally {
-            setFetchingInstallments(false);
-        }
+  const handleFetchInstallments = useCallback(async (amount: number, bin?: string, paymentMethodId?: string) => {
+    if (!isConfigured) return;
+    setFetchingInstallments(true);
+    try {
+      const installments = await configService.getInstallments(amount, bin, paymentMethodId);
+      if (installments && installments.length > 0) {
+        setInstallmentOptions(installments[0].payer_costs);
+        setSelectedInstallments(installments[0].payer_costs.length > 0 ? installments[0].payer_costs[0].installments : null);
+      } else {
+        setInstallmentOptions([]);
+        setSelectedInstallments(null);
+      }
+    } catch (fetchInstallmentsError) {
+      console.error('[Checkout] Error fetching installments:', fetchInstallmentsError);
+      setInstallmentOptions([]);
+      setSelectedInstallments(null);
+    } finally {
+      setFetchingInstallments(false);
+    }
   }, [isConfigured]);
 
   // Refs estáveis para que handleBinChange não dependa de state/props que mudam
