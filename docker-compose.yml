@@ -33,13 +33,6 @@ services:
       retries: 5
     networks:
       - atelie-network
-      - traefik-public
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.minio.rule=Host(`${MINIO_HOST:-minio.srv1710396.hstgr.cloud}`)"
-      - "traefik.http.routers.minio.entrypoints=websecure"
-      - "traefik.http.routers.minio.tls.certresolver=letsencrypt"
-      - "traefik.http.services.minio.loadbalancer.server.port=9000"
 
   minio-init:
     image: minio/mc
