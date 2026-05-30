@@ -51,4 +51,16 @@ describe('SaveCardForm — estabilidade do style dos SecureFields', () => {
     expect(style).not.toHaveProperty('text-transform');
     expect(style).toHaveProperty('placeholderColor', '#9ca3af');
   });
+
+  /**
+   * Regressão: o nome do titular deve ser exibido em MAIÚSCULAS mesmo que o
+   * usuário digite minúsculo (nome como impresso no cartão). O CSS global
+   * .mp-cardform-uppercase só cobre o Brick do checkout, então o input deste
+   * form precisa carregar a classe `uppercase` diretamente.
+   */
+  it('força uppercase no campo Titular', () => {
+    render(<SaveCardForm onTokenize={jest.fn().mockResolvedValue(undefined)} saving={false} />);
+    const holderInput = screen.getByPlaceholderText('COMO IMPRESSO NO CARTÃO');
+    expect(holderInput).toHaveClass('uppercase');
+  });
 });
