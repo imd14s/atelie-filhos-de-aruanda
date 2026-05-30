@@ -343,21 +343,20 @@ class OrderMapperDDTTest {
         }
 
         @Test
-        void toItemResponse_LinksImageUrlAsIs() {
-            String imageUrl = "http://localhost:8000/api/s3-media/atelie-media/img.jpg";
+        void toItemResponse_LocalPathImage_PrefixesWithApi() {
             OrderItem item = OrderItem.builder()
                     .id(UUID.randomUUID().toString())
                     .productId(UUID.randomUUID().toString())
                     .productName("Test")
                     .price(new BigDecimal("50.00"))
                     .quantity(1)
-                    .productImage(imageUrl)
+                    .productImage("local-image.jpg")
                     .build();
 
             OrderItemResponse result = mapper.toItemResponse(item);
 
             assertNotNull(result);
-            assertEquals(imageUrl, result.productImage());
+            assertEquals("/api/local-media/local-image.jpg", result.productImage());
         }
 
         @Test

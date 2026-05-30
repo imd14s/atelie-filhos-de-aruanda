@@ -145,7 +145,11 @@ api.interceptors.response.use(
       if (refreshed) {
         return api.request(originalRequest);
       }
-      clearLocalSessionAndNotify();
+      // Já em /login não redireciona de novo: evitaria um loop de reload caso
+      // alguma chamada protegida dispare 401 na própria tela de login.
+      if (!window.location.pathname.includes('/login')) {
+        clearLocalSessionAndNotify();
+      }
     }
 
       if (status === 401

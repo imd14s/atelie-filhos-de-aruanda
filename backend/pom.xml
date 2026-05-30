@@ -203,13 +203,6 @@
     </dependency>
 
 
-    <!-- AWS SDK S3 (for MinIO/VPS) -->
-    <dependency>
-      <groupId>software.amazon.awssdk</groupId>
-      <artifactId>s3</artifactId>
-      <version>2.25.15</version>
-    </dependency>
-
     <!-- Image Processing (Scrimage) -->
     <dependency>
       <groupId>com.sksamuel.scrimage</groupId>

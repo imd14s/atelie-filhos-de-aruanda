@@ -32,7 +32,6 @@ import com.atelie.ecommerce.domain.exception.UnauthorizedException;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
-import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 
 /**
  * Handler global de exceções para a API.
@@ -363,22 +362,6 @@ public class GlobalExceptionHandler {
 
         error5xxCounter.increment();
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(response);
-    }
-
-    /**
-     * Trata NoSuchBucketException do S3/MinIO — bucket não existe no storage.
-     * Retorna 503 Service Unavailable em vez de 500 genérico, indicando que o
-     * serviço de armazenamento está desconfigurado.
-     */
-    @ExceptionHandler(NoSuchBucketException.class)
-    public ResponseEntity<ErrorResponse> handleNoSuchBucketException(NoSuchBucketException exception,
-            HttpServletRequest request) {
-
-        log.error("Bucket S3 não encontrado [NoSuchBucketException]: {}", exception.getMessage());
-
-        return buildErrorResponse(HttpStatus.SERVICE_UNAVAILABLE, "ARMAZENAMENTO_INDISPONIVEL",
-                "O serviço de armazenamento de arquivos está temporariamente indisponível. Por favor, tente novamente mais tarde.",
-                request);
     }
 
 	/**

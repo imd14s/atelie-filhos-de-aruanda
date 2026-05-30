@@ -3,6 +3,7 @@ import { createContext, useContext, useState, useEffect, useCallback, type React
 import type { Tenant } from '../types/tenant';
 import { TenantService } from '../services/TenantService';
 import { api } from '../api/axios';
+import { useAuth } from './AuthContext';
 
 interface TenantContextType {
     currentTenant: Tenant | null;
@@ -15,6 +16,7 @@ interface TenantContextType {
 const TenantContext = createContext<TenantContextType>({} as TenantContextType);
 
 export function TenantProvider({ children }: { children: ReactNode }) {
+    const { isAuthenticated, isLoading: authLoading } = useAuth();
     const [tenants, setTenants] = useState<Tenant[]>([]);
     const [currentTenant, setCurrentTenant] = useState<Tenant | null>(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -45,9 +47,19 @@ export function TenantProvider({ children }: { children: ReactNode }) {
         }
     }, [selectTenant]);
 
+    // Só busca tenants quando há sessão válida. Deslogado (ex.: na tela de /login),
+    // não dispara GET /admin/tenants — era a chamada que, ao tomar 401, fazia o
+    // interceptor redirecionar/recarregar em loop.
     useEffect(() => {
-        loadTenants();
-    }, [loadTenants]);
+        if (authLoading) return;
+        if (isAuthenticated) {
+            loadTenants();
+        } else {
+            setTenants([]);
+            setCurrentTenant(null);
+            setIsLoading(false);
+        }
+    }, [authLoading, isAuthenticated, loadTenants]);
 
     const switchTenant = (tenantId: string) => {
         const tenant = tenants.find(tenant => tenant.id === tenantId);
