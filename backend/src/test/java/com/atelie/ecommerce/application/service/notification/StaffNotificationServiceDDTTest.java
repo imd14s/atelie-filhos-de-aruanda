@@ -98,22 +98,45 @@ class StaffNotificationServiceDDTTest {
 		StaffNotificationType type = StaffNotificationType.ORDER_CANCELLED;
 		UUID userId = UUID.randomUUID();
 		EmailContext context = EmailContext.forStaffAlert("order-123", "Customer", java.math.BigDecimal.valueOf(100.0),
-				"Cancelled");
+		"Cancelled");
 
 		StaffNotificationConfig config = StaffNotificationConfig.builder().id(UUID.randomUUID()).userId(userId)
-				.eventType(type).enabled(true).build();
+		.eventType(type).enabled(true).build();
 
 		User staffUser = User.builder().id(userId).email("staff@example.com").name("Staff Member").build();
 
 		when(repository.findByEventTypeAndEnabled(type, true)).thenReturn(List.of(config));
 		when(userRepository.findById(userId)).thenReturn(Optional.of(staffUser));
 		doNothing().when(communicationService).sendAutomation(any(AutomationType.class), anyString(),
-				any(EmailContext.class));
+		any(EmailContext.class));
 
 		service.notifyStaff(type, context);
 
 		verify(communicationService, times(1)).sendAutomation(eq(AutomationType.STAFF_ORDER_CANCELLED), anyString(),
-				any(EmailContext.class));
+		any(EmailContext.class));
+	}
+
+	@Test
+	void notifyStaff_NewContactMessage_MapsToAdminNewContact() {
+		StaffNotificationType type = StaffNotificationType.NEW_CONTACT_MESSAGE;
+		UUID userId = UUID.randomUUID();
+		EmailContext context = EmailContext.forContactMessage("Maria", "maria@example.com", "Dúvida",
+		"Preciso de ajuda");
+
+		StaffNotificationConfig config = StaffNotificationConfig.builder().id(UUID.randomUUID()).userId(userId)
+		.eventType(type).enabled(true).build();
+
+		User staffUser = User.builder().id(userId).email("staff@example.com").name("Staff Member").build();
+
+		when(repository.findByEventTypeAndEnabled(type, true)).thenReturn(List.of(config));
+		when(userRepository.findById(userId)).thenReturn(Optional.of(staffUser));
+		doNothing().when(communicationService).sendAutomation(any(AutomationType.class), anyString(),
+		any(EmailContext.class));
+
+		service.notifyStaff(type, context);
+
+		verify(communicationService, times(1)).sendAutomation(eq(AutomationType.ADMIN_NEW_CONTACT),
+		eq("staff@example.com"), any(EmailContext.class));
 	}
 
 	@Test

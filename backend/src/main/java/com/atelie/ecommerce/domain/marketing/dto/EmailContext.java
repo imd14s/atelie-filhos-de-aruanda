@@ -75,7 +75,13 @@ public record EmailContext(String name, String code, String resetLink, String or
 				null, userName, articleTitle, commentContent, null, null, status, null, null);
 	}
 
-	public static EmailContext empty() {
+	public static EmailContext forContactMessage(String customerName, String customerEmail, String subject,
+	String customerMessage) {
+	return new EmailContext(customerName, null, null, null, customerName, null, null, null, null, subject,
+	customerMessage, null, null, null, null, null, null, null, null, null, null, null);
+}
+
+public static EmailContext empty() {
 		return new EmailContext(null, null, null, null, null, null, null, null, null, null, null, null, null, null,
 				null, null, null, null, null, null, null, null);
 	}

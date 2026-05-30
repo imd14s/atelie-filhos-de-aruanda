@@ -21,9 +21,12 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 import com.atelie.ecommerce.infrastructure.persistence.crm.CustomerMessageEntity;
 import com.atelie.ecommerce.infrastructure.persistence.crm.JpaCustomerMessageRepository;
 
@@ -40,10 +43,13 @@ class CustomerMessageServiceDDTTest {
     @Mock
     private JpaCustomerMessageRepository messageRepository;
 
-    @Mock
-    private CommunicationService communicationService;
+	@Mock
+	private CommunicationService communicationService;
 
-    private CustomerMessageService service;
+	@Mock
+	private StaffNotificationService staffNotificationService;
+
+	private CustomerMessageService service;
 
     /**
      * Security level classification for test scenarios.
@@ -171,8 +177,8 @@ class CustomerMessageServiceDDTTest {
 
     @BeforeEach
     void setUp() {
-        service = new CustomerMessageService(
-            messageRepository, communicationService);
+		service = new CustomerMessageService(
+		messageRepository, communicationService, staffNotificationService);
     }
 
     // ==================== CONTACT FORM ====================
@@ -208,12 +214,12 @@ class CustomerMessageServiceDDTTest {
                 CustomerMessage result =
                     service.receiveContactForm(message);
                 assertNotNull(result);
-                verify(messageRepository)
-                    .save(any(CustomerMessageEntity.class));
-                verify(communicationService, atLeastOnce())
-                    .sendAutomation(
-                        eq(AutomationType.ADMIN_NEW_CONTACT),
-                        isNull(), anyMap());
+			verify(messageRepository)
+			.save(any(CustomerMessageEntity.class));
+			verify(staffNotificationService, atLeastOnce())
+			.notifyStaff(
+			eq(StaffNotificationType.NEW_CONTACT_MESSAGE),
+			any(EmailContext.class));
             }
         }
 

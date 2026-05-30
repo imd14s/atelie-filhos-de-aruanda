@@ -4,6 +4,52 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Email de contato: MailConfig.java legado + ADMIN_NEW_CONTACT com recipient=null (2026-05-29)
+
+### Problema Identificado
+Emails de notificação de novo contato (`ADMIN_NEW_CONTACT`) nunca chegavam ao destinatário. Três causas raiz:
+1. `MailConfig.java` criava bean `JavaMailSender` com `localhost:1025` (auth=false), sobrescrevendo a auto-config do Spring Boot e conflitando com `EmailService.createDynamicMailSender()`.
+2. `CustomerMessageService.receiveContactForm()` chamava `communicationService.sendAutomation(ADMIN_NEW_CONTACT, null, context)` — recipient null causava falha silenciosa no envio.
+3. Tabela `email_configs` vazia — `EmailService.createDynamicMailSender()` lança `IllegalStateException` sem configuração SMTP no banco (pendente: admin preencherá via API).
+
+### Solução Adotada
+1. **`MailConfig.java` DELETADO** — bean legado morto, nenhuma referência no codebase.
+2. **`StaffNotificationType.NEW_CONTACT_MESSAGE`** — novo enum value `"Nova Mensagem de Contato"`.
+3. **`StaffNotificationService.mapToAutomationType()`** — mapeamento `NEW_CONTACT_MESSAGE → AutomationType.ADMIN_NEW_CONTACT`.
+4. **`CustomerMessageService.receiveContactForm()`** — injetado `StaffNotificationService`; chamada antiga `communicationService.sendAutomation(ADMIN_NEW_CONTACT, null, context)` substituída por `staffNotificationService.notifyStaff(NEW_CONTACT_MESSAGE, emailContext)`. Agora o roteamento passa pelo sistema de notificações de staff (configs por usuário no dashboard).
+5. **`EmailContext.forContactMessage(customerName, email, subject, message)`** — novo factory method.
+6. **`CommunicationService.getDefaultTemplate()`** — case `ADMIN_NEW_CONTACT` adicionado com template HTML.
+7. **Dashboard** — union type `StaffNotificationConfig.eventType` estendido com `'NEW_CONTACT_MESSAGE'`; array `NOTIFICATION_TYPES` inclui novo gatilho "Nova Mensagem de Contato".
+
+### Arquivos Alterados
+- `backend/.../infrastructure/config/MailConfig.java` — DELETADO
+- `backend/.../domain/notification/model/StaffNotificationType.java` — +1 enum value
+- `backend/.../application/service/notification/StaffNotificationService.java` — +1 mapeamento
+- `backend/.../application/service/crm/CustomerMessageService.java` — injeta StaffNotificationService, refatora dispatch
+- `backend/.../domain/marketing/dto/EmailContext.java` — +1 factory method
+- `backend/.../application/service/marketing/CommunicationService.java` — +1 case template
+- `backend/.../test/.../StaffNotificationServiceDDTTest.java` — +1 teste NEW_CONTACT_MESSAGE
+- `backend/.../test/.../CustomerMessageServiceDDTTest.java` — mock StaffNotificationService, verificação atualizada
+- `dashboard/src/services/StaffNotificationService.ts` — +1 tipo union
+- `dashboard/src/pages/settings/StaffNotificationsPage.tsx` — +1 gatilho
+
+### Validação
+- Backend DDT tests: 36/36 passando (StaffNotificationServiceDDT 8/8, CustomerMessageServiceDDT 28/28)
+- Checkstyle: 0 erros
+- Dashboard typecheck: 0 erros
+- Dashboard lint: 0 erros
+
+### Pendência (configuração operacional, não código)
+- **`email_configs` vazia** — admin precisa preencher via `POST /api/marketing/email-settings` pelo dashboard. Sem isso, `EmailService.createDynamicMailSender()` lança IllegalStateException. Não será corrigido por migration SQL (decisão do usuário).
+
+### Branch
+`task-6-email-investigation` (worktree `../task-6-email-investigation`) a partir de `dev`.
+
+### Lição Aprendida
+**Notificações de staff devem sempre passar pelo `StaffNotificationService`**, não por chamadas diretas ao `CommunicationService` com recipient=null. O sistema de notificações de staff resolve o roteamento consultando `staff_notification_config` no banco — o admin configura quem recebe cada gatilho pelo dashboard. Chamadas diretas com recipient hardcode/null bypassam essa configuração e falham silenciosamente. Beans legados de configuração (`MailConfig.java`) que sobrescrevem auto-config do Spring Boot devem ser removidos — se nenhum código os referencia, são mortos e causam conflitos invisíveis.
+
+---
+
 ## Chore - Configuração de proteção npm contra ataques na cadeia de suprimentos (2026-05-29)
 
 ### Problema Identificado

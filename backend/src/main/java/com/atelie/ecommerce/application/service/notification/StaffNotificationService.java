@@ -66,10 +66,11 @@ public class StaffNotificationService {
 
 	private AutomationType mapToAutomationType(StaffNotificationType type) {
 		return switch (type) {
-			case ORDER_PLACED -> AutomationType.STAFF_ORDER_PLACED;
-			case ORDER_CANCELLED -> AutomationType.STAFF_ORDER_CANCELLED;
-			case NEW_BLOG_COMMENT -> AutomationType.STAFF_BLOG_COMMENT;
-			case NEW_PRODUCT_REVIEW -> AutomationType.STAFF_PRODUCT_REVIEW;
+		case ORDER_PLACED -> AutomationType.STAFF_ORDER_PLACED;
+		case ORDER_CANCELLED -> AutomationType.STAFF_ORDER_CANCELLED;
+		case NEW_BLOG_COMMENT -> AutomationType.STAFF_BLOG_COMMENT;
+		case NEW_PRODUCT_REVIEW -> AutomationType.STAFF_PRODUCT_REVIEW;
+		case NEW_CONTACT_MESSAGE -> AutomationType.ADMIN_NEW_CONTACT;
 		};
 	}
 }
