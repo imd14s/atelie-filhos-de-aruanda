@@ -205,3 +205,21 @@ input[type="range"],
 .mp-cardform-uppercase input::placeholder {
     text-transform: none;
 }
+
+/*
+ * SecureFields do SaveCardForm (/perfil/cartoes): cada campo PCI é um
+ * <iframe height="100%"> dentro de um container SEM altura definida. Como o
+ * 100% não tem contra quê resolver, o iframe cai no default de 150px de
+ * replaced element — deixando os campos absurdamente altos. Fixamos a altura
+ * do container e do iframe para alinhar com o input de texto do bloco de
+ * contato (~24px de área útil dentro do px-5 py-3.5 da caixa).
+ * Escopado pelos ids dos wrappers para NÃO afetar o Brick do checkout.
+ */
+#saveCardNumber > div,
+#saveCardExpiration > div,
+#saveCardCvv > div,
+#saveCardNumber iframe,
+#saveCardExpiration iframe,
+#saveCardCvv iframe {
+    height: 24px;
+}
