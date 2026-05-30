@@ -1203,7 +1203,7 @@ const handleRemoveCoupon = () => {
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm">
                                                     <CreditCard size={20} />
                                                 </div>
-                                                <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Cartão de Crédito / Débito</span>
+                                                <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Cartão de Crédito</span>
                                             </div>
                                         </label>
                                     )}
