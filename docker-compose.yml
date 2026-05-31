@@ -27,7 +27,11 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    image: atelie-backend:latest
+    # Imagem publicada pela CI no GHCR (job build → ghcr.io/<owner>/atelie/backend).
+    # Local: `build` constrói e marca esta imagem. VPS: `docker compose pull` baixa
+    # a :latest (último build da main, já testado pela CI antes do deploy).
+    # Rollback: reverter a branch e re-deployar.
+    image: ghcr.io/imd14s/atelie/backend:latest
     container_name: atelie_backend
     ports:
       # Bind ao loopback: no host local os frontends chamam localhost:8000; na VPS
