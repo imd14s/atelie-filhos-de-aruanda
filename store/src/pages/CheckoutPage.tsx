@@ -18,6 +18,9 @@ import { getFriendlyPaymentError } from '../utils/paymentUtils';
 import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, calculateInstallmentInterest, CartItemForTotals } from '../utils/checkoutCalculations';
 import { useToast } from '../context/ToastContext';
 
+/** Prefixo para logs de diagnóstico do fluxo de parcelas. */
+const DIAG_LOG = '[Checkout-Parcelas]';
+
 interface CheckoutFormData {
     email: string;
     nome: string;
@@ -327,20 +330,30 @@ useEffect(() => {
         };
     }, [successOrder, isPaid, formData.metodoPagamento]);
 
+
+
   const handleFetchInstallments = useCallback(async (amount: number, bin?: string, paymentMethodId?: string) => {
-    if (!isConfigured) return;
+    console.warn(DIAG_LOG, 'handleFetchInstallments chamado:', { amount, bin, paymentMethodId, isConfigured });
+    if (!isConfigured) {
+      console.warn(DIAG_LOG, 'ABORTADO: isConfigured=false. MP SDK ainda não inicializou.');
+      setInstallmentOptions([]);
+      setSelectedInstallments(null);
+      return;
+    }
     setFetchingInstallments(true);
     try {
       const installments = await configService.getInstallments(amount, bin, paymentMethodId);
+      console.warn(DIAG_LOG, 'Resposta da API de parcelas:', { installmentsCount: installments?.length, firstPayerCosts: installments?.[0]?.payer_costs?.length });
       if (installments && installments.length > 0) {
         setInstallmentOptions(installments[0].payer_costs);
         setSelectedInstallments(installments[0].payer_costs.length > 0 ? installments[0].payer_costs[0].installments : null);
       } else {
+        console.warn(DIAG_LOG, 'API retornou vazio/null. Limpando opções.');
         setInstallmentOptions([]);
         setSelectedInstallments(null);
       }
     } catch (fetchInstallmentsError) {
-      console.error('[Checkout] Error fetching installments:', fetchInstallmentsError);
+      console.error(DIAG_LOG, 'Erro ao buscar parcelas:', fetchInstallmentsError);
       setInstallmentOptions([]);
       setSelectedInstallments(null);
     } finally {
@@ -351,15 +364,17 @@ useEffect(() => {
   // Refs estáveis para que handleBinChange não dependa de state/props que mudam
   // frequentemente (total, handleFetchInstallments) — evita remount do iframe
   // no CheckoutCardForm quando o callback prop muda de referência.
+  // Atribuição síncrona (sem useEffect) garante ref sempre atualizado.
   const totalRef = useRef(total);
-  useEffect(() => { totalRef.current = total; }, [total]);
+  totalRef.current = total;
   const handleFetchInstallmentsRef = useRef(handleFetchInstallments);
-  useEffect(() => { handleFetchInstallmentsRef.current = handleFetchInstallments; }, [handleFetchInstallments]);
+  handleFetchInstallmentsRef.current = handleFetchInstallments;
 
   // Handler de BIN change — busca parcelas quando o usuário digita os 6 primeiros dígitos.
   // Refs estáveis garantem identidade fixa (deps = []) → prop onBinChange nunca muda
   // → CheckoutCardForm não remonta o iframe.
   const handleBinChange = useCallback((bin: string) => {
+    console.warn(DIAG_LOG, 'handleBinChange recebido do CheckoutCardForm:', { bin, total: totalRef.current });
     handleFetchInstallmentsRef.current(totalRef.current, bin);
   }, []);
 
