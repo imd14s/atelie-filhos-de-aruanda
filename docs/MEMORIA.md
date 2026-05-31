@@ -4,6 +4,38 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Dashboard deslogava no reload (F5) após 15 min: /auth/me classificado como auth-flow (2026-05-31)
+
+### Problema Identificado
+No dashboard, ao recarregar a página (F5) depois de ~15 min logado, o admin era jogado para `/login` — mesmo com o refresh token (30 dias) ainda válido. Na loja o mesmo cenário não deslogava. "O refresh do dashboard não funciona como o da store."
+
+### Causa Raiz
+Auth do backend: access token em cookie HttpOnly de **15 min** (`auth_token_admin`), refresh token em cookie de **30 dias** (`refresh_token_admin`). No reload, `AuthProvider` chama `getCurrentUser()` → `GET /auth/me`; com o access token expirado o backend responde **401**.
+
+`/auth/me` estava em `AUTH_FLOW_ENDPOINTS` no `dashboard/src/api/axios.ts`. Isso fazia o interceptor de response **pular** o primeiro bloco (refresh transparente + replay) e cair no segundo (`401 && isAuthFlowEndpoint && !/login`), que chama `clearLocalSessionAndNotify()` → **`window.location.href = '/login'`** (redirect duro). O redirect acontecia antes do refresh manual do `AuthContext` (que existe nas linhas 51-57) conseguir rodar — a página já navegava embora. O refresh token de 30 dias nunca era usado.
+
+A loja não sofre: restaura sessão de `localStorage.getItem('user')` (não chama `/auth/me` no load), `/auth/me` não está na lista auth-flow dela e seu `clearLocalSessionAndNotify` não faz redirect.
+
+`/auth/me` retornar 401 por access token expirado é **exatamente** o caso que o refresh resolve — diferente de `/auth/login`/`/auth/refresh`/`/auth/logout`, onde 401 = credencial/refresh inválido (não pode tentar refresh, senão loopa). Incluir `/auth/me` no mesmo balde foi o erro.
+
+### Teste não pegava (mirror divergente)
+`dashboard/src/api/axios.test.ts` **reimplementa** o handler localmente (cópia, não importa o `axios.ts` real, porque `tsconfig.test.json` força `module: CommonJS` e `import.meta` do `axios.ts` não compila sob ts-jest). Pior: a cópia **nem incluía o segundo bloco do redirect** — então nunca modelou o bug e dava verde.
+
+### Correção
+- Extraído `AUTH_FLOW_ENDPOINTS`/`isAuthFlowEndpoint` para `dashboard/src/api/authFlowEndpoints.ts` (módulo sem `import.meta`, importável de verdade em ts-jest). **`/auth/me` removido da lista.** `axios.ts` passa a importar o classificador.
+- Agora 401 em `/auth/me` cai no primeiro bloco: refresh transparente → replay → sessão restaurada sem sair da página (igual à loja). Só vai para `/login` se o refresh token de 30 dias realmente morreu.
+
+### Teste de regressão
+`dashboard/src/api/authFlowEndpoints.test.ts` importa o classificador **real** e exige `isAuthFlowEndpoint('/auth/me') === false` (e `/auth/login|refresh|logout === true`). **Dente provado**: re-adicionando `/auth/me` à lista, REG01/REG02 quebram. Suíte do dashboard: 370 testes verdes, typecheck/lint/build limpos.
+
+### Branch/Worktree
+`fix/dashboard-auth-me-refresh` (worktree `../fix-dashboard-auth-me-refresh`) a partir de `dev`.
+
+### Lição
+A decisão de "refresh transparente vs. logout" é gateada por `isAuthFlowEndpoint`. Só os endpoints onde 401 = credencial inválida (login/refresh/logout) pertencem à lista; endpoints protegidos normais — incluindo `/auth/me`, que valida sessão — devem seguir o caminho de refresh. E: testes que **reimplementam** a lógica em vez de importar o módulo real divergem em silêncio (a cópia aqui omitia o redirect); quando o `import.meta` atrapalha o import sob ts-jest, extraia a lógica pura para um módulo próprio e teste o real.
+
+---
+
 ## Fix - 409 ao substituir imagem de capa: índice único parcial de flag mutável (idx_product_media_cover) (2026-05-31)
 
 ### Problema Identificado
