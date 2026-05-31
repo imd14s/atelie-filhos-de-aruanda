@@ -77,7 +77,7 @@ public class CheckoutSecurityDDTTest {
 		when(orderService.createOrder(any(), any())).thenReturn(Order.builder().id(UUID.randomUUID().toString())
 				.status(OrderStatus.PENDING).totalAmount(BigDecimal.valueOf(100)).build());
 		when(paymentService.processPayment(any()))
-				.thenReturn(new PaymentResponse("PENDING", "mercadopago", BigDecimal.valueOf(100), false, null));
+				.thenReturn(new PaymentResponse("PENDING", "mercadopago", BigDecimal.valueOf(100), null, false, null));
 
 		CheckoutProcessRequest request = createValidCheckoutRequest("João Silva", "joao@test.com", "pix", "pix");
 
@@ -92,7 +92,7 @@ public class CheckoutSecurityDDTTest {
 		when(orderService.createOrder(any(), any())).thenReturn(Order.builder().id(UUID.randomUUID().toString())
 				.status(OrderStatus.PENDING).totalAmount(BigDecimal.valueOf(250)).build());
 		when(paymentService.processPayment(any()))
-				.thenReturn(new PaymentResponse("APPROVED", "mercadopago", BigDecimal.valueOf(250), false, null));
+				.thenReturn(new PaymentResponse("APPROVED", "mercadopago", BigDecimal.valueOf(250), null, false, null));
 
 		CheckoutProcessRequest request = createValidCheckoutRequest("Maria Santos", "maria@test.com", "card", "visa");
 
@@ -197,7 +197,7 @@ public class CheckoutSecurityDDTTest {
 		when(orderService.createOrder(any(), any())).thenReturn(Order.builder().id(UUID.randomUUID().toString())
 				.status(OrderStatus.PENDING).totalAmount(BigDecimal.valueOf(100)).build());
 		when(paymentService.processPayment(any()))
-				.thenReturn(new PaymentResponse("PENDING", "mercadopago", BigDecimal.valueOf(100), false, null));
+				.thenReturn(new PaymentResponse("PENDING", "mercadopago", BigDecimal.valueOf(100), null, false, null));
 
 		CheckoutProcessRequest request = createCheckoutWithQuantity("Test", "test@test.com", 1);
 

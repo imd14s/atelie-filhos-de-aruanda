@@ -160,7 +160,7 @@ it('should handle variant selection', async () => {
           expect(screen.getByTestId('order-via-whatsapp-button')).toBeInTheDocument();
           expect(screen.queryByTestId('buy-now-button')).not.toBeInTheDocument();
           expect(screen.queryByTestId('add-to-cart-button')).not.toBeInTheDocument();
-          expect(screen.getByText(/Disponível para encomenda/i)).toBeInTheDocument();
+          expect(screen.getByText(/Sob encomenda/i)).toBeInTheDocument();
         } else {
           expect(screen.getByTestId('buy-now-button')).toBeInTheDocument();
           expect(screen.getByTestId('add-to-cart-button')).toBeInTheDocument();

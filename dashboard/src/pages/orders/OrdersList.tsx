@@ -17,6 +17,20 @@ const formatPrice = (amount: number) => {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(amount);
 };
 
+/** Total base do pedido (produtos + frete − desconto), sem juros. */
+const baseTotal = (order: Order) =>
+    order.finalTotal ?? ((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0));
+
+/**
+ * Valor efetivamente cobrado: usa o paidAmount do provedor (já com juros de
+ * parcelamento, quando houve) e cai no total base se ainda não houver liquidação
+ * (ex.: PIX pendente / pedidos legados).
+ */
+const chargedTotal = (order: Order) => order.paidAmount ?? baseTotal(order);
+
+/** true quando o cobrado supera o base — houve juros de parcelamento. */
+const wasChargedWithInterest = (order: Order) => chargedTotal(order) - baseTotal(order) > 0.009;
+
 const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
@@ -300,7 +314,14 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
                                             {order.customerName}
                                         </td>
                                         <td className="p-4 font-bold text-gray-800">
-                                            {formatPrice(order.finalTotal ?? ((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0)))}
+                                            <span title={wasChargedWithInterest(order) ? `Cobrado com juros (base: ${formatPrice(baseTotal(order))})` : undefined}>
+                                                {formatPrice(chargedTotal(order))}
+                                            </span>
+                                            {wasChargedWithInterest(order) && (
+                                                <span className="ml-1.5 align-middle text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                                                    c/ juros
+                                                </span>
+                                            )}
                                         </td>
 <td className="p-4 text-center">
             <StatusBadge status={order.status} />
@@ -377,8 +398,14 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
                             onClick={() => handleOrderDetail(order)}
                             actions={
                                 <div className="flex items-center justify-between w-full">
-                                    <span className="text-sm font-bold text-gray-800">
-                                        {formatPrice(order.finalTotal ?? ((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0)))}
+                                    <span className="text-sm font-bold text-gray-800 flex items-center gap-1.5"
+                                        title={wasChargedWithInterest(order) ? `Cobrado com juros (base: ${formatPrice(baseTotal(order))})` : undefined}>
+                                        {formatPrice(chargedTotal(order))}
+                                        {wasChargedWithInterest(order) && (
+                                            <span className="text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                                                c/ juros
+                                            </span>
+                                        )}
                                     </span>
                                     <div className="flex gap-2">
                                         <button 

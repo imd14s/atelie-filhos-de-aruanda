@@ -78,7 +78,7 @@ app:
   security:
     jwt:
       secret: ${JWT_SECRET}
-      expiration-ms: 86400000
+      expiration-ms: 900000
       roles-claim: roles
     google:
       client-id: ${GOOGLE_CLIENT_ID}
@@ -107,7 +107,6 @@ app:
       default-category-id: "5144"
 
   storage:
-    provider: ${STORAGE_PROVIDER:local}
     local:
       path: ${STORAGE_LOCAL_PATH:./uploads}
       base-url: ${STORAGE_LOCAL_BASE_URL:http://localhost:8000/api/local-media}

@@ -34,6 +34,8 @@ import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.marketing.model.Coupon;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
@@ -211,5 +213,156 @@ var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.cre
 
 	private static java.util.stream.Stream<Arguments> provideStatusTransitionScenarios() {
 		return java.util.stream.Stream.of(Arguments.of(OrderStatus.PENDING, OrderStatus.PAID, true));
+	}
+
+	// ==================================================================================
+	// Money math — anti-regressão EXCLUSIVA do valor gravado na ordem.
+	//
+	// Cada cenário trava os valores EXATOS persistidos pela conta real de
+	// OrderService.createOrder (preço da variante × qtd → subtotal; cupom; PIX 5%
+	// sobre subtotal−cupom; teto; frete recalculado; finalTotal). Sem brechas: se
+	// qualquer regra de dinheiro mudar, o cenário correspondente quebra.
+	//
+	// Regras (CouponDiscountPolicy / createOrder):
+	//   subtotal       = Σ variant.price × qty
+	//   couponDiscount = couponService.validate(...).discountAmount() (só se houver cupom)
+	//   pixDiscount    = round2(0.05 × (subtotal − couponDiscount))   (só se paymentMethod=pix)
+	//   discount       = couponDiscount + pixDiscount
+	//   finalTotal     = subtotal + frete − discount
+	//   cartão NÃO recebe desconto PIX; parcelas são gravadas em order.installments
+	// ==================================================================================
+	record MoneyScenario(String id, String paymentMethod, String variantPrice, int qty, String shipping,
+			String couponDiscount, int installments, String expSubtotal, String expDiscount, String expShipping,
+			String expFinalTotal) {
+	}
+
+	static java.util.stream.Stream<MoneyScenario> provideMoneyScenarios() {
+		return java.util.stream.Stream.of(
+				// PIX sem cupom: 100 → PIX 5% = 5.00 → final 100 + 20 − 5
+				new MoneyScenario("M01-pix-sem-cupom", "pix", "100.00", 1, "20.00", null, 1, "100.00", "5.00", "20.00",
+						"115.00"),
+				// PIX + cupom fixo 10: base PIX = 90 → PIX 4.50 → desc 14.50 → final 100 − 14.50
+				new MoneyScenario("M02-pix-cupom", "pix", "100.00", 1, "0.00", "10.00", 1, "100.00", "14.50", "0.00",
+						"85.50"),
+				// Cartão sem cupom: cartão NÃO tem desconto PIX → desc 0 → final 100 + 20
+				new MoneyScenario("M03-cartao-sem-desc", "card", "100.00", 1, "20.00", null, 3, "100.00", "0.00",
+						"20.00", "120.00"),
+				// Cartão + cupom 20 (sem PIX): desc 20 (teto não-PIX = 25) → final 100 − 20
+				new MoneyScenario("M04-cartao-cupom", "card", "100.00", 1, "0.00", "20.00", 6, "100.00", "20.00", "0.00",
+						"80.00"),
+				// PIX multi-item: 50 × 3 = 150 → PIX 7.50 → final 150 + 10 − 7.50
+				new MoneyScenario("M05-pix-multi", "pix", "50.00", 3, "10.00", null, 1, "150.00", "7.50", "10.00",
+						"152.50"),
+				// PIX + cupom com arredondamento HALF_UP: base 89.90 × 0.05 = 4.495 → 4.50
+				new MoneyScenario("M06-pix-cupom-arred", "pix", "99.90", 1, "0.00", "10.00", 1, "99.90", "14.50", "0.00",
+						"85.40"));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("provideMoneyScenarios")
+	@DisplayName("Money math: ordem gravada com valor EXATO (subtotal, desconto, frete, total, parcelas)")
+	void createOrder_moneyMath_isExact(MoneyScenario scenario) {
+		ProductVariant scenarioVariant = ProductVariant.builder().id(variantId).sku("SKU-123")
+				.price(new BigDecimal(scenario.variantPrice())).stock(100).build();
+
+		var itemReq = new com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.OrderItem(productId, variantId,
+				scenario.qty());
+		String couponCode = scenario.couponDiscount() != null ? "CUP" : null;
+		var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.create("STOREFRONT",
+				UUID.randomUUID().toString(), "João", "joao@test.com", List.of(itemReq), "Rua A", "123", null, "Centro",
+				"Cidade", "ST", "12345678", new BigDecimal(scenario.shipping()), "PAC", "Correios PAC", null,
+				scenario.paymentMethod(), BigDecimal.ZERO, couponCode, null, null, null, null, "12345678909", null,
+				scenario.installments());
+
+		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+		when(variantRepository.findById(variantId)).thenReturn(Optional.of(scenarioVariant));
+		when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
+		when(shippingService.quote(anyString(), any(BigDecimal.class), nullable(String.class), anyList()))
+				.thenReturn(new ShippingQuoteVO("Correios", true, false, new BigDecimal(scenario.shipping()), null,
+						List.of(new com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO("PAC", "Correios PAC",
+								new BigDecimal(scenario.shipping()), 3, false, null))));
+
+		if (couponCode != null) {
+			Coupon coupon = Coupon.builder().code(couponCode).build();
+			when(couponService.validate(eq(couponCode), nullable(UUID.class), any(BigDecimal.class), anyList(),
+					anyString())).thenReturn(CouponValidationResult.valid(coupon, new BigDecimal(scenario.couponDiscount())));
+		}
+
+		Order order = orderService.createOrder(domainRequest, null);
+
+		assertEquals(0, new BigDecimal(scenario.expSubtotal()).compareTo(order.getTotalAmount()),
+				scenario.id() + " subtotal (totalAmount)");
+		assertEquals(0, new BigDecimal(scenario.expDiscount()).compareTo(order.getDiscount()),
+				scenario.id() + " desconto");
+		assertEquals(0, new BigDecimal(scenario.expShipping()).compareTo(order.getShippingCost()),
+				scenario.id() + " frete");
+		assertEquals(0, new BigDecimal(scenario.expFinalTotal()).compareTo(order.getFinalTotal()),
+				scenario.id() + " finalTotal (subtotal + frete − desconto)");
+		assertEquals(scenario.installments(), order.getInstallments(), scenario.id() + " parcelas discriminadas");
+	}
+
+	/**
+	 * Defense-in-depth (sem brechas): se o desconto combinado (cupom + PIX) ultrapassar
+	 * o teto de 28,75% do subtotal, a criação da ordem DEVE falhar — nunca gravar uma
+	 * ordem com valor abaixo do permitido (evita a divergência tipo FRETE15).
+	 */
+	@Test
+	@DisplayName("Money math: rejeita criação quando desconto combinado excede o teto (28,75% PIX)")
+	void createOrder_rejectsDiscountAboveCap() {
+		ProductVariant scenarioVariant = ProductVariant.builder().id(variantId).sku("SKU-123")
+				.price(new BigDecimal("100.00")).stock(100).build();
+		var itemReq = new com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.OrderItem(productId, variantId, 1);
+		var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.create("STOREFRONT",
+				UUID.randomUUID().toString(), "João", "joao@test.com", List.of(itemReq), "Rua A", "123", null, "Centro",
+				"Cidade", "ST", "12345678", BigDecimal.ZERO, "PAC", "Correios PAC", null, "pix", BigDecimal.ZERO, "CUP",
+				null, null, null, null, "12345678909", null, 1);
+
+		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+		when(variantRepository.findById(variantId)).thenReturn(Optional.of(scenarioVariant));
+		when(shippingService.quote(anyString(), any(BigDecimal.class), nullable(String.class), anyList()))
+				.thenReturn(new ShippingQuoteVO("Correios", true, false, BigDecimal.ZERO, null,
+						List.of(new com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO("PAC", "Correios PAC",
+								BigDecimal.ZERO, 3, false, null))));
+		// Cupom devolve 30.00 (acima do teto). Com PIX: 30 + 0.05×(100−30)=3.50 = 33.50 > 28.75.
+		Coupon coupon = Coupon.builder().code("CUP").build();
+		when(couponService.validate(eq("CUP"), nullable(UUID.class), any(BigDecimal.class), anyList(), anyString()))
+				.thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("30.00")));
+
+		assertThrows(IllegalStateException.class, () -> orderService.createOrder(domainRequest, null));
+		// E NUNCA persiste uma ordem nessa condição.
+		verify(orderRepository, never()).save(any(Order.class));
+	}
+
+	/**
+	 * Frete Zero-Trust: o valor de frete enviado pelo cliente é IGNORADO; a ordem grava
+	 * o valor RECALCULADO pela cotação do servidor. Evita o cliente forjar um frete menor.
+	 */
+	@Test
+	@DisplayName("Money math: frete gravado é o recalculado pelo servidor, não o enviado pelo cliente")
+	void createOrder_usesRecalculatedShipping_notClientValue() {
+		ProductVariant scenarioVariant = ProductVariant.builder().id(variantId).sku("SKU-123")
+				.price(new BigDecimal("100.00")).stock(100).build();
+		var itemReq = new com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.OrderItem(productId, variantId, 1);
+		// Cliente tenta forjar frete de 1,00 (e método cartão p/ não envolver desconto PIX).
+		var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.create("STOREFRONT",
+				UUID.randomUUID().toString(), "João", "joao@test.com", List.of(itemReq), "Rua A", "123", null, "Centro",
+				"Cidade", "ST", "12345678", new BigDecimal("1.00"), "PAC", "Correios PAC", null, "card", BigDecimal.ZERO,
+				null, null, null, null, null, "12345678909", null, 1);
+
+		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+		when(variantRepository.findById(variantId)).thenReturn(Optional.of(scenarioVariant));
+		when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
+		// Cotação real do servidor devolve 25,00 — diferente do 1,00 forjado pelo cliente.
+		when(shippingService.quote(anyString(), any(BigDecimal.class), nullable(String.class), anyList()))
+				.thenReturn(new ShippingQuoteVO("Correios", true, false, new BigDecimal("25.00"), null,
+						List.of(new com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO("PAC", "Correios PAC",
+								new BigDecimal("25.00"), 3, false, null))));
+
+		Order order = orderService.createOrder(domainRequest, null);
+
+		assertEquals(0, new BigDecimal("25.00").compareTo(order.getShippingCost()),
+				"frete deve ser o recalculado (25,00), não o forjado pelo cliente (1,00)");
+		assertEquals(0, new BigDecimal("125.00").compareTo(order.getFinalTotal()),
+				"finalTotal = subtotal 100 + frete recalculado 25");
 	}
 }

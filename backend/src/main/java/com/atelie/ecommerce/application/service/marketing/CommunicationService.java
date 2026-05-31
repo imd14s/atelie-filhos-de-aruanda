@@ -231,9 +231,11 @@ public class CommunicationService {
 					"Olá,<br><br>O pedido <b>#{{{order_id}}}</b> foi cancelado no sistema.<br><br><b>Cliente:</b> {{{customer_name}}}<br><b>Motivo do Cancelamento:</b> {{{reason}}}<br><br>Este é um e-mail informativo automático.");
 			case STAFF_BLOG_COMMENT -> new DefaultTemplate("Alerta de Equipe: Novo Comentário no Blog",
 					"Olá,<br><br>Um novo comentário foi recebido no blog.<br><br><b>Artigo:</b> {{{article_title}}}<br><b>Autor:</b> {{{author_name}}}<br><b>Comentário:</b><br>\"{{{comment_content}}}\"<br><br>Este comentário está pendente de moderação no dashboard.<br><br>Este é um e-mail informativo automático.");
-			case STAFF_PRODUCT_REVIEW -> new DefaultTemplate("Alerta de Equipe: Nova Avaliação de Produto",
-					"Olá,<br><br>Uma nova avaliação de produto foi recebida.<br><br><b>Produto:</b> {{{product_name}}}<br><b>Cliente:</b> {{{customer_name}}}<br><b>Nota:</b> {{{rating}}} estrelas<br><b>Comentário:</b><br>\"{{{comment_content}}}\"<br><br>Este é um e-mail informativo automático.");
-			default -> null;
+	case STAFF_PRODUCT_REVIEW -> new DefaultTemplate("Alerta de Equipe: Nova Avaliação de Produto",
+	"Olá,<br><br>Uma nova avaliação de produto foi recebida.<br><br><b>Produto:</b> {{{product_name}}}<br><b>Cliente:</b> {{{customer_name}}}<br><b>Nota:</b> {{{rating}}} estrelas<br><b>Comentário:</b><br>\"{{{comment_content}}}\"<br><br>Este é um e-mail informativo automático.");
+	case ADMIN_NEW_CONTACT -> new DefaultTemplate("Alerta de Equipe: Nova Mensagem de Contato",
+	"Olá,<br><br>Uma nova mensagem foi recebida pelo formulário de contato.<br><br><b>Nome:</b> {{{customer_name}}}<br><b>Assunto:</b> {{{subject}}}<br><b>Mensagem:</b><br>\"{{{customer_message}}}\"<br><br>Acesse o dashboard para responder.<br><br>Este é um e-mail informativo automático.");
+	default -> null;
 		};
 	}
 }

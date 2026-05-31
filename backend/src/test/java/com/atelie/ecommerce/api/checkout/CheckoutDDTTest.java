@@ -114,7 +114,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 				.discount(BigDecimal.ZERO).build();
 
 		com.atelie.ecommerce.domain.payment.model.PaymentResponse mockPayment = new com.atelie.ecommerce.domain.payment.model.PaymentResponse(
-				expectedPaymentStatus, "MERCADOPAGO", new BigDecimal("100.00"), false,
+				expectedPaymentStatus, "MERCADOPAGO", new BigDecimal("100.00"), null, false,
 				new com.atelie.ecommerce.domain.payment.model.PaymentMetadata(method.equals("pix") ? "qr_pix" : null,
 						null, expectedPaymentStatus, null, null, null));
 

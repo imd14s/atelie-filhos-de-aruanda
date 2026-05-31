@@ -3,13 +3,9 @@ package com.atelie.ecommerce.domain.media;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Interface for media storage providers. Implementations: S3StorageService
- * (prod-vps), CloudinaryService (legacy-cloud), LocalStorageService (dev/test).
- *
- * <p>
- * This interface abstracts the storage backend, allowing seamless switching
- * between cloud storage (S3/MinIO, Cloudinary) and local filesystem without
- * code changes.
+ * Interface for media storage providers. Única implementação:
+ * {@link com.atelie.ecommerce.infrastructure.service.media.LocalStorageService}
+ * (filesystem local). Abstrai o backend de armazenamento de mídia.
  */
 public interface MediaStorageProvider {
 

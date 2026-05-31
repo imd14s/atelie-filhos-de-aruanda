@@ -95,7 +95,8 @@ export interface Order {
   customerDocument?: string;
   customerName?: string;
   paymentId?: string;
-installments?: number;
-shippingProvider?: string;
+	installments?: number;
+	paidAmount?: number;
+	shippingProvider?: string;
   shippingServiceName?: string;
 }

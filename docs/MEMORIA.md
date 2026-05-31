@@ -4,6 +4,484 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - 404 ao trocar imagem de capa: dois mecanismos de sync de mídia conflitando (2026-05-31)
+
+### Problema Identificado
+Após resolver o 409 (índice parcial), trocar a capa de uma variante passou a dar `DELETE /api/media/42 → 404` e o save abortava ("não refletiu no backend"). O id `42` é de `media_assets` (Long), não da `product_media` (UUID) da variante.
+
+### Causa Raiz
+`ProductForm.syncVariantsToBackend` reconciliava a mídia **duas vezes**:
+1. **PATCH da variante** (`buildVariantMediaPayload`) — replace por URL: remove a antiga, adiciona a nova, define capa (`isCover = isMain`), e o backend (`ProductVariantService.syncMedia`) agenda limpeza dos URLs órfãos. **Caminho canônico e funcional.**
+2. **`syncMediaToBackend`** (`productMediaSync.ts`) — `DELETE /api/media/{id}` + `setAsCover`, rodando **depois** do PATCH. Tentava deletar a mídia que o PATCH **já havia removido** → 404. Além disso usa contrato diferente: `DELETE /api/media/{id}` é `@PathVariable Long id` sobre `media_assets`, enquanto a mídia da variante é `product_media`/URL. O `ProductMediaResponse.id` expõe o id do `media_asset`, que para esse item não existia (uploads via local-media não casavam) → 404.
+
+### Teste divergente
+`ProductForm.syncMedia.test.ts` (mock) afirmava `MediaService.delete` chamado com **UUID** — contrato que o backend (`Long`/`media_assets`) nunca cumpriu. Verde falso, nunca modelou o 404 real.
+
+### Correção
+- Removido o segundo passo: `syncMediaToBackend` (chamada + import) no `ProductForm.tsx`; deletados `productMediaSync.ts` e `ProductForm.syncMedia.test.ts`. `MediaService.delete`/`setAsCover` ficam sem uso (mantidos no service).
+- A mídia passa a ser reconciliada **só** pelo PATCH da variante (replace por URL) — add/remove/reorder/capa/limpeza, tudo num passo race-safe.
+- Regressão: cenário `T04` em `buildVariantMediaPayload.test.ts` (troca de capa: antiga removida do estado, nova enviada como capa única → payload emite só a nova como cover).
+
+### Validação
+Dashboard: typecheck + lint limpos, 369 testes verdes, build OK. Branch `fix/product-media-double-sync` a partir de `dev`.
+
+### Lição
+Evite dois caminhos paralelos reconciliando o mesmo recurso. A reconciliação por URL (PATCH replace, server-side cleanup) é a fonte de verdade da mídia da variante; o sync granular por `media_asset` id era legado, divergia de contrato (Long×UUID, `media_assets`×`product_media`) e corria com o PATCH. Quando um PATCH-replace já cobre add/remove/cover, um passo granular adicional só introduz corrida e 404.
+
+---
+
+## Fix - Dashboard deslogava no reload (F5) após 15 min: /auth/me classificado como auth-flow (2026-05-31)
+
+### Problema Identificado
+No dashboard, ao recarregar a página (F5) depois de ~15 min logado, o admin era jogado para `/login` — mesmo com o refresh token (30 dias) ainda válido. Na loja o mesmo cenário não deslogava. "O refresh do dashboard não funciona como o da store."
+
+### Causa Raiz
+Auth do backend: access token em cookie HttpOnly de **15 min** (`auth_token_admin`), refresh token em cookie de **30 dias** (`refresh_token_admin`). No reload, `AuthProvider` chama `getCurrentUser()` → `GET /auth/me`; com o access token expirado o backend responde **401**.
+
+`/auth/me` estava em `AUTH_FLOW_ENDPOINTS` no `dashboard/src/api/axios.ts`. Isso fazia o interceptor de response **pular** o primeiro bloco (refresh transparente + replay) e cair no segundo (`401 && isAuthFlowEndpoint && !/login`), que chama `clearLocalSessionAndNotify()` → **`window.location.href = '/login'`** (redirect duro). O redirect acontecia antes do refresh manual do `AuthContext` (que existe nas linhas 51-57) conseguir rodar — a página já navegava embora. O refresh token de 30 dias nunca era usado.
+
+A loja não sofre: restaura sessão de `localStorage.getItem('user')` (não chama `/auth/me` no load), `/auth/me` não está na lista auth-flow dela e seu `clearLocalSessionAndNotify` não faz redirect.
+
+`/auth/me` retornar 401 por access token expirado é **exatamente** o caso que o refresh resolve — diferente de `/auth/login`/`/auth/refresh`/`/auth/logout`, onde 401 = credencial/refresh inválido (não pode tentar refresh, senão loopa). Incluir `/auth/me` no mesmo balde foi o erro.
+
+### Teste não pegava (mirror divergente)
+`dashboard/src/api/axios.test.ts` **reimplementa** o handler localmente (cópia, não importa o `axios.ts` real, porque `tsconfig.test.json` força `module: CommonJS` e `import.meta` do `axios.ts` não compila sob ts-jest). Pior: a cópia **nem incluía o segundo bloco do redirect** — então nunca modelou o bug e dava verde.
+
+### Correção
+- Extraído `AUTH_FLOW_ENDPOINTS`/`isAuthFlowEndpoint` para `dashboard/src/api/authFlowEndpoints.ts` (módulo sem `import.meta`, importável de verdade em ts-jest). **`/auth/me` removido da lista.** `axios.ts` passa a importar o classificador.
+- Agora 401 em `/auth/me` cai no primeiro bloco: refresh transparente → replay → sessão restaurada sem sair da página (igual à loja). Só vai para `/login` se o refresh token de 30 dias realmente morreu.
+
+### Teste de regressão
+`dashboard/src/api/authFlowEndpoints.test.ts` importa o classificador **real** e exige `isAuthFlowEndpoint('/auth/me') === false` (e `/auth/login|refresh|logout === true`). **Dente provado**: re-adicionando `/auth/me` à lista, REG01/REG02 quebram. Suíte do dashboard: 370 testes verdes, typecheck/lint/build limpos.
+
+### Branch/Worktree
+`fix/dashboard-auth-me-refresh` (worktree `../fix-dashboard-auth-me-refresh`) a partir de `dev`.
+
+### Lição
+A decisão de "refresh transparente vs. logout" é gateada por `isAuthFlowEndpoint`. Só os endpoints onde 401 = credencial inválida (login/refresh/logout) pertencem à lista; endpoints protegidos normais — incluindo `/auth/me`, que valida sessão — devem seguir o caminho de refresh. E: testes que **reimplementam** a lógica em vez de importar o módulo real divergem em silêncio (a cópia aqui omitia o redirect); quando o `import.meta` atrapalha o import sob ts-jest, extraia a lógica pura para um módulo próprio e teste o real.
+
+---
+
+## Fix - 409 ao substituir imagem de capa: índice único parcial de flag mutável (idx_product_media_cover) (2026-05-31)
+
+### Problema Identificado
+No dashboard, ao **substituir a imagem de capa** de uma variante, o `PATCH /products/{pid}/variants/{vid}` retornava **409 Conflict**. Log: `duplicate key value violates unique constraint "idx_product_media_cover"` (SQLState 23505), no INSERT da nova capa.
+
+### Causa Raiz
+O banco tinha um **índice único parcial** `CREATE UNIQUE INDEX idx_product_media_cover ON product_media (variant_id) WHERE is_cover = true` — "uma capa por variante". Em `ProductVariantService.syncMedia`, trocar a capa, numa **única transação**, remove a linha antiga (`is_cover=true`, órfã → DELETE) e insere a nova (`is_cover=true` → INSERT). O Hibernate ordena **todos os INSERTs antes dos DELETEs** no flush, então a nova capa é inserida enquanto a antiga ainda existe → duas linhas com a flag para o mesmo `variant_id` → Postgres rejeita (índice parcial é checado por statement). `GlobalExceptionHandler` traduz `DataIntegrityViolationException` em 409.
+
+Índice parcial sobre **flag booleana mutável** ("um true por grupo") é hostil a qualquer **swap** dentro de um flush — quebra na troca, não só na adição.
+
+### Por que nenhum teste pegou (schema divergente)
+O índice vive **só** na migration Flyway `V1` (não está no `@Entity`). O perfil de teste (`application-test.yml`) usa `ddl-auto: create-drop` com **Flyway desabilitado** → o schema de teste é gerado pelas entities e **nunca teve esse índice parcial**. Logo nem `@DataJpaTest` (DB real) reproduzia o 409. Camadas mock-based (`ProductVariantServiceDDTTest`, `ProductVariantControllerIntegrationTest` com `@MockBean` do service) também não exercitam o flush real.
+
+### Correção (a trava pertence à API, não ao DB)
+- Migration `V3__drop_partial_unique_flag_indexes.sql`: `DROP INDEX IF EXISTS idx_product_media_cover` **e** `idx_product_variant_main` (gêmeo: `product_variants (product_id) WHERE is_main=true`, mesma classe — `ProductService.syncImagesFromVariants` faz `forEach(v -> v.setIsMain(v == main))`, swap no mesmo flush).
+- O invariante "uma só capa / uma só principal" já é garantido na aplicação: `syncMedia` via `coverAssigned`; `update`/`delete`/`syncImagesFromVariants` via `resetMainVariant` + `setIsMain`. Nenhuma mudança de lógica necessária.
+- Auditoria das demais travas únicas: mantidas. São `id`/`email`-equivalentes — chaves naturais imutáveis (slug, code, sku, storage_key, name), one-to-one/dedup estáveis (carts user_id, saved_cards, user_event) e idempotência de concorrência (`uq_webhook_event` — DB-level correto aqui). Só as duas parciais de flag mutável foram removidas.
+
+### Teste de regressão
+`ProductVariantServiceDDTTest.update_ReplacesCover_KeepsExactlyOneCover` (aditivo): troca a capa removendo a antiga e enviando dois itens marcados como cover; exige **exatamente uma** capa após o sync (a primeira nova url), antiga removida e agendada para limpeza. **Dente provado**: removendo `&& !coverAssigned` do `syncMedia`, sobram duas capas e o teste quebra (BUILD FAILURE). Suíte completa: 4072 testes verdes, Checkstyle/PMD limpos.
+
+### Branch/Worktree
+`fix/media-cover-constraint` (worktree `../fix-media-cover-constraint`) a partir de `dev`.
+
+### Lição
+Índice único **parcial sobre flag booleana mutável** ("um true por grupo": capa, principal, default, ativo-único) não pertence ao banco — ele é checado por statement e quebra todo swap dentro de uma transação por causa da ordem fixa de flush do Hibernate (INSERT/UPDATE antes de DELETE). Esse invariante pertence à API. Travas de DB aceitáveis: PK/id, email e demais **chaves naturais imutáveis** + guardas de idempotência sob concorrência. Atenção extra: testes com `ddl-auto` + Flyway off não enxergam constraints que só existem nas migrations — divergência que esconde bugs de integridade.
+
+---
+
+## Fix - Formatação "bizarra" do form de cartão em /perfil/cartoes (style instável remontava SecureFields) (2026-05-30)
+
+### Problema Identificado
+Na loja, em `/perfil/cartoes`, os campos do `SaveCardForm` (número/vencimento/CVV) apareciam com formatação quebrada/instável — piscando, perdendo foco e conteúdo ao digitar. A refatoração `ba51d4c54` (que corretamente removeu a "cobrança simbólica" de R$10 ao trocar o `<CardPayment>` Brick pelos SecureFields) introduziu a regressão visual.
+
+### Causa Raiz
+Os componentes SecureField do `@mercadopago/sdk-react` (`CardNumber`, `ExpirationDate`, `SecurityCode`) montam o iframe PCI num `useEffect` cujo array de dependências inclui **`style`** (confirmado no source: `getInitializationDependencies(params, ['placeholder','length',...])` — `style` NÃO é excluído). O `SaveCardForm` definia `fieldStyle` como **objeto literal recriado a cada render**. Como o componente re-renderiza a cada tecla no campo "Titular" (e em cada mudança de `formError`/`tokenizing`), a referência de `style` mudava → o `useEffect` desmontava e **remontava o iframe a cada render** (com debounce), quebrando a renderização.
+
+Além disso, `fieldStyle` passava `'text-transform': 'uppercase'`, chave **inexistente** no `FieldStyle` do SDK.
+
+### Correção
+- `store/src/components/cards/SaveCardForm.tsx`: `fieldStyle` envolvido em `useMemo(() => ({...}), [])` (referência estável). Removida a chave inválida `text-transform`.
+- Regressão `SaveCardForm.test.tsx`: captura o `style` recebido pelo `CardNumber` a cada render e exige `toBe` (mesma referência) após digitação no Titular; valida ausência de `text-transform` e presença de `placeholderColor`.
+
+### Validação
+Typecheck + lint limpos; testes de cartão/pagamento 282/282 verdes. Branch `fix-savecard-style-remount` a partir de `dev`.
+
+### Lição
+Reforça o aprendizado de widgets PCI/iframe (MP Bricks/SecureFields, Stripe): **toda prop não-primitiva (style, callbacks, settings) DEVE ser memoizada** (`useMemo`/`useCallback`), porque o widget tem `useEffect` interno com deps nessas props e remonta o iframe a cada render do pai. Abrir o source do componente confirma quais props entram nas deps.
+
+---
+
+## Fix - Mídia adicionada na edição de produto não era salva (PATCH de variante omitia `media`) (2026-05-30)
+
+### Problema Identificado
+No dashboard, ao **editar** um produto e adicionar uma nova imagem a uma variante existente, o arquivo era enviado ao storage (`POST /api/products/images` criava a linha em `media_assets`), mas a imagem **nunca era vinculada** ao produto/variante. Ao recarregar, a imagem sumia — "erro no armazenamento de mídia na edição de produtos".
+
+### Causa Raiz
+O fluxo de edição usa endpoints granulares: `syncVariantsToBackend` → `PATCH /products/{pid}/variants/{vid}` (campos da variante) + `syncMediaToBackend` (só `DELETE /media/{id}` e troca de capa). O `buildVariantPatchPayload` **omitia o campo `media`**, e o `syncMediaToBackend` só sabia **deletar** e **definir capa** — **nenhuma operação ADICIONAVA** mídia nova.
+
+O backend, porém, **já tinha a capacidade pronta**: `UpdateVariantRequest.media` tem semântica de *replace* e `ProductVariantService.syncMedia` adiciona/remove/reordena/define capa a partir da lista. Como o front mandava `media = null`, o backend pulava a mídia inteira (`if (request.media() != null)`).
+
+### Armadilha evitada (regressão de capa)
+`syncMedia` (replace) **reseta a capa** conforme o `isCover` enviado. O GET não expõe um campo `isCover` separado — mas a cadeia toda usa `isMain` como capa: `ProductPersistenceMapper.mapMediaToDomain` faz `.isMain(mediaEntity.getIsCover())`, o `ProductMediaResponse.isMain` reflete isso, e o `MediaGallery` alterna `isMain` ao "Definir Capa". Logo, o payload deriva `isCover` de **`isMain`** — preservando a capa existente sem resetá-la.
+
+### Correção (frontend-only, reusa capacidade do backend)
+- Novo helper testável `dashboard/src/pages/products/buildVariantMediaPayload.ts`: serializa `variant.media` para `{ url, type, isCover (=isMain), sortOrder }`, resolvendo URLs `blob:` para a URL final e descartando previews não enviados.
+- `ProductForm.tsx` → `buildVariantPatchPayload` passou a incluir `media` (e recebe `resolveUrl`); as duas chamadas em `syncVariantsToBackend` repassam `resolveUrl`.
+- Backend, `CreateVariantRequest` e o `ProductImageResponse.ofUrl` (id UUID fabricado) **não foram tocados**: o id do upload é ignorado pelo front e a mídia é casada por URL no replace, então o UUID falso é inofensivo no novo fluxo.
+
+### Escopo — outros sistemas de mídia NÃO afetados
+Apenas o produto sofre porque usa relação separada (`product_media` ↔ variante) sincronizada por endpoints granulares. Blog (`BlogPostForm`), assinaturas de e-mail, planos e avaliações **embutem a URL no próprio payload da entidade no save** (criação e edição), então persistem corretamente. Criação de produto também funciona (envia `variants[].media` no `POST /products`).
+
+### Testes
+- DDT `buildVariantMediaPayload.test.ts` (5 cenários: mídia existente+nova com ordem, resolução de blob, descarte de blob não resolvido, lista vazia, capa derivada de isMain).
+- Regressão `ProductForm.syncMedia.test.ts` preservada (não modificada).
+- `scripts/dashboard.sh`: typecheck + lint + 361 testes + build, tudo verde.
+
+### Branch/Worktree
+`fix-product-edit-media-persist` (worktree `../fix-product-edit-media-persist`) a partir de `dev`.
+
+### Lição
+Refactors para "edição granular" (PATCH por recurso + sync por diff) precisam cobrir **todas** as mutações — incluindo **adição**. Aqui o diff só tratava remoção e capa; a adição ficou órfã. Antes de criar um caminho de sync paralelo, verifique se o PATCH da entidade-dona já reconcilia a coleção (aqui já reconciliava: bastava enviar a lista).
+
+### Follow-up (2026-05-30) — 500 JpaSystemException ao trocar mídia na edição
+Após o fix de frontend, o `PATCH /variants/{vid}` passou a enviar `media` e o `ProductVariantService.syncMedia` começou de fato a rodar (antes nunca rodava, pois vinha `null`), **expondo um bug latente no backend**: `A collection with cascade="all-delete-orphan" was no longer referenced by the owning entity instance: ProductVariantEntity.media` (500 no flush).
+
+**Causa:** `media` é `@OneToMany(mappedBy="variant", cascade=ALL, orphanRemoval=true)`. O `syncMedia` fazia `variant.setMedia(nextMedia)` — **substituir a instância** de uma coleção orphanRemoval é proibido pelo Hibernate.
+
+**Correção:** mutar a coleção gerenciada in-place — `variant.getMedia().clear(); variant.getMedia().addAll(nextMedia);` (fallback para `setMedia` só quando a coleção é `null`). Preserva a identidade do `PersistentSet`; `clear()` dispara o delete em cascata dos órfãos e `addAll()` insere mantidos/novos.
+
+**Regressão:** `ProductVariantServiceDDTTest.update_ReconcilesMediaInPlace_PreservingCollectionInstance` — `assertSame` na instância da coleção antes/depois, falha se alguém reintroduzir `setMedia(novaInstancia)`. Testes relacionados (ProductVariantServiceDDTTest, ProductVariantDDTTest, ProductVariantControllerIntegrationTest, ProductVariantRepositoryTest): 75/75 verdes.
+
+**Lição:** coleções JPA com `orphanRemoval=true`/`all-delete-orphan` nunca devem ter a instância trocada — sempre mutar in-place (clear/addAll). Branch `fix-variant-media-orphan-removal` a partir de `dev`.
+
+---
+
+## Fix - ClassCastException: MP retorna card.id como Long, PaymentService fazia (String) cast (2026-05-29)
+
+### Problema Identificado
+Usuário finalizou compra com "Salvar cartão" marcado, pagamento aprovado, mas cartão não aparecia em `/perfil/cartoes`. Log de produção: `saveCard solicitado para customer 2386079965-MmdvD6nS4Squ1d mas MP não retornou card.id — saved_cards não atualizada.`
+
+### Causa Raiz
+Mercado Pago retorna `card.id` como `Long` (ex: `1524839671`), Jackson desserializa como `Long` no `rawPayload`. O `PaymentService` (L117) fazia cast direto `(String) cardData.get("id")` → `ClassCastException` → `cardMetadata` ficava `null` → `handleCardSaving` via `card.id()` retornava `null` → logava "MP não retornou card.id" e não persistia em `saved_cards`.
+
+O `MercadoPagoPaymentDriver` (L405) já documentava `"MP retorna 'id' como Long"` e usava `.toString()` para o `id` do payment, mas NÃO aplicava ao `card.id` aninhado no map `card`.
+
+Fluxo `/perfil/cartoes` funciona porque usa `JsonNode.path("id").asText()` no `MercadoPagoCustomerClient.mapToSavedCard()` — que converte numeric→String corretamente.
+
+### Solução Adotada (defense in depth — 2 camadas)
+1. **PaymentService.java** (L117-125): Substituído `(String) cardData.get("id")` por `rawCardId.toString()` com null-safe (`rawCardId != null ? rawCardId.toString() : null`). Aplicado igualmente a `last_four_digits` e `cardholder_name`. Para `expiration_month/year`: `instanceof Number` → `intValue()` (cobrindo Long e Integer).
+2. **MercadoPagoPaymentDriver.java** (L408): Normaliza todos os valores do map `card` para `String` via `LinkedHashMap` antes de colocar no `rawPayload`. Garante que qualquer consumidor downstream receba Strings, independentemente do que o Jackson desserializar.
+
+### Testes Adicionados
+- **PaymentServiceDDTTest** — 4 cenários `[CARD-CAST]`:
+- CARD-CAST01: `card.id` as Long → `.toString()` → `"1524839671"` (CRITICAL — reproduz o bug exato)
+- CARD-CAST02: `card.id` null → null em metadata (HIGH)
+- CARD-CAST03: `card.id` as String retrocompatível (MEDIUM)
+- CARD-CAST04: `expiration_month/year` as Long → `intValue()` (CRITICAL)
+- **CheckoutServiceDDTTest** — 2 cenários `[PC06-PC07]`:
+- PC06: `card.id` numérico como String `"1524839671"` → persiste normalmente
+- PC07: `card.id` null no CardMetadata → não persiste, loga aviso
+
+### Arquivos Modificados
+- `backend/.../application/service/payment/PaymentService.java` — extração de CardMetadata com `.toString()` e `instanceof Number`
+- `backend/.../infrastructure/service/payment/MercadoPagoPaymentDriver.java` — normalização do card map via LinkedHashMap
+- `backend/.../test/.../payment/PaymentServiceDDTTest.java` — novo `@Nested CardIdTypeCoercionTests` com 4 cenários
+- `backend/.../test/.../checkout/CheckoutServiceDDTTest.java` — 2 novos testes PC06-PC07 em `SavedCardsPersistenceTests`
+
+### Validação
+- `PaymentServiceDDTTest`: 37/37 passando (33 anteriores + 4 novos CARD-CAST)
+- `CheckoutServiceDDTTest`: 86/86 passando (incluindo 7 SavedCardsPersistence: 5 anteriores + 2 novos PC06-PC07)
+
+### Lição Aprendida
+**Nunca fazer cast direto `(String)` em valores de `Map<String, Object>` desserializados por Jackson.** O Jackson pode desserializar números como `Long` ou `Integer` dependendo do valor — usar `.toString()` com null-check para campos String, e `instanceof Number` + `intValue()` para campos numéricos. Sempre que um campo for consumido por múltiplos fluxos, normalizar na origem (driver) E usar extração segura no destino (service).
+
+### Branch
+`task-5-fix-save-card-checkout` (worktree `../task-5-fix-save-card-checkout`) a partir de `dev`.
+
+---
+
+## Fix - Email de contato: MailConfig.java legado + ADMIN_NEW_CONTACT com recipient=null (2026-05-29)
+
+### Problema Identificado
+Emails de notificação de novo contato (`ADMIN_NEW_CONTACT`) nunca chegavam ao destinatário. Três causas raiz:
+1. `MailConfig.java` criava bean `JavaMailSender` com `localhost:1025` (auth=false), sobrescrevendo a auto-config do Spring Boot e conflitando com `EmailService.createDynamicMailSender()`.
+2. `CustomerMessageService.receiveContactForm()` chamava `communicationService.sendAutomation(ADMIN_NEW_CONTACT, null, context)` — recipient null causava falha silenciosa no envio.
+3. Tabela `email_configs` vazia — `EmailService.createDynamicMailSender()` lança `IllegalStateException` sem configuração SMTP no banco (pendente: admin preencherá via API).
+
+### Solução Adotada
+1. **`MailConfig.java` DELETADO** — bean legado morto, nenhuma referência no codebase.
+2. **`StaffNotificationType.NEW_CONTACT_MESSAGE`** — novo enum value `"Nova Mensagem de Contato"`.
+3. **`StaffNotificationService.mapToAutomationType()`** — mapeamento `NEW_CONTACT_MESSAGE → AutomationType.ADMIN_NEW_CONTACT`.
+4. **`CustomerMessageService.receiveContactForm()`** — injetado `StaffNotificationService`; chamada antiga `communicationService.sendAutomation(ADMIN_NEW_CONTACT, null, context)` substituída por `staffNotificationService.notifyStaff(NEW_CONTACT_MESSAGE, emailContext)`. Agora o roteamento passa pelo sistema de notificações de staff (configs por usuário no dashboard).
+5. **`EmailContext.forContactMessage(customerName, email, subject, message)`** — novo factory method.
+6. **`CommunicationService.getDefaultTemplate()`** — case `ADMIN_NEW_CONTACT` adicionado com template HTML.
+7. **Dashboard** — union type `StaffNotificationConfig.eventType` estendido com `'NEW_CONTACT_MESSAGE'`; array `NOTIFICATION_TYPES` inclui novo gatilho "Nova Mensagem de Contato".
+
+### Arquivos Alterados
+- `backend/.../infrastructure/config/MailConfig.java` — DELETADO
+- `backend/.../domain/notification/model/StaffNotificationType.java` — +1 enum value
+- `backend/.../application/service/notification/StaffNotificationService.java` — +1 mapeamento
+- `backend/.../application/service/crm/CustomerMessageService.java` — injeta StaffNotificationService, refatora dispatch
+- `backend/.../domain/marketing/dto/EmailContext.java` — +1 factory method
+- `backend/.../application/service/marketing/CommunicationService.java` — +1 case template
+- `backend/.../test/.../StaffNotificationServiceDDTTest.java` — +1 teste NEW_CONTACT_MESSAGE
+- `backend/.../test/.../CustomerMessageServiceDDTTest.java` — mock StaffNotificationService, verificação atualizada
+- `dashboard/src/services/StaffNotificationService.ts` — +1 tipo union
+- `dashboard/src/pages/settings/StaffNotificationsPage.tsx` — +1 gatilho
+
+### Validação
+- Backend DDT tests: 36/36 passando (StaffNotificationServiceDDT 8/8, CustomerMessageServiceDDT 28/28)
+- Checkstyle: 0 erros
+- Dashboard typecheck: 0 erros
+- Dashboard lint: 0 erros
+
+### Pendência (configuração operacional, não código)
+- **`email_configs` vazia** — admin precisa preencher via `POST /api/marketing/email-settings` pelo dashboard. Sem isso, `EmailService.createDynamicMailSender()` lança IllegalStateException. Não será corrigido por migration SQL (decisão do usuário).
+
+### Branch
+`task-6-email-investigation` (worktree `../task-6-email-investigation`) a partir de `dev`.
+
+### Lição Aprendida
+**Notificações de staff devem sempre passar pelo `StaffNotificationService`**, não por chamadas diretas ao `CommunicationService` com recipient=null. O sistema de notificações de staff resolve o roteamento consultando `staff_notification_config` no banco — o admin configura quem recebe cada gatilho pelo dashboard. Chamadas diretas com recipient hardcode/null bypassam essa configuração e falham silenciosamente. Beans legados de configuração (`MailConfig.java`) que sobrescrevem auto-config do Spring Boot devem ser removidos — se nenhum código os referencia, são mortos e causam conflitos invisíveis.
+
+---
+
+## Chore - Configuração de proteção npm contra ataques na cadeia de suprimentos (2026-05-29)
+
+### Problema Identificado
+O repositório não possuía nenhum arquivo `.npmrc` nos projetos frontend (`store/`, `dashboard/`), deixando o ecossistema npm sem proteção contra ataques de supply chain (execução de scripts pós-instalação maliciosos, instalação de pacotes recém-publicados com malware, dependências de repositórios Git não confiáveis). Além disso, 87 pacotes nos `package.json` usavam prefixos `^` e `~`, permitindo instalação de versões não validadas.
+
+### Causa Raiz
+1. Nenhum `.npmrc` configurado — `ignore-scripts` era `false` (default), `save-exact` era `false` (default).
+2. Todos os `package.json` usavam `^` (caret) e `~` (tilde), permitindo atualizações automáticas de minor/patch que podem introduzir vulnerabilidades silenciosamente.
+3. Os `package-lock.json` existentes garantiam reprodutibilidade para `npm ci`, mas um `npm install` limpo poderia instalar versões diferentes das validadas.
+
+### Solução Adotada
+1. **`store/.npmrc`** e **`dashboard/.npmrc`** criados com:
+   - `ignore-scripts=true` — bloqueia execução automática de scripts pós-instalação (vetor de injeção de código).
+   - `save-exact=true` — `npm install <pacote>` grava versão exata (sem `^`/`~`) no `package.json`, garantindo reprodutibilidade.
+2. **Remoção de todos os prefixos `^` e `~`** dos `package.json` de ambos projetos (87 pacotes ajustados para versão exata).
+3. **Regeneração dos `package-lock.json`** via `npm install` limpo para alinhar lockfiles com as versões exatas.
+
+### Nota sobre `min-release-age` e `allow-git`
+As configs `min-release-age=7` e `allow-git=none` (sugeridas pelo vídeo de referência da task) **não são suportadas pelo npm v11** — são nativas do Bun. O npm gera warn `Unknown project config` e ignora essas entradas. Para obter proteção equivalente no npm:
+- `min-release-age`: usar `npm audit` regularmente + revisar pacotes antes de adicionar.
+- `allow-git`: evitar `npm install <git-url>` manualmente; o `ignore-scripts` já mitiga parte do risco.
+
+### Arquivos Alterados
+- `store/.npmrc` — NOVO: `ignore-scripts=true`, `save-exact=true`
+- `dashboard/.npmrc` — NOVO: `ignore-scripts=true`, `save-exact=true`
+- `store/package.json` — 48 dependências alteradas de `^` para versão exata
+- `dashboard/package.json` — 40 dependências alteradas de `^`/`~` para versão exata
+- `store/package-lock.json` — regenerado com versões exatas
+- `dashboard/package-lock.json` — regenerado com versões exatas
+
+### Validação
+- Store typecheck: 0 erros
+- Store lint: 0 erros
+- Store testes: 282/282 passando
+- Store build: sucesso (7.50s)
+- Dashboard typecheck: 0 erros
+- Dashboard lint: 0 erros
+- Dashboard testes: 347/348 passando (1 skipped, pré-existente)
+- Dashboard build: sucesso (12.64s)
+
+### Branch
+`task-1-npm-protection` (worktree `../task-1-npm-protection`) a partir de `dev`.
+
+### Lição Aprendida
+**`ignore-scripts=true` e `save-exact=true` são as duas proteções efetivas contra supply chain attacks no ecossistema npm.** A primeira bloqueia o vetor mais comum de infecção (scripts de post-install); a segunda garante que apenas versões explicitamente validadas sejam instaladas. `min-release-age` e `allow-git` são proteções do Bun que não existem no npm — ao tentar usá-las no `.npmrc`, o npm gera warn e ignora, dando falsa sensação de segurança. Sempre verificar quais configs o gerenciador de pacotes em uso realmente suporta antes de adicionar ao `.npmrc`.
+
+**Pacotes que dependem de scripts de instalação (esbuild, sharp) continuam funcionando com `ignore-scripts=true`** porque seus binários nativos são resolvidos via `optionalDependencies` com platform-specific tarballs, não via post-install scripts. Se um pacote futuro precisar de script de build manual, usar `npm rebuild <pacote>` após a instalação.
+
+---
+
+## Fix - Upload de mídia retorna 500 NoSuchBucketException em produção (2026-05-29)
+
+### Problema Identificado
+Em produção, ao tentar fazer upload de mídia (ex: foto de perfil na página `/perfil`), o endpoint `POST /api/media` retornava 500 Internal Server Error com `NoSuchBucketException: The specified bucket does not exist`. O usuário reportou como "erro ao salvar assinatura" mas o erro real era no upload de foto de perfil — ambos convivem na mesma página `/perfil`.
+
+### Causa Raiz
+Dois bugs combinados:
+
+1. **`application-prod.yml` hardcodeia `provider: s3`**: A propriedade `app.storage.provider` no profile `prod` (linha 28) estava hardcoded como `s3`, ignorando completamente a variável de ambiente `STORAGE_PROVIDER=local`. No Spring Boot, propriedades do profile específico sobrescrevem as do `application.yml` base. Mesmo que o `.env` e o `docker-compose.yml` repassem `STORAGE_PROVIDER=local`, o profile `prod` forçava `s3`.
+
+2. **Bucket MinIO `atelie-media` nunca é criado**: O `docker-compose.yml` sobe o MinIO mas não possui nenhum passo de inicialização do bucket. Não há `@PostConstruct` no `S3Config`, nem init container com `mc mb`. Quando `S3StorageService.uploadToS3()` faz `s3Client.putObject(bucket="atelie-media", ...)`, o MinIO retorna `NoSuchBucketException`.
+
+Fluxo do erro: `ProfilePage.handleUploadCrop → POST /api/media → MediaController → S3MediaStorageService → S3StorageService.uploadToS3 → s3Client.putObject → NoSuchBucketException → GlobalExceptionHandler.handleGenericException → 500`
+
+### Solução Adotada
+
+1. **`application-prod.yml`**: Trocado `provider: s3` por `provider: ${STORAGE_PROVIDER:s3}`. Agora a variável de ambiente é respeitada; o default `s3` é mantido caso a variável não esteja definida.
+
+2. **`S3Config.java`**: Adicionado `@PostConstruct ensureBucketExists()` que chama `s3Client.createBucket(CreateBucketRequest)` ao iniciar. `BucketAlreadyOwnedByYouException` e `BucketAlreadyExistsException` são tratados como sucesso (idempotente). Outras falhas são logadas como WARN mas não impedem o startup.
+
+3. **`GlobalExceptionHandler.java`**: Adicionado `@ExceptionHandler(NoSuchBucketException.class)` que retorna 503 Service Unavailable com código `ARMAZENAMENTO_INDISPONIVEL` em vez de cair no handler genérico (500 genérico).
+
+4. **`docker-compose.yml`**: Adicionado container `minio-init` (imagem `minio/mc`) que aguarda o MinIO ficar disponível e executa `mc mb myminio/atelie-media || true` — garantindo que o bucket exista antes do backend tentar usar.
+
+### Arquivos Modificados
+- `backend/src/main/resources/application-prod.yml` — `provider: s3` → `provider: ${STORAGE_PROVIDER:s3}`
+- `backend/src/main/java/com/atelie/ecommerce/infrastructure/config/S3Config.java` — `@PostConstruct ensureBucketExists()` com createBucket idempotente
+- `backend/src/main/java/com/atelie/ecommerce/api/common/exception/GlobalExceptionHandler.java` — handler `NoSuchBucketException` → 503
+- `docker-compose.yml` — container `minio-init` para criar bucket no startup
+
+### Validação
+- Checkstyle: 0 erros
+- PMD: 0 erros
+- Compilação: sucesso
+- Testes focados (96 testes): 96/96 passando (GlobalExceptionHandlerDDTTest, S3StorageServiceDDTTest, MediaControllerDDTTest, MediaControllerIntegrationTest, MediaApplicationServiceDDTTest, NewsletterControllerIntegrationTest, NewsletterServiceDDTTest, NewsletterServiceTest)
+
+### Branch
+`fix/storage-s3-nosuchbucket` (worktree `../fix-storage-s3-nosuchbucket`) a partir de `dev`.
+
+### Lição Aprendida
+**Propriedades de profile no Spring Boot sobrescrevem variáveis de ambiente do base.** Quando `application-prod.yml` declara `provider: s3` (sem placeholder), a variável `STORAGE_PROVIDER` do ambiente é completamente ignorada em produção. Sempre usar `${VARIAVEL:default}` nas propriedades de profile para permitir override via ambiente.
+
+**Buckets S3/MinIO não são criados automaticamente.** O MinIO sobe vazio — nenhum bucket existe até que alguém os crie explicitamente. Duas defesas complementares: init container no compose (garantia infra) e `@PostConstruct` no `S3Config` (garantia aplicação). Isso evita que deploy limpo ou reinicialização do volume cause `NoSuchBucketException`.
+
+**`NoSuchBucketException` não é `MediaStorageException`** — é exceção do SDK AWS que cai no handler genérico (500). Sempre mapear exceções de infraestrutura S3 para handlers específicos (503) para não mascarar o erro real e sinalizar corretamente ao cliente que o problema é temporário/de configuração.
+
+---
+
+## Fix - Cartão salvo no checkout não aparecia em /perfil/cartoes (regressão) (2026-05-29)
+
+### Problema Identificado
+Usuário finalizou compra em `/checkout` com a opção "Salvar cartão para futuras compras" marcada e pagamento aprovado, mas ao acessar `/perfil/cartoes` o cartão não aparecia. `GET /api/customer/cards` retornava lista vazia mesmo com `GET /v1/customers/{id}/cards` (MP) contendo o cartão.
+
+### Causa Raiz
+Regressão silenciosa pós-fix anterior de "salvamento via payer.type=customer".
+
+`CustomerCardController.listCards` (`backend/.../api/payment/CustomerCardController.java:52-73`) **filtra** os cartões retornados pelo MP pela tabela local `saved_cards`:
+
+```java
+Set<String> localCardIds = savedCardRepository.findByUserId(user.getId())
+        .stream().map(SavedCardEntity::getGatewayCardId).collect(...);
+List<SavedCard> gatewayCards = mpClient.listCards(customerId);
+List<SavedCard> filtered = gatewayCards.stream()
+        .filter(card -> localCardIds.contains(card.getCardId())) // filtro
+        .collect(...);
+```
+
+O propósito do filtro é não exibir cartões herdados de outras integrações MP que compartilhem o mesmo customer.
+
+Quando o fix anterior **removeu** a chamada redundante a `paymentService.saveCard(token)` no `CheckoutService.handleCardSaving` (token MP é one-shot, já consumido), também eliminou — sem que ninguém percebesse — a **única gravação em `saved_cards`** durante o fluxo de checkout. A partir daí, `handleCardSaving` virou apenas log; o cartão era salvo no MP via `payer.type=customer` mas o espelho local nunca era criado. Resultado: o filtro de `listCards` excluía o cartão da resposta para o frontend.
+
+### Solução Aplicada
+**`CheckoutService.handleCardSaving`** passou a persistir um `SavedCardEntity` quando o MP confirma o salvamento:
+
+1. Injetada dependência `JpaSavedCardRepository`.
+2. Quando `saveCard=true`, `paymentMethod="card"`, `mpCustomerId != null`, `authenticatedUserId != null` e `payment.metadata().card().id()` vier preenchido (e não literal `"null"` / blank), insere `SavedCardEntity` com `userId`, `gatewayCardId`, `lastFourDigits`, `paymentMethodId`, `expirationMonth/Year`.
+3. **Idempotente**: checa `findByUserIdAndGatewayCardId` antes do `save` — se já existir, não duplica.
+4. Falhas de persistência são logadas mas **não quebram** o checkout (pagamento já foi aprovado).
+
+### Lição Aprendida
+**`/api/customer/cards` filtra pela tabela local `saved_cards`** — qualquer fluxo que registre cartão no MP precisa espelhar em `saved_cards`, ou o cartão simplesmente "desaparece" da UI. Hoje há 2 entradas que devem manter sincronia:
+- `POST /api/customer/cards` (SavedCardsPage) — já fazia o INSERT.
+- `CheckoutService.handleCardSaving` (checkout com saveCard=true) — **agora também faz o INSERT**.
+
+Ao tocar em qualquer um desses fluxos, sempre verificar que `saved_cards` recebe a linha correspondente.
+
+### Arquivos modificados
+- `backend/.../application/service/checkout/CheckoutService.java` — injeção de `JpaSavedCardRepository`, `handleCardSaving` agora persiste `SavedCardEntity` idempotentemente
+- `backend/.../test/.../checkout/CheckoutServiceDDTTest.java` — novo @Nested `SavedCardsPersistenceTests` com 5 cenários (PC01..PC05) cobrindo: cartão novo, cartão já existente, card.id ausente, saveCard=false, card.id literal `"null"`
+
+### Verificação
+- `CheckoutServiceDDTTest`: 34/34 passando (29 anteriores + 5 novos PC01..PC05)
+- `./scripts/backend.sh`: compilação + suite completa verdes no worktree `fix/save-card-checkout-persist`
+
+---
+
+## Fix - Uppercase nos inputs do CardPayment Brick (MP) — Checkout + SavedCards (2026-05-29)
+
+### Problema Identificado
+Em `/checkout` e `/perfil/cartoes` (consumidores do wrapper `CardPaymentBrick`), os valores digitados nos campos do formulário de cartão saíam em minúsculas — em especial o campo **Titular** (`cardholderName`). A `customVariable` `formInputsTextTransform: 'uppercase'` já estava declarada no wrapper, mas só afetava os iframes PCI; o titular continuava como digitado.
+
+### Causa Raiz
+O `@mercadopago/sdk-react@1.0.7` renderiza o formulário em duas camadas distintas:
+
+1. **Iframes PCI cross-origin** (`mercadopago.com`) para número do cartão, vencimento e CVV. Recebem CSS apenas via a customVariable `formInputsTextTransform`, repassada por `postMessage`. CSS externo da app **não atravessa** o iframe.
+2. **Input HTML normal no DOM principal** para `cardholderName` (titular). Esse input **não é alcançado** pela customVariable do MP — só por CSS da própria app.
+
+Resultado: a configuração `formInputsTextTransform: 'uppercase'` cobria 3 dos 4 campos, mas o titular (justamente o campo onde o uppercase é visualmente significativo) ficava de fora.
+
+### Solução Aplicada
+Duas camadas combinadas, ambas no wrapper compartilhado (`store/src/components/checkout/CardPaymentBrick.tsx`):
+
+1. **Manter** `customization.style.customVariables.formInputsTextTransform: 'uppercase'` — atinge os iframes PCI.
+2. **Envolver** `<CardPayment>` em `<div className="mp-cardform-uppercase">` + nova regra em `store/src/index.css`:
+   ```css
+   .mp-cardform-uppercase input { text-transform: uppercase; }
+   .mp-cardform-uppercase input::placeholder { text-transform: none; }
+   ```
+   A regra de `::placeholder` evita empilhar uppercase em hints longos como "COMO IMPRESSO NO CARTÃO".
+3. Atualizar `texts.cardholderName.placeholder` para `'COMO IMPRESSO NO CARTÃO'` (reforço visual).
+
+Como ambos `CheckoutPage` e `SavedCardsPage` consomem o wrapper, a correção é única e cobre os dois fluxos.
+
+### Lição Aprendida
+**`formInputsTextTransform` do `@mercadopago/sdk-react` NÃO cobre o input do titular** — apenas os campos em iframe PCI. Sempre que precisar aplicar estilo visual a TODO o `<CardPayment>`, combinar a customVariable do MP (iframes) + CSS local no wrapper (`cardholderName`). Verificar no `node_modules/@mercadopago/sdk-react/esm/bricks/util/types/common.d.ts` quais variáveis o SDK realmente tipa antes de inventar nomes.
+
+### Arquivos modificados
+- `store/src/components/checkout/CardPaymentBrick.tsx` — wrapper `<div className="mp-cardform-uppercase">` + placeholder uppercase
+- `store/src/index.css` — regra `.mp-cardform-uppercase input { text-transform: uppercase }`
+
+### Verificação
+- `./scripts/store.sh` no worktree `feat/cardform-uppercase`: typecheck ✅ · lint ✅ · 37/37 testes (`CheckoutPage`, `paymentUtils`) ✅ · build ✅
+
+---
+
+## Fix - Loop de 401 + AuthModal abrindo sozinho quando JWT expira (2026-05-29)
+
+### Problema Identificado
+No projeto `store`, ao expirar o token de login, o `AuthModal` abria sozinho repetidamente sem ação do usuário e o backend logava cascata contínua de `Invalid JWT: JWT expired`.
+
+```
+atelie_backend  | WARN c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T17:45:20Z
+atelie_backend  | WARN c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T17:45:21Z
+```
+
+### Causa Raiz
+1. **Desalinhamento entre cookie e JWT**: `AuthCookieHelper` setava o cookie `auth_token_customer` com `maxAge=7 dias`, mas o JWT dentro durava `expiration-ms=86400000` (24h). Após 24h o cookie continuava válido no browser mas o backend rejeitava o JWT, gerando 401 em qualquer request autenticada.
+2. **Interceptor abria modal sozinho**: `store/src/services/api.ts` no 401 disparava `window.dispatchEvent(new Event('open-auth-modal'))`, fazendo o `AuthModal` abrir sem ação do usuário. O flag `isRedirecting` só prevenia reabertura por 3s — qualquer nova request 401 depois disso (ex.: navegação para outra página) reabria o modal.
+3. **Backend não tinha refresh token**: Só havia `app.security.jwt` com expiration fixa. Não havia mecanismo para renovar a sessão silenciosamente.
+
+### Solução Adotada
+Implementação completa de **refresh token httpOnly com rotação + detecção de reuso** (padrão OAuth 2.1):
+
+**Backend (Spring Boot)**
+1. **Migration `V2__refresh_tokens.sql`**: tabela `refresh_tokens(id, user_id, token_hash, family_id, app_id, expires_at, created_at, revoked_at, replaced_by_id, user_agent, ip_address)`. SHA-256 hex (64 chars) — o valor opaco nunca é persistido em claro.
+2. **`RefreshTokenService`**: `issue`/`rotate`/`revoke`/`revokeFamily`/`cleanupExpired`. `rotate` marca o token anterior como revogado, gera novo na mesma família e linka `replaced_by_id`; se o token recebido já estava revogado, é tratado como reuso → revoga toda a família e lança `UnauthorizedException` (defesa contra token roubado).
+3. **Endpoint `POST /api/auth/refresh`**: lê cookie `refresh_token_{appId}` (escopo por app evita cross-app cookie leak), rotaciona, devolve novo access JWT no cookie `auth_token_{appId}` e novo refresh cookie. 401 em cookie ausente/forjado/expirado limpa ambos os cookies.
+4. **`AuthCookieHelper` estendido**: novo `addRefreshCookie`/`clearRefreshCookie`/`extractRefreshToken`. Access cookie passou a ter `maxAge=900s` (15min, alinhado com JWT). Refresh cookie `maxAge=2592000s` (30 dias).
+5. **`AuthService.issueAccessTokenForRefresh`**: recheca user ativo + acesso ao app antes de mintar JWT — rotação não pode ressuscitar usuário banido nem cruzar tenants.
+6. **`AuthController.login`/`google`/`logout`**: login emite refresh cookie no `Set-Cookie`. Logout chama `refreshTokenService.revoke(...)` antes de limpar os cookies.
+7. **JWT TTL reduzido**: `app.security.jwt.expiration-ms: 86400000` → `900000` (15 minutos). Janela curta de exposição em caso de vazamento.
+
+**Frontend (`store`)**
+1. **`api.ts` interceptor 401**: singleton `pendingRefresh` (Promise compartilhado) chama `POST /auth/refresh` uma única vez mesmo com várias requests em paralelo. Sucesso → replay da request original; falha → limpa `localStorage`, dispara `auth-changed` e `show-toast` ("Sua sessão expirou. Faça login novamente quando quiser continuar.").
+2. **`open-auth-modal` removido do interceptor**: modal só abre por ação explícita do usuário (clique em "Entrar", "Finalizar", etc.). Esses dispatches permanecem em `Header.tsx`, `Footer.tsx`, `CheckoutPage.tsx`, `FavoritesContext.toggleFavorite`, etc.
+3. **`isAuthFlowEndpoint`**: lista `/auth/login`, `/auth/register`, `/auth/verify`, `/auth/sessions/google`, `/auth/refresh`, `/auth/logout` — esses endpoints não disparam refresh em 401 (evita loop).
+
+### Como Verificar
+- Backend: `mvn test` → **4043 testes verdes** (12 novos no `RefreshTokenServiceDDTTest`, 5 no `AuthControllerRefreshDDTTest`, 12 atualizados no `AuthCookieHelperDDTTest`, 14 atualizados no `AuthControllerIntegrationTest`).
+- Store: `npx jest --testPathIgnorePatterns='/tests-e2e/'` → **282 testes verdes** (7 novos no `api.test.ts` cobrindo refresh transparente, refresh em paralelo, refresh em endpoint auth, 403).
+- Manual: logar no store, esperar 16+ minutos sem interação, navegar — o refresh deve acontecer transparentemente, sem modal piscar; sem 401 no log do backend.
+- Reuso: pegar refresh token velho (após rotação) e bater no `/auth/refresh` de novo → 401 + toda a família é revogada (testar via curl).
+
+### Padrão Estabelecido
+- **Cookie de access token deve sempre alinhar `maxAge` com `expiration-ms` do JWT.** Cookie maior que o JWT é a receita de 401 silencioso.
+- **Nunca abrir modal de auth via efeito de interceptor.** Modal de login é ação explícita do usuário. Para sinalizar sessão expirada, use toast informativo + limpeza de estado local.
+- **Refresh transparente exige singleton Promise.** Múltiplas requests autenticadas em paralelo todas batendo 401 chamariam N refreshes simultâneos sem o `pendingRefresh` compartilhado — gerando rotações duplicadas e detecção espúria de reuso.
+- **Rotação por uso + detecção de reuso é OWASP / OAuth 2.1**: cada refresh devolve novo token e invalida o anterior; reuso do anterior revoga a família inteira (compromise contention).
+
+### Nota técnica — `moduleNameMapper` em testes
+O `jest.config.ts` do store mapeia `'api$'` → `src/services/__mocks__/api.ts`. Isso impede que `import './api'` (ou mesmo `jest.requireActual('./api')`) carregue o módulo real. Para testar o `api.ts` de verdade no `api.test.ts`, usamos `require('./api.ts')` — a extensão `.ts` no path quebra o regex `'api$'` e contorna o mapper.
+
+---
+
 ## Fix - Store: 16 erros de lint, 6 erros de typecheck, 4 falhas de teste + flag --run inválida no store.sh (2026-05-27)
 
 ### Problema Identificado

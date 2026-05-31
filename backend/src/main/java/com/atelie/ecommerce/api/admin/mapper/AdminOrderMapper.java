@@ -18,8 +18,8 @@ public class AdminOrderMapper {
 			return null;
 
 return new AdminOrderSummaryResponse(domain.getId(), domain.getCustomerName(), domain.getCustomerEmail(),
-domain.getStatus(), domain.getTotalAmount(), domain.getFinalTotal(), domain.getCreatedAt(),
-domain.getPaymentMethod(), domain.getShippingProvider(), domain.getTrackingCode(), 
+domain.getStatus(), domain.getTotalAmount(), domain.getFinalTotal(), domain.getPaidAmount(), domain.getCreatedAt(),
+domain.getPaymentMethod(), domain.getShippingProvider(), domain.getTrackingCode(),
 domain.getOrderNumber() != null ? domain.getOrderNumber() : "");
 	}
 }

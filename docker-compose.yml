@@ -8,7 +8,11 @@ services:
       POSTGRES_DB: ${DB_NAME:-atelie_db}
       TZ: America/Sao_Paulo
     ports:
-      - "5432:5432"
+      # Bind ao loopback: no host local os testes/psql acessam via localhost:5432
+      # (application-test.yml usa jdbc:postgresql://localhost:5432); na VPS o
+      # Postgres NÃO fica exposto à internet. O backend conecta via rede docker
+      # (host "db"), independentemente deste mapeamento.
+      - "127.0.0.1:5432:5432"
     volumes:
       - ecommerce_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -19,27 +23,6 @@ services:
     networks:
       - atelie-network
 
-  minio:
-    image: minio/minio:latest
-    container_name: atelie_minio
-    command: server /data --console-address ":9001"
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    environment:
-      MINIO_ROOT_USER: ${AWS_ACCESS_KEY}
-      MINIO_ROOT_PASSWORD: ${AWS_SECRET_KEY}
-    volumes:
-      - minio_data:/data
-    networks:
-      - atelie-network
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.minio.rule=Host(`${MINIO_HOST:-minio.srv1710396.hstgr.cloud}`)"
-      - "traefik.http.routers.minio.entrypoints=websecure"
-      - "traefik.http.routers.minio.tls.certresolver=letsencrypt"
-      - "traefik.http.services.minio.loadbalancer.server.port=9000"
-
   backend:
     build:
       context: ./backend
@@ -47,22 +30,23 @@ services:
     image: atelie-backend:latest
     container_name: atelie_backend
     ports:
-      - "8000:8000"
+      # Bind ao loopback: no host local os frontends chamam localhost:8000; na VPS
+      # a API não fica exposta direto (sem furar o TLS do Traefik). O Traefik
+      # alcança o backend pela rede traefik-public, não por esta porta de host.
+      - "127.0.0.1:8000:8000"
     env_file: .env
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
-      - STORAGE_PROVIDER=${STORAGE_PROVIDER}
       - STORAGE_LOCAL_PATH=${STORAGE_LOCAL_PATH}
       - STORAGE_LOCAL_BASE_URL=${STORAGE_LOCAL_BASE_URL}
-      - S3_ENDPOINT=http://minio:9000
       - TZ=America/Sao_Paulo
+    volumes:
+      # Uploads do storage local persistem no host (./backend/uploads) —
+      # sobrevive a `docker compose down/up`.
+      - ./backend/uploads:/uploads
     depends_on:
       db:
         condition: service_healthy
-      minio:
-        condition: service_started
-    volumes:
-      - ./backend/uploads:/app/uploads
     networks:
       - atelie-network
       - traefik-public
@@ -72,6 +56,12 @@ services:
       - "traefik.http.routers.atelie-api.entrypoints=websecure"
       - "traefik.http.routers.atelie-api.tls.certresolver=letsencrypt"
       - "traefik.http.services.atelie-api.loadbalancer.server.port=8000"
+      - "traefik.http.routers.atelie-api.middlewares=cors-api"
+      - "traefik.http.middlewares.cors-api.headers.accesscontrolallowmethods=GET,POST,PUT,PATCH,DELETE,OPTIONS"
+      - "traefik.http.middlewares.cors-api.headers.accesscontrolalloworiginlist=https://mundodearuanda.com.br/,https://atelie-filhos-de-aruanda-dashboard.vercel.app/,http://localhost:3000,http://localhost:5173"
+      - "traefik.http.middlewares.cors-api.headers.accesscontrolallowheaders=x-signature,x-request-id,x-original-request-id,x-forwarded-request-id,x-mercadopago-request-id,Authorization,Content-Type,Accept"
+      - "traefik.http.middlewares.cors-api.headers.accesscontrolexposeheaders=x-signature,x-request-id"
+      - "traefik.http.middlewares.cors-api.headers.accesscontrolmaxage=86400"
 
 networks:
   atelie-network:
@@ -81,4 +71,3 @@ networks:
 
 volumes:
   ecommerce_postgres_data:
-  minio_data:

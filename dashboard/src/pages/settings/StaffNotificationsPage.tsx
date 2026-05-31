@@ -7,7 +7,8 @@ const NOTIFICATION_TYPES = [
   { id: 'ORDER_PLACED', label: 'Novo Pedido', description: 'Receber e-mail quando um novo pedido for realizado.' },
   { id: 'ORDER_CANCELLED', label: 'Pedido Cancelado', description: 'Receber e-mail quando um pedido for cancelado.' },
   { id: 'NEW_BLOG_COMMENT', label: 'Novo Comentário', description: 'Receber e-mail quando alguém comentar em um artigo do blog.' },
-  { id: 'NEW_PRODUCT_REVIEW', label: 'Nova Avaliação', description: 'Receber e-mail quando um produto receber uma nova avaliação.' }
+  { id: 'NEW_PRODUCT_REVIEW', label: 'Nova Avaliação', description: 'Receber e-mail quando um produto receber uma nova avaliação.' },
+  { id: 'NEW_CONTACT_MESSAGE', label: 'Nova Mensagem de Contato', description: 'Receber e-mail quando alguém enviar uma mensagem pelo formulário de contato.' }
 ];
 
 export function StaffNotificationsPage() {

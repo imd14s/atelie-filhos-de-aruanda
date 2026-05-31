@@ -78,8 +78,9 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						.requestMatchers(HttpMethod.GET, "/api/reviews/product/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/health").permitAll()
-						.requestMatchers(HttpMethod.GET, "/api/local-media/**").permitAll()
-						.requestMatchers(HttpMethod.GET, "/api/media/public/**").permitAll()
+.requestMatchers(HttpMethod.GET, "/api/local-media/**").permitAll()
+.requestMatchers(HttpMethod.GET, "/api/s3-media/**").permitAll()
+.requestMatchers(HttpMethod.GET, "/api/media/public/**").permitAll()
 
 						// Documentos: validação pública de CPF/CNPJ
 						.requestMatchers("/api/documents/**").permitAll()
@@ -91,6 +92,8 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						.requestMatchers(HttpMethod.POST, "/api/auth/verification-codes/resend").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/sessions/google").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/refresh").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/logout").permitAll()
 						.requestMatchers("/api/auth/password-reset/**").permitAll()
 
 						// Webhooks (devem ser públicos para receber notificações de provedores)

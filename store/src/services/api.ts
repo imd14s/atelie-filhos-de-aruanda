@@ -16,8 +16,21 @@ const PUBLIC_ENDPOINTS = [
   '/analytics/events',
 ];
 
+const AUTH_FLOW_ENDPOINTS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/verify',
+  '/auth/sessions/google',
+  '/auth/refresh',
+  '/auth/logout',
+];
+
 const isPublicEndpoint = (url: string): boolean => {
   return PUBLIC_ENDPOINTS.some(endpoint => url.includes(endpoint));
+};
+
+const isAuthFlowEndpoint = (url: string): boolean => {
+  return AUTH_FLOW_ENDPOINTS.some(endpoint => url.includes(endpoint));
 };
 
 const api: AxiosInstance = axios.create({
@@ -31,10 +44,9 @@ const api: AxiosInstance = axios.create({
 
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    /** Quando o body é FormData, remove Content-Type para que o Axios
-     *  auto-defina multipart/form-data com boundary correto. Sem isso,
-     *  o header default "application/json" persiste e o backend lança
-     *  MultipartException (500), impedindo uploads de mídia. */
+    /** When the body is FormData, drop Content-Type so Axios can write the
+     *  multipart boundary itself; otherwise the default application/json
+     *  header sticks and the backend throws MultipartException. */
     if (config.data instanceof FormData) {
       delete config.headers?.['Content-Type'];
       delete config.headers?.['content-type'];
@@ -52,25 +64,63 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-let isRedirecting = false;
+/**
+ * Singleton refresh promise. While a refresh is in flight every other 401
+ * waits on the same promise instead of triggering its own /auth/refresh
+ * call. Resolves to true when the rotation succeeded.
+ */
+let pendingRefresh: Promise<boolean> | null = null;
+
+const attemptRefresh = async (): Promise<boolean> => {
+  if (pendingRefresh) return pendingRefresh;
+  pendingRefresh = (async () => {
+    try {
+      await api.post('/auth/refresh', null);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      pendingRefresh = null;
+    }
+  })();
+  return pendingRefresh;
+};
+
+/**
+ * Drops local session state and tells the rest of the app — UI banners,
+ * cart context, favorites — that the user is no longer authenticated.
+ * Intentionally does NOT open the auth modal: opening a login dialog
+ * without an explicit user action is a UX anti-pattern (and was the bug
+ * that produced the 401 loop in the first place).
+ */
+const clearLocalSessionAndNotify = (): void => {
+  localStorage.removeItem('user');
+  localStorage.removeItem('token');
+  window.dispatchEvent(new Event('auth-changed'));
+  window.dispatchEvent(new CustomEvent('show-toast', {
+    detail: {
+      type: 'info',
+      message: 'Sua sessão expirou. Faça login novamente quando quiser continuar.',
+    },
+  }));
+};
 
 api.interceptors.response.use(
   (response: AxiosResponse) => response,
-  (error: AxiosError) => {
+  async (error: AxiosError) => {
     const status = error.response?.status;
-    const requestUrl = error.config?.url || '';
+    const originalRequest = error.config as
+      (InternalAxiosRequestConfig & { _retriedAfterRefresh?: boolean }) | undefined;
+    const requestUrl = originalRequest?.url || '';
 
-    if (status === 401 && !requestUrl.includes('/auth/login') && !requestUrl.includes('/auth/me') && !requestUrl.includes('/users/profile')) {
-      console.warn('[API] Sessão expirada ou inválida. Limpando dados locais...');
-      localStorage.removeItem('user');
-      localStorage.removeItem('token');
-      window.dispatchEvent(new Event('auth-changed'));
-
-      if (!isRedirecting) {
-        isRedirecting = true;
-        window.dispatchEvent(new Event('open-auth-modal'));
-        setTimeout(() => { isRedirecting = false; }, 3000);
+    if (status === 401 && !isAuthFlowEndpoint(requestUrl)
+        && originalRequest && !originalRequest._retriedAfterRefresh) {
+      originalRequest._retriedAfterRefresh = true;
+      const refreshed = await attemptRefresh();
+      if (refreshed) {
+        return api.request(originalRequest);
       }
+      clearLocalSessionAndNotify();
     }
 
     if (status === 403) {

@@ -105,7 +105,7 @@ class AdminOrderControllerTest {
 
 private AdminOrderSummaryResponse createMockResponse(UUID id, String orderNumber, BigDecimal total) {
 return new AdminOrderSummaryResponse(id.toString(), "Customer Name", "customer@test.com", OrderStatus.PENDING,
-total, total, OffsetDateTime.now(), "CREDIT_CARD", null, null, orderNumber);
+total, total, total, OffsetDateTime.now(), "CREDIT_CARD", null, null, orderNumber);
 }
 
 	@ParameterizedTest(name = "{0}")

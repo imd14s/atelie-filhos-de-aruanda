@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ProductService } from '../../services/ProductService';
-import { MediaService } from '../../services/MediaService';
+import { buildVariantMediaPayload } from './buildVariantMediaPayload';
 import { CategoryService } from '../../services/CategoryService';
 import ReviewService from '../../services/ReviewService';
 import { VariantsManager } from '../../components/products/VariantsManager';
@@ -320,7 +320,10 @@ const loadCategories = useCallback(async () => {
       if (existingMedia) {
         setCurrentMedia([{ ...existingMedia, isMain: true }]);
       } else {
-        setCurrentMedia([{ id: variant.imageUrl, url: variant.imageUrl, isMain: true, type: 'IMAGE', isCover: false }]);
+        // Mídia legada: a variante só tem imageUrl, sem registro na tabela media.
+        // Não fabricar id a partir da URL — a reconciliação no save é por URL
+        // (PATCH da variante com replace), não por id.
+        setCurrentMedia([{ url: variant.imageUrl, isMain: true, type: 'IMAGE', isCover: false }]);
       }
     } else {
       setCurrentMedia([]);
@@ -579,13 +582,17 @@ const loadCategories = useCallback(async () => {
 
 /**
  * Builds the PATCH /variants/{vid} payload (UpdateVariantRequest) from a
- * variant in current state. Only variant-level fields are included; media
- * mutations travel through the granular F4C/F4D endpoints (DELETE /media/{id}
- * and PATCH /media/{id}/cover) for race-safety.
+ * variant in current state. The full `media` list is included (replace
+ * semantics) so newly uploaded images get linked to the variant — without it,
+ * additions made during an edit were uploaded to storage but never persisted.
+ * Removals, reordering and cover (derived from isMain) are reconciled by the
+ * backend from the same list; `resolveUrl` maps blob: previews to their
+ * uploaded URLs before sending.
  */
 const buildVariantPatchPayload = (
   variant: ProductVariant,
   isMain: boolean,
+  resolveUrl: (url: string) => string,
 ): Record<string, unknown> => {
   return {
     title: variant.title,
@@ -602,6 +609,7 @@ const buildVariantPatchPayload = (
     size: variant.size || null,
     active: variant.active ?? true,
     isMain,
+    media: buildVariantMediaPayload(variant, resolveUrl),
   };
 };
 
@@ -612,10 +620,12 @@ const buildVariantPatchPayload = (
  * - new (id starts with "temp-") → POST /products/{pid}/variants
  * - kept → PATCH /products/{pid}/variants/{vid}
  *
- * Media mutations use granular endpoints (option B):
- * - deleted media → DELETE /media/{id} (F4C)
- * - cover swap → PATCH /media/{id}/cover (F4D)
- * Each operation is independent and race-safe.
+ * Media (add / remove / reorder / cover) is reconciled entirely by the
+ * variant PATCH payload, which carries the full media list with replace
+ * semantics (matched by URL on the backend; orphan URLs are cleaned up
+ * server-side). There is no separate granular media-sync pass: a second pass
+ * deleting media_assets by id raced the PATCH and 404'd on rows the PATCH had
+ * already removed.
  *
  * Variants are submitted in two passes to keep the main-variant unique
  * index happy: first the ones being demoted (isMain=false), then the new
@@ -675,85 +685,15 @@ const syncVariantsToBackend = async (
     await ProductService.patchVariant(
       productId,
       variant.id as string,
-      buildVariantPatchPayload(variant, false),
+      buildVariantPatchPayload(variant, false, resolveUrl),
     );
   }
   for (const variant of promotions) {
     await ProductService.patchVariant(
       productId,
       variant.id as string,
-      buildVariantPatchPayload(variant, true),
+      buildVariantPatchPayload(variant, true, resolveUrl),
     );
-  }
-
-  await syncMediaToBackend(original, current, resolveUrl);
-};
-
-/**
- * Diffs media collections between original (server snapshot) and current
- * (UI state) and applies granular media operations (option B):
- * - Media present in original but absent in current → DELETE /media/{id} (F4C)
- * - Cover changed from one media to another → PATCH /media/{newId}/cover (F4D)
- *
- * Matches media by url (resolved via resolveUrl for uploaded blobs) so
- * persisted IDs survive across edits.
- */
-const syncMediaToBackend = async (
-  original: ProductVariant[],
-  current: ProductVariant[],
-  resolveUrl: (url: string) => string,
-): Promise<void> => {
-  const originalByUrl = new Map<string, ProductMedia>();
-  for (const variant of original) {
-    for (const mediaItem of variant.media || []) {
-      const resolved = resolveUrl(mediaItem.url);
-      if (resolved && mediaItem.id) {
-        originalByUrl.set(resolved, mediaItem);
-      }
-    }
-  }
-
-  const currentByUrl = new Map<string, ProductMedia>();
-  for (const variant of current) {
-    for (const mediaItem of variant.media || []) {
-      const resolved = resolveUrl(mediaItem.url);
-      if (resolved) {
-        currentByUrl.set(resolved, mediaItem);
-      }
-    }
-  }
-
-  const deletedMedia: ProductMedia[] = [];
-  for (const [url, mediaItem] of originalByUrl.entries()) {
-    if (!currentByUrl.has(url)) {
-      deletedMedia.push(mediaItem);
-    }
-  }
-
-  for (const mediaItem of deletedMedia) {
-    if (mediaItem.id) {
-      try {
-        await MediaService.delete(mediaItem.id);
-      } catch (deleteError) {
-        console.error('Erro ao deletar mídia', mediaItem.id, deleteError);
-        throw deleteError;
-      }
-    }
-  }
-
-  const originalCoverUrl = [...originalByUrl.entries()].find(([, mediaItem]) => mediaItem.isCover)?.[0];
-  const currentCoverUrl = [...currentByUrl.entries()].find(([, mediaItem]) => mediaItem.isCover)?.[0];
-
-  if (currentCoverUrl && currentCoverUrl !== originalCoverUrl) {
-    const newCoverMedia = currentByUrl.get(currentCoverUrl);
-    if (newCoverMedia?.id) {
-      try {
-        await MediaService.setAsCover(newCoverMedia.id);
-      } catch (coverError) {
-        console.error('Erro ao definir capa', newCoverMedia.id, coverError);
-        throw coverError;
-      }
-    }
   }
 };
 
