@@ -181,21 +181,21 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                             {(order.discount && order.discount > 0) ? (
                                 <div className="flex justify-between text-sm text-emerald-400 font-bold">
                                     <span>Desconto:</span>
-                                    <span>- {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.discount)}</span>
+                                    <span>- {formatBRL(order.discount)}</span>
+                                </div>
+                            ) : null}
+                            {hasInterest ? (
+                                <div className="flex justify-between text-sm text-amber-400 font-bold">
+                                    <span>Juros:</span>
+                                    <span>+ {formatBRL(interestAmount)}</span>
                                 </div>
                             ) : null}
                             <div className="pt-3 border-t border-gray-800 flex justify-between items-end">
                                 <div className="flex flex-col">
                                     <span className="text-[10px] uppercase font-bold text-gray-500">Total do Pedido</span>
                                     <span className="text-2xl font-black text-white">
-                                        {formatBRL(baseTotal)}
+                                        {formatBRL(chargedTotal)}
                                     </span>
-                                    {hasInterest && (
-                                        <span className="mt-1 text-[11px] font-bold text-amber-400">
-                                            Cobrado com juros: {formatBRL(chargedTotal)}
-                                            <span className="ml-1 font-medium text-amber-400/70">(+{formatBRL(interestAmount)})</span>
-                                        </span>
-                                    )}
                                 </div>
                                 {order.paymentMethod && (
                                     <div className="flex flex-col items-end">
@@ -205,6 +205,11 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
               </span>
                                     </div>
                                 )}
+                            </div>
+                            {/* VGV: Valor Geral de Vendas (base, sem juros de parcelamento) — receita da loja. */}
+                            <div className="pt-2 border-t border-gray-800/50 flex justify-between text-[11px] text-gray-500">
+                                <span className="uppercase font-bold tracking-wider" title="Valor Geral de Vendas — base sem juros de parcelamento">VGV</span>
+                                <span className="font-semibold text-gray-400">{formatBRL(baseTotal)}</span>
                             </div>
                         </div>
                     </div>
