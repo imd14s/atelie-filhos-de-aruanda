@@ -383,6 +383,61 @@ assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLo
         .anyMatch(media -> "http://h/new.jpg".equals(media.getUrl())), "mídia nova deve ser adicionada");
   }
 
+  /**
+   * Regressão (bug 409 — idx_product_media_cover): substituir a imagem de capa
+   * de uma variante remove a capa antiga e insere a nova na MESMA transação. O
+   * índice único parcial do banco rejeitava o flush com SQLState 23505 (a INSERT
+   * da nova capa rodava antes do DELETE da antiga, deixando duas linhas com
+   * is_cover=true para o mesmo variant_id). O índice foi removido (migration V3)
+   * e o invariante "uma só capa" passou a ser garantido AQUI, na API. Após a
+   * troca deve restar exatamente UMA mídia com isCover=true (a nova url), a capa
+   * antiga deve sumir da coleção e ser agendada para limpeza. Tem dente: se
+   * alguém remover o guard coverAssigned do syncMedia, mais de uma capa
+   * sobrevive e o teste quebra.
+   */
+  @org.junit.jupiter.api.Test
+  @DisplayName("update() troca a capa mantendo exatamente uma cover (regressão idx_product_media_cover)")
+  void update_ReplacesCover_KeepsExactlyOneCover() {
+    UUID productId = UUID.randomUUID();
+    UUID variantId = UUID.randomUUID();
+
+    ProductEntity productEntity = ProductEntity.builder().id(productId).title("Produto")
+        .price(new BigDecimal("100.00")).build();
+    when(productRepository.findById(productId)).thenReturn(Optional.of(productEntity));
+
+    ProductMediaEntity oldCover = ProductMediaEntity.builder()
+        .url("http://h/old-cover.jpg").type("IMAGE").isCover(true).sortOrder(0).build();
+    ProductVariantEntity variantEntity = ProductVariantEntity.builder()
+        .id(variantId).sku("SKU-1").title("Original").price(new BigDecimal("100.00")).stock(5)
+        .isMain(false).media(new LinkedHashSet<>(List.of(oldCover))).build();
+    variantEntity.setProduct(productEntity);
+    when(variantRepository.findByIdWithLock(variantId)).thenReturn(Optional.of(variantEntity));
+    when(variantRepository.save(any(ProductVariantEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(persistenceMapper.toDomainVariant(any(ProductVariantEntity.class)))
+        .thenReturn(ProductVariant.builder().id(variantId).sku("SKU-1").build());
+
+    // Substitui a capa: a antiga sai da lista; dois itens novos chegam marcados
+    // como cover (simula payload com flag dupla). O guard coverAssigned deve
+    // promover só o primeiro a capa — sem ele, sobrariam duas capas.
+    UpdateVariantRequest request = new UpdateVariantRequest(
+        null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+        List.of(
+            new UpdateVariantRequest.MediaItem("http://h/new-cover.jpg", "IMAGE", true, 0),
+            new UpdateVariantRequest.MediaItem("http://h/extra.jpg", "IMAGE", true, 1)));
+
+    productVariantService.update(productId, variantId, request);
+
+    List<ProductMediaEntity> covers = variantEntity.getMedia().stream()
+        .filter(media -> Boolean.TRUE.equals(media.getIsCover())).toList();
+    assertEquals(1, covers.size(), "deve restar exatamente uma capa após a troca");
+    assertEquals("http://h/new-cover.jpg", covers.get(0).getUrl(), "a capa deve ser a primeira nova url");
+    assertTrue(variantEntity.getMedia().stream()
+        .noneMatch(media -> "http://h/old-cover.jpg".equals(media.getUrl())),
+        "a capa antiga deve ter sido removida da coleção");
+    verify(mediaCleanupRegistrar)
+        .scheduleCleanup(argThat(urls -> urls.contains("http://h/old-cover.jpg")));
+  }
+
 	/**
 	 * Record representing a single delete scenario for data-driven testing.
 	 */
