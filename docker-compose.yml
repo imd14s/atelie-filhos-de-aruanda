@@ -30,7 +30,10 @@ services:
     image: atelie-backend:latest
     container_name: atelie_backend
     ports:
-      - "8000:8000"
+      # Bind ao loopback: no host local os frontends chamam localhost:8000; na VPS
+      # a API não fica exposta direto (sem furar o TLS do Traefik). O Traefik
+      # alcança o backend pela rede traefik-public, não por esta porta de host.
+      - "127.0.0.1:8000:8000"
     env_file: .env
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
