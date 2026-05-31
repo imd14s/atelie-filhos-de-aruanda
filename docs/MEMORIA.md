@@ -4,6 +4,37 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - CORS bloqueado em prod: middleware cors-api do Traefik interceptava preflight antes do Spring (2026-05-31)
+
+### Problema Identificado
+Em produção, todas as requests do dashboard (`https://atelie-filhos-de-aruanda-dashboard.vercel.app`) e da loja (`https://mundodearuanda.com.br`) à API (`https://api.srv1710396.hstgr.cloud`) eram bloqueadas por CORS: "No 'Access-Control-Allow-Origin' header is present on the requested resource". Todos os endpoints falhavam, inclusive os públicos (GET /api/categories).
+
+### Causa Raiz
+Dois mecanismos de CORS concorrendo — o do Traefik vence e bloqueia:
+
+1. **Middleware `cors-api` no Traefik** (docker-compose.yml labels 63-68): intercepta o preflight OPTIONS e responde **ele mesmo**, antes de chegar no Spring. Problemas:
+   - Origens com barra final (`https://mundodearuanda.com.br/`, `https://atelie-filhos-de-aruanda-dashboard.vercel.app/`) — o header `Origin` do navegador **nunca** tem `/`, então nunca casa.
+   - Sem `accessControlAllowCredentials=true` — navegadores recusam a resposta quando o front usa `credentials: include`.
+   - Resultado: preflight retorna sem `Access-Control-Allow-Origin` → navegador bloqueia tudo.
+
+2. **Spring SecurityConfig.corsConfigurationSource()**: corretamente lê `CORS_ALLOWED_ORIGINS` do ambiente, com `allowCredentials=true`, métodos e headers completos. **Mas nunca é alcançado no preflight** porque o Traefik já respondeu.
+
+A correção prévia do `.env` (remover barras finais) não resolveu porque o Traefik (com suas labels hardcoded) continuava interceptando e respondendo o preflight sem os headers corretos.
+
+### Correção
+- **docker-compose.yml**: removidas as 6 labels do middleware `cors-api` (middleware reference no router + 5 labels de config). O Traefik agora só roteia (TLS + host matching); o Spring é o **dono único do CORS**.
+- **`.env` da VPS** (ação manual do usuário): `CORS_ALLOWED_ORIGINS` sem barra final + `STORAGE_LOCAL_BASE_URL` com `https://`.
+
+### Validação
+- docker-compose.yml sintaticamente correto (sem labels de middleware órfãs)
+- Backend: CORS funcional via Spring (SecurityConfig.corsConfigurationSource lendo env)
+
+### Branch/Worktree
+`fix/remove-traefik-cors-middleware` (worktree `../fix-remove-traefik-cors-middleware`) a partir de `dev`.
+
+### Lição
+**Nunca ter duas camadas de CORS (proxy reverso + aplicação).** O proxy intercepta o preflight e sombreia a aplicação — inconsistências entre os dois causam falha silenciosa que não é diagnosticável olhando só a camada da aplicação. Escolha um dono: ou o proxy faz CORS completo (incluindo `allowCredentials` e origens exatas sem barra), ou a aplicação faz (preferível, pois lê config dinamicamente do ambiente). No caso deste projeto, o Spring já tinha CORS correto e externalizado via `CORS_ALLOWED_ORIGINS`; o middleware do Traefik era redundante e bugado.
+
 ## Fix - 404 ao trocar imagem de capa: dois mecanismos de sync de mídia conflitando (2026-05-31)
 
 ### Problema Identificado
