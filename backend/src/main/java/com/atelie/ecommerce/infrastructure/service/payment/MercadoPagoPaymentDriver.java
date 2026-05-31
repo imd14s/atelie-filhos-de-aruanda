@@ -121,7 +121,8 @@ if (cardBin != null && !cardBin.isBlank())
 			String paymentMethodId = coerceToString(request.getOrDefault("payment_method_id", "pix"));
 			String token = coerceToString(request.get("token"));
 			String cardId = coerceToString(request.get("cardId"));
-			String securityCode = coerceToString(request.get("securityCode"));
+			// securityCode (CVV) é deliberadamente ignorado aqui: o MP não aceita
+			// security_code em /v1/payments quando há token (o CVV já está no token).
 			String payerId = coerceToString(request.get("payer_id"));
 			String deviceId = coerceToString(request.get("device_id"));
 			String customerPhone = coerceToString(request.get("customerPhone"));
@@ -322,9 +323,10 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 
 			mpRequest.put("binary_mode", true);
 
-				if (securityCode != null && !securityCode.isBlank()) {
-					mpRequest.put("security_code", securityCode);
-				}
+				// O CVV NUNCA vai para /v1/payments: ele é consumido na criação do card token
+				// (frontend createCardToken para cartão novo; PaymentService.createCardToken
+				// para cartão salvo) e já está embutido no token. Enviar security_code aqui faz
+				// o MP responder 400 "The name of the following parameters is wrong: [security_code]".
 
 				log.info("[MP-PAYMENT] Processando cartão - Token: {}, CardID: {}, PaymentMethodId: {}",
 						(token != null ? "Sim" : "Não"), (cardId != null ? cardId : "Não"), paymentMethodId);

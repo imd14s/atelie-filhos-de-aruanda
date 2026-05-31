@@ -158,9 +158,11 @@ public class CheckoutService {
 
 		PaymentResponse payment = paymentService.processPayment(paymentRequest);
 
-		// 6. Vincular ID externo (Mercado Pago) ao Pedido
+		// 6. Vincular ID externo (Mercado Pago) ao Pedido e persistir o valor cobrado
+		// (com juros) já na criação — não esperar o webhook. paidAmount vem null em
+		// pagamentos assíncronos (PIX pendente) e é gravado depois pelo webhook.
 		if (payment.metadata() != null && payment.metadata().externalId() != null) {
-			orderService.updatePaymentInfo(orderId, payment.metadata().externalId());
+			orderService.updatePaymentInfo(orderId, payment.metadata().externalId(), payment.paidAmount());
 		}
 
 		// 7. Salvar Cartão (Background — não deve falhar o checkout)
@@ -169,7 +171,8 @@ public class CheckoutService {
 		CheckoutResult.PaymentInfo paymentInfo = new CheckoutResult.PaymentInfo(payment.status(), "MERCADO_PAGO",
 				payment.metadata() != null ? payment.metadata().externalId() : null,
 				payment.metadata() != null ? payment.metadata().qrCode() : null,
-				payment.metadata() != null ? payment.metadata().qrCodeBase64() : null, null, null, null);
+				payment.metadata() != null ? payment.metadata().qrCodeBase64() : null, null, null, null,
+				payment.paidAmount());
 		return new CheckoutResult(orderId, order.getStatus() != null ? order.getStatus().name() : "PENDING",
 				paymentInfo);
 	}

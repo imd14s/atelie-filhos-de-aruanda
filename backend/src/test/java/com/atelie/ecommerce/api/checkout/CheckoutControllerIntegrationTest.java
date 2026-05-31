@@ -72,7 +72,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 				.totalAmount(new BigDecimal("100.00")).customerName("João").customerEmail("joao@test.com")
 				.items(java.util.List.of()).shippingCost(BigDecimal.ZERO).discount(BigDecimal.ZERO).build();
 
-		PaymentResponse mockPayment = new PaymentResponse("pending", "MERCADOPAGO", new BigDecimal("100.00"), false,
+		PaymentResponse mockPayment = new PaymentResponse("pending", "MERCADOPAGO", new BigDecimal("100.00"), null, false,
 				new com.atelie.ecommerce.domain.payment.model.PaymentMetadata("000201...", null, "pending", null, null,
 						new com.atelie.ecommerce.domain.payment.model.PaymentMetadata.CardMetadata(null, null, null,
 								null, null)));
@@ -103,7 +103,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 				.totalAmount(new BigDecimal("100.00")).items(java.util.List.of()).shippingCost(BigDecimal.ZERO)
 				.discount(BigDecimal.ZERO).build();
 
-		PaymentResponse mockPayment = new PaymentResponse("approved", "MERCADOPAGO", new BigDecimal("100.00"), false,
+		PaymentResponse mockPayment = new PaymentResponse("approved", "MERCADOPAGO", new BigDecimal("100.00"), null, false,
 				new com.atelie.ecommerce.domain.payment.model.PaymentMetadata(null, null, "approved", null, null,
 						new com.atelie.ecommerce.domain.payment.model.PaymentMetadata.CardMetadata(null, null, null,
 								null, null)));
@@ -115,6 +115,37 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 		mockMvc.perform(post("/api/checkout").contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated())
 				.andExpect(jsonPath("$.payment.status").value("approved"));
+	}
+
+	@Test
+	@DisplayName("Payload: resposta expõe payment.paidAmount (valor cobrado com juros) ao cliente")
+	void shouldExposePaidAmountInResponsePayload() throws Exception {
+		UUID productId = UUID.randomUUID();
+		CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
+		CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
+				"12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+		CheckoutProcessRequest request = new CheckoutProcessRequest("João", "joao@test.com", "card", "visa",
+				"token_123", null, "12345678909", "CPF", 2, List.of(item), shipping, null, BigDecimal.ZERO, false, null,
+				null, null, null, null, "11999998888", null);
+
+		Order mockOrder = Order.builder().id(UUID.randomUUID().toString()).status(OrderStatus.PAID)
+				.totalAmount(new BigDecimal("100.00")).items(java.util.List.of()).shippingCost(BigDecimal.ZERO)
+				.discount(BigDecimal.ZERO).build();
+
+		// MP cobra com juros: base 100,00 → paidAmount 110,00 em 2x.
+		PaymentResponse mockPayment = new PaymentResponse("approved", "MERCADOPAGO", new BigDecimal("100.00"),
+				new BigDecimal("110.00"), false,
+				new com.atelie.ecommerce.domain.payment.model.PaymentMetadata(null, null, "approved", "ext-1", null,
+						null));
+
+		when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
+		when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
+		when(paymentService.processPayment(any())).thenReturn(mockPayment);
+
+		mockMvc.perform(post("/api/checkout").contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.payment.status").value("approved"))
+				.andExpect(jsonPath("$.payment.paidAmount").value(110.00));
 	}
 
 	@Test
