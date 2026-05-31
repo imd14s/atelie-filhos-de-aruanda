@@ -142,7 +142,7 @@ class CheckoutServiceDDTTest {
 				when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
 
 				PaymentResponse paymentResponse = new PaymentResponse(scenario.paymentStatus(), "MERCADO_PAGO",
-						BigDecimal.valueOf(110), false, new PaymentMetadata(null, null, null, "ext-123", null, null));
+						BigDecimal.valueOf(110), null, false, new PaymentMetadata(null, null, null, "ext-123", null, null));
 				when(paymentService.processPayment(any())).thenReturn(paymentResponse);
 				when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
 
@@ -298,7 +298,7 @@ new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cid
             when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
 
             PaymentResponse paymentResponse = new PaymentResponse("pending", "MERCADO_PAGO",
-                    BigDecimal.valueOf(210), false, new PaymentMetadata(null, null, null, "ext-123", null, null));
+                    BigDecimal.valueOf(210), null, false, new PaymentMetadata(null, null, null, "ext-123", null, null));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
 
@@ -419,7 +419,7 @@ new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cid
             when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
 
             PaymentResponse paymentResponse = new PaymentResponse(scenario.paymentStatus(), "MERCADO_PAGO",
-                    BigDecimal.valueOf(110), false,
+                    BigDecimal.valueOf(110), null, false,
                     new PaymentMetadata(null, null, null, "ext-123", null, cardMetadata));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
@@ -589,9 +589,56 @@ verify(savedCardRepository, never()).findByUserIdAndGatewayCardId(any(), any());
                     .items(List.of()).build();
             when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
             PaymentResponse paymentResponse = new PaymentResponse("approved", "MERCADO_PAGO", BigDecimal.valueOf(110),
-                    false, new PaymentMetadata(null, null, null, "ext-123", null, cardMetadata));
+                    null, false, new PaymentMetadata(null, null, null, "ext-123", null, cardMetadata));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
+        }
+    }
+
+    /**
+     * Task #1 (juros): o valor com juros cobrado pelo MP (paidAmount /
+     * total_paid_amount) deve ser persistido na ordem JÁ na criação do checkout —
+     * não só depois, via webhook. Antes, o PaymentResponse não carregava paidAmount
+     * e a ordem nascia com o valor base (sem juros).
+     */
+    @Nested
+    @DisplayName("Task #1: persiste paidAmount (com juros) na criação")
+    class PaidAmountPersistenceTests {
+
+        @org.junit.jupiter.api.Test
+        @DisplayName("Cartão parcelado: grava o valor com juros do MP na ordem ao criar")
+        void shouldPersistInterestPaidAmountAtCreation() {
+            UUID userId = UUID.randomUUID();
+            UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+
+            CheckoutProcessRequest request = new CheckoutProcessRequest("Joao", "joao@test.com", "card", "visa",
+                    "token", null, "12345678901", "CPF", "11988887777", 2,
+                    List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
+                    new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
+                            "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX"),
+                    null, BigDecimal.ZERO, false, null, null, null, null, null, null);
+
+            String orderId = UUID.randomUUID().toString();
+            Order mockOrder = Order.builder().id(orderId).status(OrderStatus.PAID)
+                    .totalAmount(BigDecimal.valueOf(68.89)).shippingCost(BigDecimal.ZERO).discount(BigDecimal.ZERO)
+                    .items(List.of()).build();
+            when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
+
+            // MP devolve o valor base (amount) e o cobrado com juros (paidAmount = 75.53).
+            BigDecimal paidWithInterest = new BigDecimal("75.53");
+            PaymentResponse paymentResponse = new PaymentResponse("approved", "MERCADO_PAGO",
+                    BigDecimal.valueOf(68.89), paidWithInterest, false,
+                    new PaymentMetadata(null, null, null, "ext-999", null, null));
+            when(paymentService.processPayment(any())).thenReturn(paymentResponse);
+            when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
+
+            CheckoutResult result = checkoutService.processCheckout(request, principal);
+
+            // A persistência do valor cobrado (com juros) acontece na criação.
+            verify(orderService).updatePaymentInfo(UUID.fromString(orderId), "ext-999", paidWithInterest);
+            // E o valor com juros é propagado de volta ao cliente.
+            assertEquals(paidWithInterest, result.payment().paidAmount());
         }
     }
 }

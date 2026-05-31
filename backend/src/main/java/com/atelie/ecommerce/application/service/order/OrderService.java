@@ -540,9 +540,26 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 
 	@Transactional
 	public void updatePaymentInfo(UUID orderId, String externalPaymentId) {
+		updatePaymentInfo(orderId, externalPaymentId, null);
+	}
+
+	/**
+	 * Vincula o id externo do pagamento ao pedido e, quando informado, persiste o
+	 * valor efetivamente cobrado pelo provedor ({@code paidAmount}, com juros de
+	 * parcelamento). Chamado na criação do checkout para cartão aprovado de forma
+	 * síncrona; o webhook também persiste o paidAmount na confirmação assíncrona
+	 * (ex.: PIX), onde {@code paidAmount} chega null aqui.
+	 *
+	 * @param paidAmount valor cobrado com juros; ignorado quando null.
+	 */
+	@Transactional
+	public void updatePaymentInfo(UUID orderId, String externalPaymentId, BigDecimal paidAmount) {
 		Order order = orderRepository.findById(orderId.toString())
 				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 		order.setPaymentIdExternal(externalPaymentId);
+		if (paidAmount != null) {
+			order.setPaidAmount(paidAmount);
+		}
 		orderRepository.save(order);
 	}
 

@@ -193,4 +193,55 @@ it('should handle logout and clear session', async () => {
     const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
     expect(storedUser.id).toBe('e-user-1');
   });
+
+  /**
+   * Regressão: CardResponse.java devolve campos planos em camelCase
+   * (paymentMethodId, lastFourDigits, ...). O frontend consome o shape nativo do
+   * MP (snake_case, payment_method aninhado). Sem a conversão, card.payment_method?.id
+   * era undefined → a busca de parcelas do cartão salvo ia sem bin nem pmId → MP 400.
+   */
+  describe('cards.get', () => {
+    it('converte o shape plano camelCase do backend em Card snake_case aninhado', async () => {
+      (api.get as jest.Mock).mockResolvedValueOnce({
+        data: [
+          {
+            id: 'card-1',
+            lastFourDigits: '4444',
+            issuerName: 'Visa',
+            paymentMethodId: 'visa',
+            thumbnail: 'http://img/visa.png',
+            expirationMonth: 12,
+            expirationYear: 2030
+          }
+        ]
+      });
+
+      const cards = await authService.cards.get();
+
+      expect(cards).toHaveLength(1);
+      // payment_method.id é o campo que alimenta parcelas + checkout de cartão salvo.
+      expect(cards[0].payment_method?.id).toBe('visa');
+      expect(cards[0].last_four_digits).toBe('4444');
+      expect(cards[0].expiration_month).toBe(12);
+      expect(cards[0].expiration_year).toBe(2030);
+    });
+
+    it('omite payment_method quando o backend não envia paymentMethodId', async () => {
+      (api.get as jest.Mock).mockResolvedValueOnce({
+        data: [{ id: 'card-err', lastFourDigits: '0000' }]
+      });
+
+      const cards = await authService.cards.get();
+
+      expect(cards[0].payment_method).toBeUndefined();
+    });
+
+    it('retorna lista vazia quando a requisição falha', async () => {
+      (api.get as jest.Mock).mockRejectedValueOnce(new Error('network'));
+
+      const cards = await authService.cards.get();
+
+      expect(cards).toEqual([]);
+    });
+  });
 });

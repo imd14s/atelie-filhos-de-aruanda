@@ -527,4 +527,59 @@ describe('OrderDetailModal Component - DDT', () => {
     });
   });
     });
+
+    describe('Valor cobrado com juros (paidAmount)', () => {
+      it('[JUROS01] Exibe "Cobrado com juros" e a parcela calculada sobre o paidAmount', () => {
+        const mockOrder = createMockOrder({
+          paymentMethod: 'CARD',
+          installments: 2,
+          totalAmount: 100,
+          shippingCost: 0,
+          discount: 0,
+          finalTotal: 100,
+          paidAmount: 110, // 2x com juros
+        });
+
+        render(<OrderDetailModal isOpen order={mockOrder} onClose={mockOnClose} />);
+
+        // Mostra o valor efetivamente cobrado (com juros) além do total base.
+        expect(screen.getByText(/Cobrado com juros/i)).toBeInTheDocument();
+        expect(screen.getByText(/R\$\s*110,00/)).toBeInTheDocument();
+        // Parcela calculada sobre o cobrado (110/2 = 55,00), não sobre o base (50,00).
+        expect(screen.getByText(/2x de R\$\s*55,00/)).toBeInTheDocument();
+      });
+
+      it('[JUROS02] Sem juros (paidAmount ausente), não exibe a linha "Cobrado com juros"', () => {
+        const mockOrder = createMockOrder({
+          paymentMethod: 'PIX',
+          installments: 1,
+          paidAmount: undefined,
+        });
+
+        render(<OrderDetailModal isOpen order={mockOrder} onClose={mockOnClose} />);
+
+        expect(screen.queryByText(/Cobrado com juros/i)).not.toBeInTheDocument();
+      });
+
+      it('[JUROS03] Confirmação de reembolso mostra o valor cobrado (com juros)', () => {
+        const mockOrder = createMockOrder({
+          status: 'PAID',
+          paymentMethod: 'CARD',
+          installments: 2,
+          totalAmount: 100,
+          shippingCost: 0,
+          discount: 0,
+          finalTotal: 100,
+          paidAmount: 110,
+          refundId: undefined,
+        });
+
+        render(<OrderDetailModal isOpen order={mockOrder} onClose={mockOnClose} />);
+
+        fireEvent.click(screen.getByRole('button', { name: /Solicitar Reembolso/i }));
+
+        expect(screen.getByText(/Confirmação de Reembolso/i)).toBeInTheDocument();
+        expect(screen.getByText(/com juros de parcelamento/i)).toBeInTheDocument();
+      });
+    });
 });

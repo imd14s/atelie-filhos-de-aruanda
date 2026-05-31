@@ -109,6 +109,27 @@ class OrderServiceCoverageTest {
 	}
 
 	@Test
+	@DisplayName("refundOrder: estorna o valor COM JUROS (paidAmount), não o total base")
+	void refundOrder_usesPaidAmountWithInterest() {
+		Order order = createMockOrder(OrderStatus.PAID, "C", "E");
+		order.setTotalAmount(new BigDecimal("100.00")); // base, sem juros
+		order.setShippingCost(BigDecimal.ZERO);
+		order.setDiscount(BigDecimal.ZERO);
+		order.setPaidAmount(new BigDecimal("110.00")); // efetivamente cobrado em 2x (com juros)
+		when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
+		when(paymentService.refundPayment(anyString(), any())).thenReturn(TransactionResult.builder().error(false)
+				.status("refunded").rawPayload(Map.of("refund_id", "REF-INT")).build());
+		when(orderRepository.save(any())).thenReturn(order);
+
+		orderService.refundOrder(UUID.fromString(order.getId()), null);
+
+		org.mockito.ArgumentCaptor<BigDecimal> captor = org.mockito.ArgumentCaptor.forClass(BigDecimal.class);
+		verify(paymentService).refundPayment(eq("PAY-123"), captor.capture());
+		assertEquals(0, new BigDecimal("110.00").compareTo(captor.getValue()),
+				"estorno total deve usar paidAmount (110,00 com juros), nunca o finalTotal base (100,00)");
+	}
+
+	@Test
 	@DisplayName("refundOrder: Falha no pagamento")
 	void refundOrder_Failure() {
 		Order order = createMockOrder(OrderStatus.PAID, "C", "E");

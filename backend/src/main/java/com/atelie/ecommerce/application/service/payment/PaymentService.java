@@ -133,8 +133,8 @@ public class PaymentService {
 					cardMetadata);
 		}
 
-		return new PaymentResponse(result.getStatus(), "MERCADO_PAGO", result.getAmount(), result.isSandbox(),
-				metadata);
+		return new PaymentResponse(result.getStatus(), "MERCADO_PAGO", result.getAmount(), result.getPaidAmount(),
+				result.isSandbox(), metadata);
 	}
 
 	/**
