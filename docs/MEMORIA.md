@@ -4,6 +4,35 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - 409 ao substituir imagem de capa: índice único parcial de flag mutável (idx_product_media_cover) (2026-05-31)
+
+### Problema Identificado
+No dashboard, ao **substituir a imagem de capa** de uma variante, o `PATCH /products/{pid}/variants/{vid}` retornava **409 Conflict**. Log: `duplicate key value violates unique constraint "idx_product_media_cover"` (SQLState 23505), no INSERT da nova capa.
+
+### Causa Raiz
+O banco tinha um **índice único parcial** `CREATE UNIQUE INDEX idx_product_media_cover ON product_media (variant_id) WHERE is_cover = true` — "uma capa por variante". Em `ProductVariantService.syncMedia`, trocar a capa, numa **única transação**, remove a linha antiga (`is_cover=true`, órfã → DELETE) e insere a nova (`is_cover=true` → INSERT). O Hibernate ordena **todos os INSERTs antes dos DELETEs** no flush, então a nova capa é inserida enquanto a antiga ainda existe → duas linhas com a flag para o mesmo `variant_id` → Postgres rejeita (índice parcial é checado por statement). `GlobalExceptionHandler` traduz `DataIntegrityViolationException` em 409.
+
+Índice parcial sobre **flag booleana mutável** ("um true por grupo") é hostil a qualquer **swap** dentro de um flush — quebra na troca, não só na adição.
+
+### Por que nenhum teste pegou (schema divergente)
+O índice vive **só** na migration Flyway `V1` (não está no `@Entity`). O perfil de teste (`application-test.yml`) usa `ddl-auto: create-drop` com **Flyway desabilitado** → o schema de teste é gerado pelas entities e **nunca teve esse índice parcial**. Logo nem `@DataJpaTest` (DB real) reproduzia o 409. Camadas mock-based (`ProductVariantServiceDDTTest`, `ProductVariantControllerIntegrationTest` com `@MockBean` do service) também não exercitam o flush real.
+
+### Correção (a trava pertence à API, não ao DB)
+- Migration `V3__drop_partial_unique_flag_indexes.sql`: `DROP INDEX IF EXISTS idx_product_media_cover` **e** `idx_product_variant_main` (gêmeo: `product_variants (product_id) WHERE is_main=true`, mesma classe — `ProductService.syncImagesFromVariants` faz `forEach(v -> v.setIsMain(v == main))`, swap no mesmo flush).
+- O invariante "uma só capa / uma só principal" já é garantido na aplicação: `syncMedia` via `coverAssigned`; `update`/`delete`/`syncImagesFromVariants` via `resetMainVariant` + `setIsMain`. Nenhuma mudança de lógica necessária.
+- Auditoria das demais travas únicas: mantidas. São `id`/`email`-equivalentes — chaves naturais imutáveis (slug, code, sku, storage_key, name), one-to-one/dedup estáveis (carts user_id, saved_cards, user_event) e idempotência de concorrência (`uq_webhook_event` — DB-level correto aqui). Só as duas parciais de flag mutável foram removidas.
+
+### Teste de regressão
+`ProductVariantServiceDDTTest.update_ReplacesCover_KeepsExactlyOneCover` (aditivo): troca a capa removendo a antiga e enviando dois itens marcados como cover; exige **exatamente uma** capa após o sync (a primeira nova url), antiga removida e agendada para limpeza. **Dente provado**: removendo `&& !coverAssigned` do `syncMedia`, sobram duas capas e o teste quebra (BUILD FAILURE). Suíte completa: 4072 testes verdes, Checkstyle/PMD limpos.
+
+### Branch/Worktree
+`fix/media-cover-constraint` (worktree `../fix-media-cover-constraint`) a partir de `dev`.
+
+### Lição
+Índice único **parcial sobre flag booleana mutável** ("um true por grupo": capa, principal, default, ativo-único) não pertence ao banco — ele é checado por statement e quebra todo swap dentro de uma transação por causa da ordem fixa de flush do Hibernate (INSERT/UPDATE antes de DELETE). Esse invariante pertence à API. Travas de DB aceitáveis: PK/id, email e demais **chaves naturais imutáveis** + guardas de idempotência sob concorrência. Atenção extra: testes com `ddl-auto` + Flyway off não enxergam constraints que só existem nas migrations — divergência que esconde bugs de integridade.
+
+---
+
 ## Fix - Formatação "bizarra" do form de cartão em /perfil/cartoes (style instável remontava SecureFields) (2026-05-30)
 
 ### Problema Identificado
