@@ -13,9 +13,6 @@ interface ValidityChangeArg {
   errorMessages: { message: string; cause: string }[];
 }
 
-/** Prefixo para logs de diagnóstico — facilitar filtro no console do browser. */
-const DIAG_LOG = '[CheckoutCardForm]';
-
 export interface CheckoutCardFormHandle {
   /** Tokeniza o cartão e retorna token + payment_method_id. Retorna null em falha. */
   getToken: () => Promise<{ token: string; paymentMethodId: string } | null>;
@@ -88,15 +85,9 @@ const CheckoutCardForm = forwardRef<CheckoutCardFormHandle, CheckoutCardFormProp
    */
   const handleBinChange = useCallback((binData: BinChangeArg) => {
     const bin = binData?.bin || '';
-    console.warn(DIAG_LOG, 'binChange disparado pelo SDK:', { field: binData?.field, bin, binLength: bin.length });
     if (bin.length >= 6 && bin !== currentBinRef.current) {
       currentBinRef.current = bin;
-      console.warn(DIAG_LOG, 'BIN válido (>=6), repassando ao pai:', bin);
       onBinChangeRef.current?.(bin);
-    } else if (bin.length < 6) {
-      console.warn(DIAG_LOG, 'BIN curto demais (<6), ignorando. binLength:', bin.length);
-    } else {
-      console.warn(DIAG_LOG, 'BIN repetido (igual ao anterior), ignorando.');
     }
   }, []);
 
@@ -108,9 +99,7 @@ const CheckoutCardForm = forwardRef<CheckoutCardFormHandle, CheckoutCardFormProp
    */
   const handleValidityChange = useCallback((data: ValidityChangeArg) => {
     const isValid = data.errorMessages.length === 0;
-    console.warn(DIAG_LOG, 'validityChange:', { field: data.field, isValid, errorCount: data.errorMessages.length, errors: data.errorMessages });
     if (isValid && currentBinRef.current.length >= 6) {
-      console.warn(DIAG_LOG, 'Campo válido + BIN disponível. BIN:', currentBinRef.current);
       onBinChangeRef.current?.(currentBinRef.current);
     }
   }, []);

@@ -26,6 +26,9 @@ export interface PaymentInfo {
     status: string;
     provider: string;
     amount: number;
+    // Valor efetivamente cobrado pelo MP (com juros de parcelamento). Ausente em
+    // pagamentos ainda não liquidados (ex.: PIX pendente).
+    paidAmount?: number;
     sandbox: boolean;
     metadata: {
         qr_code?: string;
@@ -65,8 +68,6 @@ export interface PaymentInstallmentsResponse {
     issuer: {
         id: string;
         name: string;
-    };
-    processing_mode: string;
-    merchant_account_id?: string;
+    } | null;
     payer_costs: InstallmentOption[];
 }

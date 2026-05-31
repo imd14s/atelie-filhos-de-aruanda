@@ -18,9 +18,6 @@ import { getFriendlyPaymentError } from '../utils/paymentUtils';
 import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, calculateInstallmentInterest, CartItemForTotals } from '../utils/checkoutCalculations';
 import { useToast } from '../context/ToastContext';
 
-/** Prefixo para logs de diagnóstico do fluxo de parcelas. */
-const DIAG_LOG = '[Checkout-Parcelas]';
-
 interface CheckoutFormData {
     email: string;
     nome: string;
@@ -129,6 +126,10 @@ const CheckoutPage: React.FC = () => {
   const [installmentOptions, setInstallmentOptions] = useState<InstallmentOption[]>([]);
   const [selectedInstallments, setSelectedInstallments] = useState<number | null>(null);
   const [fetchingInstallments, setFetchingInstallments] = useState<boolean>(false);
+  // payment_method_id (bandeira: visa/master/elo...) detectado pelo BIN via API de parcelas.
+  // O token do createCardToken não traz esse campo, mas o backend exige ele para validar
+  // parcelas > 1 (PaymentService.validateInstallments → MP installments).
+  const [detectedPaymentMethodId, setDetectedPaymentMethodId] = useState<string | null>(null);
 
     // Cálculos de preço — fórmula compartilhada com o backend (OrderService.createOrder).
     // Testes em src/utils/checkoutCalculations.test.ts congelam os cenários acumulativos.
@@ -333,27 +334,28 @@ useEffect(() => {
 
 
   const handleFetchInstallments = useCallback(async (amount: number, bin?: string, paymentMethodId?: string) => {
-    console.warn(DIAG_LOG, 'handleFetchInstallments chamado:', { amount, bin, paymentMethodId, isConfigured });
-    if (!isConfigured) {
-      console.warn(DIAG_LOG, 'ABORTADO: isConfigured=false. MP SDK ainda não inicializou.');
+    // Sem SDK inicializado ou sem valor a pagar (ex.: carrinho esvaziado após o
+    // pedido concluído) não há o que parcelar. O backend rejeita amount <= 0 (422),
+    // então nem disparamos a requisição.
+    if (!isConfigured || amount <= 0) {
       setInstallmentOptions([]);
       setSelectedInstallments(null);
+      setDetectedPaymentMethodId(null);
       return;
     }
     setFetchingInstallments(true);
     try {
       const installments = await configService.getInstallments(amount, bin, paymentMethodId);
-      console.warn(DIAG_LOG, 'Resposta da API de parcelas:', { installmentsCount: installments?.length, firstPayerCosts: installments?.[0]?.payer_costs?.length });
       if (installments && installments.length > 0) {
         setInstallmentOptions(installments[0].payer_costs);
         setSelectedInstallments(installments[0].payer_costs.length > 0 ? installments[0].payer_costs[0].installments : null);
+        setDetectedPaymentMethodId(installments[0].payment_method_id);
       } else {
-        console.warn(DIAG_LOG, 'API retornou vazio/null. Limpando opções.');
         setInstallmentOptions([]);
         setSelectedInstallments(null);
+        setDetectedPaymentMethodId(null);
       }
-    } catch (fetchInstallmentsError) {
-      console.error(DIAG_LOG, 'Erro ao buscar parcelas:', fetchInstallmentsError);
+    } catch {
       setInstallmentOptions([]);
       setSelectedInstallments(null);
     } finally {
@@ -374,19 +376,20 @@ useEffect(() => {
   // Refs estáveis garantem identidade fixa (deps = []) → prop onBinChange nunca muda
   // → CheckoutCardForm não remonta o iframe.
   const handleBinChange = useCallback((bin: string) => {
-    console.warn(DIAG_LOG, 'handleBinChange recebido do CheckoutCardForm:', { bin, total: totalRef.current });
     handleFetchInstallmentsRef.current(totalRef.current, bin);
   }, []);
 
-  // Efeito para buscar parcelas ao selecionar cartão salvo
+  // Efeito para buscar parcelas ao selecionar cartão salvo. Não roda após o pedido
+  // concluído (successOrder) nem com total zerado — evita requisição inútil na
+  // limpeza do carrinho pós-compra.
   useEffect(() => {
-    if (!isAddingNewCard && selectedCardId && formData.metodoPagamento === 'card') {
+    if (!successOrder && !isAddingNewCard && selectedCardId && formData.metodoPagamento === 'card' && total > 0) {
       const card = savedCards?.find(category => category.id === selectedCardId);
       if (card) {
         handleFetchInstallments(total, undefined, card.payment_method?.id);
       }
     }
-  }, [selectedCardId, isAddingNewCard, formData.metodoPagamento, total, savedCards, handleFetchInstallments]);
+  }, [successOrder, selectedCardId, isAddingNewCard, formData.metodoPagamento, total, savedCards, handleFetchInstallments]);
 
 
 
@@ -693,7 +696,9 @@ const handleRemoveCoupon = () => {
         }
 
         order.paymentToken = cardTokenData.token;
-        order.paymentMethodId = cardTokenData.paymentMethodId;
+        // O token do MP não devolve payment_method_id; usamos o detectado pelo BIN
+        // (API de parcelas) como fonte confiável da bandeira do cartão.
+        order.paymentMethodId = cardTokenData.paymentMethodId || detectedPaymentMethodId || undefined;
         order.installments = selectedInstallments ?? 1;
 
         const result = await orderService.createOrder(order);
