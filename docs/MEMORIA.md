@@ -4,6 +4,32 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - 404 ao trocar imagem de capa: dois mecanismos de sync de mídia conflitando (2026-05-31)
+
+### Problema Identificado
+Após resolver o 409 (índice parcial), trocar a capa de uma variante passou a dar `DELETE /api/media/42 → 404` e o save abortava ("não refletiu no backend"). O id `42` é de `media_assets` (Long), não da `product_media` (UUID) da variante.
+
+### Causa Raiz
+`ProductForm.syncVariantsToBackend` reconciliava a mídia **duas vezes**:
+1. **PATCH da variante** (`buildVariantMediaPayload`) — replace por URL: remove a antiga, adiciona a nova, define capa (`isCover = isMain`), e o backend (`ProductVariantService.syncMedia`) agenda limpeza dos URLs órfãos. **Caminho canônico e funcional.**
+2. **`syncMediaToBackend`** (`productMediaSync.ts`) — `DELETE /api/media/{id}` + `setAsCover`, rodando **depois** do PATCH. Tentava deletar a mídia que o PATCH **já havia removido** → 404. Além disso usa contrato diferente: `DELETE /api/media/{id}` é `@PathVariable Long id` sobre `media_assets`, enquanto a mídia da variante é `product_media`/URL. O `ProductMediaResponse.id` expõe o id do `media_asset`, que para esse item não existia (uploads via local-media não casavam) → 404.
+
+### Teste divergente
+`ProductForm.syncMedia.test.ts` (mock) afirmava `MediaService.delete` chamado com **UUID** — contrato que o backend (`Long`/`media_assets`) nunca cumpriu. Verde falso, nunca modelou o 404 real.
+
+### Correção
+- Removido o segundo passo: `syncMediaToBackend` (chamada + import) no `ProductForm.tsx`; deletados `productMediaSync.ts` e `ProductForm.syncMedia.test.ts`. `MediaService.delete`/`setAsCover` ficam sem uso (mantidos no service).
+- A mídia passa a ser reconciliada **só** pelo PATCH da variante (replace por URL) — add/remove/reorder/capa/limpeza, tudo num passo race-safe.
+- Regressão: cenário `T04` em `buildVariantMediaPayload.test.ts` (troca de capa: antiga removida do estado, nova enviada como capa única → payload emite só a nova como cover).
+
+### Validação
+Dashboard: typecheck + lint limpos, 369 testes verdes, build OK. Branch `fix/product-media-double-sync` a partir de `dev`.
+
+### Lição
+Evite dois caminhos paralelos reconciliando o mesmo recurso. A reconciliação por URL (PATCH replace, server-side cleanup) é a fonte de verdade da mídia da variante; o sync granular por `media_asset` id era legado, divergia de contrato (Long×UUID, `media_assets`×`product_media`) e corria com o PATCH. Quando um PATCH-replace já cobre add/remove/cover, um passo granular adicional só introduz corrida e 404.
+
+---
+
 ## Fix - Dashboard deslogava no reload (F5) após 15 min: /auth/me classificado como auth-flow (2026-05-31)
 
 ### Problema Identificado

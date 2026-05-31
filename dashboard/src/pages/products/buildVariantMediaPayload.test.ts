@@ -68,6 +68,22 @@ const matrix: readonly MediaPayloadScenario[] = [
       { url: 'http://h/b.jpg', type: 'IMAGE', isCover: true, sortOrder: 1 },
     ],
   },
+  {
+    // Regressão do 404 na troca de capa: a capa antiga é removida do estado e a
+    // nova entra como única mídia (isMain). O replace por URL do PATCH é a ÚNICA
+    // reconciliação — emite só a nova capa, e o backend remove/limpa a antiga.
+    // Antes existia um 2º passo (DELETE /media/{id} em media_assets) que corria
+    // depois e dava 404 na linha que o PATCH já havia removido.
+    scenarioId: 'T04',
+    description: 'troca de capa: antiga removida do estado, nova enviada como capa única',
+    media: [
+      { id: undefined, url: 'http://h/new-cover.jpg', type: 'IMAGE', isMain: true, isCover: false },
+    ],
+    resolve: identity,
+    expected: [
+      { url: 'http://h/new-cover.jpg', type: 'IMAGE', isCover: true, sortOrder: 0 },
+    ],
+  },
 ];
 
 describe('buildVariantMediaPayload — campo media do PATCH de variante', () => {

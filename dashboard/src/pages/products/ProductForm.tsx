@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ProductService } from '../../services/ProductService';
-import { syncMediaToBackend } from './productMediaSync';
 import { buildVariantMediaPayload } from './buildVariantMediaPayload';
 import { CategoryService } from '../../services/CategoryService';
 import ReviewService from '../../services/ReviewService';
@@ -322,8 +321,8 @@ const loadCategories = useCallback(async () => {
         setCurrentMedia([{ ...existingMedia, isMain: true }]);
       } else {
         // Mídia legada: a variante só tem imageUrl, sem registro na tabela media.
-        // Não fabricar id a partir da URL — id é UUID do backend ou ausente. Com id
-        // ausente, syncMediaToBackend não tenta DELETE /media/{url} (não há registro a remover).
+        // Não fabricar id a partir da URL — a reconciliação no save é por URL
+        // (PATCH da variante com replace), não por id.
         setCurrentMedia([{ url: variant.imageUrl, isMain: true, type: 'IMAGE', isCover: false }]);
       }
     } else {
@@ -621,10 +620,12 @@ const buildVariantPatchPayload = (
  * - new (id starts with "temp-") → POST /products/{pid}/variants
  * - kept → PATCH /products/{pid}/variants/{vid}
  *
- * Media mutations use granular endpoints (option B):
- * - deleted media → DELETE /media/{id} (F4C)
- * - cover swap → PATCH /media/{id}/cover (F4D)
- * Each operation is independent and race-safe.
+ * Media (add / remove / reorder / cover) is reconciled entirely by the
+ * variant PATCH payload, which carries the full media list with replace
+ * semantics (matched by URL on the backend; orphan URLs are cleaned up
+ * server-side). There is no separate granular media-sync pass: a second pass
+ * deleting media_assets by id raced the PATCH and 404'd on rows the PATCH had
+ * already removed.
  *
  * Variants are submitted in two passes to keep the main-variant unique
  * index happy: first the ones being demoted (isMain=false), then the new
@@ -694,8 +695,6 @@ const syncVariantsToBackend = async (
       buildVariantPatchPayload(variant, true, resolveUrl),
     );
   }
-
-  await syncMediaToBackend(original, current, resolveUrl);
 };
 
 const onSubmit: SubmitHandler<FormData> = async (data) => {
