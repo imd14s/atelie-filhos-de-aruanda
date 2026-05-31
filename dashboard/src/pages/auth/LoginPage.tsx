@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form';
 import { useAuth } from '../../context/AuthContext';
 import { AuthService } from '../../services/AuthService';
 import { useNavigate } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../context/ToastContext';
 
@@ -18,25 +18,11 @@ import { useToast } from '../../context/ToastContext';
  */
 export function LoginPage() {
   const { register, handleSubmit, formState: { errors } } = useForm<{ email: string; password: string }>();
-  const { login, isSessionExpired } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const { addToast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
-  const [showSessionExpired, setShowSessionExpired] = useState(false);
-
-  /**
-   * Checks on mount whether the user was redirected here because the
-   * session expired (either via the AuthContext flag or the sessionStorage
-   * marker set by the axios interceptor). Shows a one-time info banner.
-   */
-  useEffect(() => {
-    const sessionExpiredFlag = sessionStorage.getItem('sessionExpired');
-    if (sessionExpiredFlag === 'true' || isSessionExpired) {
-      setShowSessionExpired(true);
-      sessionStorage.removeItem('sessionExpired');
-    }
-  }, [isSessionExpired]);
 
   /**
    * Handles form submission for login.
@@ -47,8 +33,7 @@ export function LoginPage() {
    * @param data - Form data containing email and password
    */
   const onSubmit = async (data: { email: string; password: string }) => {
-      setLoginError(null);
-      setShowSessionExpired(false);
+    setLoginError(null);
     setIsLoading(true);
     try {
       const userProfile = await AuthService.login(data);
@@ -68,12 +53,6 @@ export function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-100">
       <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
         <h2 className="text-2xl font-bold mb-6 text-center text-gray-800">Acesso Administrativo</h2>
-
-      {showSessionExpired && (
-        <div className="bg-indigo-50 border border-indigo-200 text-indigo-700 px-4 py-3 rounded-lg text-sm mb-4">
-          Sua sessão expirou. Faça login novamente para continuar.
-        </div>
-      )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {loginError && (
