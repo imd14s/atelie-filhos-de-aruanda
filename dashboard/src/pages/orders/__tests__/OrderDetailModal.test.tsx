@@ -529,7 +529,7 @@ describe('OrderDetailModal Component - DDT', () => {
     });
 
     describe('Valor cobrado com juros (paidAmount)', () => {
-      it('[JUROS01] Exibe "Cobrado com juros" e a parcela calculada sobre o paidAmount', () => {
+      it('[JUROS01] Total do Pedido é o valor cobrado e há linha informativa de Juros', () => {
         const mockOrder = createMockOrder({
           paymentMethod: 'CARD',
           installments: 2,
@@ -537,19 +537,27 @@ describe('OrderDetailModal Component - DDT', () => {
           shippingCost: 0,
           discount: 0,
           finalTotal: 100,
-          paidAmount: 110, // 2x com juros
+          paidAmount: 110, // 2x com juros (juros = 10)
         });
 
         render(<OrderDetailModal isOpen order={mockOrder} onClose={mockOnClose} />);
 
-        // Mostra o valor efetivamente cobrado (com juros) além do total base.
-        expect(screen.getByText(/Cobrado com juros/i)).toBeInTheDocument();
+        // O Total do Pedido reflete o valor efetivamente cobrado (110,00), não o base (100,00).
         expect(screen.getByText(/R\$\s*110,00/)).toBeInTheDocument();
+        // Juros aparece apenas como linha informativa no resumo (como frete/desconto).
+        expect(screen.getByText(/Juros:/i)).toBeInTheDocument();
+        expect(screen.getByText(/\+\s*R\$\s*10,00/)).toBeInTheDocument();
+        // Não expõe o rótulo "Cobrado com juros".
+        expect(screen.queryByText(/Cobrado com juros/i)).not.toBeInTheDocument();
         // Parcela calculada sobre o cobrado (110/2 = 55,00), não sobre o base (50,00).
         expect(screen.getByText(/2x de R\$\s*55,00/)).toBeInTheDocument();
+        // VGV (valor base, sem juros) como último item informativo da tabela.
+        expect(screen.getByText('VGV')).toBeInTheDocument();
+        // R$ 100,00 aparece no Subtotal e no VGV (ambos = base).
+        expect(screen.getAllByText(/R\$\s*100,00/).length).toBeGreaterThanOrEqual(2);
       });
 
-      it('[JUROS02] Sem juros (paidAmount ausente), não exibe a linha "Cobrado com juros"', () => {
+      it('[JUROS02] Sem juros (paidAmount ausente), não exibe a linha "Juros:"', () => {
         const mockOrder = createMockOrder({
           paymentMethod: 'PIX',
           installments: 1,
@@ -558,7 +566,7 @@ describe('OrderDetailModal Component - DDT', () => {
 
         render(<OrderDetailModal isOpen order={mockOrder} onClose={mockOnClose} />);
 
-        expect(screen.queryByText(/Cobrado com juros/i)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Juros:/i)).not.toBeInTheDocument();
       });
 
       it('[JUROS03] Confirmação de reembolso mostra o valor cobrado (com juros)', () => {
