@@ -45,6 +45,15 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
 
     if (!order) return null;
 
+    const formatBRL = (value: number) =>
+        new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+    // Total base (produtos + frete − desconto). chargedTotal = valor efetivamente cobrado
+    // pelo provedor (com juros de parcelamento), quando o pagamento já foi liquidado.
+    const baseTotal = order.finalTotal ?? ((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0));
+    const chargedTotal = order.paidAmount ?? baseTotal;
+    const interestAmount = order.paidAmount != null ? order.paidAmount - baseTotal : 0;
+    const hasInterest = interestAmount > 0.009;
+
     const handleCreateReverseLogistics = async () => {
         if (!order) return;
         
@@ -67,13 +76,13 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
         setIsRefunding(true);
         try {
             const result = await OrderService.refund(order.id);
-            alert(`Reembolso processado com sucesso!\nID: ${result.refundId}`);
+            addToast(`Reembolso processado com sucesso! ID: ${result.refundId}`, 'success');
             setShowRefundConfirm(false);
             onClose();
         } catch (error: unknown) {
             const axiosErr = error as { response?: { data?: { message?: string } } };
             const _message = axiosErr?.response?.data?.message || 'Ocorreu um erro ao processar o reembolso.';
-            alert(_message);
+            addToast(_message, 'error');
         } finally {
             setIsRefunding(false);
         }
@@ -172,24 +181,35 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                             {(order.discount && order.discount > 0) ? (
                                 <div className="flex justify-between text-sm text-emerald-400 font-bold">
                                     <span>Desconto:</span>
-                                    <span>- {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.discount)}</span>
+                                    <span>- {formatBRL(order.discount)}</span>
+                                </div>
+                            ) : null}
+                            {hasInterest ? (
+                                <div className="flex justify-between text-sm text-amber-400 font-bold">
+                                    <span>Juros:</span>
+                                    <span>+ {formatBRL(interestAmount)}</span>
                                 </div>
                             ) : null}
                             <div className="pt-3 border-t border-gray-800 flex justify-between items-end">
                                 <div className="flex flex-col">
                                     <span className="text-[10px] uppercase font-bold text-gray-500">Total do Pedido</span>
                                     <span className="text-2xl font-black text-white">
-                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.finalTotal ?? ((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0)))}
+                                        {formatBRL(chargedTotal)}
                                     </span>
                                 </div>
                                 {order.paymentMethod && (
                                     <div className="flex flex-col items-end">
                                         <span className="text-[10px] uppercase font-bold text-gray-500">Método</span>
               <span className="text-xs font-bold bg-indigo-500/20 text-indigo-400 px-2 py-1 rounded-md border border-indigo-500/30">
-                {order.paymentMethod.toUpperCase()} {order.installments && order.installments > 1 ? `(${order.installments}x de ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format((order.finalTotal ?? ((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0))) / order.installments)})` : ''}
+                {order.paymentMethod.toUpperCase()} {order.installments && order.installments > 1 ? `(${order.installments}x de ${formatBRL(chargedTotal / order.installments)})` : ''}
               </span>
                                     </div>
                                 )}
+                            </div>
+                            {/* VGV: Valor Geral de Vendas (base, sem juros de parcelamento) — receita da loja. */}
+                            <div className="pt-2 border-t border-gray-800/50 flex justify-between text-[11px] text-gray-500">
+                                <span className="uppercase font-bold tracking-wider" title="Valor Geral de Vendas — base sem juros de parcelamento">VGV</span>
+                                <span className="font-semibold text-gray-400">{formatBRL(baseTotal)}</span>
                             </div>
                         </div>
                     </div>
@@ -461,7 +481,9 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                         <div>
                                             <p className="text-sm font-bold text-amber-800 mb-1">Confirmação de Reembolso</p>
                                             <p className="text-xs text-amber-600">
-                                                Essa ação irá solicitar o estorno integral do pagamento via Mercado Pago. O valor será devolvido ao cliente.
+                                                Essa ação irá solicitar o estorno integral via Mercado Pago no valor de{' '}
+                                                <strong className="text-amber-800">{formatBRL(chargedTotal)}</strong>
+                                                {hasInterest ? ' (com juros de parcelamento)' : ''}, devolvido ao cliente.
                                                 <strong className="block mt-1">Essa ação não pode ser desfeita.</strong>
                                             </p>
                                         </div>

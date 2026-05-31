@@ -186,6 +186,26 @@ export const orderService = {
   }
 };
 
+/**
+ * Shape cru devolvido por InstallmentsResponse.java (camelCase, envelopado em `options`).
+ * Convertido em PaymentInstallmentsResponse[] por configService.getInstallments.
+ */
+interface BackendInstallmentsResponse {
+    options: Array<{
+        paymentMethodId: string;
+        paymentTypeId: string;
+        issuer: { id: string; name: string } | null;
+        payerCosts: Array<{
+            installments: number;
+            installmentRate: number;
+            discountRate: number;
+            installmentAmount: number;
+            totalAmount: number;
+            recommendedMessage: string;
+        }>;
+    }>;
+}
+
 export const configService = {
     getMercadoPagoPublicKey: async (): Promise<MercadoPagoConfig | null> => {
         try {
@@ -201,11 +221,25 @@ export const configService = {
 
     getInstallments: async (amount: number, bin?: string, paymentMethodId?: string): Promise<PaymentInstallmentsResponse[] | null> => {
         try {
-            const response = await api.get(`/config/public/mercado-pago/installments`, {
+            const response = await api.get<BackendInstallmentsResponse>(`/config/public/mercado-pago/installments`, {
                 params: { amount, bin, paymentMethodId },
                 headers: TENANT_HEADER
             });
-            return response.data;
+            // O backend devolve { options: [...] } em camelCase (InstallmentsResponse.java).
+            // O restante do frontend (tipos, utils, componentes) consome o shape nativo do
+            // Mercado Pago: array de payment_methods em snake_case. Adaptamos aqui na borda.
+            return response.data.options.map(option => ({
+                payment_method_id: option.paymentMethodId,
+                payment_type_id: option.paymentTypeId,
+                issuer: option.issuer,
+                payer_costs: option.payerCosts.map(cost => ({
+                    installments: cost.installments,
+                    installment_amount: cost.installmentAmount,
+                    total_amount: cost.totalAmount,
+                    recommended_message: cost.recommendedMessage,
+                    installment_rate: cost.installmentRate
+                }))
+            }));
         } catch (error) {
   console.error("[configService] Error fetching dynamic installments:", error);
             return null;

@@ -224,14 +224,15 @@ Map<String, Object> itemMap = new HashMap<>();
 		ServiceResult result = orchestrator.execute(ServiceType.PAYMENT, request, environment);
 
 		TransactionResult transactionResult = mapToTransactionResult(result);
-if (isLiveMode && transactionResult != null) {
-      return TransactionResult.builder().externalId(transactionResult.getExternalId())
-          .externalReference(transactionResult.getExternalReference()).status(transactionResult.getStatus())
-          .statusDetail(transactionResult.getStatusDetail()).paymentMethodId(transactionResult.getPaymentMethodId()).amount(transactionResult.getAmount())
-          .qrCode(transactionResult.getQrCode()).qrCodeBase64(transactionResult.getQrCodeBase64()).ticketUrl(transactionResult.getTicketUrl())
-          .error(transactionResult.isError()).errorMessage(transactionResult.getErrorMessage()).sandbox(false)
-          .rawPayload(transactionResult.getRawPayload()).build();
-    }
+		if (isLiveMode && transactionResult != null) {
+			return TransactionResult.builder().externalId(transactionResult.getExternalId())
+				.externalReference(transactionResult.getExternalReference()).status(transactionResult.getStatus())
+				.statusDetail(transactionResult.getStatusDetail()).paymentMethodId(transactionResult.getPaymentMethodId()).amount(transactionResult.getAmount())
+				.paidAmount(transactionResult.getPaidAmount()).installments(transactionResult.getInstallments())
+				.qrCode(transactionResult.getQrCode()).qrCodeBase64(transactionResult.getQrCodeBase64()).ticketUrl(transactionResult.getTicketUrl())
+				.error(transactionResult.isError()).errorMessage(transactionResult.getErrorMessage()).sandbox(false)
+				.rawPayload(transactionResult.getRawPayload()).build();
+		}
     return transactionResult;
 	}
 
@@ -240,6 +241,19 @@ if (isLiveMode && transactionResult != null) {
 			return TransactionResult.builder().error(true).errorMessage("Resultado vazio do gateway.").build();
 
 		Map<String, Object> payload = result.payload();
+
+		BigDecimal paidAmount = null;
+		if (payload.get("total_paid_amount") != null) {
+			paidAmount = new BigDecimal(payload.get("total_paid_amount").toString());
+		} else if (payload.get("transaction_details") instanceof Map<?, ?> txDetails
+				&& txDetails.get("total_paid_amount") != null) {
+			paidAmount = new BigDecimal(txDetails.get("total_paid_amount").toString());
+		}
+
+		Integer installments = null;
+		if (payload.get("installments") instanceof Number instNum) {
+			installments = instNum.intValue();
+		}
 		return TransactionResult.builder().externalId(payload.get("id") != null ? payload.get("id").toString() : null)
 				.externalReference(
 						payload.get("external_reference") != null ? payload.get("external_reference").toString() : null)
@@ -249,6 +263,8 @@ if (isLiveMode && transactionResult != null) {
 				.amount(payload.get("transaction_amount") != null
 						? new BigDecimal(payload.get("transaction_amount").toString())
 						: null)
+				.paidAmount(paidAmount)
+				.installments(installments)
 				.qrCode((String) payload.get("qr_code")).qrCodeBase64((String) payload.get("qr_code_base64"))
 				.ticketUrl((String) payload.get("ticket_url")).error(!result.success())
 				.errorMessage((String) payload.get("message")).rawPayload(payload).build();

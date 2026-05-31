@@ -3,7 +3,7 @@ import { api } from '../api/axios';
 export interface StaffNotificationConfig {
   id?: string;
   userId: string;
-  eventType: 'ORDER_PLACED' | 'ORDER_CANCELLED' | 'NEW_BLOG_COMMENT' | 'NEW_PRODUCT_REVIEW';
+  eventType: 'ORDER_PLACED' | 'ORDER_CANCELLED' | 'NEW_BLOG_COMMENT' | 'NEW_PRODUCT_REVIEW' | 'NEW_CONTACT_MESSAGE';
   enabled: boolean;
 }
 

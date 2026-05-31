@@ -15,6 +15,8 @@ shippingIdExternal?: string;
 paymentMethod?: string;
 discount?: number;
 couponCode?: string;
+/** Valor efetivamente cobrado pelo provedor (com juros de parcelamento). Null em pagamentos não liquidados (ex.: PIX pendente). */
+paidAmount?: number;
 items?: OrderItem[];
 cancelReason?: string;
 reverseTrackingCode?: string;

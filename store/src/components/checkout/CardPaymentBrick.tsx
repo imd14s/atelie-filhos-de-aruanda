@@ -84,11 +84,17 @@ const CardPaymentBrick: React.FC<CardPaymentBrickProps> = ({
       style: {
         theme: 'default' as const,
         customVariables: {
-          baseColor: '#0f2A44',              // azul-profundo do site
+          // `baseColor` é a cor de destaque do Brick e controla a BORDA DO INPUT
+          // EM FOCO. Em dourado para o foco ficar dourado (o foco não vem do
+          // outlineSecondaryColor, como se viu na prática). O botão "Pagar" do MP
+          // fica oculto no checkout (hidePaymentButton), então não há botão
+          // visível para dourar.
+          baseColor: '#C9A24D',              // dourado-suave — borda em foco
           baseColorFirstVariant: '#C9A24D',  // dourado-suave
           baseColorSecondVariant: '#0f2A44',
-          outlinePrimaryColor: '#C9A24D',
-          outlineSecondaryColor: '#0f2A44',
+          // Borda dos inputs em REPOUSO (outline) — discreta (azul/10 ~ alpha 1A).
+          outlinePrimaryColor: '#0f2A441A',
+          outlineSecondaryColor: '#C9A24D',
           errorColor: '#dc2626',
           successColor: '#16a34a',
           buttonTextColor: '#FFFFFF',
@@ -98,9 +104,12 @@ const CardPaymentBrick: React.FC<CardPaymentBrickProps> = ({
       },
       texts: {
         cardNumber: { label: 'NÚMERO DO CARTÃO' },
-        expirationDate: { label: 'VENCIMENTO' },
+        // Sobrescreve o placeholder padrão 'mm/aa' do SDK para 'MM/AA' —
+        // `formInputsTextTransform: 'uppercase'` afeta o valor digitado dentro
+        // do iframe, mas NÃO o placeholder herdado dos textos default do MP.
+        expirationDate: { label: 'VENCIMENTO', placeholder: 'MM/AA' },
         securityCode: { label: 'CVV' },
-        cardholderName: { label: 'TITULAR', placeholder: 'Como impresso no cartão' },
+        cardholderName: { label: 'TITULAR', placeholder: 'COMO IMPRESSO NO CARTÃO' },
         ...(submitText ? { formSubmit: submitText } : {}),
       },
     };
@@ -130,15 +139,24 @@ const CardPaymentBrick: React.FC<CardPaymentBrickProps> = ({
     }
   }, [currentAmount, lockedAmount]);
 
+  // Wrapper class "mp-cardform-uppercase" alvo da regra CSS em store/src/index.css
+  // que força text-transform: uppercase em qualquer <input> visível fora do iframe
+  // do Mercado Pago — principalmente o campo "Titular do Cartão" (cardholderName),
+  // que na sdk-react@1.0.7 é renderizado como input HTML normal (não PCI iframe).
+  // Para os campos PCI (número, vencimento, CVV) que ficam em iframes cross-origin,
+  // o uppercase é entregue via `customVariables.formInputsTextTransform` acima —
+  // CSS externo não atravessa o iframe.
   return (
-    <CardPayment
-      id={brickId}
-      initialization={initialization}
-      customization={customization}
-      onReady={onReady}
-      onSubmit={onSubmit}
-      onError={onError}
-    />
+    <div className="mp-cardform-uppercase">
+      <CardPayment
+        id={brickId}
+        initialization={initialization}
+        customization={customization}
+        onReady={onReady}
+        onSubmit={onSubmit}
+        onError={onError}
+      />
+    </div>
   );
 };
 

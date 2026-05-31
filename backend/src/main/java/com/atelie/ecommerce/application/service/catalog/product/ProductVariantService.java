@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -272,7 +273,19 @@ public class ProductVariantService {
         .map(ProductMediaEntity::getUrl)
         .toList();
 
-    variant.setMedia(nextMedia);
+    // A coleção `media` é @OneToMany(orphanRemoval = true): o Hibernate proíbe
+    // substituir a instância gerenciada (variant.setMedia(novo)) — isso dispara
+    // "A collection with cascade=all-delete-orphan was no longer referenced...".
+    // Mutamos a coleção existente in-place: clear() remove os órfãos (delete em
+    // cascata) e addAll() insere os mantidos/novos, preservando a identidade do
+    // PersistentSet rastreado pela sessão.
+    Set<ProductMediaEntity> managed = variant.getMedia();
+    if (managed == null) {
+      variant.setMedia(nextMedia);
+    } else {
+      managed.clear();
+      managed.addAll(nextMedia);
+    }
 
     if (!orphanUrls.isEmpty()) {
       mediaCleanupRegistrar.scheduleCleanup(orphanUrls);

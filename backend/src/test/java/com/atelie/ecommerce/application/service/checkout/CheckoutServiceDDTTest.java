@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -33,6 +35,8 @@ import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.payment.model.PaymentMetadata;
 import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
+import com.atelie.ecommerce.infrastructure.persistence.payment.JpaSavedCardRepository;
+import com.atelie.ecommerce.infrastructure.persistence.payment.entity.SavedCardEntity;
 
 /**
  * DDT: CheckoutServiceDDTTest - Matriz de Orquestração de Pagamentos e Pedidos.
@@ -51,6 +55,8 @@ class CheckoutServiceDDTTest {
 	private UserProfileService userProfileService;
 	@Mock
 	private CheckoutValidationService validationService;
+	@Mock
+	private JpaSavedCardRepository savedCardRepository;
 
 	@InjectMocks
 	private CheckoutService checkoutService;
@@ -136,7 +142,7 @@ class CheckoutServiceDDTTest {
 				when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
 
 				PaymentResponse paymentResponse = new PaymentResponse(scenario.paymentStatus(), "MERCADO_PAGO",
-						BigDecimal.valueOf(110), false, new PaymentMetadata(null, null, null, "ext-123", null, null));
+						BigDecimal.valueOf(110), null, false, new PaymentMetadata(null, null, null, "ext-123", null, null));
 				when(paymentService.processPayment(any())).thenReturn(paymentResponse);
 				when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
 
@@ -292,7 +298,7 @@ new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cid
             when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
 
             PaymentResponse paymentResponse = new PaymentResponse("pending", "MERCADO_PAGO",
-                    BigDecimal.valueOf(210), false, new PaymentMetadata(null, null, null, "ext-123", null, null));
+                    BigDecimal.valueOf(210), null, false, new PaymentMetadata(null, null, null, "ext-123", null, null));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
 
@@ -413,10 +419,226 @@ new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cid
             when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
 
             PaymentResponse paymentResponse = new PaymentResponse(scenario.paymentStatus(), "MERCADO_PAGO",
-                    BigDecimal.valueOf(110), false,
+                    BigDecimal.valueOf(110), null, false,
                     new PaymentMetadata(null, null, null, "ext-123", null, cardMetadata));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
+        }
+    }
+
+    /**
+     * Regressão: cartão pago com saveCard=true tinha que aparecer em
+     * /perfil/cartoes mas não aparecia. Causa: CustomerCardController.listCards
+     * filtra cartões do MP pela tabela local saved_cards; o checkout estava
+     * salvando o cartão no MP (via payer.type=customer) mas NÃO persistia o
+     * espelho em saved_cards, então o filtro excluía o cartão da resposta.
+     *
+     * Esta matriz garante a persistência idempotente do espelho local.
+     */
+    @Nested
+    @DisplayName("Persistência em saved_cards após checkout aprovado")
+    class SavedCardsPersistenceTests {
+
+        @org.junit.jupiter.api.Test
+        @DisplayName("[PC01] saveCard=true + card.id válido + cartão novo → persiste SavedCardEntity")
+        void saveCardTrueWithNewCardId_ShouldPersistEntity() {
+            UUID userId = UUID.randomUUID();
+            UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+            CheckoutProcessRequest request = persistenceRequest(true, "card_new_123");
+
+            PaymentMetadata.CardMetadata cardMetadata = new PaymentMetadata.CardMetadata("card_new_123", "4242", 12,
+                    2030, "JOAO SILVA");
+            stubFlow(cardMetadata);
+            when(savedCardRepository.findByUserIdAndGatewayCardId(eq(userId), eq("card_new_123")))
+                    .thenReturn(Optional.empty());
+
+            checkoutService.processCheckout(request, principal);
+
+            ArgumentCaptor<SavedCardEntity> captor = ArgumentCaptor.forClass(SavedCardEntity.class);
+            verify(savedCardRepository).save(captor.capture());
+            SavedCardEntity persisted = captor.getValue();
+            assertEquals(userId, persisted.getUserId());
+            assertEquals("card_new_123", persisted.getGatewayCardId());
+            assertEquals("4242", persisted.getLastFourDigits());
+            assertEquals(12, persisted.getExpirationMonth());
+            assertEquals(2030, persisted.getExpirationYear());
+        }
+
+        @org.junit.jupiter.api.Test
+        @DisplayName("[PC02] saveCard=true + cartão já em saved_cards → não duplica (idempotente)")
+        void saveCardTrueExistingCardId_ShouldNotDuplicate() {
+            UUID userId = UUID.randomUUID();
+            UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+            CheckoutProcessRequest request = persistenceRequest(true, "card_existing_456");
+
+            PaymentMetadata.CardMetadata cardMetadata = new PaymentMetadata.CardMetadata("card_existing_456", "1234", 6,
+                    2029, "JOAO SILVA");
+            stubFlow(cardMetadata);
+            when(savedCardRepository.findByUserIdAndGatewayCardId(eq(userId), eq("card_existing_456")))
+                    .thenReturn(Optional.of(SavedCardEntity.builder().userId(userId)
+                            .gatewayCardId("card_existing_456").build()));
+
+            checkoutService.processCheckout(request, principal);
+
+            verify(savedCardRepository, never()).save(any());
+        }
+
+        @org.junit.jupiter.api.Test
+        @DisplayName("[PC03] saveCard=true + card.id ausente na resposta MP → não persiste")
+        void saveCardTrueMissingCardId_ShouldNotPersist() {
+            UUID userId = UUID.randomUUID();
+            UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+            CheckoutProcessRequest request = persistenceRequest(true, null);
+
+            stubFlow(null);
+
+            checkoutService.processCheckout(request, principal);
+
+            verify(savedCardRepository, never()).save(any());
+            verify(savedCardRepository, never()).findByUserIdAndGatewayCardId(any(), any());
+        }
+
+        @org.junit.jupiter.api.Test
+        @DisplayName("[PC04] saveCard=false → não tenta persistir, nem checa existência")
+        void saveCardFalse_ShouldSkipPersistenceEntirely() {
+            UUID userId = UUID.randomUUID();
+            UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+            CheckoutProcessRequest request = persistenceRequest(false, "card_should_not_save");
+
+            PaymentMetadata.CardMetadata cardMetadata = new PaymentMetadata.CardMetadata("card_should_not_save", "5555",
+                    1, 2031, "JOAO SILVA");
+            stubFlow(cardMetadata);
+
+            checkoutService.processCheckout(request, principal);
+
+            verify(savedCardRepository, never()).save(any());
+            verify(savedCardRepository, never()).findByUserIdAndGatewayCardId(any(), any());
+        }
+
+@org.junit.jupiter.api.Test
+@DisplayName("[PC05] saveCard=true + card.id literal \"null\" string → trata como ausente, não persiste")
+void saveCardTrueLiteralNullString_ShouldNotPersist() {
+UUID userId = UUID.randomUUID();
+UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+CheckoutProcessRequest request = persistenceRequest(true, "null");
+
+PaymentMetadata.CardMetadata cardMetadata = new PaymentMetadata.CardMetadata("null", "0000", 1, 2030, "JOAO SILVA");
+stubFlow(cardMetadata);
+
+checkoutService.processCheckout(request, principal);
+
+verify(savedCardRepository, never()).save(any());
+}
+
+@org.junit.jupiter.api.Test
+@DisplayName("[PC06] saveCard=true + card.id numérico como String (\"1524839671\") → persiste normalmente")
+void saveCardTrueNumericStringId_ShouldPersist() {
+UUID userId = UUID.randomUUID();
+UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+CheckoutProcessRequest request = persistenceRequest(true, "visa");
+
+PaymentMetadata.CardMetadata cardMetadata = new PaymentMetadata.CardMetadata("1524839671", "4242", 12, 2030, "JOAO SILVA");
+stubFlow(cardMetadata);
+when(savedCardRepository.findByUserIdAndGatewayCardId(eq(userId), eq("1524839671")))
+.thenReturn(Optional.empty());
+
+checkoutService.processCheckout(request, principal);
+
+ArgumentCaptor<SavedCardEntity> captor = ArgumentCaptor.forClass(SavedCardEntity.class);
+verify(savedCardRepository).save(captor.capture());
+SavedCardEntity persisted = captor.getValue();
+assertEquals("1524839671", persisted.getGatewayCardId(),
+"Numeric card.id from Long→toString should persist as String");
+assertEquals("4242", persisted.getLastFourDigits());
+}
+
+@org.junit.jupiter.api.Test
+@DisplayName("[PC07] saveCard=true + card.id null no CardMetadata → não persiste, loga aviso")
+void saveCardTrueNullCardId_ShouldNotPersist() {
+UUID userId = UUID.randomUUID();
+UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+CheckoutProcessRequest request = persistenceRequest(true, "visa");
+
+stubFlow(null);
+
+checkoutService.processCheckout(request, principal);
+
+verify(savedCardRepository, never()).save(any());
+verify(savedCardRepository, never()).findByUserIdAndGatewayCardId(any(), any());
+}
+
+        private CheckoutProcessRequest persistenceRequest(boolean saveCard, String paymentMethodId) {
+            return new CheckoutProcessRequest("Joao", "joao@test.com", "card", paymentMethodId, "token", null,
+                    "12345678901", "CPF", "11988887777", 1,
+                    List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
+                    new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
+                            "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX"),
+                    null, BigDecimal.ZERO, saveCard, null, null, null, null, null, null);
+        }
+
+        private void stubFlow(PaymentMetadata.CardMetadata cardMetadata) {
+            Order mockOrder = Order.builder().id(UUID.randomUUID().toString()).status(OrderStatus.PENDING)
+                    .totalAmount(BigDecimal.valueOf(100)).shippingCost(BigDecimal.TEN).discount(BigDecimal.ZERO)
+                    .items(List.of()).build();
+            when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
+            PaymentResponse paymentResponse = new PaymentResponse("approved", "MERCADO_PAGO", BigDecimal.valueOf(110),
+                    null, false, new PaymentMetadata(null, null, null, "ext-123", null, cardMetadata));
+            when(paymentService.processPayment(any())).thenReturn(paymentResponse);
+            when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
+        }
+    }
+
+    /**
+     * Task #1 (juros): o valor com juros cobrado pelo MP (paidAmount /
+     * total_paid_amount) deve ser persistido na ordem JÁ na criação do checkout —
+     * não só depois, via webhook. Antes, o PaymentResponse não carregava paidAmount
+     * e a ordem nascia com o valor base (sem juros).
+     */
+    @Nested
+    @DisplayName("Task #1: persiste paidAmount (com juros) na criação")
+    class PaidAmountPersistenceTests {
+
+        @org.junit.jupiter.api.Test
+        @DisplayName("Cartão parcelado: grava o valor com juros do MP na ordem ao criar")
+        void shouldPersistInterestPaidAmountAtCreation() {
+            UUID userId = UUID.randomUUID();
+            UserPrincipal principal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+
+            CheckoutProcessRequest request = new CheckoutProcessRequest("Joao", "joao@test.com", "card", "visa",
+                    "token", null, "12345678901", "CPF", "11988887777", 2,
+                    List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
+                    new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
+                            "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX"),
+                    null, BigDecimal.ZERO, false, null, null, null, null, null, null);
+
+            String orderId = UUID.randomUUID().toString();
+            Order mockOrder = Order.builder().id(orderId).status(OrderStatus.PAID)
+                    .totalAmount(BigDecimal.valueOf(68.89)).shippingCost(BigDecimal.ZERO).discount(BigDecimal.ZERO)
+                    .items(List.of()).build();
+            when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
+
+            // MP devolve o valor base (amount) e o cobrado com juros (paidAmount = 75.53).
+            BigDecimal paidWithInterest = new BigDecimal("75.53");
+            PaymentResponse paymentResponse = new PaymentResponse("approved", "MERCADO_PAGO",
+                    BigDecimal.valueOf(68.89), paidWithInterest, false,
+                    new PaymentMetadata(null, null, null, "ext-999", null, null));
+            when(paymentService.processPayment(any())).thenReturn(paymentResponse);
+            when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
+
+            CheckoutResult result = checkoutService.processCheckout(request, principal);
+
+            // A persistência do valor cobrado (com juros) acontece na criação.
+            verify(orderService).updatePaymentInfo(UUID.fromString(orderId), "ext-999", paidWithInterest);
+            // E o valor com juros é propagado de volta ao cliente.
+            assertEquals(paidWithInterest, result.payment().paidAmount());
         }
     }
 }

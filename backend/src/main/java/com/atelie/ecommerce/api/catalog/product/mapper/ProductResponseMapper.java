@@ -11,9 +11,31 @@ import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
 import com.atelie.ecommerce.application.dto.catalog.product.ProductVariantResponse;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.infrastructure.persistence.media.JpaMediaAssetRepository;
 
 @Component
 public class ProductResponseMapper {
+
+	private final JpaMediaAssetRepository mediaAssetRepository;
+
+	public ProductResponseMapper(JpaMediaAssetRepository mediaAssetRepository) {
+		this.mediaAssetRepository = mediaAssetRepository;
+	}
+
+	/**
+	 * Resolve o id do media_asset a partir da URL (storageKey). O front usa esse id
+	 * em DELETE /media/{id} e PATCH /media/{id}/cover. Retorna null para URLs sem
+	 * registro em media_assets (ex.: mídia legada) — nesse caso o front apenas não
+	 * oferece deleção granular daquele item.
+	 */
+	private String resolveMediaId(String url) {
+		if (url == null) {
+			return null;
+		}
+		return mediaAssetRepository.findByStorageKey(url)
+				.map(asset -> String.valueOf(asset.getId()))
+				.orElse(null);
+	}
 
 	public ProductResponse toResponse(Product product) {
 		if (product == null)
@@ -85,7 +107,7 @@ public class ProductResponseMapper {
 		if (mediaList == null)
 			return new ArrayList<>();
         return mediaList.stream().map(
-            mediaItem -> ProductMediaResponse.builder().mediaUrl(mediaItem.getUrl()).type(mediaItem.getType()).isMain(mediaItem.isMain()).build())
+            mediaItem -> ProductMediaResponse.builder().id(resolveMediaId(mediaItem.getUrl())).mediaUrl(mediaItem.getUrl()).type(mediaItem.getType()).isMain(mediaItem.isMain()).build())
 				.collect(Collectors.toList());
 	}
 
@@ -98,8 +120,8 @@ public class ProductResponseMapper {
 			if (lower.endsWith(".mp4") || lower.endsWith(".webm") || lower.endsWith(".mov")) {
 				type = "VIDEO";
 			}
-			return ProductMediaResponse.builder().mediaUrl(mediaUrl).type(type).isMain(mediaUrl.equals(mainImageUrl))
-					.build();
+			return ProductMediaResponse.builder().id(resolveMediaId(mediaUrl)).mediaUrl(mediaUrl).type(type)
+					.isMain(mediaUrl.equals(mainImageUrl)).build();
 		}).collect(Collectors.toList());
 	}
 }

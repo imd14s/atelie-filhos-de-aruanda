@@ -3,6 +3,7 @@ package com.atelie.ecommerce.infrastructure.service.payment;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -120,7 +121,8 @@ if (cardBin != null && !cardBin.isBlank())
 			String paymentMethodId = coerceToString(request.getOrDefault("payment_method_id", "pix"));
 			String token = coerceToString(request.get("token"));
 			String cardId = coerceToString(request.get("cardId"));
-			String securityCode = coerceToString(request.get("securityCode"));
+			// securityCode (CVV) é deliberadamente ignorado aqui: o MP não aceita
+			// security_code em /v1/payments quando há token (o CVV já está no token).
 			String payerId = coerceToString(request.get("payer_id"));
 			String deviceId = coerceToString(request.get("device_id"));
 			String customerPhone = coerceToString(request.get("customerPhone"));
@@ -321,9 +323,10 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 
 			mpRequest.put("binary_mode", true);
 
-				if (securityCode != null && !securityCode.isBlank()) {
-					mpRequest.put("security_code", securityCode);
-				}
+				// O CVV NUNCA vai para /v1/payments: ele é consumido na criação do card token
+				// (frontend createCardToken para cartão novo; PaymentService.createCardToken
+				// para cartão salvo) e já está embutido no token. Enviar security_code aqui faz
+				// o MP responder 400 "The name of the following parameters is wrong: [security_code]".
 
 				log.info("[MP-PAYMENT] Processando cartão - Token: {}, CardID: {}, PaymentMethodId: {}",
 						(token != null ? "Sim" : "Não"), (cardId != null ? cardId : "Não"), paymentMethodId);
@@ -398,21 +401,45 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 				throw new RuntimeException("Mercado Pago API Error: " + responseObj.getStatusCode() + " - " + responseBody);
 			}).body(Map.class);
 
-			Map<String, Object> result = new HashMap<>();
-			if (mpResponse != null) {
-				result.put("status", mpResponse.get("status"));
-				result.put("status_detail", mpResponse.get("status_detail"));
-				// MP retorna "id" como Long; força String para o contrato downstream (PaymentService).
-				Object mpId = mpResponse.get("id");
-				result.put("external_id", mpId != null ? mpId.toString() : null);
-				result.put("card", mpResponse.get("card"));
-
-				if (mpResponse.get("point_of_interaction") instanceof Map pointOfInteraction
-						&& pointOfInteraction.get("transaction_data") instanceof Map transactionData) {
-					result.put("qr_code", transactionData.get("qr_code"));
-					result.put("qr_code_base64", transactionData.get("qr_code_base64"));
-				}
+	Map<String, Object> result = new HashMap<>();
+	if (mpResponse != null) {
+		result.put("status", mpResponse.get("status"));
+		result.put("status_detail", mpResponse.get("status_detail"));
+		// MP retorna "id" como Long; força String para o contrato downstream (PaymentService).
+		Object mpId = mpResponse.get("id");
+		result.put("external_id", mpId != null ? mpId.toString() : null);
+		// Normaliza o map "card" para que todos os valores sejam String,
+		// evitando ClassCastException downstream quando PaymentService faz
+		// cardData.get("id") — MP retorna card.id como Long, não String.
+		if (mpResponse.get("card") instanceof Map<?, ?> rawCard) {
+			Map<String, Object> normalizedCard = new LinkedHashMap<>();
+			for (Map.Entry<?, ?> entry : rawCard.entrySet()) {
+				String cardKey = entry.getKey() != null ? entry.getKey().toString() : null;
+				Object cardValue = entry.getValue();
+				normalizedCard.put(cardKey, cardValue != null ? cardValue.toString() : null);
 			}
+			result.put("card", normalizedCard);
+		} else {
+			result.put("card", mpResponse.get("card"));
+		}
+
+            if (mpResponse.get("point_of_interaction") instanceof Map pointOfInteraction
+                    && pointOfInteraction.get("transaction_data") instanceof Map transactionData) {
+                result.put("qr_code", transactionData.get("qr_code"));
+                result.put("qr_code_base64", transactionData.get("qr_code_base64"));
+            }
+
+            // transaction_details.total_paid_amount = valor efetivamente cobrado (com juros de parcelamento).
+            // transaction_amount = valor base (sem juros). Usado pelo webhook para persistir paidAmount correto.
+            if (mpResponse.get("transaction_details") instanceof Map<?, ?> txDetails) {
+                Object totalPaidAmount = txDetails.get("total_paid_amount");
+                if (totalPaidAmount != null) {
+                    result.put("total_paid_amount", totalPaidAmount);
+                }
+            }
+
+            result.put("installments", mpResponse.get("installments"));
+        }
 			return result;
     } catch (IllegalArgumentException exception) {
       throw exception;

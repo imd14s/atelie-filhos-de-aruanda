@@ -40,11 +40,11 @@ export const useCreatorAuth = () => {
           setError(null);
         } else {
           const serverMessage = (error.response?.data as { message?: string })?.message;
-          setError(serverMessage || 'Erro ao buscar dados do affiliate');
+          setError(serverMessage || 'Erro ao buscar dados do afiliado');
           setAffiliate(null);
         }
       } else {
-        const errorMessage = error instanceof Error ? error.message : 'Erro ao buscar dados do affiliate';
+        const errorMessage = error instanceof Error ? error.message : 'Erro ao buscar dados do afiliado';
         setError(errorMessage);
         setAffiliate(null);
       }

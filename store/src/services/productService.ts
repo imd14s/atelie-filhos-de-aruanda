@@ -148,21 +148,26 @@ export const productService = {
         }
     },
 
-    /**
-     * Fetches all available categories.
-     */
-    getCategories: async (): Promise<Category[]> => {
-        try {
-            const response = await api.get('/categories', {
-                headers: TENANT_HEADER
-            });
-            // Handle Spring paginated response (object with content field) or direct array
-            return response.data?.content || (Array.isArray(response.data) ? response.data : []);
-        } catch (error) {
-  console.error("[productService] Error fetching categories:", error);
-            return [];
-        }
-    },
+  /**
+   * Fetches all available categories.
+   * Normalizes the backend field `categoryId` to `id` expected by the Category interface.
+   * @returns Promise resolving to an array of Category objects with `id` populated.
+   */
+  getCategories: async (): Promise<Category[]> => {
+    try {
+      const response = await api.get('/categories', {
+        headers: TENANT_HEADER
+      });
+      const rawData = response.data?.content || (Array.isArray(response.data) ? response.data : []);
+      return rawData.map((categoryItem: Record<string, unknown>) => ({
+        ...categoryItem,
+        id: (categoryItem.categoryId as string) || (categoryItem.id as string),
+      }));
+    } catch (error) {
+      console.error("[productService] Error fetching categories:", error);
+      return [];
+    }
+  },
 
     /**
      * Fetches product reviews.

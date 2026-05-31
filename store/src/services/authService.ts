@@ -1,7 +1,21 @@
 import api from './api';
-import { User, Address, LoginResponse, Product } from '../types';
+import { User, Address, LoginResponse, Product, Card } from '../types';
 import { TENANT_HEADER } from './productService';
 import { cartService } from './cartService';
+
+/**
+ * Shape cru devolvido por CardResponse.java: campos planos em camelCase.
+ * Convertido em Card (snake_case, payment_method aninhado) por authService.cards.get.
+ */
+interface BackendCard {
+    id: string;
+    lastFourDigits?: string;
+    issuerName?: string;
+    paymentMethodId?: string;
+    thumbnail?: string;
+    expirationMonth?: number;
+    expirationYear?: number;
+}
 
 /**
  * Ateliê Filhos de Aruanda - Auth & User Service
@@ -71,7 +85,7 @@ export const authService = {
         window.dispatchEvent(new Event('auth-changed'));
         return response.data;
       }
-      throw new Error("Invalid login response");
+      throw new Error("Resposta de login inválida");
     } catch (error) {
       console.error("[authService] Login error:", error);
       throw error;
@@ -105,7 +119,7 @@ export const authService = {
         window.dispatchEvent(new Event('auth-changed'));
         return response.data;
       }
-      throw new Error("Invalid Google login response");
+      throw new Error("Resposta de login com Google inválida");
     } catch (error) {
       console.error('[authService] Google Login error:', error);
       throw error;
@@ -308,12 +322,24 @@ export const authService = {
  
     // --- CARTÕES ---
     cards: {
-        get: async (): Promise<unknown[]> => {
+        get: async (): Promise<Card[]> => {
             try {
-                const response = await api.get('/customer/cards', {
+                const response = await api.get<BackendCard[]>('/customer/cards', {
                     headers: TENANT_HEADER
                 });
-                return Array.isArray(response.data) ? response.data : [];
+                const rawCards = Array.isArray(response.data) ? response.data : [];
+                // CardResponse.java entrega campos planos em camelCase; o frontend consome
+                // o shape nativo do MP (snake_case, payment_method aninhado). payment_method.id
+                // é essencial: alimenta a busca de parcelas e o checkout de cartão salvo.
+                return rawCards.map(card => ({
+                    id: card.id,
+                    payment_method: card.paymentMethodId
+                        ? { id: card.paymentMethodId, thumbnail: card.thumbnail }
+                        : undefined,
+                    last_four_digits: card.lastFourDigits,
+                    expiration_month: card.expirationMonth,
+                    expiration_year: card.expirationYear
+                }));
             } catch (error) {
   console.error("[authService] Error fetching saved cards", error);
                 return [];

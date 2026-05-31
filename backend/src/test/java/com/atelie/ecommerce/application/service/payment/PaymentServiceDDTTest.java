@@ -591,13 +591,70 @@ class PaymentServiceDDTTest {
 		}
 	}
 
-	// ========================================================================
-	// [SI] SEGURANCA INJECAO - Security Injection Scenarios
-	// ========================================================================
+// ========================================================================
+// [CARD-CAST] CARD ID TYPE COERCION - Regression Tests for Task #5
+// Bug: MP returns card.id as Long, PaymentService did (String) cast → ClassCastException
+// Fix: Use .toString() + instanceof Number for numeric fields
+// ========================================================================
 
-	@Nested
-	@DisplayName("[SI] Security Injection - XSS and SQL Injection Prevention")
-	class SecurityInjectionTests {
+@Nested
+@DisplayName("[CARD-CAST] Card ID Type Coercion - Long/null/String from Gateway")
+class CardIdTypeCoercionTests {
+
+@ParameterizedTest
+@MethodSource("com.atelie.ecommerce.application.service.payment.PaymentServiceDDTTest#provideCardCastScenarios")
+@DisplayName("[CARD-CAST] {0}")
+void processPayment_ShouldExtractCardMetadata_RegardlessOfRawIdType(CardCastScenario scenario) {
+Order order = buildOrder(defaultAmount, BigDecimal.ZERO, BigDecimal.ZERO);
+when(orderRepository.findById(orderId.toString())).thenReturn(Optional.of(order));
+
+Map<String, Object> cardData = new HashMap<>();
+cardData.put("id", scenario.rawCardId());
+cardData.put("last_four_digits", scenario.rawLastFourDigits());
+cardData.put("expiration_month", scenario.rawExpMonth());
+cardData.put("expiration_year", scenario.rawExpYear());
+cardData.put("cardholder_name", scenario.rawCardholderName());
+
+Map<String, Object> rawPayload = new HashMap<>();
+rawPayload.put("status_detail", "accredited");
+rawPayload.put("external_id", "MP-CAST");
+rawPayload.put("card", cardData);
+
+TransactionResult result = TransactionResult.builder().status("approved").externalId("MP-CAST")
+.amount(defaultAmount).rawPayload(rawPayload).error(false).build();
+when(gatewayPort.processPayment(any(PaymentRequest.class))).thenReturn(result);
+
+PaymentRequest request = PaymentRequest.builder().orderId(orderId).amount(defaultAmount)
+.customerName(customerName).customerEmail(customerEmail).customerDocument(customerDocument)
+.paymentMethod("card").paymentMethodId("visa").token("tok_cast_test").installments(1).build();
+
+PaymentResponse response = paymentService.processPayment(request);
+
+assertNotNull(response, "Response must not be null");
+assertNotNull(response.metadata(), "Metadata must not be null");
+assertNotNull(response.metadata().card(), "Card metadata must not be null");
+
+PaymentMetadata.CardMetadata cardMeta = response.metadata().card();
+assertEquals(scenario.expectedCardId(), cardMeta.id(),
+"card.id should be coerced to String correctly");
+assertEquals(scenario.expectedLastFourDigits(), cardMeta.lastFourDigits(),
+"last_four_digits should be coerced to String correctly");
+assertEquals(scenario.expectedExpMonth(), cardMeta.expirationMonth(),
+"expiration_month should be extracted as Integer correctly");
+assertEquals(scenario.expectedExpYear(), cardMeta.expirationYear(),
+"expiration_year should be extracted as Integer correctly");
+assertEquals(scenario.rawCardholderName(), cardMeta.cardholderName(),
+"cardholder_name should remain as String");
+}
+}
+
+// ========================================================================
+// [SI] SEGURANCA INJECAO - Security Injection Scenarios
+// ========================================================================
+
+@Nested
+@DisplayName("[SI] Security Injection - XSS and SQL Injection Prevention")
+class SecurityInjectionTests {
 
 		/**
 		 * Verifies that malicious inputs (XSS, SQL Injection) in customer
@@ -982,10 +1039,27 @@ class PaymentServiceDDTTest {
 				new BoundaryScenario("BC05: Order with large shipping cost", new BigDecimal("100.00"),
 						new BigDecimal("500.00"), BigDecimal.ZERO, new BigDecimal("600.00"), "pix", "pix",
 						null, 1, "approved", null, null, "MEDIUM"),
-				new BoundaryScenario("BC06: Order with large discount (near zero total)",
-						new BigDecimal("100.00"), new BigDecimal("10.00"), new BigDecimal("99.00"),
-						new BigDecimal("11.00"), "pix", "pix", null, 1, "approved", null, null, "MEDIUM"));
-	}
+new BoundaryScenario("BC06: Order with large discount (near zero total)",
+new BigDecimal("100.00"), new BigDecimal("10.00"), new BigDecimal("99.00"),
+new BigDecimal("11.00"), "pix", "pix", null, 1, "approved", null, null, "MEDIUM"));
+}
+
+/** Card cast scenarios covering type coercion regression (Task #5). */
+static java.util.stream.Stream<CardCastScenario> provideCardCastScenarios() {
+return java.util.stream.Stream.of(
+new CardCastScenario("CARD-CAST01: card.id as Long (1524839671) → toString",
+1524839671L, "4242", 12, 2028, "MARIA SILVA",
+"1524839671", "4242", 12, 2028, "CRITICAL"),
+new CardCastScenario("CARD-CAST02: card.id null → null in metadata",
+null, "8888", 6, 2027, "JOAO SANTOS",
+null, "8888", 6, 2027, "HIGH"),
+new CardCastScenario("CARD-CAST03: card.id as String retrocompatible",
+"card_str_abc", "1111", 3, 2026, "ANA COSTA",
+"card_str_abc", "1111", 3, 2026, "MEDIUM"),
+new CardCastScenario("CARD-CAST04: expiration_month/year as Long → intValue()",
+1524839671L, 4242L, 12L, 2028L, "LONG FIELDS",
+"1524839671", "4242", 12, 2028, "CRITICAL"));
+}
 
 	// ========================================================================
 	// HELPER METHODS
@@ -1199,9 +1273,16 @@ class PaymentServiceDDTTest {
 	 * @param errorMessage substring expected in error message
 	 * @param securityLevel security level of this scenario
 	 */
-	record BoundaryScenario(String description, BigDecimal orderTotal, BigDecimal shippingCost, BigDecimal discount,
-			BigDecimal paymentAmount, String paymentMethod, String paymentMethodId, String token,
-			Integer installments, String expectedStatus, Class<? extends Exception> expectedError,
-			String errorMessage, String securityLevel) {
-	}
+record BoundaryScenario(String description, BigDecimal orderTotal, BigDecimal shippingCost, BigDecimal discount,
+BigDecimal paymentAmount, String paymentMethod, String paymentMethodId, String token,
+Integer installments, String expectedStatus, Class<? extends Exception> expectedError,
+String errorMessage, String securityLevel) {
+}
+
+/** Card cast scenario record for type coercion regression tests (Task #5). */
+record CardCastScenario(String description, Object rawCardId, Object rawLastFourDigits,
+Object rawExpMonth, Object rawExpYear, String rawCardholderName,
+String expectedCardId, String expectedLastFourDigits,
+Integer expectedExpMonth, Integer expectedExpYear, String securityLevel) {
+}
 }

@@ -539,7 +539,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
 
                                 {!mainMedia && (
                                     <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-                                        <span className="font-playfair text-[var(--azul-profundo)]/30 text-xl font-bold tracking-widest text-center uppercase">Image<br />Unavailable</span>
+                                        <span className="font-playfair text-[var(--azul-profundo)]/30 text-xl font-bold tracking-widest text-center uppercase">Imagem<br />Indisponível</span>
                                     </div>
                                 )}
 
@@ -625,10 +625,10 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                                                             );
                                                         })}
                                                     </div>
-<span className="text-sm font-lato text-gray-400">({total} {total === 1 ? 'review' : 'reviews'})</span>
+<span className="text-sm font-lato text-gray-400">({total} {total === 1 ? 'avaliação' : 'avaliações'})</span>
                                             </>
                                         ) : (
-                                            <span className="text-xs font-lato text-gray-400 uppercase tracking-widest">No reviews yet</span>
+                                            <span className="text-xs font-lato text-gray-400 uppercase tracking-widest">Nenhuma avaliação ainda</span>
                                             )}
                                         </div>
                                     );
@@ -691,12 +691,12 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                                         Últimas unidades em estoque!
                                     </p>
                                 )}
-{isOutOfStock && (
-          <p className="text-xs font-bold text-[#C9A24D] font-lato mt-4 flex items-center gap-2">
-            <MessageCircle size={14} />
-            Disponível para encomenda via WhatsApp
-          </p>
-        )}
+    {isOutOfStock && (
+        <p className="text-xs font-bold text-[#C9A24D] font-lato mt-4 flex items-center gap-2">
+          <MessageCircle size={14} />
+          Sob encomenda — Prazo de entrega sob consulta
+        </p>
+      )}
                             </div>
 
                             {product.variants && product.variants.length > 0 && (() => {
@@ -818,16 +818,21 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
 
         <div className="flex flex-col gap-3">
           {isOutOfStock ? (
-            <Button
-              data-testid="order-via-whatsapp-button"
-              onClick={handleOrderViaWhatsApp}
-              variant="primary"
-              className="w-full h-[58px] text-[20px] rounded-[4px] bg-[#25D366] hover:bg-[#20BD5A] text-white"
-              aria-label={`${WHATSAPP_ORDER_LABEL} — abre WhatsApp em nova aba`}
-            >
-              <MessageCircle size={24} />
-              {WHATSAPP_ORDER_LABEL}
-            </Button>
+      <Button
+            data-testid="order-via-whatsapp-button"
+            onClick={handleOrderViaWhatsApp}
+            variant="primary"
+            className="w-full h-auto py-4 text-[20px] rounded-[4px] bg-[#25D366] hover:bg-[#20BD5A] text-white"
+            aria-label={`${WHATSAPP_ORDER_LABEL} — abre WhatsApp em nova aba`}
+          >
+            <div className="flex flex-col items-center gap-1">
+              <div className="flex items-center gap-2">
+                <MessageCircle size={24} />
+                {WHATSAPP_ORDER_LABEL}
+              </div>
+              <span className="text-[11px] font-normal normal-case tracking-normal opacity-90">Prazo de entrega sob consulta</span>
+            </div>
+          </Button>
           ) : (
             <>
               <Button
