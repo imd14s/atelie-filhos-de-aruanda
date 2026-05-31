@@ -1,30 +1,9 @@
 import axios, { AxiosError } from 'axios';
 import type { InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 import { loadingControl } from '../context/LoadingContext';
+import { isAuthFlowEndpoint } from './authFlowEndpoints';
 
 const API_URL = import.meta.env.VITE_API_URL;
-
-/**
- * Auth-flow endpoints that must NOT trigger a refresh attempt on 401.
- * When these return 401 the credentials themselves are invalid (e.g. wrong
- * password on login, or an expired/revoked refresh token), so retrying
- * would create an infinite loop.
- */
-const AUTH_FLOW_ENDPOINTS = [
-  '/auth/login',
-  '/auth/me',
-  '/auth/refresh',
-  '/auth/logout',
-];
-
-/**
- * Checks whether the request URL targets an auth-flow endpoint.
- * @param url - The request URL (relative to baseURL)
- * @returns true if the URL is an auth-flow endpoint
- */
-const isAuthFlowEndpoint = (url: string): boolean => {
-  return AUTH_FLOW_ENDPOINTS.some(endpoint => url.includes(endpoint));
-};
 
 export const api = axios.create({
   baseURL: `${API_URL}/api`,
