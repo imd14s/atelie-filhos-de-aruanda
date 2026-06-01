@@ -41,18 +41,19 @@ services:
     env_file: .env
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
-      # Path INTERNO do container é fixo e casado com o mountpoint do volume abaixo
-      # (/uploads). NÃO derivar do .env: se a var vier vazia/errada (ex.: ./uploads),
-      # o app grava em /app/uploads — camada efêmera do container — e todo
-      # `docker compose up -d` (todo deploy) apaga os uploads. Bug em prod 31/05/2026.
+      # Path INTERNO do container é fixo e casado com o mountpoint do bind-mount
+      # abaixo (/uploads). NÃO derivar do .env: se a var vier vazia/errada (ex.:
+      # ./uploads), o app grava em /app/uploads — camada efêmera do container — e
+      # todo `docker compose up -d` (todo deploy) apaga os uploads. Bug prod 31/05/2026.
       - STORAGE_LOCAL_PATH=/uploads
       - STORAGE_LOCAL_BASE_URL=${STORAGE_LOCAL_BASE_URL}
       - TZ=America/Sao_Paulo
     volumes:
-      # Uploads do storage local em volume NOMEADO gerenciado pelo Docker — não
-      # depende do CWD do deploy (a CI só sincroniza o compose, não a pasta backend/)
-      # e sobrevive a down/up e recriação do container.
-      - atelie_uploads:/uploads
+      # Uploads do storage local persistem no host (./backend/uploads), casado com
+      # STORAGE_LOCAL_PATH=/uploads acima. Sobrevive a down/up e recriação do
+      # container. O deploy faz `cd $VPS_PROJECT_DIR`, então o caminho relativo é
+      # estável; e os arquivos ficam visíveis no host (fáceis de backupear).
+      - ./backend/uploads:/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -74,4 +75,3 @@ networks:
 
 volumes:
   ecommerce_postgres_data:
-  atelie_uploads:
