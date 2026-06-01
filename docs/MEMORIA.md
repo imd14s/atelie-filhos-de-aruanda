@@ -4,6 +4,35 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Imagens somem a cada deploy: STORAGE_LOCAL_PATH gravava em camada efêmera do container (2026-06-01)
+
+### Problema Identificado
+Em produção, as imagens de produtos sumiam a cada push na `main`. O banco mantinha as linhas em `media_assets` (storage_key no formato `http://api.../api/local-media/<uuid>.<ext>`), mas os arquivos físicos retornavam 404 após cada deploy.
+
+### Causa Raiz
+Mismatch entre o **path interno do container** onde o app gravava e o **mountpoint do volume**:
+
+- `docker-compose.yml` montava `./backend/uploads:/uploads` (mount em `/uploads`).
+- `STORAGE_LOCAL_PATH` era derivado do `.env` da VPS (`- STORAGE_LOCAL_PATH=${STORAGE_LOCAL_PATH}`), e na VPS estava `./uploads`.
+- Como o `WORKDIR` do Dockerfile é `/app`, `./uploads` resolvia para **`/app/uploads`** — dentro da **camada efêmera do container**, fora do bind-mount.
+- Todo `docker compose up -d` (todo deploy do CI) recria o container e destrói a camada writable → uploads apagados.
+
+Diagnóstico que fechou a causa (na VPS): `docker exec atelie_backend sh -c 'echo $STORAGE_LOCAL_PATH'` → `./uploads`; `/uploads` (mount) vazio; `/app/uploads` recém-criado e vazio (mtime do start do container). O volume `minio_data` (storage S3 anterior, removido em 2026-05-30) já não existia mais — imagens antigas irrecuperáveis.
+
+### Correção
+- **docker-compose.yml**: `STORAGE_LOCAL_PATH` **hardcoded como `/uploads`** no bloco `environment` (não mais derivado do `.env`). O path interno do container é fixo e casado com o mount — não deve ser configurável por ambiente.
+- **docker-compose.yml**: bind-mount relativo `./backend/uploads` trocado por **volume nomeado `atelie_uploads:/uploads`**. A CI só sincroniza o `docker-compose.yml` para a VPS (não a pasta `backend/`), então o bind relativo dependia do CWD do deploy; o volume nomeado é gerenciado pelo Docker, igual ao Postgres.
+- **Ação manual na VPS** (mitigação imediata, feita antes do deploy do fix): `STORAGE_LOCAL_PATH=/uploads` no `.env` + `docker compose up -d`.
+
+### Validação
+- `docker compose config` → `STORAGE_LOCAL_PATH: /uploads` e volume `atelie_uploads` (type: volume) montado em `/uploads`. Sem erros de sintaxe.
+
+### Branch/Worktree
+`fix/uploads-persistent-volume` (worktree `../fix-uploads-persistent-volume`) a partir de `dev`.
+
+### Lição
+**O path interno de um container é parte do contrato do volume, não configuração de ambiente.** Quando o mountpoint é fixo (`/uploads`), o path onde a app grava também deve ser fixo no compose — torná-lo configurável via `.env` cria um footgun em que um valor errado/vazio faz a app gravar na camada efêmera, perdendo dados a cada recriação. Além disso, **prefira volume nomeado a bind relativo** quando o deploy não sincroniza a árvore de diretórios do host (a CI só envia o compose). Atenção: as 48 linhas órfãs em `media_assets` continuam apontando para arquivos inexistentes — o fix evita perdas **futuras**, mas as imagens já perdidas precisam ser re-upadas pelo dashboard.
+
 ## Fix - CORS bloqueado em prod: middleware cors-api do Traefik interceptava preflight antes do Spring (2026-05-31)
 
 ### Problema Identificado
