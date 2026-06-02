@@ -258,6 +258,71 @@ Conforme `.agents/workflows/pre.md` e `docs/MASTER_INDEX.md`:
 
 ---
 
+# 🛠️ Melhorias pós-LGPD (store)
+
+## ⏳ TASK 06 — Remover Google Gemini da Política de Privacidade (store)
+
+**Severidade:** correção de exatidão (a política descreve operador que NÃO trata PII do cliente).
+**Branch:** `fix/privacy-remove-gemini` → worktree `../privacy-remove-gemini` (a partir de `dev`).
+
+### Problema
+`store/src/pages/PrivacyPolicyPage.tsx` cita o **Google Gemini** como operador e como transferência internacional. O Gemini só apoia geração de conteúdo do catálogo (lado admin) e **não trata dados pessoais do cliente** → informação incorreta/irrelevante na política.
+
+### Passos
+1. Remover o bullet (linha ~86): `Provedor de IA (Google Gemini) — apoio à geração de conteúdo do catálogo`.
+2. Ajustar a frase de transferência internacional (linha ~90) para citar **apenas Google Analytics**.
+3. Conferir que não restou nenhuma menção a Gemini em conteúdo voltado ao cliente (`grep -ri gemini store/src`).
+
+### Testes / validação
+- Ajustar o teste `PrivacyPolicyPage.test.tsx` se asseverar Gemini (não asseverava — confirmar). Rodar jest + tsc + eslint.
+
+---
+
+## ⏳ TASK 07 — Footer: redistribuir links em mais colunas (store)
+
+**Decisão do usuário:** **manter o layout atual** (newsletter na coluna 1, coluna *Contato* intacta). Apenas corrigir a coluna *Navegação* e **distribuir os links** que hoje sobrecarregam a coluna "Suporte" em colunas temáticas.
+**Branch:** `fix/footer-columns` → worktree `../footer-columns` (a partir de `dev`).
+
+### Problema
+`Footer.tsx` usa `md:grid-cols-4 gap-12`. A coluna "Suporte" acumulou 7 itens (ajuda + jurídico) após a LGPD, e o desbalanceamento de altura gera sensação de afastamento.
+
+### Passos
+1. Aumentar o grid para acomodar mais colunas de links (ex.: `md:grid-cols-5`), **sem** mover a Newsletter (coluna 1) nem alterar o layout da coluna *Contato*.
+2. **Navegação** (corrigir/curar): Axé & Ética, Nossa História, Assinaturas, Blog.
+3. Substituir a coluna única "Suporte" por DUAS colunas temáticas:
+   - **Ajuda:** Fale Conosco, Perguntas Frequentes, Políticas de Envio, Trocas e Devoluções.
+   - **Legal & Privacidade:** Termos de Uso, Política de Privacidade, Política de Cookies, Encarregado de Dados (DPO).
+4. Alinhamento: `items-start` no grid, headings com altura uniforme, `space-y` igual entre listas, `gap` consistente. Mobile-first (empilha), a11y (`role="navigation"` + `aria-label` por bloco), **sem estilo inline**.
+
+### Testes / validação
+- Não alterar `Footer.test.tsx`/`Footer.lgpd.test.tsx` existentes sem autorização; criar asserts complementares se necessário (links Ajuda/Legal presentes e com `href` correto). jest + tsc + eslint + build.
+
+---
+
+## ⏳ TASK 08 — SEO: URL da loja + findability (store)
+
+**Decisões do usuário:** domínio canônico = **`mundodearuanda.com.br`**. Slug sugerido (mantém "axé" + "loja de artigo religioso"): **URL `/loja-de-artigos-religiosos`**, **H1 "Loja de Artigos Religiosos de Axé"**, **title "Loja de Artigos Religiosos de Umbanda e Candomblé | Ateliê Filhos de Aruanda"**.
+**Branch:** `feat/seo-store-url` → worktree `../seo-store-url` (a partir de `dev`).
+
+### Achados (estudo)
+- `/store` é genérica (sem keyword); H1 da `ShopPage` é "Loja de Axé". `/store` referenciado em ~15 lugares + `NavMenu` usa `/store?categoria=`.
+- `public/sitemap.xml` desatualizado (falta `/privacidade`, `/cookies`, `/blog`, `/faq`, políticas; `/ethics` duplicado; sem produtos/categorias) e usa domínio `ateliefilhosdearuanda.com.br` (inconsistente).
+- `vercel.json` só tem rewrite catch-all → sem 301 real.
+
+### Passos
+1. Renomear rota `/store` → `/loja-de-artigos-religiosos` em `App.tsx` e atualizar **todas** as ~15 referências + os links do `NavMenu` (`/store?categoria=` → novo slug).
+2. **Redirect 301** de `/store` (e variantes antigas) para o novo slug (regra de host + componente de redirect no client para links externos indexados).
+3. On-page: H1 com keyword + "axé"; `title`/`description`/Open Graph; breadcrumbs.
+4. JSON-LD: `Organization` + `WebSite` (SearchAction) no layout; `Product` na ProductPage; `BreadcrumbList`; `ItemList` na listagem.
+5. Sitemap: regenerar (idealmente dinâmico no build) com novas páginas + categorias + produtos; remover duplicata; **unificar domínio para `mundodearuanda.com.br`**; `robots.txt` apontando o sitemap correto.
+6. `canonical` em todas as páginas usando `mundodearuanda.com.br`.
+7. Pós-deploy: submeter sitemap no Google Search Console, solicitar reindexação, monitorar 404/redirects.
+
+### Testes / validação
+- E2E: `/store` redireciona para o novo slug; novo slug renderiza a ShopPage; NavMenu navega correto. Unit do redirect. jest + tsc + eslint + build.
+
+---
+
 ## 📌 Itens fora deste plano (já OK ou ignoráveis por ora)
 - Anonimização de pedidos na exclusão de conta: **já implementada** (`UserDeletionService.nullifyUserId`).
 - `.env` **não versionado** (coberto por `.gitignore`). Senhas em BCrypt. PAN não armazenado. HMAC de webhook validado.
