@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
@@ -41,7 +42,7 @@ public class StaffNotificationService {
 		for (StaffNotificationConfig config : configs) {
 			userRepository.findById(config.getUserId()).ifPresent(user -> {
 				String recipientEmail = user.getEmail();
-				log.debug("Enviando alerta de staff para: {}", recipientEmail);
+				log.debug("Enviando alerta de staff para: {}", PiiMaskingUtil.maskEmail(recipientEmail));
 				communicationService.sendAutomation(automationType, recipientEmail, context);
 			});
 		}

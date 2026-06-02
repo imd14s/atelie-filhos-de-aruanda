@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.auth.dto.GoogleUserInfo;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
@@ -76,7 +77,7 @@ public class GoogleAuthService {
                 throw new IllegalArgumentException("Google userinfo response missing email.");
             }
 
-            log.info("[GoogleAuthService] Access token validated successfully for email={}", email);
+            log.info("[GoogleAuthService] Access token validated successfully for email={}", PiiMaskingUtil.maskEmail(email));
 
             return new GoogleUserInfo(
                     googleId,
@@ -129,7 +130,7 @@ public class GoogleAuthService {
 				throw new IllegalArgumentException("Google email is not verified.");
 			}
 
-			log.info("[GoogleAuthService] Google ID token validated successfully for email={}", email);
+			log.info("[GoogleAuthService] Google ID token validated successfully for email={}", PiiMaskingUtil.maskEmail(email));
 
 			return new GoogleUserInfo(googleId, email, name, picture, emailVerified);
 

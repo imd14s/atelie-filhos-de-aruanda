@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.audit.AuditService;
+import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.audit.model.AuditAction;
 import com.atelie.ecommerce.domain.audit.model.AuditResource;
 import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
@@ -42,7 +43,7 @@ public class NewsletterService {
 	 */
 	@Transactional
 	public void subscribe(String email) {
-		log.info("[NewsletterService] Processando inscrição para: {}", email);
+		log.info("[NewsletterService] Processando inscrição para: {}", PiiMaskingUtil.maskEmail(email));
 		// 1. Synchronize in the User domain model
 		User user = userGateway.findByEmail(email).orElse(null);
 		String subscriberName = user != null ? user.getName() : "Subscriber";
@@ -51,19 +52,19 @@ public class NewsletterService {
 			user.setSubscribedNewsletter(true);
 			userGateway.save(user);
 		} else {
-			log.warn("[NewsletterService] Usuário não encontrado no domínio para o email: {}", email);
+			log.warn("[NewsletterService] Usuário não encontrado no domínio para o email: {}", PiiMaskingUtil.maskEmail(email));
 		}
 
 		// 2. Ensure registration as NewsletterSubscriber
 		NewsletterSubscriber subscriber = newsletterGateway.findByEmail(email).orElseGet(() -> {
-			log.debug("[NewsletterService] Criando novo registro de assinante para: {}", email);
+			log.debug("[NewsletterService] Criando novo registro de assinante para: {}", PiiMaskingUtil.maskEmail(email));
 			return NewsletterSubscriber.builder().email(email).active(true).emailVerified(true)
 					.verificationToken(UUID.randomUUID().toString()).build();
 		});
 
 		subscriber.setActive(true);
 		newsletterGateway.save(subscriber);
-		log.info("[NewsletterService] Inscrição salva com sucesso para: {}", email);
+		log.info("[NewsletterService] Inscrição salva com sucesso para: {}", PiiMaskingUtil.maskEmail(email));
 
 		// 3. Schedule welcome automation
 		try {
@@ -71,7 +72,7 @@ public class NewsletterService {
 					.forNewsletter(subscriberName != null ? subscriberName : "Assinante");
 			communicationService.sendAutomation(AutomationType.NEWSLETTER_CONFIRM, email, emailContext);
         } catch (Exception exception) {
-            log.error("Error sending welcome email to {}: {}", email, exception.getMessage());
+            log.error("Error sending welcome email to {}: {}", PiiMaskingUtil.maskEmail(email), exception.getMessage());
         }
 	}
 

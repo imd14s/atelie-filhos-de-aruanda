@@ -15,6 +15,7 @@ import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
+import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest;
 import com.atelie.ecommerce.domain.checkout.dto.CheckoutResult;
 import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
@@ -64,7 +65,8 @@ public class CheckoutService {
 	 */
 	@Transactional
 	public CheckoutResult processCheckout(CheckoutProcessRequest request, UserPrincipal principal) {
-		log.info("Iniciando checkout para usuário: {}", (principal != null ? principal.getEmail() : "Anônimo"));
+		log.info("Iniciando checkout para usuário: {}",
+				(principal != null ? PiiMaskingUtil.maskEmail(principal.getEmail()) : "Anônimo"));
 
 		// 1. Validar entradas para segurança (Zero Trust)
 		validationService.validateSafeInput(request);

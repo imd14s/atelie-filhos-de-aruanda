@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import com.atelie.ecommerce.application.dto.payment.SaveCardRequest;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.application.service.user.UserService;
+import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.payment.model.SavedCard;
 import com.atelie.ecommerce.infrastructure.persistence.payment.JpaSavedCardRepository;
@@ -54,7 +55,7 @@ public class CustomerCardController {
         User user = userService.findByEmail(userDetails.getUsername());
         String customerId = mpClient.getOrCreateCustomerId(user);
         if (customerId == null) {
-            log.warn("Customer ID could not be retrieved or created for user: {}", user.getEmail());
+            log.warn("Customer ID could not be retrieved or created for user: {}", PiiMaskingUtil.maskEmail(user.getEmail()));
             return ResponseEntity.ok(Collections.emptyList());
         }
 
@@ -90,12 +91,12 @@ public class CustomerCardController {
         User user = userService.findByEmail(userDetails.getUsername());
         String cardToken = body.token();
 
-        log.debug("Saving new card for customer: {}", user.getEmail());
+        log.debug("Saving new card for customer: {}", PiiMaskingUtil.maskEmail(user.getEmail()));
         String customerId = mpClient.getOrCreateCustomerId(user);
         SavedCard saved = mpClient.saveCard(customerId, cardToken);
 
         if (saved.isError()) {
-            log.error("Failed to save card for customer {}: {}", user.getEmail(), saved.getMessage());
+            log.error("Failed to save card for customer {}: {}", PiiMaskingUtil.maskEmail(user.getEmail()), saved.getMessage());
             return ResponseEntity.unprocessableEntity().body(saved);
         }
 
@@ -130,7 +131,7 @@ public class CustomerCardController {
         User user = userService.findByEmail(userDetails.getUsername());
         String customerId = mpClient.getOrCreateCustomerId(user);
 
-        log.info("Deleting card {} for customer: {}", cardId, user.getEmail());
+        log.info("Deleting card {} for customer: {}", cardId, PiiMaskingUtil.maskEmail(user.getEmail()));
         mpClient.deleteCard(customerId, cardId);
         savedCardRepository.deleteByUserIdAndGatewayCardId(user.getId(), cardId);
         return ResponseEntity.noContent().build();

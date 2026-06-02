@@ -6,6 +6,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;
@@ -37,14 +38,14 @@ public class UserApplicationService {
 			existingUser.setPassword(passwordEncoder.encode(password));
 			existingUser.setRole(Role.ADMIN);
 			userRepository.save(existingUser);
-			log.info("🔒 Usuário Admin ('{}') sincronizado via UserApplicationService.", email);
+			log.info("🔒 Usuário Admin ('{}') sincronizado via UserApplicationService.", PiiMaskingUtil.maskEmail(email));
 		}, () -> {
 			User firstAdmin = User.builder().name("Administrator").email(email)
 					.password(passwordEncoder.encode(password)).role(Role.ADMIN).emailVerified(true).active(true)
 					.build();
 
 			userRepository.save(firstAdmin);
-			log.info("🚀 Primeiro Usuário Admin ('{}') criado via UserApplicationService.", email);
+			log.info("🚀 Primeiro Usuário Admin ('{}') criado via UserApplicationService.", PiiMaskingUtil.maskEmail(email));
 		});
 	}
 }

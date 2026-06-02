@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
@@ -53,8 +54,8 @@ public class PasswordResetService {
 					.forPasswordReset(user.getName() != null ? user.getName() : "Usuário", resetLink);
 			communicationService.sendAutomation(AutomationType.PASSWORD_RESET, email, emailContext);
 		} catch (Exception exception) {
-			log.warn("Falha ao enfileirar e-mail de recuperação para {}: {}. O token foi salvo.", email,
-					exception.getMessage());
+			log.warn("Falha ao enfileirar e-mail de recuperação para {}: {}. O token foi salvo.",
+					PiiMaskingUtil.maskEmail(email), exception.getMessage());
 		}
 	}
 
@@ -79,7 +80,8 @@ public class PasswordResetService {
 
 			communicationService.sendAutomation(AutomationType.AFFILIATE_INVITE, email, context);
 		} catch (Exception exception) {
-			log.warn("Falha ao enfileirar e-mail de convite para {}: {}. O token foi salvo.", email, exception.getMessage());
+			log.warn("Falha ao enfileirar e-mail de convite para {}: {}. O token foi salvo.",
+					PiiMaskingUtil.maskEmail(email), exception.getMessage());
 		}
 	}
 
