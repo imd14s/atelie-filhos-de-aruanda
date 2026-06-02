@@ -29,6 +29,15 @@
   function gtag() { dataLayer.push(arguments); }
   gtag('js', new Date());
 
+  // LGPD / Consent Mode: tudo começa NEGADO até o consentimento do visitante.
+  // O banner de cookies muda para 'granted' via gtag('consent','update',...).
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    analytics_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied'
+  });
+
   gtag('config', 'G-PV88B2GK4R');
   </script>
 

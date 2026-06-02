@@ -10,7 +10,9 @@ import { UIProvider, useUI } from "./context/UIContext";
 import ScrollToTop from "./components/ScrollToTop";
 import CartDrawer from "./components/CartDrawer";
 import AuthModal from "./components/AuthModal";
+import CookieConsentBanner from "./components/CookieConsentBanner";
 import { initDynamicAnalytics } from "./utils/gtag";
+import { hasConsent, syncConsentModeFromStorage, CONSENT_CHANGED_EVENT } from "./utils/cookieConsent";
 
 // Carregamento Preguiçoso (Lazy Loading) das Páginas
 const Home = lazy(() => import("./pages/Home"));
@@ -62,7 +64,22 @@ const AppContent: React.FC = () => {
   const { isCartOpen, setIsCartOpen, isAuthOpen, setIsAuthOpen, cart, setCart } = useUI();
 
   useEffect(() => {
-    initDynamicAnalytics().catch(console.error);
+    // Reaplica ao Consent Mode a escolha já salva em visitas anteriores.
+    syncConsentModeFromStorage();
+
+    // Só inicializa o Analytics se houver consentimento da categoria analítica.
+    if (hasConsent('analiticos')) {
+      initDynamicAnalytics().catch(console.error);
+    }
+
+    // Reage quando o visitante consente pelo banner (sem exigir reload).
+    const handleConsentChanged = () => {
+      if (hasConsent('analiticos')) {
+        initDynamicAnalytics().catch(console.error);
+      }
+    };
+    window.addEventListener(CONSENT_CHANGED_EVENT, handleConsentChanged);
+    return () => window.removeEventListener(CONSENT_CHANGED_EVENT, handleConsentChanged);
   }, []);
 
   return (
@@ -140,10 +157,11 @@ const AppContent: React.FC = () => {
         cartItems={cart?.items || []} 
         onUpdateCart={setCart} 
       />
-      <AuthModal 
-        isOpen={isAuthOpen} 
-        onClose={() => setIsAuthOpen(false)} 
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
       />
+      <CookieConsentBanner />
     </div>
   );
 };
