@@ -301,7 +301,7 @@ Conforme `.agents/workflows/pre.md` e `docs/MASTER_INDEX.md`:
 
 ## ⏳ TASK 08 — SEO: URL da loja + findability (store)
 
-**Decisões do usuário:** domínio canônico = **`mundodearuanda.com.br`**. Slug sugerido (mantém "axé" + "loja de artigo religioso"): **URL `/loja-de-artigos-religiosos`**, **H1 "Loja de Artigos Religiosos de Axé"**, **title "Loja de Artigos Religiosos de Umbanda e Candomblé | Ateliê Filhos de Aruanda"**.
+**Decisões do usuário:** domínio canônico = **`mundodearuanda.com.br`**. **URL `/loja-de-artigos-religiosos`**, **H1 "Loja de Artigos Religiosos"**, **title "Loja de Artigos Religiosos | Ateliê Filhos de Aruanda"**.
 **Branch:** `feat/seo-store-url` → worktree `../seo-store-url` (a partir de `dev`).
 
 ### Achados (estudo)
