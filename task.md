@@ -1,295 +1,264 @@
-# 1 - corrigir erro de ordem de pedido sem juros [-]
+# 🛡️ Plano de Adequação LGPD — Ateliê Filhos de Aruanda
 
-no projeto store quando o cliente faz uma compra a ordem é criada sem aplicação de juros feito pelo mercado pago.
-ex: compra no valor de 60 com frete de 8,89 sub total 68,89, com juros do parcelamento fica 84,12 de 12 x  de 7,01, a odem é criada com valor total  de 68,89 de 12x de 5,74.
+> Origem: auditoria LGPD (skill `.agents/skills/lgpd-compliance.md`) sobre `store/` e `backend/`.
+> Base legal: Lei nº 13.709/2018 (LGPD) + Lei nº 15.352/2026 (reforço ANPD) + Guia de Cookies da ANPD.
+> Cada `TASK` abaixo é **autocontida** e pode ser executada por um agente independente.
 
-a ordem é criada sem aplicação do juros do mercado pago.
+---
 
-log_backend: atelie_backend  | 2026-05-29 18:15:01.085 [http-nio-8000-exec-13] DEBUG c.a.e.a.c.PublicConfigController - Fetching public Mercado Pago configuration
-atelie_backend  | 2026-05-29 18:15:01.085 [http-nio-8000-exec-17] DEBUG c.a.e.a.c.PublicConfigController - Fetching public analytics trackings
-atelie_backend  | 2026-05-29 18:15:01.085 [http-nio-8000-exec-13] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache miss para MERCADO_PAGO:PRODUCTION. Buscando no banco...
-atelie_backend  | 2026-05-29 18:15:01.113 [http-nio-8000-exec-15] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:15:01.171 [http-nio-8000-exec-13] INFO  c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Config encontrada para MERCADO_PAGO (Versão: 1).
-atelie_backend  | 2026-05-29 18:15:01.304 [http-nio-8000-exec-19] DEBUG c.a.e.a.c.PublicConfigController - Fetching public Mercado Pago configuration
-atelie_backend  | 2026-05-29 18:15:01.339 [http-nio-8000-exec-19] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache hit para MERCADO_PAGO:PRODUCTION. JSON length: 701
-atelie_backend  | 2026-05-29 18:15:01.363 [http-nio-8000-exec-1] DEBUG c.a.e.a.c.product.ProductController - Listing products with filters: query=null, categoryId=null, stockFilter=null
-atelie_backend  | 2026-05-29 18:15:01.365 [http-nio-8000-exec-1] DEBUG c.a.e.a.s.c.product.ProductService - Searching and filtering products: query=null, categoryId=null, stockFilter=null
-atelie_backend  | 2026-05-29 18:15:01.405 [http-nio-8000-exec-4] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:15:01.484 [http-nio-8000-exec-5] DEBUG c.a.e.a.c.product.ProductController - Listing products with filters: query=null, categoryId=null, stockFilter=null
-atelie_backend  | 2026-05-29 18:15:01.484 [http-nio-8000-exec-5] DEBUG c.a.e.a.s.c.product.ProductService - Searching and filtering products: query=null, categoryId=null, stockFilter=null
-atelie_backend  | 2026-05-29 18:15:01.512 [http-nio-8000-exec-9] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:15:01.512 [http-nio-8000-exec-8] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:15:01.512 [http-nio-8000-exec-7] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:15:01.512 [http-nio-8000-exec-10] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:15:01.517 [http-nio-8000-exec-8] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:15:01Z, a difference of 67476515 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:15:01.517 [http-nio-8000-exec-9] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:15:01Z, a difference of 67476515 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:15:01.518 [http-nio-8000-exec-7] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:15:01Z, a difference of 67476515 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:15:01.519 [http-nio-8000-exec-10] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:15:01Z, a difference of 67476515 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:15:01.558 [http-nio-8000-exec-10] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 2e41e708-c20f-4cd5-8b0f-66032de3ecfd.jpeg
-atelie_backend  | 2026-05-29 18:15:01.558 [http-nio-8000-exec-9] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 8667789e-24b6-490d-b155-6c2e39d76ddb.jpeg
-atelie_backend  | 2026-05-29 18:15:01.558 [http-nio-8000-exec-7] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 254a4963-fd4c-45ae-b593-a373f1153278.jpeg
-atelie_backend  | 2026-05-29 18:15:01.558 [http-nio-8000-exec-8] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 920083e1-aa05-400c-8326-344b5bba49b6.png
-atelie_backend  | 2026-05-29 18:15:04.994 [http-nio-8000-exec-18] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:15:05.040 [http-nio-8000-exec-13] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:15:05.116 [http-nio-8000-exec-12] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:15:05.138 [http-nio-8000-exec-19] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:05.165 [http-nio-8000-exec-6] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:15:05.293 [http-nio-8000-exec-15] INFO  c.a.e.a.s.c.ShippingController - Calculando frete para CEP: 05874000, subtotal: 60
-atelie_backend  | 2026-05-29 18:15:05.293 [http-nio-8000-exec-4] INFO  c.a.e.a.s.c.ShippingController - Calculando frete para CEP: 05874000, subtotal: 60
-atelie_backend  | 2026-05-29 18:15:05.301 [http-nio-8000-exec-15] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Provedores de frete habilitados encontrados: [J3_FLEX, MELHOR_ENVIO]
-atelie_backend  | 2026-05-29 18:15:05.301 [http-nio-8000-exec-4] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Provedores de frete habilitados encontrados: [J3_FLEX, MELHOR_ENVIO]
-atelie_backend  | 2026-05-29 18:15:05.302 [http-nio-8000-exec-4] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Executando cotação no driver: J3_FLEX
-atelie_backend  | 2026-05-29 18:15:05.302 [http-nio-8000-exec-15] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Executando cotação no driver: J3_FLEX
-atelie_backend  | 2026-05-29 18:15:05.303 [http-nio-8000-exec-15] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache miss para J3_FLEX:PRODUCTION. Buscando no banco...
-atelie_backend  | 2026-05-29 18:15:05.303 [http-nio-8000-exec-4] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache miss para J3_FLEX:PRODUCTION. Buscando no banco...
-atelie_backend  | 2026-05-29 18:15:05.311 [http-nio-8000-exec-15] INFO  c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Config encontrada para J3_FLEX (Versão: 1).
-atelie_backend  | 2026-05-29 18:15:05.311 [http-nio-8000-exec-4] INFO  c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Config encontrada para J3_FLEX (Versão: 1).
-atelie_backend  | 2026-05-29 18:15:05.314 [http-nio-8000-exec-4] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Resultado do driver J3_FLEX: Sucesso. Elegível: false
-atelie_backend  | 2026-05-29 18:15:05.314 [http-nio-8000-exec-15] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Resultado do driver J3_FLEX: Sucesso. Elegível: false
-atelie_backend  | 2026-05-29 18:15:05.314 [http-nio-8000-exec-4] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Executando cotação no driver: MELHOR_ENVIO
-atelie_backend  | 2026-05-29 18:15:05.314 [http-nio-8000-exec-15] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Executando cotação no driver: MELHOR_ENVIO
-atelie_backend  | 2026-05-29 18:15:05.314 [http-nio-8000-exec-4] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache miss para MELHOR_ENVIO:PRODUCTION. Buscando no banco...
-atelie_backend  | 2026-05-29 18:15:05.314 [http-nio-8000-exec-15] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache miss para MELHOR_ENVIO:PRODUCTION. Buscando no banco...
-atelie_backend  | 2026-05-29 18:15:05.322 [http-nio-8000-exec-15] INFO  c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Config encontrada para MELHOR_ENVIO (Versão: 1).
-atelie_backend  | 2026-05-29 18:15:05.322 [http-nio-8000-exec-4] INFO  c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Config encontrada para MELHOR_ENVIO (Versão: 1).
-atelie_backend  | 2026-05-29 18:15:05.331 [http-nio-8000-exec-4] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Transportadoras permitidas (config): [PAC, SEDEX, Jadlog .Package, Latam Cargo, Azul Cargo, Jadlog .Com, Loggi]
-atelie_backend  | 2026-05-29 18:15:05.331 [http-nio-8000-exec-15] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Transportadoras permitidas (config): [PAC, SEDEX, Jadlog .Package, Latam Cargo, Azul Cargo, Jadlog .Com, Loggi]
-atelie_backend  | 2026-05-29 18:15:05.346 [http-nio-8000-exec-15] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Item: Chapel, Peso (g): 60.00, Dimensões (cm): 20.00x20.00x20.00, Qtd: 1, Volume Acumulado: 8000.000000
-atelie_backend  | 2026-05-29 18:15:05.347 [http-nio-8000-exec-15] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Cubagem concluída. Peso Total (kg): 0.100, Lado da Caixa estimado (cm): 20.00
-atelie_backend  | 2026-05-29 18:15:05.347 [http-nio-8000-exec-15] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Payload preparado para API: {package={width=20.00, length=20.00, weight=0.100, height=20.00}, from={postal_code=03613130}, to={postal_code=05874000}}
-atelie_backend  | 2026-05-29 18:15:05.347 [http-nio-8000-exec-4] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Item: Chapel, Peso (g): 60.00, Dimensões (cm): 20.00x20.00x20.00, Qtd: 1, Volume Acumulado: 8000.000000
-atelie_backend  | 2026-05-29 18:15:05.347 [http-nio-8000-exec-4] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Cubagem concluída. Peso Total (kg): 0.100, Lado da Caixa estimado (cm): 20.00
-atelie_backend  | 2026-05-29 18:15:05.347 [http-nio-8000-exec-4] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Payload preparado para API: {package={width=20.00, length=20.00, weight=0.100, height=20.00}, from={postal_code=03613130}, to={postal_code=05874000}}
-atelie_backend  | 2026-05-29 18:15:05.875 [http-nio-8000-exec-15] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Respostas recebidas (15): [PAC, SEDEX, .Package, .Com, éFácil, Expresso, e-commerce, Mini Envios, Rodoviário, .Package Centralizado, Express, Coleta, Standard, Loggi Ponto, Standard]
-atelie_backend  | 2026-05-29 18:15:05.876 [http-nio-8000-exec-4] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Respostas recebidas (15): [PAC, SEDEX, .Package, .Com, éFácil, Expresso, e-commerce, Mini Envios, Rodoviário, .Package Centralizado, Express, Coleta, Standard, Loggi Ponto, Standard]
-atelie_backend  | 2026-05-29 18:15:05.877 [http-nio-8000-exec-4] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Resultado do driver MELHOR_ENVIO: Sucesso. Elegível: true
-atelie_backend  | 2026-05-29 18:15:05.877 [http-nio-8000-exec-15] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Resultado do driver MELHOR_ENVIO: Sucesso. Elegível: true
-atelie_backend  | 2026-05-29 18:15:05.877 [http-nio-8000-exec-4] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Driver MELHOR_ENVIO retornou 9 opções de frete.
-atelie_backend  | 2026-05-29 18:15:05.877 [http-nio-8000-exec-15] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Driver MELHOR_ENVIO retornou 9 opções de frete.
-atelie_backend  | 2026-05-29 18:15:05.879 [http-nio-8000-exec-4] INFO  c.a.e.a.s.c.ShippingController - Cálculo de frete concluído em 586ms
-atelie_backend  | 2026-05-29 18:15:05.879 [http-nio-8000-exec-15] INFO  c.a.e.a.s.c.ShippingController - Cálculo de frete concluído em 586ms
-atelie_backend  | 2026-05-29 18:15:05.931 [http-nio-8000-exec-19] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:06.162 [http-nio-8000-exec-1] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:06.368 [http-nio-8000-exec-1] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:11.145 [http-nio-8000-exec-17] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:11.354 [http-nio-8000-exec-17] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:11.594 [http-nio-8000-exec-18] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:11.800 [http-nio-8000-exec-18] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:14.172 [http-nio-8000-exec-13] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:14.370 [http-nio-8000-exec-13] INFO  c.a.e.a.p.CustomerCardController - Deleting card 9764634395 for customer: dev@example.com
-atelie_backend  | 2026-05-29 18:15:14.370 [http-nio-8000-exec-13] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:15.917 [http-nio-8000-exec-2] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:15:15.921 [http-nio-8000-exec-2] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:15:15Z, a difference of 67490920 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:15:15.925 [http-nio-8000-exec-2] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 920083e1-aa05-400c-8326-344b5bba49b6.png
-atelie_backend  | 2026-05-29 18:15:17.164 [http-nio-8000-exec-15] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:15:17.199 [http-nio-8000-exec-19] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:15:17.255 [http-nio-8000-exec-10] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:15:17.266 [http-nio-8000-exec-11] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:17.293 [http-nio-8000-exec-8] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:15:17.307 [http-nio-8000-exec-18] INFO  c.a.e.a.s.c.ShippingController - Calculando frete para CEP: 05874000, subtotal: 60
-atelie_backend  | 2026-05-29 18:15:17.308 [http-nio-8000-exec-18] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Provedores de frete habilitados encontrados: [J3_FLEX, MELHOR_ENVIO]
-atelie_backend  | 2026-05-29 18:15:17.308 [http-nio-8000-exec-18] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Executando cotação no driver: J3_FLEX
-atelie_backend  | 2026-05-29 18:15:17.308 [http-nio-8000-exec-18] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache hit para J3_FLEX:PRODUCTION. JSON length: 59
-atelie_backend  | 2026-05-29 18:15:17.309 [http-nio-8000-exec-18] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Resultado do driver J3_FLEX: Sucesso. Elegível: false
-atelie_backend  | 2026-05-29 18:15:17.309 [http-nio-8000-exec-18] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Executando cotação no driver: MELHOR_ENVIO
-atelie_backend  | 2026-05-29 18:15:17.309 [http-nio-8000-exec-18] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache hit para MELHOR_ENVIO:PRODUCTION. JSON length: 173
-atelie_backend  | 2026-05-29 18:15:17.317 [http-nio-8000-exec-18] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Transportadoras permitidas (config): [PAC, SEDEX, Jadlog .Package, Latam Cargo, Azul Cargo, Jadlog .Com, Loggi]
-atelie_backend  | 2026-05-29 18:15:17.327 [http-nio-8000-exec-18] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Item: Chapel, Peso (g): 60.00, Dimensões (cm): 20.00x20.00x20.00, Qtd: 1, Volume Acumulado: 8000.000000
-atelie_backend  | 2026-05-29 18:15:17.327 [http-nio-8000-exec-18] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Cubagem concluída. Peso Total (kg): 0.100, Lado da Caixa estimado (cm): 20.00
-atelie_backend  | 2026-05-29 18:15:17.327 [http-nio-8000-exec-18] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Payload preparado para API: {package={width=20.00, length=20.00, weight=0.100, height=20.00}, from={postal_code=03613130}, to={postal_code=05874000}}
-atelie_backend  | 2026-05-29 18:15:17.332 [http-nio-8000-exec-14] INFO  c.a.e.a.s.c.ShippingController - Calculando frete para CEP: 05874000, subtotal: 60
-atelie_backend  | 2026-05-29 18:15:17.333 [http-nio-8000-exec-14] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Provedores de frete habilitados encontrados: [J3_FLEX, MELHOR_ENVIO]
-atelie_backend  | 2026-05-29 18:15:17.333 [http-nio-8000-exec-14] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Executando cotação no driver: J3_FLEX
-atelie_backend  | 2026-05-29 18:15:17.333 [http-nio-8000-exec-14] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache hit para J3_FLEX:PRODUCTION. JSON length: 59
-atelie_backend  | 2026-05-29 18:15:17.334 [http-nio-8000-exec-14] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Resultado do driver J3_FLEX: Sucesso. Elegível: false
-atelie_backend  | 2026-05-29 18:15:17.334 [http-nio-8000-exec-14] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Executando cotação no driver: MELHOR_ENVIO
-atelie_backend  | 2026-05-29 18:15:17.334 [http-nio-8000-exec-14] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache hit para MELHOR_ENVIO:PRODUCTION. JSON length: 173
-atelie_backend  | 2026-05-29 18:15:17.342 [http-nio-8000-exec-14] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Transportadoras permitidas (config): [PAC, SEDEX, Jadlog .Package, Latam Cargo, Azul Cargo, Jadlog .Com, Loggi]
-atelie_backend  | 2026-05-29 18:15:17.356 [http-nio-8000-exec-14] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Item: Chapel, Peso (g): 60.00, Dimensões (cm): 20.00x20.00x20.00, Qtd: 1, Volume Acumulado: 8000.000000
-atelie_backend  | 2026-05-29 18:15:17.357 [http-nio-8000-exec-14] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Cubagem concluída. Peso Total (kg): 0.100, Lado da Caixa estimado (cm): 20.00
-atelie_backend  | 2026-05-29 18:15:17.357 [http-nio-8000-exec-14] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Payload preparado para API: {package={width=20.00, length=20.00, weight=0.100, height=20.00}, from={postal_code=03613130}, to={postal_code=05874000}}
-atelie_backend  | 2026-05-29 18:15:17.466 [http-nio-8000-exec-11] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:17.715 [http-nio-8000-exec-13] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:15:17.745 [http-nio-8000-exec-18] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Respostas recebidas (15): [PAC, SEDEX, .Package, .Com, éFácil, Expresso, e-commerce, Mini Envios, Rodoviário, .Package Centralizado, Express, Coleta, Standard, Loggi Ponto, Standard]
-atelie_backend  | 2026-05-29 18:15:17.745 [http-nio-8000-exec-18] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Resultado do driver MELHOR_ENVIO: Sucesso. Elegível: true
-atelie_backend  | 2026-05-29 18:15:17.745 [http-nio-8000-exec-18] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Driver MELHOR_ENVIO retornou 9 opções de frete.
-atelie_backend  | 2026-05-29 18:15:17.745 [http-nio-8000-exec-18] INFO  c.a.e.a.s.c.ShippingController - Cálculo de frete concluído em 438ms
-atelie_backend  | 2026-05-29 18:15:17.765 [http-nio-8000-exec-14] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Respostas recebidas (15): [PAC, SEDEX, .Package, .Com, éFácil, Expresso, e-commerce, Mini Envios, Rodoviário, .Package Centralizado, Express, Coleta, Standard, Loggi Ponto, Standard]
-atelie_backend  | 2026-05-29 18:15:17.765 [http-nio-8000-exec-14] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Resultado do driver MELHOR_ENVIO: Sucesso. Elegível: true
-atelie_backend  | 2026-05-29 18:15:17.766 [http-nio-8000-exec-14] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Driver MELHOR_ENVIO retornou 9 opções de frete.
-atelie_backend  | 2026-05-29 18:15:17.766 [http-nio-8000-exec-14] INFO  c.a.e.a.s.c.ShippingController - Cálculo de frete concluído em 433ms
-atelie_backend  | 2026-05-29 18:15:17.930 [http-nio-8000-exec-13] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_db       | 2026-05-29 18:16:10.005 -03 [27] LOG:  checkpoint starting: time
-atelie_db       | 2026-05-29 18:16:10.219 -03 [27] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.202 s, sync=0.006 s, total=0.215 s; sync files=3, longest=0.006 s, average=0.002 s; distance=0 kB, estimate=4 kB; lsn=0/1D91E78, redo lsn=0/1D91E40
-atelie_backend  | 2026-05-29 18:17:20.804 [http-nio-8000-exec-8] INFO  c.a.e.a.s.checkout.CheckoutService - Iniciando checkout para usuário: dev@example.com
-atelie_backend  | 2026-05-29 18:17:20.849 [http-nio-8000-exec-8] WARN  o.h.s.r.j.i.DeferredResultSetAccess - HHH000444: Encountered request for locking however dialect reports that database prefers locking be done in a separate select (follow-on locking); results will be locked after initial query executes
-atelie_backend  | 2026-05-29 18:17:20.866 [http-nio-8000-exec-8] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Provedores de frete habilitados encontrados: [J3_FLEX, MELHOR_ENVIO]
-atelie_backend  | 2026-05-29 18:17:20.866 [http-nio-8000-exec-8] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Pulando provedor J3_FLEX (forçado: MELHOR_ENVIO)
-atelie_backend  | 2026-05-29 18:17:20.866 [http-nio-8000-exec-8] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Executando cotação no driver: MELHOR_ENVIO
-atelie_backend  | 2026-05-29 18:17:20.866 [http-nio-8000-exec-8] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache hit para MELHOR_ENVIO:PRODUCTION. JSON length: 173
-atelie_backend  | 2026-05-29 18:17:20.877 [http-nio-8000-exec-8] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Transportadoras permitidas (config): [PAC, SEDEX, Jadlog .Package, Latam Cargo, Azul Cargo, Jadlog .Com, Loggi]
-atelie_backend  | 2026-05-29 18:17:20.877 [http-nio-8000-exec-8] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Cubagem concluída. Peso Total (kg): 0.100, Lado da Caixa estimado (cm): 16.00
-atelie_backend  | 2026-05-29 18:17:20.877 [http-nio-8000-exec-8] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Payload preparado para API: {package={width=16.00, length=16.00, weight=0.100, height=16.00}, from={postal_code=03613130}, to={postal_code=05874000}}
-atelie_backend  | 2026-05-29 18:17:21.305 [http-nio-8000-exec-8] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Respostas recebidas (15): [PAC, SEDEX, .Package, .Com, éFácil, Expresso, e-commerce, Mini Envios, Rodoviário, .Package Centralizado, Express, Coleta, Standard, Loggi Ponto, Standard]
-atelie_backend  | 2026-05-29 18:17:21.305 [http-nio-8000-exec-8] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Resultado do driver MELHOR_ENVIO: Sucesso. Elegível: true
-atelie_backend  | 2026-05-29 18:17:21.305 [http-nio-8000-exec-8] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Driver MELHOR_ENVIO retornou 9 opções de frete.
-atelie_backend  | 2026-05-29 18:17:21.334 [http-nio-8000-exec-8] INFO  c.a.e.a.s.n.StaffNotificationService - Processando notificação de staff para evento: ORDER_PLACED
-atelie_backend  | 2026-05-29 18:17:21.354 [http-nio-8000-exec-8] DEBUG c.a.e.a.s.n.StaffNotificationService - Enviando alerta de staff para: admin@atelie.com
-atelie_backend  | 2026-05-29 18:17:21.356 [http-nio-8000-exec-8] INFO  c.a.e.a.s.m.CommunicationService - Processando automação STAFF_ORDER_PLACED para admin@atelie.com com prioridade MEDIUM
-atelie_backend  | 2026-05-29 18:17:21.365 [http-nio-8000-exec-8] INFO  c.a.e.a.s.m.CommunicationService - Caindo no fallback (padrão) para o tipo de automação: STAFF_ORDER_PLACED
-atelie_backend  | 2026-05-29 18:17:21.374 [http-nio-8000-exec-8] WARN  c.a.e.a.s.m.CommunicationService - E-mail com assunto 'Alerta de Equipe: Novo Pedido Realizado' já existe para admin@atelie.com. Ignorando duplicata.
-atelie_backend  | 2026-05-29 18:17:21.384 [http-nio-8000-exec-8] INFO  c.a.e.a.s.user.UserProfileService - [PROFILE-SYNC] Verificando dados faltantes para usuario: fabfe82e-83b5-4bf0-ac63-205c79deef46. Doc: 44471147803, Type: CPF, Phone: 11953482232
-atelie_backend  | 2026-05-29 18:17:21.384 [http-nio-8000-exec-8] INFO  c.a.e.a.s.user.UserProfileService - [PROFILE-SYNC] Nenhuma atualização necessária para usuario: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:17:21.385 [http-nio-8000-exec-8] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:17:21.901 [http-nio-8000-exec-8] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache hit para MERCADO_PAGO:PRODUCTION. JSON length: 701
-atelie_backend  | 2026-05-29 18:17:21.902 [http-nio-8000-exec-8] INFO  c.a.e.i.s.p.MercadoPagoPaymentDriver - [MP-DRIVER] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:17:21.903 [http-nio-8000-exec-8] INFO  c.a.e.i.s.p.MercadoPagoPaymentDriver - [MP-INSTALLMENTS] Consultando parcelas para valor: 68.89
-atelie_backend  | 2026-05-29 18:17:22.280 [http-nio-8000-exec-8] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache hit para MERCADO_PAGO:PRODUCTION. JSON length: 701
-atelie_backend  | 2026-05-29 18:17:22.281 [http-nio-8000-exec-8] INFO  c.a.e.i.s.p.MercadoPagoPaymentDriver - [MP-DRIVER] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:17:22.281 [http-nio-8000-exec-8] INFO  c.a.e.i.s.p.MercadoPagoPaymentDriver - [MP-PAYMENT] Iniciando processamento de pagamento em modo: PROD
-atelie_backend  | 2026-05-29 18:17:22.282 [http-nio-8000-exec-8] INFO  c.a.e.i.s.p.MercadoPagoPaymentDriver - [MP-PAYMENT] Processando cartão - Token: Sim, CardID: Não, PaymentMethodId: elo
-atelie_backend  | 2026-05-29 18:17:22.282 [http-nio-8000-exec-8] INFO  c.a.e.i.s.p.MercadoPagoPaymentDriver - >>>> [MP-DEBUG] ENVIANDO PAYLOAD PARA MERCADO PAGO:
-atelie_backend  | 2026-05-29 18:17:22.282 [http-nio-8000-exec-8] INFO  c.a.e.i.s.p.MercadoPagoPaymentDriver - >>>> [MP-DEBUG] URL: https://api.mercadopago.com/v1/payments
-atelie_backend  | 2026-05-29 18:17:22.283 [http-nio-8000-exec-8] INFO  c.a.e.i.s.p.MercadoPagoPaymentDriver - >>>> [MP-DEBUG] PAYLOAD: {statement_descriptor=MundoDeAruanda, issuer_id=687, payment_method_id=elo, additional_info={items=[{quantity=1, category_id=others, description=null, id=1dc63d83-618c-4296-86bf-7382fca3e5ff, title=Chapel, unit_price=60.0}], payer={phone={number=953482232, area_code=11}, last_name=Dias, first_name=Everson}, shipments={receiver_address={street_number=***, city_name=null, state_name=SP, zip_code=05874-***, street_name=***}}}, binary_mode=true, installments=12, transaction_amount=68.89, external_reference=e8a6511c-a69a-40cd-8fbc-9d6830fd9e08, description=Pedido #e8a6511c-a69a-40cd-8fbc-9d6830fd9e08, payer={identification={type=CPF, number=***}, address={street_number=***, neighborhood=null, city=null, zip_code=05874-***, street_name=***, federal_unit=SP}, phone={number=*******32, area_code=11}, last_name=Dias, id=2386079965-MmdvD6nS4Squ1d, type=customer, first_name=Everson, email=eve***m}, token=***}
-atelie_backend  | 2026-05-29 18:17:22.284 [http-nio-8000-exec-8] INFO  c.a.e.i.s.p.MercadoPagoPaymentDriver - >>>> [MP-DEBUG] DEVICE_ID: null
-atelie_backend  | 2026-05-29 18:17:22.285 [http-nio-8000-exec-8] WARN  c.a.e.i.s.p.MercadoPagoPaymentDriver - [MP-PAYMENT] DeviceId AUSENTE - Isso pode causar erro 500 create_ti
-atelie_backend  | 2026-05-29 18:17:26.007 [http-nio-8000-exec-8] INFO  c.a.e.a.s.checkout.CheckoutService - saveCard solicitado para customer 2386079965-MmdvD6nS4Squ1d mas MP não retornou card.id — saved_cards não atualizada.
-atelie_backend  | 2026-05-29 18:17:26.179 [http-nio-8000-exec-18] INFO  c.a.e.a.service.cart.CartService - Limpando carrinho do usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:17:26.255 [http-nio-8000-exec-14] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:17:26.289 [http-nio-8000-exec-20] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:17:26.357 [http-nio-8000-exec-4] INFO  c.a.e.a.service.cart.CartService - Buscando carrinho para o usuário: fabfe82e-83b5-4bf0-ac63-205c79deef46
-atelie_backend  | 2026-05-29 18:17:26.366 [http-nio-8000-exec-1] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:17:26.389 [http-nio-8000-exec-19] INFO  c.a.e.a.s.c.ShippingController - Calculando frete para CEP: 05874000, subtotal: 0
-atelie_backend  | 2026-05-29 18:17:26.389 [http-nio-8000-exec-19] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Provedores de frete habilitados encontrados: [J3_FLEX, MELHOR_ENVIO]
-atelie_backend  | 2026-05-29 18:17:26.389 [http-nio-8000-exec-19] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Executando cotação no driver: J3_FLEX
-atelie_backend  | 2026-05-29 18:17:26.389 [http-nio-8000-exec-19] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache hit para J3_FLEX:PRODUCTION. JSON length: 59
-atelie_backend  | 2026-05-29 18:17:26.389 [http-nio-8000-exec-19] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Resultado do driver J3_FLEX: Sucesso. Elegível: false
-atelie_backend  | 2026-05-29 18:17:26.389 [http-nio-8000-exec-19] INFO  c.a.e.a.s.shipping.ShippingService - [DEBUG] Executando cotação no driver: MELHOR_ENVIO
-atelie_backend  | 2026-05-29 18:17:26.390 [http-nio-8000-exec-19] DEBUG c.a.e.i.s.JpaServiceProviderConfigGateway - [DEBUG] Cache hit para MELHOR_ENVIO:PRODUCTION. JSON length: 173
-atelie_backend  | 2026-05-29 18:17:26.397 [http-nio-8000-exec-19] INFO  c.a.e.i.s.shipping.MelhorEnvioDriver - [DEBUG] Melhor Envio - Transportadoras permitidas (config): [PAC, SEDEX, Jadlog .Package, Latam Cargo, Azul Cargo, Jadlog .Com, Loggi]
-atelie_backend  | 2026-05-29 18:17:26.397 [http-nio-8000-exec-19] WARN  c.a.e.a.s.shipping.ShippingService - [DEBUG] FALHA na cotação do driver MELHOR_ENVIO: Carrinho vazio
-atelie_backend  | 2026-05-29 18:17:26.397 [http-nio-8000-exec-19] INFO  c.a.e.a.s.c.ShippingController - Cálculo de frete concluído em 8ms
-atelie_backend  | 2026-05-29 18:17:26.562 [http-nio-8000-exec-1] INFO  c.a.e.a.s.p.MercadoPagoCustomerClient - [MP-CONFIG] Usando credenciais de PROD. Token: APP_USR-71...
-atelie_backend  | 2026-05-29 18:17:29.026 [http-nio-8000-exec-10] DEBUG c.a.e.a.c.product.ProductController - Listing products with filters: query=null, categoryId=null, stockFilter=null
-atelie_backend  | 2026-05-29 18:17:29.027 [http-nio-8000-exec-10] DEBUG c.a.e.a.s.c.product.ProductService - Searching and filtering products: query=null, categoryId=null, stockFilter=null
-atelie_backend  | 2026-05-29 18:17:29.079 [http-nio-8000-exec-17] DEBUG c.a.e.a.c.product.ProductController - Listing products with filters: query=null, categoryId=null, stockFilter=null
-atelie_backend  | 2026-05-29 18:17:29.080 [http-nio-8000-exec-17] DEBUG c.a.e.a.s.c.product.ProductService - Searching and filtering products: query=null, categoryId=null, stockFilter=null
-atelie_backend  | 2026-05-29 18:17:29.091 [http-nio-8000-exec-8] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:17:29.092 [http-nio-8000-exec-11] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:17:29.092 [http-nio-8000-exec-18] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:17:29.093 [http-nio-8000-exec-8] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:17:29Z, a difference of 67624093 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:17:29.094 [http-nio-8000-exec-11] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:17:29Z, a difference of 67624094 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:17:29.095 [http-nio-8000-exec-18] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:17:29Z, a difference of 67624094 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:17:29.095 [http-nio-8000-exec-11] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 8667789e-24b6-490d-b155-6c2e39d76ddb.jpeg
-atelie_backend  | 2026-05-29 18:17:29.095 [http-nio-8000-exec-8] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 254a4963-fd4c-45ae-b593-a373f1153278.jpeg
-atelie_backend  | 2026-05-29 18:17:29.096 [http-nio-8000-exec-18] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 2e41e708-c20f-4cd5-8b0f-66032de3ecfd.jpeg
-atelie_backend  | 2026-05-29 18:17:45.157 [http-nio-8000-exec-14] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:17:45Z, a difference of 67640157 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:17:45.184 [http-nio-8000-exec-2] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:17:45Z, a difference of 67640184 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:17:45.854 [http-nio-8000-exec-20] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:17:45Z, a difference of 67640853 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:17:45.867 [http-nio-8000-exec-3] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:17:45Z, a difference of 67640866 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:17:49.098 [http-nio-8000-exec-6] WARN  c.a.e.i.s.JwtAuthenticationFilter - Invalid JWT: JWT expired at 2026-05-29T02:30:25Z. Current time: 2026-05-29T21:17:49Z, a difference of 67644098 milliseconds.  Allowed clock skew: 0 milliseconds.
-atelie_backend  | 2026-05-29 18:17:49.723 [http-nio-8000-exec-9] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:17:49.725 [http-nio-8000-exec-10] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:17:49.726 [http-nio-8000-exec-8] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:17:49.726 [http-nio-8000-exec-18] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:17:49.728 [http-nio-8000-exec-13] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:17:49.731 [http-nio-8000-exec-11] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:17:49.743 [http-nio-8000-exec-9] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 920083e1-aa05-400c-8326-344b5bba49b6.png
-atelie_backend  | 2026-05-29 18:17:49.748 [http-nio-8000-exec-10] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 8667789e-24b6-490d-b155-6c2e39d76ddb.jpeg
-atelie_backend  | 2026-05-29 18:17:49.749 [http-nio-8000-exec-11] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 8824ee2f-7675-44d4-9af5-4b79bf6ceacc.jpeg
-atelie_backend  | 2026-05-29 18:17:49.758 [http-nio-8000-exec-8] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 2e41e708-c20f-4cd5-8b0f-66032de3ecfd.jpeg
-atelie_backend  | 2026-05-29 18:17:49.758 [http-nio-8000-exec-18] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: a6023eed-d83d-441e-b370-bf149f9e07c9.jpeg
-atelie_backend  | 2026-05-29 18:17:49.758 [http-nio-8000-exec-13] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 3ac41169-6558-4331-b914-82bc8d80e55b.png
-atelie_backend  | 2026-05-29 18:17:49.785 [http-nio-8000-exec-14] WARN  c.a.e.i.s.JwtAuthenticationFilter - Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.
-atelie_backend  | 2026-05-29 18:17:49.802 [http-nio-8000-exec-14] DEBUG c.a.e.a.c.c.LocalMediaController - Serving local media file: 254a4963-fd4c-45ae-b593-a373f1153278.jpeg
-atelie_db       | 2026-05-29 18:21:10.287 -03 [27] LOG:  checkpoint starting: time
-atelie_db       | 2026-05-29 18:21:12.908 -03 [27] LOG:  checkpoint complete: wrote 27 buffers (0.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=2.610 s, sync=0.004 s, total=2.621 s; sync files=25, longest=0.003 s, average=0.001 s; distance=41 kB, estimate=41 kB; lsn=0/1D9C5D8, redo lsn=0/1D9C5A0
+## ⚙️ Regras de execução (valem para TODAS as tasks)
 
+Conforme `.agents/workflows/pre.md` e `docs/MASTER_INDEX.md`:
 
+1. **Worktree + branch a partir de `dev`** (diretório externo). Ex.:
+   `git worktree add -b lgpd/<slug> ../lgpd-<slug> dev` e então `cd ../lgpd-<slug>`.
+2. **Nunca** trabalhar direto em `dev` ou `main`. Merge só com autorização do usuário.
+3. **Nunca** modificar testes existentes sem explicar e pedir autorização. Testes são fonte de verdade.
+4. **Nunca** modificar `checkstyle.xml`, `pmd.xml`, `eslint.config.js`, `pre-push.sh`.
+5. **Backend só com autorização** (regra de `pre.md`). As tasks 03/04/05 tocam backend → pedir OK antes de codar.
+6. Código em **inglês**, `camelCase`, nomes ≥ 4 chars (exceções: `sku,url,cep,api,cpf,cnpj,gtin`), **comentar cada função** (o que faz, espera, retorna).
+7. **Teste de regressão obrigatório na mesma branch** (memória `feedback_regression_tests_for_bug_fixes`). Provar que o teste tem dente.
+8. Validar: rodar testes da task no worktree; depois `./scripts/backend.sh` (backend) e os scripts/jest/playwright (store).
+9. Hierarquia de verdade: Banco → Testes Backend → Backend → Testes Frontend → Frontend.
+10. **No PR/commit, declarar a base legal** de cada fluxo de dado tocado (exigência da skill §1). Não incluir payloads de vulnerabilidade em commits públicos (skill §7).
+11. Atualizar `docs/` afetadas e registrar aprendizados em `docs/MEMORIA.md`.
 
-# 2 - corrigir salvar cartão ao realizar uma compra []
+### Ordem e dependências
+- **TASK 01** e **TASK 02** (store puro) — independentes, podem rodar em paralelo.
+- **TASK 03** (backend, mascaramento) — independente.
+- **TASK 04** (consentimento) e **TASK 05** (criptografia) — **ambas tocam `User`/`UserEntity`/`UserPersistenceMapper` e migrations Flyway**. Rodar **em série** (05 depois de 04, ou coordenar) para evitar conflito de migration e de mapper. Resolver merge na ordem de aprovação.
 
-no projeto store quando um cliente faz uma compra e marca opção de salvar cartão o cartão não esta ficando salva no perfil do usuario.
+---
 
-## erros possiveis
-riação de token errado.
-filtro para não consulta cartão de outras lojas feita de maneira errada.
-tabela que contem token inexistente.
-confitro com codigo legado.
+## ✅ TASK 01 — Banner de cookies + gate de consentimento no Google Analytics (store)
 
+> 🟢 **STATUS: CONCLUÍDA E MERGEADA NA `dev`** (merge `84d309501`; commit `899224a71`). Validado: jest 333/333, tsc/eslint, build de produção. Branch e worktree removidos.
 
+**Severidade:** 🔴 Crítico (Score 19). Maior risco de descoberta (visível no DevTools sem login).
+**Base legal:** Guia de Cookies ANPD — cookies analíticos exigem consentimento prévio (skill §5).
+**Branch sugerida:** `lgpd/cookie-consent` → worktree `../lgpd-cookie-consent`.
 
-# 3 - erro modal categoria []
+### Abordagem escolhida pelo usuário: **Google Consent Mode (SEM remover nada)**
+⛔ **Proibido remover/apagar** qualquer script, ID (`G-PV88B2GK4R`) ou linha existente. O analytics permanece onde está; apenas passa a **iniciar negado** e só é liberado após consentimento (`gtag('consent','update',...)`). Toda remoção exige autorização explícita do usuário.
 
-no projeto store o modal de categorias esta selecionando todas as categorias não esta servindo de filtro, erro visual pois todas ficam selecionadas, e filtra por todas as categorias.
-caso tenha dificuldade de encontra o erro busque exemplos de um funcionamento correto na branch aruanda_versão_v0.2.
+### Problema atual (confirmado)
+- `store/index.html:25-33` carrega `gtag.js` (ID fixo `G-PV88B2GK4R`) e executa `gtag('config', ...)` **no boot, sem estado de consentimento** → grava cookie `_ga` antes do opt-in.
+- O ID `G-PV88B2GK4R` aparece também em `store/src/components/ScrollToTop.tsx:20` (`gtag('config', ...)` a cada troca de rota) — **manter**.
+- `store/src/App.tsx:13,64-66` chama `initDynamicAnalytics()` (de `store/src/utils/gtag.ts`), que injeta `gtag.js` dinâmico (ID vindo de `/config/public/analytics`) **sem checar consentimento**.
+- `store/src/App.tsx` **não tem banner de cookies**.
 
-console_erro: FilterSidebar.tsx:45 Warning: Each child in a list should have a unique "key" prop.
+### Passos
+1. **Consent Mode no `store/index.html`** — **sem remover linhas**. Inserir, **antes** do `gtag('config', 'G-PV88B2GK4R')` existente (linha 32), o default negado:
+   ```js
+   gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied' });
+   ```
+   O `gtag('config', ...)` e o `<script gtag.js>` permanecem intactos. Com o default negado, o GA carrega mas **não grava cookie/armazenamento** até o `update`. Os `preconnect`/`dns-prefetch` (linhas 12,15) permanecem.
+2. Criar **serviço de consentimento de cookies**: `store/src/utils/cookieConsent.ts` com:
+   - Categorias: `necessarios` (sempre on), `funcionais`, `analiticos`, `marketing`.
+   - Persistência em **cookie próprio first-party sem PII** (ex.: `afa_cookie_consent`), validade **12 meses**, versionado (`policyVersion`) para re-solicitar ao mudar a política.
+   - Funções: `getConsent()`, `setConsent(prefs)`, `hasConsent(category)`, `acceptAll()`, `rejectNonEssential()`, `clearConsent()`. Comentar cada função.
+3. Criar componente **`store/src/components/CookieConsentBanner.tsx`**:
+   - Três botões com **destaque equivalente** (sem dark pattern): `Aceitar todos`, `Rejeitar não essenciais`, `Gerenciar preferências`.
+   - "Gerenciar preferências" abre painel com toggles por categoria (necessários travado em on).
+   - Links para `/privacidade` (Política de Privacidade) e `/cookies` (Política de Cookies) — ver TASK 02 (usar os paths mesmo que a página venha depois).
+   - Seguir `.agents/skills/ui-ux.md` (ler antes) e tokens de tema existentes (`--azul-profundo`, `--dourado-suave`).
+4. Renderizar o banner em `store/src/App.tsx` dentro de `AppContent` (só exibe se não houver consentimento salvo da versão atual).
+5. **Ligar o banner ao Consent Mode** (sem remover nada):
+   - Ao **aceitar analíticos**: `window.gtag('consent', 'update', { analytics_storage: 'granted' })` (e `ad_storage: 'granted'` se marketing aceito).
+   - Ao **recusar**: manter `denied` (não chamar update, ou update explícito para `denied`).
+   - Na carga inicial, se já houver consentimento salvo de visita anterior, reaplicar o `update` correspondente.
+6. **Coordenar o carregador dinâmico** `store/src/utils/gtag.ts` com o consentimento: como o Consent Mode já bloqueia o armazenamento globalmente, `initDynamicAnalytics()` pode permanecer, mas para evitar injetar um **segundo** `gtag.js` antes do opt-in, fazer a chamada em `App.tsx:65` ocorrer (a) no mount só se já consentido e (b) reagir ao evento de consentimento concedido (ex.: `window.addEventListener('cookie-consent-changed', ...)`). **Não remover** `initDynamicAnalytics` nem o `config` dinâmico.
+7. Os helpers (`trackViewItem`, `trackAddToCart`, `trackBeginCheckout`, `trackPurchase`) e o `gtag('config',...)` do `ScrollToTop.tsx:20` continuam intactos; sob Consent Mode negado eles não geram armazenamento até o `update`. Confirmar e cobrir com teste.
 
-Check the render method of `FilterSidebar`. See https://reactjs.org/link/warning-keys for more information.
-    at li
-    at FilterSidebar (http://localhost:5173/src/components/FilterSidebar.tsx:4:3)
-    at div
-    at ShopPage (http://localhost:5173/src/pages/ShopPage.tsx:14:43)
-    at RenderedRoute (http://localhost:5173/node_modules/.vite/deps/react-router-dom.js?v=eb90e927:6397:26)
-    at Routes (http://localhost:5173/node_modules/.vite/deps/react-router-dom.js?v=eb90e927:7258:3)
-    at Suspense
-    at main
-    at div
-    at AppContent (http://localhost:5173/src/App.tsx?t=1780086969126:103:83)
-    at UIProvider (http://localhost:5173/src/context/UIContext.tsx?t=1780084432020:7:30)
-    at FavoritesProvider (http://localhost:5173/src/context/FavoritesContext.tsx?t=1780084432020:6:37)
-    at PaymentProvider (http://localhost:5173/src/context/PaymentContext.tsx?t=1780084432020:67:35)
-    at Router (http://localhost:5173/node_modules/.vite/deps/react-router-dom.js?v=eb90e927:7188:13)
-    at BrowserRouter (http://localhost:5173/node_modules/.vite/deps/react-router-dom.js?v=eb90e927:10402:3)
-    at App (http://localhost:5173/src/App.tsx?t=1780086969126:532:3)
-    at ToastProvider (http://localhost:5173/src/context/ToastContext.tsx:6:33)
-    at _HelmetProvider (http://localhost:5173/node_modules/.vite/deps/react-helmet-async.js?v=eb90e927:624:5)
-    at AppTree
-    at GoogleOAuthProvider (http://localhost:5173/node_modules/.vite/deps/@react-oauth_google.js?v=eb90e927:44:32)
+### Testes (obrigatórios)
+- **Unit (Jest)** `store/src/utils/cookieConsent.test.ts`: persistência, expiração 12m, versão, accept/reject.
+- **Unit (Jest)** `store/src/components/CookieConsentBanner.test.tsx`: render dos 3 botões, ação de cada um, painel de preferências.
+- **E2E (Playwright)** `store/tests-e2e/cookie-consent.spec.ts` (DDT, `securityLevel: 'HIGH'`):
+  - Cenário 1: primeira visita → **NENHUM cookie `_ga`/`_gid`** antes de consentir (sob Consent Mode o `gtag.js` pode estar presente, mas **não pode haver cookie/armazenamento de analytics**).
+  - Cenário 2: clicar `Rejeitar não essenciais` → continua sem cookie `_ga`/`_gid`.
+  - Cenário 3: clicar `Aceitar todos` → após o `consent update`, o cookie `_ga` passa a existir.
+  - Cenário 4: recarregar após aceitar → não mostra banner de novo (consentimento persistido) e mantém `granted`.
+  - **Dente do teste:** provar que sem o `consent default: denied` o cenário 1 falha (cookie `_ga` aparece no boot).
 
+### Critérios de aceite
+- Nenhum cookie de analytics (`_ga`/`_gid`) antes do opt-in (Consent Mode `denied` por padrão).
+- Nada foi removido do projeto: script GA, ID `G-PV88B2GK4R`, `ScrollToTop` e `gtag.ts` permanecem.
+- Banner acessível (teclado, ARIA), sem dark pattern, 3 ações equivalentes.
+- Consentimento persiste 12 meses e re-solicita ao mudar `policyVersion`.
 
-# 4 - corrigir erro de webhooks [-]
+### Não fazer
+- **Não remover/apagar** scripts, o ID `G-PV88B2GK4R`, `ScrollToTop.tsx`, `index.html` ou `gtag.ts` — qualquer deleção exige autorização explícita do usuário.
+- Não pré-marcar nenhuma categoria além de `necessarios`.
+- Não tocar backend.
 
-erro ao fazer test de webhook
-mensagem de erro no painel do mercado livre:
-O teste deste URL falhou, mas você pode tentar novamente.
-Solicitação:
+---
 
-{
+## ✅ TASK 02 — Política de Privacidade + Política de Cookies + Encarregado (DPO) no Footer (store)
 
-  action: "payment.updated",
+> 🟢 **STATUS: CONCLUÍDA E MERGEADA NA `dev`** (merge `42302a8f8`; commit `3f95b257f`). DPO definido: `mundodearuanda@gmail.com`. Validado: jest 345/345, tsc/eslint, build de produção. Branch e worktree removidos.
 
-  api_version: "v1",
+**Severidade:** 🔴 Crítico (Score 18). Derruba dois críticos (ausência de Política de Privacidade e de contato do DPO).
+**Base legal:** Art. 9º (transparência/livre acesso), Art. 41 (Encarregado), skill §8.
+**Branch sugerida:** `lgpd/privacy-pages` → worktree `../lgpd-privacy-pages`.
 
-  data: {"id":"123456"},
+### Problema atual (confirmado)
+- Só existe `/termos` (`store/src/pages/TermsOfUsePage.tsx`, rota em `App.tsx:86`). **Não há** Política de Privacidade, Política de Cookies nem contato do Encarregado.
+- `Footer.tsx` (coluna "Suporte", linhas 228-231) lista só `Termos de Uso`. CNPJ no rodapé: `36.720.385/0001-09` (linha 280). E-mail de contato: `mundodearuanda@gmail.com` (linha 250).
 
-  date_created: "2021-11-01T02:02:02Z",
+### Passos
+1. Criar **`store/src/pages/PrivacyPolicyPage.tsx`** (`/privacidade`). Conteúdo mínimo (skill §1, §4, §9, §10):
+   - Identidade do controlador (Ateliê Filhos de Aruanda, CNPJ 36.720.385/0001-09).
+   - Dados coletados e **finalidade + base legal** por categoria (cadastro/checkout = execução de contrato; CPF na NF = obrigação legal; newsletter/marketing = consentimento).
+   - Direitos do titular (Art. 18) e **como exercê-los** (apontar para a área logada / canal do DPO).
+   - Compartilhamento com operadores (MercadoPago, MelhorEnvio, Google Analytics, SMTP, Gemini) e **transferência internacional** (GA/Gemini → EUA).
+   - Prazos de retenção por categoria (pedido 5 anos fiscal; carrinho 6 meses; analytics 12 meses).
+   - **Contato do Encarregado (DPO):** nome/canal/e-mail. ⚠️ Se o usuário ainda não definiu o DPO, **sinalizar e pedir o dado** antes de publicar (placeholder não satisfaz Art. 41).
+2. Criar **`store/src/pages/CookiePolicyPage.tsx`** (`/cookies`): categorias de cookies, finalidade, duração, como gerenciar (link para reabrir o painel da TASK 01).
+3. Registrar rotas em `store/src/App.tsx` (lazy import + `<Route>`), seguindo o padrão das linhas 27/86.
+4. Atualizar `store/src/components/Footer.tsx`, coluna "Suporte" (após linha 231): adicionar
+   `Política de Privacidade` (`/privacidade`), `Política de Cookies` (`/cookies`) e `Encarregado de Dados (DPO)` (link para `/privacidade#encarregado` ou página própria).
+5. Usar `TermsOfUsePage.tsx` como **referência de layout/estilo** e seguir `.agents/skills/ui-ux.md`.
+6. Documentar em `docs/` (ou `docs/spec/`) o ROPA inicial (skill §12) referenciado pela política — pode ser stub a evoluir.
 
-  id: "123456",
+### Testes (obrigatórios)
+- **Unit (Jest)** para cada página: render dos blocos obrigatórios (controlador, direitos, DPO, retenção).
+- **Unit (Jest)** `Footer.test.tsx` (já existe — **não modificar o existente sem autorização**; criar asserts novos em arquivo complementar ou pedir OK): links `/privacidade`, `/cookies`, DPO presentes e clicáveis.
+- **E2E (Playwright)**: navegação Footer → cada política renderiza 200 e mostra o contato do DPO.
 
-  live_mode: false,
+### Critérios de aceite
+- `/privacidade`, `/cookies` acessíveis e linkadas no Footer.
+- Contato do Encarregado publicamente acessível (skill §8).
 
-  type: "payment",
+### Não fazer
+- Não inventar dados do DPO — pedir ao usuário.
+- Não tocar backend.
 
-  user_id: 53072959
+---
 
-}
+## ✅ TASK 03 — Mascaramento de PII em logs (backend)
 
-Resposta:
+> 🟢 **STATUS: CONCLUÍDA E MERGEADA NA `dev`** (merge `b24fc6825`; commit `f6b7d27e5`). Validado: `./scripts/backend.sh` 100% (4091 testes, 0 falhas; checkstyle + PMD + ArchUnit OK). Branch e worktree removidos.
 
-400 - Error
+**Severidade:** 🔴 Crítico (Score 16). Fix mecânico, alto retorno jurídico.
+**Base legal:** Art. 46-49 (segurança), skill §2 (proibido logar PII bruta).
+**Branch sugerida:** `lgpd/log-masking` → worktree `../lgpd-log-masking`.
+**⚠️ Backend — pedir autorização antes de codar (regra `pre.md`).**
 
-Descrição:
+### Problema atual (confirmado — logs com PII em claro)
+- `application/service/user/UserProfileService.java:106,110,116,122` → loga **documento (CPF/CNPJ)** e **celular** em claro.
+- `application/service/auth/AuthService.java:272,280,330,338,473,478,527,531` → e-mail em claro.
+- `application/service/checkout/CheckoutService.java:67` → e-mail do principal.
+- `application/service/marketing/NewsletterService.java:45,54,59,66,74` → e-mail.
+- `api/payment/CustomerCardController.java:57,93,98,133` → e-mail.
+- `infrastructure/service/GoogleAuthService.java:79,128,132` → e-mail.
+- `application/service/auth/UserApplicationService.java:40,47` → e-mail.
+- `application/service/auth/PasswordResetService.java:56,82` → e-mail.
 
-Não é possível processar a requisição devido a um erro.
-Recomendamos que você verifique se seu servidor aceita o formato de requisição enviado pelo Mercado Pago.
+### Passos
+1. Criar utilitário **`infrastructure/security/PiiMaskingUtil.java`** (ou em `domain/common` se respeitar dependências do Clean Arch / ArchUnit — verificar antes). Métodos puros, comentados:
+   - `maskEmail("joao@dominio.com")` → `j***@dominio.com`
+   - `maskDocument("12345678901")` → `***.***.***-01` (CPF) / formato análogo CNPJ
+   - `maskPhone("11963212172")` → `(11) *****-2172`
+   - Null-safe.
+2. Substituir **todas** as ocorrências acima para passar valores mascarados ao logger. Não remover o log inteiro — preservar utilidade de diagnóstico com valor mascarado.
+3. Varredura final: `grep -rnE 'log\.(info|debug|warn|error).*(getEmail|getDocument|getCellphone|email|cpf|phone)'` no backend para garantir cobertura (incluir os listados acima e quaisquer novos).
+4. Não logar **senha, token, CPF completo, PAN** em nenhuma hipótese.
 
-realizar test curl https://api.srv1710396.hstgr.cloud/api/webhooks/mercadopago
-e realizar test curl local antes http://localhost:8000/api/webhooks/mercadopago
+### Testes (obrigatórios)
+- **Unit (JUnit)** `PiiMaskingUtilTest.java`: casos CPF/CNPJ, e-mail, telefone, null, strings curtas/inválidas.
+- **Regressão**: teste que captura o log (ex.: `OutputCaptureExtension` ou logback `ListAppender`) em ao menos `UserProfileService` e `AuthService`, asseverando que **CPF/e-mail bruto NÃO aparece** e o mascarado aparece. Provar o dente (sem o mask, o teste falha).
 
-# 5 - modificar o local do parcelamento []
+### Critérios de aceite
+- Nenhum log emite e-mail/CPF/celular em claro.
+- `./scripts/backend.sh` verde (checkstyle/pmd/archunit/testes).
 
-no projeto store o seletor de parcelamento esta sendo exibido abaixo do formulario de pagamento, ele deve fica entre valor total e campo de adicionar o cupon, o valor total deve ser atualizado com valor total do parcelamento.
+### Não fazer
+- Não mexer em contratos de API nem em `pmd.xml`/`checkstyle.xml`.
 
-# remover consoles log, logs de debug, nos 3 projetos.
+---
+
+## ✅ TASK 04 — Consentimento granular + `ConsentLog` (backend + store)
+
+**Severidade:** 🔴/🟠 (Scores 18 e 14 unificados). Exige back + front.
+**Base legal:** Art. 7º/8º/11 (consentimento granular e revogável); prova de consentimento.
+**Branch sugerida:** `lgpd/consent-log` → worktree `../lgpd-consent-log`.
+**⚠️ Backend — pedir autorização. Coordenar com TASK 05 (ambas tocam `User`/migrations).**
+
+### Problema atual (confirmado)
+- `store/src/components/AuthModal.tsx` (cadastro) **não tem checkbox** de aceite (Termos/Privacidade/Marketing).
+- Newsletter (`Footer.tsx`, `ProfilePage.tsx`) é opt-in por botão, **sem prova de consentimento**.
+- `domain/marketing/model/NewsletterSubscriber.java` guarda só `subscribedAt` — **sem IP, versão do texto, identificador do formulário**.
+- Domínio `domain/audit/` existe (`AuditLog`, `AuditAction{CREATE,UPDATE,DELETE,LOGIN,LOGOUT}`, `AuditResource`, `AuditGateway`) mas é **genérico** e não modela consentimento.
+
+### Passos — Backend (Clean Architecture / hexagonal, igual ao pacote `audit`)
+1. Criar entidade de domínio **`domain/consent/model/ConsentLog.java`** (imutável, `@Builder`): `id`, `userId` (nullable p/ lead anônimo), `email`, `consentType` (enum `TERMS|PRIVACY|MARKETING|NEWSLETTER|COOKIES`), `granted` (boolean), `policyVersion`, `formIdentifier`, `ipAddress`, `userAgent`, `createdAt`.
+2. `domain/consent/gateway/ConsentGateway.java` (porta): `save(ConsentLog)`, `findByUserId(...)`, `findByEmail(...)`.
+3. Persistência em `infrastructure/persistence/consent/`: `ConsentLogEntity`, `JpaConsentLogRepository`, gateway impl, MapStruct mapper (espelhar `audit`/`auth`).
+4. **Migration Flyway**: `src/main/resources/db/migration/V2__consent_log.sql` (tabela `consent_log` imutável — sem update). Conferir versão livre (existe `V1__init_schema.sql`).
+5. Serviço `application/service/consent/ConsentService.java`: registra prova (timestamp, IP via `HttpServletRequest`, versão, form). Comentar funções.
+6. Endpoints:
+   - Persistir consentimento no **cadastro** (`AuthController`/`AuthService`) e na **inscrição da newsletter** (`NewsletterController`/`NewsletterService`).
+   - `GET /api/v1/me/consents` (lista) e `POST /api/v1/me/consents` (conceder/revogar) — para a tela "Gerenciar consentimentos".
+   - Revogação de marketing/newsletter grava `ConsentLog` com `granted=false` (não apaga histórico).
+7. (Opcional, recomendado) Acrescentar a `NewsletterSubscriber`/sua tabela os campos de prova OU referenciar `ConsentLog` — escolher uma fonte de verdade e documentar.
+
+### Passos — Store
+1. `AuthModal.tsx` (cadastro): **checkboxes SEPARADOS, nenhum pré-marcado**: aceite dos Termos (`/termos`), aceite da Política de Privacidade (`/privacidade`), e (separado, opcional) comunicações de marketing. Bloquear submit sem Termos+Privacidade. Enviar os aceites ao backend no registro.
+2. `ProfilePage.tsx`: seção **"Gerenciar consentimentos"** (paridade de UX p/ revogação — skill §3) consumindo `GET/POST /api/v1/me/consents`. Reusar o toggle de newsletter já existente (linhas ~326-342) integrando ao novo endpoint.
+3. Service no store para os endpoints de consentimento.
+
+### Testes (obrigatórios)
+- **Backend Unit/Integração**: `ConsentService` grava IP/versão/form; revogação cria registro `granted=false`; cadastro sem aceite obrigatório é rejeitado.
+- **Backend**: teste de que a tabela `consent_log` não permite perder histórico (append-only).
+- **Store Unit (Jest)** `AuthModal.test.tsx` (não alterar asserts existentes sem OK): submit bloqueado sem Termos/Privacidade; payload inclui os aceites.
+- **E2E (Playwright)**: cadastro com consentimento → registro persistido; revogar marketing no perfil → status reflete e log append-only.
+
+### Critérios de aceite
+- Consentimento granular, não pré-marcado, com prova (timestamp/IP/versão/form) persistida.
+- Caminho de revogação disponível na área logada.
+
+### Não fazer
+- Não coletar dados sensíveis (Art. 11). Não reaproveitar `AuditLog` para consentimento (modelo dedicado).
+
+---
+
+## ✅ TASK 05 — Criptografia em repouso de documento (CPF/CNPJ) e celular (backend)
+
+**Severidade:** 🟠 Alto (Score 15).
+**Base legal:** Art. 46 (segurança), skill §6 (CPF criptografado/tokenizado em repouso).
+**Branch sugerida:** `lgpd/encrypt-pii-at-rest` → worktree `../lgpd-encrypt-pii`.
+**⚠️ Backend — pedir autorização. Coordenar com TASK 04 (ambas tocam `User`/`UserEntity`/mapper/migrations).**
+
+### Problema atual (confirmado)
+- `domain/auth/model/User.java:40-41` e `infrastructure/persistence/auth/entity/UserEntity.java:177-184` → `cellphone` e `document` são `String` em claro, **sem criptografia**.
+- Já existe **`infrastructure/security/EncryptionUtility.java`** (`Encryptors.text`, lê `app.encryption.key`/`app.encryption.salt`). Hoje **não é usado por ninguém**.
+- `document` **não** é usado em query JPA (sem `findByDocument`); é lido por `getDocument()` e enviado ao MercadoPago via `request.getCustomerDocument()` (vem do checkout, não da coluna `users.document`). → Criptografar a coluna é seguro (não quebra busca por igualdade).
+
+### Passos
+1. Criar **`AttributeConverter<String,String>`** JPA em `infrastructure/persistence/converter/EncryptedStringConverter.java` que usa `EncryptionUtility` em `convertToDatabaseColumn`/`convertToEntityAttribute`. Comentar funções. (Como não há query por igualdade nesses campos, o `Encryptors.text` não-determinístico serve; se no futuro precisar consultar, migrar para `Encryptors.queryableText`.)
+   - ⚠️ `EncryptionUtility` precisa ser acessível ao converter (converters JPA não são beans Spring por padrão — usar `@Converter` + `EncryptionUtility` via `ApplicationContextProvider`/`@Configurable` ou um holder estático inicializado no boot). Definir a abordagem e documentar.
+2. Anotar em `UserEntity.java` os campos `document` e `cellphone` com `@Convert(converter = EncryptedStringConverter.class)`. Conferir tamanho da coluna (texto cifrado é maior) → ajustar `@Column(length = ...)`.
+3. **Migration Flyway de backfill** `V3__encrypt_user_pii.sql` (ou step de migração em código se SQL puro não conseguir cifrar): aumentar tamanho das colunas e **cifrar os valores já existentes em claro**. ⚠️ Sem backfill, o converter tentará decifrar texto plano e retornará null (o `decrypt` engole exceção). Definir estratégia: migração programática (ler claro → `encrypt` → salvar) executada uma vez, idempotente.
+4. Garantir que pontos que **enviam** o documento a terceiros (ex.: `MercadoPagoGatewayAdapter`) recebam o valor **decifrado** — como o converter decifra ao carregar a entidade, `user.getDocument()` já retorna claro; validar que nenhum fluxo lê a coluna crua via SQL nativo.
+5. Revisar `UserPersistenceMapper` (MapStruct) — mapeia String↔String, transparente ao converter; confirmar que nada quebra.
+
+### Testes (obrigatórios)
+- **Unit (JUnit)** `EncryptedStringConverterTest`: round-trip encrypt/decrypt, null-safe.
+- **Integração (JPA, ex.: `@DataJpaTest`/Testcontainers)**: salvar `User` com CPF → ler **valor cru da coluna no banco e provar que NÃO é o CPF em claro**; ler via repositório → CPF correto. Provar o dente (sem `@Convert`, o valor cru = CPF e o teste falha).
+- **Backfill**: teste de que registros legados em claro ficam cifrados e legíveis após a migração; idempotência.
+
+### Critérios de aceite
+- `users.document` e `users.cellphone` ilegíveis no banco; transparente na aplicação.
+- Integração MercadoPago/fiscal continua recebendo documento válido.
+- `./scripts/backend.sh` verde.
+
+### Não fazer
+- Não criptografar `email` (chave única/login — fora do escopo desta task).
+- Não armazenar PAN de cartão (continua tokenizado no MP).
+
+---
+
+## 📌 Itens fora deste plano (já OK ou ignoráveis por ora)
+- Anonimização de pedidos na exclusão de conta: **já implementada** (`UserDeletionService.nullifyUserId`).
+- `.env` **não versionado** (coberto por `.gitignore`). Senhas em BCrypt. PAN não armazenado. HMAC de webhook validado.
+- Portabilidade/exportação de dados (Art. 18 — JSON/CSV), jobs de expurgo de carrinho/analytics, ROPA/RIPD completos: **próxima onda** (médios, baixa descoberta).
