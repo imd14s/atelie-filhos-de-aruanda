@@ -83,12 +83,11 @@ const PrivacyPolicyPage: React.FC = () => {
               <li><strong>Melhor Envio</strong> — cálculo de frete e logística de entrega.</li>
               <li><strong>Google Analytics</strong> — métricas de uso do site.</li>
               <li><strong>Provedor de e-mail</strong> — envio de comunicações transacionais e newsletter.</li>
-              <li><strong>Provedor de IA (Google Gemini)</strong> — apoio à geração de conteúdo do catálogo.</li>
             </ul>
             <p className="mt-2">
-              <strong>Transferência internacional:</strong> alguns operadores (como Google Analytics e Google
-              Gemini) podem tratar dados fora do Brasil. Nesses casos, o compartilhamento ocorre com base no
-              seu consentimento e/ou em salvaguardas contratuais adequadas.
+              <strong>Transferência internacional:</strong> alguns operadores (como o Google Analytics) podem
+              tratar dados fora do Brasil. Nesses casos, o compartilhamento ocorre com base no seu consentimento
+              e/ou em salvaguardas contratuais adequadas.
             </p>
           </section>
 
