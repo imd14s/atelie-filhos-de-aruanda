@@ -1,4 +1,5 @@
 import api from '../services/api';
+import { hasConsent } from './cookieConsent';
 
 /**
  * Utilitário tipado para eventos de e-commerce do Google Analytics 4 (GA4).
@@ -46,6 +47,11 @@ export function clearAnalyticsCache(): void {
  * Com cache em memória para evitar requisições repetidas
  */
 export async function initDynamicAnalytics(): Promise<void> {
+  // LGPD: não injeta nem configura o Analytics sem consentimento da categoria analítica.
+  if (!hasConsent('analiticos')) {
+    return;
+  }
+
   const currentTime = Date.now();
 
   if (cachedConfig && (currentTime - cachedConfig.timestamp < CACHE_DURATION)) {
