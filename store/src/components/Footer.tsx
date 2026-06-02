@@ -229,6 +229,9 @@ const handleUnsubscribe = async () => {
         <li><Link to="/trocas-e-devolucoes" className="hover:text-[var(--dourado-suave)] transition-colors">Trocas e Devoluções</Link></li>
         <li><Link to="/faq" className="hover:text-[var(--dourado-suave)] transition-colors">Perguntas Frequentes</Link></li>
         <li><Link to="/termos" className="hover:text-[var(--dourado-suave)] transition-colors">Termos de Uso</Link></li>
+        <li><Link to="/privacidade" className="hover:text-[var(--dourado-suave)] transition-colors">Política de Privacidade</Link></li>
+        <li><Link to="/cookies" className="hover:text-[var(--dourado-suave)] transition-colors">Política de Cookies</Link></li>
+        <li><Link to="/privacidade#encarregado" className="hover:text-[var(--dourado-suave)] transition-colors">Encarregado de Dados (DPO)</Link></li>
                             </ul>
                         </div>
                     </div>

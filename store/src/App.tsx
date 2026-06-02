@@ -27,6 +27,8 @@ const ShippingPolicyPage = lazy(() => import("./pages/ShippingPolicyPage"));
 const ReturnsPolicyPage = lazy(() => import("./pages/ReturnsPolicyPage"));
 const FAQPage = lazy(() => import("./pages/FAQPage"));
 const TermsOfUsePage = lazy(() => import("./pages/TermsOfUsePage"));
+const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
+const CookiePolicyPage = lazy(() => import("./pages/CookiePolicyPage"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
 const CartPage = lazy(() => import("./pages/CartPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
@@ -101,6 +103,8 @@ const AppContent: React.FC = () => {
             <Route path="/trocas-e-devolucoes" element={<ReturnsPolicyPage />} />
             <Route path="/faq" element={<FAQPage />} />
             <Route path="/termos" element={<TermsOfUsePage />} />
+            <Route path="/privacidade" element={<PrivacyPolicyPage />} />
+            <Route path="/cookies" element={<CookiePolicyPage />} />
             <Route path="/contato" element={<ContactPage />} />
             <Route path="/assinaturas" element={<AtelieSubscribePage />} />
             <Route path="/assinaturas/:id" element={<SubscriptionDetailPage />} />
