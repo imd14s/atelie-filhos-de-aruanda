@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailQueueGateway;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
@@ -111,7 +112,7 @@ public class CommunicationService {
 	@Transactional
 	public void sendAutomation(AutomationType type, String recipient, Map<String, Object> context,
 			EmailQueue.EmailPriority priority) {
-		log.info("Processando automação {} para {} com prioridade {}", type, recipient, priority);
+		log.info("Processando automação {} para {} com prioridade {}", type, PiiMaskingUtil.maskEmail(recipient), priority);
 
 		EmailTemplate template = templateService.getByAutomationType(type);
 
@@ -145,7 +146,7 @@ public class CommunicationService {
 		}
 
 		if (emailQueueGateway.existsByRecipientAndSubject(recipient, subject)) {
-			log.warn("E-mail com assunto '{}' já existe para {}. Ignorando duplicata.", subject, recipient);
+			log.warn("E-mail com assunto '{}' já existe para {}. Ignorando duplicata.", subject, PiiMaskingUtil.maskEmail(recipient));
 			return;
 		}
 
@@ -166,11 +167,11 @@ public class CommunicationService {
 
 		EmailQueue savedEmail = emailQueueGateway.save(email);
 
-		log.info("E-mail de automação {} enfileirado para {} com ID {}", type, recipient, savedEmail.getId());
+		log.info("E-mail de automação {} enfileirado para {} com ID {}", type, PiiMaskingUtil.maskEmail(recipient), savedEmail.getId());
 
 		if (savedEmail.getPriority() == EmailQueue.EmailPriority.HIGH) {
 			try {
-				log.info("Iniciando envio síncrono imediato para {}", recipient);
+				log.info("Iniciando envio síncrono imediato para {}", PiiMaskingUtil.maskEmail(recipient));
 				savedEmail.setLastAttemptAt(LocalDateTime.now());
 				emailService.sendEmail(savedEmail);
 
@@ -178,10 +179,10 @@ public class CommunicationService {
 				savedEmail.setSentAt(LocalDateTime.now());
 				savedEmail.setLastAttemptAt(LocalDateTime.now());
 				emailQueueGateway.save(savedEmail);
-				log.info("Envio síncrono imediato concluído para {}", recipient);
+				log.info("Envio síncrono imediato concluído para {}", PiiMaskingUtil.maskEmail(recipient));
         } catch (Exception exception) {
-            log.error("Falha no envio imediato para {}: {}. O e-mail voltará para PENDING para o Job.", recipient,
-                    exception.getMessage());
+            log.error("Falha no envio imediato para {}: {}. O e-mail voltará para PENDING para o Job.",
+                    PiiMaskingUtil.maskEmail(recipient), exception.getMessage());
             savedEmail.setStatus(EmailQueue.EmailStatus.PENDING);
             savedEmail.setLastError(exception.getMessage());
 				emailQueueGateway.save(savedEmail);

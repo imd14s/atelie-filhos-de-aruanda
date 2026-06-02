@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.marketing.event.EmailCreatedEvent;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailQueueGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
@@ -72,7 +73,7 @@ public class EmailEventListener {
 				}
 
 				emailQueueGateway.save(email);
-				log.info("Email {} sent successfully to {}", emailId, email.getRecipient());
+				log.info("Email {} sent successfully to {}", emailId, PiiMaskingUtil.maskEmail(email.getRecipient()));
 
 			} catch (Exception exception) {
 				handleFailure(email, exception.getMessage());

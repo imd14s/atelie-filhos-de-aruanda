@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.dto.auth.ChangePasswordRequest;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.exception.BusinessException;
@@ -104,10 +105,11 @@ public class UserProfileService {
 
 		boolean updated = false;
 		log.info("[PROFILE-SYNC] Verificando dados faltantes para usuario: {}. Doc: {}, Type: {}, Phone: {}", userId,
-				document, documentType, cellphone);
+				PiiMaskingUtil.maskDocument(document), documentType, PiiMaskingUtil.maskPhone(cellphone));
 
 		if (shouldUpdateField(user.getDocument(), document)) {
-			log.info("[PROFILE-SYNC] Atualizando documento: {} -> {}", user.getDocument(), document);
+			log.info("[PROFILE-SYNC] Atualizando documento: {} -> {}", PiiMaskingUtil.maskDocument(user.getDocument()),
+					PiiMaskingUtil.maskDocument(document));
 			user.setDocument(document);
 			updated = true;
 		}
@@ -119,7 +121,8 @@ public class UserProfileService {
 		}
 
 		if (shouldUpdateField(user.getCellphone(), cellphone)) {
-			log.info("[PROFILE-SYNC] Atualizando celular: {} -> {}", user.getCellphone(), cellphone);
+			log.info("[PROFILE-SYNC] Atualizando celular: {} -> {}", PiiMaskingUtil.maskPhone(user.getCellphone()),
+					PiiMaskingUtil.maskPhone(cellphone));
 			user.setCellphone(cellphone);
 			updated = true;
 		}
