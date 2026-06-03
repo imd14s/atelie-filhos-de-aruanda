@@ -305,27 +305,6 @@ const handleUnsubscribe = async () => {
         <img src="/images/mercadopago.svg" alt="Mercado Pago" className="h-10" loading="lazy" />
       </div>
 
-      {/* Selos de Segurança */}
-      <div className="flex gap-3 items-center" data-testid="security-seals">
-        <a
-          href="https://transparencyreport.google.com/safe-browsing/search?url=mundodearuanda.com.br"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Verificar segurança no Google Safe Browsing"
-          className="grayscale opacity-50 hover:opacity-100 hover:grayscale-0 transition-all duration-300"
-        >
-          <img src="/images/google-safe-browsing.svg" alt="Google Safe Browsing" className="h-8" loading="lazy" />
-        </a>
-        <a
-          href="https://mundodearuanda.com.br"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Site protegido com certificado SSL"
-          className="grayscale opacity-50 hover:opacity-100 hover:grayscale-0 transition-all duration-300"
-        >
-          <img src="/images/ssl-secure.svg" alt="SSL Seguro" className="h-8" loading="lazy" />
-        </a>
-      </div>
                 </div>
             </div>
         </footer>
