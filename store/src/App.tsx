@@ -11,6 +11,8 @@ import ScrollToTop from "./components/ScrollToTop";
 import CartDrawer from "./components/CartDrawer";
 import AuthModal from "./components/AuthModal";
 import CookieConsentBanner from "./components/CookieConsentBanner";
+import LegacyStoreRedirect from "./components/LegacyStoreRedirect";
+import SiteStructuredData from "./components/SiteStructuredData";
 import { initDynamicAnalytics } from "./utils/gtag";
 import { hasConsent, syncConsentModeFromStorage, CONSENT_CHANGED_EVENT } from "./utils/cookieConsent";
 
@@ -86,6 +88,7 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col font-lato text-[var(--azul-profundo)]">
+      <SiteStructuredData />
       <ScrollToTop />
       <GlobalAlertModal />
       <Header />
@@ -94,7 +97,9 @@ const AppContent: React.FC = () => {
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/store" element={<ShopPage />} />
+            <Route path="/loja-de-artigos-religiosos" element={<ShopPage />} />
+            {/* Redirect 301-like da URL legada para o novo slug de SEO (preserva query/hash) */}
+            <Route path="/store" element={<LegacyStoreRedirect />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/ethics" element={<EthicsPage />} />

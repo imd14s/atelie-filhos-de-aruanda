@@ -282,7 +282,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                         <p className="font-lato text-gray-500 text-sm mb-8 max-w-xs mx-auto">
                             {searchTerm ? 'Tente buscar com termos mais genéricos.' : 'Seus pedidos aparecerão aqui após finalizar uma compra em nossa loja.'}
                         </p>
-                        <Link to="/store">
+                        <Link to="/loja-de-artigos-religiosos">
                             <Button variant="gold" className="px-10 py-4 uppercase text-[10px] tracking-widest font-bold">
                                 Explorar Loja
                             </Button>

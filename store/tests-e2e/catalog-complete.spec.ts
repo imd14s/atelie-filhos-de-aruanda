@@ -210,7 +210,7 @@ test.describe('Fase 2: Category Page (CategoryPage.tsx)', () => {
 
 test.describe('Fase 2: Shop Page (ShopPage.tsx)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/store');
+    await page.goto('/loja-de-artigos-religiosos');
     await waitForHydration(page);
   });
 
@@ -291,7 +291,7 @@ test.describe('Fase 2: Shop Page (ShopPage.tsx)', () => {
 
         case 'empty':
           if (scenario.expectedResult === 'empty') {
-            await page.goto(`/store?categoria=${scenario.filterType || 'nonexistent'}`);
+            await page.goto(`/loja-de-artigos-religiosos?categoria=${scenario.filterType || 'nonexistent'}`);
             await waitForHydration(page);
 
             const emptyState = page.locator('text=/Nenhum Produto encontrado|No products found|Não encontramos/i');
@@ -322,7 +322,7 @@ test.describe('Fase 2: Shop Page (ShopPage.tsx)', () => {
   }
 
   test('[Shop][SD] No sensitive data on shop page', async ({ page }) => {
-    await page.goto('/store');
+    await page.goto('/loja-de-artigos-religiosos');
     await waitForHydration(page);
 
     const isClean = await checkNoSensitiveData(page);
@@ -400,7 +400,7 @@ test.describe('Fase 2: Search Page Advanced (SearchPage.tsx)', () => {
             const emptyState = page.locator('text=/Nenhum|Não encontramos|Ainda não encontramos|No products found/i');
             await expect(emptyState).toBeVisible({ timeout: 10000 });
 
-            const suggestionLinks = page.locator('a[href*="/store"], a[href*="/categoria"]');
+            const suggestionLinks = page.locator('a[href*="/loja-de-artigos-religiosos"], a[href*="/categoria"]');
             if (await suggestionLinks.count() > 0) {
               await expect(suggestionLinks.first()).toBeVisible();
             }
@@ -442,7 +442,7 @@ test.describe('Performance: Catalog Pages', () => {
 
   test('[CF][PERFORMANCE] Shop page loads under 2.5s', async ({ page }) => {
     const startTime = Date.now();
-    await page.goto('/store');
+    await page.goto('/loja-de-artigos-religiosos');
     await waitForHydration(page);
     const loadTime = Date.now() - startTime;
 
@@ -469,7 +469,7 @@ test.describe('Accessibility: Catalog Pages', () => {
   });
 
   test('[CF][LOW] Shop page has proper heading structure', async ({ page }) => {
-    await page.goto('/store');
+    await page.goto('/loja-de-artigos-religiosos');
     await waitForHydration(page);
 
     const h1 = page.locator('h1');

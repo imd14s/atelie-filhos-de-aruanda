@@ -74,7 +74,7 @@ const ShopPage: React.FC = () => {
         <div className="min-h-screen bg-[var(--branco-off-white)] pb-20">
             <SEO
                 title={activeCategoryName ? `Coleção | ${activeCategoryName}` : (categoryFilter ? "Coleção" : "Loja de Artigos Religiosos")}
-                description="Explore nossa seleção de velas, guias e produtos artesanais para sua espiritualidade."
+                description="Loja de artigos religiosos de Umbanda e Candomblé: velas, guias, ervas, imagens e produtos artesanais feitos com axé."
                 schemaString={shopSchema || undefined}
             />
             <FilterSidebar
@@ -94,7 +94,7 @@ const ShopPage: React.FC = () => {
             />
 
             <div className="bg-[var(--azul-profundo)] text-[var(--branco-off-white)] py-12 text-center">
-                <h1 className="font-playfair text-4xl italic">Loja de Axé</h1>
+                <h1 className="font-playfair text-4xl italic">Loja de Artigos Religiosos</h1>
             </div>
 
   <div className="max-w-7xl mx-auto px-4 mt-8">

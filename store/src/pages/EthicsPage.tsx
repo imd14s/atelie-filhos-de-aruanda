@@ -195,7 +195,7 @@ const EthicsPage: React.FC = () => {
                     </p>
                     <div className="pt-4">
                         <a
-                            href="/store"
+                            href="/loja-de-artigos-religiosos"
                             className="inline-block bg-[var(--dourado-suave)] text-[var(--azul-profundo)] px-10 py-4 font-lato text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--branco-off-white)] transition-all duration-500 shadow-xl"
                         >
                             Conheça Nossa Coleção
