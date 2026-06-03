@@ -211,12 +211,12 @@ const handleUnsubscribe = async () => {
                     <div>
                         <h3 className="font-playfair text-lg mb-6 border-b border-[var(--dourado-suave)]/30 pb-2 inline-block">Navegação</h3>
           <div role="navigation" aria-label="Menu Rodapé - Links Principais">
-            <ul className="space-y-3 font-lato text-sm text-[var(--branco-off-white)]/70">
-              <li><Link to="/ethics" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] inline-flex items-center">Axé & Ética</Link></li>
-              <li><Link to="/about" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] inline-flex items-center">Nossa História</Link></li>
-              <li><Link to="/assinaturas" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] inline-flex items-center">Assinaturas</Link></li>
-              <li><Link to="/blog" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] inline-flex items-center">Blog</Link></li>
-            </ul>
+<ul className="space-y-1 font-lato text-sm text-[var(--branco-off-white)]/70">
+<li><Link to="/ethics" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Axé & Ética</Link></li>
+<li><Link to="/about" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Nossa História</Link></li>
+<li><Link to="/assinaturas" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Assinaturas</Link></li>
+<li><Link to="/blog" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Blog</Link></li>
+</ul>
           </div>
                     </div>
 
@@ -224,12 +224,12 @@ const handleUnsubscribe = async () => {
                     <div>
                         <h3 className="font-playfair text-lg mb-6 border-b border-[var(--dourado-suave)]/30 pb-2 inline-block">Ajuda</h3>
                         <div role="navigation" aria-label="Menu Rodapé - Ajuda">
-                            <ul className="space-y-3 font-lato text-sm text-[var(--branco-off-white)]/70">
-                              <li><Link to="/contato" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] inline-flex items-center">Fale Conosco</Link></li>
-                              <li><Link to="/faq" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] inline-flex items-center">Perguntas Frequentes</Link></li>
-                              <li><Link to="/politicas-de-envio" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] inline-flex items-center">Políticas de Envio</Link></li>
-                              <li><Link to="/trocas-e-devolucoes" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] inline-flex items-center">Trocas e Devoluções</Link></li>
-                            </ul>
+<ul className="space-y-1 font-lato text-sm text-[var(--branco-off-white)]/70">
+<li><Link to="/contato" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Fale Conosco</Link></li>
+<li><Link to="/faq" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Perguntas Frequentes</Link></li>
+<li><Link to="/politicas-de-envio" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Políticas de Envio</Link></li>
+<li><Link to="/trocas-e-devolucoes" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Trocas e Devoluções</Link></li>
+</ul>
                         </div>
                     </div>
 
@@ -237,12 +237,12 @@ const handleUnsubscribe = async () => {
                     <div>
                         <h3 className="font-playfair text-lg mb-6 border-b border-[var(--dourado-suave)]/30 pb-2 inline-block">Legal & Privacidade</h3>
                         <div role="navigation" aria-label="Menu Rodapé - Legal e Privacidade">
-                            <ul className="space-y-3 font-lato text-sm text-[var(--branco-off-white)]/70">
-                              <li><Link to="/termos" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] inline-flex items-center">Termos de Uso</Link></li>
-                              <li><Link to="/privacidade" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] inline-flex items-center">Política de Privacidade</Link></li>
-                              <li><Link to="/cookies" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] inline-flex items-center">Política de Cookies</Link></li>
-                              <li><Link to="/privacidade#encarregado" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] inline-flex items-center">Encarregado de Dados (DPO)</Link></li>
-                            </ul>
+<ul className="space-y-1 font-lato text-sm text-[var(--branco-off-white)]/70">
+<li><Link to="/termos" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Termos de Uso</Link></li>
+<li><Link to="/privacidade" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Política de Privacidade</Link></li>
+<li><Link to="/cookies" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Política de Cookies</Link></li>
+<li><Link to="/privacidade#encarregado" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Encarregado de Dados (DPO)</Link></li>
+</ul>
                         </div>
                     </div>
 
@@ -297,13 +297,35 @@ const handleUnsubscribe = async () => {
                         Feito com <Heart size={12} className="text-[var(--dourado-suave)] fill-[var(--dourado-suave)] animate-pulse" /> para iluminar caminhos.
                     </div>
 
-                    {/* Selos de Pagamento */}
-                    <div className="flex gap-4 items-center grayscale opacity-40 hover:opacity-100 hover:grayscale-0 transition-all duration-500">
-                        <img src="/images/visa.svg" alt="Visa" className="h-3" loading="lazy" />
-                        <img src="/images/mastercard.svg" alt="Mastercard" className="h-6" loading="lazy" />
-                        <img src="/images/pix.svg" alt="Pix" className="h-4" loading="lazy" />
-                        <img src="/images/mercadopago.svg" alt="Mercado Pago" className="h-10" loading="lazy" />
-                    </div>
+      {/* Selos de Pagamento */}
+      <div className="flex gap-4 items-center grayscale opacity-40 hover:opacity-100 hover:grayscale-0 transition-all duration-500">
+        <img src="/images/visa.svg" alt="Visa" className="h-3" loading="lazy" />
+        <img src="/images/mastercard.svg" alt="Mastercard" className="h-6" loading="lazy" />
+        <img src="/images/pix.svg" alt="Pix" className="h-4" loading="lazy" />
+        <img src="/images/mercadopago.svg" alt="Mercado Pago" className="h-10" loading="lazy" />
+      </div>
+
+      {/* Selos de Segurança */}
+      <div className="flex gap-3 items-center" data-testid="security-seals">
+        <a
+          href="https://transparencyreport.google.com/safe-browsing/search?url=mundodearuanda.com.br"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Verificar segurança no Google Safe Browsing"
+          className="grayscale opacity-50 hover:opacity-100 hover:grayscale-0 transition-all duration-300"
+        >
+          <img src="/images/google-safe-browsing.svg" alt="Google Safe Browsing" className="h-8" loading="lazy" />
+        </a>
+        <a
+          href="https://mundodearuanda.com.br"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Site protegido com certificado SSL"
+          className="grayscale opacity-50 hover:opacity-100 hover:grayscale-0 transition-all duration-300"
+        >
+          <img src="/images/ssl-secure.svg" alt="SSL Seguro" className="h-8" loading="lazy" />
+        </a>
+      </div>
                 </div>
             </div>
         </footer>

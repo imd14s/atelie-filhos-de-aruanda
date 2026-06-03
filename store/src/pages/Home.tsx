@@ -52,7 +52,7 @@ const Home: React.FC = () => {
       "url": "https://mundodearuanda.com.br",
                     "name": "Ateliê Filhos de Aruanda",
                     "publisher": {
-                        "@id": "https://ateliefilhosdearuanda.com.br/#organization"
+                        "@id": "https://mundodearuanda.com.br/#organization"
                     }
                 }
             ]
