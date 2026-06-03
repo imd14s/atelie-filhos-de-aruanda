@@ -61,7 +61,7 @@ const CategoryPage: React.FC = () => {
                     Categoria não encontrada
                 </h2>
                 <Link
-                    to="/store"
+                    to="/loja-de-artigos-religiosos"
                     className="text-[var(--dourado-suave)] font-lato text-xs uppercase tracking-widest border-b border-[var(--dourado-suave)]"
                 >
                     Voltar para a Loja
@@ -97,7 +97,7 @@ const CategoryPage: React.FC = () => {
                     <nav data-testid="breadcrumb" aria-label="Breadcrumb" className="mb-4">
                         <ol className="flex items-center justify-center gap-2 text-[var(--dourado-suave)] hover:text-[var(--branco-off-white)] transition-colors">
                             <li>
-                                <Link to="/store" className="font-lato text-[10px] uppercase tracking-widest flex items-center gap-2">
+                                <Link to="/loja-de-artigos-religiosos" className="font-lato text-[10px] uppercase tracking-widest flex items-center gap-2">
                                     <ChevronLeft size={16} /> Loja
                                 </Link>
                             </li>
@@ -144,7 +144,7 @@ const CategoryPage: React.FC = () => {
                         title="Nenhum item disponível"
                         description="Esta categoria ainda não possui produtos cadastrados. Explore outras vertentes abaixo ou volte para a loja."
                         actionLabel="Voltar para a Loja"
-                        onAction={() => navigate('/store')}
+                        onAction={() => navigate('/loja-de-artigos-religiosos')}
                     />
                 )}
             </section>
