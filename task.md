@@ -260,7 +260,9 @@ Conforme `.agents/workflows/pre.md` e `docs/MASTER_INDEX.md`:
 
 # 🛠️ Melhorias pós-LGPD (store)
 
-## ⏳ TASK 06 — Remover Google Gemini da Política de Privacidade (store)
+## ✅ TASK 06 — Remover Google Gemini da Política de Privacidade (store)
+
+> 🟢 **CONCLUÍDA E MERGEADA NA `dev`** (merge `8f0848ec6`). Validado: PrivacyPolicyPage 6/6, tsc, eslint. Branch/worktree removidos.
 
 **Severidade:** correção de exatidão (a política descreve operador que NÃO trata PII do cliente).
 **Branch:** `fix/privacy-remove-gemini` → worktree `../privacy-remove-gemini` (a partir de `dev`).
@@ -278,7 +280,9 @@ Conforme `.agents/workflows/pre.md` e `docs/MASTER_INDEX.md`:
 
 ---
 
-## ⏳ TASK 07 — Footer: redistribuir links em mais colunas (store)
+## ✅ TASK 07 — Footer: redistribuir links em mais colunas (store)
+
+> 🟢 **CONCLUÍDA E MERGEADA NA `dev`** (merge `21e09ff9e`). 5 colunas (Navegação/Ajuda/Legal & Privacidade/Contato) com `items-start`. Validado: jest 350/350, tsc, eslint, build. Branch/worktree removidos.
 
 **Decisão do usuário:** **manter o layout atual** (newsletter na coluna 1, coluna *Contato* intacta). Apenas corrigir a coluna *Navegação* e **distribuir os links** que hoje sobrecarregam a coluna "Suporte" em colunas temáticas.
 **Branch:** `fix/footer-columns` → worktree `../footer-columns` (a partir de `dev`).
@@ -299,7 +303,10 @@ Conforme `.agents/workflows/pre.md` e `docs/MASTER_INDEX.md`:
 
 ---
 
-## ⏳ TASK 08 — SEO: URL da loja + findability (store)
+## ✅ TASK 08 — SEO: URL da loja + findability (store)
+
+> 🟢 **CONCLUÍDA E MERGEADA NA `dev`** (merge `abfdc5d77`). `/loja-de-artigos-religiosos` + redirect 301 (vercel.json + client), JSON-LD Organization/WebSite, sitemap/robots em `mundodearuanda.com.br`. Validado: jest 348/348, tsc, eslint, build; E2E migrados. Branch/worktree removidos.
+> **Pendências pós-deploy (fora do código):** submeter sitemap no Google Search Console; sitemap dinâmico de produtos/categorias (evolução futura).
 
 **Decisões do usuário:** domínio canônico = **`mundodearuanda.com.br`**. **URL `/loja-de-artigos-religiosos`**, **H1 "Loja de Artigos Religiosos"**, **title "Loja de Artigos Religiosos | Ateliê Filhos de Aruanda"**.
 **Branch:** `feat/seo-store-url` → worktree `../seo-store-url` (a partir de `dev`).
