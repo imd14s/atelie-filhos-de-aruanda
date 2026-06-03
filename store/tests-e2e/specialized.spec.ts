@@ -45,7 +45,7 @@ test.describe('Fase 4: Specialized Features Flow', () => {
 
     test('should allow submitting reviews', async ({ page }) => {
         // Go to a product page
-        await page.goto('/store');
+        await page.goto('/loja-de-artigos-religiosos');
         await page.locator('div[role="article"]').first().click();
 
         // Scroll to Reviews Section

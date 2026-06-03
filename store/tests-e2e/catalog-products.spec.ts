@@ -362,7 +362,7 @@ test.describe('Fase 1: Home Page (Home.tsx)', () => {
 test.describe('Fase 1: Shop Page (ShopPage.tsx)', () => {
   test.beforeEach(async ({ page }) => {
     await mockCatalogData(page);
-    await page.goto('/store');
+    await page.goto('/loja-de-artigos-religiosos');
     await waitForHydration(page);
     await dismissAlerts(page);
   });
@@ -444,7 +444,7 @@ test.describe('Fase 1: Shop Page (ShopPage.tsx)', () => {
 
         case 'empty':
           if (scenario.expectedResult === 'empty') {
-            await page.goto(`/store?categoria=${(scenario as ShopScenario).filterCategory || 'nonexistent'}`);
+            await page.goto(`/loja-de-artigos-religiosos?categoria=${(scenario as ShopScenario).filterCategory || 'nonexistent'}`);
             await waitForHydration(page);
             
             const emptyState = page.locator('text=/Nenhum Produto encontrado|No products found|Não encontramos/i');
@@ -732,7 +732,7 @@ test.describe('Fase 1: Search Page (SearchPage.tsx)', () => {
             const emptyState = page.getByTestId('search-results-empty');
             await expect(emptyState).toBeVisible({ timeout: 10000 });
             
-            const suggestionLinks = page.locator('a[href*="/store"], a[href*="/categoria"]');
+            const suggestionLinks = page.locator('a[href*="/loja-de-artigos-religiosos"], a[href*="/categoria"]');
             if (await suggestionLinks.count() > 0) {
               await expect(suggestionLinks.first()).toBeVisible();
             }
