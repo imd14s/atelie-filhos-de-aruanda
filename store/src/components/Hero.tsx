@@ -33,7 +33,7 @@ const Hero: React.FC = () => {
     <div className="pt-6 flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4 animate-fade-in-delayed">
     <button
       data-testid="hero-cta"
-      onClick={() => navigate('/store')}
+      onClick={() => navigate('/loja-de-artigos-religiosos')}
       aria-label="Ver coleção completa de produtos"
       className="w-full sm:w-auto bg-[var(--azul-profundo)] text-[var(--branco-off-white)] px-10 py-4 font-lato text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--dourado-suave)] transition-all duration-500 shadow-xl flex items-center justify-center gap-2 group"
     >
@@ -65,8 +65,7 @@ const Hero: React.FC = () => {
           className="w-full h-full object-cover scale-105 animate-slow-zoom"
         />
 
-                    {/* Detalhe Decorativo */}
-                    <div className="absolute bottom-10 left-[-60px] w-48 h-48 border border-[var(--dourado-suave)]/15 rounded-full z-0 hidden md:block"></div>
+
                 </div>
             </div>
 

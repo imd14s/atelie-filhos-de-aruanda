@@ -10,7 +10,11 @@ import { UIProvider, useUI } from "./context/UIContext";
 import ScrollToTop from "./components/ScrollToTop";
 import CartDrawer from "./components/CartDrawer";
 import AuthModal from "./components/AuthModal";
+import CookieConsentBanner from "./components/CookieConsentBanner";
+import LegacyStoreRedirect from "./components/LegacyStoreRedirect";
+import SiteStructuredData from "./components/SiteStructuredData";
 import { initDynamicAnalytics } from "./utils/gtag";
+import { hasConsent, syncConsentModeFromStorage, CONSENT_CHANGED_EVENT } from "./utils/cookieConsent";
 
 // Carregamento Preguiçoso (Lazy Loading) das Páginas
 const Home = lazy(() => import("./pages/Home"));
@@ -25,6 +29,8 @@ const ShippingPolicyPage = lazy(() => import("./pages/ShippingPolicyPage"));
 const ReturnsPolicyPage = lazy(() => import("./pages/ReturnsPolicyPage"));
 const FAQPage = lazy(() => import("./pages/FAQPage"));
 const TermsOfUsePage = lazy(() => import("./pages/TermsOfUsePage"));
+const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
+const CookiePolicyPage = lazy(() => import("./pages/CookiePolicyPage"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
 const CartPage = lazy(() => import("./pages/CartPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
@@ -62,11 +68,27 @@ const AppContent: React.FC = () => {
   const { isCartOpen, setIsCartOpen, isAuthOpen, setIsAuthOpen, cart, setCart } = useUI();
 
   useEffect(() => {
-    initDynamicAnalytics().catch(console.error);
+    // Reaplica ao Consent Mode a escolha já salva em visitas anteriores.
+    syncConsentModeFromStorage();
+
+    // Só inicializa o Analytics se houver consentimento da categoria analítica.
+    if (hasConsent('analiticos')) {
+      initDynamicAnalytics().catch(console.error);
+    }
+
+    // Reage quando o visitante consente pelo banner (sem exigir reload).
+    const handleConsentChanged = () => {
+      if (hasConsent('analiticos')) {
+        initDynamicAnalytics().catch(console.error);
+      }
+    };
+    window.addEventListener(CONSENT_CHANGED_EVENT, handleConsentChanged);
+    return () => window.removeEventListener(CONSENT_CHANGED_EVENT, handleConsentChanged);
   }, []);
 
   return (
     <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col font-lato text-[var(--azul-profundo)]">
+      <SiteStructuredData />
       <ScrollToTop />
       <GlobalAlertModal />
       <Header />
@@ -75,7 +97,9 @@ const AppContent: React.FC = () => {
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/store" element={<ShopPage />} />
+            <Route path="/loja-de-artigos-religiosos" element={<ShopPage />} />
+            {/* Redirect 301-like da URL legada para o novo slug de SEO (preserva query/hash) */}
+            <Route path="/store" element={<LegacyStoreRedirect />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/ethics" element={<EthicsPage />} />
@@ -84,6 +108,8 @@ const AppContent: React.FC = () => {
             <Route path="/trocas-e-devolucoes" element={<ReturnsPolicyPage />} />
             <Route path="/faq" element={<FAQPage />} />
             <Route path="/termos" element={<TermsOfUsePage />} />
+            <Route path="/privacidade" element={<PrivacyPolicyPage />} />
+            <Route path="/cookies" element={<CookiePolicyPage />} />
             <Route path="/contato" element={<ContactPage />} />
             <Route path="/assinaturas" element={<AtelieSubscribePage />} />
             <Route path="/assinaturas/:id" element={<SubscriptionDetailPage />} />
@@ -140,10 +166,11 @@ const AppContent: React.FC = () => {
         cartItems={cart?.items || []} 
         onUpdateCart={setCart} 
       />
-      <AuthModal 
-        isOpen={isAuthOpen} 
-        onClose={() => setIsAuthOpen(false)} 
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
       />
+      <CookieConsentBanner />
     </div>
   );
 };

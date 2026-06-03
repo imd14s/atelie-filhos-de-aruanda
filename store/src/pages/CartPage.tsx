@@ -27,7 +27,7 @@ const CartPage: React.FC = () => {
             Que tal explorar nossas coleções para encontrar algo especial?
           </p>
           <Link
-            to="/store"
+            to="/loja-de-artigos-religiosos"
             className="inline-flex items-center gap-2 px-8 py-3 bg-[#0f2A44] text-white font-lato text-sm uppercase tracking-wider hover:bg-[#0f2A44]/90 transition-colors"
           >
             Continuar Comprando

@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.application.dto.auth.GoogleLoginRequest;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.dto.GoogleUserInfo;
 import com.atelie.ecommerce.domain.auth.model.Role;
@@ -269,7 +270,7 @@ throw exception;
             throw new IllegalArgumentException("Google email cannot be blank.");
         }
 
-        log.info("[AuthService] Google Login received for app {}: email={} (validated)", appId, googleUser.email());
+        log.info("[AuthService] Google Login received for app {}: email={} (validated)", appId, PiiMaskingUtil.maskEmail(googleUser.email()));
 
         final String resolvedEmail = googleUser.email();
         final String resolvedName = googleUser.name() != null ? googleUser.name() : "Usuário Google";
@@ -277,7 +278,7 @@ throw exception;
         final String resolvedGoogleId = googleUser.googleId();
 
         User user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
-            log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", resolvedEmail);
+            log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", PiiMaskingUtil.maskEmail(resolvedEmail));
             User newUser = User.builder().name(resolvedName).email(resolvedEmail)
                     .password(passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID())).role(Role.CUSTOMER)
                     .emailVerified(true).active(true).build();
@@ -327,7 +328,7 @@ throw exception;
 			throw new IllegalArgumentException("Google email cannot be blank.");
 		}
 
-		log.info("[AuthService] Google Login received for app {}: email={} (validated)", appId, googleUser.email());
+		log.info("[AuthService] Google Login received for app {}: email={} (validated)", appId, PiiMaskingUtil.maskEmail(googleUser.email()));
 
 		final String resolvedEmail = googleUser.email();
 		final String resolvedName = googleUser.name() != null ? googleUser.name() : "Usuário Google";
@@ -335,7 +336,7 @@ throw exception;
 		final String resolvedGoogleId = googleUser.googleId();
 
 		User user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
-			log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", resolvedEmail);
+			log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", PiiMaskingUtil.maskEmail(resolvedEmail));
 			// Placeholder para satisfazer @NotNull password no schema. Usuários
 			// criados via OAuth nunca usam essa senha — o sinal canônico de
 			// "conta Google" é `googleId != null`, não o prefixo. Não use o prefixo
@@ -470,12 +471,12 @@ boolean isAdmin = principal != null
 	public void validateAppAccess(Role role, String appId, String email) {
 		if ("dashboard".equalsIgnoreCase(appId)) {
 			if (role != Role.ADMIN && role != Role.EMPLOYEE) {
-				log.warn("[AuthService] Access denied to Dashboard for CLIENT: {}", email);
+				log.warn("[AuthService] Access denied to Dashboard for CLIENT: {}", PiiMaskingUtil.maskEmail(email));
 				throw new AccessDeniedException("Access denied: Customers cannot access the Dashboard.");
 			}
 		} else if ("store".equalsIgnoreCase(appId)) {
 			if (role != Role.CUSTOMER) {
-				log.warn("[AuthService] Access denied to Store for ADMIN/EMPLOYEE: {}", email);
+				log.warn("[AuthService] Access denied to Store for ADMIN/EMPLOYEE: {}", PiiMaskingUtil.maskEmail(email));
 				throw new AccessDeniedException("Access denied: Staff must use the Dashboard.");
 			}
 		} else {
@@ -524,11 +525,11 @@ public void recordFailedLogin(User user) {
 int attempts = user.getLoginAttempts() != null ? user.getLoginAttempts() : 0;
 attempts++;
 
-log.warn("[SECURITY] Failed login attempt {} for user {}", attempts, user.getEmail());
+log.warn("[SECURITY] Failed login attempt {} for user {}", attempts, PiiMaskingUtil.maskEmail(user.getEmail()));
 
 if (attempts >= 10) {
 user.setLoginLockedUntil(LocalDateTime.now().plusMinutes(15));
-log.warn("[SECURITY] User {} blocked after {} failed login attempts", user.getEmail(), attempts);
+log.warn("[SECURITY] User {} blocked after {} failed login attempts", PiiMaskingUtil.maskEmail(user.getEmail()), attempts);
 }
 
 user.setLoginAttempts(attempts);

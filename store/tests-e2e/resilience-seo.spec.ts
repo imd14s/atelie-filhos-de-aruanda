@@ -10,7 +10,7 @@ import { test, expect } from '@playwright/test';
 const seoRoutes = [
     { path: '/', title: /Velas & Axé|Ateliê Filhos de Aruanda/i },
     { path: '/about', title: /Sobre nós|História/i },
-    { path: '/store', title: /Loja|Shop/i },
+    { path: '/loja-de-artigos-religiosos', title: /Loja|Shop/i },
 ];
 
 test.describe('Fase 5: Resilience & SEO Flow', () => {

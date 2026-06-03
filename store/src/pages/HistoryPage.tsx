@@ -71,7 +71,7 @@ const HistoryPage: React.FC = () => {
                         </div>
                         <h3 className="text-lg font-semibold text-gray-700 mb-2">Sem histórico por enquanto</h3>
                         <p className="text-gray-500 text-sm mb-6">Comece a navegar na loja para salvar os produtos que você viu.</p>
-                        <Link to="/store" className="bg-blue-500 text-white px-6 py-2.5 rounded text-sm font-semibold hover:bg-blue-600 transition-colors">
+                        <Link to="/loja-de-artigos-religiosos" className="bg-blue-500 text-white px-6 py-2.5 rounded text-sm font-semibold hover:bg-blue-600 transition-colors">
                             Explorar a loja
                         </Link>
                     </div>

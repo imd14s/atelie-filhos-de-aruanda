@@ -73,13 +73,13 @@ beforeEach(() => {
 const renderStore = () =>
     render(
         <HelmetProvider>
-            <MemoryRouter initialEntries={['/store']}>
+            <MemoryRouter initialEntries={['/loja-de-artigos-religiosos']}>
                 <PaymentProvider>
                     <FavoritesProvider>
                         <ToastProvider>
                             <Routes>
                                 <Route
-                                    path="/store"
+                                    path="/loja-de-artigos-religiosos"
                                     element={
                                         <div>
                                             <NavMenu isMobile={false} />

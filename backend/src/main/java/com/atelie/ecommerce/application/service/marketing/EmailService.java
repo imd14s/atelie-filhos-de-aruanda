@@ -14,6 +14,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
+import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.marketing.model.EmailConfig;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 
@@ -62,7 +63,7 @@ public class EmailService {
 		JavaMailSender mailSender = createDynamicMailSender();
 		EmailConfig emailSettings = emailConfigService.getConfig();
 
-		log.info("Sending email to {} - Subject: {}", email.getRecipient(), email.getSubject());
+		log.info("Sending email to {} - Subject: {}", PiiMaskingUtil.maskEmail(email.getRecipient()), email.getSubject());
 
 		MimeMessage message = mailSender.createMimeMessage();
 		MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");

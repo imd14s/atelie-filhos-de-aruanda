@@ -1,4 +1,11 @@
 {
+    "redirects": [
+        {
+            "source": "/store",
+            "destination": "/loja-de-artigos-religiosos",
+            "statusCode": 301
+        }
+    ],
     "rewrites": [
         {
             "source": "/(.*)",

@@ -2,8 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /perfil
-Disallow: /auth/reset-password
-Disallow: /newsletter/verify
-Disallow: /newsletter/unsubscribe
+Disallow: /redefinir-senha
+Disallow: /verify-newsletter
+Disallow: /unsubscribe
 
-Sitemap: https://ateliefilhosdearuanda.com.br/sitemap.xml
+Sitemap: https://mundodearuanda.com.br/sitemap.xml

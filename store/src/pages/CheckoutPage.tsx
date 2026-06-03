@@ -785,7 +785,7 @@ const handleRemoveCoupon = () => {
             <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4">
                 <SEO title="Checkout" />
                 <p className="font-playfair text-xl text-[var(--azul-profundo)] mb-8">Sua sacola está vazia.</p>
-                <Link to="/store" className="text-[var(--dourado-suave)] font-lato text-xs uppercase tracking-widest border-b border-[var(--dourado-suave)]">Ir para a Loja</Link>
+                <Link to="/loja-de-artigos-religiosos" className="text-[var(--dourado-suave)] font-lato text-xs uppercase tracking-widest border-b border-[var(--dourado-suave)]">Ir para a Loja</Link>
             </div>
         );
     }

@@ -443,7 +443,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
         <div className="min-h-screen flex items-center justify-center bg-[#F7F7F4]">
             <div className="text-center">
                 <p className="font-playfair text-xl text-[#0f2A44] mb-4">Produto não encontrado.</p>
-                <Link to="/store" className="text-[var(--dourado-suave)] hover:underline font-lato text-sm">Voltar para a loja</Link>
+                <Link to="/loja-de-artigos-religiosos" className="text-[var(--dourado-suave)] hover:underline font-lato text-sm">Voltar para a loja</Link>
             </div>
         </div>
     );
@@ -484,7 +484,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                     <nav aria-label="Breadcrumb" className="mb-4">
                         <ol className="flex items-center gap-2 text-gray-400">
                             <li>
-                                <Link to="/store" className="hover:text-[var(--azul-profundo)] font-lato text-[10px] uppercase tracking-widest flex items-center gap-2 transition-all group">
+                                <Link to="/loja-de-artigos-religiosos" className="hover:text-[var(--azul-profundo)] font-lato text-[10px] uppercase tracking-widest flex items-center gap-2 transition-all group">
                                     <ChevronLeft size={14} className="group-hover:-translate-x-1 transition-transform" /> Loja
                                 </Link>
                             </li>
