@@ -65,8 +65,7 @@ const Hero: React.FC = () => {
           className="w-full h-full object-cover scale-105 animate-slow-zoom"
         />
 
-                    {/* Detalhe Decorativo */}
-                    <div className="absolute bottom-10 left-[-60px] w-48 h-48 border border-[var(--dourado-suave)]/15 rounded-full z-0 hidden md:block"></div>
+
                 </div>
             </div>
 

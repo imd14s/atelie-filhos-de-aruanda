@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" fill="none">
+  <rect x="0.5" y="0.5" width="119" height="39" rx="4" stroke="#D4AF37" stroke-opacity="0.4" fill="#0A1628" fill-opacity="0.6"/>
+  <rect x="10" y="16" width="12" height="10" rx="2" stroke="#D4AF37" stroke-width="1.2" fill="#D4AF37" fill-opacity="0.1"/>
+  <path d="M13 16 L13 12 C13 9 16 7 16 7 C16 7 19 9 19 12 L19 16" stroke="#D4AF37" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  <circle cx="16" cy="21" r="1.5" fill="#4CAF50"/>
+  <text x="28" y="17" font-family="system-ui, sans-serif" font-size="7" font-weight="600" fill="#4CAF50" letter-spacing="0.5">SSL</text>
+  <text x="28" y="27" font-family="system-ui, sans-serif" font-size="6" font-weight="400" fill="#F5F0E8" fill-opacity="0.7" letter-spacing="0.3">SEGURO</text>
+</svg>
