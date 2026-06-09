@@ -86,12 +86,13 @@ public class ProductPersistenceGateway implements ProductGateway {
 
 	@Override
 	public Page<Product> fullTextSearch(String query, Pageable pageable) {
-		try {
-			return repository.fullTextSearch(query, pageable).map(mapper::toDomain);
-		} catch (Exception exception) {
-			log.warn("Native fullTextSearch failed for query '{}', falling back to LIKE-based search", query, exception);
-			return searchAndFilter(query, null, null, null, null, null, pageable);
-		}
+		// Busca determinística por token (título da variante + cor + tamanho),
+		// acento-insensível e tolerante a plural. Substitui a antiga native
+		// to_tsvector, que era frágil ao dialeto do banco.
+		return repository
+				.findAll(com.atelie.ecommerce.infrastructure.persistence.product.ProductSpecification
+						.storefrontSearch(query, null), pageable)
+				.map(mapper::toDomain);
 	}
 
 	@Override

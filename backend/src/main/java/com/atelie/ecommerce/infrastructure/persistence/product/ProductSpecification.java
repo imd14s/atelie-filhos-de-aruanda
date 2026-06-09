@@ -80,29 +80,51 @@ String escapedToken = SearchNormalizer.escapeLikePattern(token);
 			return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
 		};
 	}
-	public static Specification<ProductEntity> fullTextFallback(String term, UUID categoryId) {
+	/**
+	 * Builds the storefront (header) search specification.
+	 *
+	 * <p>
+	 * The query is tokenized and, for every token, matched as an accent-insensitive
+	 * substring against the variant title, color OR size. Tokens are combined with
+	 * AND, so "saia preta" requires a variant whose title/color/size contains
+	 * "saia" AND another (or the same) field containing "preta". A trailing plural
+	 * "s" is stripped from each token so "saias" finds "saia". Single-character
+	 * tokens are accepted to support header autocomplete.
+	 * </p>
+	 *
+	 * @param term
+	 *            raw search term typed by the customer; null/blank matches nothing
+	 *            on its own but still honors the category filter
+	 * @param categoryId
+	 *            optional category to restrict results
+	 * @return specification matching products whose variants satisfy every token
+	 */
+	public static Specification<ProductEntity> storefrontSearch(String term, UUID categoryId) {
 		return (root, criteriaQuery, criteriaBuilder) -> {
 			criteriaQuery.distinct(true);
 			List<Predicate> predicates = new ArrayList<>();
 
 			if (term != null && !term.isBlank()) {
-				String normalized = SearchNormalizer.normalize(term).toLowerCase();
-				if (normalized.length() < 3) {
+				List<String> tokens = SearchNormalizer.tokenize(term);
+				if (tokens.isEmpty()) {
+					// Apenas stop words / curingas: não retorna nada.
 					predicates.add(criteriaBuilder.equal(criteriaBuilder.literal(1), criteriaBuilder.literal(0)));
 				} else {
-					Join<ProductEntity, ProductVariantEntity> variantsJoin = root.join("variants", JoinType.LEFT);
-					String pattern = "%" + normalized + "%";
-					
-					Predicate variantTitleMatch = criteriaBuilder.like(
-							criteriaBuilder.lower(variantsJoin.get("title")), pattern);
-					
-					Predicate colorMatch = criteriaBuilder.like(
-							criteriaBuilder.lower(variantsJoin.get("color")), pattern);
-					
-					Predicate sizeMatch = criteriaBuilder.like(
-							criteriaBuilder.lower(variantsJoin.get("size")), pattern);
+					Join<ProductEntity, ProductVariantEntity> variantsJoin = root.join("variants", JoinType.INNER);
+					List<Predicate> tokenPredicates = new ArrayList<>();
+					for (String token : tokens) {
+						String stem = stripPluralSuffix(token);
+						String pattern = "%" + SearchNormalizer.escapeLikePattern(stem) + "%";
 
-					predicates.add(criteriaBuilder.or(variantTitleMatch, colorMatch, sizeMatch));
+						Predicate titleMatch = accentInsensitiveLike(criteriaBuilder, variantsJoin.get("title"),
+								pattern);
+						Predicate colorMatch = accentInsensitiveLike(criteriaBuilder, variantsJoin.get("color"),
+								pattern);
+						Predicate sizeMatch = accentInsensitiveLike(criteriaBuilder, variantsJoin.get("size"), pattern);
+
+						tokenPredicates.add(criteriaBuilder.or(titleMatch, colorMatch, sizeMatch));
+					}
+					predicates.add(criteriaBuilder.and(tokenPredicates.toArray(new Predicate[0])));
 				}
 			}
 
@@ -112,5 +134,41 @@ String escapedToken = SearchNormalizer.escapeLikePattern(token);
 
 			return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
 		};
+	}
+
+	/**
+	 * Strips a single trailing plural "s" from a token to bridge PT-BR plurals
+	 * (e.g. "saias" -> "saia"). Tokens with a single character are left untouched
+	 * so a lone "s" still searches for "s".
+	 *
+	 * @param token
+	 *            normalized token
+	 * @return token without its trailing plural "s", or the original token
+	 */
+	private static String stripPluralSuffix(String token) {
+		if (token.length() > 1 && token.endsWith("s")) {
+			return token.substring(0, token.length() - 1);
+		}
+		return token;
+	}
+
+	/**
+	 * Builds an accent-insensitive, case-insensitive LIKE predicate over a string
+	 * column using SQL translate() to fold diacritics before matching.
+	 *
+	 * @param criteriaBuilder
+	 *            JPA criteria builder
+	 * @param column
+	 *            string expression to match against
+	 * @param pattern
+	 *            LIKE pattern already normalized (lowercase, no accents)
+	 * @return predicate that is true when the folded column matches the pattern
+	 */
+	private static Predicate accentInsensitiveLike(jakarta.persistence.criteria.CriteriaBuilder criteriaBuilder,
+			jakarta.persistence.criteria.Expression<String> column, String pattern) {
+		jakarta.persistence.criteria.Expression<String> folded = criteriaBuilder.function("translate", String.class,
+				criteriaBuilder.lower(column), criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS),
+				criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
+		return criteriaBuilder.like(folded, pattern);
 	}
 }
