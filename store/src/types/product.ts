@@ -1,7 +1,9 @@
 export interface Category {
     id: string;
     name: string;
-    slug?: string;
+    // slug é garantido pelo backend (CategoryResponse + SlugUtil: gerado do nome,
+    // não-nulo e único). URLs de categoria devem ser montadas com slug, nunca id.
+    slug: string;
     description?: string;
     active?: boolean;
     imageUrl?: string;

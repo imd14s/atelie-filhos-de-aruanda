@@ -34,7 +34,7 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
         return location.pathname + location.search === path || location.pathname === path;
     };
 
-    const isCategoryActive = categories.some(categoryItem => isActive(`/loja-de-artigos-religiosos?categoria=${categoryItem.slug || categoryItem.id}`));
+    const isCategoryActive = categories.some(categoryItem => isActive(`/loja-de-artigos-religiosos?categoria=${categoryItem.slug}`));
 
     const mainLinks = [
         { name: 'Home', path: '/' },
@@ -75,8 +75,8 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
         {categories.map((category, categoryIndex) => (
             <li key={category.id || `cat-${categoryIndex}`}>
               <Link
-                to={`/loja-de-artigos-religiosos?categoria=${category.slug || category.id}`}
-                className={`font-lato text-[11px] uppercase tracking-[0.1em] ${isActive(`/loja-de-artigos-religiosos?categoria=${category.slug || category.id}`) ? 'text-[var(--dourado-suave)]' : 'text-[var(--azul-profundo)]/60'}`}
+                to={`/loja-de-artigos-religiosos?categoria=${category.slug}`}
+                className={`font-lato text-[11px] uppercase tracking-[0.1em] ${isActive(`/loja-de-artigos-religiosos?categoria=${category.slug}`) ? 'text-[var(--dourado-suave)]' : 'text-[var(--azul-profundo)]/60'}`}
                 onClick={closeMenu}
               >
                 {category.name}
@@ -141,8 +141,8 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
           categories.map((category, categoryIndex) => (
             <Link
               key={category.id || `cat-${categoryIndex}`}
-              to={`/loja-de-artigos-religiosos?categoria=${category.slug || category.id}`}
-              className={`block px-6 py-3 text-[10px] uppercase tracking-[0.15em] transition-colors hover:bg-[var(--branco-off-white)] ${isActive(`/loja-de-artigos-religiosos?categoria=${category.slug || category.id}`) ? 'text-[var(--dourado-suave)] bg-[var(--branco-off-white)]' : 'text-[var(--azul-profundo)]/70'}`}
+              to={`/loja-de-artigos-religiosos?categoria=${category.slug}`}
+              className={`block px-6 py-3 text-[10px] uppercase tracking-[0.15em] transition-colors hover:bg-[var(--branco-off-white)] ${isActive(`/loja-de-artigos-religiosos?categoria=${category.slug}`) ? 'text-[var(--dourado-suave)] bg-[var(--branco-off-white)]' : 'text-[var(--azul-profundo)]/70'}`}
             >
               {category.name}
             </Link>
