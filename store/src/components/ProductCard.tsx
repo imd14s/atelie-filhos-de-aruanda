@@ -169,7 +169,7 @@ const isOutOfStock = stockToConsider <= 0;
       role="article"
       data-testid="product-card"
       onClick={handleContainerClick}
-      className="product-card group relative flex flex-col bg-white overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 rounded-sm border border-gray-100 max-w-[280px] mx-auto w-full cursor-pointer"
+      className="product-card group relative flex flex-col h-full bg-white overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 rounded-sm border border-gray-100 max-w-[280px] mx-auto w-full cursor-pointer"
     >
       {/* Ícone de Favorito */}
       <button
@@ -224,23 +224,39 @@ const isOutOfStock = stockToConsider <= 0;
                                 {originalPriceFormatted}
                             </span>
                         )}
-                        <div className="flex items-center gap-3">
-                            <span className="font-lato text-xl font-black text-[var(--azul-profundo)]">
-                                {priceFormatted}
-                            </span>
-                            {hasDiscount && (
-                                <span className="text-[var(--verde-musgo)] font-lato text-xs font-bold tracking-tight">
-                                    {discountPercentage}% OFF
+                        {installment3xFormatted ? (
+                            <>
+                                {/* Parcela em destaque (herói): atrai o olhar primeiro para o menor valor. */}
+                                <span data-testid="installment-3x" className="font-lato leading-tight text-gray-500">
+                                    <span className="text-xs">3x de </span>
+                                    <span className="text-xl font-black text-gray-600">
+                                        {installment3xFormatted}
+                                    </span>
                                 </span>
-                            )}
-                        </div>
-                        {installment3xFormatted && (
-                            <span
-                                data-testid="installment-3x"
-                                className="font-lato text-xs text-gray-500 mt-0.5"
-                            >
-                                3x de {installment3xFormatted}
-                            </span>
+                                {/* Valor à vista: menor destaque (tamanho), mas mantém a cor azul. */}
+                                <div className="flex items-center gap-2 mt-0.5">
+                                    <span className="font-lato text-sm font-bold text-[var(--azul-profundo)]">
+                                        {priceFormatted}
+                                    </span>
+                                    {hasDiscount && (
+                                        <span className="text-[var(--verde-musgo)] font-lato text-xs font-bold tracking-tight">
+                                            {discountPercentage}% OFF
+                                        </span>
+                                    )}
+                                </div>
+                            </>
+                        ) : (
+                            /* Sem parcela disponível: o valor à vista volta a ser o herói. */
+                            <div className="flex items-center gap-3">
+                                <span className="font-lato text-xl font-black text-[var(--azul-profundo)]">
+                                    {priceFormatted}
+                                </span>
+                                {hasDiscount && (
+                                    <span className="text-[var(--verde-musgo)] font-lato text-xs font-bold tracking-tight">
+                                        {discountPercentage}% OFF
+                                    </span>
+                                )}
+                            </div>
                         )}
                     </div>
 
