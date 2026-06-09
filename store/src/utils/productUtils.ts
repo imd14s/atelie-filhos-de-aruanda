@@ -25,10 +25,6 @@ export const flattenProducts = (products: Product[], query?: string): Product[] 
     const flattened: Product[] = [];
     const normalizedQuery = query?.toLowerCase().trim();
 
-    if (normalizedQuery && normalizedQuery.length < 3) {
-        return flattened;
-    }
-
     products.forEach(product => {
         // If product has no variants, treat as single item
         if (!product.variants || product.variants.length === 0) {
