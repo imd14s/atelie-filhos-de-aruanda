@@ -16,6 +16,7 @@ import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData,
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
 import { getFriendlyPaymentError } from '../utils/paymentUtils';
 import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, calculateInstallmentInterest, CartItemForTotals } from '../utils/checkoutCalculations';
+import { filterShippingOptions } from '../utils/shippingUtils';
 import { useToast } from '../context/ToastContext';
 
 interface CheckoutFormData {
@@ -166,18 +167,19 @@ const CheckoutPage: React.FC = () => {
             const isMissing = options.some(order => order.provider === 'CONFIG_MISSING');
             if (isMissing) {
                 setConfigMissing(prev => ({ ...prev, shipping: true }));
-                setShippingOptions([]);
             } else {
                 setConfigMissing(prev => ({ ...prev, shipping: false }));
-                setShippingOptions(options);
             }
+
+            const displayOptions = isMissing ? [] : filterShippingOptions(options);
+            setShippingOptions(displayOptions);
 
             setCurrentShipping(prevShipping => {
                 if (prevShipping) {
-                    const stillAvailable = options.find(order => order.provider === prevShipping.provider);
+                    const stillAvailable = displayOptions.find(order => order.provider === prevShipping.provider);
                     return stillAvailable ?? null;
                 }
-                return options.length > 0 ? options[0] : null;
+                return displayOptions.length > 0 ? displayOptions[0] : null;
             });
         } catch (shippingError) {
             console.error(shippingError);
