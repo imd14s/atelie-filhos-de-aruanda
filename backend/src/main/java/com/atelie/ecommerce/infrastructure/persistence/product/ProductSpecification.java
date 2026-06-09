@@ -107,7 +107,12 @@ String escapedToken = SearchNormalizer.escapeLikePattern(token);
 			if (term != null && !term.isBlank()) {
 				List<String> tokens = SearchNormalizer.tokenize(term);
 				if (tokens.isEmpty()) {
-					// Apenas stop words / curingas: não retorna nada.
+					// Query só com stop words (ex.: "a", "de"): no header isso ainda deve
+					// buscar, então usamos a tokenização que preserva stop words.
+					tokens = SearchNormalizer.tokenizeAll(term);
+				}
+				if (tokens.isEmpty()) {
+					// Nada utilizável: não retorna nada.
 					predicates.add(criteriaBuilder.equal(criteriaBuilder.literal(1), criteriaBuilder.literal(0)));
 				} else {
 					Join<ProductEntity, ProductVariantEntity> variantsJoin = root.join("variants", JoinType.INNER);
