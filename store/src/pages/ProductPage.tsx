@@ -20,7 +20,7 @@ import ProductPaymentBox from '../components/product/ProductPaymentBox';
 import ShippingCalculator from '../components/product/ShippingCalculator';
 import { useToast } from '../context/ToastContext';
 import { Product, Variant, Review, InstallmentOption, Card } from '../types';
-import { selectBestInstallment, resolveDefaultBin } from '../utils/installmentUtils';
+import { selectBestInstallment, resolveDefaultBin, resolveInstallmentQuery, displayableInstallments } from '../utils/installmentUtils';
 import { buildWhatsAppOrderUrl } from '../utils/whatsappUtils';
 import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from '../config/contacts';
 
@@ -266,9 +266,12 @@ const ProductPage: React.FC = () => {
           }
         }
 
-        const data = await configService.getInstallments(displayPrice, bin || undefined);
+        // Sem BIN (visitante), consulta por um payment_method_id de crédito
+        // padrão — a API do MP exige bin OU payment_method_id.
+        const { bin: queryBin, paymentMethodId } = resolveInstallmentQuery(bin);
+        const data = await configService.getInstallments(displayPrice, queryBin, paymentMethodId);
 				if (data && data.length > 0 && data[0].payer_costs) {
-					setInstallments(data[0].payer_costs);
+					setInstallments(displayableInstallments(data[0].payer_costs));
 				} else {
 					setInstallments([]);
 				}

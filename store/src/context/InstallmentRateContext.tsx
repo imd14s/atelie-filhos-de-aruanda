@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { configService } from '../services/orderService';
+import { DEFAULT_INSTALLMENT_PAYMENT_METHOD } from '../utils/installmentUtils';
 
 /**
  * Valor de referência usado no probe de parcelamento. Precisa ser alto o
@@ -35,7 +36,9 @@ export const InstallmentRateProvider: React.FC<{ children: ReactNode }> = ({ chi
 
     const probeRate = async () => {
       try {
-        const responses = await configService.getInstallments(REFERENCE_AMOUNT);
+        // Sem BIN no probe global, consulta por um payment_method_id de crédito
+        // padrão (a API do MP exige bin OU payment_method_id).
+        const responses = await configService.getInstallments(REFERENCE_AMOUNT, undefined, DEFAULT_INSTALLMENT_PAYMENT_METHOD);
         const payerCosts = responses?.[0]?.payer_costs ?? [];
         const option3x = payerCosts.find(option => option.installments === 3);
 

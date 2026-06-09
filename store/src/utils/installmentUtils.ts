@@ -1,6 +1,34 @@
 import { InstallmentOption, Card } from '../types';
 
 /**
+ * payment_method_id de crédito padrão usado para consultar parcelas quando não
+ * há BIN disponível (visitante sem cartão salvo). A API de installments do
+ * Mercado Pago exige bin OU payment_method_id; uma bandeira de crédito genérica
+ * retorna a mesma tabela de parcelas que um BIN de crédito real.
+ */
+export const DEFAULT_INSTALLMENT_PAYMENT_METHOD = 'visa';
+
+/**
+ * Resolve os parâmetros de consulta de parcelas a partir do BIN disponível.
+ * Com BIN real (usuário logado com cartão salvo), consulta pelo BIN; sem BIN
+ * (visitante), usa o payment_method_id de crédito padrão.
+ * @param bin BIN (6 primeiros dígitos) ou string vazia quando indisponível.
+ * @returns objeto com `bin` OU `paymentMethodId` para passar ao getInstallments.
+ */
+export const resolveInstallmentQuery = (bin: string): { bin?: string; paymentMethodId?: string } =>
+  bin ? { bin } : { paymentMethodId: DEFAULT_INSTALLMENT_PAYMENT_METHOD };
+
+/**
+ * Filtra as parcelas exibíveis, descartando entradas inválidas como o "1x" que
+ * o Mercado Pago retorna com installment_amount = 0 (o à vista já é mostrado
+ * separadamente no preço/Pix).
+ * @param payerCosts lista de InstallmentOption do MP (payer_costs).
+ * @returns apenas as parcelas com valor positivo.
+ */
+export const displayableInstallments = (payerCosts: InstallmentOption[]): InstallmentOption[] =>
+  payerCosts.filter(option => option.installment_amount > 0);
+
+/**
  * Selects the best installment option from Mercado Pago payer_costs.
  * Strategy: pick the highest interest-free installment; if all have interest, pick the one with the lowest rate.
  * Expects: array of InstallmentOption from MP API (payer_costs).
