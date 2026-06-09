@@ -48,6 +48,18 @@ export const selectBestInstallment = (payerCosts: InstallmentOption[]): Installm
 };
 
 /**
+ * Seleciona a parcela em destaque exibida no detalhe do produto. Prioriza a
+ * opção de 3x (alinhada ao "3x de R$ X" do card); se 3x não estiver disponível
+ * (ex.: produto barato), cai para a melhor parcela via selectBestInstallment.
+ * @param payerCosts lista de InstallmentOption do MP (payer_costs).
+ * @returns a opção de 3x, ou a melhor disponível, ou null se a lista for vazia.
+ */
+export const selectFeaturedInstallment = (payerCosts: InstallmentOption[]): InstallmentOption | null => {
+  const threeX = payerCosts?.find(option => option.installments === 3);
+  return threeX ?? selectBestInstallment(payerCosts);
+};
+
+/**
  * Resolves the default BIN to use when fetching installment options.
  * Never returns a hardcoded BIN — if the user has no saved card with valid first_six_digits, returns empty string.
  * Expects: array of saved Cards or null.

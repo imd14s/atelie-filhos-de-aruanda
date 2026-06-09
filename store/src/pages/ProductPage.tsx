@@ -20,7 +20,7 @@ import ProductPaymentBox from '../components/product/ProductPaymentBox';
 import ShippingCalculator from '../components/product/ShippingCalculator';
 import { useToast } from '../context/ToastContext';
 import { Product, Variant, Review, InstallmentOption, Card } from '../types';
-import { selectBestInstallment, resolveDefaultBin, resolveInstallmentQuery, displayableInstallments } from '../utils/installmentUtils';
+import { selectFeaturedInstallment, resolveDefaultBin, resolveInstallmentQuery, displayableInstallments } from '../utils/installmentUtils';
 import { buildWhatsAppOrderUrl } from '../utils/whatsappUtils';
 import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from '../config/contacts';
 
@@ -48,7 +48,7 @@ const ProductPage: React.FC = () => {
 
   // Best installment delegated to Mercado Pago via installmentUtils
   const bestInstallment = useMemo(() => {
-    return selectBestInstallment(installments);
+    return selectFeaturedInstallment(installments);
   }, [installments]);
 
 	const isFavorite = id && currentVariant?.id ? checkFavorite(id, currentVariant.id) : false;
