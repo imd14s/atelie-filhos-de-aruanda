@@ -30,7 +30,10 @@ public class ProductSpecification {
 
 			if (query != null && !query.isBlank()) {
 				List<String> tokens = SearchNormalizer.tokenize(query);
-				if (!tokens.isEmpty()) {
+				tokens = tokens.stream().filter(token -> token.length() >= 3).toList();
+				if (tokens.isEmpty()) {
+					predicates.add(criteriaBuilder.equal(criteriaBuilder.literal(1), criteriaBuilder.literal(0)));
+				} else {
 					List<Predicate> tokenPredicates = new ArrayList<>();
 					for (String token : tokens) {
 String escapedToken = SearchNormalizer.escapeLikePattern(token);
@@ -45,9 +48,7 @@ String escapedToken = SearchNormalizer.escapeLikePattern(token);
 			jakarta.persistence.criteria.Expression<String> translateSize = criteriaBuilder.function("translate", String.class, criteriaBuilder.lower(variantsJoin.get("size")), criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS), criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
 			Predicate sizeMatch = criteriaBuilder.like(translateSize, searchPattern);
 
-			Predicate skuMatch = criteriaBuilder.like(criteriaBuilder.lower(variantsJoin.get("sku")), searchPattern);
-
-			Predicate nameMatch = criteriaBuilder.or(variantNameMatch, colorMatch, sizeMatch, skuMatch);
+			Predicate nameMatch = criteriaBuilder.or(variantNameMatch, colorMatch, sizeMatch);
 			tokenPredicates.add(nameMatch);
 					}
 					predicates.add(criteriaBuilder.and(tokenPredicates.toArray(new Predicate[0])));
@@ -85,26 +86,24 @@ String escapedToken = SearchNormalizer.escapeLikePattern(token);
 			List<Predicate> predicates = new ArrayList<>();
 
 			if (term != null && !term.isBlank()) {
-				Join<ProductEntity, ProductVariantEntity> variantsJoin = root.join("variants", JoinType.LEFT);
-				String pattern = "%" + SearchNormalizer.normalize(term).toLowerCase() + "%";
-				
-				// Normalização de acentos no DB usando function translate se disponível, ou LIKE simples como fallback
-				Predicate titleMatch = criteriaBuilder.like(
-						criteriaBuilder.lower(root.get("title")), pattern);
-				
-				Predicate variantTitleMatch = criteriaBuilder.like(
-						criteriaBuilder.lower(variantsJoin.get("title")), pattern);
-				
-				Predicate colorMatch = criteriaBuilder.like(
-						criteriaBuilder.lower(variantsJoin.get("color")), pattern);
-				
-				Predicate sizeMatch = criteriaBuilder.like(
-						criteriaBuilder.lower(variantsJoin.get("size")), pattern);
-				
-				Predicate skuMatch = criteriaBuilder.like(
-						criteriaBuilder.lower(variantsJoin.get("sku")), pattern);
+				String normalized = SearchNormalizer.normalize(term).toLowerCase();
+				if (normalized.length() < 3) {
+					predicates.add(criteriaBuilder.equal(criteriaBuilder.literal(1), criteriaBuilder.literal(0)));
+				} else {
+					Join<ProductEntity, ProductVariantEntity> variantsJoin = root.join("variants", JoinType.LEFT);
+					String pattern = "%" + normalized + "%";
+					
+					Predicate variantTitleMatch = criteriaBuilder.like(
+							criteriaBuilder.lower(variantsJoin.get("title")), pattern);
+					
+					Predicate colorMatch = criteriaBuilder.like(
+							criteriaBuilder.lower(variantsJoin.get("color")), pattern);
+					
+					Predicate sizeMatch = criteriaBuilder.like(
+							criteriaBuilder.lower(variantsJoin.get("size")), pattern);
 
-				predicates.add(criteriaBuilder.or(titleMatch, variantTitleMatch, colorMatch, sizeMatch, skuMatch));
+					predicates.add(criteriaBuilder.or(variantTitleMatch, colorMatch, sizeMatch));
+				}
 			}
 
 			if (categoryId != null) {

@@ -111,13 +111,16 @@ class ProductSpecificationTest {
 				new SearchCase("Busca palavra base sem acento (no DB tem acento)", "exu", null,
 						List.of("Tridente de Exú")),
 				new SearchCase("Busca com múltiplos tokens (AND)", "vela 7", null, List.of("Vela de 7 Dias")),
-				new SearchCase("Busca por SKU parcial ou exato", "TRIDENTE-01", null, List.of("Tridente de Exú")),
 
 				// --- Edge Cases / Borders ---
 				new SearchCase("Query null retorna todos (ativos e inativos para admin)", null, null,
 						List.of("Vela de 7 Dias", "Tridente de Exú", "Incenso Inativo", "Produto com Variação Inativa")),
 				new SearchCase("Query vazia retorna todos", "", null,
 						List.of("Vela de 7 Dias", "Tridente de Exú", "Incenso Inativo", "Produto com Variação Inativa")),
+
+				// --- Proteção contra Falsos Positivos (1-2 caracteres) ---
+				new SearchCase("Query com 1 caractere não retorna nada", "a", null, List.of()),
+				new SearchCase("Query com 2 caracteres não retorna nada", "ab", null, List.of()),
 
 				// --- Injeções / Curingas SQL ---
 				new SearchCase("Proteção contra LIKE wildcard %", "%", null, List.of()),
@@ -130,9 +133,7 @@ class ProductSpecificationTest {
 				
 				// --- Filtros Combinados (DDT Avançado) ---
 				new SearchCase("Busca 'vela' + low stock", "vela", "low", List.of("Vela de 7 Dias")),
-				new SearchCase("Busca 'tridente' + out of stock", "tridente", "out", List.of("Tridente de Exú")),
-				new SearchCase("Busca SKU de variante inativa (Busca normal deve achar o produto)", "INACTIVE-VAR-LOW", null, List.of("Produto com Variação Inativa")),
-				new SearchCase("Busca SKU de variante inativa + low stock filter (Deve ser ocultado pois var é inativa)", "INACTIVE-VAR-LOW", "low", List.of()));
+				new SearchCase("Busca 'tridente' + out of stock", "tridente", "out", List.of("Tridente de Exú")));
 	}
 
 	@ParameterizedTest(name = "[{index}] {0} - q=''{1}'', stock=''{2}''")
@@ -175,7 +176,7 @@ product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).p
     }
 
     @Test
-    void shouldFindProductByVariantSkuAndName() {
+    void shouldFindProductByVariantName() {
         ProductEntity product = ProductEntity.builder()
                 .id(UUID.randomUUID())
                 .title("Camiseta de Aruanda")
@@ -195,12 +196,32 @@ product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).p
         entityManager.persist(product);
         entityManager.flush();
 
-        // Busca por Nome da Variante
-        Specification<ProductEntity> specName = ProductSpecification.filterProducts("branca", null, null);
-        assertThat(repository.findAll(specName)).hasSize(1);
+        Specification<ProductEntity> spec = ProductSpecification.filterProducts("branca", null, null);
+        assertThat(repository.findAll(spec)).hasSize(1);
+    }
 
-        // Busca por SKU da Variante
-        Specification<ProductEntity> specSku = ProductSpecification.filterProducts("CAM-BR-G", null, null);
-        assertThat(repository.findAll(specSku)).hasSize(1);
+    @Test
+    void shouldNotFindBySkuAfterScopeReduction() {
+        ProductEntity product = ProductEntity.builder()
+                .id(UUID.randomUUID())
+                .title("Camiseta de Aruanda")
+                .active(true)
+                .variants(new ArrayList<>())
+                .build();
+        
+        product.getVariants().add(ProductVariantEntity.builder()
+                .id(UUID.randomUUID())
+                .product(product)
+                .title("Branca G")
+                .sku("CAM-BR-G")
+                .active(true)
+                .stock(50)
+                .build());
+        
+        entityManager.persist(product);
+        entityManager.flush();
+
+        Specification<ProductEntity> spec = ProductSpecification.filterProducts("CAM-BR-G", null, null);
+        assertThat(repository.findAll(spec)).isEmpty();
     }
 }

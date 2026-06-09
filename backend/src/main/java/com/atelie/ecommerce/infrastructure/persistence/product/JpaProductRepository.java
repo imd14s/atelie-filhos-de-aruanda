@@ -52,10 +52,10 @@ Page<ProductEntity> findByNameContainingIgnoreCase(
 @Query(value = "SELECT p.* FROM products p "
 + "JOIN product_variants pv ON pv.product_id = p.id "
 + "WHERE pv.is_main = true "
-+ "AND (to_tsvector('portuguese', pv.title || ' ' || COALESCE(pv.description, '') || ' ' || COALESCE(pv.color, '') || ' ' || COALESCE(pv.size, '')) @@ plainto_tsquery('portuguese', :query))",
++ "AND (to_tsvector('portuguese', pv.title || ' ' || COALESCE(pv.color, '') || ' ' || COALESCE(pv.size, '')) @@ plainto_tsquery('portuguese', :query))",
 countQuery = "SELECT count(*) FROM products p "
 + "JOIN product_variants pv ON pv.product_id = p.id " + "WHERE pv.is_main = true "
-+ "AND (to_tsvector('portuguese', pv.title || ' ' || COALESCE(pv.description, '') || ' ' || COALESCE(pv.color, '') || ' ' || COALESCE(pv.size, '')) @@ plainto_tsquery('portuguese', :query))",
++ "AND (to_tsvector('portuguese', pv.title || ' ' || COALESCE(pv.color, '') || ' ' || COALESCE(pv.size, '')) @@ plainto_tsquery('portuguese', :query))",
 nativeQuery = true)
 Page<ProductEntity> fullTextSearch(@org.springframework.data.repository.query.Param("query") String query,
 Pageable pageable);

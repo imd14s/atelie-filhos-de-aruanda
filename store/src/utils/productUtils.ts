@@ -25,15 +25,14 @@ export const flattenProducts = (products: Product[], query?: string): Product[] 
     const flattened: Product[] = [];
     const normalizedQuery = query?.toLowerCase().trim();
 
+    if (normalizedQuery && normalizedQuery.length < 3) {
+        return flattened;
+    }
+
     products.forEach(product => {
         // If product has no variants, treat as single item
         if (!product.variants || product.variants.length === 0) {
-            // If query exists, check if product name or description matches
-            if (normalizedQuery) {
-                const matches = (product.title || product.name || '').toLowerCase().includes(normalizedQuery) || 
-                                product.description.toLowerCase().includes(normalizedQuery);
-                if (matches) flattened.push(product);
-            } else {
+            if (!normalizedQuery) {
                 flattened.push(product);
             }
             return;
@@ -44,13 +43,10 @@ export const flattenProducts = (products: Product[], query?: string): Product[] 
             // If query exists, variant only enters if it or parent matches term
             if (normalizedQuery) {
                 const variantNameMatch = variant.name.toLowerCase().includes(normalizedQuery);
-                const parentNameMatch = (product.title || product.name || '').toLowerCase().includes(normalizedQuery);
-                const descriptionMatch = (variant.description || '').toLowerCase().includes(normalizedQuery) || 
-                                         product.description.toLowerCase().includes(normalizedQuery);
                 const colorMatch = (variant.color || '').toLowerCase().includes(normalizedQuery);
                 const sizeMatch = (variant.size || '').toLowerCase().includes(normalizedQuery);
 
-                if (!variantNameMatch && !parentNameMatch && !descriptionMatch && !colorMatch && !sizeMatch) {
+                if (!variantNameMatch && !colorMatch && !sizeMatch) {
                     return; // Skip this variant that doesn't match search
                 }
             }

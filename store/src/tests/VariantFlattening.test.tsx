@@ -58,17 +58,14 @@ describe('flattenProducts', () => {
         expect(result[0].parentVariantId).toBe('v1');
     });
 
-    it('deve exibir todas as variantes se a query bater com o nome do produto pai', () => {
+    it('não deve mais buscar por nome do produto pai após escopo reduzido', () => {
         const result = flattenProducts(mockProducts, 'Produto 1');
-        expect(result).toHaveLength(2);
-        expect(result[0].parentVariantId).toBe('v1');
-        expect(result[1].parentVariantId).toBe('v2');
+        expect(result).toHaveLength(0);
     });
 
-    it('deve filtrar produtos simples por query', () => {
+    it('não deve mais incluir produtos simples quando há query (sem título/cor/tamanho de variante para buscar)', () => {
         const result = flattenProducts(mockProducts, 'Simples');
-        expect(result).toHaveLength(1);
-        expect(result[0].id).toBe('p2');
+        expect(result).toHaveLength(0);
     });
 
     it('não deve retornar nada se a query não bater com nada', () => {
@@ -80,5 +77,19 @@ describe('flattenProducts', () => {
         const result = flattenProducts(mockProducts, '  veRmElHo  ');
         expect(result).toHaveLength(1);
         expect(result[0].parentVariantId).toBe('v1');
+    });
+
+    it('não deve retornar resultados para query de 1 ou 2 caracteres (falso positivo)', () => {
+        const result1 = flattenProducts(mockProducts, 'a');
+        expect(result1).toHaveLength(0);
+
+        const result2 = flattenProducts(mockProducts, 'ab');
+        expect(result2).toHaveLength(0);
+    });
+
+    it('deve buscar normalmente para queries de 3+ caracteres', () => {
+        const result = flattenProducts(mockProducts, 'Azul');
+        expect(result).toHaveLength(1);
+        expect(result[0].parentVariantId).toBe('v2');
     });
 });
