@@ -3,6 +3,9 @@ import { Sparkles } from 'lucide-react';
 import marketingService from '../services/marketingService';
 import { Coupon } from '../types';
 
+/** Quantas vezes a frase se repete em cada metade da trilha do marquee. */
+const REPEAT = 3;
+
 const PublicCouponBanner: React.FC = () => {
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [loading, setLoading] = useState(true);
@@ -24,19 +27,37 @@ const PublicCouponBanner: React.FC = () => {
 
   if (loading || !coupon) return null;
 
+  const minPurchase = coupon.minPurchaseValue && coupon.minPurchaseValue > 0
+    ? ` em compras acima de ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(coupon.minPurchaseValue)}`
+    : '';
+
+  const phrase = (
+    <span className="flex items-center gap-2.5 px-8 shrink-0">
+      <Sparkles size={14} className="text-white shrink-0" />
+      <span className="font-lato text-xs sm:text-sm font-medium">
+        Economize <strong>{coupon.value}%</strong> com o cupom{minPurchase}
+      </span>
+      <span className="inline-flex items-center bg-white text-[var(--azul-profundo)] px-2.5 py-0.5 rounded-sm font-bold tracking-[0.15em] text-xs uppercase border border-dashed border-[var(--azul-profundo)]/30 shrink-0">
+        {coupon.code}
+      </span>
+    </span>
+  );
+
+  // Duas metades idênticas: a animação translada -50% (uma metade),
+  // então a segunda assume a posição da primeira em loop contínuo.
+  const half = (hidden: boolean) => (
+    <div className="flex items-center shrink-0" aria-hidden={hidden}>
+      {Array.from({ length: REPEAT }).map((_, index) => (
+        <React.Fragment key={index}>{phrase}</React.Fragment>
+      ))}
+    </div>
+  );
+
   return (
-    <div className="w-full bg-gradient-to-r from-[var(--dourado-suave)] to-amber-400 text-[var(--azul-profundo)]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-center flex-wrap gap-x-2.5 gap-y-1 text-center">
-        <Sparkles size={16} className="text-white shrink-0" />
-        <p className="font-lato text-xs sm:text-sm font-medium">
-          Economize <strong>{coupon.value}%</strong> com o cupom
-          {coupon.minPurchaseValue && coupon.minPurchaseValue > 0 && (
-            <> em compras acima de {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(coupon.minPurchaseValue)}</>
-          )}
-        </p>
-        <span className="inline-flex items-center bg-white text-[var(--azul-profundo)] px-2.5 py-0.5 rounded-sm font-bold tracking-[0.15em] text-xs uppercase border border-dashed border-[var(--azul-profundo)]/30 shadow-sm">
-          {coupon.code}
-        </span>
+    <div className="w-full overflow-hidden bg-[var(--dourado-suave)]/80 text-[var(--azul-profundo)]">
+      <div className="flex w-max items-center whitespace-nowrap py-2 animate-marquee">
+        {half(false)}
+        {half(true)}
       </div>
     </div>
   );
