@@ -1,4 +1,4 @@
-import React, { useState, ChangeEvent } from 'react';
+import React, { useState, useEffect, useCallback, ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { cartService } from '../services/cartService';
@@ -8,7 +8,8 @@ import { buildProductPath } from '../utils/productUtils';
 import Button from './ui/Button';
 import { useToast } from '../context/ToastContext';
 import { CartItem, ShippingOption } from '../types';
-import { filterShippingOptions } from '../utils/shippingUtils';
+import { filterShippingOptions, J3FLEX_PROVIDER_CODE } from '../utils/shippingUtils';
+import FreeShippingProgress from './FreeShippingProgress';
 
 interface CartDrawerProps {
     isOpen: boolean;
@@ -25,33 +26,72 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
     const { addToast } = useToast();
     const [calculateLoading, setCalculateLoading] = useState<boolean>(false);
     const [shippingError, setShippingError] = useState<string | null>(null);
+    // Valor mínimo do subtotal para frete grátis (J3 Flex), devolvido pelo backend
+    // na cotação. null quando não há promoção de frete grátis para o CEP.
+    const [freeShippingThreshold, setFreeShippingThreshold] = useState<number | null>(null);
 
     const subtotal = cartItems.reduce((accumulated, item) => accumulated + (item.price * item.quantity), 0);
 
-    const handleCalculateShipping = async () => {
-if (cepCode.length < 9) return;
-    setCalculateLoading(true);
-    setShippingError(null);
-    try {
-      const { options } = await orderService.calculateShipping(cepCode, cartItems);
+    // Barra de progresso de frete grátis só faz sentido quando a J3 Flex está
+    // disponível para o CEP — é o provedor que oferece a promoção de frete grátis.
+    const hasJ3Flex = shippingOptions.some(option => option.providerCode === J3FLEX_PROVIDER_CODE);
+
+    /**
+     * Cota o frete para um CEP/itens e atualiza opções, threshold de frete grátis
+     * e a seleção atual. Espera: CEP (>= 9 chars com máscara) e lista de itens do
+     * carrinho. Retorna: void (atualiza estados de frete). Preserva a opção já
+     * selecionada quando ela continua disponível após o recálculo; caso contrário
+     * a limpa, deixando a escolha para o usuário (não auto-seleciona).
+     *
+     * useCallback com deps apenas em addToast: lê CEP/itens por parâmetro e usa
+     * updater funcional em setShippingSelected para manter identidade estável e
+     * permitir reuso pelo effect de recálculo sem loops.
+     */
+    const calculateShippingForItems = useCallback(async (targetCep: string, items: CartItem[]) => {
+        if (targetCep.length < 9) return;
+        setCalculateLoading(true);
+        setShippingError(null);
+        try {
+            const { options, freeShippingThreshold: threshold } = await orderService.calculateShipping(targetCep, items);
+            setFreeShippingThreshold(threshold);
             // Mesmo filtro de exibição do checkout e do detalhe do produto:
             // sentinela CONFIG_MISSING vira "sem opções"; das demais, J3Flex sempre
             // + a mais barata e a mais rápida (Melhor Envio).
             const isMissing = options.some(option => option.provider === 'CONFIG_MISSING');
             const displayOptions = isMissing ? [] : filterShippingOptions(options);
             setShippingOptions(displayOptions);
+            setShippingSelected(previous =>
+                previous ? (displayOptions.find(option => option.provider === previous.provider) ?? null) : null
+            );
             if (displayOptions.length === 0) {
                 addToast("Nenhuma opção de frete disponível para este CEP.", "info");
             }
         } catch (error) {
-  console.error('Erro ao calcular frete:', error);
+            console.error('Erro ao calcular frete:', error);
             setShippingError('Não foi possível calcular o frete para este CEP.');
             setShippingOptions([]);
+            setFreeShippingThreshold(null);
             addToast("Erro ao calcular frete. Tente novamente.", "error");
         } finally {
             setCalculateLoading(false);
         }
-    };
+    }, [addToast]);
+
+    /**
+     * Handler do botão "Calcular": cota o frete para o CEP digitado e os itens atuais.
+     */
+    const handleCalculateShipping = () => calculateShippingForItems(cepCode, cartItems);
+
+    // Recalcula o frete automaticamente quando o subtotal muda (item adicionado/
+    // removido ou quantidade alterada), desde que o usuário já tenha cotado um CEP
+    // válido. Mantém o frete coerente com o conteúdo do carrinho. Keyed apenas em
+    // `subtotal` para evitar loops; a cotação não altera o subtotal.
+    useEffect(() => {
+        if (cepCode.length >= 9 && shippingOptions.length > 0) {
+            calculateShippingForItems(cepCode, cartItems);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [subtotal]);
 
     const removeItem = async (id: string, variantId: string) => {
         const updatedCart = await cartService.remove(id, variantId);
@@ -184,7 +224,7 @@ onKeyDown={(event) => {
                                 <div className="flex items-center justify-between">
                                     <span className="font-lato text-[10px] uppercase tracking-[0.2em] text-[#0f2A44]/60">Calcular Frete</span>
                                     {shippingOptions.length > 0 && (
-                                        <button onClick={() => { setCepCode(''); setShippingOptions([]); setShippingSelected(null); }} className="text-[9px] uppercase text-[#C9A24D]">Limpar</button>
+                                        <button onClick={() => { setCepCode(''); setShippingOptions([]); setShippingSelected(null); setFreeShippingThreshold(null); }} className="text-[9px] uppercase text-[#C9A24D]">Limpar</button>
                                     )}
                                 </div>
                                 <div className="flex gap-2">
@@ -228,7 +268,7 @@ value={cepCode}
               </div>
             </div>
             <span className="font-lato text-xs font-bold text-[#0f2A44]">
-              {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(option.price)}
+              {option.free ? <span className="text-green-600">Grátis</span> : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(option.price)}
                                                 </span>
                                             </label>
                                         ))}
@@ -243,11 +283,14 @@ value={cepCode}
                                         {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(subtotal)}
                                     </span>
                                 </div>
+                                {hasJ3Flex && (
+                                    <FreeShippingProgress subtotal={subtotal} freeShippingThreshold={freeShippingThreshold} currentShipping={shippingSelected} />
+                                )}
                                 {shippingSelected && (
                                     <div className="flex justify-between">
                                         <span className="font-lato text-[10px] uppercase tracking-[0.2em] text-[#0f2A44]/60">Frete ({shippingSelected.provider})</span>
                                         <span data-testid="cart-shipping" className="font-lato text-xs text-[#0f2A44]">
-                                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(shippingSelected.price)}
+                                            {shippingSelected.free ? <span className="text-green-600">Grátis</span> : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(shippingSelected.price)}
                                         </span>
                                     </div>
                                 )}
