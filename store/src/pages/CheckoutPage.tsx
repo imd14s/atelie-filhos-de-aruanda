@@ -8,6 +8,7 @@ import cardService from '../services/cardService';
 import marketingService from '../services/marketingService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
+import { renderCustomerReviewsOptIn, estimatedDeliveryDate } from '../utils/googleCustomerReviews';
 import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
@@ -117,6 +118,7 @@ const CheckoutPage: React.FC = () => {
   const { addToast } = useToast();
   const { loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
   const successRef = useRef<HTMLDivElement>(null);
+  const reviewsOptInFiredRef = useRef<boolean>(false);
     const [isPaid, setIsPaid] = useState<boolean>(false);
 
   // Ref para o CheckoutCardForm — expõe getToken() via useImperativeHandle
@@ -336,6 +338,22 @@ useEffect(() => {
             if (intervalId) clearInterval(intervalId);
         };
     }, [successOrder, isPaid, formData.metodoPagamento]);
+
+    // Google Avaliações do Consumidor: dispara o opt-in uma única vez quando o
+    // pagamento está confirmado (cartão = pedido criado; PIX = pago no polling).
+    // A data estimada de entrega usa o prazo (dias úteis) do frete escolhido.
+    useEffect(() => {
+        if (!successOrder || reviewsOptInFiredRef.current) return;
+        const paymentConfirmed = formData.metodoPagamento !== 'pix' || isPaid;
+        if (!paymentConfirmed) return;
+
+        reviewsOptInFiredRef.current = true;
+        renderCustomerReviewsOptIn({
+            orderId: String(successOrder.orderId),
+            email: formData.email,
+            estimatedDeliveryDate: estimatedDeliveryDate(currentShipping?.days ?? 7),
+        });
+    }, [successOrder, isPaid, formData.metodoPagamento, formData.email, currentShipping]);
 
 
 
