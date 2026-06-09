@@ -40,7 +40,7 @@ const ShopPage: React.FC = () => {
                 } else if (categoryFilter) {
                     // slug: resolve via categories first
                     catData = await productService.getCategories();
-                    const matching = catData.find(c => c.slug === categoryFilter);
+                    const matching = catData.find(category => category.slug === categoryFilter);
                     if (matching) resolvedCategoryId = matching.id;
                 } else {
                     catData = await productService.getCategories();
@@ -84,7 +84,10 @@ const ShopPage: React.FC = () => {
     const activeCategorySlug = useMemo(() => {
         if (!categoryFilter || categories.length === 0) return null;
         const categoryItem = categories.find(category => category.id === categoryFilter || category.slug === categoryFilter);
-        return categoryItem ? categoryItem.slug : null;
+        // Fallback para id quando a categoria não tem slug — mesma regra usada ao
+        // montar `collections` (slug: category.slug || category.id), garantindo que
+        // o activeCategory case com o slug passado ao FilterSidebar.
+        return categoryItem ? (categoryItem.slug || categoryItem.id) : null;
     }, [categoryFilter, categories]);
 
     return (
