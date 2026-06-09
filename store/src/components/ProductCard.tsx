@@ -252,12 +252,9 @@ const isOutOfStock = stockToConsider <= 0;
               className="w-full py-3 px-4 font-lato text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 bg-[#25D366] hover:bg-[#20BD5A] text-white"
               aria-label={`${WHATSAPP_ORDER_LABEL} ${product.name} — abre WhatsApp`}
             >
-              <div className="flex flex-col items-center justify-center gap-0.5">
-                <div className="flex items-center gap-2">
-                  <MessageCircle size={14} />
-                  <span>{WHATSAPP_ORDER_LABEL}</span>
-                </div>
-                <span className="text-[8px] font-normal normal-case tracking-normal opacity-90">Prazo sob consulta</span>
+              <div className="flex items-center justify-center gap-2">
+                <MessageCircle size={14} />
+                <span>{WHATSAPP_ORDER_LABEL}</span>
               </div>
             </Button>
         ) : (
