@@ -8,6 +8,8 @@ import Button from './ui/Button';
 import Spinner from './ui/Spinner';
 import { useToast } from '../context/ToastContext';
 import { Product } from '../types';
+import { useInstallmentRate } from '../context/InstallmentRateContext';
+import { computeThreeXInstallmentAmount } from '../utils/installmentUtils';
 import analyticsService from '../services/analyticsService';
 import { buildWhatsAppOrderUrl } from '../utils/whatsappUtils';
 import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from '../config/contacts';
@@ -23,6 +25,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [added, setAdded] = useState<boolean>(false);
   const { addToast } = useToast();
+  const { rate3x } = useInstallmentRate();
 
   const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = favoritesContext || {};
   const selectedVariant = product.variants?.find(variant => variant.id === product.parentVariantId) || product.variants?.[0];
@@ -155,6 +158,12 @@ const isOutOfStock = stockToConsider <= 0;
         currency: 'BRL'
     }).format(originalPrice || 0);
 
+    // Valor de cada parcela em 3x (com juros do MP, taxa única vinda do contexto).
+    const installment3xAmount = computeThreeXInstallmentAmount(currentPrice || 0, rate3x);
+    const installment3xFormatted = installment3xAmount !== null
+        ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(installment3xAmount)
+        : null;
+
   return (
     <div
       role="article"
@@ -225,6 +234,14 @@ const isOutOfStock = stockToConsider <= 0;
                                 </span>
                             )}
                         </div>
+                        {installment3xFormatted && (
+                            <span
+                                data-testid="installment-3x"
+                                className="font-lato text-xs text-gray-500 mt-0.5"
+                            >
+                                3x de {installment3xFormatted}
+                            </span>
+                        )}
                     </div>
 
 {isOutOfStock ? (

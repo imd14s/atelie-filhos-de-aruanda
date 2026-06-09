@@ -38,3 +38,29 @@ export const resolveDefaultBin = (savedCards: Card[] | null): string => {
 
   return numericBin.slice(0, 6);
 };
+
+/**
+ * Valor mínimo por parcela (BRL) abaixo do qual o Mercado Pago não oferece o
+ * parcelamento. Usado para não exibir "3x de R$ X" em produtos baratos onde o
+ * parcelamento em 3x não estaria disponível no checkout.
+ */
+const MIN_INSTALLMENT_AMOUNT = 5;
+
+/**
+ * Calcula o valor de cada parcela em 3x para exibição no card do produto.
+ * Aplica a taxa de financiamento de 3x sobre o preço (total com juros) e divide
+ * em 3 partes iguais, espelhando o "total ÷ parcelas" do Mercado Pago.
+ * @param price preço atual do produto (BRL).
+ * @param rate3x taxa de financiamento de 3x como fração (0 = sem juros); null quando indisponível.
+ * @returns o valor de cada parcela (BRL, 2 casas) ou null quando não deve ser exibido.
+ */
+export const computeThreeXInstallmentAmount = (price: number, rate3x: number | null): number | null => {
+  if (rate3x === null || !Number.isFinite(price) || price <= 0) return null;
+
+  const totalWithInterest = price * (1 + rate3x);
+  const perInstallment = Math.round((totalWithInterest / 3) * 100) / 100;
+
+  if (perInstallment < MIN_INSTALLMENT_AMOUNT) return null;
+
+  return perInstallment;
+};

@@ -6,17 +6,20 @@ import { ToastProvider } from './context/ToastContext';
 import { HelmetProvider } from 'react-helmet-async';
 import { FavoritesProvider } from './context/FavoritesContext';
 import { PaymentProvider } from './context/PaymentContext';
+import { InstallmentRateProvider } from './context/InstallmentRateContext';
 
 const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
     return (
         <HelmetProvider>
             <MemoryRouter>
                 <PaymentProvider>
-                    <FavoritesProvider>
-                        <ToastProvider>
-                            {children}
-                        </ToastProvider>
-                    </FavoritesProvider>
+                    <InstallmentRateProvider>
+                        <FavoritesProvider>
+                            <ToastProvider>
+                                {children}
+                            </ToastProvider>
+                        </FavoritesProvider>
+                    </InstallmentRateProvider>
                 </PaymentProvider>
             </MemoryRouter>
         </HelmetProvider>

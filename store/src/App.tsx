@@ -6,6 +6,7 @@ import Footer from "./components/Footer";
 import GlobalAlertModal from "./components/GlobalAlertModal";
 import { FavoritesProvider } from "./context/FavoritesContext";
 import { PaymentProvider } from "./context/PaymentContext";
+import { InstallmentRateProvider } from "./context/InstallmentRateContext";
 import { UIProvider, useUI } from "./context/UIContext";
 import ScrollToTop from "./components/ScrollToTop";
 import CartDrawer from "./components/CartDrawer";
@@ -183,11 +184,13 @@ function App() {
   return (
     <Router>
       <PaymentProvider>
-        <FavoritesProvider>
-          <UIProvider>
-            <AppContent />
-          </UIProvider>
-        </FavoritesProvider>
+        <InstallmentRateProvider>
+          <FavoritesProvider>
+            <UIProvider>
+              <AppContent />
+            </UIProvider>
+          </FavoritesProvider>
+        </InstallmentRateProvider>
       </PaymentProvider>
     </Router>
   );
