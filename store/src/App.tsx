@@ -12,6 +12,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import CartDrawer from "./components/CartDrawer";
 import AuthModal from "./components/AuthModal";
 import CookieConsentBanner from "./components/CookieConsentBanner";
+import GoogleReviewsBadge from "./components/GoogleReviewsBadge";
 import FreeShippingBanner from "./components/FreeShippingBanner";
 import PublicCouponBanner from "./components/PublicCouponBanner";
 import LegacyStoreRedirect from "./components/LegacyStoreRedirect";
@@ -176,6 +177,7 @@ const AppContent: React.FC = () => {
         onClose={() => setIsAuthOpen(false)}
       />
       <CookieConsentBanner />
+      <GoogleReviewsBadge />
     </div>
   );
 };
