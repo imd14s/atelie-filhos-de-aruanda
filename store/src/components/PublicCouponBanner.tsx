@@ -32,7 +32,7 @@ const PublicCouponBanner: React.FC = () => {
     : '';
 
   const phrase = (
-    <span className="flex items-center gap-2.5 px-8 shrink-0">
+    <span className="flex items-center gap-2.5 px-6 shrink-0">
       <Sparkles size={14} className="text-white shrink-0" />
       <span className="font-lato text-xs sm:text-sm font-medium">
         Economize <strong>{coupon.value}%</strong> com o cupom{minPurchase}
@@ -43,10 +43,12 @@ const PublicCouponBanner: React.FC = () => {
     </span>
   );
 
-  // Duas metades idênticas: a animação translada -50% (uma metade),
-  // então a segunda assume a posição da primeira em loop contínuo.
+  // Duas metades idênticas; cada uma ocupa NO MÍNIMO a largura da viewport
+  // (min-w-[100vw] + justify-around). A animação translada -50% (uma metade),
+  // então a segunda assume exatamente a posição da primeira — loop contínuo
+  // sem vão em qualquer largura de tela, com espaçamento uniforme até na emenda.
   const half = (hidden: boolean) => (
-    <div className="flex items-center shrink-0" aria-hidden={hidden}>
+    <div className="flex items-center justify-around min-w-[100vw] shrink-0" aria-hidden={hidden}>
       {Array.from({ length: REPEAT }).map((_, index) => (
         <React.Fragment key={index}>{phrase}</React.Fragment>
       ))}
