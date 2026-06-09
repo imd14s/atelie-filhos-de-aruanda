@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Loader2 } from 'lucide-react';
 import Hero from '../components/Hero';
-import ProductCard from '../components/ProductCard';
+import FeaturedCarousel from '../components/FeaturedCarousel';
 import SEO from '../components/SEO';
 import { productService } from '../services/productService';
 import { flattenProducts } from '../utils/productUtils';
@@ -74,11 +74,7 @@ const Home: React.FC = () => {
           {loading ? (
             <div className="flex justify-center py-20"><Loader2 className="animate-spin text-[var(--dourado-suave)]" size={32} /></div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            {featuredProducts.map((product, index) => (
-              <ProductCard key={`${product.id}-${product.parentVariantId || 'base'}-${index}`} product={product} />
-              ))}
-            </div>
+            <FeaturedCarousel products={featuredProducts} />
           )}
         </div>
       </section>
