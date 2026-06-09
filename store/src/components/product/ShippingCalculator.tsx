@@ -3,6 +3,7 @@ import { Truck } from 'lucide-react';
 import { orderService } from '../../services/orderService';
 import { ShippingOption, CartItem } from '../../types';
 import { maskCep, isValidCep } from '../../utils/cepUtils';
+import { filterShippingOptions } from '../../utils/shippingUtils';
 import Spinner from '../ui/Spinner';
 
 interface ShippingCalculatorProps {
@@ -58,7 +59,9 @@ const ShippingCalculator: React.FC<ShippingCalculatorProps> = ({ productId, pric
         setConfigMissing(true);
         setOptions(null);
       } else {
-        setOptions(result);
+        // Filtro de exibição: J3Flex sempre; das demais (Melhor Envio),
+        // apenas a mais barata e a mais rápida.
+        setOptions(filterShippingOptions(result));
       }
     } catch {
       setError('Não foi possível calcular o frete agora. Tente novamente.');
