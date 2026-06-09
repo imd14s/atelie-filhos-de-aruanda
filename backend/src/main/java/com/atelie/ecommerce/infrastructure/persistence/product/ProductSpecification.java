@@ -39,9 +39,15 @@ String escapedToken = SearchNormalizer.escapeLikePattern(token);
 			jakarta.persistence.criteria.Expression<String> translateVariantName = criteriaBuilder.function("translate", String.class, criteriaBuilder.lower(variantsJoin.get("title")), criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS), criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
 			Predicate variantNameMatch = criteriaBuilder.like(translateVariantName, searchPattern);
 
+			jakarta.persistence.criteria.Expression<String> translateColor = criteriaBuilder.function("translate", String.class, criteriaBuilder.lower(variantsJoin.get("color")), criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS), criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
+			Predicate colorMatch = criteriaBuilder.like(translateColor, searchPattern);
+
+			jakarta.persistence.criteria.Expression<String> translateSize = criteriaBuilder.function("translate", String.class, criteriaBuilder.lower(variantsJoin.get("size")), criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS), criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
+			Predicate sizeMatch = criteriaBuilder.like(translateSize, searchPattern);
+
 			Predicate skuMatch = criteriaBuilder.like(criteriaBuilder.lower(variantsJoin.get("sku")), searchPattern);
 
-			Predicate nameMatch = criteriaBuilder.or(variantNameMatch, skuMatch);
+			Predicate nameMatch = criteriaBuilder.or(variantNameMatch, colorMatch, sizeMatch, skuMatch);
 			tokenPredicates.add(nameMatch);
 					}
 					predicates.add(criteriaBuilder.and(tokenPredicates.toArray(new Predicate[0])));
@@ -89,10 +95,16 @@ String escapedToken = SearchNormalizer.escapeLikePattern(token);
 				Predicate variantTitleMatch = criteriaBuilder.like(
 						criteriaBuilder.lower(variantsJoin.get("title")), pattern);
 				
+				Predicate colorMatch = criteriaBuilder.like(
+						criteriaBuilder.lower(variantsJoin.get("color")), pattern);
+				
+				Predicate sizeMatch = criteriaBuilder.like(
+						criteriaBuilder.lower(variantsJoin.get("size")), pattern);
+				
 				Predicate skuMatch = criteriaBuilder.like(
 						criteriaBuilder.lower(variantsJoin.get("sku")), pattern);
 
-				predicates.add(criteriaBuilder.or(titleMatch, variantTitleMatch, skuMatch));
+				predicates.add(criteriaBuilder.or(titleMatch, variantTitleMatch, colorMatch, sizeMatch, skuMatch));
 			}
 
 			if (categoryId != null) {

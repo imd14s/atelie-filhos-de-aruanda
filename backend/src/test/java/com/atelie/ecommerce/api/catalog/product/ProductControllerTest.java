@@ -121,6 +121,26 @@ public class ProductControllerTest {
 				Arguments.of("FE-NaoEncontrado", UUID.randomUUID(), false, 404));
 	}
 
+	@DisplayName("DDT: Detalhes do Produto por slug - Sucesso/Falha")
+	@ParameterizedTest(name = "{0}: GET /api/products/slug/{1}")
+	@MethodSource("provideGetBySlugScenarios")
+	void getBySlug_DDT(String scenario, String slug, boolean exists, int expectedStatus) throws Exception {
+		if (exists) {
+			Product p = Product.builder().id(UUID.randomUUID()).title("Found").build();
+			when(productService.findByVariantSlug(slug)).thenReturn(p);
+		} else {
+			when(productService.findByVariantSlug(slug))
+					.thenThrow(new com.atelie.ecommerce.domain.exception.NotFoundException("Not found"));
+		}
+
+		mockMvc.perform(get("/api/products/slug/" + slug)).andExpect(status().is(expectedStatus));
+	}
+
+	private static Stream<Arguments> provideGetBySlugScenarios() {
+		return Stream.of(Arguments.of("CF-Encontrado", "saia-em-cetim-roxa", true, 200),
+				Arguments.of("FE-NaoEncontrado", "nao-existe", false, 404));
+	}
+
 	@Test
 	@WithMockUser(roles = "ADMIN")
 	void createProduct_ValidPayload_ShouldReturn() throws Exception {

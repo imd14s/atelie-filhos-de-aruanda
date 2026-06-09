@@ -12,6 +12,7 @@ public class BlogPostProductDto {
     private UUID parentProductId;
     private Integer position;
     private String title;
+    private String slug;
     private BigDecimal price;
     private String imageUrl;
 
@@ -25,6 +26,8 @@ public class BlogPostProductDto {
     public void setPosition(Integer position) { this.position = position; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
+    public String getSlug() { return slug; }
+    public void setSlug(String slug) { this.slug = slug; }
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }
     public String getImageUrl() { return imageUrl; }
@@ -37,6 +40,7 @@ public class BlogPostProductDto {
         private UUID parentProductId;
         private Integer position;
         private String title;
+        private String slug;
         private BigDecimal price;
         private String imageUrl;
 
@@ -44,6 +48,7 @@ public class BlogPostProductDto {
         public BlogPostProductDtoBuilder parentProductId(UUID parentProductId) { this.parentProductId = parentProductId; return this; }
         public BlogPostProductDtoBuilder position(Integer position) { this.position = position; return this; }
         public BlogPostProductDtoBuilder title(String title) { this.title = title; return this; }
+        public BlogPostProductDtoBuilder slug(String slug) { this.slug = slug; return this; }
         public BlogPostProductDtoBuilder price(BigDecimal price) { this.price = price; return this; }
         public BlogPostProductDtoBuilder imageUrl(String imageUrl) { this.imageUrl = imageUrl; return this; }
 
@@ -53,6 +58,7 @@ public class BlogPostProductDto {
             productDto.setParentProductId(parentProductId);
             productDto.setPosition(position);
             productDto.setTitle(title);
+            productDto.setSlug(slug);
             productDto.setPrice(price);
             productDto.setImageUrl(imageUrl);
             return productDto;

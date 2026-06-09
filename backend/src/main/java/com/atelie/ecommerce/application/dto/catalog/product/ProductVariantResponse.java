@@ -17,7 +17,9 @@ public class ProductVariantResponse {
 
     @JsonProperty("gtin")
     private String gtin;
-    
+
+    private String slug;
+
     private BigDecimal price;
     private BigDecimal originalPrice;
 
@@ -51,6 +53,8 @@ public class ProductVariantResponse {
     public void setSkuCode(String skuCode) { this.skuCode = skuCode; }
     public String getGtin() { return gtin; }
     public void setGtin(String gtin) { this.gtin = gtin; }
+    public String getSlug() { return slug; }
+    public void setSlug(String slug) { this.slug = slug; }
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }
     public BigDecimal getOriginalPrice() { return originalPrice; }
@@ -97,6 +101,7 @@ public class ProductVariantResponse {
         private UUID productId;
         private String skuCode;
         private String gtin;
+        private String slug;
         private BigDecimal price;
         private BigDecimal originalPrice;
         private String title;
@@ -122,6 +127,7 @@ public class ProductVariantResponse {
         public ProductVariantResponseBuilder sku(String sku) { this.skuCode = sku; return this; }
         public ProductVariantResponseBuilder skuCode(String skuCode) { this.skuCode = skuCode; return this; }
         public ProductVariantResponseBuilder gtin(String gtin) { this.gtin = gtin; return this; }
+        public ProductVariantResponseBuilder slug(String slug) { this.slug = slug; return this; }
         public ProductVariantResponseBuilder price(BigDecimal price) { this.price = price; return this; }
         public ProductVariantResponseBuilder originalPrice(BigDecimal originalPrice) { this.originalPrice = originalPrice; return this; }
         public ProductVariantResponseBuilder title(String title) { this.title = title; return this; }
@@ -147,6 +153,7 @@ public class ProductVariantResponse {
             response.setProductId(productId);
             response.setSkuCode(skuCode);
             response.setGtin(gtin);
+            response.setSlug(slug);
             response.setPrice(price);
             response.setOriginalPrice(originalPrice);
             response.setTitle(title);

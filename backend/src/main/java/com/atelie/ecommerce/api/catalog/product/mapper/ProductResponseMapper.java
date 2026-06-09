@@ -93,7 +93,7 @@ public class ProductResponseMapper {
 				: buildMediaResponse(variant.getImageUrl(), images);
 
 		return ProductVariantResponse.builder().variantId(variant.getId()).productId(variant.getProductId())
-				.skuCode(variant.getSku()).gtin(variant.getGtin())
+				.skuCode(variant.getSku()).gtin(variant.getGtin()).slug(variant.getSlug())
 				.title(variant.getTitle()).description(variant.getDescription()).price(variant.getPrice())
 				.originalPrice(variant.getOriginalPrice()).stock(variant.getStock()).weight(variant.getWeight())
 				.height(variant.getHeight()).width(variant.getWidth()).length(variant.getLength())

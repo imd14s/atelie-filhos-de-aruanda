@@ -28,6 +28,7 @@ public interface OrderMapper {
 	@Mapping(target = "productImage", source = "productImage", qualifiedByName = "formatImageUrl")
 	@Mapping(target = "unitPrice", source = "price")
 	@Mapping(target = "totalPrice", expression = "java(calculateTotalPrice(domain))")
+	@Mapping(target = "productSlug", source = "slug")
 	OrderItemResponse toItemResponse(OrderItem domain);
 
 	@Named("mapOrderId")

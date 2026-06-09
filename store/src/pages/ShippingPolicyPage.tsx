@@ -62,7 +62,7 @@ const ShippingPolicyPage: React.FC = () => {
               <MapPin size={24} />
             </div>
             <div>
-              <h2 className="font-playfair text-xl font-bold">Frete Grátis com J3 Flex</h2>
+              <h2 className="font-playfair text-xl font-bold">Frete Grátis</h2>
               <p className="text-gray-500 text-sm">Descubra se seu CEP é contemplado com entrega local e frete grátis.</p>
             </div>
           </div>
@@ -102,7 +102,7 @@ const ShippingPolicyPage: React.FC = () => {
                     <Truck size={20} className="text-green-600 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-lato text-sm font-bold text-green-600">
-                        Seu CEP é contemplado pela J3 Flex! ✨
+                        Seu CEP é contemplado! ✨
                       </p>
                       <p className="font-lato text-xs text-gray-600 mt-1">
                         Compras acima de <strong>{result.freeShippingThreshold ? formatBRL(result.freeShippingThreshold) : '—'}</strong> têm frete grátis na sua região.{' '}

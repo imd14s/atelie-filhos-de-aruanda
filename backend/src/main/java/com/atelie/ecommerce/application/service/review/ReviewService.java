@@ -157,7 +157,8 @@ public class ReviewService {
 
         List<PendingReviewProduct> purchasedProducts = orders.stream().flatMap(customerOrder -> customerOrder.getItems().stream()
             .map(orderItem -> new PendingReviewProduct(UUID.fromString(orderItem.getProductId()), UUID.fromString(customerOrder.getId()),
-                orderItem.getProductName(), orderItem.getProductImage() != null ? List.of(orderItem.getProductImage()) : List.of())))
+                orderItem.getProductName(), orderItem.getSlug(),
+                orderItem.getProductImage() != null ? List.of(orderItem.getProductImage()) : List.of())))
 				.collect(Collectors.toList());
 
     return purchasedProducts.stream()
@@ -165,7 +166,7 @@ public class ReviewService {
 				.collect(Collectors.toList());
 	}
 
-	public record PendingReviewProduct(UUID id, UUID orderId, String name, List<String> images) {
+	public record PendingReviewProduct(UUID id, UUID orderId, String name, String slug, List<String> images) {
 	}
 
 	public List<Review> getAllReviews(String status) {

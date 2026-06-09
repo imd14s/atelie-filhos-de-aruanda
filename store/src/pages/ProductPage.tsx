@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
-import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { productService } from '../services/productService';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
@@ -20,15 +20,14 @@ import ProductPaymentBox from '../components/product/ProductPaymentBox';
 import ShippingCalculator from '../components/product/ShippingCalculator';
 import { useToast } from '../context/ToastContext';
 import { Product, Variant, Review, InstallmentOption, Card } from '../types';
+import { buildProductPath } from '../utils/productUtils';
 import { selectFeaturedInstallment, resolveDefaultBin, resolveInstallmentQuery, displayableInstallments } from '../utils/installmentUtils';
 import { buildWhatsAppOrderUrl } from '../utils/whatsappUtils';
 import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from '../config/contacts';
 
 const ProductPage: React.FC = () => {
-    const { id } = useParams<{ id: string }>();
+    const { slug } = useParams<{ slug: string }>();
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-    const variantIdFromUrl = searchParams.get('variant');
     const user = authService.getUser();
     const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = useFavorites();
     const [product, setProduct] = useState<Product | null>(null);
@@ -51,7 +50,7 @@ const ProductPage: React.FC = () => {
     return selectFeaturedInstallment(installments);
   }, [installments]);
 
-	const isFavorite = id && currentVariant?.id ? checkFavorite(id, currentVariant.id) : false;
+	const isFavorite = product?.id && currentVariant?.id ? checkFavorite(product.id, currentVariant.id) : false;
 
 	const handleToggleFavorite = async () => {
 		if (!product || favLoading) return;
@@ -62,17 +61,44 @@ const ProductPage: React.FC = () => {
 		await toggleFavorite(product, currentVariant.id);
 	};
 
+    /**
+     * Aplica a seleção de uma variante: atributos exibidos, variante atual e
+     * imagem principal. Reutilizado na carga inicial e na troca de variante.
+     */
+    const applyVariantSelection = useCallback((variant: Variant, productData: Product) => {
+        const attrs: Record<string, string> = {};
+        if (variant.color) attrs.cor = variant.color;
+        if (variant.size) attrs.tamanho = variant.size;
+        setSelectedOptions(attrs);
+        setCurrentVariant(variant);
+        const mainImg = resolveMainMedia(productData, variant);
+        if (mainImg) {
+            setMainMedia(mainImg);
+        }
+    }, []);
+
     // UI State
     const [isLightboxOpen, setIsLightboxOpen] = useState<boolean>(false);
     const [zoomPos, setZoomPos] = useState<{ x: number; y: number; show: boolean }>({ x: 0, y: 0, show: false });
     const mainImageRef = useRef<HTMLImageElement>(null);
 
     useEffect(() => {
-        if (!id) return;
+        if (!slug) return;
+
+        // Troca de variante do mesmo produto: o produto já está carregado e contém
+        // a variante deste slug. Apenas re-seleciona — sem refazer o fetch.
+        if (product) {
+            const sameProductVariant = product.variants.find(variant => variant.slug === slug);
+            if (sameProductVariant) {
+                applyVariantSelection(sameProductVariant, product);
+                return;
+            }
+        }
+
         const fetchProduct = async () => {
             setLoading(true);
             try {
-                const data = await productService.getProductById(id);
+                const data = await productService.getProductBySlug(slug);
                 setProduct(data);
                 if (data) {
                     setMainMedia(resolveMainMedia(data));
@@ -92,30 +118,14 @@ const ProductPage: React.FC = () => {
                 }
 
                 if (data?.variants && data.variants.length > 0) {
-                    // Prioridade 1: ID vindo da URL (clicado na vitrine)
-                    // Prioridade 2: ID fixo do banco (parentVariantId)
-                    const targetVariantId = variantIdFromUrl || data.parentVariantId;
-                    const initialVariant = targetVariantId ? data.variants.find(variant => variant.id === targetVariantId) : null;
+                    // Prioridade 1: variante do slug da URL. Prioridade 2: variante pai.
+                    const initialVariant = data.variants.find(variant => variant.slug === slug)
+                        || (data.parentVariantId ? data.variants.find(variant => variant.id === data.parentVariantId) : null);
 
                     if (initialVariant) {
-                        const attrs: Record<string, string> = {};
-                        if (initialVariant.color) attrs.cor = initialVariant.color;
-                        if (initialVariant.size) attrs.tamanho = initialVariant.size;
-
-                        setSelectedOptions(attrs);
-                        setCurrentVariant(initialVariant);
-
-                        // Resolução de Certeza Absoluta
-                        const mainImg = resolveMainMedia(data, initialVariant);
-                        if (mainImg) {
-                            setMainMedia(mainImg);
-                        }
-                    } else if (!initialVariant) {
-                        console.warn(`[ProductPage] Produto ${id} possui variantes mas nenhuma variante pai válida foi encontrada.`);
-                        // Opcionalmente podemos selecionar a primeira como fallback APENAS se o usuário permitir, 
-                        // mas a regra "Zero Fallback" tende a não fazer nada ou mostrar erro.
-                        // Para evitar quebrar a página totalmente na loja, vamos apenas não selecionar variante, 
-                        // o que forçará o usuário a escolher uma se quiser comprar (visto que handleAddToCart valida).
+                        applyVariantSelection(initialVariant, data);
+                    } else {
+                        console.warn(`[ProductPage] Produto ${data.id} possui variantes mas nenhuma casou com o slug "${slug}".`);
                         setCurrentVariant(null);
                     }
                 }
@@ -126,7 +136,7 @@ const ProductPage: React.FC = () => {
                     let recs: Product[] = [];
                     if (data?.categoryId) {
                         recs = await productService.getProducts({ categoryId: data.categoryId });
-                        recs = recs.filter(recommendation => recommendation.id !== id);
+                        recs = recs.filter(recommendation => recommendation.id !== data.id);
                     }
                     setRecommendations(recs.slice(0, 4));
                 } catch (error) {
@@ -141,11 +151,14 @@ const ProductPage: React.FC = () => {
             }
         };
         fetchProduct();
-    }, [id, user?.id, variantIdFromUrl]);
+        // `product` é lido como guarda de troca-de-variante (sem refetch); incluí-lo
+        // nas deps reexecutaria o efeito a cada render. Intencionalmente fora.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [slug, user?.id]);
 
     // Rastreamento Analítico de Visualização (Produto + Variante)
     useEffect(() => {
-        if (!product || !id) return;
+        if (!product) return;
 
     analyticsService.trackView(product.id, {
       label: product.name,
@@ -153,7 +166,7 @@ const ProductPage: React.FC = () => {
       category: typeof product.category === 'string' ? product.category : product.category?.name,
       pagePath: window.location.pathname
     });
-    }, [id, product, currentVariant]);
+    }, [product, currentVariant]);
 
 
 
@@ -287,7 +300,7 @@ const ProductPage: React.FC = () => {
 
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [id]);
+    }, [slug]);
 
     const avgRating = product?.averageRating ?? 0;
     const totalReviews = product?.totalReviews ?? 0;
@@ -305,7 +318,7 @@ const ProductPage: React.FC = () => {
             "sku": product.id,
             "offers": {
                 "@type": "Offer",
-                "url": typeof window !== 'undefined' ? window.location.href : '',
+                "url": typeof window !== 'undefined' ? `${window.location.origin}${buildProductPath(currentVariant?.slug)}` : '',
                 "priceCurrency": "BRL",
                 "price": displayPrice.toFixed(2),
                 "itemCondition": "https://schema.org/NewCondition",
@@ -331,7 +344,7 @@ const ProductPage: React.FC = () => {
         };
 
         return JSON.stringify(schema);
-    }, [product, displayPrice, displayStock, avgRating, totalReviews]);
+    }, [product, currentVariant?.slug, displayPrice, displayStock, avgRating, totalReviews]);
 
     const handleAddToCart = () => {
         if (!product || isOutOfStock) return;
@@ -357,6 +370,7 @@ const ProductPage: React.FC = () => {
         const cartProduct = {
             id: product.id,
             name: currentVariant?.name || product.name,
+            slug: currentVariant?.slug,
             price: displayPrice,
             images: variantImage ? [variantImage] : [],
         };
@@ -388,7 +402,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
    */
   const handleOrderViaWhatsApp = () => {
     if (!product) return;
-    const productUrl = `${window.location.origin}/produto/${product.id}`;
+    const productUrl = `${window.location.origin}${buildProductPath(currentVariant?.slug)}`;
     const productName = currentVariant?.name || product.name;
     const whatsappUrl = buildWhatsAppOrderUrl(WHATSAPP_ORDER_PHONE, productName, productUrl);
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
@@ -738,14 +752,11 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                                                         data-testid="variant-option"
                                                         title={tooltipLabel}
                                                         onClick={() => {
-                                                            setCurrentVariant(variant);
-                                                            const attrs: Record<string, string> = {};
-                                                            if (variant.color) attrs.cor = variant.color;
-                                                            if (variant.size) attrs.tamanho = variant.size;
-                                                            setSelectedOptions(attrs);
-                                                            const variantImg = resolveMainMedia(product, variant);
-                                                            if (variantImg) {
-                                                                setMainMedia(variantImg);
+                                                            applyVariantSelection(variant, product);
+                                                            // URL pública passa a refletir a variante escolhida (sem refetch:
+                                                            // o efeito de carga detecta que é o mesmo produto e só re-seleciona).
+                                                            if (variant.slug) {
+                                                                navigate(buildProductPath(variant.slug), { replace: true });
                                                             }
                                                         }}
                                                         className={`shrink-0 w-[64px] h-[64px] rounded-md overflow-hidden border-2 transition-all duration-200 focus:outline-none
@@ -920,9 +931,9 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                 </section>
 
                 <section id="reviews" className="space-y-12 bg-white p-8 md:p-12 shadow-sm border border-gray-100 rounded-sm">
-                    {id && (
+                    {product?.id && (
                         <ReviewSection
-                            productId={id}
+                            productId={product.id}
                             onReviewAdded={handleReviewAdded}
                             onReviewsLoaded={handleReviewsLoaded}
                         />

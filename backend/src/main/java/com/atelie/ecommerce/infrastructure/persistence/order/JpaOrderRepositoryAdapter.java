@@ -277,6 +277,7 @@ entity.setUtmSource(order.getUtmSource());
 		return OrderItem.builder().id(entity.getId().toString())
 				.productId(entity.getProduct() != null ? entity.getProduct().getId().toString() : null)
 				.variantId(entity.getVariant() != null ? entity.getVariant().getId().toString() : null)
+				.slug(entity.getVariant() != null ? entity.getVariant().getSlug() : null)
 				.productName(name).productImage(image).sku(itemSku)
 			.color(entity.getColor() != null ? entity.getColor() : (entity.getVariant() != null ? entity.getVariant().getColor() : null))
 			.size(entity.getSize() != null ? entity.getSize() : (entity.getVariant() != null ? entity.getVariant().getSize() : null))

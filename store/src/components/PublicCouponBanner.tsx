@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Copy, Sparkles } from 'lucide-react';
 import marketingService from '../services/marketingService';
 import { Coupon } from '../types';
 
@@ -9,6 +9,23 @@ const REPEAT = 3;
 const PublicCouponBanner: React.FC = () => {
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
+  const copiedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (copiedTimeout.current) clearTimeout(copiedTimeout.current);
+  }, []);
+
+  const handleCopy = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      if (copiedTimeout.current) clearTimeout(copiedTimeout.current);
+      copiedTimeout.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard indisponível — ignora silenciosamente */
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -37,9 +54,18 @@ const PublicCouponBanner: React.FC = () => {
       <span className="font-lato text-xs sm:text-sm font-medium">
         Economize <strong>{coupon.value}%</strong> com o cupom{minPurchase}
       </span>
-      <span className="inline-flex items-center bg-white text-[var(--azul-profundo)] px-2.5 py-0.5 rounded-sm font-bold tracking-[0.15em] text-xs uppercase border border-dashed border-[var(--azul-profundo)]/30 shrink-0">
+      <button
+        type="button"
+        onClick={() => handleCopy(coupon.code)}
+        title={copied ? 'Copiado!' : 'Clique para copiar'}
+        aria-label={`Copiar cupom ${coupon.code}`}
+        className="inline-flex items-center gap-1.5 bg-white text-[var(--azul-profundo)] px-2.5 py-0.5 rounded-sm font-bold tracking-[0.15em] text-xs uppercase border border-dashed border-[var(--azul-profundo)]/30 shrink-0 cursor-pointer transition-colors hover:bg-[var(--azul-profundo)] hover:text-white"
+      >
         {coupon.code}
-      </span>
+        {copied
+          ? <Check size={12} className="shrink-0" />
+          : <Copy size={12} className="shrink-0" />}
+      </button>
     </span>
   );
 
@@ -56,7 +82,7 @@ const PublicCouponBanner: React.FC = () => {
   );
 
   return (
-    <div className="w-full overflow-hidden bg-[var(--dourado-suave)]/80 text-[var(--azul-profundo)]">
+    <div className="w-full overflow-hidden bg-[var(--dourado-suave)] text-[var(--azul-profundo)]">
       <div className="flex w-max items-center whitespace-nowrap py-2 animate-marquee">
         {half(false)}
         {half(true)}

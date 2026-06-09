@@ -77,7 +77,7 @@ public class ProductVariantDDTTest {
     void setUp() {
         productService = new ProductService(productGateway, categoryGateway, storageProvider, eventPublisher,
                 inventoryService, persistenceMapper, entityManager, aiService, securityValidator, variantRepository,
-                reviewRepository, mediaCleanupRegistrar);
+                reviewRepository, mediaCleanupRegistrar, new VariantSlugGenerator(variantRepository));
 
 		categoryId = UUID.randomUUID();
 

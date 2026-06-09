@@ -212,8 +212,8 @@ const handleUnsubscribe = async () => {
                         <h3 className="font-playfair text-lg mb-6 border-b border-[var(--dourado-suave)]/30 pb-2 inline-block">Navegação</h3>
           <div role="navigation" aria-label="Menu Rodapé - Links Principais">
 <ul className="space-y-1 font-lato text-sm text-[var(--branco-off-white)]/70">
-<li><Link to="/ethics" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Axé & Ética</Link></li>
-<li><Link to="/about" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Nossa História</Link></li>
+<li><Link to="/etica" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Axé & Ética</Link></li>
+<li><Link to="/sobre" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Nossa História</Link></li>
 <li><Link to="/assinaturas" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Assinaturas</Link></li>
 <li><Link to="/blog" className="hover:text-[var(--dourado-suave)] transition-colors py-1.5 inline-flex items-center">Blog</Link></li>
 </ul>

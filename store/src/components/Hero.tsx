@@ -41,7 +41,7 @@ const Hero: React.FC = () => {
       <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
     </button>
     <button
-      onClick={() => navigate('/about')}
+      onClick={() => navigate('/sobre')}
       aria-label="Nossa história"
       className="w-full sm:w-auto border border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)] px-10 py-4 font-lato text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--azul-profundo)] hover:text-[var(--branco-off-white)] transition-all duration-500 text-center"
     >
@@ -67,12 +67,6 @@ const Hero: React.FC = () => {
 
 
                 </div>
-            </div>
-
-            {/* Indicador de Rolagem */}
-            <div className="absolute bottom-10 left-1/2 -translate-x-1/2 hidden lg:flex flex-col items-center gap-3 opacity-30">
-                <span className="font-lato text-[8px] uppercase tracking-[0.3em] text-[var(--azul-profundo)]">Explorar Loja</span>
-                <div className="w-[1px] h-16 bg-gradient-to-b from-[var(--azul-profundo)] to-transparent"></div>
             </div>
         </section>
     );

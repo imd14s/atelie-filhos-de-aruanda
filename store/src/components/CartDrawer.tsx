@@ -4,6 +4,7 @@ import { X, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { orderService } from '../services/orderService';
 import { getImageUrl } from '../utils/imageUtils';
+import { buildProductPath } from '../utils/productUtils';
 import Button from './ui/Button';
 import { useToast } from '../context/ToastContext';
 import { CartItem, ShippingOption } from '../types';
@@ -120,10 +121,10 @@ const totalItems = cartItems.reduce((accumulated, item) => {
                                     <div
                                         key={`${item.id}-${item.variantId}`}
                                         data-testid={`cart-item-${item.id}`}
-                                        onClick={() => { onClose(); navigate(`/produto/${item.id}`); }}
+                                        onClick={() => { onClose(); navigate(buildProductPath(item.slug)); }}
 onKeyDown={(event) => {
               if (event.key === 'Enter' || event.key === ' ') {
-                                                onClose(); navigate(`/produto/${item.id}`);
+                                                onClose(); navigate(buildProductPath(item.slug));
                                             }
                                         }}
                                         tabIndex={0}

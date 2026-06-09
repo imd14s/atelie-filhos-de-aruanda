@@ -148,6 +148,23 @@ export const productService = {
         }
     },
 
+    /**
+     * Fetches product details by the public slug of one of its variants.
+     * Returns the full product (all variants) so the page can preselect the
+     * variant whose slug matches the URL.
+     */
+    getProductBySlug: async (slug: string): Promise<Product> => {
+        try {
+            const response = await api.get(`/products/slug/${slug}`, {
+                headers: TENANT_HEADER
+            });
+            return normalizeProduct(response.data);
+        } catch (error) {
+            console.error(`[productService] Error fetching product by slug ${slug}:`, error);
+            throw error;
+        }
+    },
+
   /**
    * Fetches all available categories.
    * Normalizes the backend field `categoryId` to `id` expected by the Category interface.
@@ -166,6 +183,26 @@ export const productService = {
     } catch (error) {
       console.error("[productService] Error fetching categories:", error);
       return [];
+    }
+  },
+
+  /**
+   * Fetches a single category by its public slug.
+   * Uses the dedicated slug endpoint for direct lookup without fetching all categories.
+   */
+  getCategoryBySlug: async (slug: string): Promise<Category | null> => {
+    try {
+      const response = await api.get(`/categories/slug/${slug}`, {
+        headers: TENANT_HEADER
+      });
+      const categoryItem = response.data as Record<string, unknown>;
+      return {
+        ...categoryItem,
+        id: (categoryItem.categoryId as string) || (categoryItem.id as string),
+      } as unknown as Category;
+    } catch (error) {
+      console.error(`[productService] Error fetching category by slug ${slug}:`, error);
+      return null;
     }
   },
 

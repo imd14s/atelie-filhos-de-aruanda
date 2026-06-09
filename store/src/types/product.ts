@@ -17,6 +17,7 @@ export interface Category {
 export interface Variant {
     id: string;
     name: string;
+    slug?: string;
     price: number;
     originalPrice?: number;
     stock: number;
@@ -42,6 +43,7 @@ export interface Variant {
 export interface Review {
     id: string;
     productId: string;
+    productSlug?: string;
     orderId?: string;
     userId?: string;
     userName?: string;

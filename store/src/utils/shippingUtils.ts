@@ -8,6 +8,17 @@ import { ShippingOption } from '../types';
 export const J3FLEX_PROVIDER_CODE = 'J3_FLEX';
 
 /**
+ * Retorna o nome amigável do provedor de frete para exibição na UI.
+ * Substitui nomes internos (ex: "J3 Flex") por labels públicas.
+ */
+export const formatProviderName = (provider: string, providerCode?: string): string => {
+  if (providerCode === J3FLEX_PROVIDER_CODE || provider.toLowerCase().startsWith('j3')) {
+    return 'Entrega Local';
+  }
+  return provider;
+};
+
+/**
  * Filtra as opções de frete para exibição na página do produto:
  * - todas as opções J3Flex são mantidas (quando disponíveis, fora do filtro);
  * - das demais (Melhor Envio), exibe apenas a mais barata e a mais rápida.

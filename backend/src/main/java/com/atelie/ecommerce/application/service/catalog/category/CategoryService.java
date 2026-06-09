@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.core.util.SlugUtil;
 import com.atelie.ecommerce.domain.catalog.category.dto.CreateCategoryRequest;
 import com.atelie.ecommerce.domain.catalog.model.Category;
 import com.atelie.ecommerce.domain.catalog.model.Product;
@@ -41,8 +42,17 @@ public class CategoryService {
 			throw new DuplicateResourceException("Já existe uma categoria com o nome '" + request.name() + "'");
 		}
 
+		String slug = SlugUtil.slugify(request.name());
+		if (slug.isBlank()) {
+			throw new IllegalArgumentException("Nome da categoria não pode gerar um slug vazio");
+		}
+		if (repository.existsBySlug(slug)) {
+			throw new DuplicateResourceException("Já existe uma categoria com o slug '" + slug + "'");
+		}
+
 		Category category = Category.builder()
 				.name(request.name())
+				.slug(slug)
 				.active(request.active() != null ? request.active() : true)
 				.build();
 
@@ -91,6 +101,11 @@ public class CategoryService {
 				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
 	}
 
+	public Category findBySlug(String slug) {
+		return repository.findBySlug(slug).orElseThrow(
+				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada com slug: " + slug));
+	}
+
 	@CacheEvict(value = "categories", allEntries = true)
 	@Transactional
 	public void delete(UUID categoryId) {
@@ -135,6 +150,18 @@ public class CategoryService {
 		// Validar nome duplicado (se mudou o nome)
 		if (!category.getName().equalsIgnoreCase(request.name()) && repository.existsByNameIgnoreCase(request.name())) {
 			throw new DuplicateResourceException("Já existe uma categoria com o nome '" + request.name() + "'");
+		}
+
+		// Se nome mudou, regenera o slug
+		if (!category.getName().equals(request.name())) {
+			String newSlug = SlugUtil.slugify(request.name());
+			if (newSlug.isBlank()) {
+				throw new IllegalArgumentException("Nome da categoria não pode gerar um slug vazio");
+			}
+			if (!newSlug.equals(category.getSlug()) && repository.existsBySlug(newSlug)) {
+				throw new DuplicateResourceException("Já existe uma categoria com o slug '" + newSlug + "'");
+			}
+			category.setSlug(newSlug);
 		}
 
 		category.setName(request.name());

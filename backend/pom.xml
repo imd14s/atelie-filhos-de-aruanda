@@ -450,6 +450,11 @@
 <ruleset>pmd.xml</ruleset>
 </rulesets>
 <printFailingErrors>true</printFailingErrors>
+<!-- Migrations Flyway exigem o padrão V<n>__Descricao, que conflita com
+     ClassNamingConventions; excluídas da análise PMD. -->
+<excludes>
+<exclude>**/db/migration/**</exclude>
+</excludes>
 </configuration>
 </plugin>
         <plugin>

@@ -23,7 +23,7 @@ const AchievedFreeShipping: React.FC = () => (
     <div className="flex items-center gap-2">
       <CheckCircle size={16} className="text-green-600 shrink-0" />
       <p className="font-lato text-xs font-bold text-green-600">
-        🎉 Você garantiu frete grátis com J3 Flex!
+        🎉 Você garantiu frete grátis!
       </p>
     </div>
   </Wrapper>
@@ -55,7 +55,7 @@ const FreeShippingProgress: React.FC<FreeShippingProgressProps> = ({ subtotal, f
             <Truck size={16} className="text-[var(--dourado-suave)] shrink-0" />
             <p className="font-lato text-xs text-[var(--azul-profundo)]">
               Faltam apenas <strong>{formatBRL(remaining)}</strong> para você ganhar{' '}
-              <strong className="text-[var(--dourado-suave)]">frete grátis</strong> com J3 Flex!
+              <strong className="text-[var(--dourado-suave)]">frete grátis</strong>!
             </p>
           </div>
           <div className="w-full bg-[var(--azul-profundo)]/10 rounded-full h-2 overflow-hidden">

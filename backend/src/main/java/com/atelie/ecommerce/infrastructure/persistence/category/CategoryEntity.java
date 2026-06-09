@@ -20,6 +20,9 @@ public class CategoryEntity {
 
 	private String name;
 
+	@Column(name = "slug")
+	private String slug;
+
 	private Boolean active;
 
 	@Column(name = "created_at")
@@ -63,6 +66,14 @@ public class CategoryEntity {
 
 	public void setTitle(String title) {
 		setName(title);
+	}
+
+	public String getSlug() {
+		return slug;
+	}
+
+	public void setSlug(String slug) {
+		this.slug = slug;
 	}
 
 	@PrePersist

@@ -8,6 +8,7 @@ import Button from './ui/Button';
 import Spinner from './ui/Spinner';
 import { useToast } from '../context/ToastContext';
 import { Product } from '../types';
+import { buildProductPath } from '../utils/productUtils';
 import { useInstallmentRate } from '../context/InstallmentRateContext';
 import { computeThreeXInstallmentAmount } from '../utils/installmentUtils';
 import analyticsService from '../services/analyticsService';
@@ -42,10 +43,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   if (!favoritesContext) return null;
 
     const handleContainerClick = () => {
-        const url = product.parentVariantId 
-            ? `/produto/${product.id}?variant=${product.parentVariantId}`
-            : `/produto/${product.id}`;
-        navigate(url);
+        navigate(buildProductPath(product.slug));
     };
 
 const handleToggleFavorite = async (event: React.MouseEvent) => {
@@ -126,7 +124,7 @@ const isOutOfStock = stockToConsider <= 0;
   const handleOrderViaWhatsApp = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    const productUrl = `${window.location.origin}/produto/${product.id}`;
+    const productUrl = `${window.location.origin}${buildProductPath(product.slug)}`;
     const displayName = parentVariantForDisplay?.name || product.name;
     const whatsappUrl = buildWhatsAppOrderUrl(WHATSAPP_ORDER_PHONE, displayName, productUrl);
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');

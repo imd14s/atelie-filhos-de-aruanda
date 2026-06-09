@@ -86,7 +86,7 @@ class ProductServiceDDTTest {
     void setUp() {
         productService = new ProductService(productGateway, categoryGateway, storageProvider, eventPublisher,
                 inventoryService, persistenceMapper, entityManager, aiService, securityValidator, variantRepository,
-                reviewRepository, mediaCleanupRegistrar);
+                reviewRepository, mediaCleanupRegistrar, new VariantSlugGenerator(variantRepository));
 
 		setupDefaultMocks();
 	}
@@ -142,11 +142,16 @@ class ProductServiceDDTTest {
 			e.setId(v.getId() != null ? v.getId() : UUID.randomUUID());
 			e.setSku(v.getSku());
 			e.setTitle(v.getTitle());
+			e.setDescription(v.getDescription());
 			e.setPrice(v.getPrice());
+			e.setOriginalPrice(v.getOriginalPrice());
 			e.setStock(v.getStock());
 			e.setIsMain(v.getIsMain());
 			e.setWeight(v.getWeight());
 			e.setHeight(v.getHeight());
+			e.setColor(v.getColor());
+			e.setSize(v.getSize());
+			e.setActive(v.getActive());
 			return e;
 		});
 
@@ -355,9 +360,9 @@ class ProductServiceDDTTest {
                 )).build(), null, null, null, 1),
         new ServiceScenario("S_CREATE_MULTI_STOCK", "Criacao multi-variante: so variantes com stock>0 geram movement", "CREATE",
                 Product.builder().title("P-MULTI").variants(List.of(
-                    ProductVariant.builder().sku("V-STK-A").stock(7).isMain(true).build(),
-                    ProductVariant.builder().sku("V-STK-B").stock(3).build(),
-                    ProductVariant.builder().sku("V-ZERO").stock(0).build()
+                    ProductVariant.builder().sku("V-STK-A").stock(7).isMain(true).size("P").build(),
+                    ProductVariant.builder().sku("V-STK-B").stock(3).size("M").build(),
+                    ProductVariant.builder().sku("V-ZERO").stock(0).size("G").build()
                 )).build(), null, null, null, 2),
 
 			// --- UPDATE ---
@@ -389,6 +394,16 @@ class ProductServiceDDTTest {
 	}
 
 	// --- INTEGRITY & COVER TESTS ---
+
+	@Test
+	@DisplayName("Integridade: Impedir variantes com mesma combinação de título, cor e tamanho")
+	void shouldPreventDuplicateVariantAttributes() {
+		ProductVariant v1 = ProductVariant.builder().sku("V1").title("Camisa").color("Azul").size("M").build();
+		ProductVariant v2 = ProductVariant.builder().sku("V2").title("Camisa").color("Azul").size("M").build();
+		Product product = Product.builder().variants(List.of(v1, v2)).build();
+
+		assertThrows(DuplicateResourceException.class, () -> productService.saveProduct(product, null));
+	}
 
 	@Test
 	@DisplayName("Integridade: Herança de dimensões do pai")

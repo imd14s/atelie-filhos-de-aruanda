@@ -16,6 +16,7 @@ public class ReviewResponse {
  	private UUID userId;
  	private String userName;
  	private String productName;
+ 	private String productSlug;
  	private String productImage;
  	private int rating;
  	private String comment;

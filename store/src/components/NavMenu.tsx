@@ -39,9 +39,9 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
     const mainLinks = [
         { name: 'Home', path: '/' },
         { name: 'Assinaturas', path: '/assinaturas' },
-        { name: 'Nossa História', path: '/about' },
+        { name: 'Nossa História', path: '/sobre' },
         { name: 'Blog', path: '/blog' },
-        { name: 'Axé & Ética', path: '/ethics' },
+        { name: 'Axé & Ética', path: '/etica' },
         { name: 'Contato', path: '/contato' }
     ];
 

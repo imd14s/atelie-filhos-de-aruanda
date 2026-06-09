@@ -58,6 +58,7 @@ public class JpaCartRepositoryAdapter implements CartRepository {
 	private CartItem itemToDomain(CartItemEntity entity) {
 		return CartItem.builder().id(entity.getId()).cartId(entity.getCart().getId())
 				.productId(entity.getProduct().getId()).variantId(entity.getVariant().getId())
+				.slug(entity.getVariant().getSlug())
 				.productName(entity.getProduct().getTitle()).quantity(entity.getQuantity()).addedAt(entity.getAddedAt())
 				.build();
 	}

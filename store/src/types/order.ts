@@ -4,6 +4,7 @@ export interface OrderItem {
   id?: string;
   productId: string;
   variantId: string | null;
+  productSlug?: string;
   quantity: number;
   name?: string;
   productName?: string;

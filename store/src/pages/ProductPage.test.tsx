@@ -75,6 +75,7 @@ const mockProduct = {
         {
             id: 'v1',
             sku: 'V-SET-1',
+            slug: 'vela-sete-linhas-pai-azul',
             price: 45.90,
             stock: 5,
             name: 'Pai Azul',
@@ -84,6 +85,7 @@ const mockProduct = {
         {
             id: 'v2',
             sku: 'V-SET-2',
+            slug: 'vela-sete-linhas-filho-vermelho',
             name: 'Filho Vermelho',
             price: 49.90,
             stock: 0,
@@ -100,9 +102,9 @@ const renderWithProviders = (_uiState: React.ReactElement) => {
             <PaymentProvider>
                 <FavoritesProvider>
                     <ToastProvider>
-                        <MemoryRouter initialEntries={['/produto/prod-1']}>
+                        <MemoryRouter initialEntries={['/produto/vela-sete-linhas-pai-azul']}>
                             <Routes>
-                                <Route path="/produto/:id" element={_uiState} />
+                                <Route path="/produto/:slug" element={_uiState} />
                             </Routes>
                         </MemoryRouter>
                     </ToastProvider>
@@ -116,6 +118,7 @@ describe('ProductPage', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         (productService.getProductById as jest.Mock).mockResolvedValue(mockProduct);
+        (productService.getProductBySlug as jest.Mock).mockResolvedValue(mockProduct);
         (productService.getProducts as jest.Mock).mockResolvedValue([]);
         (productService.getReviews as jest.Mock).mockResolvedValue([]);
         (authService.fetchMe as jest.Mock).mockResolvedValue({ id: 'user-1', name: 'Test User' });
@@ -152,6 +155,7 @@ it('should handle variant selection', async () => {
           ],
         };
         (productService.getProductById as jest.Mock).mockResolvedValue(testProduct);
+        (productService.getProductBySlug as jest.Mock).mockResolvedValue(testProduct);
 
         renderWithProviders(<ProductPage />);
         await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument(), { timeout: 5000 });
@@ -176,6 +180,7 @@ it('should handle variant selection', async () => {
         variants: [{ ...mockProduct.variants[0], stock: 0 }],
       };
       (productService.getProductById as jest.Mock).mockResolvedValue(testProduct);
+        (productService.getProductBySlug as jest.Mock).mockResolvedValue(testProduct);
 
       renderWithProviders(<ProductPage />);
       await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument(), { timeout: 5000 });
@@ -188,8 +193,9 @@ it('should handle variant selection', async () => {
         '_blank',
         'noopener,noreferrer'
       );
+      // URL pública sem IDs: /produto/<slug-da-variante>
       expect(spyOpen).toHaveBeenCalledWith(
-        expect.stringContaining('produto%2Fprod-1'),
+        expect.stringContaining('produto%2Fvela-sete-linhas-pai-azul'),
         '_blank',
         'noopener,noreferrer'
       );

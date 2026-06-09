@@ -39,10 +39,22 @@ public class ProductVariantSpecification {
 								criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
 						Predicate productNameMatch = criteriaBuilder.like(translateProductName, searchPattern);
 						
+						// Busca na cor da variante
+						jakarta.persistence.criteria.Expression<String> translateColor = criteriaBuilder.function("translate",
+								String.class, criteriaBuilder.lower(root.get("color")),
+								criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS), criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
+						Predicate colorMatch = criteriaBuilder.like(translateColor, searchPattern);
+
+						// Busca no tamanho da variante
+						jakarta.persistence.criteria.Expression<String> translateSize = criteriaBuilder.function("translate",
+								String.class, criteriaBuilder.lower(root.get("size")),
+								criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS), criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
+						Predicate sizeMatch = criteriaBuilder.like(translateSize, searchPattern);
+
 						// Busca no SKU próprio da variante
 						Predicate skuMatch = criteriaBuilder.like(criteriaBuilder.lower(root.get("sku")), searchPattern);
 
-						tokenPredicates.add(criteriaBuilder.or(variantNameMatch, productNameMatch, skuMatch));
+						tokenPredicates.add(criteriaBuilder.or(variantNameMatch, productNameMatch, colorMatch, sizeMatch, skuMatch));
 					}
 					predicates.add(criteriaBuilder.and(tokenPredicates.toArray(new Predicate[0])));
 				}

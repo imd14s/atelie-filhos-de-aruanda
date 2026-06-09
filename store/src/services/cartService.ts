@@ -109,6 +109,7 @@ export const cartService = {
       cart.push({
         id: product.id,
         name: product.name || product.title || '',
+        slug: product.slug,
         price: product.price,
         images: normalizedImage ? [normalizedImage] : [],
         quantity: quantity,

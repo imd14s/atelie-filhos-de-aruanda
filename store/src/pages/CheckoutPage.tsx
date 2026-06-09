@@ -18,6 +18,7 @@ import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
 import { getFriendlyPaymentError } from '../utils/paymentUtils';
 import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, calculateInstallmentInterest, CartItemForTotals } from '../utils/checkoutCalculations';
 import { filterShippingOptions, J3FLEX_PROVIDER_CODE } from '../utils/shippingUtils';
+import { buildProductPath } from '../utils/productUtils';
 import FreeShippingProgress from '../components/FreeShippingProgress';
 import { useToast } from '../context/ToastContext';
 
@@ -1272,7 +1273,7 @@ const handleRemoveCoupon = () => {
                                     {cart.map((item, index) => (
                                         <div
                                             key={index}
-                                            onClick={() => navigate(`/produto/${item.id}`)}
+                                            onClick={() => navigate(buildProductPath(item.slug))}
                                             className="flex justify-between items-start gap-4 group cursor-pointer hover:bg-gray-50 p-2 -mx-2 rounded transition-colors"
                                         >
                                             <div className="flex gap-4">

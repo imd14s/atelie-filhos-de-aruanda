@@ -41,8 +41,8 @@ const mockProduct: Product = {
     stock: 10,
     parentVariantId: 'v1',
     variants: [
-        { id: 'v1', name: 'Vermelho', price: 90, stock: 10, active: true, color: 'Vermelho', images: [] },
-        { id: 'v2', name: 'Azul', price: 110, stock: 5, active: true, color: 'Azul', images: [] }
+        { id: 'v1', name: 'Vermelho', slug: 'produto-raiz-vermelho', price: 90, stock: 10, active: true, color: 'Vermelho', images: [] },
+        { id: 'v2', name: 'Azul', slug: 'produto-raiz-azul', price: 110, stock: 5, active: true, color: 'Azul', images: [] }
     ],
     images: ['img-raiz.png'],
     categoryId: 'cat-1',
@@ -59,7 +59,7 @@ const renderWithProviders = (uiState: React.ReactElement, route = '/') => {
                         <MemoryRouter initialEntries={[route]}>
                             <Routes>
                                 <Route path="/" element={uiState} />
-                                <Route path="/produto/:id" element={uiState} />
+                                <Route path="/produto/:slug" element={uiState} />
                             </Routes>
                         </MemoryRouter>
                     </ToastProvider>
@@ -74,6 +74,7 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
         jest.clearAllMocks();
         (cartService.get as jest.Mock).mockResolvedValue([]);
         (productService.getProductById as jest.Mock).mockResolvedValue(mockProduct);
+        (productService.getProductBySlug as jest.Mock).mockResolvedValue(mockProduct);
         (productService.getProducts as jest.Mock).mockResolvedValue([]);
         (productService.getReviews as jest.Mock).mockResolvedValue([]);
         (authService.fetchMe as jest.Mock).mockResolvedValue({ id: 'user-1' });
@@ -109,7 +110,7 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
 
     describe('Página: ProductPage (Detalhes)', () => {
         it('deve carregar inicialmente com a variante pai selecionada', async () => {
-            renderWithProviders(<ProductPage />, '/produto/p1');
+            renderWithProviders(<ProductPage />, '/produto/produto-raiz-vermelho');
 
             await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument(), { timeout: 5000 });
             
@@ -120,7 +121,7 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
         });
 
         it('deve atualizar informações ao trocar de variante', async () => {
-            renderWithProviders(<ProductPage />, '/produto/p1');
+            renderWithProviders(<ProductPage />, '/produto/produto-raiz-vermelho');
 
             await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument());
             await screen.findByText((content, element) => element?.tagName === 'H1' && /Vermelho/i.test(content));
@@ -134,7 +135,7 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
         });
 
         it('deve adicionar a variante selecionada e quantidade específica ao carrinho', async () => {
-            renderWithProviders(<ProductPage />, '/produto/p1');
+            renderWithProviders(<ProductPage />, '/produto/produto-raiz-vermelho');
 
             await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument());
             await screen.findByText((content, element) => element?.tagName === 'H1' && /Vermelho/i.test(content));
@@ -160,12 +161,12 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
             );
         });
 
-        it('deve pré-selecionar a variante correta quando informada via URL', async () => {
-            // Cenário: Usuário clica no "Produto Azul" (v2) na vitrine
-            renderWithProviders(<ProductPage />, '/produto/p1?variant=v2');
+        it('deve pré-selecionar a variante correta pelo slug da URL', async () => {
+            // Cenário: Usuário abre a URL do "Produto Azul" (v2) pelo slug da variante
+            renderWithProviders(<ProductPage />, '/produto/produto-raiz-azul');
 
             await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument());
-            
+
             // Verificação: O título e o preço devem ser da variante v2 (Azul)
             expect(await screen.findByText((content, element) => element?.tagName === 'H1' && /Azul/i.test(content))).toBeInTheDocument();
             expect(screen.getByText(/R\$\s*110,00/i)).toBeInTheDocument();

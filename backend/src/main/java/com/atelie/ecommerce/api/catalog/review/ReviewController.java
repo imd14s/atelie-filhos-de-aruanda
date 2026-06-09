@@ -109,6 +109,7 @@ public class ReviewController {
 	private ReviewResponse mapToResponse(Review review) {
 		String productName = null;
 		String productImage = null;
+		String productSlug = null;
 
 		if (review.getProductId() != null) {
 			Product product = productService.findById(review.getProductId());
@@ -117,9 +118,10 @@ public class ReviewController {
 				productImage = (product.getMedia() != null && !product.getMedia().isEmpty())
 						? product.getMedia().get(0).getUrl()
 						: null;
+				productSlug = productService.resolveCanonicalSlug(product);
 			}
 		}
 
-		return reviewMapper.toResponse(review, productName, productImage);
+		return reviewMapper.toResponse(review, productName, productImage, productSlug);
 	}
 }

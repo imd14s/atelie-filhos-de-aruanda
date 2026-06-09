@@ -95,6 +95,20 @@ public class ProductController {
 	}
 
 	/**
+	 * Fetches complete product details by the public slug of one of its variants.
+	 * Powers the storefront URLs (no UUID in the path). Returns the full product
+	 * so the client can preselect the variant whose slug matches the URL.
+	 *
+	 * @param slug
+	 *            Public variant slug (e.g. {@code saia-em-cetim-roxa}).
+	 * @return Product details.
+	 */
+	@GetMapping("/slug/{slug}")
+	public ResponseEntity<ProductResponse> getBySlug(@PathVariable("slug") String slug) {
+		return ResponseEntity.ok(productAssembler.toModel(responseMapper.toResponse(productService.findByVariantSlug(slug))));
+	}
+
+	/**
 	 * Creates a new product with multipart support for image uploads.
 	 *
 	 * @param request

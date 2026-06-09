@@ -66,13 +66,14 @@ public class ProductService {
     private final JpaProductVariantRepository variantRepository;
     private final JpaReviewRepository reviewRepository;
     private final MediaCleanupRegistrar mediaCleanupRegistrar;
+    private final VariantSlugGenerator slugGenerator;
 
     public ProductService(ProductGateway productGateway, CategoryGateway categoryGateway,
             MediaStorageProvider storageProvider, ApplicationEventPublisher eventPublisher,
             InventoryService inventoryService, ProductPersistenceMapper persistenceMapper, EntityManager entityManager,
             AiContentService aiService, SecurityValidator securityValidator,
             JpaProductVariantRepository variantRepository, JpaReviewRepository reviewRepository,
-            MediaCleanupRegistrar mediaCleanupRegistrar) {
+            MediaCleanupRegistrar mediaCleanupRegistrar, VariantSlugGenerator slugGenerator) {
         this.productGateway = productGateway;
         this.categoryGateway = categoryGateway;
         this.storageProvider = storageProvider;
@@ -85,6 +86,7 @@ public class ProductService {
         this.variantRepository = variantRepository;
         this.reviewRepository = reviewRepository;
         this.mediaCleanupRegistrar = mediaCleanupRegistrar;
+        this.slugGenerator = slugGenerator;
 	}
 
 	private record InventoryMovementRequest(UUID variantId, MovementType type, Integer quantity, String reason,
@@ -94,6 +96,37 @@ public class ProductService {
 	public Product findById(UUID productId) {
 		return productGateway.findById(productId)
 				.orElseThrow(() -> new NotFoundException("Product not found with id: " + productId));
+	}
+
+	/**
+	 * Resolve o produto a partir do slug público de uma de suas variantes. É o
+	 * caminho de leitura da loja (URLs sem UUID): acha a variante pelo slug e
+	 * devolve o produto completo (com todas as variantes), deixando o front
+	 * pré-selecionar a variante cujo slug casa com a URL.
+	 */
+	@Transactional(readOnly = true)
+	public Product findByVariantSlug(String slug) {
+		var variant = variantRepository.findBySlug(slug)
+				.orElseThrow(() -> new NotFoundException("Product not found with slug: " + slug));
+		return findById(variant.getProduct().getId());
+	}
+
+	/**
+	 * Slug público canônico de um produto: o da variante pai (parentVariantId),
+	 * ou da primeira variante quando não houver pai. Usado para montar links de
+	 * "ver produto" a partir de outros contextos (ex.: avaliações). {@code null}
+	 * se o produto não tiver variantes com slug.
+	 */
+	public String resolveCanonicalSlug(Product product) {
+		if (product == null || product.getVariants() == null || product.getVariants().isEmpty()) {
+			return null;
+		}
+		return product.getVariants().stream()
+				.filter(variant -> variant.getId() != null && variant.getId().equals(product.getParentVariantId()))
+				.map(com.atelie.ecommerce.domain.catalog.model.ProductVariant::getSlug)
+				.filter(java.util.Objects::nonNull)
+				.findFirst()
+				.orElseGet(() -> product.getVariants().get(0).getSlug());
 	}
 
 @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
@@ -140,12 +173,16 @@ if (entity.getId() == null) {
 			variantEntities.get(0).setIsMain(true);
 		}
 
-        entity.getVariants().addAll(variantEntities);
+		if (!variantEntities.isEmpty()) {
+			entity.getVariants().clear();
+		}
+		entity.getVariants().addAll(variantEntities);
 
         List<ProductVariantEntity> finalVariants = new ArrayList<>(entity.getVariants());
         prepareVariants(entity, finalVariants, true);
         validateVariantsSku(entity, finalVariants);
         validateVariantsSkuAgainstDatabase();
+        validateVariantAttributes(finalVariants);
 
         syncImagesFromVariants(entity);
 
@@ -249,6 +286,7 @@ if (entity.getId() == null) {
 
 // Valida apenas as variantes do payload
         validateVariantsSku(existing, variantsFromPayload);
+        validateVariantAttributes(new ArrayList<>(existing.getVariants()));
 
         sanitizeAndMapEntityImages(existing, new ArrayList<>(existing.getVariants()), product, cidMap);
     }
@@ -344,6 +382,7 @@ updates.forEach((propertyKey, value) -> {
 		// Garante sincronização de mídias e variante principal após o patch
 		sanitizeAndMapEntityImages(entity, entity.getVariants(), null, new HashMap<>());
 		syncImagesFromVariants(entity);
+		validateVariantAttributes(new ArrayList<>(entity.getVariants()));
 
 		ProductEntity saved = productGateway.save(entity);
 
@@ -709,6 +748,7 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 			return;
 		}
 
+		java.util.Set<String> reservedSlugs = new java.util.HashSet<>();
 		for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
 			ProductVariantEntity variantEntity = variants.get(variantIndex);
 			variantEntity.setProduct(product);
@@ -733,6 +773,14 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 				variantEntity.setActive(true);
 			if (variantEntity.getIsMain() == null)
 				variantEntity.setIsMain(false);
+
+			// Slug público da variante (chave da URL). Regenerado a cada gravação a
+			// partir de título/cor/tamanho atuais; estável quando nada muda (a checagem
+			// de unicidade ignora a própria variante).
+			String slug = slugGenerator.generate(variantEntity.getTitle(), variantEntity.getColor(),
+					variantEntity.getSize(), variantEntity.getId(), reservedSlugs);
+			variantEntity.setSlug(slug);
+			reservedSlugs.add(slug);
 		}
 
 		for (var variantEntity : variants) {
@@ -752,6 +800,7 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 		variantEntity.setId(UUID.randomUUID());
 		variantEntity.setTitle("Produto");
 		variantEntity.setSku(generateAutoSku(product, 1));
+		variantEntity.setSlug(slugGenerator.generate("Produto", null, null, variantEntity.getId(), null));
 		variantEntity.setPrice(BigDecimal.ZERO);
 		variantEntity.setStock(0);
 		variantEntity.setIsMain(true);
@@ -885,6 +934,40 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 		// Por brevidade e para garantir compilação, mantemos a lógica que não dependa
 		// de Repositories
 		// internos
+	}
+
+	/**
+	 * Valida que nao existam variantes duplicadas com a mesma combinacao de
+	 * titulo, cor e tamanho para o mesmo produto.
+	 *
+	 * @param variants a lista de variantes a ser validada.
+	 * @throws DuplicateResourceException se for detectada alguma duplicidade.
+	 */
+	private void validateVariantAttributes(List<ProductVariantEntity> variants) {
+		if (variants == null || variants.isEmpty()) {
+			return;
+		}
+		// Distinct by entity ID to avoid false positives with Hibernate's multiple references
+		List<ProductVariantEntity> distinctVariants = variants.stream()
+				.collect(Collectors.toMap(
+						variantItem -> variantItem.getId() != null ? variantItem.getId() : UUID.randomUUID(),
+						variantItem -> variantItem,
+						(variantFirst, variantSecond) -> variantFirst))
+				.values().stream().toList();
+
+		Set<String> seenCombinations = new HashSet<>();
+		for (ProductVariantEntity variant : distinctVariants) {
+			String title = variant.getTitle() == null ? "" : variant.getTitle().trim().toLowerCase();
+			String color = variant.getColor() == null ? "" : variant.getColor().trim().toLowerCase();
+			String size = (variant.getSize() == null || variant.getSize().isBlank()) ? "unico" : variant.getSize().trim().toLowerCase();
+
+			String combinationKey = title + "|" + color + "|" + size;
+			if (!seenCombinations.add(combinationKey)) {
+				throw new DuplicateResourceException(
+						"Variante duplicada para o mesmo produto com título '" + variant.getTitle() + 
+						"', cor '" + variant.getColor() + "' e tamanho '" + variant.getSize() + "'");
+			}
+		}
 	}
 
 	@Transactional
