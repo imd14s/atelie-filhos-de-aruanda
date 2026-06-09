@@ -49,7 +49,9 @@ extends
 Page<ProductEntity> findByNameContainingIgnoreCase(
 @org.springframework.data.repository.query.Param("variantName") String variantName, Pageable pageable);
 
-@Query(value = "SELECT DISTINCT p.* FROM products p "
+@Query(value = "SELECT DISTINCT p.*, "
++ "(SELECT COALESCE(SUM(v.stock), 0) FROM product_variants v WHERE v.product_id = p.id AND v.active = true) AS stock "
++ "FROM products p "
 + "JOIN product_variants pv ON pv.product_id = p.id "
 + "WHERE to_tsvector('portuguese', pv.title || ' ' || COALESCE(pv.color, '') || ' ' || COALESCE(pv.size, '')) @@ plainto_tsquery('portuguese', :query)",
 countQuery = "SELECT COUNT(DISTINCT p.id) FROM products p "
