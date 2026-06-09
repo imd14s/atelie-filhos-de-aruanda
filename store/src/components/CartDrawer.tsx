@@ -7,6 +7,7 @@ import { getImageUrl } from '../utils/imageUtils';
 import Button from './ui/Button';
 import { useToast } from '../context/ToastContext';
 import { CartItem, ShippingOption } from '../types';
+import { filterShippingOptions } from '../utils/shippingUtils';
 
 interface CartDrawerProps {
     isOpen: boolean;
@@ -32,8 +33,13 @@ if (cepCode.length < 9) return;
     setShippingError(null);
     try {
       const { options } = await orderService.calculateShipping(cepCode, cartItems);
-            setShippingOptions(options);
-            if (options.length === 0) {
+            // Mesmo filtro de exibição do checkout e do detalhe do produto:
+            // sentinela CONFIG_MISSING vira "sem opções"; das demais, J3Flex sempre
+            // + a mais barata e a mais rápida (Melhor Envio).
+            const isMissing = options.some(option => option.provider === 'CONFIG_MISSING');
+            const displayOptions = isMissing ? [] : filterShippingOptions(options);
+            setShippingOptions(displayOptions);
+            if (displayOptions.length === 0) {
                 addToast("Nenhuma opção de frete disponível para este CEP.", "info");
             }
         } catch (error) {

@@ -130,6 +130,32 @@ it('should calculate shipping when CEP is provided', async () => {
         });
     });
 
+it('aplica o filtro de exibição (mais barato + mais rápido + J3Flex), igual ao checkout', async () => {
+  const backendOptions = [
+    { provider: 'PAC', price: 30.00, days: 8, providerCode: 'MELHOR_ENVIO' },
+    { provider: 'SEDEX', price: 50.00, days: 2, providerCode: 'MELHOR_ENVIO' },
+    { provider: 'Jadlog', price: 40.00, days: 5, providerCode: 'MELHOR_ENVIO' },
+    { provider: 'J3 Flex', price: 20.00, days: 3, providerCode: 'J3_FLEX' },
+  ];
+  (orderService.calculateShipping as jest.Mock).mockResolvedValue({ options: backendOptions, freeShippingThreshold: null });
+
+  render(
+    <CartDrawer isOpen={true} onClose={onClose} cartItems={mockItems} onUpdateCart={onUpdateCart} />
+  );
+
+  fireEvent.change(screen.getByPlaceholderText('00000-000'), { target: { value: '01001-000' } });
+  fireEvent.click(screen.getByText('Calcular'));
+
+  await waitFor(() => {
+    // Mantidos: mais barato (PAC), mais rápido (SEDEX) e J3 Flex
+    expect(screen.getByText('PAC')).toBeInTheDocument();
+    expect(screen.getByText('SEDEX')).toBeInTheDocument();
+    expect(screen.getByText('J3 Flex')).toBeInTheDocument();
+  });
+  // Escondido: Jadlog não é nem o mais barato nem o mais rápido
+  expect(screen.queryByText('Jadlog')).toBeNull();
+});
+
 it('should display correct total including shipping', async () => {
   const mockShippingOptions = [
     { provider: 'Correios', price: 15.00, days: 3 }
