@@ -11,14 +11,17 @@ import { Product, Category } from '../types';
  * produtos (de todas as categorias) — o filtro não é aplicado.
  *
  * O contrato real do backend:
- *  - GET /api/categories devolve { categoryId, name, active } (sem slug);
- *    o productService normaliza para { id, ... }.
+ *  - GET /api/categories devolve { categoryId, name, slug, active }; o slug é
+ *    sempre presente (CategoryResponse + SlugUtil), e o productService normaliza
+ *    categoryId para { id, ... } preservando o slug.
+ *  - As URLs de categoria são montadas com slug; ao selecionar uma categoria o
+ *    ShopPage resolve slug → id (via getCategories) antes de filtrar.
  *  - GET /api/products?categoryId=<UUID> filtra por categoria (findByCategoryId).
  *
  * Estratégia: mock do productService no nível de serviço (camada unit/component).
  * O mock de getProducts reproduz fielmente o backend: filtra por categoryId
  * quando ele é informado. Assim o teste prova DUAS coisas independentes:
- *   1) que o ShopPage envia o categoryId correto ao serviço (não null/slug);
+ *   1) que o ShopPage resolve o slug e envia o categoryId correto ao serviço;
  *   2) que a UI passa a exibir apenas os produtos daquela categoria.
  */
 
@@ -34,8 +37,8 @@ const VELAS_ID = '11111111-1111-4111-8111-111111111111';
 const GUIAS_ID = '22222222-2222-4222-8222-222222222222';
 
 const categories: Category[] = [
-    { id: VELAS_ID, name: 'Velas', active: true },
-    { id: GUIAS_ID, name: 'Guias', active: true },
+    { id: VELAS_ID, name: 'Velas', slug: 'velas', active: true },
+    { id: GUIAS_ID, name: 'Guias', slug: 'guias', active: true },
 ];
 
 // Cada produto carrega seu categoryId para o mock conseguir filtrar como o backend.

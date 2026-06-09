@@ -113,7 +113,7 @@ const SearchPage: React.FC = () => {
           {categories.slice(0, 4).map(category => (
             <Link
               key={category.id}
-              to={`/loja-de-artigos-religiosos?categoria=${category.slug || category.id}`}
+              to={`/loja-de-artigos-religiosos?categoria=${category.slug}`}
               className="border border-[#0f2A44] text-[#0f2A44] px-8 py-3 font-lato text-[10px] uppercase tracking-[0.2em] hover:bg-[#0f2A44] hover:text-white transition-all"
             >
               {category.name}
