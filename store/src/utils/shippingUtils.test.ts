@@ -23,7 +23,7 @@ describe('filterShippingOptions', () => {
     const options = [
       makeOption('PAC', 19.9, 8, 'MELHOR_ENVIO'),
       makeOption('SEDEX', 32.5, 2, 'MELHOR_ENVIO'),
-      makeOption('J3 Flex', 15.0, 3, 'J3FLEX'),
+      makeOption('J3 Flex', 15.0, 3, 'J3_FLEX'),
     ];
     const result = filterShippingOptions(options);
     expect(result.map(option => option.provider)).toEqual(['PAC', 'SEDEX', 'J3 Flex']);
@@ -39,10 +39,10 @@ describe('filterShippingOptions', () => {
   });
 
   it('mantém múltiplos J3Flex mesmo sem opções de transportadora', () => {
-    const options = [makeOption('J3 Flex', 15.0, 3, 'J3FLEX'), makeOption('J3 Flex Express', 25.0, 1, 'J3FLEX')];
+    const options = [makeOption('J3 Flex', 15.0, 3, 'J3_FLEX'), makeOption('J3 Flex Express', 25.0, 1, 'J3_FLEX')];
     const result = filterShippingOptions(options);
     expect(result).toHaveLength(2);
-    expect(result.every(option => option.providerCode === 'J3FLEX')).toBe(true);
+    expect(result.every(option => option.providerCode === 'J3_FLEX')).toBe(true);
   });
 
   it('retorna vazio para lista vazia', () => {

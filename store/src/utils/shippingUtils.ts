@@ -1,10 +1,11 @@
 import { ShippingOption } from '../types';
 
 /**
- * providerCode do J3Flex no backend (ShippingOptionVO/ShippingOptionResponse).
+ * providerCode do J3Flex no backend. É o `code` do ServiceProvider cadastrado
+ * (confirmado no runtime: provedores habilitados = [J3_FLEX, MELHOR_ENVIO]).
  * Opções com este código são entrega local e ficam FORA do filtro de exibição.
  */
-export const J3FLEX_PROVIDER_CODE = 'J3FLEX';
+export const J3FLEX_PROVIDER_CODE = 'J3_FLEX';
 
 /**
  * Filtra as opções de frete para exibição na página do produto:
