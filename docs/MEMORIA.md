@@ -4,6 +4,36 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Busca do header não casava cor/tamanho/plural/1 letra: native to_tsvector frágil (2026-06-09)
+
+### Problema Identificado
+A busca do header da loja (`GET /products?q=`) falhava em vários casos: 1 letra não retornava nada, "saias" não achava "saia", e "saia preta"/"saias preta" (título numa coluna + cor noutra) não casavam.
+
+### Causa Raiz
+O caminho da loja (`ProductService.searchAndFilterProducts` → `ProductGateway.fullTextSearch`) usava uma native query `to_tsvector('portuguese', title || color || size) @@ plainto_tsquery(...)`. Problemas:
+- `plainto_tsquery` descarta termos de 1 char → 1 letra nunca casa.
+- A native quebrava por dialeto (3 fix commits seguidos por causa do `@Formula stock` / `column not found`) e caía num fallback LIKE que exigia ≥3 chars, sem tratar plural nem AND por token entre colunas.
+- Em H2 (testes) a native `to_tsvector` nem existe → sempre lançava.
+
+### Correção
+Substituída a native FTS por uma `Specification` determinística `ProductSpecification.storefrontSearch(term, categoryId)`:
+- tokeniza a query (`SearchNormalizer.tokenize`);
+- cada token: remove 1 "s" final (plural PT-BR: `saias`→`saia`) e aceita **1+ char**;
+- token casa como substring acento-insensível (`translate`) contra `title` **OU** `color` **OU** `size`;
+- **AND** entre tokens (então "saia preta" pode casar título numa coluna e cor noutra).
+`ProductPersistenceGateway.fullTextSearch` agora chama esse spec via `repository.findAll(spec, pageable)`. A native `JpaProductRepository.fullTextSearch` ficou sem chamadores (mantida, não removida).
+
+### Validação
+`ProductSpecificationStorefrontSearchTest` (@DataJpaTest, 10 casos DDT cobrindo 1 letra, plural, título+cor, acento). Suíte completa: 4123 testes, 0 falhas; Checkstyle/PMD limpos.
+
+### Branch/Worktree
+`fix/search-header` (worktree a partir de `dev`).
+
+### Lição
+Para busca tipo header/autocomplete, full-text PT-BR (`to_tsvector`/`plainto_tsquery`) é o anti-padrão: não faz prefixo/1-char e é frágil ao dialeto (some em H2 nos testes, divergindo de prod). LIKE por token, acento-insensível, com strip de plural simples é previsível e testável em qualquer banco.
+
+---
+
 ## Fix - Imagens somem a cada deploy: STORAGE_LOCAL_PATH gravava em camada efêmera do container (2026-06-01)
 
 ### Problema Identificado
