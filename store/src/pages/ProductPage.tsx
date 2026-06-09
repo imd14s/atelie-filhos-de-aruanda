@@ -693,6 +693,17 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
       )}
                             </div>
 
+                            <div className="mt-6 flex flex-col gap-3">
+                                <ProductPaymentBox
+                                    installments={installments}
+                                    loading={loadingInstallments}
+                                    pixActive={!!settings?.mercadoPago?.methods.pix.active}
+                                    pixAmount={displayPrice * (1 - (settings?.mercadoPago?.methods.pix.discountPercent ?? 0) / 100)}
+                                    pixDiscountPercent={settings?.mercadoPago?.methods.pix.discountPercent ?? 0}
+                                />
+                                {product && <ShippingCalculator productId={product.id} price={displayPrice} />}
+                            </div>
+
                             {product.variants && product.variants.length > 0 && (() => {
                                 const activeVariants = product.variants.filter(variant => variant.active !== false);
 
@@ -855,17 +866,6 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
             </>
           )}
         </div>
-                            </div>
-
-                            <div className="mt-6 flex flex-col gap-3">
-                                <ProductPaymentBox
-                                    installments={installments}
-                                    loading={loadingInstallments}
-                                    pixActive={!!settings?.mercadoPago?.methods.pix.active}
-                                    pixAmount={displayPrice * (1 - (settings?.mercadoPago?.methods.pix.discountPercent ?? 0) / 100)}
-                                    pixDiscountPercent={settings?.mercadoPago?.methods.pix.discountPercent ?? 0}
-                                />
-                                {product && <ShippingCalculator productId={product.id} price={displayPrice} />}
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-8 mt-4">
