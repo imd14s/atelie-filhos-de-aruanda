@@ -285,6 +285,52 @@ class CouponServiceTest {
 	}
 
 	@Test
+	@DisplayName("getPublicCoupons - retorna só públicos, ativos, gerais e não expirados (fita de cupom)")
+	void getPublicCoupons_FiltersToAdvertisableCoupons() {
+		Coupon publico = new Coupon();
+		publico.setCode("PUBLICO10");
+		publico.setIsPublic(true);
+		publico.setActive(true);
+
+		Coupon naoPublico = new Coupon();
+		naoPublico.setCode("PRIVADO");
+		naoPublico.setIsPublic(false);
+		naoPublico.setActive(true);
+
+		Coupon inativo = new Coupon();
+		inativo.setCode("INATIVO");
+		inativo.setIsPublic(true);
+		inativo.setActive(false);
+
+		Coupon comDono = new Coupon();
+		comDono.setCode("AFILIADO");
+		comDono.setIsPublic(true);
+		comDono.setActive(true);
+		comDono.setOwnerId(UUID.randomUUID());
+
+		Coupon expirado = new Coupon();
+		expirado.setCode("EXPIRADO");
+		expirado.setIsPublic(true);
+		expirado.setActive(true);
+		expirado.setEndDate(LocalDateTime.now().minusDays(1));
+
+		Coupon esgotado = new Coupon();
+		esgotado.setCode("ESGOTADO");
+		esgotado.setIsPublic(true);
+		esgotado.setActive(true);
+		esgotado.setUsageLimit(5);
+		esgotado.setUsedCount(5);
+
+		when(couponGateway.findAll())
+				.thenReturn(List.of(publico, naoPublico, inativo, comDono, expirado, esgotado));
+
+		Page<Coupon> result = couponService.getPublicCoupons(Pageable.ofSize(10));
+
+		assertEquals(1, result.getTotalElements());
+		assertEquals("PUBLICO10", result.getContent().get(0).getCode());
+	}
+
+	@Test
 	@DisplayName("increment/decrementUsage - Casos Nulos")
 	void usageOperations_Nulls() {
 		Coupon coupon = new Coupon();

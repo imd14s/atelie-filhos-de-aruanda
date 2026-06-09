@@ -37,9 +37,14 @@ public class CouponController {
 	private final CouponMapper couponMapper;
 
 	@GetMapping("/me")
-	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Page<CouponResponseDTO>> getMyCoupons(@AuthenticationPrincipal UserPrincipal principal,
 			Pageable pageable) {
+		// Visitante anônimo (sem token) recebe apenas os cupons públicos promocionais,
+		// usados pela fita global de cupom (PublicCouponBanner). Usuário autenticado
+		// recebe os seus cupons (próprios + gerais ativos).
+		if (principal == null) {
+			return ResponseEntity.ok(couponService.getPublicCoupons(pageable).map(couponMapper::toResponse));
+		}
 		UUID userId = UUID.fromString(principal.getId());
 		return ResponseEntity.ok(couponService.getMyCoupons(userId, pageable).map(couponMapper::toResponse));
 	}

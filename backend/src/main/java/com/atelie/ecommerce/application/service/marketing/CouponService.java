@@ -43,6 +43,27 @@ private final AffiliateCouponService affiliateCouponService;
 	}
 
 	/**
+	 * Returns the promotional coupons safe to advertise to anonymous visitors:
+	 * marked public, active, general (no owner), not expired, not subscription-gated
+	 * and with the global usage cap not yet exhausted. Backs the global coupon banner
+	 * (PublicCouponBanner) so anonymous users never see private/affiliate coupon codes.
+	 */
+	@Transactional(readOnly = true)
+	public Page<Coupon> getPublicCoupons(Pageable pageable) {
+		LocalDateTime currentMoment = LocalDateTime.now();
+		List<Coupon> publicCoupons = couponGateway.findAll().stream()
+				.filter(coupon -> Boolean.TRUE.equals(coupon.getIsPublic()))
+				.filter(coupon -> Boolean.TRUE.equals(coupon.getActive()))
+				.filter(coupon -> coupon.getOwnerId() == null)
+				.filter(coupon -> !Boolean.TRUE.equals(coupon.getRequiresSubscription()))
+				.filter(coupon -> coupon.getEndDate() == null || coupon.getEndDate().isAfter(currentMoment))
+				.filter(coupon -> coupon.getUsageLimit() == null
+						|| (coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) < coupon.getUsageLimit())
+				.collect(java.util.stream.Collectors.toList());
+		return new PageImpl<>(publicCoupons, pageable, publicCoupons.size());
+	}
+
+	/**
 	 * Strips leading/trailing whitespace from a coupon code so that pasted
 	 * input ("BEMVINDO50 ") and database lookups produce the same key.
 	 * @param code the raw code as received from the caller

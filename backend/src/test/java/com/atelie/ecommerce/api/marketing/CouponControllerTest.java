@@ -112,12 +112,15 @@ class CouponControllerTest {
 	}
 
 	@Test
-	@DisplayName("Security - GET /api/catalog/coupons/me - Should deny unauthenticated access")
-	void getMyCoupons_ShouldDenyUnauthenticatedAccess() throws Exception {
+	@DisplayName("GET /api/catalog/coupons/me - Anônimo recebe cupons públicos (fita de cupom)")
+	void getMyCoupons_Unauthenticated_ShouldReturnPublicCoupons() throws Exception {
 		clearAuthentication();
+		when(couponService.getPublicCoupons(any(Pageable.class)))
+				.thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
 
-		mockMvc.perform(get("/api/catalog/coupons/me")).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/catalog/coupons/me")).andExpect(status().isOk());
 
+		verify(couponService, times(1)).getPublicCoupons(any(Pageable.class));
 		verify(couponService, never()).getMyCoupons(any(), any());
 	}
 
