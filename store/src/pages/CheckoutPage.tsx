@@ -1091,7 +1091,7 @@ const handleRemoveCoupon = () => {
                                                 </div>
                                             </div>
                                             <span className="font-lato text-sm font-bold text-[var(--azul-profundo)]">
-                                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(option.price)}
+                                                {option.free ? <span className="text-green-600">Grátis</span> : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(option.price)}
                                             </span>
                                         </label>
                                     ))}
@@ -1284,7 +1284,7 @@ const handleRemoveCoupon = () => {
                                             <Truck size={14} className="text-[#C9A24D]" />
                                             <span>Frete ({currentShipping?.provider || 'A calcular'})</span>
                                         </div>
-                                        <span>{currentShipping ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(currentShipping.price) : '—'}</span>
+                                        <span>{currentShipping ? (currentShipping.free ? <span className="text-green-600">Grátis</span> : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(currentShipping.price)) : '—'}</span>
                                     </div>
 
                                     {appliedCoupon && (
