@@ -34,8 +34,8 @@ const VELAS_ID = '81cfa1ce-8472-4ddd-8193-0d542b3dde66';
 const GUIAS_ID = '22222222-2222-4222-8222-222222222222';
 
 const categories: Category[] = [
-    { id: VELAS_ID, name: 'Velas', active: true },
-    { id: GUIAS_ID, name: 'Guias', active: true },
+    { id: VELAS_ID, name: 'Velas', slug: 'velas', active: true },
+    { id: GUIAS_ID, name: 'Guias', slug: 'guias', active: true },
 ];
 
 const makeProduct = (id: string, name: string, categoryId: string): Product => ({

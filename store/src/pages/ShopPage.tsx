@@ -31,14 +31,25 @@ const ShopPage: React.FC = () => {
 
                 const isUUID = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
-                const [prodData, catData] = await Promise.all([
-                    productService.getProducts({
-                        categoryId: (categoryFilter && isUUID(categoryFilter)) ? categoryFilter : undefined,
-                        slug: (categoryFilter && !isUUID(categoryFilter)) ? categoryFilter : undefined,
-                        sort: mappedSort
-                    }),
-                    productService.getCategories()
-                ]);
+                let resolvedCategoryId: string | undefined;
+                let catData: Category[];
+
+                if (categoryFilter && isUUID(categoryFilter)) {
+                    resolvedCategoryId = categoryFilter;
+                    [catData] = await Promise.all([productService.getCategories()]);
+                } else if (categoryFilter) {
+                    // slug: resolve via categories first
+                    catData = await productService.getCategories();
+                    const matching = catData.find(c => c.slug === categoryFilter);
+                    if (matching) resolvedCategoryId = matching.id;
+                } else {
+                    catData = await productService.getCategories();
+                }
+
+                const prodData = await productService.getProducts({
+                    categoryId: resolvedCategoryId,
+                    sort: mappedSort
+                });
 
                 setProducts(flattenProducts(prodData));
                 setCategories(catData);
@@ -70,6 +81,12 @@ const ShopPage: React.FC = () => {
         return categoryItem ? categoryItem.name : null;
     }, [categoryFilter, categories]);
 
+    const activeCategorySlug = useMemo(() => {
+        if (!categoryFilter || categories.length === 0) return null;
+        const categoryItem = categories.find(category => category.id === categoryFilter || category.slug === categoryFilter);
+        return categoryItem ? categoryItem.slug : null;
+    }, [categoryFilter, categories]);
+
     return (
         <div className="min-h-screen bg-[var(--branco-off-white)] pb-20">
             <SEO
@@ -81,7 +98,7 @@ const ShopPage: React.FC = () => {
                 isOpen={isFilterOpen}
                 onClose={() => setIsFilterOpen(false)}
                 collections={categories.map(category => ({ ...category, slug: category.slug || category.id }))}
-                activeCategory={categoryFilter}
+                activeCategory={activeCategorySlug}
                 onSelectCategory={(slug) => {
                     const product = new URLSearchParams(searchParams);
                     if (slug) {
