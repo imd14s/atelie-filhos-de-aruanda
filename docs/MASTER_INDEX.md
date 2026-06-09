@@ -66,7 +66,7 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 | **E2E** | Playwright | `tests-e2e/*.spec.ts` | **Sim** (Spring Boot real) | Jornada de usuário, segurança, RBAC |
 
 **Camada E2E (Playwright)** é a fonte de verdade para validação de segurança end-to-end:
-- Testa aplicação inteira em browser real contra backend rodando em `localhost:8080`.
+- Testa aplicação inteira em browser real contra backend rodando em `localhost:8000`.
 - Login real (sem mocks) via `tests-e2e/auth-helpers.ts`.
 - Cobre: SQL injection, XSS, RBAC entre roles, isolamento de tenant, falhas de autenticação, CSRF.
 - Padrão DDT obrigatório: matriz tipada com `scenarioId`, `description`, `securityLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'`.
