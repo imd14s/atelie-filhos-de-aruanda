@@ -53,7 +53,7 @@ const ShippingCalculator: React.FC<ShippingCalculatorProps> = ({ productId, pric
 
     try {
       const item: CartItem = { id: productId, name: '', price, images: [], quantity: 1, variantId: '' };
-      const result = await orderService.calculateShipping(cepValue, [item]);
+      const { options: result } = await orderService.calculateShipping(cepValue, [item]);
 
       if (result.some(option => option.provider === 'CONFIG_MISSING')) {
         setConfigMissing(true);

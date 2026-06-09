@@ -106,7 +106,7 @@ it('should calculate shipping when CEP is provided', async () => {
   const mockShippingOptions = [
     { provider: 'Correios', price: 15.00, days: 3 }
   ];
-  (orderService.calculateShipping as jest.Mock).mockResolvedValue(mockShippingOptions);
+  (orderService.calculateShipping as jest.Mock).mockResolvedValue({ options: mockShippingOptions, freeShippingThreshold: null });
         
         render(
             <CartDrawer 
@@ -134,7 +134,7 @@ it('should display correct total including shipping', async () => {
   const mockShippingOptions = [
     { provider: 'Correios', price: 15.00, days: 3 }
   ];
-  (orderService.calculateShipping as jest.Mock).mockResolvedValue(mockShippingOptions);
+  (orderService.calculateShipping as jest.Mock).mockResolvedValue({ options: mockShippingOptions, freeShippingThreshold: null });
         
         render(
             <CartDrawer 

@@ -55,6 +55,9 @@ const normalizeCoupon = (rawData: Record<string, unknown>): Coupon => ({
   endDate: rawData.endDate ? String(rawData.endDate) : rawData.expiresAt ? String(rawData.expiresAt) : undefined,
   startDate: rawData.startDate ? String(rawData.startDate) : rawData.validFrom ? String(rawData.validFrom) : undefined,
   validProductIds: Array.isArray(rawData.validProductIds) ? rawData.validProductIds as string[] : undefined,
+  isPublic: rawData.isPublic === true || rawData.isPublic === 'true',
+  usageLimitPerUser: Number(rawData.usageLimitPerUser) || undefined,
+  usageCount: Number(rawData.usageCount) || undefined,
 });
 
 /**
@@ -141,6 +144,26 @@ const marketingService = {
     } catch (error: unknown) {
       console.error('[marketingService] Error fetching coupons:', error);
       throw new Error(extractErrorMessage(error, 'Erro ao buscar cupons disponíveis.'));
+    }
+  },
+
+  /**
+   * Fetches all available coupons and returns the best public PERCENTAGE coupon.
+   * A public coupon is one where isPublic is true and discountType is PERCENTAGE.
+   * The "best" is the one with the highest `value` (discount percentage).
+   * Returns null when no suitable public coupon is found.
+   * Used by PublicCouponBanner to show a promotional coupon on all pages.
+   * @returns Promise with the best public percentage coupon, or null
+   */
+  getBestPublicCoupon: async (): Promise<Coupon | null> => {
+    try {
+      const coupons = await marketingService.getAvailableCoupons();
+      const publics = coupons
+        .filter(c => c.isPublic && (c.discountType === 'PERCENTAGE' || c.type === 'PERCENTAGE'))
+        .sort((a, b) => b.value - a.value);
+      return publics.length > 0 ? publics[0] : null;
+    } catch {
+      return null;
     }
   }
 };

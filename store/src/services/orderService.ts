@@ -99,7 +99,7 @@ export const orderService = {
         }
     },
 
-    calculateShipping: async (cepCode: string, items: CartItem[] = []): Promise<ShippingOption[]> => {
+    calculateShipping: async (cepCode: string, items: CartItem[] = []): Promise<{ options: ShippingOption[]; freeShippingThreshold: number | null }> => {
         try {
             const subtotal = items.reduce((accumulated, item) => accumulated + (item.price * item.quantity), 0);
       const payload = {
@@ -112,28 +112,38 @@ export const orderService = {
                 headers: TENANT_HEADER
             });
 
+            const freeShippingThreshold: number | null = response.data.freeShippingThreshold != null
+                ? Number(response.data.freeShippingThreshold)
+                : null;
+
       if (response.data?.options) {
-		return response.data.options.map((shippingOption: { id?: string; name: string; price: number; deliveryTime: number; freeShipping?: boolean; originalPrice?: number; providerCode?: string }) => ({
-				id: shippingOption.id,
-				provider: shippingOption.name,
-				price: shippingOption.price,
-				days: shippingOption.deliveryTime,
-				originalPrice: shippingOption.originalPrice,
-				free: shippingOption.freeShipping,
-				providerCode: shippingOption.providerCode,
-				name: shippingOption.name
-			}));
+		return {
+          freeShippingThreshold,
+          options: response.data.options.map((shippingOption: { id?: string; name: string; price: number; deliveryTime: number; freeShipping?: boolean; originalPrice?: number; providerCode?: string }) => ({
+            id: shippingOption.id,
+            provider: shippingOption.name,
+            price: shippingOption.price,
+            days: shippingOption.deliveryTime,
+            originalPrice: shippingOption.originalPrice,
+            free: shippingOption.freeShipping,
+            providerCode: shippingOption.providerCode,
+            name: shippingOption.name
+          }))
+        };
       }
 
-      return [{
-        provider: response.data.provider,
-        price: response.data.shippingCost,
-        days: response.data.estimatedDays || 5,
-        free: response.data.freeShipping
-      }];
+      return {
+        freeShippingThreshold,
+        options: [{
+          provider: response.data.provider,
+          price: response.data.shippingCost,
+          days: response.data.estimatedDays || 5,
+          free: response.data.freeShipping
+        }]
+      };
         } catch (error) {
   console.error("[orderService] Error calculating shipping:", error);
-            return [];
+            return { options: [], freeShippingThreshold: null };
         }
     },
 

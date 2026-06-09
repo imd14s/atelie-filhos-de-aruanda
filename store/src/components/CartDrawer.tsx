@@ -31,7 +31,7 @@ if (cepCode.length < 9) return;
     setCalculateLoading(true);
     setShippingError(null);
     try {
-      const options = await orderService.calculateShipping(cepCode, cartItems);
+      const { options } = await orderService.calculateShipping(cepCode, cartItems);
             setShippingOptions(options);
             if (options.length === 0) {
                 addToast("Nenhuma opção de frete disponível para este CEP.", "info");

@@ -88,7 +88,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         });
         
         (cartService.get as jest.Mock).mockResolvedValue([mockItem]);
-        (orderService.calculateShipping as jest.Mock).mockResolvedValue([mockShip]);
+        (orderService.calculateShipping as jest.Mock).mockResolvedValue({ options: [mockShip], freeShippingThreshold: null });
         (authService.address.get as jest.Mock).mockResolvedValue([]);
         (authService.cards.get as jest.Mock).mockResolvedValue([]);
         (useLocation as jest.Mock).mockReturnValue({ state: { cep: '01001000' } });
@@ -123,7 +123,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     });
 
     it('should show warnings for maintenance and config missing', async () => {
-        (orderService.calculateShipping as jest.Mock).mockResolvedValue([{ provider: 'CONFIG_MISSING', price: 0, days: 0 }]);
+        (orderService.calculateShipping as jest.Mock).mockResolvedValue({ options: [{ provider: 'CONFIG_MISSING', price: 0, days: 0 }], freeShippingThreshold: null });
         (jest.mocked(MercadoPago.useMercadoPago) as jest.Mock).mockReturnValue({
             mpInstance: null, loading: false, isConfigured: false, error: 'Config Error', config: null
         });

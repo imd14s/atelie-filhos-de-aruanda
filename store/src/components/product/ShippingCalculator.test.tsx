@@ -30,7 +30,7 @@ describe('ShippingCalculator', () => {
       { provider: 'PAC', price: 19.9, days: 5, free: false },
       { provider: 'SEDEX', price: 32.5, days: 2, free: false },
     ];
-    mockCalculate.mockResolvedValue(options);
+    mockCalculate.mockResolvedValue({ options, freeShippingThreshold: null });
 
     renderCalculator();
     fireEvent.change(screen.getByLabelText(/CEP/i), { target: { value: '12345678' } });
@@ -47,7 +47,7 @@ describe('ShippingCalculator', () => {
   });
 
   it('mostra mensagem de vazio quando não há opções', async () => {
-    mockCalculate.mockResolvedValue([]);
+    mockCalculate.mockResolvedValue({ options: [], freeShippingThreshold: null });
     renderCalculator();
     fireEvent.change(screen.getByLabelText(/CEP/i), { target: { value: '12345678' } });
     fireEvent.click(screen.getByTestId('shipping-submit'));
@@ -56,7 +56,7 @@ describe('ShippingCalculator', () => {
   });
 
   it('trata o sentinela CONFIG_MISSING como frete indisponível', async () => {
-    mockCalculate.mockResolvedValue([{ provider: 'CONFIG_MISSING', price: 0, days: 0 }]);
+    mockCalculate.mockResolvedValue({ options: [{ provider: 'CONFIG_MISSING', price: 0, days: 0 }], freeShippingThreshold: null });
     renderCalculator();
     fireEvent.change(screen.getByLabelText(/CEP/i), { target: { value: '12345678' } });
     fireEvent.click(screen.getByTestId('shipping-submit'));
@@ -66,7 +66,7 @@ describe('ShippingCalculator', () => {
   });
 
   it('exibe "Grátis" para frete gratuito', async () => {
-    mockCalculate.mockResolvedValue([{ provider: 'PAC', price: 0, days: 4, free: true }]);
+    mockCalculate.mockResolvedValue({ options: [{ provider: 'PAC', price: 0, days: 4, free: true }], freeShippingThreshold: null });
     renderCalculator();
     fireEvent.change(screen.getByLabelText(/CEP/i), { target: { value: '12345678' } });
     fireEvent.click(screen.getByTestId('shipping-submit'));

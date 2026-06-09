@@ -16,7 +16,8 @@ import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData,
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
 import { getFriendlyPaymentError } from '../utils/paymentUtils';
 import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, calculateInstallmentInterest, CartItemForTotals } from '../utils/checkoutCalculations';
-import { filterShippingOptions } from '../utils/shippingUtils';
+import { filterShippingOptions, J3FLEX_PROVIDER_CODE } from '../utils/shippingUtils';
+import FreeShippingProgress from '../components/FreeShippingProgress';
 import { useToast } from '../context/ToastContext';
 
 interface CheckoutFormData {
@@ -111,6 +112,7 @@ const CheckoutPage: React.FC = () => {
     const [shippingLoading, setShippingLoading] = useState<boolean>(false);
     const [currentShipping, setCurrentShipping] = useState<ShippingOption | null>(shippingSelected || null);
     const [configMissing, setConfigMissing] = useState<{ mp: boolean; shipping: boolean }>({ mp: false, shipping: false });
+    const [freeShippingThreshold, setFreeShippingThreshold] = useState<number | null>(null);
 
   const { addToast } = useToast();
   const { loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
@@ -139,6 +141,7 @@ const CheckoutPage: React.FC = () => {
     const effectivePixDiscountPercent = config?.pix?.discountPercent ?? 0;
     const pixDiscount = calculatePixDiscount(subtotal, discount, formData.metodoPagamento, effectivePixDiscountPercent, !!user.id);
     const total = calculateFinalTotal(subtotal, currentShipping?.price || 0, discount, pixDiscount);
+    const hasJ3Flex = shippingOptions.some(o => o.providerCode === J3FLEX_PROVIDER_CODE);
 
   // Cálculo de juros do parcelamento — baseado na opção selecionada
   // Retorna 0 se não houver juros (à vista ou sem taxa)
@@ -163,7 +166,8 @@ const CheckoutPage: React.FC = () => {
         setShippingLoading(true);
         try {
             const items = await cartService.get();
-            const options = await orderService.calculateShipping(targetCep, items);
+            const { options, freeShippingThreshold: shippingThreshold } = await orderService.calculateShipping(targetCep, items);
+            setFreeShippingThreshold(shippingThreshold);
             const isMissing = options.some(order => order.provider === 'CONFIG_MISSING');
             if (isMissing) {
                 setConfigMissing(prev => ({ ...prev, shipping: true }));
@@ -1279,6 +1283,11 @@ const handleRemoveCoupon = () => {
                                         <span>Subtotal</span>
                                         <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(subtotal)}</span>
                                     </div>
+
+                                    {hasJ3Flex && (
+                                        <FreeShippingProgress subtotal={subtotal} freeShippingThreshold={freeShippingThreshold} currentShipping={currentShipping} />
+                                    )}
+
                                     <div className="flex justify-between text-[#0f2A44]/60 font-lato text-xs">
                                         <div className="flex items-center gap-2">
                                             <Truck size={14} className="text-[#C9A24D]" />

@@ -12,6 +12,8 @@ import ScrollToTop from "./components/ScrollToTop";
 import CartDrawer from "./components/CartDrawer";
 import AuthModal from "./components/AuthModal";
 import CookieConsentBanner from "./components/CookieConsentBanner";
+import FreeShippingBanner from "./components/FreeShippingBanner";
+import PublicCouponBanner from "./components/PublicCouponBanner";
 import LegacyStoreRedirect from "./components/LegacyStoreRedirect";
 import SiteStructuredData from "./components/SiteStructuredData";
 import { initDynamicAnalytics } from "./utils/gtag";
@@ -92,6 +94,8 @@ const AppContent: React.FC = () => {
       <SiteStructuredData />
       <ScrollToTop />
       <GlobalAlertModal />
+      <FreeShippingBanner />
+      <PublicCouponBanner />
       <Header />
 
       <main className="flex-grow">
