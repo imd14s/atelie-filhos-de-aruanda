@@ -55,7 +55,7 @@ const FreeShippingProgress: React.FC<FreeShippingProgressProps> = ({ subtotal, f
             <Truck size={16} className="text-[var(--dourado-suave)] shrink-0" />
             <p className="font-lato text-xs text-[var(--azul-profundo)]">
               Faltam apenas <strong>{formatBRL(remaining)}</strong> para você ganhar{' '}
-              <strong className="text-[var(--dourado-suave)]">frete grátis</strong> com J3 Flex! 🚚
+              <strong className="text-[var(--dourado-suave)]">frete grátis</strong> com J3 Flex!
             </p>
           </div>
           <div className="w-full bg-[var(--azul-profundo)]/10 rounded-full h-2 overflow-hidden">
