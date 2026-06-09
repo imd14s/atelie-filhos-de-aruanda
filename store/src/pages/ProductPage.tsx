@@ -16,7 +16,8 @@ import ReviewSection from '../components/ReviewSection';
 import ProductCard from '../components/ProductCard';
 import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
-import PaymentMethodsModal from '../components/PaymentMethodsModal';
+import ProductPaymentBox from '../components/product/ProductPaymentBox';
+import ShippingCalculator from '../components/product/ShippingCalculator';
 import { useToast } from '../context/ToastContext';
 import { Product, Variant, Review, InstallmentOption, Card } from '../types';
 import { selectBestInstallment, resolveDefaultBin } from '../utils/installmentUtils';
@@ -38,7 +39,6 @@ const ProductPage: React.FC = () => {
     const [loadingRecs, setLoadingRecs] = useState<boolean>(false);
     const { addToast } = useToast();
     const { settings, loading: paymentLoading } = usePayment();
-    const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
 
     const [mainMedia, setMainMedia] = useState<string | null>(null);
     const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
@@ -672,12 +672,6 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                                                             ou {bestInstallment.installments}x de {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(bestInstallment.installment_amount)}
                                                             {bestInstallment.installment_rate === 0 && <span className="ml-1 text-emerald-600 font-bold">sem juros</span>}
                                                         </span>
-                                                        <button
-                                                            onClick={() => setIsPaymentModalOpen(true)}
-                                                            className="text-[#3483fa] text-xs font-bold hover:underline"
-                                                        >
-                                                            Ver parcelas
-                                                        </button>
                                                     </div>
                                                 </div>
                                             )}
@@ -863,6 +857,17 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
         </div>
                             </div>
 
+                            <div className="mt-6 flex flex-col gap-3">
+                                <ProductPaymentBox
+                                    installments={installments}
+                                    loading={loadingInstallments}
+                                    pixActive={!!settings?.mercadoPago?.methods.pix.active}
+                                    pixAmount={displayPrice * (1 - (settings?.mercadoPago?.methods.pix.discountPercent ?? 0) / 100)}
+                                    pixDiscountPercent={settings?.mercadoPago?.methods.pix.discountPercent ?? 0}
+                                />
+                                {product && <ShippingCalculator productId={product.id} price={displayPrice} />}
+                            </div>
+
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-8 mt-4">
                                 <div className="flex items-center gap-3 p-3 bg-white border border-gray-50 rounded-sm">
                                     <Truck size={18} className="text-[#C9A24D]" />
@@ -921,14 +926,6 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                     )}
                 </section>
             </div>
-            {/* Modal de Meios de Pagamento Premium */}
-            <PaymentMethodsModal
-                isOpen={isPaymentModalOpen}
-                onClose={() => setIsPaymentModalOpen(false)}
-                installments={installments}
-                isLoading={loadingInstallments}
-                pixDiscount={settings?.mercadoPago?.methods.pix.discountPercent}
-            />
         </div>
     );
 };
