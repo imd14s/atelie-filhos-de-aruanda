@@ -56,6 +56,23 @@ public final class SearchNormalizer {
 	}
 
 	/**
+	 * Tokenizes without dropping stop words. Used by the storefront search so a
+	 * lone short query that happens to be a stop word (e.g. "a", "o", "de") still
+	 * yields a usable token instead of an empty result.
+	 *
+	 * @param input
+	 *            text to tokenize
+	 * @return list of normalized tokens, stop words included
+	 */
+	public static List<String> tokenizeAll(String input) {
+		if (input == null || input.isBlank()) {
+			return List.of();
+		}
+		String normalized = normalize(input);
+		return Arrays.stream(normalized.split("\\s+")).filter(token -> !token.isBlank()).toList();
+	}
+
+	/**
 	 * Escapes SQL LIKE wildcards (%, _).
 	 *
 	 * @param token
