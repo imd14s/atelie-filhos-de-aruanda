@@ -60,6 +60,9 @@ public class J3FlexDriver implements ServiceDriver {
 		response.put("eligible", true);
 		response.put("delivery_time", deliveryDays); // Consistência com outros drivers
 		response.put("free_shipping", freeShipping);
+		// Limite para frete grátis (0/ausente = regra desativada). O ShippingService
+		// propaga este valor como freeShippingThreshold para a barra de progresso do front.
+		response.put("free_shipping_min", freeShippingMin);
 
 		return response;
 	}
