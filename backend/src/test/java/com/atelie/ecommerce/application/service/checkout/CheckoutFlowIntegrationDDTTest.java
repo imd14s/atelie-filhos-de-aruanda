@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -38,8 +39,11 @@ import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest;
 import com.atelie.ecommerce.domain.checkout.dto.CheckoutResult;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
+import com.atelie.ecommerce.domain.marketing.model.Coupon;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort;
 import com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO;
@@ -141,11 +145,15 @@ class CheckoutFlowIntegrationDDTTest {
 	}
 
 	private CheckoutProcessRequest pixRequest() {
+		return pixRequest(null);
+	}
+
+	private CheckoutProcessRequest pixRequest(String couponCode) {
 		return CheckoutProcessRequest.create("João", "joao@test.com", "pix", "pix", null, null, "12345678909", "CPF",
 				"11999998888", 1, List.of(new CheckoutProcessRequest.CheckoutItem(productId, variantId, 1)),
 				new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP", "12345678",
 						BigDecimal.ZERO, "PAC", "MELHOR_ENVIO", "Correios PAC"),
-				null, BigDecimal.ZERO, false, null, null, null, null, null, null);
+				couponCode, BigDecimal.ZERO, false, null, null, null, null, null, null);
 	}
 
 	@Test
@@ -203,6 +211,53 @@ class CheckoutFlowIntegrationDDTTest {
 		assertEquals(0, new BigDecimal("5.00").compareTo(saved.getDiscount()), "desconto PIX de 5%");
 		assertEquals(0, new BigDecimal("95.00").compareTo(saved.getFinalTotal()), "finalTotal = 100 − 5");
 		assertNull(saved.getPaidAmount(), "PIX pendente não grava paidAmount na criação (fica para o webhook)");
+		assertEquals("pending", result.payment().status());
+	}
+
+	/**
+	 * REGRESSÃO DO BUG (Fase 3): reproduz o incidente exato relatado — subtotal 129,
+	 * frete 8,89, cupom 25% (32,25) e PIX 5%. Os descontos são SOMADOS (PIX 5% sobre o
+	 * subtotal CHEIO = 6,45), então desconto = 38,70 e finalTotal = 99,19. O sistema
+	 * havia cobrado 100,80 (PIX composto sobre 129−32,25 = 4,84). Este teste trava, de
+	 * ponta a ponta e no número exato, tanto o valor gravado na ordem quanto o valor
+	 * REALMENTE enviado ao gateway (Zero-Trust: PaymentRequest.amount == finalTotal).
+	 */
+	@Test
+	@DisplayName("PIX + cupom 25% (bug 129→99,19): desconto somado e valor cobrado == finalTotal")
+	void pixWithPercentageCoupon_chargesAdditiveFinalTotal_notCompound() {
+		stubProductAndShipping("129.00", new BigDecimal("8.89"));
+		when(gatewayPort.getOrCreateCustomerId(any())).thenReturn("cust-1");
+		Coupon coupon = Coupon.builder().code("BEMVINDO25").build();
+		// Validação de cupom da borda do checkout (CheckoutValidationService): subtotal real e cupom válido.
+		when(validationService.calculateCartSubtotal(anyList())).thenReturn(new BigDecimal("129.00"));
+		when(validationService.validateCoupon(eq("BEMVINDO25"), nullable(UUID.class), any(BigDecimal.class), anyList()))
+				.thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("32.25")));
+		// CouponService (recálculo Zero-Trust dentro do OrderService) devolve 32,25 = 25% de 129.
+		when(couponService.validate(eq("BEMVINDO25"), nullable(UUID.class), any(BigDecimal.class), anyList(),
+				anyString())).thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("32.25")));
+		when(gatewayPort.processPayment(any())).thenReturn(TransactionResult.builder().status("pending")
+				.amount(new BigDecimal("99.19")).sandbox(false)
+				.rawPayload(Map.of("external_id", "ext-pix-coupon", "qr_code", "qr-xyz")).build());
+
+		UUID userId = UUID.randomUUID();
+		UserPrincipal principal = UserPrincipal.create(userId.toString(), "João", "joao@test.com", null, List.of(),
+				false);
+
+		CheckoutResult result = checkoutService.processCheckout(pixRequest("BEMVINDO25"), principal);
+
+		Order saved = orderStore.values().iterator().next();
+		assertEquals(0, new BigDecimal("129.00").compareTo(saved.getTotalAmount()), "subtotal base");
+		assertEquals(0, new BigDecimal("8.89").compareTo(saved.getShippingCost()), "frete recalculado");
+		assertEquals(0, new BigDecimal("38.70").compareTo(saved.getDiscount()),
+				"desconto SOMADO = cupom 32,25 + PIX 6,45 (PIX sobre subtotal cheio, não composto)");
+		assertEquals(0, new BigDecimal("99.19").compareTo(saved.getFinalTotal()),
+				"finalTotal = 129 + 8,89 − 38,70 (não 100,80 do cálculo composto)");
+
+		// Zero-Trust de valor: o que foi de fato cobrado no gateway é exatamente o finalTotal.
+		ArgumentCaptor<PaymentRequest> captor = ArgumentCaptor.forClass(PaymentRequest.class);
+		verify(gatewayPort).processPayment(captor.capture());
+		assertEquals(0, new BigDecimal("99.19").compareTo(captor.getValue().getAmount()),
+				"valor enviado ao gateway == finalTotal (99,19), nunca 100,80");
 		assertEquals("pending", result.payment().status());
 	}
 }

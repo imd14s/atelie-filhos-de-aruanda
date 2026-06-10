@@ -56,4 +56,25 @@ Crivo: (a) falso positivo — passa pelo motivo errado; (b) construção fraca �
 
 # fase 3
 
-[] correção do pagamento uma compra de 129 frete 8,89, desconto cupom 32,25, desconto pix 6,45.  total: 99,19, como gerol uma conta de 100,80, todos os tests referentes a processo de pagamento estão comprometidos, é inaceitavel ter tests verdes com esse erro grotesco de logica, isso é pagamento os valores devem ser extritamente verdadeiros, os tests devem ser restritivos para garantir funcionalidade. os tests devem garantir que os calculos estão sendo feito com precisão estamos trabalhando com dinheiro prioridade maxima, todos os tests de ecosistema do pagamento devem ser revisto com olhar de um profissional.
+[x] correção do pagamento uma compra de 129 frete 8,89, desconto cupom 32,25, desconto pix 6,45.  total: 99,19, como gerol uma conta de 100,80, todos os tests referentes a processo de pagamento estão comprometidos, é inaceitavel ter tests verdes com esse erro grotesco de logica, isso é pagamento os valores devem ser extritamente verdadeiros, os tests devem ser restritivos para garantir funcionalidade. os tests devem garantir que os calculos estão sendo feito com precisão estamos trabalhando com dinheiro prioridade maxima, todos os tests de ecosistema do pagamento devem ser revisto com olhar de um profissional.
+    (branch fix/payment-tests-money-audit — sweep C/W/O/S do ecossistema de pagamento; cenário exato travado com dente; suite backend + FE verdes; aguardando autorização de merge)
+
+## Diagnóstico (Fase 3)
+- O bug do dinheiro JÁ estava corrigido na `dev`: a lógica é ADITIVA (merge `e713b4cd`). O caminho atual gera **99,19**, não 100,80. O 100,80 era o cálculo COMPOSTO anterior (PIX 5% sobre `subtotal − cupom`).
+  - Fonte de verdade: `OrderService.createOrder` (PIX sobre `totalOrder` cheio), `Order.getFinalTotal` = `subtotal + frete − desconto`, `CouponService.calculateDiscount` (percentual), `CheckoutService` envia `getFinalTotal` ao gateway. FE: `checkoutCalculations.ts`.
+- O problema real era **testes frouxos**: ficavam verdes durante o bug porque mockavam a camada da conta e/ou nunca travavam o valor EXATO quando cupom PERCENTUAL e PIX se combinam.
+
+## Correções aplicadas (endurecimento com "dente")
+- [x] `OrderServiceTest.MoneyScenario` — novo **M07** (cupom 25% = 32,25 + PIX 5% sobre 129 cheio = 6,45 → desc 38,70 / final 99,19). Dente: mutação para PIX composto quebra M02/M06/M07 com 100,80. 38,70 = teto PIX (30% de 129) → cobre a fronteira do cap.
+- [x] `CheckoutFlowIntegrationDDTTest.pixWithPercentageCoupon_chargesAdditiveFinalTotal_notCompound` — integração REAL (Checkout+Order+Payment); assere `saved.getFinalTotal()` E captura o `PaymentRequest` para travar que o valor REALMENTE cobrado no gateway == 99,19 (Zero-Trust de valor). Dente comprovado.
+- [x] FE `checkoutCalculations.test.ts` — caso numérico exato do incidente (subtotal 129, frete 8,89, cupom 25%, PIX 5% → 99,19).
+- [x] `PaymentServiceDDTTest` (W → corrigido) — happy-path PIX e cartão agora travam, via ArgumentCaptor, que o gateway é cobrado EXATAMENTE o valor solicitado (`getAmount()`); antes só checavam status/paymentMethodId/installments.
+
+## Achados auditados — já robustos (não mexer)
+- `OrderServiceTest.MoneyScenario` M01–M06 (additive exato), `OrderServiceDDTTest` P01–P03 (approved exato; rejected; **subpagamento rejeitado** com `SecurityException` "insuficiente" — paga 50,00 e falha).
+- `CheckoutFlowIntegrationDDTTest` cartão 2x (paidAmount=110 com juros do MP travado na criação). `CouponServiceDDTTest` (discountAmount exato; cap PIX/não-PIX).
+
+## Achados registrados — over-mock aceito como ORQUESTRAÇÃO (não validam dinheiro; conta real coberta acima)
+- (O) `CheckoutServiceDDTTest` — mocka `orderService.createOrder` em todos os cenários; testa orquestração e só assere `status`. Não mente sobre dinheiro (não assere valores do mockOrder). PORÉM cenários de erro `[SI]/[SA]` são tautológicos: `doThrow(...)` → `assertThrows(Exception)` "sem validar mensagem". Recomendação futura: mover defesas de injeção para teste real de `CheckoutValidationService`.
+- (O) `CheckoutDDTTest`, `CheckoutControllerTest`/`IntegrationTest`, `CheckoutSecurityDDTTest`, `PaymentControllerIntegrationTest` — mockam serviços na camada de controller (apropriado para teste de controller, desde que não afirmem validar a conta).
+- (W) FE `CheckoutPage.test.tsx` — `createOrder` mockado; assere só `cardId`/`paymentMethod`, não os campos de dinheiro (math coberto em `checkoutCalculations.test.ts`).

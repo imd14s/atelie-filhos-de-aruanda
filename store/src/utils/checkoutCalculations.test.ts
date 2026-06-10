@@ -123,6 +123,22 @@ describe('checkoutCalculations', () => {
       expect(`-${pixDiscount.toFixed(2)}`).toBe('-6.00');
       expect(calculateFinalTotal(subtotal, 8.9, couponDiscount, pixDiscount).toFixed(2)).toBe('92.90');
     });
+
+    // Número EXATO do incidente relatado: subtotal 129, frete 8.89, cupom 25% = 32.25,
+    // PIX 5% sobre o subtotal cheio = 6.45 → SOMADOS = 38.70 → total 99.19.
+    // O sistema havia mostrado 100.80 (PIX composto sobre 129−32.25 = 4.84). Trava o aditivo
+    // no número exato; se a base do PIX virar (subtotal − cupom), o total vira 100.80 e quebra.
+    it('cenário exato do bug: subtotal 129 + cupom 25% + frete 8.89 + PIX 5% = 99.19', () => {
+      const bugCart: CartItemForTotals[] = [{ id: 'saia', price: 129, quantity: 1 }];
+      const subtotal = bugCart.reduce((totalSum, item) => totalSum + item.price * item.quantity, 0);
+      const couponDiscount = calculateCouponDiscount(bugCart, percentageCoupon(25));
+      const pixDiscount = calculatePixDiscount(subtotal, 'pix', 5, true);
+
+      expect(subtotal).toBe(129);
+      expect(couponDiscount.toFixed(2)).toBe('32.25');
+      expect(pixDiscount.toFixed(2)).toBe('6.45');
+      expect(calculateFinalTotal(subtotal, 8.89, couponDiscount, pixDiscount).toFixed(2)).toBe('99.19');
+    });
   });
 
   describe('calculateInstallmentInterest', () => {

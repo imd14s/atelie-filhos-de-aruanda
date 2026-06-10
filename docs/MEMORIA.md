@@ -4,6 +4,41 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Auditoria - Testes de pagamento verdes durante bug de cálculo (aditivo vs composto) (2026-06-10)
+
+### Problema Identificado
+Compra: subtotal 129, frete 8,89, cupom 25% (32,25), PIX 5% (6,45) → total correto **99,19**. O sistema havia
+gerado **100,80** (cálculo COMPOSTO: PIX 5% sobre `subtotal − cupom` = 4,84). Pior: a suíte de testes de
+pagamento ficava VERDE durante esse erro.
+
+### Causa Raiz
+1. O bug do cálculo já fora corrigido (descontos ADITIVOS, merge `e713b4cd`): PIX incide sobre o subtotal CHEIO,
+   `cupom 25% + PIX 5% = 30%`. O caminho atual da `dev` gera 99,19 corretamente.
+2. Os testes não pegavam o erro porque: (a) `OrderServiceTest` mockava o cupom como valor FIXO em reais — a
+   combinação cupom PERCENTUAL + PIX nunca rodava junta; (b) testes de checkout/controller mockavam
+   `orderService.createOrder` (a camada da conta), assertando valores fabricados; (c) `PaymentServiceDDTTest`
+   capturava o request mas não travava o `getAmount()` cobrado no gateway.
+
+### Correção (somente testes — produção já estava aditiva e correta)
+- `OrderServiceTest.MoneyScenario` M07: cupom 25% (32,25) + PIX sobre 129 cheio (6,45) → desc 38,70 / final 99,19.
+- `CheckoutFlowIntegrationDDTTest`: integração real assertando finalTotal E o `PaymentRequest.amount` == 99,19.
+- FE `checkoutCalculations.test.ts`: caso exato 129/8,89 → 99,19.
+- `PaymentServiceDDTTest`: captor agora trava o valor EXATO cobrado no gateway (PIX e cartão).
+
+### Validação
+Dente comprovado: mutar o PIX para composto no código de produção quebra M02/M06/M07 e o teste de integração
+com 100,80; revertido. Suíte backend + FE verdes.
+
+### Branch/Worktree
+`fix/payment-tests-money-audit` (worktree `../payment-tests-audit`), a partir de `dev`.
+
+### Lição
+Dinheiro exige teste que RODE A CONTA REAL e trave o valor EXATO cobrado (não mockar a camada que calcula;
+não injetar o resultado esperado via mock). Cupom PERCENTUAL + PIX devem ser exercitados JUNTOS, no número do
+incidente, com prova de "dente" (mutar o código e ver quebrar). Ver `[[feedback_payment_tests_assert_money]]`.
+
+---
+
 ## Fix - Busca da loja "não funcionava": filtro client-side (flattenProducts) re-filtrava com includes() contíguo (2026-06-09)
 
 ### Problema Identificado

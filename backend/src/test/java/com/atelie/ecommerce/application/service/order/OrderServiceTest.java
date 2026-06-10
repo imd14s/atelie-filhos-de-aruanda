@@ -255,7 +255,14 @@ var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.cre
 						"152.50"),
 				// PIX + cupom com arredondamento HALF_UP: subtotal 99.90 × 0.05 = 4.995 → 5.00 → desc 10 + 5.00 = 15.00
 				new MoneyScenario("M06-pix-cupom-arred", "pix", "99.90", 1, "0.00", "10.00", 1, "99.90", "15.00", "0.00",
-						"84.90"));
+						"84.90"),
+				// REGRESSÃO DO BUG (Fase 3): subtotal 129, frete 8.89, cupom 25% (=32.25, valor que
+				// CouponService.calculateDiscount produz) + PIX 5% sobre o subtotal CHEIO = 6.45 → SOMADOS
+				// desc 38.70 → final 129 + 8.89 − 38.70 = 99.19. Se o PIX fosse COMPOSTO (sobre 129−32.25),
+				// daria pix 4.84, desc 37.09, final 100.80 — o valor errado relatado. Trava a aditividade no
+				// número exato do incidente; 38.70 = exatamente o teto PIX (30% de 129), também cobrindo a fronteira.
+				new MoneyScenario("M07-pix-cupom25pct-bug129", "pix", "129.00", 1, "8.89", "32.25", 1, "129.00", "38.70",
+						"8.89", "99.19"));
 	}
 
 	@ParameterizedTest(name = "{0}")
