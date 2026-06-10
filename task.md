@@ -6,6 +6,43 @@ todas essas atualizações voce tem permissão para atualizar os tests.
 [x] melhorar a busca serch para encontra produtos quando digitado saia roza, encontra mesmo que não contenho roza no titulo porem tem na cor mesma logica pelo tamanho, em outras paravras adicionar o titulo da variavel, cor e tamanho no include da busca do heard.
 [x] na fita e em todos os lugares que fala do frete gratis e informa o servico de frete, J3 Flex remova o nome J3 flex exemplo: de:Frete Grátis para regiões selecionadas com J3 Flex . para: Frete Grátis para regiões selecionadas.
 
+[x] o carrinho deve conte a mesma logica de frete gratis. quando tiver disponibilidade da j3 flex exibir a barra de progresso caso não tenha chegado na meta, exibir com a mensagem, caso tenha chegado exibr o valor correto gratis, não o valor 0,00, quando o valor total alterar devido adicionar ou remover produto o frete deve ser recaulculado.
+
+
+[x] as url das categorias devem ser montadas com slug não com id.
+
+[x] iniciar uma auditoria nos tests referente aos cupoms para identificar se ha tests com falso possitios, tests com construção fraca, tests que mockan muitos dados e não valida a logica e conta. (achados na seção "Auditoria de cupom — achados" abaixo)
+
+[x] modificar o metodo de cobra disconto agora os discontos devem ser somados para poder ser discontado, ex: pix 5% bemvindo 25% disconto de 30%. (branch fix/desconto-aditivo — backend.sh + FE jest/tsc verdes; aguardando merge)
+    - Hoje o desconto é COMPOSTO, não somado: PIX incide sobre (subtotal − cupom). `CouponDiscountPolicy` define `MAX_TOTAL_DISCOUNT_PERCENT = 0.2875` (0.25 + 0.05*0.75) e o FE (`store/src/utils/checkoutCalculations.ts:calculatePixDiscount`) usa `base = subtotal − couponDiscount`.
+    - Novo comportamento: descontos ADITIVOS → cupom 25% + PIX 5% = 30% sobre o subtotal cheio.
+    - Pontos a alterar (fonte de verdade = backend): (1) `CouponDiscountPolicy.MAX_TOTAL_DISCOUNT_PERCENT` 0.2875 → 0.30 e `calculateEffectiveCap` (PIX deixa de multiplicar por 0.75); (2) `formatCapPercent` "28,75%" → "30%"; (3) a conta de cobrança real em `OrderService.createOrder` (PIX sobre subtotal, não sobre subtotal−cupom); (4) FE `calculatePixDiscount` (base = subtotal cheio); (5) atualizar testes que travam 28,75%: `CouponServiceDDTTest.DiscountCapDDT` e `checkoutCalculations.test.ts`.
+
+# Auditoria de cupom — achados (2026-06-09)
+Crivo: (a) falso positivo — passa pelo motivo errado; (b) construção fraca — assere pouco/tautologia; (c) over-mock — a regra real nunca roda; (d) rótulo falso — [SI]/[SA] sem o ataque correspondente.
+
+## 🔴 Crítico — a regra real nunca executa / conta não validada
+[] C1. `backend/.../api/marketing/CouponDDTTest.java:49-91` — controller test com regras de negócio INVENTADAS ("Desconto não pode ser maior que 100%", "Cupom expirado", "Valor mínimo de compra não atingido"…) que não existem no `CouponService`; o serviço é `@MockBean` devolvendo os resultados fabricados → assere que o mock devolve o que mandaram. `expectedHttpStatus` sempre 200 (decorativo); `$.discountAmount` só `.exists()`.
+[] C2. `backend/.../service/subscription/SubscriptionCouponServiceDDTTest.java:69-73` — o teste calcula `isValid` no próprio corpo e faz `when(coupon.isValid()).thenReturn(isValid)`; o `SubscriptionCouponEntity.isValid()` de produção nunca executa (lógica reimplementada no teste).
+[] C3. Desconto de cupom de AFILIADO sem asserção de valor — `AffiliateCouponServiceImpl.validate` calcula `cartTotal*%/100` (5% de 100 = 5,00); `AffiliateCouponServiceDDTTest.java:179-184` chama 5x e assere só `valid()`, nunca `discountAmount()`.
+[] C4. `backend/.../service/marketing/CouponServiceTest.java:96-106` (`validate_Ddt`) — monta o cupom sem `type`/`value` → `calculateDiscount` retorna ZERO em todos os 15 cenários; o teste só checa `valid()`/`message()`, nunca a conta.
+
+## 🟡 Construção fraca — smoke test disfarçado de DDT
+[] W1. `backend/.../api/marketing/CouponControllerTest.java:90-112` — mocka `CouponValidationResult` e o mapper, assere só `status().isOk()` + `verify`; não checa corpo (valid/discount/finalTotal). Os 3 cenários têm asserções idênticas.
+[] W2. `backend/.../persistence/marketing/CouponRepositoryTest.java:62-70` — casos de erro esperam `Exception.class` (tipo mais amplo); passaria por qualquer falha, não prova que foi a CHECK constraint de valor.
+[] W3. `SubscriptionCouponServiceDDTTest.java:249-263` (`generateCoupons`) — assere só `result.size()`; desconto (10%) e validade (30d) do plano nunca conferidos nos cupons gerados.
+
+## 🟠 Rótulo de segurança falso / tautologia
+[] S1. `backend/.../domain/affiliate/model/AffiliateCouponDDTTest.java:143-152` ([SI]) — "teste XSS" com `code("TESTCODE")`, sem payload e sem asserção de XSS.
+[] S2. `SubscriptionCouponServiceDDTTest.java:127-130` ([SI]) — SQLi/XSS com `couponExists=false` → só "não encontrado", igual a typo; repositório mockado, nenhuma defesa de injeção roda.
+[] S3. `SubscriptionCouponServiceDDTTest.java:191-192` (T04 [SA]) — nome diz "bloquear cupom de outra assinatura" mas o teste espera sucesso (`isValid=true`).
+[] S4. Campos decorativos nunca aseridos — `securityLevel`/`expectedErrorType` em `CouponServiceTest.java:90` e enum `SecurityLevel` em `SubscriptionCouponServiceDDTTest.java:38`. Efeito: em `CouponServiceTest`, "Dono diferente" (l.156) e "Cupom exclusivo" (l.170) têm inputs idênticos → duplicata.
+[] S5. `AffiliateCouponDDTTest` T01–T04 e T21–T23 — tautologias de builder (`builder().x(v)` → `assertEquals(v, getX())`).
+
+## 🟢 Bem construídos (referência do que está certo — não mexer)
+- `CouponServiceDDTTest.validateDDT:576-587` (discountAmount exato) e `DiscountCapDDT:1462-1584` (cap PIX/não-PIX, boundaries, replay FRETE15).
+- `CouponEntityTest` (defaults `onCreate`), `checkoutCalculations.test.ts` (money math FE), `marketingService.test.ts` (normalização de contrato), `CouponModal.test.tsx` (boundary 25%/R$15), auth de controller (401 anônimo).
+
 # fase 2
 
-[] adicionar um editor de imagem para mudar o formato para webp e adicionar uma marca dagua no canto superior direito. Java é a biblioteca Thumbnailator, esse sistema ira receber a imagen que o usuario subio para o produto ele ira mudar o formato para webp para deixar-la mais leve sem perde a qualidade, e ira adicionar o logo do projeto como marca dagua no canto superior direito, logo localizado /backend/src/main/resources/logo.png o logo deve ser adicionado antes da modança de formato.
+[] adicionar um editor de imagem para mudar o formato para webp e adicionar uma marca dagua no canto superior direito. Java é a biblioteca Thumbnailator, esse sistema ira receber a imagen que o usuario subio para o produto ele ira mudar o formato para webp para deixar-la mais leve sem perde a qualidade, e ira adicionar o logo do projeto como marca dagua no canto superior direito com opacidade de 80%, logo localizado /backend/src/main/resources/logo.png o logo deve ser adicionado antes da modança de formato para webp.
