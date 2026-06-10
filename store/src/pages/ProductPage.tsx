@@ -441,7 +441,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                 height={1000}
                 fetchpriority={isMain ? "high" : "low"}
                 onError={(event) => { (event.target as HTMLImageElement).src = '/images/default.webp'; }}
-                className={`w-full h-full object-cover ${isMain && isLightboxOpen ? 'cursor-zoom-in' : isMain ? 'cursor-pointer' : ''}`}
+                className={`w-full h-full object-contain object-center ${isMain && isLightboxOpen ? 'cursor-zoom-in' : isMain ? 'cursor-pointer' : ''}`}
                 onMouseMove={isMain ? handleMouseMove : undefined}
                 onMouseLeave={isMain ? () => setZoomPos(prev => ({ ...prev, show: false })) : undefined}
                 onClick={isMain ? () => setIsLightboxOpen(true) : undefined}
