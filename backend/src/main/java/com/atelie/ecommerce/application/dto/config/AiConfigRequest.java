@@ -16,6 +16,19 @@ public class AiConfigRequest {
 
 	private String prePrompt;
 
+	/** Provedor: "vertex" ou "aistudio". */
+	private String provider;
+	private String projectId;
+	private String location;
+	private String model;
+
+	/**
+	 * Service Account JSON em texto puro — enviado APENAS quando o admin define ou
+	 * rotaciona a credencial. Em branco/nulo, o backend preserva o já salvo. Nunca
+	 * é devolvido em respostas.
+	 */
+	private String serviceAccountJson;
+
 	public AiConfigRequest() {
 	}
 
@@ -47,6 +60,46 @@ public class AiConfigRequest {
 
 	public void setPrePrompt(String prePrompt) {
 		this.prePrompt = prePrompt;
+	}
+
+	public String getProvider() {
+		return provider;
+	}
+
+	public void setProvider(String provider) {
+		this.provider = provider;
+	}
+
+	public String getProjectId() {
+		return projectId;
+	}
+
+	public void setProjectId(String projectId) {
+		this.projectId = projectId;
+	}
+
+	public String getLocation() {
+		return location;
+	}
+
+	public void setLocation(String location) {
+		this.location = location;
+	}
+
+	public String getModel() {
+		return model;
+	}
+
+	public void setModel(String model) {
+		this.model = model;
+	}
+
+	public String getServiceAccountJson() {
+		return serviceAccountJson;
+	}
+
+	public void setServiceAccountJson(String serviceAccountJson) {
+		this.serviceAccountJson = serviceAccountJson;
 	}
 
 	public static AiConfigRequestBuilder builder() {

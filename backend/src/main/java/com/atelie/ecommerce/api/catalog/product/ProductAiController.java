@@ -10,7 +10,10 @@ import org.springframework.web.bind.annotation.*;
 
 import com.atelie.ecommerce.application.dto.catalog.product.AiBackgroundRemovalResponse;
 import com.atelie.ecommerce.application.dto.catalog.product.AiDescriptionResponse;
+import com.atelie.ecommerce.application.dto.catalog.product.AiGenerateContentRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.AiGeneratedContentResponse;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
+import com.atelie.ecommerce.application.service.ai.VertexProductContentService;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.exception.BusinessException;
@@ -27,6 +30,19 @@ public class ProductAiController {
 
 	private final AiContentService aiService;
 	private final ProductService productService;
+	private final VertexProductContentService vertexProductContentService;
+
+	/**
+	 * Gera/melhora título e descrição via Vertex AI a partir da imagem de capa (base64),
+	 * título e descrição atuais. Não exige produto salvo (não usa id). Preserva as imagens
+	 * da descrição e respeita o template configurado em Configurações → IA.
+	 */
+	@PostMapping("/ai/generate-content")
+	public ResponseEntity<AiGeneratedContentResponse> generateContent(@RequestBody AiGenerateContentRequest request) {
+		VertexProductContentService.GeneratedContent generated = vertexProductContentService.generate(request.title(),
+				request.description(), request.imageBase64(), request.imageMimeType(), request.instrucaoExtra());
+		return ResponseEntity.ok(new AiGeneratedContentResponse(generated.title(), generated.description()));
+	}
 
 	@PostMapping("/{id}/ai-descriptions")
 	public ResponseEntity<AiDescriptionResponse> generateDescription(@PathVariable UUID id) {

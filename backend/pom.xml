@@ -261,6 +261,13 @@
       <version>2.2.0</version>
     </dependency>
 
+    <!-- Google Auth: minta access tokens OAuth2 a partir do service account (Vertex AI) -->
+    <dependency>
+      <groupId>com.google.auth</groupId>
+      <artifactId>google-auth-library-oauth2-http</artifactId>
+      <version>1.23.0</version>
+    </dependency>
+
     <!-- ArchUnit (Architectural Testing) -->
     <dependency>
       <groupId>com.tngtech.archunit</groupId>

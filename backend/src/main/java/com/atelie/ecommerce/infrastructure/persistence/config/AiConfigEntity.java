@@ -33,6 +33,26 @@ public class AiConfigEntity {
 	@Column(name = "pre_prompt", columnDefinition = "TEXT")
 	private String prePrompt;
 
+	/** Provedor de IA: "vertex" ou "aistudio". */
+	@Column(name = "provider")
+	private String provider;
+
+	/** ID do projeto Google Cloud (Vertex). */
+	@Column(name = "project_id")
+	private String projectId;
+
+	/** Região do Vertex (ex.: us-central1). */
+	@Column(name = "location")
+	private String location;
+
+	/** Modelo Gemini (ex.: gemini-1.5-flash-002). */
+	@Column(name = "model")
+	private String model;
+
+	/** Service Account JSON CRIPTOGRAFADO (nunca exposto ao frontend). */
+	@Column(name = "service_account_json_enc", columnDefinition = "TEXT")
+	private String serviceAccountJsonEnc;
+
 	@Column(name = "created_at")
 	private LocalDateTime createdAt;
 

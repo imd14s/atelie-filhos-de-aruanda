@@ -91,7 +91,7 @@ class AiConfigControllerIntegrationTest {
 		AiConfig savedConfig = AiConfig.builder().id(UUID.randomUUID()).nomeIa("GPT-4")
 				.prePrompt("You are a creative writer").createdAt(LocalDateTime.now()).build();
 
-		when(aiConfigService.saveConfig(any(AiConfig.class))).thenReturn(savedConfig);
+		when(aiConfigService.saveConfig(any(AiConfig.class), any())).thenReturn(savedConfig);
 
 		mockMvc.perform(post("/api/configs/ai").contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated())
