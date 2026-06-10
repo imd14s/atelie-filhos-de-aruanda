@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 
 /**
  * DTO for coupon validation requests. The paymentMethod field is optional —
- * when provided (e.g. "pix"), it determines whether the 28.75% combined cap
+ * when provided (e.g. "pix"), it determines whether the 30% combined cap
  * (coupon + PIX) or the 25% coupon-only cap applies.
  * @param code          the coupon code to validate
  * @param total         the cart subtotal (before shipping)

@@ -159,7 +159,7 @@ public class CheckoutValidationService {
 
     /**
      * Validates a coupon code via CouponService, including the total discount cap.
-     * The paymentMethod determines whether the 28.75% combined cap (coupon + PIX)
+     * The paymentMethod determines whether the 30% combined cap (coupon + PIX)
      * or the 25% coupon-only cap applies.
      *
      * @param couponCode    the coupon code

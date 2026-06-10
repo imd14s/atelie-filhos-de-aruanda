@@ -203,10 +203,10 @@ class OrderServiceCoverageTest {
 	}
 
 	@Test
-	@DisplayName("createOrder: Sucesso com cupom + PIX (acumulativo)")
+	@DisplayName("createOrder: Sucesso com cupom + PIX (descontos somados)")
 	void createOrder_Success_WithCouponAndPix() {
 		// 2 × R$ 100 = subtotal R$ 200; cupom FIXED 10 → finalDiscount cupom = 10;
-		// PIX 5% sobre (200 - 10) = 190 → +9.50; total final discount = 19.50
+		// PIX 5% sobre o subtotal cheio (200) → +10.00; total final discount = 20.00
 		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
 CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, "DESC10",
@@ -224,8 +224,8 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", 
         Order result = orderService.createOrder(request, null);
 
         assertNotNull(result);
-        assertEquals(0, result.getDiscount().compareTo(new BigDecimal("19.50")),
-                "cupom 10 + PIX 5% de (200-10) = 19.50 acumulado");
+        assertEquals(0, result.getDiscount().compareTo(new BigDecimal("20.00")),
+                "cupom 10 + PIX 5% de 200 (subtotal cheio) = 20.00 somados");
 		verify(inventoryService).addMovement(any(), any(), anyInt(), anyString(), anyString());
 	}
 
@@ -275,7 +275,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", 
     @Test
     @DisplayName("createOrder: Defense-in-depth throws IllegalStateException when combined discount exceeds cap")
     void createOrder_CombinedDiscountExceedsCapThrowsException() {
-        // 2 × R$ 100 = 200; cupom FIXED 95 + PIX 5% (200-95) ≈ 5.25 = 100.25 > 57.50 cap (28.75% of 200)
+        // 2 × R$ 100 = 200; cupom FIXED 95 + PIX 5% × 200 = 10 → 105.00 (somados) > 60.00 cap (30% of 200)
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-CAP", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, "BIG",
@@ -290,7 +290,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", 
                 .thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("95.00")));
 
         assertThrows(IllegalStateException.class, () -> orderService.createOrder(request, null),
-                "combined discount exceeding 28.75% cap must throw IllegalStateException (defense-in-depth)");
+                "combined discount exceeding 30% cap must throw IllegalStateException (defense-in-depth)");
     }
 
  @Test

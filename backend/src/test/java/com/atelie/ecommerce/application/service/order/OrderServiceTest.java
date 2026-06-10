@@ -220,13 +220,13 @@ var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.cre
 	//
 	// Cada cenário trava os valores EXATOS persistidos pela conta real de
 	// OrderService.createOrder (preço da variante × qtd → subtotal; cupom; PIX 5%
-	// sobre subtotal−cupom; teto; frete recalculado; finalTotal). Sem brechas: se
+	// sobre o subtotal cheio — descontos somados; teto; frete recalculado; finalTotal). Sem brechas: se
 	// qualquer regra de dinheiro mudar, o cenário correspondente quebra.
 	//
 	// Regras (CouponDiscountPolicy / createOrder):
 	//   subtotal       = Σ variant.price × qty
 	//   couponDiscount = couponService.validate(...).discountAmount() (só se houver cupom)
-	//   pixDiscount    = round2(0.05 × (subtotal − couponDiscount))   (só se paymentMethod=pix)
+	//   pixDiscount    = round2(0.05 × subtotal)   (só se paymentMethod=pix; somado ao cupom)
 	//   discount       = couponDiscount + pixDiscount
 	//   finalTotal     = subtotal + frete − discount
 	//   cartão NÃO recebe desconto PIX; parcelas são gravadas em order.installments
@@ -241,9 +241,9 @@ var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.cre
 				// PIX sem cupom: 100 → PIX 5% = 5.00 → final 100 + 20 − 5
 				new MoneyScenario("M01-pix-sem-cupom", "pix", "100.00", 1, "20.00", null, 1, "100.00", "5.00", "20.00",
 						"115.00"),
-				// PIX + cupom fixo 10: base PIX = 90 → PIX 4.50 → desc 14.50 → final 100 − 14.50
-				new MoneyScenario("M02-pix-cupom", "pix", "100.00", 1, "0.00", "10.00", 1, "100.00", "14.50", "0.00",
-						"85.50"),
+				// PIX + cupom fixo 10 (somados): PIX 5% × 100 = 5.00 → desc 10 + 5 = 15.00 → final 100 − 15.00
+				new MoneyScenario("M02-pix-cupom", "pix", "100.00", 1, "0.00", "10.00", 1, "100.00", "15.00", "0.00",
+						"85.00"),
 				// Cartão sem cupom: cartão NÃO tem desconto PIX → desc 0 → final 100 + 20
 				new MoneyScenario("M03-cartao-sem-desc", "card", "100.00", 1, "20.00", null, 3, "100.00", "0.00",
 						"20.00", "120.00"),
@@ -253,9 +253,9 @@ var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.cre
 				// PIX multi-item: 50 × 3 = 150 → PIX 7.50 → final 150 + 10 − 7.50
 				new MoneyScenario("M05-pix-multi", "pix", "50.00", 3, "10.00", null, 1, "150.00", "7.50", "10.00",
 						"152.50"),
-				// PIX + cupom com arredondamento HALF_UP: base 89.90 × 0.05 = 4.495 → 4.50
-				new MoneyScenario("M06-pix-cupom-arred", "pix", "99.90", 1, "0.00", "10.00", 1, "99.90", "14.50", "0.00",
-						"85.40"));
+				// PIX + cupom com arredondamento HALF_UP: subtotal 99.90 × 0.05 = 4.995 → 5.00 → desc 10 + 5.00 = 15.00
+				new MoneyScenario("M06-pix-cupom-arred", "pix", "99.90", 1, "0.00", "10.00", 1, "99.90", "15.00", "0.00",
+						"84.90"));
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -303,11 +303,11 @@ var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.cre
 
 	/**
 	 * Defense-in-depth (sem brechas): se o desconto combinado (cupom + PIX) ultrapassar
-	 * o teto de 28,75% do subtotal, a criação da ordem DEVE falhar — nunca gravar uma
+	 * o teto de 30% do subtotal, a criação da ordem DEVE falhar — nunca gravar uma
 	 * ordem com valor abaixo do permitido (evita a divergência tipo FRETE15).
 	 */
 	@Test
-	@DisplayName("Money math: rejeita criação quando desconto combinado excede o teto (28,75% PIX)")
+	@DisplayName("Money math: rejeita criação quando desconto combinado excede o teto (30% PIX)")
 	void createOrder_rejectsDiscountAboveCap() {
 		ProductVariant scenarioVariant = ProductVariant.builder().id(variantId).sku("SKU-123")
 				.price(new BigDecimal("100.00")).stock(100).build();
@@ -323,7 +323,7 @@ var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.cre
 				.thenReturn(new ShippingQuoteVO("Correios", true, false, BigDecimal.ZERO, null,
 						List.of(new com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO("PAC", "Correios PAC",
 								BigDecimal.ZERO, 3, false, null))));
-		// Cupom devolve 30.00 (acima do teto). Com PIX: 30 + 0.05×(100−30)=3.50 = 33.50 > 28.75.
+		// Cupom devolve 30.00 (no teto). Com PIX somado: 30 + 0.05×100 = 5.00 = 35.00 > 30.00 (teto 30%).
 		Coupon coupon = Coupon.builder().code("CUP").build();
 		when(couponService.validate(eq("CUP"), nullable(UUID.class), any(BigDecimal.class), anyList(), anyString()))
 				.thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("30.00")));
