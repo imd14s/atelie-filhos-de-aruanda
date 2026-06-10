@@ -10,10 +10,56 @@ public class AiConfigResponse {
 	private UUID id;
 	private String nomeIa;
 	private String prePrompt;
+	private String provider;
+	private String projectId;
+	private String location;
+	private String model;
+	/** true quando há um Service Account configurado (o segredo em si nunca é exposto). */
+	private boolean serviceAccountConfigured;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
 
 	public AiConfigResponse() {
+	}
+
+	public String getProvider() {
+		return provider;
+	}
+
+	public void setProvider(String provider) {
+		this.provider = provider;
+	}
+
+	public String getProjectId() {
+		return projectId;
+	}
+
+	public void setProjectId(String projectId) {
+		this.projectId = projectId;
+	}
+
+	public String getLocation() {
+		return location;
+	}
+
+	public void setLocation(String location) {
+		this.location = location;
+	}
+
+	public String getModel() {
+		return model;
+	}
+
+	public void setModel(String model) {
+		this.model = model;
+	}
+
+	public boolean isServiceAccountConfigured() {
+		return serviceAccountConfigured;
+	}
+
+	public void setServiceAccountConfigured(boolean serviceAccountConfigured) {
+		this.serviceAccountConfigured = serviceAccountConfigured;
 	}
 
 	public AiConfigResponse(UUID id, String nomeIa, String prePrompt, LocalDateTime createdAt,
