@@ -20,24 +20,25 @@ todas essas atualizações voce tem permissão para atualizar os tests.
 
 # Auditoria de cupom — achados (2026-06-09)
 Crivo: (a) falso positivo — passa pelo motivo errado; (b) construção fraca — assere pouco/tautologia; (c) over-mock — a regra real nunca roda; (d) rótulo falso — [SI]/[SA] sem o ataque correspondente.
+> Todos os 12 corrigidos na branch `fix/coupon-tests-audit` (125/125 nas 7 classes tocadas; backend.sh verde; mergeada na dev em 2026-06-10).
 
 ## 🔴 Crítico — a regra real nunca executa / conta não validada
-[] C1. `backend/.../api/marketing/CouponDDTTest.java:49-91` — controller test com regras de negócio INVENTADAS ("Desconto não pode ser maior que 100%", "Cupom expirado", "Valor mínimo de compra não atingido"…) que não existem no `CouponService`; o serviço é `@MockBean` devolvendo os resultados fabricados → assere que o mock devolve o que mandaram. `expectedHttpStatus` sempre 200 (decorativo); `$.discountAmount` só `.exists()`.
-[] C2. `backend/.../service/subscription/SubscriptionCouponServiceDDTTest.java:69-73` — o teste calcula `isValid` no próprio corpo e faz `when(coupon.isValid()).thenReturn(isValid)`; o `SubscriptionCouponEntity.isValid()` de produção nunca executa (lógica reimplementada no teste).
-[] C3. Desconto de cupom de AFILIADO sem asserção de valor — `AffiliateCouponServiceImpl.validate` calcula `cartTotal*%/100` (5% de 100 = 5,00); `AffiliateCouponServiceDDTTest.java:179-184` chama 5x e assere só `valid()`, nunca `discountAmount()`.
-[] C4. `backend/.../service/marketing/CouponServiceTest.java:96-106` (`validate_Ddt`) — monta o cupom sem `type`/`value` → `calculateDiscount` retorna ZERO em todos os 15 cenários; o teste só checa `valid()`/`message()`, nunca a conta.
+[x] C1. `backend/.../api/marketing/CouponDDTTest.java:49-91` — controller test com regras de negócio INVENTADAS ("Desconto não pode ser maior que 100%", "Cupom expirado", "Valor mínimo de compra não atingido"…) que não existem no `CouponService`; o serviço é `@MockBean` devolvendo os resultados fabricados → assere que o mock devolve o que mandaram. `expectedHttpStatus` sempre 200 (decorativo); `$.discountAmount` só `.exists()`.
+[x] C2. `backend/.../service/subscription/SubscriptionCouponServiceDDTTest.java:69-73` — o teste calcula `isValid` no próprio corpo e faz `when(coupon.isValid()).thenReturn(isValid)`; o `SubscriptionCouponEntity.isValid()` de produção nunca executa (lógica reimplementada no teste).
+[x] C3. Desconto de cupom de AFILIADO sem asserção de valor — `AffiliateCouponServiceImpl.validate` calcula `cartTotal*%/100` (5% de 100 = 5,00); `AffiliateCouponServiceDDTTest.java:179-184` chama 5x e assere só `valid()`, nunca `discountAmount()`.
+[x] C4. `backend/.../service/marketing/CouponServiceTest.java:96-106` (`validate_Ddt`) — monta o cupom sem `type`/`value` → `calculateDiscount` retorna ZERO em todos os 15 cenários; o teste só checa `valid()`/`message()`, nunca a conta.
 
 ## 🟡 Construção fraca — smoke test disfarçado de DDT
-[] W1. `backend/.../api/marketing/CouponControllerTest.java:90-112` — mocka `CouponValidationResult` e o mapper, assere só `status().isOk()` + `verify`; não checa corpo (valid/discount/finalTotal). Os 3 cenários têm asserções idênticas.
-[] W2. `backend/.../persistence/marketing/CouponRepositoryTest.java:62-70` — casos de erro esperam `Exception.class` (tipo mais amplo); passaria por qualquer falha, não prova que foi a CHECK constraint de valor.
-[] W3. `SubscriptionCouponServiceDDTTest.java:249-263` (`generateCoupons`) — assere só `result.size()`; desconto (10%) e validade (30d) do plano nunca conferidos nos cupons gerados.
+[x] W1. `backend/.../api/marketing/CouponControllerTest.java:90-112` — mocka `CouponValidationResult` e o mapper, assere só `status().isOk()` + `verify`; não checa corpo (valid/discount/finalTotal). Os 3 cenários têm asserções idênticas.
+[x] W2. `backend/.../persistence/marketing/CouponRepositoryTest.java:62-70` — casos de erro esperam `Exception.class` (tipo mais amplo); passaria por qualquer falha, não prova que foi a CHECK constraint de valor.
+[x] W3. `SubscriptionCouponServiceDDTTest.java:249-263` (`generateCoupons`) — assere só `result.size()`; desconto (10%) e validade (30d) do plano nunca conferidos nos cupons gerados.
 
 ## 🟠 Rótulo de segurança falso / tautologia
-[] S1. `backend/.../domain/affiliate/model/AffiliateCouponDDTTest.java:143-152` ([SI]) — "teste XSS" com `code("TESTCODE")`, sem payload e sem asserção de XSS.
-[] S2. `SubscriptionCouponServiceDDTTest.java:127-130` ([SI]) — SQLi/XSS com `couponExists=false` → só "não encontrado", igual a typo; repositório mockado, nenhuma defesa de injeção roda.
-[] S3. `SubscriptionCouponServiceDDTTest.java:191-192` (T04 [SA]) — nome diz "bloquear cupom de outra assinatura" mas o teste espera sucesso (`isValid=true`).
-[] S4. Campos decorativos nunca aseridos — `securityLevel`/`expectedErrorType` em `CouponServiceTest.java:90` e enum `SecurityLevel` em `SubscriptionCouponServiceDDTTest.java:38`. Efeito: em `CouponServiceTest`, "Dono diferente" (l.156) e "Cupom exclusivo" (l.170) têm inputs idênticos → duplicata.
-[] S5. `AffiliateCouponDDTTest` T01–T04 e T21–T23 — tautologias de builder (`builder().x(v)` → `assertEquals(v, getX())`).
+[x] S1. `backend/.../domain/affiliate/model/AffiliateCouponDDTTest.java:143-152` ([SI]) — "teste XSS" com `code("TESTCODE")`, sem payload e sem asserção de XSS.
+[x] S2. `SubscriptionCouponServiceDDTTest.java:127-130` ([SI]) — SQLi/XSS com `couponExists=false` → só "não encontrado", igual a typo; repositório mockado, nenhuma defesa de injeção roda.
+[x] S3. `SubscriptionCouponServiceDDTTest.java:191-192` (T04 [SA]) — nome diz "bloquear cupom de outra assinatura" mas o teste espera sucesso (`isValid=true`).
+[x] S4. Campos decorativos nunca aseridos — `securityLevel`/`expectedErrorType` em `CouponServiceTest.java:90` e enum `SecurityLevel` em `SubscriptionCouponServiceDDTTest.java:38`. Efeito: em `CouponServiceTest`, "Dono diferente" (l.156) e "Cupom exclusivo" (l.170) têm inputs idênticos → duplicata.
+[x] S5. `AffiliateCouponDDTTest` T01–T04 e T21–T23 — tautologias de builder (`builder().x(v)` → `assertEquals(v, getX())`).
 
 ## 🟢 Bem construídos (referência do que está certo — não mexer)
 - `CouponServiceDDTTest.validateDDT:576-587` (discountAmount exato) e `DiscountCapDDT:1462-1584` (cap PIX/não-PIX, boundaries, replay FRETE15).
@@ -45,4 +46,14 @@ Crivo: (a) falso positivo — passa pelo motivo errado; (b) construção fraca �
 
 # fase 2
 
-[] adicionar um editor de imagem para mudar o formato para webp e adicionar uma marca dagua no canto superior direito. Java é a biblioteca Thumbnailator, esse sistema ira receber a imagen que o usuario subio para o produto ele ira mudar o formato para webp para deixar-la mais leve sem perde a qualidade, e ira adicionar o logo do projeto como marca dagua no canto superior direito com opacidade de 80%, logo localizado /backend/src/main/resources/logo.png o logo deve ser adicionado antes da modança de formato para webp.
+[x] adicionar um editor de imagem para mudar o formato para webp e adicionar uma marca dagua no canto INFERIOR direito. (branch feat/product-image-watermark-webp — backend.sh verde; mergeada na dev)
+    - ImageProcessingService: recebe a imagem do produto/variante, aplica o logo (classpath:logo.png) como marca d'água no canto inferior direito com opacidade 80% ANTES de converter para WebP (mais leve, qualidade preservada).
+    - Implementado com Scrimage (já no pom) em vez de Thumbnailator — Thumbnailator não escreve WebP; Scrimage faz watermark + encode WebP nativo (cwebp/dwebp).
+    - Escopo: só imagens de produto/variante via MediaStorageProvider.uploadProductImage(); vídeos e demais mídias (review/blog/perfil) seguem upload() cru. Decisão pelo MIME (shouldProcess).
+    - Posição definida como inferior direito (a spec original dizia superior; ajustado por decisão do usuário em 2026-06-10).
+    - Removidos os fallbacks de localhost de application.yml/@Value (env vars obrigatórias; .env provê os valores em dev/prod).
+    - Testes: ImageProcessingServiceDDTTest (magic bytes WebP, posição, dimensões, resiliência); MediaStorageIntegrationTest passou a usar JPEG real no fixture (o upload agora decodifica a imagem).
+
+# fase 3
+
+[] correção do pagamento uma compra de 129 frete 8,89, desconto cupom 32,25, desconto pix 6,45.  total: 99,19, como gerol uma conta de 100,80, todos os tests referentes a processo de pagamento estão comprometidos, é inaceitavel ter tests verdes com esse erro grotesco de logica, isso é pagamento os valores devem ser extritamente verdadeiros, os tests devem ser restritivos para garantir funcionalidade. os tests devem garantir que os calculos estão sendo feito com precisão estamos trabalhando com dinheiro prioridade maxima, todos os tests de ecosistema do pagamento devem ser revisto com olhar de um profissional.
