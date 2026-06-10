@@ -100,7 +100,7 @@ app:
 
   google-shopping:
     feed:
-      base-url: ${GOOGLE_SHOPPING_BASE_URL:http://localhost:3000}
+      base-url: ${GOOGLE_SHOPPING_BASE_URL}
       brand: "Ateliê Filhos de Aruanda"
       store-name: "Ateliê Filhos de Aruanda"
       store-description: "Artigos religiosos e artesanais"
@@ -109,7 +109,15 @@ app:
   storage:
     local:
       path: ${STORAGE_LOCAL_PATH:./uploads}
-      base-url: ${STORAGE_LOCAL_BASE_URL:http://localhost:8000/api/local-media}
+      base-url: ${STORAGE_LOCAL_BASE_URL}
+
+  # Processamento de imagem de produto/variante: marca d'água (logo no canto
+  # inferior direito) + conversão para WebP. Aplica-se SÓ a imagens de produto.
+  image:
+    watermark:
+      opacity: 0.80       # 0.0 a 1.0
+    webp:
+      quality: 82         # WebP lossy, 0 a 100
 
   ai:
     gemini-api-key: ${GEMINI_API_KEY}

@@ -40,7 +40,7 @@ public class LocalMediaController {
 			// Mesma property usada pelo LocalStorageService — o controller monta a
 			// storageKey igualzinho à gravação e procura no media_assets. Se as
 			// duas divergirem (typo, default diferente), o lookup quebra com 404.
-			@Value("${app.storage.local.base-url:http://localhost:8000/api/local-media}") String baseUrl) {
+			@Value("${app.storage.local.base-url}") String baseUrl) {
 		this.localStorageService = localStorageService;
 		this.mediaRepository = mediaRepository;
 		this.baseUrl = baseUrl;

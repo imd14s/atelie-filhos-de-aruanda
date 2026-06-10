@@ -542,7 +542,7 @@ updates.forEach((propertyKey, value) -> {
 				if (!imageFile.isEmpty()) {
 					String fileName = imageFile.getOriginalFilename();
 					if (fileName != null && !cidMap.containsKey(fileName)) {
-						String imageUrl = storageProvider.upload(imageFile);
+						String imageUrl = storageProvider.uploadProductImage(imageFile);
 						cidMap.put(fileName, imageUrl);
 					}
 				}
@@ -975,7 +975,7 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 		if (imageFile == null || imageFile.isEmpty()) {
 			throw new IllegalArgumentException("Arquivo inválido");
 		}
-		String imageUrl = storageProvider.upload(imageFile);
+		String imageUrl = storageProvider.uploadProductImage(imageFile);
 		return ProductImageResponse.ofUrl(imageUrl);
 	}
 
