@@ -50,9 +50,10 @@ describe('MediaEditorModal', () => {
 
         expect(await screen.findByRole('button', { name: /aprovar e aplicar/i })).toBeInTheDocument();
         expect(bgUtil.removeImageBackground).toHaveBeenCalled();
-        // ferramentas de refino disponíveis
+        // ferramentas de refino + mover (zoom/pan) disponíveis
         expect(screen.getByRole('button', { name: /pincel para apagar/i })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /pincel para restaurar/i })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /mover a imagem/i })).toBeInTheDocument();
     });
 
     it('aprovar: gera o arquivo e chama onReplace com o resultado', async () => {
