@@ -46,13 +46,14 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
     private final long maxUploadBytes;
     private final List<String> allowedMimeTypes;
     private final EntityManager entityManager;
+    private final ImageProcessingService imageProcessingService;
 
     public LocalStorageService(JpaMediaAssetRepository repo, MediaPersistenceMapper mapper,
             @Value("${app.storage.local.path:./uploads}") String uploadPath,
-            @Value("${app.storage.local.base-url:http://localhost:8000/api/local-media}") String baseUrl,
+            @Value("${app.storage.local.base-url}") String baseUrl,
             @Value("${app.max-upload-mb:50}") long maxUploadMb,
             @Value("${app.allowed-mime-types:image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime}") String allowedMime,
-            EntityManager entityManager) {
+            EntityManager entityManager, ImageProcessingService imageProcessingService) {
         this.repo = repo;
         this.mapper = mapper;
         this.uploadDir = Paths.get(uploadPath);
@@ -60,6 +61,7 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
         this.maxUploadBytes = maxUploadMb * 1024L * 1024L;
         this.allowedMimeTypes = Arrays.asList(allowedMime.split(","));
         this.entityManager = entityManager;
+        this.imageProcessingService = imageProcessingService;
     }
 
 	@PostConstruct
@@ -185,6 +187,37 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 		} catch (IOException exception) {
 			throw new MediaStorageException("Failed to read multipart file", exception);
 		}
+	}
+
+	@Override
+	public String uploadProductImage(MultipartFile file) {
+		// Imagens de produto/variante recebem marca d'água + WebP; vídeos e demais
+		// tipos seguem o upload normal, sem alteração.
+		if (!imageProcessingService.shouldProcess(file.getContentType())) {
+			return upload(file);
+		}
+		try {
+			byte[] webpBytes = imageProcessingService.processToWebp(file.getBytes());
+			String webpFilename = toWebpFilename(file.getOriginalFilename());
+			MediaAsset asset = upload(webpBytes, webpFilename, "image/webp", true);
+			return asset.getStorageKey();
+		} catch (IOException exception) {
+			throw new MediaStorageException("Failed to process product image to WebP", exception);
+		}
+	}
+
+	/**
+	 * Deriva um nome de arquivo com extensão .webp a partir do nome original,
+	 * preservando o nome base para legibilidade (a unicidade é garantida pelo
+	 * UUID em {@link #generateFilename}).
+	 */
+	private String toWebpFilename(String originalFilename) {
+		if (originalFilename == null || originalFilename.isBlank()) {
+			return "image.webp";
+		}
+		int dotIndex = originalFilename.lastIndexOf('.');
+		String base = dotIndex > 0 ? originalFilename.substring(0, dotIndex) : originalFilename;
+		return base + ".webp";
 	}
 
 	@Override
