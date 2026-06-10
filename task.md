@@ -78,3 +78,12 @@ Crivo: (a) falso positivo — passa pelo motivo errado; (b) construção fraca �
 - (O) `CheckoutServiceDDTTest` — mocka `orderService.createOrder` em todos os cenários; testa orquestração e só assere `status`. Não mente sobre dinheiro (não assere valores do mockOrder). PORÉM cenários de erro `[SI]/[SA]` são tautológicos: `doThrow(...)` → `assertThrows(Exception)` "sem validar mensagem". Recomendação futura: mover defesas de injeção para teste real de `CheckoutValidationService`.
 - (O) `CheckoutDDTTest`, `CheckoutControllerTest`/`IntegrationTest`, `CheckoutSecurityDDTTest`, `PaymentControllerIntegrationTest` — mockam serviços na camada de controller (apropriado para teste de controller, desde que não afirmem validar a conta).
 - (W) FE `CheckoutPage.test.tsx` — `createOrder` mockado; assere só `cardId`/`paymentMethod`, não os campos de dinheiro (math coberto em `checkoutCalculations.test.ts`).
+
+## Auditoria quantitativa (por que a suíte ficava verde com o bug)
+- **~950 testes de pagamento executados; só ~26 verificam a aritmética do dinheiro** (valor exato de desconto/finalTotal/valor cobrado). O resto valida entrada inválida, exceções, segurança, boundary e plumbing — nada disso pega 100,80 vs 99,19.
+- Provas: `CouponServiceDDTTest` (130 testes, só ~4 asseram `discountAmount` exato; 16 só `valid()`/`message()`); `PaymentServiceDDTTest` (50) + `PaymentProcessingDDTTest` (50) testavam o MESMO `PaymentService` sem travar o valor cobrado; 73 linhas `assertThrows`; `AffiliateCouponDDTTest` com tautologias de Lombok.
+
+## Consolidação (cortar redundância — autorizado pelo usuário)
+- [x] **Removido `PaymentProcessingDDTTest` (50 testes)** — matriz paralela e mais fraca do mesmo `PaymentService`; cobertura subsumida por `PaymentServiceDDTTest` (PIX/cartão/cartão-salvo/parcelas/segurança, agora com captor de valor) + `MercadoPagoGatewayAdapterDDTTest`/`MercadoPagoPaymentWebhookDDTTest` (refund, webhook, `findByExternalId`). Nenhuma cobertura real perdida.
+- [x] **`AffiliateCouponDDTTest`**: removido bloco `BasicMethods` (T25 builder-independente, T26 toString, T27 equals/hashCode) — testavam Lombok, não regra de negócio. Mantida a validação real de desconto máximo (5%).
+- Princípio: dinheiro precisa de teste que RODE A CONTA e trave o valor; multiplicar casos de erro/boundary só incha a suíte. Foco em lógica, não em variações negativas.

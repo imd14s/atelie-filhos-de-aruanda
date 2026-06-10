@@ -219,48 +219,4 @@ class AffiliateCouponDDTTest {
             assertNull(coupon.getDiscountPercentage());
 		}
 	}
-
-	@Nested
-	@DisplayName("Testes de Imutabilidade e Metodos Basicos")
-	class BasicMethods {
-
-		@Test
-		@DisplayName("[CF] T25: Builder cria objetos independentes")
-		void builderCreatesIndependentObjects() {
-			UUID affiliateId = UUID.randomUUID();
-			AffiliateCoupon coupon1 = AffiliateCoupon.builder().affiliateId(affiliateId)
-					.discountPercentage(new BigDecimal("3.00")).build();
-
-			AffiliateCoupon coupon2 = AffiliateCoupon.builder().affiliateId(affiliateId)
-					.discountPercentage(new BigDecimal("5.00")).build();
-
-			assertNotEquals(coupon1.getDiscountPercentage(), coupon2.getDiscountPercentage());
-		}
-
-		@Test
-		@DisplayName("[CF] T26: toString nao lanca excecao")
-		void toStringWorks() {
-			AffiliateCoupon coupon = AffiliateCoupon.builder().id(UUID.randomUUID())
-					.discountPercentage(new BigDecimal("5.00")).build();
-
-			assertNotNull(coupon.toString());
-		}
-
-		@Test
-		@DisplayName("[CF] T27: equals e hashCode funcionam")
-		void equalsAndHashCode() {
-        UUID id = UUID.randomUUID();
-            UUID affiliateId = UUID.randomUUID();
-            String code = "TESTCODE";
-
-            AffiliateCoupon coupon1 = AffiliateCoupon.builder().id(id).affiliateId(affiliateId).code(code)
-                    .active(true).usedCount(0).usageLimitPerUser(null).build();
-
-            AffiliateCoupon coupon2 = AffiliateCoupon.builder().id(id).affiliateId(affiliateId).code(code)
-                    .active(true).usedCount(0).usageLimitPerUser(null).build();
-
-			assertEquals(coupon1, coupon2);
-			assertEquals(coupon1.hashCode(), coupon2.hashCode());
-		}
-	}
 }
