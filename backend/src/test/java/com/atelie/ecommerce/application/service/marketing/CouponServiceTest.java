@@ -87,7 +87,7 @@ class CouponServiceTest {
 			BigDecimal minPurchase, UUID ownerId, List<UUID> validProductIds, BigDecimal cartTotal,
 			List<String> cartProductIds, UUID currentUserId, Boolean isPublic, Boolean requiresSubscription,
 			Integer usageLimitPerUser, Integer userUsageCount, boolean hasActiveSubscription, boolean expectedValid,
-			String expectedMessage, String expectedErrorType, String securityLevel) {
+			String expectedMessage) {
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -95,6 +95,10 @@ class CouponServiceTest {
 	void validate_Ddt(ValidateTestCase testCase) {
 		Coupon coupon = new Coupon();
 		coupon.setCode(CODE);
+		// PERCENTAGE 10% — sem type/value a conta (calculateDiscount) nunca rodava e
+		// o desconto vinha sempre ZERO; com tipo/valor reais o caminho de cálculo é exercitado.
+		coupon.setType(Coupon.CouponType.PERCENTAGE);
+		coupon.setValue(new BigDecimal("10"));
 		coupon.setEndDate(testCase.endDate);
 		coupon.setUsageLimit(testCase.usageLimit);
 		coupon.setUsedCount(testCase.usedCount != null ? testCase.usedCount : 0);
@@ -132,7 +136,11 @@ class CouponServiceTest {
 				testCase.cartProductIds);
 
 		assertEquals(testCase.expectedValid, result.valid(), testCase.description);
-		if (!testCase.expectedValid) {
+		if (testCase.expectedValid) {
+			// Todos os cenários válidos usam cartTotal=100 → 10% = R$ 10,00 (a conta tem de bater).
+			assertEquals(0, new BigDecimal("10.00").compareTo(result.discountAmount()),
+					testCase.description + " — desconto 10% de 100 deve ser 10,00");
+		} else {
 			assertEquals(testCase.expectedMessage, result.message());
 		}
 	}
@@ -143,55 +151,49 @@ class CouponServiceTest {
 		UUID prodB = UUID.randomUUID();
 
 		return Stream.of(Arguments.of(new ValidateTestCase("Válido - Sem restrições", null, null, null, null, null,
-				null, BigDecimal.valueOf(100), null, USER_ID, null, null, null, null, false, true, null, null, "LOW")),
+				null, BigDecimal.valueOf(100), null, USER_ID, null, null, null, null, false, true, null)),
 				Arguments.of(new ValidateTestCase("Erro - Expirado", LocalDateTime.now().minusDays(1), null, null, null,
 						null, null, BigDecimal.valueOf(100), null, USER_ID, null, null, null, null, false, false,
-						"Este cupom expirou.", "EXPIRED", "MEDIUM")),
+						"Este cupom expirou.")),
 				Arguments.of(new ValidateTestCase("Erro - Limite de uso", null, 5, 5, null, null, null,
 						BigDecimal.valueOf(100), null, USER_ID, null, null, null, null, false, false,
-						"Este cupom atingiu o limite de uso.", "USAGE_LIMIT_REACHED", "MEDIUM")),
+						"Este cupom atingiu o limite de uso.")),
 				Arguments.of(new ValidateTestCase("Erro - Valor mínimo", null, null, null, BigDecimal.valueOf(200),
 						null, null, BigDecimal.valueOf(100), null, USER_ID, null, null, null, null, false, false,
-						"Valor mínimo para este cupom: R$ 200", "MIN_PURCHASE_NOT_MET", "LOW")),
+						"Valor mínimo para este cupom: R$ 200")),
 				Arguments.of(new ValidateTestCase("Erro - Dono diferente (isPublic=false)", null, null, null, null,
 						otherUser, null, BigDecimal.valueOf(100), null, USER_ID, false, null, null, null, false, false,
-						"Este cupom é exclusivo.", "OWNER_MISMATCH", "MEDIUM")),
+						"Este cupom é exclusivo.")),
 				Arguments.of(new ValidateTestCase("Erro - Produtos específicos (carrinho vazio)", null, null, null,
 						null, null, List.of(prodA), BigDecimal.valueOf(100), null, USER_ID, null, null, null, null,
-						false, false, "Este cupom é válido apenas para produtos específicos.", "PRODUCT_RESTRICTION",
-						"LOW")),
+						false, false, "Este cupom é válido apenas para produtos específicos.")),
 				Arguments.of(new ValidateTestCase("Erro - Produto não permitido (inclui ID inválido)", null, null, null,
 						null, null, List.of(prodA), BigDecimal.valueOf(100), List.of(prodB.toString(), "invalid-uuid"),
 						USER_ID, null, null, null, null, false, false,
-						"Este cupom não é válido para os produtos no seu carrinho.", "PRODUCT_NOT_ALLOWED", "MEDIUM")),
+						"Este cupom não é válido para os produtos no seu carrinho.")),
 				Arguments.of(new ValidateTestCase("Sucesso - Produto permitido", null, null, null, null, null,
 						List.of(prodA), BigDecimal.valueOf(100), List.of(prodA.toString()), USER_ID, null, null, null,
-						null, false, true, null, null, "LOW")),
-				Arguments.of(new ValidateTestCase("Erro - Cupom exclusivo (não é owner)", null, null, null, null,
-						otherUser, null, BigDecimal.valueOf(100), null, USER_ID, false, null, null, null, false, false,
-						"Este cupom é exclusivo.", "EXCLUSIVE_COUPON", "MEDIUM")),
+						null, false, true, null)),
 				Arguments.of(new ValidateTestCase("Sucesso - Cupom público (isPublic=true)", null, null, null, null,
 						otherUser, null, BigDecimal.valueOf(100), null, USER_ID, true, null, null, null, false, true,
-						null, null, "LOW")),
+						null)),
 				Arguments.of(new ValidateTestCase("Erro - Requer assinatura (sem assinatura)", null, null, null, null,
 						null, null, BigDecimal.valueOf(100), null, USER_ID, null, true, null, null, false, false,
-						"Este cupom requer assinatura ativa.", "SUBSCRIPTION_REQUIRED", "MEDIUM")),
+						"Este cupom requer assinatura ativa.")),
 				Arguments.of(new ValidateTestCase("Sucesso - Requer assinatura (com assinatura)", null, null, null,
 						null, null, null, BigDecimal.valueOf(100), null, USER_ID, null, true, null, null, true, true,
-						null, null, "LOW")),
+						null)),
 				Arguments.of(new ValidateTestCase("Erro - Limite por usuário atingido", null, null, null, null, null,
 						null, BigDecimal.valueOf(100), null, USER_ID, null, null, 2, 2, false, false,
-						"Você atingiu o limite de uso deste cupom.", "USER_USAGE_LIMIT_REACHED", "MEDIUM")),
+						"Você atingiu o limite de uso deste cupom.")),
 				Arguments.of(new ValidateTestCase("Sucesso - Limite por usuário não atingido", null, null, null, null,
-						null, null, BigDecimal.valueOf(100), null, USER_ID, null, null, 3, 1, false, true, null, null,
-						"LOW")),
+						null, null, BigDecimal.valueOf(100), null, USER_ID, null, null, 3, 1, false, true, null)),
 				Arguments.of(new ValidateTestCase("Sucesso - isPublic=true + requiresSubscription=true + assinatura",
 						null, null, null, null, otherUser, null, BigDecimal.valueOf(100), null, USER_ID, true, true,
-						null, null, true, true, null, null, "LOW")),
+						null, null, true, true, null)),
 				Arguments.of(new ValidateTestCase("Erro - isPublic=true + requiresSubscription=true + sem assinatura",
 						null, null, null, null, otherUser, null, BigDecimal.valueOf(100), null, USER_ID, true, true,
-						null, null, false, false, "Este cupom requer assinatura ativa.", "SUBSCRIPTION_REQUIRED",
-						"MEDIUM")));
+						null, null, false, false, "Este cupom requer assinatura ativa.")));
 	}
 
   @Test
