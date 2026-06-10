@@ -35,15 +35,30 @@ class SubscriptionCouponServiceDDTTest {
     @InjectMocks
     private SubscriptionCouponService service;
 
-    enum SecurityLevel {
-        LOW, MEDIUM, HIGH
+    /**
+     * Builds a real (non-mock) SubscriptionCouponEntity so the production
+     * {@link SubscriptionCouponEntity#isValid()} runs for real — the service
+     * branches on it, so mocking isValid() would test the test's own copy of the
+     * rule, not the code under test.
+     */
+    private static SubscriptionCouponEntity coupon(String code, boolean active, Integer maxUsageCount,
+            Integer usageCount, LocalDateTime expiresAt, BigDecimal discountPercentage) {
+        return SubscriptionCouponEntity.builder()
+                .subscriptionCouponId(UUID.randomUUID())
+                .code(code)
+                .active(active)
+                .maxUsageCount(maxUsageCount)
+                .usageCount(usageCount)
+                .expiresAt(expiresAt)
+                .discountPercentage(discountPercentage)
+                .discountFixed(null)
+                .build();
     }
 
-    record ValidateCouponScenario(String description, String code, UUID subscriptionId, 
-            UUID targetSubscriptionId, boolean couponExists, boolean isActive, 
+    record ValidateCouponScenario(String description, String code, UUID subscriptionId,
+            UUID targetSubscriptionId, boolean couponExists, boolean isActive,
             Integer maxUsageCount, Integer usageCount, LocalDateTime expiresAt,
-            boolean isValidExpected, String expectedMessageContains, 
-            SecurityLevel securityLevel) {
+            boolean isValidExpected, String expectedMessageContains) {
     }
 
     @Nested
@@ -53,30 +68,15 @@ class SubscriptionCouponServiceDDTTest {
         @ParameterizedTest(name = "{0}")
         @MethodSource("provideValidateCouponScenarios")
         void validateCoupon_Scenarios(ValidateCouponScenario scenario) {
-            UUID subscriptionId = scenario.targetSubscriptionId() != null 
-                    ? scenario.targetSubscriptionId() 
+            UUID subscriptionId = scenario.targetSubscriptionId() != null
+                    ? scenario.targetSubscriptionId()
                     : UUID.randomUUID();
-            
+
             if (scenario.couponExists()) {
-                SubscriptionCouponEntity coupon = mock(SubscriptionCouponEntity.class);
-                when(coupon.getSubscriptionCouponId()).thenReturn(UUID.randomUUID());
-                when(coupon.getCode()).thenReturn(scenario.code());
-                when(coupon.getActive()).thenReturn(scenario.isActive());
-                when(coupon.getMaxUsageCount()).thenReturn(scenario.maxUsageCount());
-                when(coupon.getUsageCount()).thenReturn(scenario.usageCount());
-                when(coupon.getExpiresAt()).thenReturn(scenario.expiresAt());
-                
-                boolean isValid = scenario.isActive() && (scenario.maxUsageCount() == null 
-                        || scenario.usageCount() == null 
-                        || scenario.usageCount() < scenario.maxUsageCount())
-                        && (scenario.expiresAt() == null || scenario.expiresAt().isAfter(LocalDateTime.now()));
-                when(coupon.isValid()).thenReturn(isValid);
-                
-                if (isValid) {
-                    when(coupon.getDiscountPercentage()).thenReturn(new BigDecimal("10.00"));
-                    when(coupon.getDiscountFixed()).thenReturn(null);
-                }
-                
+                // Real entity → production isValid() decides expiry/usage/active.
+                SubscriptionCouponEntity coupon = coupon(scenario.code(), scenario.isActive(),
+                        scenario.maxUsageCount(), scenario.usageCount(), scenario.expiresAt(),
+                        new BigDecimal("10.00"));
                 when(couponRepository.findByCodeAndSubscriptionId(scenario.code(), subscriptionId))
                         .thenReturn(Optional.of(coupon));
             } else {
@@ -84,13 +84,18 @@ class SubscriptionCouponServiceDDTTest {
                         .thenReturn(Optional.empty());
             }
 
+            UUID calledSubscriptionId = scenario.targetSubscriptionId() != null
+                    ? subscriptionId : scenario.subscriptionId();
             SubscriptionCouponService.CouponValidationResult result = service.validateCoupon(
-                    scenario.code(), scenario.targetSubscriptionId() != null ? subscriptionId : scenario.subscriptionId());
+                    scenario.code(), calledSubscriptionId);
 
             assertNotNull(result);
-            
+
             if (scenario.isValidExpected()) {
                 assertTrue(result.valid(), "Expected valid coupon but got: " + result.message());
+                // Valid path must surface the entity discount (the "conta"), not a mocked value.
+                assertEquals(0, new BigDecimal("10.00").compareTo(result.discountPercentage()),
+                        "cupom válido deve retornar o desconto real da entidade (10%)");
             } else {
                 assertFalse(result.valid(), "Expected invalid coupon");
                 if (scenario.expectedMessageContains() != null) {
@@ -98,6 +103,10 @@ class SubscriptionCouponServiceDDTTest {
                             "Message should contain: " + scenario.expectedMessageContains());
                 }
             }
+
+            // Injection-safety at the unit level: the (possibly malicious) code is passed
+            // verbatim to the repository as a bound parameter — never string-interpolated.
+            verify(couponRepository).findByCodeAndSubscriptionId(eq(scenario.code()), eq(calledSubscriptionId));
         }
 
         static Stream<ValidateCouponScenario> provideValidateCouponScenarios() {
@@ -109,25 +118,25 @@ class SubscriptionCouponServiceDDTTest {
 
             return Stream.of(
                 new ValidateCouponScenario("T01: [CF] Validar cupom válido", "AFDA-ABCD1234", sub1, sub1,
-                    true, true, 5, 0, futureDate, true, null, SecurityLevel.LOW),
+                    true, true, 5, 0, futureDate, true, null),
                 new ValidateCouponScenario("T02: [CF] Validar cupom no limite de uso (1 restante)", "AFDA-ABCD1235", sub1, sub1,
-                    true, true, 1, 0, futureDate, true, null, SecurityLevel.LOW),
+                    true, true, 1, 0, futureDate, true, null),
                 new ValidateCouponScenario("T03: [FE] Cupom expirado", "AFDA-ABCD1236", sub1, sub1,
-                    true, true, 5, 0, expiredDate, false, "expirado", SecurityLevel.LOW),
+                    true, true, 5, 0, expiredDate, false, "expirado"),
                 new ValidateCouponScenario("T04: [FE] Cupom com uso máximo atingido", "AFDA-ABCD1237", sub1, sub1,
-                    true, true, 2, 2, futureDate, false, "utilizado", SecurityLevel.LOW),
+                    true, true, 2, 2, futureDate, false, "utilizado"),
                 new ValidateCouponScenario("T05: [FE] Cupom inativo", "AFDA-ABCD1238", sub1, sub1,
-                    true, false, 5, 0, futureDate, false, "inativo", SecurityLevel.LOW),
+                    true, false, 5, 0, futureDate, false, "inativo"),
                 new ValidateCouponScenario("T06: [FE] Cupom inexistente", "AFDA-UNKNOWN", sub1, sub1,
-                    false, true, 5, 0, futureDate, false, "não encontrado", SecurityLevel.LOW),
+                    false, true, 5, 0, futureDate, false, "não encontrado"),
                 new ValidateCouponScenario("T07: [BC] Cupom com uso máximo 1 já usado", "AFDA-ABCD1239", sub1, sub1,
-                    true, true, 1, 1, futureDate, false, "utilizado", SecurityLevel.LOW),
+                    true, true, 1, 1, futureDate, false, "utilizado"),
                 new ValidateCouponScenario("T08: [SA] Cupom de outra assinatura (access denied)", "AFDA-ABCD1240", sub1, sub2,
-                    false, true, 5, 0, futureDate, false, "não encontrado", SecurityLevel.HIGH),
-                new ValidateCouponScenario("T09: [SI] SQL Injection no código do cupom", "' OR '1'='1", sub1, sub1,
-                    false, true, 5, 0, futureDate, false, "não encontrado", SecurityLevel.HIGH),
-                new ValidateCouponScenario("T10: [SI] XSS no código do cupom", "<script>alert('xss')</script>", sub1, sub1,
-                    false, true, 5, 0, futureDate, false, "não encontrado", SecurityLevel.HIGH));
+                    false, true, 5, 0, futureDate, false, "não encontrado"),
+                new ValidateCouponScenario("T09: [SI] SQL Injection no código é bound param (não encontrado)", "' OR '1'='1", sub1, sub1,
+                    false, true, 5, 0, futureDate, false, "não encontrado"),
+                new ValidateCouponScenario("T10: [SI] XSS no código é bound param (não encontrado)", "<script>alert('xss')</script>", sub1, sub1,
+                    false, true, 5, 0, futureDate, false, "não encontrado"));
         }
     }
 
@@ -143,17 +152,18 @@ class SubscriptionCouponServiceDDTTest {
         @ParameterizedTest(name = "{0}")
         @MethodSource("provideUseCouponScenarios")
         void useCoupon_Scenarios(UseCouponScenario scenario) {
-            UUID subscriptionId = scenario.targetSubscriptionId() != null 
-                    ? scenario.targetSubscriptionId() 
+            UUID subscriptionId = scenario.targetSubscriptionId() != null
+                    ? scenario.targetSubscriptionId()
                     : UUID.randomUUID();
-            
+
             if (scenario.couponExists()) {
-                SubscriptionCouponEntity coupon = mock(SubscriptionCouponEntity.class);
-                when(coupon.isValid()).thenReturn(scenario.isValid());
-                
+                // Real entity → markAsUsed()/isValid() run for real on the use path.
+                LocalDateTime expiresAt = scenario.isValid() ? LocalDateTime.now().plusDays(30)
+                        : LocalDateTime.now().minusDays(1);
+                SubscriptionCouponEntity coupon = coupon(scenario.code(), true, 1, 0, expiresAt,
+                        new BigDecimal("10.00"));
                 when(couponRepository.findByCodeAndSubscriptionId(scenario.code(), subscriptionId))
                         .thenReturn(Optional.of(coupon));
-                
                 if (scenario.isValid()) {
                     when(couponRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
                 }
@@ -162,25 +172,22 @@ class SubscriptionCouponServiceDDTTest {
                         .thenReturn(Optional.empty());
             }
 
-            boolean result = service.useCoupon(scenario.code(), 
+            boolean result = service.useCoupon(scenario.code(),
                     scenario.targetSubscriptionId() != null ? subscriptionId : scenario.subscriptionId());
 
-            if (scenario.expectedResult() != null) {
-                assertFalse(result);
+            if (scenario.couponExists() && scenario.isValid()) {
+                assertTrue(result);
+                verify(couponRepository).save(any());
             } else {
-                if (scenario.couponExists() && scenario.isValid()) {
-                    assertTrue(result);
-                    verify(couponRepository).save(any());
-                } else {
-                    assertFalse(result);
-                }
+                assertFalse(result);
+                verify(couponRepository, never()).save(any());
             }
         }
 
         static Stream<UseCouponScenario> provideUseCouponScenarios() {
             UUID sub1 = UUID.randomUUID();
             UUID sub2 = UUID.randomUUID();
-            
+
             return Stream.of(
                 new UseCouponScenario("T01: [CF] Usar cupom válido", "AFDA-ABCD1234", sub1, sub1,
                     true, true, null),
@@ -188,12 +195,14 @@ class SubscriptionCouponServiceDDTTest {
                     false, false, null),
                 new UseCouponScenario("T03: [FE] Usar cupom inválido (expirado)", "AFDA-ABCD1235", sub1, sub1,
                     true, false, null),
-                new UseCouponScenario("T04: [SA] Usar cupom de outra assinatura", "AFDA-ABCD1236", sub1, sub2,
-                    true, true, null));
+                // [SA] cupom pertence a sub1, mas o caller passa sub2 → não encontrado nessa
+                // assinatura → uso negado. (access denied de verdade, não sucesso.)
+                new UseCouponScenario("T04: [SA] Usar cupom de outra assinatura é negado", "AFDA-ABCD1236", sub1, sub2,
+                    false, false, null));
         }
     }
 
-    record GetCouponsScenario(String description, UUID subscriptionId, 
+    record GetCouponsScenario(String description, UUID subscriptionId,
             boolean hasCoupons, Class<? extends Exception> expectedError) {
     }
 
@@ -205,11 +214,8 @@ class SubscriptionCouponServiceDDTTest {
         @MethodSource("provideGetCouponsScenarios")
         void getCouponsBySubscription_Scenarios(GetCouponsScenario scenario) {
             if (scenario.hasCoupons()) {
-                SubscriptionCouponEntity coupon = mock(SubscriptionCouponEntity.class);
-                when(coupon.getSubscriptionCouponId()).thenReturn(UUID.randomUUID());
-                when(coupon.getCode()).thenReturn("AFDA-ABCD1234");
-                when(coupon.getActive()).thenReturn(true);
-                
+                SubscriptionCouponEntity coupon = coupon("AFDA-ABCD1234", true, 1, 0,
+                        LocalDateTime.now().plusDays(30), new BigDecimal("10.00"));
                 when(couponRepository.findBySubscriptionIdAndActiveTrue(scenario.subscriptionId()))
                         .thenReturn(List.of(coupon));
             } else {
@@ -229,7 +235,7 @@ class SubscriptionCouponServiceDDTTest {
 
         static Stream<GetCouponsScenario> provideGetCouponsScenarios() {
             UUID sub1 = UUID.randomUUID();
-            
+
             return Stream.of(
                 new GetCouponsScenario("T01: [CF] Listar cupons ativos", sub1, true, null),
                 new GetCouponsScenario("T02: [CF] Lista vazia (sem cupons)", sub1, false, null));
@@ -253,7 +259,7 @@ class SubscriptionCouponServiceDDTTest {
                 when(plan.getCouponBundleCount()).thenReturn(scenario.expectedCouponCount() > 0 ? 3 : 0);
                 when(plan.getCouponDiscountPercentage()).thenReturn(new BigDecimal("10.00"));
                 when(plan.getCouponValidityDays()).thenReturn(30);
-                
+
                 when(couponRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
             }
 
@@ -261,6 +267,17 @@ class SubscriptionCouponServiceDDTTest {
 
             assertNotNull(result);
             assertEquals(scenario.expectedCouponCount(), result.size());
+
+            // Não basta a contagem: cada cupom gerado deve sair com o desconto do plano (10%),
+            // validade do plano (30 dias) e maxUsageCount=1, ativo — a "conta" da geração.
+            for (SubscriptionCouponEntity generated : result) {
+                assertEquals(0, new BigDecimal("10.00").compareTo(generated.getDiscountPercentage()),
+                        "cupom gerado deve herdar o desconto do plano");
+                assertEquals(30, generated.getValidityDays(), "cupom gerado deve herdar a validade do plano");
+                assertEquals(1, generated.getMaxUsageCount(), "cupom de assinatura nasce com 1 uso");
+                assertTrue(generated.getActive(), "cupom gerado nasce ativo");
+                assertNotNull(generated.getCode(), "cupom gerado deve ter código");
+            }
         }
 
         static Stream<GenerateCouponsScenario> provideGenerateCouponsScenarios() {
@@ -277,7 +294,7 @@ class SubscriptionCouponServiceDDTTest {
             lenient().when(planNoBundle.getCouponBundleCount()).thenReturn(0);
             lenient().when(planNoBundle.getCouponDiscountPercentage()).thenReturn(BigDecimal.ZERO);
             lenient().when(planNoBundle.getCouponValidityDays()).thenReturn(30);
-            
+
             return Stream.of(
                 new GenerateCouponsScenario("T01: [CF] Gerar cupons para assinatura", sub, null, 3),
                 new GenerateCouponsScenario("T02: [FE] Assinatura sem bundle de cupons", subNoBundle, null, 0));
