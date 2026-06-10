@@ -133,6 +133,17 @@ describe('ProductPage', () => {
         expect(screen.getByText(/R\$\s*45,90/)).toBeInTheDocument();
     });
 
+// Regressão: a imagem principal deve usar `object-contain` (igual ao card),
+  // para que imagens estreitas/altas apareçam inteiras, sem corte (`object-cover`).
+  it('should render the main image with object-contain so tall/narrow images are not cropped', async () => {
+      renderWithProviders(<ProductPage />);
+      await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument(), { timeout: 5000 });
+
+      const mainImage = await screen.findByTestId('main-image');
+      expect(mainImage).toHaveClass('object-contain');
+      expect(mainImage).not.toHaveClass('object-cover');
+  });
+
 it('should handle variant selection', async () => {
     renderWithProviders(<ProductPage />);
     await screen.findByText(/Pai Azul/i);
