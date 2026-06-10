@@ -142,7 +142,7 @@ const CheckoutPage: React.FC = () => {
     const subtotal = Array.isArray(cart) ? cart.reduce((accumulator, item) => accumulator + (item.price * item.quantity), 0) : 0;
     const discount = calculateCouponDiscount(cart as CartItemForTotals[], appliedCoupon);
     const effectivePixDiscountPercent = config?.pix?.discountPercent ?? 0;
-    const pixDiscount = calculatePixDiscount(subtotal, discount, formData.metodoPagamento, effectivePixDiscountPercent, !!user.id);
+    const pixDiscount = calculatePixDiscount(subtotal, formData.metodoPagamento, effectivePixDiscountPercent, !!user.id);
     const total = calculateFinalTotal(subtotal, currentShipping?.price || 0, discount, pixDiscount);
     const hasJ3Flex = shippingOptions.some(o => o.providerCode === J3FLEX_PROVIDER_CODE);
 
@@ -474,7 +474,7 @@ const handleRemoveCoupon = () => {
 
   // Reatividade: Re-validar cupom automaticamente se o subtotal, quantidade de itens
   // ou método de pagamento mudar. A mudança de método de pagamento altera o cap
-  // de desconto (25% para cartão, 28.75% para PIX), portanto o cupom deve ser
+  // de desconto (25% para cartão, 30% para PIX), portanto o cupom deve ser
   // re-validado para garantir que o desconto não exceda o novo cap.
   // NÃO incluir validateCurrentCoupon nas deps: sua identidade muda a cada referência nova
   // de `cart` no useCallback original, o que dispararia re-validações redundantes a cada render.

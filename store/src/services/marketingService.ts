@@ -101,7 +101,7 @@ const marketingService = {
    * @param _userId       - User ID (unused - backend extracts from JWT)
    * @param cartTotal     - Cart total (sent as "total" to backend)
    * @param productIds    - Optional product IDs (sent as "items" to backend)
-   * @param paymentMethod - Optional payment method ("pix" or "card") — determines cap (28.75% vs 25%)
+   * @param paymentMethod - Optional payment method ("pix" or "card") — determines cap (30% vs 25%)
    * @returns Promise with validated and normalized Coupon object
    * @throws Error with a friendly pt-BR message when the backend rejects the coupon
    */
