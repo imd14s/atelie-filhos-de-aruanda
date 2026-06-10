@@ -4,6 +4,30 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Backend não sobe: duas migrations com a mesma versão 2 (Java + SQL) (2026-06-09)
+
+### Problema Identificado
+No boot em produção: `org.flywaydb.core.api.FlywayException: Found more than one migration with version 2`, apontando uma migration JDBC e a SQL `V2__backfill_category_slugs.sql`. O container `atelie_backend` não iniciava.
+
+### Causa Raiz
+O Flyway varre Java e SQL no **mesmo namespace** `db/migration` (Java em `src/main/java/db/migration`, SQL em `src/main/resources/db/migration`). Já existia `V2__Backfill_variant_slugs.java` (commit 9280b4a7, backfill de slug de variantes, já aplicada nos ambientes). O commit 341fce3c adicionou `V2__backfill_category_slugs.sql` **reusando a versão 2** → colisão de versão.
+
+Por que passou no CI: o profile de teste tem `flyway.enabled: false` (usa `ddl-auto`), então a suíte (4000+ testes) **não exercita o Flyway**. O conflito só surge no boot real (`flyway.enabled: true`).
+
+### Correção
+Renomeada a migration nova (categorias) `V2__backfill_category_slugs.sql` → `V3__backfill_category_slugs.sql` (via `git mv`; cabeçalho interno alinhado). A V2 Java (variantes), já registrada no `flyway_schema_history`, ficou intacta. Mudança aditiva, sem tocar dados já migrados.
+
+### Validação
+Versões agora distintas: V1, V2 (java/variantes), V3 (sql/categorias). Nenhuma referência ao nome antigo no código. O erro de versão duplicada não pode recorrer.
+
+### Branch/Worktree
+`fix/flyway-duplicate-v2` (worktree a partir de `dev`).
+
+### Lição
+Java e SQL migrations compartilham o espaço de versões do Flyway. Ao criar nova migration, conferir o **maior número existente em AMBOS** `src/main/java/db/migration` e `src/main/resources/db/migration` — não só o diretório SQL. E lembrar que `flyway.enabled: false` nos testes significa que conflitos de migration **nunca** são pegos pela suíte; validação de migration exige boot com Flyway ligado contra Postgres.
+
+---
+
 ## Fix - Busca do header não casava cor/tamanho/plural/1 letra: native to_tsvector frágil (2026-06-09)
 
 ### Problema Identificado

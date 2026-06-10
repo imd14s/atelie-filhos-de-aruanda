@@ -1,5 +1,5 @@
 -- =============================================================================
--- V2__backfill_category_slugs.sql
+-- V3__backfill_category_slugs.sql
 --
 -- Backfill de slug para categorias legadas com slug nulo/vazio.
 --
