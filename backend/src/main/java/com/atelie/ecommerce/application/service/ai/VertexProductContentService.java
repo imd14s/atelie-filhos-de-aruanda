@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.ai;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -9,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StreamUtils;
 import org.springframework.web.client.RestClient;
 
 import com.atelie.ecommerce.application.service.config.AiConfigService;
@@ -34,7 +36,10 @@ import com.sksamuel.scrimage.webp.WebpWriter;
 public class VertexProductContentService {
 
 	private static final int MAX_IMAGE_SIDE = 1024;
-	private static final int MAX_OUTPUT_TOKENS = 1024;
+	/** Teto de tokens de saída. Alto o bastante p/ descrição longa + "thinking" do gemini-2.5. */
+	private static final int MAX_OUTPUT_TOKENS = 8192;
+	/** Tamanho máximo do trecho da resposta crua exposto em logs/erros (diagnóstico). */
+	private static final int RESPONSE_SNIPPET_LIMIT = 1200;
 	private static final String CONFIG_NAME = "Gemini";
 
 	private final AiConfigService aiConfigService;
@@ -167,16 +172,26 @@ public class VertexProductContentService {
 
 	/** Chama o Vertex e extrai {title, description} do JSON estruturado retornado. */
 	private GeneratedContent callVertex(String url, String accessToken, Map<String, Object> requestBody) {
+		String responseRaw;
 		try {
-			String responseRaw = restClient.post().uri(url).header("Authorization", "Bearer " + accessToken)
-					.contentType(MediaType.APPLICATION_JSON).body(requestBody).retrieve().body(String.class);
-			return parseVertexResponse(responseRaw);
+			// exchange() dá acesso ao corpo cru SEMPRE (inclusive em 4xx/5xx), para diagnóstico.
+			responseRaw = restClient.post().uri(url).header("Authorization", "Bearer " + accessToken)
+					.contentType(MediaType.APPLICATION_JSON).body(requestBody).exchange((request, response) -> {
+						String body = StreamUtils.copyToString(response.getBody(), StandardCharsets.UTF_8);
+						if (response.getStatusCode().isError()) {
+							log.error("Vertex HTTP {} — corpo cru: {}", response.getStatusCode().value(), body);
+							throw new BusinessException("Vertex retornou HTTP " + response.getStatusCode().value()
+									+ ". Resposta: " + snippet(body));
+						}
+						return body;
+					});
 		} catch (BusinessException businessException) {
 			throw businessException;
 		} catch (Exception exception) {
-			log.error("Erro ao chamar o Vertex AI", exception);
-			throw new BusinessException("Falha ao gerar conteúdo via Vertex: " + exception.getMessage());
+			log.error("Falha de comunicação com o Vertex AI", exception);
+			throw new BusinessException("Falha ao comunicar com o Vertex: " + exception.getMessage());
 		}
+		return parseVertexResponse(responseRaw);
 	}
 
 	/**
@@ -187,25 +202,68 @@ public class VertexProductContentService {
 	 * @return conteúdo gerado.
 	 */
 	GeneratedContent parseVertexResponse(String responseRaw) {
+		JsonNode root;
 		try {
-			JsonNode root = objectMapper.readTree(responseRaw);
-			String generatedJson = root.path("candidates").path(0).path("content").path("parts").path(0).path("text")
-					.asText();
-			if (generatedJson == null || generatedJson.isBlank()) {
-				throw new BusinessException("A IA não retornou conteúdo. Tente novamente.");
-			}
-			JsonNode result = objectMapper.readTree(generatedJson);
-			String title = result.path("title").asText(null);
-			String description = result.path("description").asText(null);
-			if (description == null || description.isBlank()) {
-				throw new BusinessException("A IA retornou uma descrição vazia. Tente novamente.");
-			}
-			return new GeneratedContent(title, description);
-		} catch (BusinessException businessException) {
-			throw businessException;
+			root = objectMapper.readTree(responseRaw);
 		} catch (Exception exception) {
-			throw new BusinessException("Resposta da IA em formato inesperado.");
+			log.error("Resposta do Vertex não é JSON válido. Corpo cru: {}", responseRaw);
+			throw new BusinessException("Resposta da IA ilegível (não é JSON): " + snippet(responseRaw));
 		}
+
+		// Envelope de erro estruturado do Vertex (ex.: modelo inexistente, permissão, cota).
+		if (root.has("error")) {
+			String message = root.path("error").path("message").asText("desconhecido");
+			log.error("Vertex retornou erro estruturado. Corpo cru: {}", responseRaw);
+			throw new BusinessException("Vertex recusou a requisição: " + message);
+		}
+
+		JsonNode candidate = root.path("candidates").path(0);
+		String finishReason = candidate.path("finishReason").asText("");
+		String generatedJson = candidate.path("content").path("parts").path(0).path("text").asText("");
+
+		if (generatedJson.isBlank()) {
+			log.error("Vertex não retornou texto (finishReason={}). Corpo cru: {}", finishReason, responseRaw);
+			if ("MAX_TOKENS".equals(finishReason)) {
+				throw new BusinessException("A IA esgotou o limite de tokens antes de gerar o texto "
+						+ "(finishReason=MAX_TOKENS). Aumente o teto de saída ou reduza o prompt. Resposta: "
+						+ snippet(responseRaw));
+			}
+			if ("SAFETY".equals(finishReason) || "PROHIBITED_CONTENT".equals(finishReason)
+					|| "RECITATION".equals(finishReason)) {
+				throw new BusinessException(
+						"A IA bloqueou a resposta por política (finishReason=" + finishReason + "). Resposta: "
+								+ snippet(responseRaw));
+			}
+			throw new BusinessException("A IA não retornou texto (finishReason=" + finishReason + "). Resposta: "
+					+ snippet(responseRaw));
+		}
+
+		JsonNode result;
+		try {
+			result = objectMapper.readTree(generatedJson);
+		} catch (Exception exception) {
+			log.error("Texto gerado pela IA não é JSON (finishReason={}). Texto: {}", finishReason, generatedJson);
+			throw new BusinessException("A IA respondeu fora do formato JSON esperado (finishReason=" + finishReason
+					+ "): " + snippet(generatedJson));
+		}
+
+		String title = result.path("title").asText(null);
+		String description = result.path("description").asText(null);
+		if (description == null || description.isBlank()) {
+			log.error("IA retornou descrição vazia. Texto: {}", generatedJson);
+			throw new BusinessException("A IA retornou uma descrição vazia. Resposta: " + snippet(generatedJson));
+		}
+		return new GeneratedContent(title, description);
+	}
+
+	/** Recorta um trecho da resposta crua para logs/erros sem despejar payloads enormes. */
+	private String snippet(String value) {
+		if (value == null) {
+			return "(vazia)";
+		}
+		String oneLine = value.replaceAll("\\s+", " ").strip();
+		return oneLine.length() <= RESPONSE_SNIPPET_LIMIT ? oneLine
+				: oneLine.substring(0, RESPONSE_SNIPPET_LIMIT) + "…[truncado]";
 	}
 
 	private boolean isBlank(String value) {

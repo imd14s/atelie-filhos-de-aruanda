@@ -2,6 +2,7 @@ package com.atelie.ecommerce.application.service.ai;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 import org.junit.jupiter.api.DisplayName;
@@ -38,5 +39,24 @@ class VertexProductContentServiceTest {
 	@DisplayName("Resposta malformada vira erro de negócio amigável")
 	void malformedResponseFails() {
 		assertThrows(BusinessException.class, () -> service.parseVertexResponse("não é json"));
+	}
+
+	@Test
+	@DisplayName("finishReason=MAX_TOKENS sem texto expõe o motivo e a resposta crua")
+	void maxTokensWithoutTextSurfacesReason() {
+		String responseRaw = "{\"candidates\":[{\"finishReason\":\"MAX_TOKENS\",\"content\":{\"parts\":[]}}]}";
+		BusinessException exception = assertThrows(BusinessException.class,
+				() -> service.parseVertexResponse(responseRaw));
+		assertTrue(exception.getMessage().contains("MAX_TOKENS"), "deve citar o finishReason");
+		assertTrue(exception.getMessage().contains("Resposta:"), "deve incluir a resposta crua");
+	}
+
+	@Test
+	@DisplayName("Envelope de erro do Vertex é repassado na mensagem")
+	void vertexErrorEnvelopeSurfaced() {
+		String responseRaw = "{\"error\":{\"code\":404,\"message\":\"model not found\"}}";
+		BusinessException exception = assertThrows(BusinessException.class,
+				() -> service.parseVertexResponse(responseRaw));
+		assertTrue(exception.getMessage().contains("model not found"), "deve repassar a mensagem do Vertex");
 	}
 }
