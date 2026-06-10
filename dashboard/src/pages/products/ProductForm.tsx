@@ -12,7 +12,7 @@ import { MediaGallery } from '../../components/products/MediaGallery';
 import { CreatableCategorySelect } from '../../components/products/CreatableCategorySelect';
 import { ProductReviewForm, type PendingReview } from '../../components/products/ProductReviewForm';
 import { ProductReviewList } from '../../components/products/ProductReviewList';
-import { ChevronLeft, Save, Plus, Wand2, Package, Star } from 'lucide-react';
+import { ChevronLeft, Save, Plus, Wand2, Package, Star, Undo2 } from 'lucide-react';
 import type { ProductMedia, ProductVariant, CreateProductDTO, Review } from '../../types/product';
 import type { Category } from '../../types/category';
 import { toPatchPayload } from '../../utils/patchUtils';
@@ -95,6 +95,9 @@ const [parentVariantId, setParentVariantId] = useState<string | undefined>(undef
   });
 
 const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+// Instrução pontual opcional + snapshot para desfazer a última geração.
+const [aiInstruction, setAiInstruction] = useState('');
+const [aiUndo, setAiUndo] = useState<{ title: string; description: string } | null>(null);
 const [isSaving, setIsSaving] = useState(false);
 const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [newCategoryName, setNewCategoryName] = useState<string | null>(null);
@@ -262,8 +265,16 @@ const loadCategories = useCallback(async () => {
 
     setIsGeneratingAI(true);
     try {
-      const productInfo = await ProductService.generateDescription(title, imageUrl);
+      // Snapshot do conteúdo atual ANTES de aplicar, para permitir desfazer.
+      const previous = { title: variantInput.title, description: variantInput.description };
+      const productInfo = await ProductService.generateDescription(
+        title,
+        variantInput.description,
+        imageUrl,
+        aiInstruction.trim() || undefined,
+      );
       if (!productInfo?.description) throw new Error('Descrição vazia retornada.');
+      setAiUndo(previous);
       setVariantInput(prev => ({
         ...prev,
         description: productInfo.description,
@@ -271,12 +282,19 @@ const loadCategories = useCallback(async () => {
       }));
     } catch (error: unknown) {
       console.error('Erro IA:', error);
-      const axiosError = error as { response?: { data?: { error?: string, message?: string } }, message?: string };
-      const message = axiosError.response?.data?.error ?? axiosError.response?.data?.message ?? axiosError.message ?? 'Erro desconhecido.';
-      addToast(`Erro IA: ${message}. Verifique as imagens ou a Chave IA nas Configurações.`, 'error');
+      const axiosError = error as { response?: { data?: { error?: string, message?: string, detail?: string } }, message?: string };
+      const message = axiosError.response?.data?.detail ?? axiosError.response?.data?.error ?? axiosError.response?.data?.message ?? axiosError.message ?? 'Erro desconhecido.';
+      addToast(`Erro IA: ${message}. Verifique a imagem ou as Configurações de IA.`, 'error');
     } finally {
       setIsGeneratingAI(false);
     }
+  };
+
+  /** Desfaz a última geração de IA, restaurando título e descrição anteriores. */
+  const handleUndoAi = () => {
+    if (!aiUndo) return;
+    setVariantInput(prev => ({ ...prev, title: aiUndo.title, description: aiUndo.description }));
+    setAiUndo(null);
   };
 
   const handleEditVariant = (variant: ProductVariant) => {
@@ -1089,16 +1107,36 @@ const errorObj = error as Error;
               </div>
 
               <div className="col-span-1 md:col-span-2 space-y-2">
-                <div className="flex justify-between items-center">
+                <div className="flex flex-wrap justify-between items-center gap-2">
                   <label htmlFor="description" className="text-xs font-black uppercase tracking-wider text-gray-500">Descrição</label>
-                  <button
-                    type="button"
-                    onClick={handleGenerateDescription}
-                    disabled={isGeneratingAI}
-                    className="flex items-center gap-1.5 px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:bg-indigo-100 disabled:opacity-50 transition-colors"
-                  >
-                    <Wand2 size={12} /> {isGeneratingAI ? 'Gerando...' : 'Gerar via IA'}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={aiInstruction}
+                      onChange={(event) => setAiInstruction(event.target.value)}
+                      placeholder="Instrução extra (opcional)"
+                      aria-label="Instrução extra para a geração via IA"
+                      className="px-2 py-1 text-xs border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-200 w-44"
+                    />
+                    {aiUndo && (
+                      <button
+                        type="button"
+                        onClick={handleUndoAi}
+                        className="flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-600 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:bg-gray-200 transition-colors"
+                        aria-label="Desfazer a geração da IA"
+                      >
+                        <Undo2 size={12} /> Desfazer
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleGenerateDescription}
+                      disabled={isGeneratingAI}
+                      className="flex items-center gap-1.5 px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:bg-indigo-100 disabled:opacity-50 transition-colors"
+                    >
+                      <Wand2 size={12} /> {isGeneratingAI ? 'Gerando...' : 'Gerar via IA'}
+                    </button>
+                  </div>
                 </div>
                 <RichTextEditor
                   value={variantInput.description}

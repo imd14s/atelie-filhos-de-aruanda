@@ -337,25 +337,47 @@ const content = rawContent.map((item: unknown) => {
    * @param imageUrl - Optional product image URL for context
    * @returns Promise resolving to generated title and description
    */
-  generateDescription: async (title: string, imageUrl?: string): Promise<{ title: string, description: string }> => {
-    const tempProduct = {
-      title,
-      categoryId: '00000000-0000-0000-0000-000000000000',
-      variants: [{
-        title,
-        price: 0,
-        stock: 0,
-        imageUrl: imageUrl || ''
-      }]
-    };
+  generateDescription: async (
+    title: string,
+    description: string,
+    imageUrl?: string,
+    instrucaoExtra?: string,
+  ): Promise<{ title: string, description: string }> => {
+    let imageBase64: string | undefined;
+    let imageMimeType: string | undefined;
+    if (imageUrl) {
+      try {
+        const response = await fetch(imageUrl);
+        const blob = await response.blob();
+        imageMimeType = blob.type || 'image/webp';
+        imageBase64 = await blobToBase64(blob);
+      } catch (imageError) {
+        console.warn('Não foi possível carregar a imagem para a IA; seguindo só com texto.', imageError);
+      }
+    }
 
-    const created = await ProductService.createJson(tempProduct as unknown as CreateProductDTO);
-    const productId = created.data.productId || created.data.id;
-
-    const { data } = await api.post<{ title: string, description: string }>(`/products/${productId}/ai-descriptions`);
-
-    await ProductService.delete(productId);
-
+    const { data } = await api.post<{ title: string, description: string }>(
+      '/products/ai/generate-content',
+      { title, description, imageBase64, imageMimeType, instrucaoExtra },
+    );
     return data;
   }
 };
+
+/**
+ * Converte um Blob em string base64 pura (sem o prefixo data:mime;base64,).
+ *
+ * @param blob - o blob da imagem.
+ * @returns Promise com o conteúdo em base64.
+ */
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = String(reader.result);
+      resolve(result.includes(',') ? result.split(',')[1] : result);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}

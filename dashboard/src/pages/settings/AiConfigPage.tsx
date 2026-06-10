@@ -1,23 +1,33 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Save, AlertCircle } from 'lucide-react';
+import { Save, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { api } from '../../api/axios';
 
 interface AiConfigFormData {
     nomeIa: string;
     prePrompt: string;
+    provider: string;
+    projectId: string;
+    location: string;
+    model: string;
+    serviceAccountJson: string;
 }
 
 export function AiConfigPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [successMsg, setSuccessMsg] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
+    // O segredo nunca volta do backend; só sabemos se já existe um configurado.
+    const [serviceAccountConfigured, setServiceAccountConfigured] = useState(false);
 
     const [formData, setFormData] = useState<AiConfigFormData>({
         nomeIa: 'Gemini',
-        prePrompt: 'Gere um título otimizado e uma descrição atrativa para o seguinte produto. Retorne apenas JSON com as chaves "title" e "description".'
+        prePrompt: 'Gere um título otimizado e uma descrição atrativa para o seguinte produto. Retorne apenas JSON com as chaves "title" e "description".',
+        provider: 'vertex',
+        projectId: '',
+        location: 'us-central1',
+        model: 'gemini-1.5-flash-002',
+        serviceAccountJson: ''
     });
-
-
 
     const loadConfig = useCallback(async () => {
         try {
@@ -29,8 +39,15 @@ export function AiConfigPage() {
                 setFormData(prev => ({
                     ...prev,
                     nomeIa: geminiConfig.nomeIa,
-                    prePrompt: geminiConfig.prePrompt || prev.prePrompt
+                    prePrompt: geminiConfig.prePrompt || prev.prePrompt,
+                    provider: geminiConfig.provider || prev.provider,
+                    projectId: geminiConfig.projectId || prev.projectId,
+                    location: geminiConfig.location || prev.location,
+                    model: geminiConfig.model || prev.model,
+                    // Nunca carrega o segredo de volta.
+                    serviceAccountJson: ''
                 }));
+                setServiceAccountConfigured(!!geminiConfig.serviceAccountConfigured);
             }
         } catch (error) {
             console.error('Erro ao carregar configurações de IA:', error);
@@ -43,7 +60,7 @@ export function AiConfigPage() {
         loadConfig();
     }, [loadConfig]);
 
-    const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = event.target;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
@@ -55,8 +72,13 @@ export function AiConfigPage() {
         setIsLoading(true);
 
         try {
+            // serviceAccountJson em branco → backend preserva o que já está salvo (rotação parcial).
             await api.post('/configs/ai', formData);
             setSuccessMsg('Configurações salvas com sucesso!');
+            if (formData.serviceAccountJson.trim()) {
+                setServiceAccountConfigured(true);
+                setFormData(prev => ({ ...prev, serviceAccountJson: '' }));
+            }
         } catch (exception: unknown) {
             const errorTyped = exception as { response?: { data?: { detail?: string; message?: string } } };
             console.error('Erro ao salvar configuração de IA:', errorTyped);
@@ -66,13 +88,15 @@ export function AiConfigPage() {
         }
     };
 
+    const inputClass = 'w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all';
+
     return (
         <div className="space-y-6">
             <div className="flex justify-between items-center">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Inteligência Artificial</h1>
                     <p className="mt-1 text-sm text-gray-500">
-                        Configure as chaves e prompts para geração automática de conteúdo.
+                        Configure o provedor (Vertex AI), o prompt de geração e as credenciais.
                     </p>
                 </div>
             </div>
@@ -100,37 +124,71 @@ export function AiConfigPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
-                                Nome da IA
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Provedor</label>
+                            <select name="provider" value={formData.provider} onChange={handleChange} className={inputClass}>
+                                <option value="vertex">Google Vertex AI</option>
+                                <option value="aistudio">Google AI Studio (API key)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Modelo</label>
+                            <input type="text" name="model" value={formData.model} onChange={handleChange}
+                                className={inputClass} placeholder="gemini-1.5-flash-002" />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Projeto (GCP)</label>
+                            <input type="text" name="projectId" value={formData.projectId} onChange={handleChange}
+                                className={inputClass} placeholder="meu-projeto-gcp" />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Região</label>
+                            <input type="text" name="location" value={formData.location} onChange={handleChange}
+                                className={inputClass} placeholder="us-central1" />
+                        </div>
+
+                        <div className="md:col-span-2">
+                            <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-2">
+                                Service Account (JSON)
+                                {serviceAccountConfigured && (
+                                    <span className="inline-flex items-center gap-1 text-xs text-green-600">
+                                        <CheckCircle2 size={14} /> configurado
+                                    </span>
+                                )}
                             </label>
-                            <input
-                                type="text"
-                                name="nomeIa"
-                                value={formData.nomeIa}
-                                disabled
-                                className="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-gray-500"
+                            <textarea
+                                name="serviceAccountJson"
+                                rows={4}
+                                value={formData.serviceAccountJson}
+                                onChange={handleChange}
+                                className={`${inputClass} font-mono text-xs`}
+                                placeholder={serviceAccountConfigured
+                                    ? 'Já configurado. Cole um novo JSON apenas para rotacionar a credencial.'
+                                    : 'Cole aqui o JSON do Service Account do Google Cloud.'}
                             />
                             <p className="mt-1 text-xs text-gray-500">
-                                O sistema utiliza a integração com o Google Gemini.
+                                Guardado criptografado no banco; nunca é exibido de volta. Para a rotação a cada 30 dias,
+                                cole o novo JSON e salve — entra em vigor sem reiniciar o sistema.
                             </p>
                         </div>
 
-
                         <div className="md:col-span-2">
                             <label className="block text-sm font-medium text-gray-700 mb-1">
-                                Pre-prompt Baseline
+                                Prompt de geração (modelo + regras)
                             </label>
                             <textarea
                                 name="prePrompt"
-                                rows={4}
+                                rows={6}
                                 value={formData.prePrompt}
                                 onChange={handleChange}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
-                                placeholder="Ex: Gere um título e uma descrição atrativa para..."
+                                className={inputClass}
+                                placeholder="Ex: Você é o copywriter do Ateliê... siga este modelo de título e descrição..."
                             />
                             <p className="mt-1 text-xs text-gray-500">
-                                Instruções básicas enviadas para a IA antes de enviar o título e a imagem do produto.
-                                Importante manter a instrução de retorno em JSON.
+                                Enviado junto com a imagem de capa, o título e a descrição. Descreva aqui o modelo padrão,
+                                as regras e 1–2 exemplos (few-shot). A saída em JSON {'{title, description}'} é garantida pelo backend.
                             </p>
                         </div>
                     </div>
