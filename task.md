@@ -87,7 +87,7 @@ Crivo: (a) falso positivo — passa pelo motivo errado; (b) construção fraca �
 
 # fase 4
 
-## Tarefa 
+## Tarefa 1
 
 [] precisamos adicionar a funcionalidade de remoção de fundo da imagen, com ou sem IA, no projeto dashboard no momento da criação ou edição do produto ao clickar no elemento <div class="relative group rounded-lg overflow-hidden border h-40 bg-gray-100"><img src="http://localhost:8000/api/local-media/0c6c631f-24e5-49bc-84e5-9fd4b7f58174.webp" alt="Media Preview" class="w-full h-full object-cover transition-all duration-300 ring-4 ring-amber-500 ring-offset-2 scale-[0.98] rounded-lg shadow-xl shadow-amber-500/20"><div class="absolute top-0 left-0 bg-gradient-to-r from-amber-600 to-amber-400 text-white text-[10px] font-bold px-2 py-1 rounded-br-lg shadow-md z-20 flex items-center gap-1 uppercase tracking-wider"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wand-sparkles" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg>Capa Principal</div><div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2 pointer-events-none group-hover:pointer-events-auto"><div class="flex justify-end"><button type="button" title="Remover" class="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition shadow-lg hover:bg-red-600 z-30"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div class="flex gap-2"><button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white">Capa</button><button type="button" title="Remover Fundo (IA)" class="bg-purple-600 text-white p-1 rounded hover:bg-purple-700"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wand-sparkles" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg></button></div></div></div>.
 
@@ -95,7 +95,7 @@ ele deve abrir a imagen em um modal para visualização dela inteira, caso click
 
 quero opções para realização dessa tarefa levando em consideração o local de produção uma vps Núcleo da CPU 1 Memória 4 GB Espaço em disco 50 GB Largura de banda 4 TB, essa função é somente para inserção e edição de fotos do produto.
 
-## Tarefa 
+## Tarefa 2
 
 [] quero conectar a ia para gerar e melhorar titulo e descrição, ao clickar no elemento: <button type="button" class="flex items-center gap-1.5 px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:bg-indigo-100 disabled:opacity-50 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wand-sparkles" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg> Gerar via IA</button>.
 
@@ -162,13 +162,13 @@ Ficou com alguma dúvida sobre o tamanho ou cores disponíveis? Estamos sempre �
 
 Esta cor é amplamente utilizada para honrar Oxum, Iansã (em qualidades como Oyá Bagán), a Pombagira Cigana do Ouro, , e é essencial para a falange das Ciganas da Linha do Oriente e das Baianas da Linha de Oxum.
 
-## Tarefa 4
+## Tarefa 3
 
 [] analise o sistema de descrição do produto, colo uma descrição nela com a quantidade de espações e formatação correta, porem no site store a formatação se quebra com mais saltos de linha, as vezes volto no produto entro na edição apago um salto de linha salvo novamente e os erros são corrigos, investigue, todos para identificar erros compare um com outro para verificar se esta passando alguma coisa neles.
 
 antes de propor mudanças me traga o relatorio.
 
-## Tarefa 5
+## Tarefa 4
 
 [] vamos remover a opção de clientes adicionar fotos ou videos nas avaliações, no projeto dashboard que faz a avaliação mock e store que contem a avaliação feita pelo clientes.
 
@@ -184,7 +184,6 @@ assinatura
 produtos definido pelo admin
 cliente escolhe os produtos pre-definido pelo admin - com desconto referente a rotatividade, ex: a cada 7 dias 30% de desconto, a cada 14 dias 15% a cada mês 5% 
 
-===========
 [] corrigir criação de cupon ligado a um produto.
 [] corrigir painel de analise para reporta o valor da venda não valor do produto sem desconto, entender melhor o ideal.
 [] Ajuste de tests E2E.
@@ -193,14 +192,12 @@ cliente escolhe os produtos pre-definido pelo admin - com desconto referente a r
 [] Melhorar visualização de historico de vendas do afiliado, melhorar visualização de ganhos disponiveis.
 [] identifica como historico de comissõe é exibido.
 [] adicionar filtros para exibir clientes com asinatura newsletter ativas.
-=====================
+
 [] melhora a logica de recomendação dos produtos.
 [] auditora todos os tests para identificar amadorismo e possibilidade de falso possitivo.
 [] corrigir filtros ordenação de produtos/variavel projeto dashboard
-=========================
 
 [] adicionar opção de de gegar etiqueta automatica ou manual, conexão com impressora para imprimir direto.
 [] adicionar opção de gerar Nota Fiscal automatica ou manual, envio para email ou impressão.
-=========================
 
 [] entender a ligação de googel analytics e google ads com dashboard.
