@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { Upload, X, Wand2 } from 'lucide-react';
-import { ComingSoonModal } from '../ui/ComingSoonModal';
+import MediaEditorModal from './MediaEditorModal';
 import type { ProductMedia } from '../../types/product';
 import { getImageUrl } from '../../utils/imageUtils';
 
@@ -10,7 +10,7 @@ interface MediaGalleryProps {
 }
 
 export function MediaGallery({ media, onChange }: MediaGalleryProps) {
-    const [showComingSoon, setShowComingSoon] = useState(false);
+    const [editingItem, setEditingItem] = useState<ProductMedia | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const handleUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -55,8 +55,15 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
         })));
     };
 
-    const handleMagicRemoveBg = async () => {
-        setShowComingSoon(true);
+    /**
+     * Substitui o arquivo de uma mídia pelo resultado processado (fundo branco).
+     * Gera um objectURL novo (blob:) + seta file para que o save existente faça o
+     * upload e o backend aplique marca d'água + WebP (Fase 2).
+     */
+    const replaceMedia = (id: string, file: File) => {
+        onChange(media.map(mediaItem => mediaItem.id === id
+            ? { ...mediaItem, file, url: URL.createObjectURL(file) }
+            : mediaItem));
     };
 
     return (
@@ -91,7 +98,14 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
 
                 {/* Lista de Mídia */}
                 {media.map((item) => (
-                    <div key={item.id} className="relative group rounded-lg overflow-hidden border h-40 bg-gray-100">
+                    <div
+                        key={item.id}
+                        onClick={() => setEditingItem(item)}
+                        role="button"
+                        tabIndex={0}
+                        aria-label="Abrir mídia para visualizar e editar"
+                        className="relative group rounded-lg overflow-hidden border h-40 bg-gray-100 cursor-pointer"
+                    >
                         {item.type === 'VIDEO' ? (
                             <video
                                 src={getImageUrl(item.url)}
@@ -126,7 +140,7 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                             <div className="flex justify-end">
                                     <button
                                         type="button"
-                                        onClick={() => removeMedia(item.id!)}
+                                        onClick={(event) => { event.stopPropagation(); removeMedia(item.id!); }}
                                         title="Remover"
                                         className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition shadow-lg hover:bg-red-600 z-30"
                                     >
@@ -138,7 +152,7 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                                     <>
                                         <button
                                             type="button"
-                                            onClick={() => setMain(item.id!)}
+                                            onClick={(event) => { event.stopPropagation(); setMain(item.id!); }}
                                             className={`text-xs px-2 py-1 rounded ${
                                                 item.isMain
                                                     ? 'bg-indigo-600 text-white'
@@ -149,7 +163,7 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => handleMagicRemoveBg()}
+                                            onClick={(event) => { event.stopPropagation(); setEditingItem(item); }}
                                             title="Remover Fundo (IA)"
                                             className="bg-purple-600 text-white p-1 rounded hover:bg-purple-700"
                                         >
@@ -163,11 +177,12 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                 ))}
             </div>
 
-            <ComingSoonModal
-                isOpen={showComingSoon}
-                onClose={() => setShowComingSoon(false)}
-                title="Remoção de Fundo com IA"
-                message="Essa funcionalidade será liberada em uma atualização futura. Em breve você poderá remover o fundo das suas imagens com apenas um clique!"
+            <MediaEditorModal
+                key={editingItem?.id ?? 'none'}
+                item={editingItem}
+                onClose={() => setEditingItem(null)}
+                onSetMain={(id) => { setMain(id); setEditingItem(null); }}
+                onReplace={replaceMedia}
             />
         </div>
     );
