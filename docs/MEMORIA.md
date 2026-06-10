@@ -4,6 +4,30 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Busca da loja "não funcionava": filtro client-side (flattenProducts) re-filtrava com includes() contíguo (2026-06-09)
+
+### Problema Identificado
+No header da loja, "saia cetim"/"saia preta"/"saias" não retornavam o produto "Saia Em Cetim Com 3 M De Roda Umbanda Candomblé"; só cor isolada ("preta") e 1 letra ("a") funcionavam. Aparentava ser bug de busca do backend.
+
+### Causa Raiz (cadeia)
+1. **Falso suspeito (backend):** provado correto. `ProductSpecification.storefrontSearch` já tokeniza, faz AND entre tokens, casa título+cor+tamanho da variante, acento-insensível e strip de plural. `curl ?q=saias` → 1 (Saia); `?q=saia preta` → 1. Confirmado contra os dados reais de produção.
+2. **Param errado (ruído):** o controller (`ProductController`) lê `@RequestParam("q")`; um bundle antigo do navegador mandava `?query=` → backend ignorava o termo e devolvia tudo. A fonte atual (`productService.ts`) já manda `q`.
+3. **Causa real (frontend):** `store/src/utils/productUtils.ts` → `flattenProducts(items, query)` **re-filtrava no cliente** com `variant.name.toLowerCase().includes(normalizedQuery)` usando a **query inteira sem tokenizar**. Mesmo o backend devolvendo a Saia, o cliente descartava: "saia em cetim" não contém "saia cetim"; nome não contém "saias" (plural); "saia preta" não é substring de nenhum campo isolado. Cor "preta" e letra "a" passavam por acaso (substring de um campo só). Bateu 100% com o sintoma.
+
+### Correção
+`flattenProducts` reescrito para **espelhar o backend**: `foldForSearch` (NFD + remove diacríticos + lower), `stripPluralSuffix` (remove "s" final, >1 char), `tokenizeSearch` (split por espaço). Variante entra se **todo token** casar como substring acento-insensível de nome OU cor OU tamanho (AND entre tokens, OR entre campos). Backend permanece a fonte de verdade; o cliente só decide quais variantes exibir.
+
+### Validação
+`VariantFlattening.test.tsx`: +9 casos de regressão (saia cetim, saias, saias cetim, saia preta, saia roxa, umbanda candomble sem acento, preta, inexistente, não-vazamento de Chapel). Suíte unitária do store: 435/435; `tsc --noEmit` limpo.
+
+### Branch/Worktree
+`fix/store-search-tokenize` (worktree a partir de `dev`).
+
+### Lição
+Busca é responsabilidade do backend (fonte de verdade). Qualquer filtro client-side que repita a regra (aqui, escolher variantes para exibir) **tem que espelhar exatamente** a normalização do servidor (tokenizar, acento, plural) — senão descarta silenciosamente o que o backend já casou. `includes()` da string inteira nunca tokeniza: quebra em frase com palavra no meio ("saia em cetim"), plural e conjunção entre colunas. Ao depurar "busca quebrada", isolar a camada com `curl ?q=` direto no backend ANTES de mexer na lógica de matching.
+
+---
+
 ## Fix - Backend não sobe: duas migrations com a mesma versão 2 (Java + SQL) (2026-06-09)
 
 ### Problema Identificado
