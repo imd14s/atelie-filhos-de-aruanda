@@ -58,7 +58,32 @@ Crivo: (a) falso positivo — passa pelo motivo errado; (b) construção fraca �
 
 # fase 3
 
-[] correção do pagamento uma compra de 129 frete 8,89, desconto cupom 32,25, desconto pix 6,45.  total: 99,19, como gerol uma conta de 100,80, todos os tests referentes a processo de pagamento estão comprometidos, é inaceitavel ter tests verdes com esse erro grotesco de logica, isso é pagamento os valores devem ser extritamente verdadeiros, os tests devem ser restritivos para garantir funcionalidade. os tests devem garantir que os calculos estão sendo feito com precisão estamos trabalhando com dinheiro prioridade maxima, todos os tests de ecosistema do pagamento devem ser revisto com olhar de um profissional.
+[x] correção do pagamento uma compra de 129 frete 8,89, desconto cupom 32,25, desconto pix 6,45.  total: 99,19, como gerol uma conta de 100,80, todos os tests referentes a processo de pagamento estão comprometidos, é inaceitavel ter tests verdes com esse erro grotesco de logica, isso é pagamento os valores devem ser extritamente verdadeiros, os tests devem ser restritivos para garantir funcionalidade. os tests devem garantir que os calculos estão sendo feito com precisão estamos trabalhando com dinheiro prioridade maxima, todos os tests de ecosistema do pagamento devem ser revisto com olhar de um profissional.
+    (branch fix/payment-tests-money-audit — mergeada na dev; trava do cálculo aditivo com dente + corte de 53 testes redundantes)
+
+## Diagnóstico (Fase 3)
+- O bug do dinheiro JÁ estava corrigido na `dev`: a lógica é ADITIVA (merge `e713b4cd`). O caminho atual gera **99,19**, não 100,80. O 100,80 era o cálculo COMPOSTO anterior (PIX 5% sobre `subtotal − cupom`).
+  - Fonte de verdade: `OrderService.createOrder` (PIX sobre `totalOrder` cheio), `Order.getFinalTotal` = `subtotal + frete − desconto`, `CouponService.calculateDiscount` (percentual), `CheckoutService` envia `getFinalTotal` ao gateway. FE: `checkoutCalculations.ts`.
+- O problema real eram **testes frouxos**: ficavam verdes durante o bug porque mockavam a camada da conta e/ou nunca travavam o valor EXATO quando cupom PERCENTUAL e PIX se combinam.
+
+## Correções aplicadas (endurecimento com "dente")
+- [x] `OrderServiceTest.MoneyScenario` — novo **M07** (cupom 25% = 32,25 + PIX 5% sobre 129 cheio = 6,45 → desc 38,70 / final 99,19). Dente: mutação para PIX composto quebra M02/M06/M07 com 100,80. 38,70 = teto PIX (30% de 129) → cobre a fronteira do cap.
+- [x] `CheckoutFlowIntegrationDDTTest.pixWithPercentageCoupon_chargesAdditiveFinalTotal_notCompound` — integração REAL (Checkout+Order+Payment); assere `saved.getFinalTotal()` E captura o `PaymentRequest` para travar que o valor REALMENTE cobrado no gateway == 99,19 (Zero-Trust de valor).
+- [x] FE `checkoutCalculations.test.ts` — caso numérico exato do incidente (subtotal 129, frete 8,89, cupom 25%, PIX 5% → 99,19).
+- [x] `PaymentServiceDDTTest` (W → corrigido) — happy-path PIX e cartão agora travam, via ArgumentCaptor, que o gateway é cobrado EXATAMENTE o valor solicitado (`getAmount()`).
+
+## Auditoria quantitativa (por que a suíte ficava verde com o bug)
+- **~950 testes de pagamento; só ~26 verificavam a aritmética do dinheiro** (valor exato de desconto/finalTotal/valor cobrado). O resto valida entrada inválida, exceções, segurança, boundary e plumbing — nada disso pega 100,80 vs 99,19.
+- Provas: `CouponServiceDDTTest` (130 testes, só ~4 asseram `discountAmount` exato); `PaymentServiceDDTTest` (50) + `PaymentProcessingDDTTest` (50) testavam o MESMO `PaymentService` sem travar o valor cobrado; 73 linhas `assertThrows`; `AffiliateCouponDDTTest` com tautologias de Lombok.
+
+## Consolidação (corte de redundância — autorizado)
+- [x] **Removido `PaymentProcessingDDTTest` (50 testes)** — matriz paralela e mais fraca do mesmo `PaymentService`; cobertura subsumida por `PaymentServiceDDTTest` + `MercadoPagoGatewayAdapterDDTTest`/`MercadoPagoPaymentWebhookDDTTest`. Nenhuma cobertura real perdida.
+- [x] **`AffiliateCouponDDTTest`**: removido bloco `BasicMethods` (builder/toString/equals — testavam Lombok). Mantida a validação real de desconto máximo (5%).
+- Validação final: backend **4148 → 4095 testes (−53), 0 falhas**; checkstyle/PMD limpos; FE jest/typecheck/lint limpos. **Nenhuma alteração de produção.**
+
+## Achados registrados — over-mock aceito como ORQUESTRAÇÃO (não validam dinheiro; conta real coberta acima)
+- (O) `CheckoutServiceDDTTest` — mocka `orderService.createOrder`; testa orquestração e só assere `status`. Cenários `[SI]/[SA]` tautológicos (`doThrow` → `assertThrows(Exception)`). Recomendação futura: mover defesas de injeção para teste real de `CheckoutValidationService`.
+- (O) controllers de checkout/payment — mockam serviços (apropriado para teste de controller). (W) FE `CheckoutPage.test.tsx` — `createOrder` mockado; math coberto em `checkoutCalculations.test.ts`.
 
 # fase 4
 
