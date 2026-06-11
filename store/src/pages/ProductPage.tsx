@@ -6,7 +6,7 @@ import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
 import SEO from '../components/SEO';
 import { useFavorites } from '../context/FavoritesContext';
-import { ShoppingBag, ShieldCheck, Truck, ChevronLeft, Play, X, Maximize2, Heart, MessageCircle } from 'lucide-react';
+import { ShoppingBag, ShieldCheck, Truck, ChevronLeft, ChevronRight, Play, X, Maximize2, Heart, MessageCircle } from 'lucide-react';
 import { getImageUrl, resolveMainMedia, isVideoUrl } from '../utils/imageUtils';
 import { stripHtml } from '../utils/stringUtils';
 import { trackViewItem, trackAddToCart } from '../utils/gtag';
@@ -20,7 +20,7 @@ import ProductPaymentBox from '../components/product/ProductPaymentBox';
 import ShippingCalculator from '../components/product/ShippingCalculator';
 import { useToast } from '../context/ToastContext';
 import { Product, Variant, Review, InstallmentOption, Card } from '../types';
-import { buildProductPath } from '../utils/productUtils';
+import { buildProductPath, toRecommendationCard } from '../utils/productUtils';
 import { selectFeaturedInstallment, resolveDefaultBin, resolveInstallmentQuery, displayableInstallments } from '../utils/installmentUtils';
 import { buildWhatsAppOrderUrl } from '../utils/whatsappUtils';
 import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from '../config/contacts';
@@ -82,6 +82,17 @@ const ProductPage: React.FC = () => {
     const [zoomPos, setZoomPos] = useState<{ x: number; y: number; show: boolean }>({ x: 0, y: 0, show: false });
     const mainImageRef = useRef<HTMLImageElement>(null);
 
+    // Estado do visualizador em tela cheia (lightbox): nível de zoom (1 = sem zoom)
+    // e deslocamento de pan quando a imagem está ampliada.
+    const LIGHTBOX_MIN_ZOOM = 1;
+    const LIGHTBOX_MAX_ZOOM = 4;
+    const LIGHTBOX_ZOOM_STEP = 0.25;
+    const SWIPE_THRESHOLD_PX = 50;
+    const [lightboxZoom, setLightboxZoom] = useState<number>(1);
+    const [lightboxOffset, setLightboxOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+    // Ponteiro ativo: distingue arraste-para-pan (com zoom) de swipe (sem zoom).
+    const lightboxPointer = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
+
     useEffect(() => {
         if (!slug) return;
 
@@ -136,7 +147,11 @@ const ProductPage: React.FC = () => {
                     let recs: Product[] = [];
                     if (data?.categoryId) {
                         recs = await productService.getProducts({ categoryId: data.categoryId });
-                        recs = recs.filter(recommendation => recommendation.id !== data.id);
+                        // Achata cada recomendação para sua variante de capa: o card deve
+                        // linkar para o produto-variável (que tem slug), nunca para o pai.
+                        recs = recs
+                            .filter(recommendation => recommendation.id !== data.id)
+                            .map(toRecommendationCard);
                     }
                     setRecommendations(recs.slice(0, 4));
                 } catch (error) {
@@ -416,6 +431,121 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
         setZoomPos({ x: xAxis, y: yAxis, show: true });
     };
 
+    /**
+     * Reseta o zoom e o pan do lightbox para o estado inicial (1×, sem
+     * deslocamento). Chamado ao trocar de foto e ao fechar o visualizador.
+     */
+    const resetLightboxView = useCallback(() => {
+        setLightboxZoom(1);
+        setLightboxOffset({ x: 0, y: 0 });
+    }, []);
+
+    // Índice da mídia atualmente exibida dentro da lista de mídias da variante.
+    const lightboxIndex = mainMedia ? variantMedias.indexOf(mainMedia) : -1;
+
+    /**
+     * Mostra no lightbox a mídia em `targetIndex`, com navegação circular entre
+     * as mídias da variante. Reseta zoom/pan a cada troca.
+     *
+     * @param targetIndex - índice desejado (pode estourar; é normalizado)
+     */
+    const showLightboxMediaAt = useCallback((targetIndex: number) => {
+        if (variantMedias.length === 0) return;
+        const total = variantMedias.length;
+        const wrappedIndex = ((targetIndex % total) + total) % total;
+        setMainMedia(variantMedias[wrappedIndex]);
+        resetLightboxView();
+    }, [variantMedias, resetLightboxView]);
+
+    /** Avança para a próxima foto do produto no lightbox (circular). */
+    const goToNextImage = useCallback(() => {
+        showLightboxMediaAt(lightboxIndex + 1);
+    }, [showLightboxMediaAt, lightboxIndex]);
+
+    /** Volta para a foto anterior do produto no lightbox (circular). */
+    const goToPrevImage = useCallback(() => {
+        showLightboxMediaAt(lightboxIndex - 1);
+    }, [showLightboxMediaAt, lightboxIndex]);
+
+    /**
+     * Aplica zoom com a roda do mouse no lightbox: rolar para cima amplia, para
+     * baixo reduz, dentro de [LIGHTBOX_MIN_ZOOM, LIGHTBOX_MAX_ZOOM]. Ao voltar a
+     * 1× o pan é zerado. Vídeos não recebem zoom.
+     *
+     * @param event - evento de roda do mouse sobre a imagem ampliada
+     */
+    const handleLightboxWheel = (event: React.WheelEvent) => {
+        if (isVideoUrl(mainMedia)) return;
+        event.preventDefault();
+        setLightboxZoom(previousZoom => {
+            const direction = event.deltaY < 0 ? 1 : -1;
+            const nextZoom = Math.min(
+                LIGHTBOX_MAX_ZOOM,
+                Math.max(LIGHTBOX_MIN_ZOOM, previousZoom + direction * LIGHTBOX_ZOOM_STEP)
+            );
+            if (nextZoom === LIGHTBOX_MIN_ZOOM) setLightboxOffset({ x: 0, y: 0 });
+            return nextZoom;
+        });
+    };
+
+    /** Inicia o rastreio do ponteiro para distinguir pan (com zoom) de swipe. */
+    const handleLightboxPointerDown = (event: React.PointerEvent) => {
+        lightboxPointer.current = {
+            startX: event.clientX,
+            startY: event.clientY,
+            originX: lightboxOffset.x,
+            originY: lightboxOffset.y
+        };
+    };
+
+    /**
+     * Enquanto o ponteiro está pressionado e a imagem ampliada (zoom > 1),
+     * arrasta a imagem (pan). Sem zoom, o arraste é tratado como swipe no
+     * `pointerup`, então aqui não faz nada.
+     */
+    const handleLightboxPointerMove = (event: React.PointerEvent) => {
+        if (!lightboxPointer.current || lightboxZoom <= LIGHTBOX_MIN_ZOOM) return;
+        const deltaX = event.clientX - lightboxPointer.current.startX;
+        const deltaY = event.clientY - lightboxPointer.current.startY;
+        setLightboxOffset({
+            x: lightboxPointer.current.originX + deltaX,
+            y: lightboxPointer.current.originY + deltaY
+        });
+    };
+
+    /**
+     * Finaliza o gesto do ponteiro: sem zoom, um arraste horizontal acima do
+     * limiar troca de foto (swipe mobile); com zoom, apenas encerra o pan.
+     */
+    const handleLightboxPointerUp = (event: React.PointerEvent) => {
+        const pointerStart = lightboxPointer.current;
+        lightboxPointer.current = null;
+        if (!pointerStart || lightboxZoom > LIGHTBOX_MIN_ZOOM) return;
+        const deltaX = event.clientX - pointerStart.startX;
+        if (Math.abs(deltaX) < SWIPE_THRESHOLD_PX) return;
+        if (deltaX < 0) goToNextImage();
+        else goToPrevImage();
+    };
+
+    /** Fecha o lightbox e devolve o zoom/pan ao estado inicial. */
+    const closeLightbox = useCallback(() => {
+        setIsLightboxOpen(false);
+        resetLightboxView();
+    }, [resetLightboxView]);
+
+    // Atalhos de teclado enquanto o lightbox está aberto: setas navegam entre as
+    // fotos e Esc fecha. O listener só existe enquanto o visualizador está aberto.
+    useEffect(() => {
+        if (!isLightboxOpen) return;
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'ArrowRight') goToNextImage();
+            else if (event.key === 'ArrowLeft') goToPrevImage();
+            else if (event.key === 'Escape') closeLightbox();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isLightboxOpen, goToNextImage, goToPrevImage, closeLightbox]);
+
     const renderMedia = (url: string | null, isMain: boolean = false) => {
         if (!url) return null;
         if (isVideoUrl(url)) {
@@ -481,16 +611,63 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
             {isLightboxOpen && mainMedia && (
                 <div className="fixed inset-0 z-[100] bg-black flex items-center justify-center p-4">
                     <button
-                        onClick={() => setIsLightboxOpen(false)}
-                        className="absolute top-6 right-6 text-white hover:text-[#C9A24D] transition-colors"
+                        type="button"
+                        onClick={closeLightbox}
+                        aria-label="Fechar visualização"
+                        className="absolute top-6 right-6 z-10 text-white hover:text-[#C9A24D] transition-colors"
                     >
                         <X size={32} />
                     </button>
-                    <div className="max-w-4xl w-full h-full flex items-center justify-center">
+
+                    {/* Setas de navegação e contador: só quando há mais de uma mídia. */}
+                    {variantMedias.length > 1 && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={goToPrevImage}
+                                aria-label="Foto anterior"
+                                className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
+                            >
+                                <ChevronLeft size={32} />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={goToNextImage}
+                                aria-label="Próxima foto"
+                                className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
+                            >
+                                <ChevronRight size={32} />
+                            </button>
+                            <span
+                                data-testid="lightbox-counter"
+                                className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 font-lato text-xs tracking-widest text-white/80 bg-black/40 px-3 py-1 rounded-full"
+                            >
+                                {lightboxIndex + 1} / {variantMedias.length}
+                            </span>
+                        </>
+                    )}
+
+                    <div
+                        className="max-w-4xl w-full h-full flex items-center justify-center overflow-hidden"
+                        onWheel={handleLightboxWheel}
+                        onPointerDown={handleLightboxPointerDown}
+                        onPointerMove={handleLightboxPointerMove}
+                        onPointerUp={handleLightboxPointerUp}
+                        onPointerLeave={handleLightboxPointerUp}
+                    >
                         {isVideoUrl(mainMedia) ? (
                             <video src={getImageUrl(mainMedia)} controls autoPlay className="max-h-full max-w-full" />
                         ) : (
-                            <img src={getImageUrl(mainMedia)} alt={product.name} className="max-h-full max-w-full object-contain" />
+                            <img
+                                data-testid="lightbox-image"
+                                src={getImageUrl(mainMedia)}
+                                alt={product.name}
+                                draggable={false}
+                                className={`max-h-full max-w-full object-contain select-none touch-none transition-transform duration-75 ${lightboxZoom > LIGHTBOX_MIN_ZOOM ? 'cursor-grab' : 'cursor-zoom-in'}`}
+                                style={{
+                                    transform: `translate(${lightboxOffset.x}px, ${lightboxOffset.y}px) scale(${lightboxZoom})`
+                                }}
+                            />
                         )}
                     </div>
                 </div>

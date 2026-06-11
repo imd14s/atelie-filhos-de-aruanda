@@ -59,7 +59,10 @@ export function BlogPostPage() {
             const isVariant = product.parentProductId !== undefined && product.productId !== product.parentProductId;
             try {
               const parent = await productService.getProductById(parentId);
-              return isVariant ? { ...parent, parentVariantId: product.productId } : parent;
+              // O pai não tem slug — quem resolve a URL é a variante citada. Anexa
+              // o slug e o id da variante (vindos do DTO do blog) para o card linkar
+              // para `/produto/<slug-da-variante>`, e não para o pai sem slug.
+              return { ...parent, slug: product.slug, parentVariantId: product.productId };
             } catch (error) {
               console.error(error);
               return {
@@ -67,7 +70,7 @@ export function BlogPostPage() {
                 name: product.title,
                 price: product.price,
                 imageUrl: product.imageUrl,
-                slug: '',
+                slug: product.slug,
                 description: '',
                 images: product.imageUrl ? [product.imageUrl] : [],
                 stock: 1,

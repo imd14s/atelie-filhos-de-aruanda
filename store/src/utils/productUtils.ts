@@ -1,4 +1,4 @@
-import { Product } from '../types';
+import { Product, Variant } from '../types';
 
 /**
  * Monta o caminho da página de produto a partir do slug público da variante
@@ -12,6 +12,40 @@ import { Product } from '../types';
  */
 export const buildProductPath = (slug: string | undefined | null): string =>
     slug ? `/produto/${slug}` : '/produto';
+
+/**
+ * Escolhe a variante "de capa" de um produto: a marcada com `isMain`, ou a
+ * primeira da lista. O produto-pai funciona apenas como caixa que agrupa
+ * variantes semelhantes — quem carrega `slug`, preço e nome públicos é a
+ * variante.
+ *
+ * @param product - produto-pai (deve trazer ao menos uma variante)
+ * @returns a variante de capa, ou `undefined` se o produto não tiver variantes
+ */
+const pickCoverVariant = (product: Product): Variant | undefined =>
+    product.variants?.find(variant => variant.isMain) || product.variants?.[0];
+
+/**
+ * Converte um produto-pai vindo da listagem num card que referencia sua
+ * variante de capa (produto-variável), e não o pai. Copia `slug`,
+ * `parentVariantId` e `name` da variante para que o `ProductCard` linke para
+ * `/produto/<slug-da-variante>` em vez de cair numa URL sem slug (o pai não
+ * possui slug). Usado nas recomendações ("Você também vai amar").
+ *
+ * @param product - produto-pai com variantes
+ * @returns produto achatado apontando para a variante de capa; se não houver
+ *          variante, devolve o produto original inalterado
+ */
+export const toRecommendationCard = (product: Product): Product => {
+    const coverVariant = pickCoverVariant(product);
+    if (!coverVariant) return product;
+    return {
+        ...product,
+        name: coverVariant.name,
+        slug: coverVariant.slug,
+        parentVariantId: coverVariant.id
+    };
+};
 
 /**
  * Folds a string for accent/case-insensitive comparison: lowercases and strips
