@@ -135,19 +135,6 @@ export function ProductReviewList({
               {pending.comment && (
                 <p className="text-sm text-gray-600 leading-relaxed">{pending.comment}</p>
               )}
-
-              {pending.media.length > 0 && (
-                <div className="flex gap-2 flex-wrap">
-                  {pending.media.map((item, index) => (
-                    <img
-                      key={item.id || index}
-                      src={item.url}
-                      alt={`Imagem da avaliação ${index + 1}`}
-                      className="w-16 h-16 rounded-lg object-cover border"
-                    />
-                  ))}
-                </div>
-              )}
             </div>
           ))}
         </div>
@@ -200,32 +187,6 @@ export function ProductReviewList({
 
               {review.comment && (
                 <p className="text-sm text-gray-600 leading-relaxed">{review.comment}</p>
-              )}
-
-              {review.mediaUrls && review.mediaUrls.length > 0 && (
-                <div className="flex gap-2 flex-wrap">
-                  {review.mediaUrls.map((imageUrl, index) => (
-                    <img
-                      key={index}
-                      src={imageUrl}
-                      alt={`Imagem da avaliação ${index + 1}`}
-                      className="w-16 h-16 rounded-lg object-cover border"
-                    />
-                  ))}
-                </div>
-              )}
-
-              {review.images && review.images.length > 0 && (!review.mediaUrls || review.mediaUrls.length === 0) && (
-                <div className="flex gap-2 flex-wrap">
-                  {review.images.map((imageUrl, index) => (
-                    <img
-                      key={index}
-                      src={imageUrl}
-                      alt={`Imagem da avaliação ${index + 1}`}
-                      className="w-16 h-16 rounded-lg object-cover border"
-                    />
-                  ))}
-                </div>
               )}
             </div>
           ))}

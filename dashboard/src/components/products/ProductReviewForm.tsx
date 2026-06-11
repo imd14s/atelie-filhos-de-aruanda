@@ -1,14 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Plus, X, Upload, Save } from 'lucide-react';
+import { Plus, Save } from 'lucide-react';
 import clsx from 'clsx';
-import type { ProductMedia } from '../../types/product';
 
 export interface PendingReview {
   tempId: string;
   userName: string;
   rating: number;
   comment: string;
-  media: ProductMedia[];
 }
 
 interface ProductReviewFormProps {
@@ -19,7 +17,6 @@ interface ProductReviewFormProps {
 }
 
 const MAX_COMMENT_LENGTH = 300;
-const MAX_IMAGES = 3;
 
 /**
  * Buyer review input panel embedded in ProductForm.
@@ -35,7 +32,6 @@ export function ProductReviewForm({ onSubmit, isSubmitting, initialValue, onCanc
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState('');
-  const [media, setMedia] = useState<ProductMedia[]>([]);
 
   const isEditing = !!initialValue;
 
@@ -44,7 +40,6 @@ export function ProductReviewForm({ onSubmit, isSubmitting, initialValue, onCanc
       setUserName(initialValue.userName);
       setRating(initialValue.rating);
       setComment(initialValue.comment);
-      setMedia(initialValue.media);
     } else {
       resetFields();
     }
@@ -58,45 +53,6 @@ export function ProductReviewForm({ onSubmit, isSubmitting, initialValue, onCanc
     setUserName('');
     setRating(0);
     setComment('');
-    setMedia([]);
-  };
-
-  /**
-   * Adds selected files as ProductMedia entries with blob preview URLs.
-   * Mirrors the shape produced by MediaGallery so the parent can pipeline
-   * uploads through the same urlMapping used for product/variant media.
-   * @param files - The FileList from the native file input.
-   */
-  const handleImageSelect = (files: FileList | null) => {
-    if (!files) return;
-    const remainingSlots = MAX_IMAGES - media.length;
-    const newItems: ProductMedia[] = Array.from(files)
-      .slice(0, remainingSlots)
-      .map(file => ({
-        id: crypto.randomUUID(),
-        url: URL.createObjectURL(file),
-        type: 'IMAGE',
-        isMain: false,
-        file,
-      } as unknown as ProductMedia));
-
-    if (newItems.length > 0) {
-      setMedia(prev => [...prev, ...newItems]);
-    }
-  };
-
-  /**
-   * Removes a media item by id and revokes its blob URL if local.
-   * @param mediaId - The id of the ProductMedia to remove.
-   */
-  const removeMedia = (mediaId: string) => {
-    setMedia(prev => {
-      const target = prev.find(item => item.id === mediaId);
-      if (target && target.url.startsWith('blob:')) {
-        URL.revokeObjectURL(target.url);
-      }
-      return prev.filter(item => item.id !== mediaId);
-    });
   };
 
   /**
@@ -105,13 +61,11 @@ export function ProductReviewForm({ onSubmit, isSubmitting, initialValue, onCanc
   const handleConfirm = () => {
     if (!userName.trim()) return;
     if (rating < 1 || rating > 5) return;
-    if (media.length > MAX_IMAGES) return;
 
     onSubmit({
       userName: userName.trim(),
       rating,
       comment: comment.trim(),
-      media,
     });
 
     if (!isEditing) {
@@ -189,43 +143,6 @@ export function ProductReviewForm({ onSubmit, isSubmitting, initialValue, onCanc
         <div className="text-right text-xs text-gray-400">
           {comment.length}/{MAX_COMMENT_LENGTH}
         </div>
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-xs font-black uppercase tracking-wider text-gray-500">
-          Imagens (máx. {MAX_IMAGES})
-        </label>
-        {media.length < MAX_IMAGES && (
-          <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors">
-            <Upload size={16} className="text-gray-400" />
-            <span className="text-xs text-gray-500">Selecionar imagens</span>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={event => handleImageSelect(event.target.files)}
-              className="hidden"
-            />
-          </label>
-        )}
-
-        {media.length > 0 && (
-          <div className="flex gap-2 flex-wrap">
-            {media.map((item, index) => (
-              <div key={item.id} className="relative w-16 h-16 rounded-lg overflow-hidden border">
-                <img src={item.url} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => removeMedia(item.id!)}
-                  className="absolute top-0 right-0 p-0.5 bg-red-500 text-white rounded-bl"
-                  aria-label={`Remover imagem ${index + 1}`}
-                >
-                  <X size={12} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       <div className="flex flex-col md:flex-row gap-2">

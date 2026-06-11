@@ -573,19 +573,10 @@ const loadCategories = useCallback(async () => {
 
   /**
    * Removes a pending review from the local list without touching the backend.
-   * Revokes any blob URLs to free memory.
    * @param tempId - The tempId of the pending review to remove.
    */
   const handleRemovePendingReview = (tempId: string) => {
-    setPendingReviews(prev => {
-      const target = prev.find(item => item.tempId === tempId);
-      if (target) {
-        target.media.forEach(media => {
-          if (media.url.startsWith('blob:')) URL.revokeObjectURL(media.url);
-        });
-      }
-      return prev.filter(item => item.tempId !== tempId);
-    });
+    setPendingReviews(prev => prev.filter(item => item.tempId !== tempId));
     if (editingPendingReview?.tempId === tempId) {
       setEditingPendingReview(null);
     }
@@ -785,10 +776,9 @@ const onSubmit: SubmitHandler<FormData> = async (data) => {
       setUploadStatus('Preparando arquivos...');
 
       // --- UPLOAD SEQUENCIAL RESILIENTE (Anti-Timeout) ---
-      // Identifica todas as mídias que precisam de upload (variantes + reviews pendentes)
+      // Identifica todas as mídias de variante que precisam de upload.
       const allVariantMedia = finalVariants.flatMap(variant => variant.media || []);
-      const allPendingReviewMedia = pendingReviews.flatMap(pending => pending.media || []);
-      const mediaWithFiles = [...allVariantMedia, ...allPendingReviewMedia]
+      const mediaWithFiles = allVariantMedia
         .filter(mediaItem => !!mediaItem.file && mediaItem.url.startsWith('blob:'));
       
       const urlMapping = new Map<string, string>();
@@ -921,22 +911,18 @@ variants: finalVariants.map(variant => {
           addToast('Produto criado com sucesso!', 'success');
         }
 
-        // Pending reviews are created best-effort after the product is saved.
-        // Their images were already uploaded in the urlMapping phase above,
+        // Pending reviews are created best-effort after the product is saved,
         // so failures here only affect the review itself — never the product.
         if (pendingReviews.length > 0 && savedProductId) {
           const failedReviewNames: string[] = [];
 
           for (const pendingReview of pendingReviews) {
-            const reviewMediaUrls = pendingReview.media.map(media => urlMapping.get(media.url) || media.url);
-
             try {
               await ReviewService.createReview({
                 productId: savedProductId,
                 userName: pendingReview.userName,
                 rating: pendingReview.rating,
                 comment: pendingReview.comment,
-                mediaUrls: reviewMediaUrls,
               });
             } catch (reviewError) {
               console.error('Erro ao salvar avaliação:', reviewError);
