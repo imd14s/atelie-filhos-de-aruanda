@@ -36,6 +36,16 @@ public class CategoryRepositoryAdapter implements CategoryRepository {
 	}
 
 	@Override
+	public Optional<Category> findBySlug(String slug) {
+		return jpaRepository.findBySlug(slug).map(mapper::toDomain);
+	}
+
+	@Override
+	public boolean existsBySlug(String slug) {
+		return jpaRepository.existsBySlug(slug);
+	}
+
+	@Override
 	public List<Category> findAll() {
 		return mapper.toDomainList(jpaRepository.findAll());
 	}

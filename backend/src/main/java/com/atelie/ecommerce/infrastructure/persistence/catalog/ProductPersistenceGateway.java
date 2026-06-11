@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +21,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPer
 /** Implementação SQL/JPA do Gateway de Produtos. */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class ProductPersistenceGateway implements ProductGateway {
 
 	private final JpaProductRepository repository;
@@ -84,9 +86,13 @@ public class ProductPersistenceGateway implements ProductGateway {
 
 	@Override
 	public Page<Product> fullTextSearch(String query, Pageable pageable) {
-		// Fallback para Specification para evitar erros de NativeQuery (to_tsvector) em
-		// bancos não-Postgres (ex: H2 nos testes)
-		return searchAndFilter(query, null, null, null, null, null, pageable);
+		// Busca determinística por token (título da variante + cor + tamanho),
+		// acento-insensível e tolerante a plural. Substitui a antiga native
+		// to_tsvector, que era frágil ao dialeto do banco.
+		return repository
+				.findAll(com.atelie.ecommerce.infrastructure.persistence.product.ProductSpecification
+						.storefrontSearch(query, null), pageable)
+				.map(mapper::toDomain);
 	}
 
 	@Override

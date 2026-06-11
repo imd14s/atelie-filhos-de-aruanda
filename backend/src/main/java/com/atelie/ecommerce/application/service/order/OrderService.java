@@ -239,11 +239,11 @@ this.affiliateService = affiliateService;
 			}
 		}
 
-		// Desconto de PIX (5% fixo). Acumula com o cupom — a base do PIX é o subtotal
-		// já reduzido pelo cupom para evitar "desconto sobre desconto" indo além do que
-		// o cliente pagaria pelo produto.
+		// Desconto de PIX (5% fixo). Os descontos são SOMADOS: o PIX incide sobre o
+		// subtotal cheio (não sobre o subtotal já reduzido pelo cupom), de modo que
+		// cupom 25% + PIX 5% = 30% do subtotal.
 		if ("pix".equalsIgnoreCase(request.paymentMethod())) {
-			BigDecimal pixBase = totalOrder.subtract(finalDiscount);
+			BigDecimal pixBase = totalOrder;
 			if (pixBase.compareTo(BigDecimal.ZERO) > 0) {
 				BigDecimal pixDiscount = pixBase.multiply(new BigDecimal("0.05"))
 						.setScale(2, java.math.RoundingMode.HALF_UP);

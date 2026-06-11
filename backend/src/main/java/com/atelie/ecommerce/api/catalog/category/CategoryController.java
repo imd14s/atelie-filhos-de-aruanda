@@ -70,6 +70,15 @@ public class CategoryController {
 		return mapToResponse(category);
 	}
 
+	@GetMapping("/slug/{slug}")
+	@Operation(summary = "Buscar categoria por slug", description = "Retorna uma categoria pelo slug público (ex.: /api/categories/slug/velas)")
+	@ApiResponses({@ApiResponse(responseCode = "200", description = "Categoria encontrada"),
+			@ApiResponse(responseCode = "404", description = "Categoria não encontrada")})
+	public CategoryResponse getBySlug(@PathVariable String slug) {
+		com.atelie.ecommerce.domain.catalog.model.Category category = service.findBySlug(slug);
+		return mapToResponse(category);
+	}
+
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@PreAuthorize("hasRole('ADMIN')")
@@ -96,6 +105,6 @@ public class CategoryController {
 	}
 
 	private CategoryResponse mapToResponse(com.atelie.ecommerce.domain.catalog.model.Category category) {
-		return new CategoryResponse(category.getId(), category.getName(), category.getActive());
+		return new CategoryResponse(category.getId(), category.getName(), category.getSlug(), category.getActive());
 	}
 }

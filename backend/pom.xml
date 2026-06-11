@@ -261,6 +261,13 @@
       <version>2.2.0</version>
     </dependency>
 
+    <!-- Google Auth: minta access tokens OAuth2 a partir do service account (Vertex AI) -->
+    <dependency>
+      <groupId>com.google.auth</groupId>
+      <artifactId>google-auth-library-oauth2-http</artifactId>
+      <version>1.23.0</version>
+    </dependency>
+
     <!-- ArchUnit (Architectural Testing) -->
     <dependency>
       <groupId>com.tngtech.archunit</groupId>
@@ -450,6 +457,11 @@
 <ruleset>pmd.xml</ruleset>
 </rulesets>
 <printFailingErrors>true</printFailingErrors>
+<!-- Migrations Flyway exigem o padrão V<n>__Descricao, que conflita com
+     ClassNamingConventions; excluídas da análise PMD. -->
+<excludes>
+<exclude>**/db/migration/**</exclude>
+</excludes>
 </configuration>
 </plugin>
         <plugin>

@@ -91,6 +91,44 @@ class ProductVariantRepositoryTest {
 	}
 
 	@Test
+	@DisplayName("findBySlug retorna a variante pelo slug e existsBySlug funciona")
+	void findBySlug_Works() {
+		ProductVariantEntity variant = new ProductVariantEntity();
+		variant.setSku("SLUG-SKU-1");
+		variant.setProduct(product);
+		variant.setStock(1);
+		variant.setSlug("saia-em-cetim-roxa");
+		entityManager.persistAndFlush(variant);
+		entityManager.clear();
+
+		var found = repository.findBySlug("saia-em-cetim-roxa");
+		assertTrue(found.isPresent());
+		assertEquals(variant.getId(), found.get().getId());
+		assertTrue(repository.existsBySlug("saia-em-cetim-roxa"));
+		assertFalse(repository.existsBySlugAndIdNot("saia-em-cetim-roxa", variant.getId()));
+		assertFalse(repository.existsBySlug("nao-existe"));
+	}
+
+	@Test
+	@DisplayName("Erro: slug duplicado viola índice único")
+	void duplicateSlug_ThrowsException() {
+		ProductVariantEntity v1 = new ProductVariantEntity();
+		v1.setSku("SLUG-DUP-1");
+		v1.setProduct(product);
+		v1.setStock(1);
+		v1.setSlug("dup-slug");
+		entityManager.persistAndFlush(v1);
+
+		ProductVariantEntity v2 = new ProductVariantEntity();
+		v2.setSku("SLUG-DUP-2");
+		v2.setProduct(product);
+		v2.setStock(1);
+		v2.setSlug("dup-slug");
+
+		assertThrows(Exception.class, () -> entityManager.persistAndFlush(v2));
+	}
+
+	@Test
 	@DisplayName("Teste de Incremento/Decremento Atômico")
 	void atomicStockOperations_Work() {
 		ProductVariantEntity v1 = new ProductVariantEntity();

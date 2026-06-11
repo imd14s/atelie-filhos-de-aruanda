@@ -6,6 +6,7 @@ import ReviewForm from '../components/ReviewForm';
 import Button from '../components/ui/Button';
 import { orderService } from '../services/orderService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
+import { buildProductPath } from '../utils/productUtils';
 import { User, Order } from '../types';
 
 interface UserContext {
@@ -195,7 +196,7 @@ const OrderDetailPage: React.FC = () => {
 {(order.items || []).map((item, itemIndex) => (
   <div key={itemIndex} className="p-6 flex items-center gap-4">
                                     <Link 
-                                        to={`/produto/${item.productId}`}
+                                        to={buildProductPath(item.productSlug)}
                                         className="w-16 h-16 shrink-0 border border-gray-200 rounded p-1 flex items-center justify-center overflow-hidden bg-gray-50 hover:border-blue-300 transition-colors"
                                     >
                                         <img
@@ -210,7 +211,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                     </Link>
                                     <div className="flex-1">
 						<Link
-							to={`/produto/${item.productId}`}
+							to={buildProductPath(item.productSlug)}
 							className="text-sm font-semibold text-gray-800 hover:text-blue-600 transition-colors block mb-0.5"
 						>
 							{item.productName || item.product?.name || item.product?.title || 'Produto'}

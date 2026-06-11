@@ -69,6 +69,9 @@ class ProductVariantServiceDDTTest {
 	@Mock
 	private MediaCleanupRegistrar mediaCleanupRegistrar;
 
+	@Mock
+	private VariantSlugGenerator slugGenerator;
+
 	@InjectMocks
 	private ProductVariantService productVariantService;
 
@@ -81,6 +84,21 @@ class ProductVariantServiceDDTTest {
 	@BeforeEach
 	void setUp() {
 		existingProductId = UUID.randomUUID();
+		lenient().when(slugGenerator.generate(anyString(), any(), any(), any(), any()))
+				.thenAnswer(invocation -> {
+					String title = invocation.getArgument(0);
+					String color = invocation.getArgument(1);
+					String size = invocation.getArgument(2);
+					java.util.Set<String> reserved = invocation.getArgument(4);
+					String base = com.atelie.ecommerce.core.util.SlugUtil.variantSlugBase(title, color, size);
+					String candidate = base;
+					int suffix = 1;
+					while (reserved != null && reserved.contains(candidate)) {
+						suffix++;
+						candidate = base + "-" + suffix;
+					}
+					return candidate;
+				});
 	}
 
 	record VariantServiceScenario(String testId, String description, boolean productExists, boolean skuExists,

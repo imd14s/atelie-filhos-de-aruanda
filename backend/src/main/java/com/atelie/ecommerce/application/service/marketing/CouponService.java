@@ -43,6 +43,27 @@ private final AffiliateCouponService affiliateCouponService;
 	}
 
 	/**
+	 * Returns the promotional coupons safe to advertise to anonymous visitors:
+	 * marked public, active, general (no owner), not expired, not subscription-gated
+	 * and with the global usage cap not yet exhausted. Backs the global coupon banner
+	 * (PublicCouponBanner) so anonymous users never see private/affiliate coupon codes.
+	 */
+	@Transactional(readOnly = true)
+	public Page<Coupon> getPublicCoupons(Pageable pageable) {
+		LocalDateTime currentMoment = LocalDateTime.now();
+		List<Coupon> publicCoupons = couponGateway.findAll().stream()
+				.filter(coupon -> Boolean.TRUE.equals(coupon.getIsPublic()))
+				.filter(coupon -> Boolean.TRUE.equals(coupon.getActive()))
+				.filter(coupon -> coupon.getOwnerId() == null)
+				.filter(coupon -> !Boolean.TRUE.equals(coupon.getRequiresSubscription()))
+				.filter(coupon -> coupon.getEndDate() == null || coupon.getEndDate().isAfter(currentMoment))
+				.filter(coupon -> coupon.getUsageLimit() == null
+						|| (coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) < coupon.getUsageLimit())
+				.collect(java.util.stream.Collectors.toList());
+		return new PageImpl<>(publicCoupons, pageable, publicCoupons.size());
+	}
+
+	/**
 	 * Strips leading/trailing whitespace from a coupon code so that pasted
 	 * input ("BEMVINDO50 ") and database lookups produce the same key.
 	 * @param code the raw code as received from the caller
@@ -215,7 +236,7 @@ private final AffiliateCouponService affiliateCouponService;
 
     /**
      * Validates a coupon code against all business rules including the
-     * total discount cap (28.75% of subtotal when PIX, 25% otherwise).
+     * total discount cap (30% of subtotal when PIX, 25% otherwise).
      * <p>
      * This is the primary entry point for checkout flows. The paymentMethod
      * determines whether the PIX 5% discount factors into the cap calculation.
@@ -331,7 +352,7 @@ private final AffiliateCouponService affiliateCouponService;
 		}
 
         // 8. Total discount cap — rejects coupon if discount exceeds
-        // the maximum allowed percentage of subtotal (25% non-PIX, 28.75% with PIX).
+        // the maximum allowed percentage of subtotal (25% non-PIX, 30% with PIX).
         // This prevents the FRETE15-style divergence where the frontend shows
         // one total but the backend truncates and charges another.
         BigDecimal discountAmount = calculateDiscount(coupon, cartTotal);

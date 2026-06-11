@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.api.marketing;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -82,42 +84,56 @@ class CouponControllerTest {
 	}
 
 	static Stream<Arguments> couponValidationScenarios() {
-		return Stream.of(Arguments.of("Happy Path - Valid coupon", "DESCONTO10", true, BigDecimal.valueOf(10.00)),
-				Arguments.of("Edge Case - Invalid coupon", "INVALID", false, BigDecimal.ZERO),
-				Arguments.of("Edge Case - Expired coupon", "EXPIRED20", false, BigDecimal.ZERO));
+		return Stream.of(
+				Arguments.of("Happy Path - cupom válido 10%", "DESCONTO10", true, "Cupom válido.",
+						new BigDecimal("10.00"), 90.0),
+				Arguments.of("Cupom exclusivo de outro dono", "EXCLUSIVO", false, "Este cupom é exclusivo.",
+						BigDecimal.ZERO, 100.0),
+				Arguments.of("Cupom expirado", "EXPIRADO", false, "Este cupom expirou.", BigDecimal.ZERO, 100.0));
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("couponValidationScenarios")
-	@DisplayName("POST /api/catalog/coupons/validations - DDT scenarios")
-	void validateCoupon_ShouldReturnCorrectResult(String description, String code, boolean valid, BigDecimal discount)
-			throws Exception {
-		CouponValidationResult result = mock(CouponValidationResult.class);
-		when(result.valid()).thenReturn(valid);
-		when(result.discountAmount()).thenReturn(discount);
+	@DisplayName("POST /api/catalog/coupons/validations - serializa corpo e computa finalTotal = total − desconto")
+	void validateCoupon_ShouldReturnCorrectResult(String description, String code, boolean valid, String message,
+			BigDecimal discount, double expectedFinalTotal) throws Exception {
+		BigDecimal total = new BigDecimal("100.00");
+		CouponValidationResult result = valid ? CouponValidationResult.valid(null, discount)
+				: CouponValidationResult.invalid(message);
+		CouponValidationResponse response = new CouponValidationResponse(valid, message, null, discount,
+				total.subtract(discount));
 
-		CouponValidationResponse response = new CouponValidationResponse(valid, "Test message", null, discount,
-				BigDecimal.valueOf(100));
+		when(couponService.validate(eq(code), eq(TestConstants.customerUuid()), eq(total), any(), any()))
+				.thenReturn(result);
+		// Captura o finalTotal que o controller passa ao mapper para provar a conta (total − desconto).
+		ArgumentCaptor<BigDecimal> finalTotalCaptor = ArgumentCaptor.forClass(BigDecimal.class);
+		when(couponMapper.toValidationResponse(eq(result), finalTotalCaptor.capture())).thenReturn(response);
 
-        when(couponService.validate(eq(code), eq(TestConstants.customerUuid()), any(BigDecimal.class), any(), any()))
-                .thenReturn(result);
-        when(couponMapper.toValidationResponse(any(), any(BigDecimal.class))).thenReturn(response);
+		mockMvc.perform(post("/api/catalog/coupons/validations").with(user(customerPrincipal))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"code\":\"" + code + "\",\"total\":100.00,\"items\":[]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.valid").value(valid))
+				.andExpect(jsonPath("$.message").value(message))
+				.andExpect(jsonPath("$.discountAmount").value(discount.doubleValue()))
+				.andExpect(jsonPath("$.finalTotal").value(expectedFinalTotal));
 
-        mockMvc.perform(post("/api/catalog/coupons/validations").with(user(customerPrincipal))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"code\":\"" + code + "\",\"total\":100.00,\"items\":[]}")).andExpect(status().isOk());
-
-        verify(couponService, times(1)).validate(eq(code), eq(TestConstants.customerUuid()), any(BigDecimal.class),
-                any(), any());
+		verify(couponService, times(1)).validate(eq(code), eq(TestConstants.customerUuid()), eq(total), any(), any());
+		// O controller é responsável por essa conta — não o cliente nem o serviço.
+		assertEquals(0, new BigDecimal(Double.toString(expectedFinalTotal)).compareTo(finalTotalCaptor.getValue()),
+				description + " — finalTotal deve ser total − desconto");
 	}
 
 	@Test
-	@DisplayName("Security - GET /api/catalog/coupons/me - Should deny unauthenticated access")
-	void getMyCoupons_ShouldDenyUnauthenticatedAccess() throws Exception {
+	@DisplayName("GET /api/catalog/coupons/me - Anônimo recebe cupons públicos (fita de cupom)")
+	void getMyCoupons_Unauthenticated_ShouldReturnPublicCoupons() throws Exception {
 		clearAuthentication();
+		when(couponService.getPublicCoupons(any(Pageable.class)))
+				.thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
 
-		mockMvc.perform(get("/api/catalog/coupons/me")).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/catalog/coupons/me")).andExpect(status().isOk());
 
+		verify(couponService, times(1)).getPublicCoupons(any(Pageable.class));
 		verify(couponService, never()).getMyCoupons(any(), any());
 	}
 

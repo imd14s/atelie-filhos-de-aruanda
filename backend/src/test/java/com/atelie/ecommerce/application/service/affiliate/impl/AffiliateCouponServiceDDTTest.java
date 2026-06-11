@@ -181,9 +181,38 @@ class AffiliateCouponLimits {
 					affiliateCouponService.validate("AFF5", userId, BigDecimal.valueOf(100));
 			assertTrue(result.valid(),
 					"chamada " + (i + 1) + " deve ser válida — afiliado não tem limite por conta");
+			// A "conta" tem de bater todas as vezes: 5% de 100 = 5,00 (não basta validar o boolean).
+			assertEquals(0, new BigDecimal("5.00").compareTo(result.discountAmount()),
+					"desconto de afiliado deve ser 5% do cartTotal (5,00) em toda chamada");
 		}
 		// affiliateCouponUsageGateway.getUsageCount nunca deveria ser consultado, pois o if é pulado quando limit=null
 		verify(affiliateCouponUsageGateway, never()).getUsageCount(any(), any());
+	}
+
+	@org.junit.jupiter.api.Test
+	@DisplayName("validate: desconto = discountPercentage% do cartTotal (HALF_UP, escala 2)")
+	void validate_ComputesPercentageDiscountWithRounding() {
+		UUID affiliateId = UUID.randomUUID();
+		AffiliateCoupon coupon = AffiliateCoupon.builder().id(UUID.randomUUID()).affiliateId(affiliateId).code("AFF5")
+				.discountPercentage(new BigDecimal("5.00")).active(true).usedCount(0).usageLimitPerUser(null).build();
+		com.atelie.ecommerce.domain.affiliate.model.Affiliate affiliate =
+				com.atelie.ecommerce.domain.affiliate.model.Affiliate.builder().id(affiliateId)
+						.userId(UUID.randomUUID()).build();
+		when(affiliateCouponRepository.findByCode("AFF5")).thenReturn(Optional.of(coupon));
+		when(affiliateRepository.findById(affiliateId)).thenReturn(Optional.of(affiliate));
+
+		// 5% de 200,00 = 10,00 (exato)
+		assertEquals(0, new BigDecimal("10.00").compareTo(
+				affiliateCouponService.validate("AFF5", UUID.randomUUID(), new BigDecimal("200.00")).discountAmount()),
+				"5% de 200,00 = 10,00");
+		// 5% de 99,90 = 4,995 → 5,00 (HALF_UP, escala 2)
+		assertEquals(0, new BigDecimal("5.00").compareTo(
+				affiliateCouponService.validate("AFF5", UUID.randomUUID(), new BigDecimal("99.90")).discountAmount()),
+				"5% de 99,90 = 4,995 arredonda para 5,00 (HALF_UP)");
+		// 5% de 33,33 = 1,6665 → 1,67 (HALF_UP)
+		assertEquals(0, new BigDecimal("1.67").compareTo(
+				affiliateCouponService.validate("AFF5", UUID.randomUUID(), new BigDecimal("33.33")).discountAmount()),
+				"5% de 33,33 = 1,6665 arredonda para 1,67 (HALF_UP)");
 	}
 }
 

@@ -4,6 +4,119 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Auditoria - Testes de pagamento verdes durante bug de cálculo (aditivo vs composto) (2026-06-10)
+
+### Problema Identificado
+Compra: subtotal 129, frete 8,89, cupom 25% (32,25), PIX 5% (6,45) → total correto **99,19**. O sistema havia
+gerado **100,80** (cálculo COMPOSTO: PIX 5% sobre `subtotal − cupom` = 4,84). Pior: a suíte de testes de
+pagamento ficava VERDE durante esse erro.
+
+### Causa Raiz
+1. O bug do cálculo já fora corrigido (descontos ADITIVOS, merge `e713b4cd`): PIX incide sobre o subtotal CHEIO,
+   `cupom 25% + PIX 5% = 30%`. O caminho atual da `dev` gera 99,19 corretamente.
+2. Os testes não pegavam o erro porque: (a) `OrderServiceTest` mockava o cupom como valor FIXO em reais — a
+   combinação cupom PERCENTUAL + PIX nunca rodava junta; (b) testes de checkout/controller mockavam
+   `orderService.createOrder` (a camada da conta), assertando valores fabricados; (c) `PaymentServiceDDTTest`
+   capturava o request mas não travava o `getAmount()` cobrado no gateway.
+
+### Correção (somente testes — produção já estava aditiva e correta)
+- `OrderServiceTest.MoneyScenario` M07: cupom 25% (32,25) + PIX sobre 129 cheio (6,45) → desc 38,70 / final 99,19.
+- `CheckoutFlowIntegrationDDTTest`: integração real assertando finalTotal E o `PaymentRequest.amount` == 99,19.
+- FE `checkoutCalculations.test.ts`: caso exato 129/8,89 → 99,19.
+- `PaymentServiceDDTTest`: captor agora trava o valor EXATO cobrado no gateway (PIX e cartão).
+
+### Validação
+Dente comprovado: mutar o PIX para composto no código de produção quebra M02/M06/M07 e o teste de integração
+com 100,80; revertido. Suíte backend + FE verdes.
+
+### Branch/Worktree
+`fix/payment-tests-money-audit` (worktree `../payment-tests-audit`), a partir de `dev`.
+
+### Lição
+Dinheiro exige teste que RODE A CONTA REAL e trave o valor EXATO cobrado (não mockar a camada que calcula;
+não injetar o resultado esperado via mock). Cupom PERCENTUAL + PIX devem ser exercitados JUNTOS, no número do
+incidente, com prova de "dente" (mutar o código e ver quebrar). Ver `[[feedback_payment_tests_assert_money]]`.
+
+---
+
+## Fix - Busca da loja "não funcionava": filtro client-side (flattenProducts) re-filtrava com includes() contíguo (2026-06-09)
+
+### Problema Identificado
+No header da loja, "saia cetim"/"saia preta"/"saias" não retornavam o produto "Saia Em Cetim Com 3 M De Roda Umbanda Candomblé"; só cor isolada ("preta") e 1 letra ("a") funcionavam. Aparentava ser bug de busca do backend.
+
+### Causa Raiz (cadeia)
+1. **Falso suspeito (backend):** provado correto. `ProductSpecification.storefrontSearch` já tokeniza, faz AND entre tokens, casa título+cor+tamanho da variante, acento-insensível e strip de plural. `curl ?q=saias` → 1 (Saia); `?q=saia preta` → 1. Confirmado contra os dados reais de produção.
+2. **Param errado (ruído):** o controller (`ProductController`) lê `@RequestParam("q")`; um bundle antigo do navegador mandava `?query=` → backend ignorava o termo e devolvia tudo. A fonte atual (`productService.ts`) já manda `q`.
+3. **Causa real (frontend):** `store/src/utils/productUtils.ts` → `flattenProducts(items, query)` **re-filtrava no cliente** com `variant.name.toLowerCase().includes(normalizedQuery)` usando a **query inteira sem tokenizar**. Mesmo o backend devolvendo a Saia, o cliente descartava: "saia em cetim" não contém "saia cetim"; nome não contém "saias" (plural); "saia preta" não é substring de nenhum campo isolado. Cor "preta" e letra "a" passavam por acaso (substring de um campo só). Bateu 100% com o sintoma.
+
+### Correção
+`flattenProducts` reescrito para **espelhar o backend**: `foldForSearch` (NFD + remove diacríticos + lower), `stripPluralSuffix` (remove "s" final, >1 char), `tokenizeSearch` (split por espaço). Variante entra se **todo token** casar como substring acento-insensível de nome OU cor OU tamanho (AND entre tokens, OR entre campos). Backend permanece a fonte de verdade; o cliente só decide quais variantes exibir.
+
+### Validação
+`VariantFlattening.test.tsx`: +9 casos de regressão (saia cetim, saias, saias cetim, saia preta, saia roxa, umbanda candomble sem acento, preta, inexistente, não-vazamento de Chapel). Suíte unitária do store: 435/435; `tsc --noEmit` limpo.
+
+### Branch/Worktree
+`fix/store-search-tokenize` (worktree a partir de `dev`).
+
+### Lição
+Busca é responsabilidade do backend (fonte de verdade). Qualquer filtro client-side que repita a regra (aqui, escolher variantes para exibir) **tem que espelhar exatamente** a normalização do servidor (tokenizar, acento, plural) — senão descarta silenciosamente o que o backend já casou. `includes()` da string inteira nunca tokeniza: quebra em frase com palavra no meio ("saia em cetim"), plural e conjunção entre colunas. Ao depurar "busca quebrada", isolar a camada com `curl ?q=` direto no backend ANTES de mexer na lógica de matching.
+
+---
+
+## Fix - Backend não sobe: duas migrations com a mesma versão 2 (Java + SQL) (2026-06-09)
+
+### Problema Identificado
+No boot em produção: `org.flywaydb.core.api.FlywayException: Found more than one migration with version 2`, apontando uma migration JDBC e a SQL `V2__backfill_category_slugs.sql`. O container `atelie_backend` não iniciava.
+
+### Causa Raiz
+O Flyway varre Java e SQL no **mesmo namespace** `db/migration` (Java em `src/main/java/db/migration`, SQL em `src/main/resources/db/migration`). Já existia `V2__Backfill_variant_slugs.java` (commit 9280b4a7, backfill de slug de variantes, já aplicada nos ambientes). O commit 341fce3c adicionou `V2__backfill_category_slugs.sql` **reusando a versão 2** → colisão de versão.
+
+Por que passou no CI: o profile de teste tem `flyway.enabled: false` (usa `ddl-auto`), então a suíte (4000+ testes) **não exercita o Flyway**. O conflito só surge no boot real (`flyway.enabled: true`).
+
+### Correção
+Renomeada a migration nova (categorias) `V2__backfill_category_slugs.sql` → `V3__backfill_category_slugs.sql` (via `git mv`; cabeçalho interno alinhado). A V2 Java (variantes), já registrada no `flyway_schema_history`, ficou intacta. Mudança aditiva, sem tocar dados já migrados.
+
+### Validação
+Versões agora distintas: V1, V2 (java/variantes), V3 (sql/categorias). Nenhuma referência ao nome antigo no código. O erro de versão duplicada não pode recorrer.
+
+### Branch/Worktree
+`fix/flyway-duplicate-v2` (worktree a partir de `dev`).
+
+### Lição
+Java e SQL migrations compartilham o espaço de versões do Flyway. Ao criar nova migration, conferir o **maior número existente em AMBOS** `src/main/java/db/migration` e `src/main/resources/db/migration` — não só o diretório SQL. E lembrar que `flyway.enabled: false` nos testes significa que conflitos de migration **nunca** são pegos pela suíte; validação de migration exige boot com Flyway ligado contra Postgres.
+
+---
+
+## Fix - Busca do header não casava cor/tamanho/plural/1 letra: native to_tsvector frágil (2026-06-09)
+
+### Problema Identificado
+A busca do header da loja (`GET /products?q=`) falhava em vários casos: 1 letra não retornava nada, "saias" não achava "saia", e "saia preta"/"saias preta" (título numa coluna + cor noutra) não casavam.
+
+### Causa Raiz
+O caminho da loja (`ProductService.searchAndFilterProducts` → `ProductGateway.fullTextSearch`) usava uma native query `to_tsvector('portuguese', title || color || size) @@ plainto_tsquery(...)`. Problemas:
+- `plainto_tsquery` descarta termos de 1 char → 1 letra nunca casa.
+- A native quebrava por dialeto (3 fix commits seguidos por causa do `@Formula stock` / `column not found`) e caía num fallback LIKE que exigia ≥3 chars, sem tratar plural nem AND por token entre colunas.
+- Em H2 (testes) a native `to_tsvector` nem existe → sempre lançava.
+
+### Correção
+Substituída a native FTS por uma `Specification` determinística `ProductSpecification.storefrontSearch(term, categoryId)`:
+- tokeniza a query (`SearchNormalizer.tokenize`);
+- cada token: remove 1 "s" final (plural PT-BR: `saias`→`saia`) e aceita **1+ char**;
+- token casa como substring acento-insensível (`translate`) contra `title` **OU** `color` **OU** `size`;
+- **AND** entre tokens (então "saia preta" pode casar título numa coluna e cor noutra).
+`ProductPersistenceGateway.fullTextSearch` agora chama esse spec via `repository.findAll(spec, pageable)`. A native `JpaProductRepository.fullTextSearch` ficou sem chamadores (mantida, não removida).
+
+### Validação
+`ProductSpecificationStorefrontSearchTest` (@DataJpaTest, 10 casos DDT cobrindo 1 letra, plural, título+cor, acento). Suíte completa: 4123 testes, 0 falhas; Checkstyle/PMD limpos.
+
+### Branch/Worktree
+`fix/search-header` (worktree a partir de `dev`).
+
+### Lição
+Para busca tipo header/autocomplete, full-text PT-BR (`to_tsvector`/`plainto_tsquery`) é o anti-padrão: não faz prefixo/1-char e é frágil ao dialeto (some em H2 nos testes, divergindo de prod). LIKE por token, acento-insensível, com strip de plural simples é previsível e testável em qualquer banco.
+
+---
+
 ## Fix - Imagens somem a cada deploy: STORAGE_LOCAL_PATH gravava em camada efêmera do container (2026-06-01)
 
 ### Problema Identificado

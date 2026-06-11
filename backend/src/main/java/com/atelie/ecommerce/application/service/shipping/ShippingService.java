@@ -52,6 +52,7 @@ public class ShippingService {
 		String mainProviderName = "Nenhum disponível";
 		boolean anyEligible = false;
 		BigDecimal bestCost = null;
+		BigDecimal freeShippingThreshold = null;
 
 		for (ServiceProvider provider : providers) {
 			if (forcedProvider != null && !provider.getCode().equals(forcedProvider)) {
@@ -69,6 +70,16 @@ public class ShippingService {
 
 				if (eligible) {
 					anyEligible = true;
+
+					// Limite de frete grátis declarado pelo driver (ex.: J3 Flex via
+					// free_shipping_min). Alimenta a barra de progresso "faltam R$ X".
+					Object freeMin = payload.get("free_shipping_min");
+					if (freeMin != null) {
+						BigDecimal candidate = toBigDecimal(freeMin);
+						if (candidate.signum() > 0) {
+							freeShippingThreshold = candidate;
+						}
+					}
 
 					// Se o driver retornar múltiplas opções (ex: Melhor Envio)
 					if (payload.containsKey("options") && payload.get("options") instanceof List) {
@@ -117,7 +128,7 @@ if (allOptions.isEmpty() && providers.isEmpty()) {
 			bestCost = first.price();
 		}
 
-		return new ShippingQuoteVO(mainProviderName, anyEligible, false, bestCost != null ? bestCost : BigDecimal.ZERO, null, allOptions);
+		return new ShippingQuoteVO(mainProviderName, anyEligible, false, bestCost != null ? bestCost : BigDecimal.ZERO, freeShippingThreshold, allOptions);
 	}
 
 	private BigDecimal toBigDecimal(Object value) {

@@ -28,6 +28,7 @@ public class ProductVariantEntity {
 		private ProductEntity product;
 		private String sku;
 		private String gtin;
+		private String slug;
 		private BigDecimal price;
 		private BigDecimal originalPrice;
 		private Integer stock;
@@ -48,6 +49,7 @@ public class ProductVariantEntity {
 		public ProductVariantEntityBuilder product(ProductEntity product) { this.product = product; return this; }
 		public ProductVariantEntityBuilder sku(String sku) { this.sku = sku; return this; }
 		public ProductVariantEntityBuilder gtin(String gtin) { this.gtin = gtin; return this; }
+		public ProductVariantEntityBuilder slug(String slug) { this.slug = slug; return this; }
 		public ProductVariantEntityBuilder price(BigDecimal price) { this.price = price; return this; }
 		public ProductVariantEntityBuilder originalPrice(BigDecimal originalPrice) { this.originalPrice = originalPrice; return this; }
 		public ProductVariantEntityBuilder stock(Integer stock) { this.stock = stock; return this; }
@@ -67,7 +69,7 @@ public class ProductVariantEntity {
 		public ProductVariantEntity build() {
 			ProductVariantEntity entity = new ProductVariantEntity();
 			entity.setId(id); entity.setProduct(product); entity.setSku(sku);
-			entity.setGtin(gtin); entity.setPrice(price); entity.setOriginalPrice(originalPrice);
+			entity.setGtin(gtin); entity.setSlug(slug); entity.setPrice(price); entity.setOriginalPrice(originalPrice);
 			entity.setStock(stock); entity.setTitle(title); entity.setDescription(description);
 			entity.setWeight(weight); entity.setHeight(height); entity.setWidth(width);
 			entity.setLength(length); entity.setLastNotifiedPrice(lastNotifiedPrice);
@@ -92,6 +94,9 @@ public class ProductVariantEntity {
 
 	@Column(name = "gtin")
 	private String gtin;
+
+	@Column(name = "slug", unique = true)
+	private String slug;
 
 	private BigDecimal price;
 
@@ -214,6 +219,8 @@ private String size;
 	public void setSku(String sku) { this.sku = sku; }
 	public String getGtin() { return gtin; }
 	public void setGtin(String gtin) { this.gtin = gtin; }
+	public String getSlug() { return slug; }
+	public void setSlug(String slug) { this.slug = slug; }
 	public BigDecimal getPrice() { return price; }
 	public void setPrice(BigDecimal price) { this.price = price; }
 	public BigDecimal getOriginalPrice() { return originalPrice; }

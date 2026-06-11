@@ -41,10 +41,6 @@ export const MediaService = {
         return data;
     },
 
-    removeBackground: async (): Promise<string> => {
-        throw new Error('COMING_SOON');
-    },
-
     generateMockup: async (): Promise<string> => {
         throw new Error('COMING_SOON');
     }

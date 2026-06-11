@@ -35,6 +35,13 @@ public interface JpaProductVariantRepository
 
     Optional<ProductVariantEntity> findBySku(String sku);
 
+    boolean existsBySlug(String slug);
+
+    @Query("SELECT COUNT(v) > 0 FROM ProductVariantEntity v WHERE v.slug = ?1 AND v.id != ?2")
+    boolean existsBySlugAndIdNot(String slug, UUID id);
+
+    Optional<ProductVariantEntity> findBySlug(String slug);
+
     // Decremento Atômico no Nível da VARIANTE
     @Modifying
     @Query("UPDATE ProductVariantEntity v SET v.stock = v.stock - :quantity WHERE v.id = :id AND v.stock >= :quantity")

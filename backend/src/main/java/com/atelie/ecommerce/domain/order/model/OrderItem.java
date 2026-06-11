@@ -7,6 +7,7 @@ public class OrderItem {
 	private String id;
 	private String productId;
 	private String variantId;
+	private String slug;
 	private String productTitle;
 	private String productImage;
 	private String sku;
@@ -21,6 +22,8 @@ public class OrderItem {
     public void setProductId(String productId) { this.productId = productId; }
     public String getVariantId() { return variantId; }
     public void setVariantId(String variantId) { this.variantId = variantId; }
+    public String getSlug() { return slug; }
+    public void setSlug(String slug) { this.slug = slug; }
     public String getProductTitle() { return productTitle; }
     public void setProductTitle(String productTitle) { this.productTitle = productTitle; }
     public String getProductName() { return getProductTitle(); }
@@ -43,11 +46,12 @@ public class OrderItem {
 	public static OrderItemBuilder builder() { return new OrderItemBuilder(); }
 
     public static class OrderItemBuilder {
-        private String id; private String productId; private String variantId; private String productTitle; private String productImage; private String sku; 	private Integer quantity; private BigDecimal price; private BigDecimal discount; private String color; private String size;
+        private String id; private String productId; private String variantId; private String slug; private String productTitle; private String productImage; private String sku; 	private Integer quantity; private BigDecimal price; private BigDecimal discount; private String color; private String size;
 
         public OrderItemBuilder id(String id) { this.id = id; return this; }
         public OrderItemBuilder productId(String productId) { this.productId = productId; return this; }
         public OrderItemBuilder variantId(String variantId) { this.variantId = variantId; return this; }
+        public OrderItemBuilder slug(String slug) { this.slug = slug; return this; }
         public OrderItemBuilder productTitle(String productTitle) { this.productTitle = productTitle; return this; }
         public OrderItemBuilder productName(String productName) { return productTitle(productName); }
         public OrderItemBuilder productImage(String productImage) { this.productImage = productImage; return this; }
@@ -63,6 +67,7 @@ public class OrderItem {
             item.setId(id);
             item.setProductId(productId);
             item.setVariantId(variantId);
+            item.setSlug(slug);
             item.setProductTitle(productTitle);
             item.setProductImage(productImage);
             item.setSku(sku);

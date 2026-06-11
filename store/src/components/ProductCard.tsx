@@ -8,6 +8,9 @@ import Button from './ui/Button';
 import Spinner from './ui/Spinner';
 import { useToast } from '../context/ToastContext';
 import { Product } from '../types';
+import { buildProductPath } from '../utils/productUtils';
+import { useInstallmentRate } from '../context/InstallmentRateContext';
+import { computeThreeXInstallmentAmount } from '../utils/installmentUtils';
 import analyticsService from '../services/analyticsService';
 import { buildWhatsAppOrderUrl } from '../utils/whatsappUtils';
 import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from '../config/contacts';
@@ -23,6 +26,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [added, setAdded] = useState<boolean>(false);
   const { addToast } = useToast();
+  const { rate3x } = useInstallmentRate();
 
   const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = favoritesContext || {};
   const selectedVariant = product.variants?.find(variant => variant.id === product.parentVariantId) || product.variants?.[0];
@@ -39,10 +43,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   if (!favoritesContext) return null;
 
     const handleContainerClick = () => {
-        const url = product.parentVariantId 
-            ? `/produto/${product.id}?variant=${product.parentVariantId}`
-            : `/produto/${product.id}`;
-        navigate(url);
+        navigate(buildProductPath(product.slug));
     };
 
 const handleToggleFavorite = async (event: React.MouseEvent) => {
@@ -123,7 +124,7 @@ const isOutOfStock = stockToConsider <= 0;
   const handleOrderViaWhatsApp = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    const productUrl = `${window.location.origin}/produto/${product.id}`;
+    const productUrl = `${window.location.origin}${buildProductPath(product.slug)}`;
     const displayName = parentVariantForDisplay?.name || product.name;
     const whatsappUrl = buildWhatsAppOrderUrl(WHATSAPP_ORDER_PHONE, displayName, productUrl);
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
@@ -155,12 +156,18 @@ const isOutOfStock = stockToConsider <= 0;
         currency: 'BRL'
     }).format(originalPrice || 0);
 
+    // Valor de cada parcela em 3x (com juros do MP, taxa única vinda do contexto).
+    const installment3xAmount = computeThreeXInstallmentAmount(currentPrice || 0, rate3x);
+    const installment3xFormatted = installment3xAmount !== null
+        ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(installment3xAmount)
+        : null;
+
   return (
     <div
       role="article"
       data-testid="product-card"
       onClick={handleContainerClick}
-      className="product-card group relative flex flex-col bg-white overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 rounded-sm border border-gray-100 max-w-[280px] mx-auto w-full cursor-pointer"
+      className="product-card group relative flex flex-col h-full bg-white overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 rounded-sm border border-gray-100 max-w-[280px] mx-auto w-full cursor-pointer"
     >
       {/* Ícone de Favorito */}
       <button
@@ -215,16 +222,40 @@ const isOutOfStock = stockToConsider <= 0;
                                 {originalPriceFormatted}
                             </span>
                         )}
-                        <div className="flex items-center gap-3">
-                            <span className="font-lato text-xl font-black text-[var(--azul-profundo)]">
-                                {priceFormatted}
-                            </span>
-                            {hasDiscount && (
-                                <span className="text-[var(--verde-musgo)] font-lato text-xs font-bold tracking-tight">
-                                    {discountPercentage}% OFF
+                        {installment3xFormatted ? (
+                            <>
+                                {/* Parcela em destaque (herói): atrai o olhar primeiro para o menor valor. */}
+                                <span data-testid="installment-3x" className="font-lato leading-tight text-gray-500">
+                                    <span className="text-xs">3x de </span>
+                                    <span className="text-xl font-black text-gray-600">
+                                        {installment3xFormatted}
+                                    </span>
                                 </span>
-                            )}
-                        </div>
+                                {/* Valor à vista: menor destaque (tamanho), mas mantém a cor azul. */}
+                                <div className="flex items-center gap-2 mt-0.5">
+                                    <span className="font-lato text-sm font-bold text-[var(--azul-profundo)]">
+                                        {priceFormatted}
+                                    </span>
+                                    {hasDiscount && (
+                                        <span className="text-[var(--verde-musgo)] font-lato text-xs font-bold tracking-tight">
+                                            {discountPercentage}% OFF
+                                        </span>
+                                    )}
+                                </div>
+                            </>
+                        ) : (
+                            /* Sem parcela disponível: o valor à vista volta a ser o herói. */
+                            <div className="flex items-center gap-3">
+                                <span className="font-lato text-xl font-black text-[var(--azul-profundo)]">
+                                    {priceFormatted}
+                                </span>
+                                {hasDiscount && (
+                                    <span className="text-[var(--verde-musgo)] font-lato text-xs font-bold tracking-tight">
+                                        {discountPercentage}% OFF
+                                    </span>
+                                )}
+                            </div>
+                        )}
                     </div>
 
 {isOutOfStock ? (
@@ -235,12 +266,9 @@ const isOutOfStock = stockToConsider <= 0;
               className="w-full py-3 px-4 font-lato text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 bg-[#25D366] hover:bg-[#20BD5A] text-white"
               aria-label={`${WHATSAPP_ORDER_LABEL} ${product.name} — abre WhatsApp`}
             >
-              <div className="flex flex-col items-center justify-center gap-0.5">
-                <div className="flex items-center gap-2">
-                  <MessageCircle size={14} />
-                  <span>{WHATSAPP_ORDER_LABEL}</span>
-                </div>
-                <span className="text-[8px] font-normal normal-case tracking-normal opacity-90">Prazo sob consulta</span>
+              <div className="flex items-center justify-center gap-2">
+                <MessageCircle size={14} />
+                <span>{WHATSAPP_ORDER_LABEL}</span>
               </div>
             </Button>
         ) : (

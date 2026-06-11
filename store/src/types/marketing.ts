@@ -10,6 +10,9 @@ export interface Coupon {
     endDate?: string;
     startDate?: string;
     validProductIds?: string[];
+    isPublic?: boolean;
+    usageLimitPerUser?: number;
+    usageCount?: number;
 }
 
 export interface NewsletterRegistration {

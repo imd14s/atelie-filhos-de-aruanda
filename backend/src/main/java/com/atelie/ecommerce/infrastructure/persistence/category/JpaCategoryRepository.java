@@ -14,4 +14,10 @@ public interface JpaCategoryRepository extends JpaRepository<CategoryEntity, UUI
 
 	/** Verifica se existe categoria com o nome (case-insensitive). */
 	boolean existsByNameIgnoreCase(String name);
+
+	/** Busca categoria por slug. */
+	Optional<CategoryEntity> findBySlug(String slug);
+
+	/** Verifica se existe categoria com o slug. */
+	boolean existsBySlug(String slug);
 }

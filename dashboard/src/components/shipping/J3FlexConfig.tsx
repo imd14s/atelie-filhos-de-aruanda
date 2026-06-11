@@ -5,6 +5,7 @@ export interface J3Config {
     cost?: string | number;
     delivery_days?: string | number;
     display_name?: string;
+    free_shipping_min?: string | number;
 }
 
 interface J3FlexConfigProps {
@@ -16,14 +17,16 @@ export function J3FlexConfig({ config, onChange }: J3FlexConfigProps) {
     const [cost, setCost] = useState(config.cost?.toString() || '');
     const [deliveryDays, setDeliveryDays] = useState(config.delivery_days?.toString() || '3');
     const [displayName, setDisplayName] = useState(config.display_name?.toString() || 'J3 Flex');
+    const [freeShippingMin, setFreeShippingMin] = useState(config.free_shipping_min?.toString() || '');
 
     useEffect(() => {
         onChange({
             cost: cost ? parseFloat(cost) : 0,
             delivery_days: deliveryDays ? parseInt(deliveryDays) : 3,
             display_name: displayName,
+            free_shipping_min: freeShippingMin ? parseFloat(freeShippingMin) : 0,
         });
-    }, [cost, deliveryDays, displayName, onChange]);
+    }, [cost, deliveryDays, displayName, freeShippingMin, onChange]);
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
@@ -77,6 +80,23 @@ export function J3FlexConfig({ config, onChange }: J3FlexConfigProps) {
                             />
                         </div>
                     </div>
+                </div>
+                <div className="space-y-1">
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Frete grátis a partir de (R$)</label>
+                    <div className="relative">
+                        <DollarSign className="absolute left-3 top-3.5 text-gray-400" size={18} />
+                        <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={freeShippingMin}
+                            onChange={(_event) => setFreeShippingMin(_event.target.value)}
+                            className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                            placeholder="0.00"
+                            data-testid="j3flex-free-shipping-min"
+                        />
+                    </div>
+                    <p className="text-[11px] text-gray-400">Deixe 0 para desativar. Compras a partir deste valor têm frete J3 Flex grátis.</p>
                 </div>
                 <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-xl border border-blue-100">
                     <Info size={16} className="text-blue-500 shrink-0" />

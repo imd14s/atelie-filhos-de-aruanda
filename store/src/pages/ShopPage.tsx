@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { productService } from '../services/productService';
 import ProductCard from '../components/ProductCard';
 import FilterSidebar from '../components/FilterSidebar';
-import { flattenProducts } from '../utils/productUtils';
+import { flattenProducts, buildProductPath } from '../utils/productUtils';
 import SEO from '../components/SEO';
 import EmptyState from '../components/ui/EmptyState';
 import { Loader2, LayoutGrid } from 'lucide-react';
@@ -31,14 +31,25 @@ const ShopPage: React.FC = () => {
 
                 const isUUID = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
-                const [prodData, catData] = await Promise.all([
-                    productService.getProducts({
-                        categoryId: (categoryFilter && isUUID(categoryFilter)) ? categoryFilter : undefined,
-                        slug: (categoryFilter && !isUUID(categoryFilter)) ? categoryFilter : undefined,
-                        sort: mappedSort
-                    }),
-                    productService.getCategories()
-                ]);
+                let resolvedCategoryId: string | undefined;
+                let catData: Category[];
+
+                if (categoryFilter && isUUID(categoryFilter)) {
+                    resolvedCategoryId = categoryFilter;
+                    [catData] = await Promise.all([productService.getCategories()]);
+                } else if (categoryFilter) {
+                    // slug: resolve via categories first
+                    catData = await productService.getCategories();
+                    const matching = catData.find(category => category.slug === categoryFilter);
+                    if (matching) resolvedCategoryId = matching.id;
+                } else {
+                    catData = await productService.getCategories();
+                }
+
+                const prodData = await productService.getProducts({
+                    categoryId: resolvedCategoryId,
+                    sort: mappedSort
+                });
 
                 setProducts(flattenProducts(prodData));
                 setCategories(catData);
@@ -59,7 +70,7 @@ const ShopPage: React.FC = () => {
             "itemListElement": products.map((product, index) => ({
                 "@type": "ListItem",
                 "position": index + 1,
-                "url": `${typeof window !== 'undefined' ? window.location.origin : 'https://mundodearuanda.com.br'}/produto/${product.id}`
+                "url": `${typeof window !== 'undefined' ? window.location.origin : 'https://mundodearuanda.com.br'}${buildProductPath(product.slug)}`
             }))
         });
     }, [products]);
@@ -68,6 +79,12 @@ const ShopPage: React.FC = () => {
         if (!categoryFilter || categories.length === 0) return null;
         const categoryItem = categories.find(category => category.id === categoryFilter || category.slug === categoryFilter);
         return categoryItem ? categoryItem.name : null;
+    }, [categoryFilter, categories]);
+
+    const activeCategorySlug = useMemo(() => {
+        if (!categoryFilter || categories.length === 0) return null;
+        const categoryItem = categories.find(category => category.id === categoryFilter || category.slug === categoryFilter);
+        return categoryItem ? categoryItem.slug : null;
     }, [categoryFilter, categories]);
 
     return (
@@ -80,8 +97,8 @@ const ShopPage: React.FC = () => {
             <FilterSidebar
                 isOpen={isFilterOpen}
                 onClose={() => setIsFilterOpen(false)}
-                collections={categories.map(category => ({ ...category, slug: category.slug || category.id }))}
-                activeCategory={categoryFilter}
+                collections={categories}
+                activeCategory={activeCategorySlug}
                 onSelectCategory={(slug) => {
                     const product = new URLSearchParams(searchParams);
                     if (slug) {

@@ -151,7 +151,11 @@ class PaymentServiceDDTTest {
 				assertEquals(scenario.qrCode(), response.metadata().qrCode(), "QR code must match");
 			}
 
-			verify(gatewayPort).processPayment(any(PaymentRequest.class));
+			// Dinheiro: o gateway PIX é cobrado EXATAMENTE o finalTotal (subtotal + frete − desconto).
+			ArgumentCaptor<PaymentRequest> pixCaptor = ArgumentCaptor.forClass(PaymentRequest.class);
+			verify(gatewayPort).processPayment(pixCaptor.capture());
+			assertEquals(0, expectedPaymentAmount.compareTo(pixCaptor.getValue().getAmount()),
+					"valor cobrado no gateway PIX == finalTotal solicitado");
 		}
 
 		/**
@@ -207,6 +211,9 @@ class PaymentServiceDDTTest {
 			verify(gatewayPort).processPayment(captor.capture());
 			assertEquals(scenario.paymentMethodId(), captor.getValue().getPaymentMethodId());
 			assertEquals(scenario.installments(), captor.getValue().getInstallments());
+			// Dinheiro: o gateway recebe EXATAMENTE o valor solicitado (sem mutação silenciosa).
+			assertEquals(0, scenario.orderAmount().compareTo(captor.getValue().getAmount()),
+					"valor cobrado no gateway deve ser idêntico ao solicitado");
 		}
 	}
 

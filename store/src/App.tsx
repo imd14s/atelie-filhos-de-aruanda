@@ -6,11 +6,15 @@ import Footer from "./components/Footer";
 import GlobalAlertModal from "./components/GlobalAlertModal";
 import { FavoritesProvider } from "./context/FavoritesContext";
 import { PaymentProvider } from "./context/PaymentContext";
+import { InstallmentRateProvider } from "./context/InstallmentRateContext";
 import { UIProvider, useUI } from "./context/UIContext";
 import ScrollToTop from "./components/ScrollToTop";
 import CartDrawer from "./components/CartDrawer";
 import AuthModal from "./components/AuthModal";
 import CookieConsentBanner from "./components/CookieConsentBanner";
+import GoogleReviewsBadge from "./components/GoogleReviewsBadge";
+import FreeShippingBanner from "./components/FreeShippingBanner";
+import PublicCouponBanner from "./components/PublicCouponBanner";
 import LegacyStoreRedirect from "./components/LegacyStoreRedirect";
 import SiteStructuredData from "./components/SiteStructuredData";
 import { initDynamicAnalytics } from "./utils/gtag";
@@ -18,11 +22,11 @@ import { hasConsent, syncConsentModeFromStorage, CONSENT_CHANGED_EVENT } from ".
 
 // Carregamento Preguiçoso (Lazy Loading) das Páginas
 const Home = lazy(() => import("./pages/Home"));
-const SearchPage = lazy(() => import("./pages/SearchPage"));
+const BuscarPage = lazy(() => import("./pages/SearchPage"));
 const CategoryPage = lazy(() => import("./pages/CategoryPage"));
 const ProductPage = lazy(() => import("./pages/ProductPage"));
-const AboutPage = lazy(() => import("./pages/AboutPage"));
-const EthicsPage = lazy(() => import("./pages/EthicsPage"));
+const SobrePage = lazy(() => import("./pages/AboutPage"));
+const EticaPage = lazy(() => import("./pages/EthicsPage"));
 const ShopPage = lazy(() => import("./pages/ShopPage"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
 const ShippingPolicyPage = lazy(() => import("./pages/ShippingPolicyPage"));
@@ -44,8 +48,8 @@ const BenefitsPage = lazy(() => import("./pages/BenefitsPage"));
 const AddressesPage = lazy(() => import("./pages/AddressesPage"));
 const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage"));
 const AtelieSubscribePage = lazy(() => import("./pages/AtelieSubscribePage"));
-const VerifyNewsletter = lazy(() => import("./pages/VerifyNewsletter"));
-const UnsubscribeNewsletter = lazy(() => import("./pages/UnsubscribeNewsletter"));
+const VerificarNewsletter = lazy(() => import("./pages/VerifyNewsletter"));
+const CancelarInscricao = lazy(() => import("./pages/UnsubscribeNewsletter"));
 const PasswordResetPage = lazy(() => import("./pages/PasswordResetPage"));
 const UserLayout = lazy(() => import("./pages/UserLayout"));
 const SubscriptionCheckoutPage = lazy(() => import("./pages/SubscriptionCheckoutPage"));
@@ -91,7 +95,11 @@ const AppContent: React.FC = () => {
       <SiteStructuredData />
       <ScrollToTop />
       <GlobalAlertModal />
-      <Header />
+      <div className="sticky top-0 z-[100]">
+        <FreeShippingBanner />
+        <PublicCouponBanner />
+        <Header />
+      </div>
 
       <main className="flex-grow">
         <Suspense fallback={<PageLoader />}>
@@ -100,9 +108,9 @@ const AppContent: React.FC = () => {
             <Route path="/loja-de-artigos-religiosos" element={<ShopPage />} />
             {/* Redirect 301-like da URL legada para o novo slug de SEO (preserva query/hash) */}
             <Route path="/store" element={<LegacyStoreRedirect />} />
-            <Route path="/search" element={<SearchPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/ethics" element={<EthicsPage />} />
+            <Route path="/buscar" element={<BuscarPage />} />
+            <Route path="/sobre" element={<SobrePage />} />
+            <Route path="/etica" element={<EticaPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/politicas-de-envio" element={<ShippingPolicyPage />} />
             <Route path="/trocas-e-devolucoes" element={<ReturnsPolicyPage />} />
@@ -113,8 +121,8 @@ const AppContent: React.FC = () => {
             <Route path="/contato" element={<ContactPage />} />
             <Route path="/assinaturas" element={<AtelieSubscribePage />} />
             <Route path="/assinaturas/:id" element={<SubscriptionDetailPage />} />
-            <Route path="/verify-newsletter" element={<VerifyNewsletter />} />
-            <Route path="/unsubscribe" element={<UnsubscribeNewsletter />} />
+            <Route path="/verificar-newsletter" element={<VerificarNewsletter />} />
+            <Route path="/cancelar-inscricao" element={<CancelarInscricao />} />
             <Route path="/assinar/:id" element={<SubscriptionCheckoutPage />} />
             <Route path="/redefinir-senha" element={<PasswordResetPage />} />
 
@@ -124,7 +132,8 @@ const AppContent: React.FC = () => {
 
             <Route path="/carrinho" element={<CartPage />} />
             <Route path="/categoria/:slug" element={<CategoryPage />} />
-            <Route path="/produto/:id" element={<ProductPage />} />
+            {/* URL pública sem IDs: o slug da variante resolve produto + variante */}
+            <Route path="/produto/:slug" element={<ProductPage />} />
 
               <Route path="/perfil" element={<UserLayout />}>
                 <Route index element={<ProfilePage />} />
@@ -171,6 +180,7 @@ const AppContent: React.FC = () => {
         onClose={() => setIsAuthOpen(false)}
       />
       <CookieConsentBanner />
+      <GoogleReviewsBadge />
     </div>
   );
 };
@@ -183,11 +193,13 @@ function App() {
   return (
     <Router>
       <PaymentProvider>
-        <FavoritesProvider>
-          <UIProvider>
-            <AppContent />
-          </UIProvider>
-        </FavoritesProvider>
+        <InstallmentRateProvider>
+          <FavoritesProvider>
+            <UIProvider>
+              <AppContent />
+            </UIProvider>
+          </FavoritesProvider>
+        </InstallmentRateProvider>
       </PaymentProvider>
     </Router>
   );

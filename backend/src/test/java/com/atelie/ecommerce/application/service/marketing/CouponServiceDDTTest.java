@@ -1479,22 +1479,22 @@ class CouponServiceDDTTest {
                         "CF", CouponType.PERCENTAGE, BigDecimal.valueOf(25), BigDecimal.valueOf(100),
                         null, true, null
                 )),
-                // [CF] FIXED R$10 on R$100 with PIX → 10% — well under 28.75% cap
+                // [CF] FIXED R$10 on R$100 with PIX → 10% — well under 30% cap
                 Arguments.of(new DiscountCapTestData(
-                        "[CF] FIXED R$10 on R$100 with PIX — within 28.75% cap",
+                        "[CF] FIXED R$10 on R$100 with PIX — within 30% cap",
                         "CF", CouponType.FIXED, BigDecimal.TEN, BigDecimal.valueOf(100),
                         "pix", true, null
                 )),
-                // [CF] FIXED R$28 on R$100 with PIX → 28% — within 28.75% cap
+                // [CF] FIXED R$28 on R$100 with PIX → 28% — within 30% cap
                 Arguments.of(new DiscountCapTestData(
-                        "[CF] FIXED R$28 on R$100 with PIX — within 28.75% cap",
+                        "[CF] FIXED R$28 on R$100 with PIX — within 30% cap",
                         "CF", CouponType.FIXED, BigDecimal.valueOf(28), BigDecimal.valueOf(100),
                         "pix", true, null
                 )),
-                // [CF] FIXED R$28.75 on R$100 with PIX → exactly at 28.75% cap
+                // [CF] FIXED R$30 on R$100 with PIX → exactly at 30% cap (additive boundary)
                 Arguments.of(new DiscountCapTestData(
-                        "[CF] FIXED R$28.75 on R$100 with PIX — at 28.75% boundary",
-                        "CF", CouponType.FIXED, BigDecimal.valueOf(28.75), BigDecimal.valueOf(100),
+                        "[CF] FIXED R$30 on R$100 with PIX — at 30% boundary",
+                        "CF", CouponType.FIXED, BigDecimal.valueOf(30), BigDecimal.valueOf(100),
                         "pix", true, null
                 )),
                 // [BC] FIXED R$26 on R$100 → 26% — exceeds 25% cap (non-PIX)
@@ -1509,17 +1509,17 @@ class CouponServiceDDTTest {
                         "BC", CouponType.FIXED, BigDecimal.valueOf(30), BigDecimal.valueOf(100),
                         null, false, "25%"
                 )),
-                // [BC] FIXED R$30 on R$100 with PIX → 30% — exceeds 28.75% cap
+                // [BC] FIXED R$31 on R$100 with PIX → 31% — exceeds 30% cap
                 Arguments.of(new DiscountCapTestData(
-                        "[BC] FIXED R$30 on R$100 with PIX — exceeds 28.75% cap",
-                        "BC", CouponType.FIXED, BigDecimal.valueOf(30), BigDecimal.valueOf(100),
-                        "pix", false, "28,75%"
+                        "[BC] FIXED R$31 on R$100 with PIX — exceeds 30% cap",
+                        "BC", CouponType.FIXED, BigDecimal.valueOf(31), BigDecimal.valueOf(100),
+                        "pix", false, "30%"
                 )),
-                // [BC] FIXED R$29 on R$100 with PIX → 29% — exceeds 28.75% cap
+                // [BC] FIXED R$35 on R$100 with PIX → 35% — exceeds 30% cap
                 Arguments.of(new DiscountCapTestData(
-                        "[BC] FIXED R$29 on R$100 with PIX — exceeds 28.75% cap",
-                        "BC", CouponType.FIXED, BigDecimal.valueOf(29), BigDecimal.valueOf(100),
-                        "pix", false, "28,75%"
+                        "[BC] FIXED R$35 on R$100 with PIX — exceeds 30% cap",
+                        "BC", CouponType.FIXED, BigDecimal.valueOf(35), BigDecimal.valueOf(100),
+                        "pix", false, "30%"
                 )),
                 // [FE] FRETE15 replay: FIXED R$5 on subtotal R$5 — 100% exceeds cap
                 Arguments.of(new DiscountCapTestData(
@@ -1527,17 +1527,17 @@ class CouponServiceDDTTest {
                         "FE", CouponType.FIXED, BigDecimal.valueOf(5), BigDecimal.valueOf(5),
                         null, false, "25%"
                 )),
-                // [FE] FRETE15 replay with PIX: FIXED R$5 on R$5 — 100% exceeds 28.75%
+                // [FE] FRETE15 replay with PIX: FIXED R$5 on R$5 — 100% exceeds 30%
                 Arguments.of(new DiscountCapTestData(
-                        "[FE] FRETE15 replay with PIX: FIXED R$5 on R$5 — 100% exceeds 28,75%",
+                        "[FE] FRETE15 replay with PIX: FIXED R$5 on R$5 — 100% exceeds 30%",
                         "FE", CouponType.FIXED, BigDecimal.valueOf(5), BigDecimal.valueOf(5),
-                        "pix", false, "28,75%"
+                        "pix", false, "30%"
                 )),
-                // [SI] payment method case insensitive: "PIX" uppercase still applies 28.75%
+                // [SI] payment method case insensitive: "PIX" uppercase still applies the 30% cap
                 Arguments.of(new DiscountCapTestData(
                         "[SI] payment method case insensitive — PIX uppercase",
-                        "SI", CouponType.FIXED, BigDecimal.valueOf(29), BigDecimal.valueOf(100),
-                        "PIX", false, "28,75%"
+                        "SI", CouponType.FIXED, BigDecimal.valueOf(31), BigDecimal.valueOf(100),
+                        "PIX", false, "30%"
                 )),
                 // [SA] FIXED R$26 on R$100 with "card" → 26% — exceeds 25% non-PIX cap
                 Arguments.of(new DiscountCapTestData(

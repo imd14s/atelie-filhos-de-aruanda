@@ -1,7 +1,9 @@
 export interface Category {
     id: string;
     name: string;
-    slug?: string;
+    // slug é garantido pelo backend (CategoryResponse + SlugUtil: gerado do nome,
+    // não-nulo e único). URLs de categoria devem ser montadas com slug, nunca id.
+    slug: string;
     description?: string;
     active?: boolean;
     imageUrl?: string;
@@ -17,6 +19,7 @@ export interface Category {
 export interface Variant {
     id: string;
     name: string;
+    slug?: string;
     price: number;
     originalPrice?: number;
     stock: number;
@@ -42,6 +45,7 @@ export interface Variant {
 export interface Review {
     id: string;
     productId: string;
+    productSlug?: string;
     orderId?: string;
     userId?: string;
     userName?: string;
@@ -66,10 +70,6 @@ export interface CreateReviewData {
     orderId: string;
     rating: number;
     comment: string;
-    media?: {
-        url: string;
-        type: 'IMAGE' | 'VIDEO';
-    }[];
 }
 
 export interface Product {

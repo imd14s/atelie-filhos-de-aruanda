@@ -388,7 +388,7 @@ public class BlogService {
 	private BlogPostDetail getPostDetail(BlogPost post) {
 		List<BlogPostProduct> dbProducts = blogRepository.findProductsByPost(post.getId());
 		List<BlogPostDetail.BlogPostProductDetail> products = dbProducts.stream().map(product -> {
-			String name = null, imageUrl = null;
+			String name = null, imageUrl = null, slug = null;
 			java.math.BigDecimal price = null;
 			UUID parentProductId = null;
 			var prod = productRepository.findById(product.getProductId()).orElse(null);
@@ -397,6 +397,7 @@ public class BlogService {
 				var mainVariant = prod.getMainVariant();
 				name = mainVariant != null ? mainVariant.getTitle() : "Produto";
 				price = mainVariant != null ? mainVariant.getPrice() : java.math.BigDecimal.ZERO;
+				slug = mainVariant != null ? mainVariant.getSlug() : null;
 				imageUrl = prod.getImageUrl();
 			} else {
 				var variant = variantRepository.findById(product.getProductId()).orElse(null);
@@ -404,10 +405,11 @@ public class BlogService {
 					parentProductId = variant.getProductId();
 					name = variant.getTitle();
 					price = variant.getPrice();
+					slug = variant.getSlug();
 					imageUrl = variant.getImageUrl();
 				}
 			}
-			return new BlogPostDetail.BlogPostProductDetail(product.getProductId(), parentProductId, product.getPosition(), name, price, imageUrl);
+			return new BlogPostDetail.BlogPostProductDetail(product.getProductId(), parentProductId, product.getPosition(), name, slug, price, imageUrl);
 		}).collect(Collectors.toList());
 
 		return BlogPostDetail.builder().post(post).products(products).build();

@@ -4,7 +4,7 @@
 O **Backend** do Ateliê Filhos de Aruanda é o motor de processamento e o garantidor da integridade de dados do ecossistema. Desenvolvido em Java com Spring Boot, ele segue rigorosamente os princípios da **Clean Architecture**.
 
 ### 🛠️ Tech Stack
-- **Linguagem**: Java 17+ (uso intensivo de Records para DTOs).
+- **Linguagem**: Java 21 (uso intensivo de Records para DTOs).
 - **Framework**: Spring Boot 3.x (Web, Security, Data JPA).
 - **Persistência**: PostgreSQL / MySQL (Hibernate/JPA).
 - **Mapeamento**: MapStruct (conversão entre Domain e DTO/Entity).

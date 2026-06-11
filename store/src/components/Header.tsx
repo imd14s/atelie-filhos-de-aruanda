@@ -26,7 +26,7 @@ const navigate = useNavigate();
 const handleSearch = (event: FormEvent) => {
   event.preventDefault();
         // Permite redirecionar mesmo que vazio para a página de busca lidar com o estado empty
-        navigate(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
+        navigate(`/buscar?q=${encodeURIComponent(searchTerm.trim())}`);
         setIsMenuOpen(false);
         setSearchTerm('');
     };

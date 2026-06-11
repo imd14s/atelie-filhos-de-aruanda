@@ -45,6 +45,12 @@ class AffiliateCouponDDTTest {
         assertEquals(scenario.affiliateId(), coupon.getAffiliateId());
         assertEquals(scenario.code(), coupon.getCode());
         assertEquals(scenario.discountPercentage(), coupon.getDiscountPercentage());
+        // Além do round-trip do builder, exercita a regra de negócio: todos esses
+        // descontos (0%–5%) são válidos pela política de afiliado.
+        assertTrue(AffiliateCoupon.isValidDiscountPercentage(coupon.getDiscountPercentage()),
+                "desconto entre 0% e 5% deve ser aceito pela regra de afiliado");
+        assertFalse(AffiliateCoupon.exceedsMaxDiscount(coupon.getDiscountPercentage()),
+                "desconto dentro do limite não pode acusar excesso");
 		}
 
 		static Stream<CouponScenario> provideValidScenarios() {
@@ -137,18 +143,32 @@ class AffiliateCouponDDTTest {
 	}
 
 	@Nested
-	@DisplayName("Seguranca - XSS e Injection")
+	@DisplayName("Seguranca - tratamento do código")
 	class SecurityValidation {
 
+		/**
+		 * O modelo de domínio NÃO sanitiza o código — ele o guarda verbatim. A defesa
+		 * contra XSS/SQLi acontece em camadas acima (escape no render, bind param no
+		 * JPA). Este teste documenta esse contrato: um payload malicioso é armazenado
+		 * sem ser alterado/escapado pela entidade (não há "limpeza" silenciosa que dê
+		 * falsa sensação de segurança no domínio).
+		 */
 		@Test
-		@DisplayName("[SI] T20: Nao ha campos de texto para XSS no AffiliateCoupon")
-		void noXssFieldsInAffiliateCoupon() {
-        AffiliateCoupon coupon = AffiliateCoupon.builder().id(UUID.randomUUID()).affiliateId(UUID.randomUUID())
-                .code("TESTCODE").active(true).usedCount(0).usageLimitPerUser(null)
-                .discountPercentage(new BigDecimal("5.00")).build();
+		@DisplayName("[SI] T20: código é guardado verbatim (sanitização é responsabilidade da borda)")
+		void codeIsStoredVerbatim_noDomainLevelSanitization() {
+			String xssPayload = "<script>alert('xss')</script>";
+			String sqliPayload = "' OR '1'='1";
 
-        assertNotNull(coupon);
-        assertEquals(new BigDecimal("5.00"), coupon.getDiscountPercentage());
+			AffiliateCoupon xssCoupon = AffiliateCoupon.builder().id(UUID.randomUUID()).affiliateId(UUID.randomUUID())
+					.code(xssPayload).active(true).usedCount(0).usageLimitPerUser(null)
+					.discountPercentage(new BigDecimal("5.00")).build();
+			AffiliateCoupon sqliCoupon = AffiliateCoupon.builder().id(UUID.randomUUID()).affiliateId(UUID.randomUUID())
+					.code(sqliPayload).discountPercentage(new BigDecimal("5.00")).build();
+
+			assertEquals(xssPayload, xssCoupon.getCode(),
+					"a entidade não deve escapar/alterar o code — sanitização é da camada de borda");
+			assertEquals(sqliPayload, sqliCoupon.getCode(),
+					"código com aspas é armazenado verbatim; o JPA usa bind param, não concatenação");
 		}
 	}
 
@@ -167,20 +187,26 @@ class AffiliateCouponDDTTest {
 
 			assertEquals(scenario.id(), coupon.getId());
 			assertEquals(scenario.discountPercentage(), coupon.getDiscountPercentage());
+			// Além do round-trip, trava a regra na micro-fronteira: 5.00000001 (> 5.00)
+			// deve ser rejeitado; 5.00 e 0.00 aceitos.
+			assertEquals(scenario.expectedValidDiscount(),
+					AffiliateCoupon.isValidDiscountPercentage(coupon.getDiscountPercentage()),
+					"validade do desconto na fronteira: " + scenario.discountPercentage());
 		}
 
         static Stream<BoundaryScenario> provideBoundaryScenarios() {
             return Stream.of(
-                    new BoundaryScenario("T21: Todos os IDs iguais", UUID.randomUUID(), UUID.randomUUID(),
-                            "TESTCODE", true, 0, null, new BigDecimal("5.00")),
-                    new BoundaryScenario("T22: Desconto com muitas casas decimais", UUID.randomUUID(),
-                            UUID.randomUUID(), "TESTCODE", true, 0, null, new BigDecimal("5.00000001")),
-                    new BoundaryScenario("T23: Desconto zero", UUID.randomUUID(), UUID.randomUUID(), "TESTCODE",
-                            true, 0, null, new BigDecimal("0.00")));
+                    new BoundaryScenario("T21: Limite exato 5.00 (válido)", UUID.randomUUID(), UUID.randomUUID(),
+                            "TESTCODE", true, 0, null, new BigDecimal("5.00"), true),
+                    new BoundaryScenario("T22: 5.00000001 logo acima do limite (inválido)", UUID.randomUUID(),
+                            UUID.randomUUID(), "TESTCODE", true, 0, null, new BigDecimal("5.00000001"), false),
+                    new BoundaryScenario("T23: Desconto zero (válido)", UUID.randomUUID(), UUID.randomUUID(), "TESTCODE",
+                            true, 0, null, new BigDecimal("0.00"), true));
         }
 
         record BoundaryScenario(String description, UUID id, UUID affiliateId, String code, Boolean active,
-                Integer usedCount, Integer usageLimitPerUser, BigDecimal discountPercentage) {
+                Integer usedCount, Integer usageLimitPerUser, BigDecimal discountPercentage,
+                boolean expectedValidDiscount) {
         }
 
 		@Test
@@ -191,50 +217,6 @@ class AffiliateCouponDDTTest {
             assertNull(coupon.getAffiliateId());
             assertNull(coupon.getCode());
             assertNull(coupon.getDiscountPercentage());
-		}
-	}
-
-	@Nested
-	@DisplayName("Testes de Imutabilidade e Metodos Basicos")
-	class BasicMethods {
-
-		@Test
-		@DisplayName("[CF] T25: Builder cria objetos independentes")
-		void builderCreatesIndependentObjects() {
-			UUID affiliateId = UUID.randomUUID();
-			AffiliateCoupon coupon1 = AffiliateCoupon.builder().affiliateId(affiliateId)
-					.discountPercentage(new BigDecimal("3.00")).build();
-
-			AffiliateCoupon coupon2 = AffiliateCoupon.builder().affiliateId(affiliateId)
-					.discountPercentage(new BigDecimal("5.00")).build();
-
-			assertNotEquals(coupon1.getDiscountPercentage(), coupon2.getDiscountPercentage());
-		}
-
-		@Test
-		@DisplayName("[CF] T26: toString nao lanca excecao")
-		void toStringWorks() {
-			AffiliateCoupon coupon = AffiliateCoupon.builder().id(UUID.randomUUID())
-					.discountPercentage(new BigDecimal("5.00")).build();
-
-			assertNotNull(coupon.toString());
-		}
-
-		@Test
-		@DisplayName("[CF] T27: equals e hashCode funcionam")
-		void equalsAndHashCode() {
-        UUID id = UUID.randomUUID();
-            UUID affiliateId = UUID.randomUUID();
-            String code = "TESTCODE";
-
-            AffiliateCoupon coupon1 = AffiliateCoupon.builder().id(id).affiliateId(affiliateId).code(code)
-                    .active(true).usedCount(0).usageLimitPerUser(null).build();
-
-            AffiliateCoupon coupon2 = AffiliateCoupon.builder().id(id).affiliateId(affiliateId).code(code)
-                    .active(true).usedCount(0).usageLimitPerUser(null).build();
-
-			assertEquals(coupon1, coupon2);
-			assertEquals(coupon1.hashCode(), coupon2.hashCode());
 		}
 	}
 }

@@ -9,6 +9,7 @@ public class CartItem {
 	private UUID cartId;
 	private UUID productId;
 	private UUID variantId;
+	private String slug;
 	private String productName;
 	private BigDecimal price;
 	private String imageUrl;
@@ -63,6 +64,14 @@ public class CartItem {
 		this.variantId = variantId;
 	}
 
+	public String getSlug() {
+		return slug;
+	}
+
+	public void setSlug(String slug) {
+		this.slug = slug;
+	}
+
 	public String getProductName() {
 		return productName;
 	}
@@ -112,6 +121,7 @@ public class CartItem {
 		private UUID cartId;
 		private UUID productId;
 		private UUID variantId;
+		private String slug;
 		private String productName;
 		private BigDecimal price;
 		private String imageUrl;
@@ -135,6 +145,11 @@ public class CartItem {
 
 		public CartItemBuilder variantId(UUID variantId) {
 			this.variantId = variantId;
+			return this;
+		}
+
+		public CartItemBuilder slug(String slug) {
+			this.slug = slug;
 			return this;
 		}
 
@@ -164,7 +179,9 @@ public class CartItem {
 		}
 
 		public CartItem build() {
-			return new CartItem(id, cartId, productId, variantId, productName, price, imageUrl, quantity, addedAt);
+			CartItem item = new CartItem(id, cartId, productId, variantId, productName, price, imageUrl, quantity, addedAt);
+			item.setSlug(slug);
+			return item;
 		}
 	}
 }

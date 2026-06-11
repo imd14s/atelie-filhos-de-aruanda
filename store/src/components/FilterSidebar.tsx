@@ -55,7 +55,7 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
 {collections.map((collection) => (
         <li key={collection.id}>
           <button
-            onClick={() => { onSelectCategory(collection.slug || null); onClose(); }}
+            onClick={() => { onSelectCategory(collection.slug); onClose(); }}
             className={`flex items-center justify-between w-full font-lato text-sm uppercase tracking-widest transition-all ${activeCategory === collection.slug ? 'text-[#0f2A44] font-bold' : 'text-[#0f2A44]/40 hover:text-[#0f2A44]'}`}
           >
             {collection.name}

@@ -49,13 +49,14 @@ extends
 Page<ProductEntity> findByNameContainingIgnoreCase(
 @org.springframework.data.repository.query.Param("variantName") String variantName, Pageable pageable);
 
-@Query(value = "SELECT p.* FROM products p "
+@Query(value = "SELECT DISTINCT p.*, "
++ "(SELECT COALESCE(SUM(v.stock), 0) FROM product_variants v WHERE v.product_id = p.id AND v.active = true) AS stock "
++ "FROM products p "
 + "JOIN product_variants pv ON pv.product_id = p.id "
-+ "WHERE pv.is_main = true "
-+ "AND (to_tsvector('portuguese', pv.title || ' ' || COALESCE(pv.description, '')) @@ plainto_tsquery('portuguese', :query))",
-countQuery = "SELECT count(*) FROM products p "
-+ "JOIN product_variants pv ON pv.product_id = p.id " + "WHERE pv.is_main = true "
-+ "AND (to_tsvector('portuguese', pv.title || ' ' || COALESCE(pv.description, '')) @@ plainto_tsquery('portuguese', :query))",
++ "WHERE to_tsvector('portuguese', pv.title || ' ' || COALESCE(pv.color, '') || ' ' || COALESCE(pv.size, '')) @@ plainto_tsquery('portuguese', :query)",
+countQuery = "SELECT COUNT(DISTINCT p.id) FROM products p "
++ "JOIN product_variants pv ON pv.product_id = p.id "
++ "WHERE to_tsvector('portuguese', pv.title || ' ' || COALESCE(pv.color, '') || ' ' || COALESCE(pv.size, '')) @@ plainto_tsquery('portuguese', :query)",
 nativeQuery = true)
 Page<ProductEntity> fullTextSearch(@org.springframework.data.repository.query.Param("query") String query,
 Pageable pageable);

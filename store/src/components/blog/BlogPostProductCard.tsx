@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { getImageUrl } from '../../utils/imageUtils';
+import { buildProductPath } from '../../utils/productUtils';
 import { BlogPostProduct } from '../../services/blog.service';
 
 interface BlogPostProductCardProps {
@@ -44,7 +45,7 @@ export function BlogPostProductCard({ product }: BlogPostProductCardProps) {
             {formattedPrice}
           </span>
           <Link 
-            to={`/produto/${product.productId}`}
+            to={buildProductPath(product.slug)}
             className="p-2 bg-indigo-50 text-indigo-600 rounded-xl hover:bg-indigo-600 hover:text-white transition-all shadow-sm"
             title="Ver Detalhes"
           >

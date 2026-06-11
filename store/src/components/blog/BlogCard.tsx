@@ -37,7 +37,7 @@ const handleCategoryClick = (event: React.MouseEvent) => {
   return (
     <article
       onClick={handleContainerClick}
-      className="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col cursor-pointer"
+      className="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col cursor-pointer w-full h-full"
       data-testid={`blog-card-${post.id}`}
     >
       <div className="h-48 bg-gray-100 relative overflow-hidden">
@@ -46,6 +46,7 @@ const handleCategoryClick = (event: React.MouseEvent) => {
           <img
             src={getImageUrl(post.coverImageUrl)}
             alt={post.title}
+            onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { event.currentTarget.src = '/images/default.webp'; }}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             data-testid={`blog-image-${post.id}`}
           />

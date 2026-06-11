@@ -19,6 +19,19 @@ public interface MediaStorageProvider {
 	String upload(MultipartFile file);
 
 	/**
+	 * Uploads an image of a product/variant, applying the project watermark
+	 * (bottom-right) and converting it to WebP before storing. Non-image files
+	 * (e.g. videos) are stored unchanged. Use this for product/variant media so
+	 * the catalog is normalized; other media (reviews, blog, profile) keep using
+	 * {@link #upload(MultipartFile)}.
+	 *
+	 * @param file
+	 *            The product/variant media to upload
+	 * @return The public URL of the stored file (a {@code .webp} URL for images)
+	 */
+	String uploadProductImage(MultipartFile file);
+
+	/**
 	 * Uploads raw bytes and returns the public URL.
 	 *
 	 * @param bytes

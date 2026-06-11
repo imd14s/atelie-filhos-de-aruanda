@@ -34,3 +34,26 @@
 .animate-fade-in-down {
     animation: fadeInDown 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Marquee (efeito noticiário) — usado na fita de cupom público.
+   A trilha duplica o conjunto de frases; transladar -50% reposiciona o
+   segundo conjunto no lugar do primeiro, gerando um loop sem emendas. */
+@keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+    animation: marquee 22s linear infinite;
+    will-change: transform;
+}
+
+.animate-marquee:hover {
+    animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-marquee {
+        animation: none;
+    }
+}

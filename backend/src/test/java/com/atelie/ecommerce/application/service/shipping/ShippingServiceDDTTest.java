@@ -316,6 +316,42 @@ class ShippingServiceDDTTest {
     }
 	}
 
+	@Test
+	@DisplayName("Propaga freeShippingThreshold a partir do free_shipping_min do driver (J3 Flex)")
+	void propagatesFreeShippingThresholdFromDriver() {
+		setupProviders(List.of(j3Flex()));
+
+		Map<String, Object> payload = new HashMap<>();
+		payload.put("eligible", true);
+		payload.put("cost", new BigDecimal("15.00"));
+		payload.put("delivery_time", 3);
+		payload.put("free_shipping", false);
+		payload.put("free_shipping_min", new BigDecimal("250.00"));
+
+		Map<String, ServiceResult> results = new HashMap<>();
+		results.put("J3FLEX", new ServiceResult(true, "J3FLEX", payload, null));
+		setupOrchestrator(results);
+
+		ShippingQuoteVO result = service.quote("01001000", new BigDecimal("100.00"), null, List.of());
+
+		assertEquals(new BigDecimal("250.00"), result.freeShippingThreshold(),
+				"freeShippingThreshold deve refletir o free_shipping_min do driver");
+	}
+
+	@Test
+	@DisplayName("freeShippingThreshold nulo quando nenhum driver declara free_shipping_min")
+	void noThresholdWhenDriverOmitsIt() {
+		setupProviders(List.of(correios()));
+
+		Map<String, ServiceResult> results = new HashMap<>();
+		results.put("CORREIOS", correiosResult(true, new BigDecimal("30.00"), 7));
+		setupOrchestrator(results);
+
+		ShippingQuoteVO result = service.quote("01001000", new BigDecimal("100.00"), null, List.of());
+
+		assertNull(result.freeShippingThreshold());
+	}
+
 	// ========================================================================
 	// HELPER METHODS
 	// ========================================================================

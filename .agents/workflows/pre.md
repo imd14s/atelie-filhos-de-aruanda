@@ -48,7 +48,7 @@ Os projetos frontend têm 3 camadas distintas de teste. Cada camada tem propósi
    - Use para: validar contrato de API consumido pelo frontend sem subir backend real.
 
 3. **E2E (Playwright)** — `tests-e2e/*.spec.ts`
-   - Testa aplicação inteira em browser real contra backend Spring Boot rodando em `localhost:8080`.
+   - Testa aplicação inteira em browser real contra backend Spring Boot rodando em `localhost:8000`.
    - Login real via API (`auth-helpers.ts`), sem mocks.
    - **Foco em segurança e fluxo de usuário**: SQL injection, XSS, RBAC, falhas de autenticação, isolamento de tenant.
    - Comando: `npx playwright test` (precisa backend + frontend rodando).

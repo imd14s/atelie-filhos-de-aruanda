@@ -22,6 +22,7 @@ export interface BlogCategory {
     parentProductId?: string;
     position: number;
     title: string;
+    slug?: string;
     price: number;
     imageUrl?: string;
   }

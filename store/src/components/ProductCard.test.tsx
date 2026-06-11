@@ -94,11 +94,10 @@ describe('ProductCard Component', () => {
     expect(backdropBlur).not.toBeInTheDocument();
   });
 
-  it('should show "Fazer Encomenda" button with delivery info when out of stock', () => {
+  it('should show "Fazer Encomenda" button when out of stock', () => {
     render(<ProductCard product={outOfStockProduct} />);
     expect(screen.getByTestId('order-via-whatsapp-quick')).toBeInTheDocument();
     expect(screen.queryByTestId('add-to-cart-quick')).not.toBeInTheDocument();
-    expect(screen.getByText(/Prazo sob consulta/i)).toBeInTheDocument();
   });
 
   it('should open WhatsApp URL when clicking order button on out-of-stock product', () => {

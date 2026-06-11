@@ -8,7 +8,8 @@ import { Coupon } from '../types';
  * Rules in sync with backend:
  *   - Coupon discount: percentage uses subtotal (or validProducts subtotal when
  *     the coupon restricts products); fixed type uses the raw coupon value.
- *   - PIX discount: 5% (configurable) applied on top of cupom — base = subtotal - couponDiscount.
+ *   - PIX discount: 5% (configurable) summed with cupom — base = full subtotal
+ *     (discounts are additive, e.g. cupom 25% + PIX 5% = 30% of subtotal).
  *   - Total: max(0, subtotal + shipping - couponDiscount - pixDiscount).
  */
 
@@ -41,13 +42,12 @@ export function calculateCouponDiscount(cart: CartItemForTotals[], appliedCoupon
 }
 
 /**
- * Computes the PIX discount, accumulating with the coupon. The base is
- * (subtotal - couponDiscount), mirroring the backend rule so the displayed
- * total matches what MP actually charges. Returns 0 when method is not PIX,
- * the user is not authenticated, or the percent is non-positive.
+ * Computes the PIX discount, summed with the coupon. The base is the full
+ * subtotal (the discounts are additive, not compounded), mirroring the backend
+ * rule so the displayed total matches what MP actually charges. Returns 0 when
+ * method is not PIX, the user is not authenticated, or the percent is non-positive.
  *
  * @param subtotal           cart subtotal (sum of item.price * quantity)
- * @param couponDiscount     coupon discount already calculated
  * @param paymentMethod      'pix' or 'card'
  * @param pixDiscountPercent percent configured by the backend (0 disables)
  * @param userAuthenticated  true if the customer is logged in
@@ -55,7 +55,6 @@ export function calculateCouponDiscount(cart: CartItemForTotals[], appliedCoupon
  */
 export function calculatePixDiscount(
   subtotal: number,
-  couponDiscount: number,
   paymentMethod: string,
   pixDiscountPercent: number,
   userAuthenticated: boolean,
@@ -63,8 +62,7 @@ export function calculatePixDiscount(
   if (!userAuthenticated) return 0;
   if (paymentMethod !== 'pix') return 0;
   if (!pixDiscountPercent || pixDiscountPercent <= 0) return 0;
-  const base = Math.max(0, subtotal - couponDiscount);
-  return base * (pixDiscountPercent / 100);
+  return subtotal * (pixDiscountPercent / 100);
 }
 
 /**

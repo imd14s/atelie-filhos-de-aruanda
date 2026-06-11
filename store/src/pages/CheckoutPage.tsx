@@ -8,6 +8,7 @@ import cardService from '../services/cardService';
 import marketingService from '../services/marketingService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
+import { renderCustomerReviewsOptIn, estimatedDeliveryDate } from '../utils/googleCustomerReviews';
 import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
@@ -16,6 +17,9 @@ import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData,
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
 import { getFriendlyPaymentError } from '../utils/paymentUtils';
 import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, calculateInstallmentInterest, CartItemForTotals } from '../utils/checkoutCalculations';
+import { filterShippingOptions, J3FLEX_PROVIDER_CODE } from '../utils/shippingUtils';
+import { buildProductPath } from '../utils/productUtils';
+import FreeShippingProgress from '../components/FreeShippingProgress';
 import { useToast } from '../context/ToastContext';
 
 interface CheckoutFormData {
@@ -110,10 +114,12 @@ const CheckoutPage: React.FC = () => {
     const [shippingLoading, setShippingLoading] = useState<boolean>(false);
     const [currentShipping, setCurrentShipping] = useState<ShippingOption | null>(shippingSelected || null);
     const [configMissing, setConfigMissing] = useState<{ mp: boolean; shipping: boolean }>({ mp: false, shipping: false });
+    const [freeShippingThreshold, setFreeShippingThreshold] = useState<number | null>(null);
 
   const { addToast } = useToast();
   const { loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
   const successRef = useRef<HTMLDivElement>(null);
+  const reviewsOptInFiredRef = useRef<boolean>(false);
     const [isPaid, setIsPaid] = useState<boolean>(false);
 
   // Ref para o CheckoutCardForm — expõe getToken() via useImperativeHandle
@@ -136,8 +142,9 @@ const CheckoutPage: React.FC = () => {
     const subtotal = Array.isArray(cart) ? cart.reduce((accumulator, item) => accumulator + (item.price * item.quantity), 0) : 0;
     const discount = calculateCouponDiscount(cart as CartItemForTotals[], appliedCoupon);
     const effectivePixDiscountPercent = config?.pix?.discountPercent ?? 0;
-    const pixDiscount = calculatePixDiscount(subtotal, discount, formData.metodoPagamento, effectivePixDiscountPercent, !!user.id);
+    const pixDiscount = calculatePixDiscount(subtotal, formData.metodoPagamento, effectivePixDiscountPercent, !!user.id);
     const total = calculateFinalTotal(subtotal, currentShipping?.price || 0, discount, pixDiscount);
+    const hasJ3Flex = shippingOptions.some(option => option.providerCode === J3FLEX_PROVIDER_CODE);
 
   // Cálculo de juros do parcelamento — baseado na opção selecionada
   // Retorna 0 se não houver juros (à vista ou sem taxa)
@@ -162,22 +169,24 @@ const CheckoutPage: React.FC = () => {
         setShippingLoading(true);
         try {
             const items = await cartService.get();
-            const options = await orderService.calculateShipping(targetCep, items);
+            const { options, freeShippingThreshold: shippingThreshold } = await orderService.calculateShipping(targetCep, items);
+            setFreeShippingThreshold(shippingThreshold);
             const isMissing = options.some(order => order.provider === 'CONFIG_MISSING');
             if (isMissing) {
                 setConfigMissing(prev => ({ ...prev, shipping: true }));
-                setShippingOptions([]);
             } else {
                 setConfigMissing(prev => ({ ...prev, shipping: false }));
-                setShippingOptions(options);
             }
+
+            const displayOptions = isMissing ? [] : filterShippingOptions(options);
+            setShippingOptions(displayOptions);
 
             setCurrentShipping(prevShipping => {
                 if (prevShipping) {
-                    const stillAvailable = options.find(order => order.provider === prevShipping.provider);
+                    const stillAvailable = displayOptions.find(order => order.provider === prevShipping.provider);
                     return stillAvailable ?? null;
                 }
-                return options.length > 0 ? options[0] : null;
+                return displayOptions.length > 0 ? displayOptions[0] : null;
             });
         } catch (shippingError) {
             console.error(shippingError);
@@ -331,6 +340,22 @@ useEffect(() => {
         };
     }, [successOrder, isPaid, formData.metodoPagamento]);
 
+    // Google Avaliações do Consumidor: dispara o opt-in uma única vez quando o
+    // pagamento está confirmado (cartão = pedido criado; PIX = pago no polling).
+    // A data estimada de entrega usa o prazo (dias úteis) do frete escolhido.
+    useEffect(() => {
+        if (!successOrder || reviewsOptInFiredRef.current) return;
+        const paymentConfirmed = formData.metodoPagamento !== 'pix' || isPaid;
+        if (!paymentConfirmed) return;
+
+        reviewsOptInFiredRef.current = true;
+        renderCustomerReviewsOptIn({
+            orderId: String(successOrder.orderId),
+            email: formData.email,
+            estimatedDeliveryDate: estimatedDeliveryDate(currentShipping?.days ?? 7),
+        });
+    }, [successOrder, isPaid, formData.metodoPagamento, formData.email, currentShipping]);
+
 
 
   const handleFetchInstallments = useCallback(async (amount: number, bin?: string, paymentMethodId?: string) => {
@@ -449,7 +474,7 @@ const handleRemoveCoupon = () => {
 
   // Reatividade: Re-validar cupom automaticamente se o subtotal, quantidade de itens
   // ou método de pagamento mudar. A mudança de método de pagamento altera o cap
-  // de desconto (25% para cartão, 28.75% para PIX), portanto o cupom deve ser
+  // de desconto (25% para cartão, 30% para PIX), portanto o cupom deve ser
   // re-validado para garantir que o desconto não exceda o novo cap.
   // NÃO incluir validateCurrentCoupon nas deps: sua identidade muda a cada referência nova
   // de `cart` no useCallback original, o que dispararia re-validações redundantes a cada render.
@@ -1089,7 +1114,7 @@ const handleRemoveCoupon = () => {
                                                 </div>
                                             </div>
                                             <span className="font-lato text-sm font-bold text-[var(--azul-profundo)]">
-                                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(option.price)}
+                                                {option.free ? <span className="text-green-600">Grátis</span> : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(option.price)}
                                             </span>
                                         </label>
                                     ))}
@@ -1248,7 +1273,7 @@ const handleRemoveCoupon = () => {
                                     {cart.map((item, index) => (
                                         <div
                                             key={index}
-                                            onClick={() => navigate(`/produto/${item.id}`)}
+                                            onClick={() => navigate(buildProductPath(item.slug))}
                                             className="flex justify-between items-start gap-4 group cursor-pointer hover:bg-gray-50 p-2 -mx-2 rounded transition-colors"
                                         >
                                             <div className="flex gap-4">
@@ -1277,12 +1302,17 @@ const handleRemoveCoupon = () => {
                                         <span>Subtotal</span>
                                         <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(subtotal)}</span>
                                     </div>
+
+                                    {hasJ3Flex && (
+                                        <FreeShippingProgress subtotal={subtotal} freeShippingThreshold={freeShippingThreshold} currentShipping={currentShipping} />
+                                    )}
+
                                     <div className="flex justify-between text-[#0f2A44]/60 font-lato text-xs">
                                         <div className="flex items-center gap-2">
                                             <Truck size={14} className="text-[#C9A24D]" />
                                             <span>Frete ({currentShipping?.provider || 'A calcular'})</span>
                                         </div>
-                                        <span>{currentShipping ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(currentShipping.price) : '—'}</span>
+                                        <span>{currentShipping ? (currentShipping.free ? <span className="text-green-600">Grátis</span> : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(currentShipping.price)) : '—'}</span>
                                     </div>
 
                                     {appliedCoupon && (

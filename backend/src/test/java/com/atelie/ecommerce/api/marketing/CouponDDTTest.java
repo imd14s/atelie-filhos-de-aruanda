@@ -46,43 +46,46 @@ public class CouponDDTTest {
 	@MockBean
 	private CouponService couponService;
 
+	// Este é um teste de SERIALIZAÇÃO do controller: o CouponService é @MockBean,
+	// então a validação de regras de negócio NÃO roda aqui (isso é coberto por
+	// CouponServiceDDTTest, contra o serviço real). O que este teste trava é:
+	//   (1) o endpoint sempre responde 200 — cupom inválido vem como valid=false no corpo,
+	//       nunca como erro HTTP;
+	//   (2) o controller calcula finalTotal = total − discountAmount (a conta do mapper);
+	//   (3) valid/message/discountAmount são serializados fielmente.
+	// As mensagens usadas são as MENSAGENS REAIS do CouponService (não regras inventadas).
 	private static Stream<Arguments> provideCouponScenarios() {
 		return Stream.of(
-				// COUP_CF_01: Valid coupon - standard validation (20% discount)
+				// [CF] cupom percentual válido: 20% de 100 → desconto 20,00 → final 80,00
 				Arguments.of("VALEVINTE", new BigDecimal("100.00"),
-						new CouponValidationResult(true, "Cupom válido.", null, new BigDecimal("20.00")), 200, 80.0),
-				// COUP_CF_02: Fixed amount coupon
+						CouponValidationResult.valid(null, new BigDecimal("20.00")), 80.0),
+				// [CF] cupom fixo válido: R$15 sobre 50 → final 35,00
 				Arguments.of("FIXED15", new BigDecimal("50.00"),
-						new CouponValidationResult(true, "Cupom fixo válido.", null, new BigDecimal("15.00")), 200,
-						35.0),
-				// COUP_FE_01: Discount > 100% - error
-				Arguments.of("OVER100", new BigDecimal("50.00"),
-						CouponValidationResult.invalid("Desconto não pode ser maior que 100%"), 200, 50.0),
-				// COUP_FE_02: Expired date - error
-				Arguments.of("EXPIRED", new BigDecimal("100.00"), CouponValidationResult.invalid("Cupom expirado"), 200,
-						100.0),
-				// COUP_BC_01: Minimum purchase amount not reached
+						CouponValidationResult.valid(null, new BigDecimal("15.00")), 35.0),
+				// [FE] cupom expirado (mensagem real do CouponService) → desconto 0 → final = total
+				Arguments.of("EXPIRADO", new BigDecimal("100.00"),
+						CouponValidationResult.invalid("Este cupom expirou."), 100.0),
+				// [BC] valor mínimo não atingido (mensagem real) → final = total
 				Arguments.of("MIN100", new BigDecimal("80.00"),
-						CouponValidationResult.invalid("Valor mínimo de compra não atingido"), 200, 80.0),
-				// COUP_BC_02: Usage limit reached
-				Arguments.of("LIMITED", new BigDecimal("50.00"),
-						CouponValidationResult.invalid("Limite de uso atingido"), 200, 50.0),
-				// Edge case: Zero total amount
-				Arguments.of("ZERODISC", new BigDecimal("0.00"),
-						CouponValidationResult.invalid("Valor total deve ser positivo"), 200, 0.0),
-				// Edge case: Very high total amount
-				Arguments.of("HIGHVAL", new BigDecimal("999999.99"),
-						new CouponValidationResult(true, "Cupom válido.", null, new BigDecimal("199999.99")), 200,
-						800000.0),
-				// COUP_SA_01: Invalid coupon code format
-				Arguments.of("INV@LID", new BigDecimal("100.00"), CouponValidationResult.invalid("Código inválido"),
-						200, 100.0));
+						CouponValidationResult.invalid("Valor mínimo para este cupom: R$ 100"), 80.0),
+				// [BC] limite de uso atingido (mensagem real) → final = total
+				Arguments.of("LIMITADO", new BigDecimal("50.00"),
+						CouponValidationResult.invalid("Este cupom atingiu o limite de uso."), 50.0),
+				// [BC] desconto excede o teto (mensagem real do cap) → final = total
+				Arguments.of("ACIMA", new BigDecimal("100.00"),
+						CouponValidationResult.invalid("Desconto excede o limite máximo de 25% do subtotal."), 100.0),
+				// [SA] cupom exclusivo de outro dono (mensagem real) → final = total
+				Arguments.of("EXCLUSIVO", new BigDecimal("100.00"),
+						CouponValidationResult.invalid("Este cupom é exclusivo."), 100.0),
+				// [SA] limite por usuário atingido (mensagem real) → final = total
+				Arguments.of("PORUSER", new BigDecimal("50.00"),
+						CouponValidationResult.invalid("Você atingiu o limite de uso deste cupom."), 50.0));
 	}
 
 	@ParameterizedTest
 	@MethodSource("provideCouponScenarios")
-	void validateCoupon_DDT(String code, BigDecimal total, CouponValidationResult result, int expectedHttpStatus,
-			double expectedFinalTotal) throws Exception {
+	void validateCoupon_DDT(String code, BigDecimal total, CouponValidationResult result, double expectedFinalTotal)
+			throws Exception {
 
 		com.atelie.ecommerce.application.security.UserPrincipal userPrincipal = new com.atelie.ecommerce.application.security.UserPrincipal(
 				UUID.randomUUID().toString(), "Test User", "test@example.com", "password", null, true, List.of(), false,
@@ -95,14 +98,16 @@ public class CouponDDTTest {
 		var resultActions = mockMvc
 				.perform(post("/api/catalog/coupons/validations").with(user(userPrincipal)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request)))
-				.andExpect(status().is(expectedHttpStatus)).andExpect(jsonPath("$.valid").value(result.valid()))
+				// Invariante: business-invalid também responde 200 (resultado no corpo, não erro HTTP).
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.valid").value(result.valid()))
+				.andExpect(jsonPath("$.discountAmount").value(result.discountAmount().doubleValue()))
 				.andExpect(jsonPath("$.finalTotal").value(expectedFinalTotal));
 
-		// Additional assertions based on scenario
-		if (result.valid()) {
-			resultActions.andExpect(jsonPath("$.discountAmount").exists());
-		} else {
-			resultActions.andExpect(jsonPath("$.message").exists());
+		if (!result.valid()) {
+			// Cupom inválido: mensagem real preservada e desconto zerado (final == total).
+			resultActions.andExpect(jsonPath("$.message").value(result.message()))
+					.andExpect(jsonPath("$.discountAmount").value(0.0));
 		}
 	}
 }

@@ -119,6 +119,7 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						.requestMatchers("/api/questions/**").authenticated()
 						.requestMatchers(HttpMethod.GET, "/api/catalog/reviews/product/**").permitAll()
 						.requestMatchers("/api/catalog/reviews/**").authenticated()
+						.requestMatchers(HttpMethod.GET, "/api/catalog/coupons/me").permitAll()
 						.requestMatchers("/api/catalog/coupons/**").authenticated().requestMatchers("/api/favorites/**")
 						.hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
 						.requestMatchers("/api/history/**")

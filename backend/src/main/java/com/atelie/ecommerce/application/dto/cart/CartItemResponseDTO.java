@@ -8,5 +8,5 @@ import lombok.Builder;
 
 @Builder
 public record CartItemResponseDTO(UUID id, // Product ID (esperado pelo frontend atual)
-		String name, BigDecimal price, List<String> images, Integer quantity, String variantId) {
+		String name, String slug, BigDecimal price, List<String> images, Integer quantity, String variantId) {
 }

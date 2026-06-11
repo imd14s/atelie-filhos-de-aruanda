@@ -5,6 +5,7 @@ import { useOutletContext } from 'react-router-dom';
 import ReviewForm from '../components/ReviewForm';
 import api from '../services/api';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
+import { buildProductPath } from '../utils/productUtils';
 import { User, Review } from '../types';
 
 interface UserContext {
@@ -15,6 +16,7 @@ interface PendingReviewItem {
     id: string;
     orderId: string;
     name: string;
+    slug?: string;
     images?: string[];
 }
 
@@ -168,7 +170,7 @@ const ReviewsPage: React.FC = () => {
                                         {/* Imagem e Nome */}
                                         <div className="flex items-center gap-4 flex-1 w-full">
                                             <a 
-                                                href={`/produto/${item.id}`}
+                                                href={buildProductPath(item.slug)}
                                                 className="w-16 h-16 shrink-0 border border-gray-200 rounded p-1 flex items-center justify-center overflow-hidden bg-gray-50 hover:border-blue-300 transition-colors"
                                                 onClick={(event) => event.stopPropagation()}
                                             >
@@ -184,7 +186,7 @@ const ReviewsPage: React.FC = () => {
                                             </a>
                                             <div className="flex-1">
                                                 <a 
-                                                    href={`/produto/${item.id}`}
+                                                    href={buildProductPath(item.slug)}
                                                     className="text-sm font-semibold text-gray-800 hover:text-blue-600 transition-colors block mb-0.5"
                                                     onClick={(event) => event.stopPropagation()}
                                                 >
@@ -220,7 +222,7 @@ const ReviewsPage: React.FC = () => {
                                 <div key={review.id} className="bg-white rounded-md border border-gray-200 p-6 shadow-sm hover:shadow-md transition-all">
                                     <div className="flex items-center gap-4 mb-4">
                                         <a 
-                                            href={`/produto/${review.productId}`}
+                                            href={buildProductPath(review.productSlug)}
                                             className="w-16 h-16 shrink-0 border border-gray-100 rounded p-1 flex items-center justify-center bg-gray-50 hover:border-blue-300 transition-colors"
                                         >
                                             <img
@@ -235,7 +237,7 @@ const ReviewsPage: React.FC = () => {
                                         </a>
                                         <div className="flex-1">
                                             <a 
-                                                href={`/produto/${review.productId}`}
+                                                href={buildProductPath(review.productSlug)}
                                                 className="text-sm font-bold text-gray-800 hover:text-blue-600 transition-colors block line-clamp-1"
                                             >
                                                 {review.productName || 'Produto'}

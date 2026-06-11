@@ -8,12 +8,12 @@ import {
 import { Coupon } from '../types';
 
 /**
- * The user-reported bug: subtotal 120, coupon BEMVINDO50 (25%), shipping 8.90,
- * PIX 5%. Backend was charging R$ 90 (ignoring shipping and PIX). After the
- * fix, the front and back must agree on R$ 94.40:
+ * Additive discounts: subtotal 120, coupon BEMVINDO50 (25%), shipping 8.90,
+ * PIX 5%. The discounts are summed (cupom 25% + PIX 5% = 30% of subtotal), so
+ * the front and back must agree on R$ 92.90:
  *   couponDiscount = 120 * 25% = 30
- *   pixDiscount    = (120 - 30) * 5% = 4.50
- *   total          = 120 + 8.90 - 30 - 4.50 = 94.40
+ *   pixDiscount    = 120 * 5% = 6.00   (full subtotal, not subtotal - coupon)
+ *   total          = 120 + 8.90 - 30 - 6.00 = 92.90
  */
 describe('checkoutCalculations', () => {
   const cart: CartItemForTotals[] = [
@@ -64,37 +64,33 @@ describe('checkoutCalculations', () => {
 
   describe('calculatePixDiscount', () => {
     it('returns 0 when user is not authenticated', () => {
-      expect(calculatePixDiscount(120, 0, 'pix', 5, false)).toBe(0);
+      expect(calculatePixDiscount(120, 'pix', 5, false)).toBe(0);
     });
 
     it('returns 0 when payment method is not pix', () => {
-      expect(calculatePixDiscount(120, 0, 'card', 5, true)).toBe(0);
+      expect(calculatePixDiscount(120, 'card', 5, true)).toBe(0);
     });
 
     it('returns 0 when pixDiscountPercent is 0 or negative', () => {
-      expect(calculatePixDiscount(120, 0, 'pix', 0, true)).toBe(0);
-      expect(calculatePixDiscount(120, 0, 'pix', -3, true)).toBe(0);
+      expect(calculatePixDiscount(120, 'pix', 0, true)).toBe(0);
+      expect(calculatePixDiscount(120, 'pix', -3, true)).toBe(0);
     });
 
-    it('applies 5% over the subtotal when there is no coupon', () => {
+    it('applies 5% over the full subtotal', () => {
       // 120 * 5% = 6
-      expect(calculatePixDiscount(120, 0, 'pix', 5, true)).toBe(6);
+      expect(calculatePixDiscount(120, 'pix', 5, true)).toBe(6);
     });
 
-    it('applies 5% over (subtotal - coupon) when a coupon is active (acumulativo)', () => {
-      // (120 - 30) * 5% = 4.50  ← cenário reportado pelo usuário
-      expect(calculatePixDiscount(120, 30, 'pix', 5, true)).toBeCloseTo(4.5, 5);
-    });
-
-    it('floors the base at zero when coupon exceeds subtotal', () => {
-      expect(calculatePixDiscount(50, 100, 'pix', 5, true)).toBe(0);
+    it('is independent of the coupon — always 5% of the full subtotal (additive)', () => {
+      // PIX no longer depends on the coupon: 120 * 5% = 6.00 regardless of any cupom
+      expect(calculatePixDiscount(120, 'pix', 5, true)).toBe(6);
     });
   });
 
   describe('calculateFinalTotal', () => {
     it('sums subtotal + shipping minus both discounts', () => {
-      // Cenário do usuário: 120 + 8.90 - 30 - 4.50 = 94.40
-      expect(calculateFinalTotal(120, 8.9, 30, 4.5)).toBeCloseTo(94.4, 5);
+      // Cenário do usuário (aditivo): 120 + 8.90 - 30 - 6.00 = 92.90
+      expect(calculateFinalTotal(120, 8.9, 30, 6)).toBeCloseTo(92.9, 5);
     });
 
     it('never goes below zero', () => {
@@ -102,30 +98,46 @@ describe('checkoutCalculations', () => {
     });
 
     it('treats missing shipping as 0', () => {
-      expect(calculateFinalTotal(120, 0, 30, 4.5)).toBeCloseTo(85.5, 5);
+      expect(calculateFinalTotal(120, 0, 30, 6)).toBeCloseTo(84, 5);
     });
   });
 
   describe('integration scenario from the bug report', () => {
-    it('subtotal 120 + cupom 25% + frete 8.90 + PIX 5% acumulativo = 94.40', () => {
+    it('subtotal 120 + cupom 25% + frete 8.90 + PIX 5% somados = 92.90', () => {
       const subtotal = cart.reduce((totalSum, item) => totalSum + item.price * item.quantity, 0);
       const couponDiscount = calculateCouponDiscount(cart, percentageCoupon(25));
-      const pixDiscount = calculatePixDiscount(subtotal, couponDiscount, 'pix', 5, true);
+      const pixDiscount = calculatePixDiscount(subtotal, 'pix', 5, true);
       const total = calculateFinalTotal(subtotal, 8.9, couponDiscount, pixDiscount);
 
       expect(subtotal).toBe(120);
       expect(couponDiscount).toBe(30);
-      expect(pixDiscount).toBeCloseTo(4.5, 5);
-      expect(total).toBeCloseTo(94.4, 5);
+      expect(pixDiscount).toBeCloseTo(6, 5);
+      expect(total).toBeCloseTo(92.9, 5);
     });
 
-    it('matches the front summary line items: coupon -30, PIX -4.50, total 94.40', () => {
+    it('matches the front summary line items: coupon -30, PIX -6.00, total 92.90', () => {
       const subtotal = 120;
       const couponDiscount = calculateCouponDiscount(cart, percentageCoupon(25));
-      const pixDiscount = calculatePixDiscount(subtotal, couponDiscount, 'pix', 5, true);
+      const pixDiscount = calculatePixDiscount(subtotal, 'pix', 5, true);
       expect(`-${couponDiscount.toFixed(2)}`).toBe('-30.00');
-      expect(`-${pixDiscount.toFixed(2)}`).toBe('-4.50');
-      expect(calculateFinalTotal(subtotal, 8.9, couponDiscount, pixDiscount).toFixed(2)).toBe('94.40');
+      expect(`-${pixDiscount.toFixed(2)}`).toBe('-6.00');
+      expect(calculateFinalTotal(subtotal, 8.9, couponDiscount, pixDiscount).toFixed(2)).toBe('92.90');
+    });
+
+    // Número EXATO do incidente relatado: subtotal 129, frete 8.89, cupom 25% = 32.25,
+    // PIX 5% sobre o subtotal cheio = 6.45 → SOMADOS = 38.70 → total 99.19.
+    // O sistema havia mostrado 100.80 (PIX composto sobre 129−32.25 = 4.84). Trava o aditivo
+    // no número exato; se a base do PIX virar (subtotal − cupom), o total vira 100.80 e quebra.
+    it('cenário exato do bug: subtotal 129 + cupom 25% + frete 8.89 + PIX 5% = 99.19', () => {
+      const bugCart: CartItemForTotals[] = [{ id: 'saia', price: 129, quantity: 1 }];
+      const subtotal = bugCart.reduce((totalSum, item) => totalSum + item.price * item.quantity, 0);
+      const couponDiscount = calculateCouponDiscount(bugCart, percentageCoupon(25));
+      const pixDiscount = calculatePixDiscount(subtotal, 'pix', 5, true);
+
+      expect(subtotal).toBe(129);
+      expect(couponDiscount.toFixed(2)).toBe('32.25');
+      expect(pixDiscount.toFixed(2)).toBe('6.45');
+      expect(calculateFinalTotal(subtotal, 8.89, couponDiscount, pixDiscount).toFixed(2)).toBe('99.19');
     });
   });
 
@@ -174,14 +186,14 @@ describe('checkoutCalculations', () => {
     });
 
     it('calculates interest on top of a base total with shipping and discounts', () => {
-      // Real scenario: baseTotal = 94.40 (subtotal 120 + frete 8.90 - cupom 30 - pix 4.50)
-      // 12x parcelas: total_amount = 94.40 * 1.26 = 118.944
+      // Real scenario (aditivo): baseTotal = 92.90 (subtotal 120 + frete 8.90 - cupom 30 - pix 6.00)
+      // 12x parcelas: total_amount = 92.90 * 1.26 = 117.054
       const realOptions = [
-        { installments: 1, installment_amount: 94.40, total_amount: 94.40, recommended_message: '1x R$ 94,40', installment_rate: 0 },
-        { installments: 12, installment_amount: 9.91, total_amount: 118.94, recommended_message: '12x R$ 9,91', installment_rate: 26 },
+        { installments: 1, installment_amount: 92.90, total_amount: 92.90, recommended_message: '1x R$ 92,90', installment_rate: 0 },
+        { installments: 12, installment_amount: 9.75, total_amount: 117.05, recommended_message: '12x R$ 9,75', installment_rate: 26 },
       ];
-      const interest = calculateInstallmentInterest(94.40, 12, realOptions);
-      expect(interest).toBeCloseTo(24.54, 1);
+      const interest = calculateInstallmentInterest(92.90, 12, realOptions);
+      expect(interest).toBeCloseTo(24.15, 1);
     });
   });
 });

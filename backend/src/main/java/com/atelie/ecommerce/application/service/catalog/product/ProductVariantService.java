@@ -46,6 +46,7 @@ public class ProductVariantService {
 	private final ProductPersistenceMapper persistenceMapper;
 	private final SecurityValidator securityValidator;
 	private final MediaCleanupRegistrar mediaCleanupRegistrar;
+	private final VariantSlugGenerator slugGenerator;
 
 	/**
 	 * Cria uma nova variante para um produto existente. Gera SKU e GTIN
@@ -101,6 +102,7 @@ public class ProductVariantService {
 				.size(request.size())
 				.active(true)
 				.build();
+		variant.setSlug(slugGenerator.generate(variant.getTitle(), request.color(), request.size(), null, null));
 
 		ProductVariantEntity saved = variantRepository.save(variant);
 
@@ -204,6 +206,10 @@ public class ProductVariantService {
     if (request.media() != null) {
       syncMedia(variant, request.media());
     }
+
+    // Regenera o slug a partir de título/cor/tamanho atuais (estável quando nada
+    // muda; a checagem de unicidade ignora a própria variante).
+    variant.setSlug(slugGenerator.generate(variant.getTitle(), variant.getColor(), variant.getSize(), variantId, null));
 
     ProductVariantEntity saved = variantRepository.save(variant);
     return persistenceMapper.toDomainVariant(saved);

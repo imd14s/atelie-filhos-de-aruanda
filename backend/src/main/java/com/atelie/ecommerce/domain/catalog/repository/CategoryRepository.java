@@ -13,6 +13,10 @@ public interface CategoryRepository {
 
 	Optional<Category> findByNameIgnoreCase(String name);
 
+	Optional<Category> findBySlug(String slug);
+
+	boolean existsBySlug(String slug);
+
 	List<Category> findAll();
 
 	org.springframework.data.domain.Page<Category> findAll(org.springframework.data.domain.Pageable pageable);
