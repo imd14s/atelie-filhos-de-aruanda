@@ -16,6 +16,9 @@ public class AiConfig {
 	private String location;
 	private String model;
 	private String serviceAccountJsonEnc;
+	private String blogPrePrompt;
+	private String coverPrePrompt;
+	private String imageModel;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
 
@@ -94,6 +97,30 @@ public class AiConfig {
 		this.serviceAccountJsonEnc = serviceAccountJsonEnc;
 	}
 
+	public String getBlogPrePrompt() {
+		return blogPrePrompt;
+	}
+
+	public void setBlogPrePrompt(String blogPrePrompt) {
+		this.blogPrePrompt = blogPrePrompt;
+	}
+
+	public String getCoverPrePrompt() {
+		return coverPrePrompt;
+	}
+
+	public void setCoverPrePrompt(String coverPrePrompt) {
+		this.coverPrePrompt = coverPrePrompt;
+	}
+
+	public String getImageModel() {
+		return imageModel;
+	}
+
+	public void setImageModel(String imageModel) {
+		this.imageModel = imageModel;
+	}
+
 	public LocalDateTime getCreatedAt() {
 		return createdAt;
 	}
@@ -123,6 +150,9 @@ public class AiConfig {
 		private String location;
 		private String model;
 		private String serviceAccountJsonEnc;
+		private String blogPrePrompt;
+		private String coverPrePrompt;
+		private String imageModel;
 		private LocalDateTime createdAt;
 		private LocalDateTime updatedAt;
 
@@ -166,6 +196,21 @@ public class AiConfig {
 			return this;
 		}
 
+		public AiConfigBuilder blogPrePrompt(String blogPrePrompt) {
+			this.blogPrePrompt = blogPrePrompt;
+			return this;
+		}
+
+		public AiConfigBuilder coverPrePrompt(String coverPrePrompt) {
+			this.coverPrePrompt = coverPrePrompt;
+			return this;
+		}
+
+		public AiConfigBuilder imageModel(String imageModel) {
+			this.imageModel = imageModel;
+			return this;
+		}
+
 		public AiConfigBuilder createdAt(LocalDateTime createdAt) {
 			this.createdAt = createdAt;
 			return this;
@@ -183,6 +228,9 @@ public class AiConfig {
 			config.setLocation(location);
 			config.setModel(model);
 			config.setServiceAccountJsonEnc(serviceAccountJsonEnc);
+			config.setBlogPrePrompt(blogPrePrompt);
+			config.setCoverPrePrompt(coverPrePrompt);
+			config.setImageModel(imageModel);
 			return config;
 		}
 	}

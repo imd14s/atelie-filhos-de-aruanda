@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Save, X, Eye, Upload, Loader2, Trash2, GripVertical, ArrowUp, ArrowDown, Search } from 'lucide-react';
+import { Save, X, Eye, Upload, Loader2, Trash2, GripVertical, ArrowUp, ArrowDown, Search, Wand2, Undo2 } from 'lucide-react';
 import type { BlogPostRequest, BlogCategory } from '../../services/api/blog.service';
 import { BlogService } from '../../services/api/blog.service';
 import { MediaService } from '../../services/MediaService';
@@ -48,6 +48,97 @@ export function BlogPostForm() {
   const [pendingCoverFile, setPendingCoverFile] = useState<File | null>(null);
   const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
   const [draggedItemIndex, setDraggedItemIndex] = useState<number | null>(null);
+
+  // AI Generation State (título+artigo e capa, cada um com seu desfazer)
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+  const [isGeneratingCover, setIsGeneratingCover] = useState(false);
+  const [aiContentUndo, setAiContentUndo] = useState<{ title: string; content: string } | null>(null);
+  const [aiCoverUndo, setAiCoverUndo] = useState<
+    { coverImageUrl: string; coverPreviewUrl: string | null; pendingCoverFile: File | null } | null
+  >(null);
+
+  /**
+   * Extrai uma mensagem amigável de um erro do Axios/IA, na ordem detail → error →
+   * message, com fallback genérico.
+   *
+   * @param error - erro capturado (unknown).
+   * @returns mensagem legível para exibir no toast.
+   */
+  const extractAiErrorMessage = (error: unknown): string => {
+    const axiosError = error as { response?: { data?: { error?: string; message?: string; detail?: string } }; message?: string };
+    return axiosError.response?.data?.detail
+      ?? axiosError.response?.data?.error
+      ?? axiosError.response?.data?.message
+      ?? axiosError.message
+      ?? 'Erro desconhecido.';
+  };
+
+  /**
+   * Gera/melhora título e artigo via IA a partir do título (e do conteúdo atual).
+   * Guarda um snapshot para permitir desfazer e aplica o resultado no formulário.
+   */
+  const handleGenerateContent = async () => {
+    if (!formData.title.trim()) return addToast('Preencha o título do artigo primeiro.', 'info');
+
+    setIsGeneratingAI(true);
+    try {
+      const previous = { title: formData.title, content: formData.content };
+      const generated = await BlogService.generateContent(formData.title, formData.content || undefined);
+      if (!generated?.content) throw new Error('Artigo vazio retornado.');
+      setAiContentUndo(previous);
+      setFormData(prev => ({ ...prev, title: generated.title ?? prev.title, content: generated.content }));
+    } catch (error: unknown) {
+      console.error('Erro IA (conteúdo):', error);
+      addToast(`Erro IA: ${extractAiErrorMessage(error)}. Verifique as Configurações de IA.`, 'error');
+    } finally {
+      setIsGeneratingAI(false);
+    }
+  };
+
+  /** Desfaz a última geração de título+artigo, restaurando os valores anteriores. */
+  const handleUndoContent = () => {
+    if (!aiContentUndo) return;
+    setFormData(prev => ({ ...prev, title: aiContentUndo.title, content: aiContentUndo.content }));
+    setAiContentUndo(null);
+  };
+
+  /**
+   * Gera a imagem de capa via IA a partir do título. A imagem já volta armazenada
+   * (URL pública); guarda um snapshot da capa anterior para permitir desfazer.
+   */
+  const handleGenerateCover = async () => {
+    if (!formData.title.trim()) return addToast('Preencha o título do artigo primeiro.', 'info');
+
+    setIsGeneratingCover(true);
+    try {
+      const previous = {
+        coverImageUrl: formData.coverImageUrl ?? '',
+        coverPreviewUrl,
+        pendingCoverFile,
+      };
+      const imageUrl = await BlogService.generateCover(formData.title);
+      if (!imageUrl) throw new Error('Capa vazia retornada.');
+      setAiCoverUndo(previous);
+      // A capa gerada já está armazenada: usa a URL e descarta qualquer upload pendente.
+      setFormData(prev => ({ ...prev, coverImageUrl: imageUrl }));
+      setPendingCoverFile(null);
+      setCoverPreviewUrl(null);
+    } catch (error: unknown) {
+      console.error('Erro IA (capa):', error);
+      addToast(`Erro IA: ${extractAiErrorMessage(error)}. Verifique as Configurações de IA.`, 'error');
+    } finally {
+      setIsGeneratingCover(false);
+    }
+  };
+
+  /** Desfaz a última geração de capa, restaurando a capa anterior. */
+  const handleUndoCover = () => {
+    if (!aiCoverUndo) return;
+    setFormData(prev => ({ ...prev, coverImageUrl: aiCoverUndo.coverImageUrl }));
+    setCoverPreviewUrl(aiCoverUndo.coverPreviewUrl);
+    setPendingCoverFile(aiCoverUndo.pendingCoverFile);
+    setAiCoverUndo(null);
+  };
 
   useEffect(() => {
     loadAll();
@@ -299,7 +390,28 @@ export function BlogPostForm() {
       <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-6">
         {/* Cover Image */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Imagem de Capa</label>
+          <div className="flex items-center justify-between mb-2">
+            <label className="block text-sm font-medium text-gray-700">Imagem de Capa</label>
+            <div className="flex items-center gap-2">
+              {aiCoverUndo && (
+                <button
+                  type="button"
+                  onClick={handleUndoCover}
+                  className="flex items-center gap-1.5 px-3 py-1 bg-gray-100 text-gray-600 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:bg-gray-200 transition-colors"
+                >
+                  <Undo2 size={12} /> Desfazer
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleGenerateCover}
+                disabled={isGeneratingCover}
+                className="flex items-center gap-1.5 px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:bg-indigo-100 disabled:opacity-50 transition-colors"
+              >
+                <Wand2 size={12} /> {isGeneratingCover ? 'Gerando...' : 'Gerar capa via IA'}
+              </button>
+            </div>
+          </div>
           {(coverPreviewUrl || formData.coverImageUrl) ? (
             <div className="relative rounded-xl overflow-hidden border border-gray-100 shadow-sm group">
               <img
@@ -388,7 +500,25 @@ export function BlogPostForm() {
         <div className="pt-4 border-t border-gray-100">
           <div className="flex items-center justify-between mb-2">
             <label className="block text-sm font-medium text-gray-700">Conteúdo do Artigo</label>
-            <p className="text-xs text-gray-400">Use os ícones na barra para inserir imagens e vídeos em qualquer ponto</p>
+            <div className="flex items-center gap-2">
+              {aiContentUndo && (
+                <button
+                  type="button"
+                  onClick={handleUndoContent}
+                  className="flex items-center gap-1.5 px-3 py-1 bg-gray-100 text-gray-600 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:bg-gray-200 transition-colors"
+                >
+                  <Undo2 size={12} /> Desfazer
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleGenerateContent}
+                disabled={isGeneratingAI}
+                className="flex items-center gap-1.5 px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:bg-indigo-100 disabled:opacity-50 transition-colors"
+              >
+                <Wand2 size={12} /> {isGeneratingAI ? 'Gerando...' : 'Gerar via IA'}
+              </button>
+            </div>
           </div>
           <RichTextEditor
             value={formData.content}
