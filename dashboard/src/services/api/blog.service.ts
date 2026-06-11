@@ -128,5 +128,42 @@ export const BlogService = {
     replyComment: async (id: string, reply: string): Promise<BlogComment> => {
         const response = await api.post(`/admin/blog/comments/${id}/replies`, { reply });
         return response.data;
+    },
+
+    /**
+     * Gera/melhora título e artigo via IA (Vertex/Gemini) a partir do título e do
+     * conteúdo atual (opcional), respeitando o pré-prompt de blog configurado.
+     *
+     * @param title - título atual do artigo (base da geração).
+     * @param content - conteúdo atual em HTML (opcional; preserva imagens ao melhorar).
+     * @param instrucaoExtra - instrução pontual opcional para esta geração.
+     * @returns título e artigo gerados.
+     */
+    generateContent: async (
+        title: string,
+        content?: string,
+        instrucaoExtra?: string,
+    ): Promise<{ title: string; content: string }> => {
+        const response = await api.post<{ title: string; content: string }>(
+            '/admin/blog/ai/generate-content',
+            { title, content, instrucaoExtra },
+        );
+        return response.data;
+    },
+
+    /**
+     * Gera a imagem de capa via IA (Vertex/Imagen) a partir do título e do pré-prompt
+     * de capa configurado. A imagem já é armazenada no backend; retorna a URL pública.
+     *
+     * @param title - título do artigo (base da geração da imagem).
+     * @param instrucaoExtra - instrução pontual opcional para esta geração.
+     * @returns URL pública da capa gerada.
+     */
+    generateCover: async (title: string, instrucaoExtra?: string): Promise<string> => {
+        const response = await api.post<{ imageUrl: string }>(
+            '/admin/blog/ai/generate-cover',
+            { title, instrucaoExtra },
+        );
+        return response.data.imageUrl;
     }
 };
