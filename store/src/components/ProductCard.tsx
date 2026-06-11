@@ -31,6 +31,10 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = favoritesContext || {};
   const selectedVariant = product.variants?.find(variant => variant.id === product.parentVariantId) || product.variants?.[0];
   const isFavorite = selectedVariant?.id && favoritesContext ? checkFavorite(product.id, selectedVariant.id) : false;
+  // O slug público vive na variante, não no produto-pai. Quando o card recebe um
+  // produto-pai sem slug (recomendações/blog), cai para o slug da variante exibida
+  // para nunca gerar `/produto` (URL quebrada) — espelha o contrato real do backend.
+  const productPathSlug = product.slug || selectedVariant?.slug;
 
   useEffect(() => {
     const handleFavoritesUpdated = () => {
@@ -43,7 +47,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   if (!favoritesContext) return null;
 
     const handleContainerClick = () => {
-        navigate(buildProductPath(product.slug));
+        navigate(buildProductPath(productPathSlug));
     };
 
 const handleToggleFavorite = async (event: React.MouseEvent) => {
@@ -124,7 +128,7 @@ const isOutOfStock = stockToConsider <= 0;
   const handleOrderViaWhatsApp = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    const productUrl = `${window.location.origin}${buildProductPath(product.slug)}`;
+    const productUrl = `${window.location.origin}${buildProductPath(productPathSlug)}`;
     const displayName = parentVariantForDisplay?.name || product.name;
     const whatsappUrl = buildWhatsAppOrderUrl(WHATSAPP_ORDER_PHONE, displayName, productUrl);
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
