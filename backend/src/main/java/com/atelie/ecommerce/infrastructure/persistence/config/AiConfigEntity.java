@@ -14,9 +14,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "configuracoes_ia")
+@Table(name = "configuracoes_ia", uniqueConstraints = @UniqueConstraint(name = "uq_configuracoes_ia_nome_ia", columnNames = "nome_ia"))
 @Data
 @Builder
 @NoArgsConstructor

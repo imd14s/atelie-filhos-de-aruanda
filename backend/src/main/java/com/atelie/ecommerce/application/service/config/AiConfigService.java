@@ -52,9 +52,11 @@ public class AiConfigService {
 	}
 
 	/**
-	 * Salva a configuração tratando o Service Account JSON: se um JSON em texto puro
-	 * for informado, ele é CRIPTOGRAFADO e gravado; se vier em branco/nulo, o valor
-	 * já salvo é preservado (rotação parcial não apaga a credencial existente).
+	 * Salva a configuração de IA fazendo UPSERT por {@code nomeIa}: se já existe uma
+	 * config com esse nome, reusa o id dela (UPDATE no lugar de INSERT) — evitando
+	 * linhas duplicadas, já que a tela não envia o id. Trata o Service Account JSON:
+	 * se um JSON em texto puro for informado, é CRIPTOGRAFADO e gravado; se vier em
+	 * branco/nulo, o valor já salvo é preservado (rotação parcial não apaga a credencial).
 	 *
 	 * @param config             configuração de domínio (sem o segredo cru).
 	 * @param plainServiceAccountJson Service Account JSON em texto puro ou null/blank.
@@ -62,11 +64,16 @@ public class AiConfigService {
 	 */
 	@Transactional
 	public AiConfig saveConfig(AiConfig config, String plainServiceAccountJson) {
+		AiConfig existing = aiConfigGateway.findByNomeIa(config.getNomeIa()).orElse(null);
+		if (existing != null) {
+			// Reusa a linha existente: atualiza no lugar em vez de inserir uma duplicata.
+			config.setId(existing.getId());
+		}
+
 		if (plainServiceAccountJson != null && !plainServiceAccountJson.isBlank()) {
 			config.setServiceAccountJsonEnc(encryptionUtility.encrypt(plainServiceAccountJson.trim()));
-		} else {
-			aiConfigGateway.findByNomeIa(config.getNomeIa())
-					.ifPresent(existing -> config.setServiceAccountJsonEnc(existing.getServiceAccountJsonEnc()));
+		} else if (existing != null) {
+			config.setServiceAccountJsonEnc(existing.getServiceAccountJsonEnc());
 		}
 		return aiConfigGateway.save(config);
 	}
