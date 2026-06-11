@@ -117,10 +117,12 @@
     max-width: none !important;
 }
 
-/* Utilitário para garantir quebras de linha corretas e integridade total das palavras */
-.rich-text-content, 
+/* Integridade das palavras no rich text. O conteúdo é HTML estruturado (<p>/<br>),
+   então NÃO usar pre-wrap: ele renderizaria os \n do HTML-fonte (ex.: pretty-print do
+   sanitizador) como saltos extras, dobrando o espaçamento dos parágrafos. */
+.rich-text-content,
 .rich-text-content * {
-    white-space: pre-wrap !important;
+    white-space: normal !important;
     word-break: keep-all !important; /* Proibir terminantemente o corte de palavras no meio */
     overflow-wrap: break-word !important; /* Quebrar apenas em espaços ou se a palavra for maior que a tela */
     word-wrap: break-word !important;
