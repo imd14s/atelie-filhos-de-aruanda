@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { BlogCard } from './blog/BlogCard';
 import { BlogPost, BlogCategory } from '../services/blog.service';
-import { wrapIndex } from './FeaturedCarousel';
+import { wrapIndex } from './FeaturedCarousel.utils';
 
 interface BlogCarouselProps {
   posts: BlogPost[];
@@ -61,15 +61,20 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({ posts, categories, onCatego
     };
   }, []);
 
+  // Reset de posição ao mudar a quantidade visível: deriva o estado da prop.
+  // O setState dentro do efeito é intencional (comportamento tunado p/ evitar
+  // flash); por isso a regra é desabilitada neste bloco.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     setAnimate(false);
     setIndex(canLoop ? itemsPerView : 0);
   }, [itemsPerView, canLoop]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (animate) return;
-    const raf = requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
-    return () => cancelAnimationFrame(raf);
+    const rafId = requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
+    return () => cancelAnimationFrame(rafId);
   }, [animate]);
 
   if (length === 0) return null;

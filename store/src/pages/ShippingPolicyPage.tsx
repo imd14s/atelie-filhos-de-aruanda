@@ -25,7 +25,7 @@ const ShippingPolicyPage: React.FC = () => {
     cartService.get().then(setCartItems).catch(() => setCartItems([]));
   }, []);
 
-  const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const subtotal = cartItems.reduce((accumulator, item) => accumulator + item.price * item.quantity, 0);
 
   const handleConsult = async () => {
     if (!isValidCep(cepValue)) {
@@ -41,7 +41,7 @@ const ShippingPolicyPage: React.FC = () => {
     try {
       const items = await cartService.get();
       const { options, freeShippingThreshold } = await orderService.calculateShipping(cepValue, items);
-      const hasJ3Flex = options.some(o => o.providerCode === J3FLEX_PROVIDER_CODE);
+      const hasJ3Flex = options.some(option => option.providerCode === J3FLEX_PROVIDER_CODE);
       setResult({ covered: hasJ3Flex, freeShippingThreshold });
     } catch {
       setError('Não foi possível consultar o CEP. Tente novamente mais tarde.');

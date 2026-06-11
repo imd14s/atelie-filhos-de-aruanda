@@ -27,7 +27,7 @@ describe('estimatedDeliveryDate', () => {
 
 describe('renderCustomerReviewsOptIn', () => {
   const renderSpy = jest.fn();
-  const loadSpy = jest.fn((_name: string, cb: () => void) => cb());
+  const loadSpy = jest.fn((_name: string, callback: () => void) => callback());
 
   beforeEach(() => {
     jest.clearAllMocks();

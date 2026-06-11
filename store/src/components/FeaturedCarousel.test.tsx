@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from '../test-utils';
-import FeaturedCarousel, { itemsForWidth, wrapIndex } from './FeaturedCarousel';
+import FeaturedCarousel from './FeaturedCarousel';
+import { itemsForWidth, wrapIndex } from './FeaturedCarousel.utils';
 import { Product } from '../types';
 
 jest.mock('./ProductCard', () => ({
@@ -8,9 +9,9 @@ jest.mock('./ProductCard', () => ({
 }));
 
 const makeProducts = (count: number): Product[] =>
-  Array.from({ length: count }).map((_, i) => ({
-    id: String(i),
-    name: `Produto ${i}`,
+  Array.from({ length: count }).map((_value, index) => ({
+    id: String(index),
+    name: `Produto ${index}`,
     price: 10,
     images: [],
   }) as unknown as Product);
@@ -26,27 +27,27 @@ describe('itemsForWidth', () => {
 });
 
 describe('wrapIndex (loop infinito)', () => {
-  const len = 8;
-  const ipv = 4;
+  const realLength = 8;
+  const perView = 4;
 
   it('não salta enquanto está na região dos itens reais', () => {
-    expect(wrapIndex(ipv, len, ipv)).toBeNull();
-    expect(wrapIndex(ipv + len - 1, len, ipv)).toBeNull();
+    expect(wrapIndex(perView, realLength, perView)).toBeNull();
+    expect(wrapIndex(perView + realLength - 1, realLength, perView)).toBeNull();
   });
 
   it('salta para trás (-len) ao passar do fim para os clones do início', () => {
-    expect(wrapIndex(len + ipv, len, ipv)).toBe(ipv);
+    expect(wrapIndex(realLength + perView, realLength, perView)).toBe(perView);
   });
 
   it('salta para frente (+len) ao recuar para os clones do fim', () => {
-    expect(wrapIndex(ipv - 1, len, ipv)).toBe(ipv - 1 + len);
+    expect(wrapIndex(perView - 1, realLength, perView)).toBe(perView - 1 + realLength);
   });
 
   it('o conteúdo do destino do salto é equivalente ao da origem', () => {
     // origem (clone do 1º) e destino (1º real) referenciam o mesmo produto
-    const origin = len + ipv; // clone de products[0]
-    const target = wrapIndex(origin, len, ipv)!;
-    expect((origin - ipv) % len).toBe((target - ipv) % len);
+    const origin = realLength + perView; // clone de products[0]
+    const target = wrapIndex(origin, realLength, perView)!;
+    expect((origin - perView) % realLength).toBe((target - perView) % realLength);
   });
 });
 

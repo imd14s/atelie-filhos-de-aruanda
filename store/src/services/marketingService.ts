@@ -159,8 +159,8 @@ const marketingService = {
     try {
       const coupons = await marketingService.getAvailableCoupons();
       const publics = coupons
-        .filter(c => c.isPublic && (c.discountType === 'PERCENTAGE' || c.type === 'PERCENTAGE'))
-        .sort((a, b) => b.value - a.value);
+        .filter(coupon => coupon.isPublic && (coupon.discountType === 'PERCENTAGE' || coupon.type === 'PERCENTAGE'))
+        .sort((first, second) => second.value - first.value);
       return publics.length > 0 ? publics[0] : null;
     } catch {
       return null;

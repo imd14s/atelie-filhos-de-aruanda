@@ -75,7 +75,7 @@ const PublicCouponBanner: React.FC = () => {
   // sem vão em qualquer largura de tela, com espaçamento uniforme até na emenda.
   const half = (hidden: boolean) => (
     <div className="flex items-center justify-around min-w-[100vw] shrink-0" aria-hidden={hidden}>
-      {Array.from({ length: REPEAT }).map((_, index) => (
+      {Array.from({ length: REPEAT }).map((_value, index) => (
         <React.Fragment key={index}>{phrase}</React.Fragment>
       ))}
     </div>

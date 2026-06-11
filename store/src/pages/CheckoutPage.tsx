@@ -144,7 +144,7 @@ const CheckoutPage: React.FC = () => {
     const effectivePixDiscountPercent = config?.pix?.discountPercent ?? 0;
     const pixDiscount = calculatePixDiscount(subtotal, formData.metodoPagamento, effectivePixDiscountPercent, !!user.id);
     const total = calculateFinalTotal(subtotal, currentShipping?.price || 0, discount, pixDiscount);
-    const hasJ3Flex = shippingOptions.some(o => o.providerCode === J3FLEX_PROVIDER_CODE);
+    const hasJ3Flex = shippingOptions.some(option => option.providerCode === J3FLEX_PROVIDER_CODE);
 
   // Cálculo de juros do parcelamento — baseado na opção selecionada
   // Retorna 0 se não houver juros (à vista ou sem taxa)

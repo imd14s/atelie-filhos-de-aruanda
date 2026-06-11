@@ -2,24 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductCard from './ProductCard';
 import { Product } from '../types';
-
-/** Itens visíveis por vez conforme a largura (espelha os breakpoints do Tailwind). */
-export const itemsForWidth = (width: number): number => (width >= 1024 ? 4 : width >= 640 ? 2 : 1);
-
-/**
- * Carrossel infinito por clones: a trilha é
- *   [clones do fim] + [reais] + [clones do início]
- * e começa no primeiro item real (offset = itemsPerView). Ao passar dos reais
- * para a região de clones, damos um "salto" sem animação para o item real
- * equivalente — como o conteúdo é idêntico, a emenda é invisível e o loop
- * parece infinito. Esta função devolve o índice de destino do salto, ou null
- * quando ainda estamos na região real (sem salto).
- */
-export const wrapIndex = (index: number, length: number, itemsPerView: number): number | null => {
-  if (index >= length + itemsPerView) return index - length;
-  if (index < itemsPerView) return index + length;
-  return null;
-};
+import { itemsForWidth, wrapIndex } from './FeaturedCarousel.utils';
 
 interface FeaturedCarouselProps {
   products: Product[];
@@ -68,17 +51,22 @@ const FeaturedCarousel: React.FC<FeaturedCarouselProps> = ({ products }) => {
 
   // Posição inicial e reset quando muda a quantidade visível: pula (sem animar)
   // para o primeiro item real.
+  // Reset de posição ao mudar a quantidade visível: deriva o estado da prop.
+  // O setState dentro do efeito é intencional (o comportamento do carrossel está
+  // tunado para evitar flash); por isso a regra é desabilitada neste bloco.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     setAnimate(false);
     setIndex(canLoop ? itemsPerView : 0);
   }, [itemsPerView, canLoop]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Reabilita a transição após um salto sem animação (dois frames p/ o browser
   // aplicar a posição nova antes de religar o transition).
   useEffect(() => {
     if (animate) return;
-    const raf = requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
-    return () => cancelAnimationFrame(raf);
+    const rafId = requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
+    return () => cancelAnimationFrame(rafId);
   }, [animate]);
 
   if (length === 0) return null;

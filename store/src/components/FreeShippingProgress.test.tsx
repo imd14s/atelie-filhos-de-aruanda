@@ -10,8 +10,8 @@ describe('FreeShippingProgress', () => {
     expect(screen.getByText('R$ 100,00')).toBeInTheDocument();
 
     // Barra preenchida proporcionalmente (150/250 = 60%)
-    const bar = container.querySelector('[style*="width: 60%"]');
-    expect(bar).not.toBeNull();
+    const progressBar = container.querySelector('[style*="width: 60%"]');
+    expect(progressBar).not.toBeNull();
   });
 
   it('mostra mensagem de conquista quando o subtotal atinge o limite', () => {
