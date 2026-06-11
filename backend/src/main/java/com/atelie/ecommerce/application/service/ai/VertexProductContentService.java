@@ -88,8 +88,36 @@ public class VertexProductContentService {
 				+ config.getModel() + ":generateContent";
 
 		GeneratedContent rawContent = callVertex(url, accessToken, requestBody);
-		String restoredDescription = DescriptionImagePreserver.restore(rawContent.description(), extracted.imageTags());
+		String htmlDescription = ensureHtmlParagraphs(rawContent.description());
+		String restoredDescription = DescriptionImagePreserver.restore(htmlDescription, extracted.imageTags());
 		return new GeneratedContent(rawContent.title(), restoredDescription);
+	}
+
+	/**
+	 * Garante que a descrição seja HTML renderizável. Se a IA já devolveu tags de bloco
+	 * ({@code <p>}, {@code <br>}, listas, títulos), mantém como está. Se veio texto puro
+	 * (quebras só com {@code \n}), converte linhas em branco em parágrafos e quebras
+	 * simples em {@code <br>} — senão o {@code dangerouslySetInnerHTML} da loja colapsaria
+	 * tudo num bloco só.
+	 *
+	 * @param text descrição gerada pela IA (com marcadores [[IMAGEM_n]] ainda no lugar).
+	 * @return HTML com parágrafos/quebras preservados.
+	 */
+	String ensureHtmlParagraphs(String text) {
+		if (text == null || text.isBlank()) {
+			return text;
+		}
+		if (text.matches("(?is).*<(p|br|ul|ol|li|h[1-6]|div)\\b[^>]*>.*")) {
+			return text;
+		}
+		StringBuilder html = new StringBuilder();
+		for (String block : text.strip().split("\\n\\s*\\n")) {
+			String paragraph = block.strip();
+			if (!paragraph.isEmpty()) {
+				html.append("<p>").append(paragraph.replace("\n", "<br>")).append("</p>");
+			}
+		}
+		return html.length() == 0 ? text : html.toString();
 	}
 
 	/** Lê e valida a configuração do Vertex no DB. */
@@ -121,8 +149,10 @@ public class VertexProductContentService {
 		if (!extra.isBlank()) {
 			builder.append("\n\nInstrução extra para esta geração: ").append(extra);
 		}
-		builder.append("\n\nResponda em JSON com as chaves 'title' e 'description'. Na 'description', preserve todos"
-				+ " os marcadores [[IMAGEM_n]] recebidos, sem removê-los nem renomeá-los.");
+		builder.append("\n\nResponda em JSON com as chaves 'title' e 'description'. A 'description' deve ser HTML"
+				+ " simples para renderização direta: use <p> para parágrafos, <br> para quebras de linha,"
+				+ " <strong> para títulos de seção e <ul><li> para listas. NÃO use Markdown nem crases."
+				+ " Preserve todos os marcadores [[IMAGEM_n]] recebidos, sem removê-los nem renomeá-los.");
 		return builder.toString();
 	}
 

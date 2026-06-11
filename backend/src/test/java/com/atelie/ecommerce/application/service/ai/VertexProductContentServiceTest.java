@@ -59,4 +59,18 @@ class VertexProductContentServiceTest {
 				() -> service.parseVertexResponse(responseRaw));
 		assertTrue(exception.getMessage().contains("model not found"), "deve repassar a mensagem do Vertex");
 	}
+
+	@Test
+	@DisplayName("Texto puro com quebras vira parágrafos HTML")
+	void plainTextBecomesParagraphs() {
+		String html = service.ensureHtmlParagraphs("Primeiro parágrafo.\n\nSegundo parágrafo.\nMesma linha quebrada.");
+		assertEquals("<p>Primeiro parágrafo.</p><p>Segundo parágrafo.<br>Mesma linha quebrada.</p>", html);
+	}
+
+	@Test
+	@DisplayName("Descrição que já é HTML não é reembrulhada")
+	void existingHtmlIsPreserved() {
+		String original = "<p>Já formatado</p><ul><li>item</li></ul>";
+		assertEquals(original, service.ensureHtmlParagraphs(original));
+	}
 }
