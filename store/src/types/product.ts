@@ -70,10 +70,6 @@ export interface CreateReviewData {
     orderId: string;
     rating: number;
     comment: string;
-    media?: {
-        url: string;
-        type: 'IMAGE' | 'VIDEO';
-    }[];
 }
 
 export interface Product {

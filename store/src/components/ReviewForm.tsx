@@ -1,5 +1,5 @@
-import React, { useState, useRef, ChangeEvent, FormEvent } from 'react';
-import { Star, Upload, X, AlertTriangle, Loader2, CheckCircle, Play } from 'lucide-react';
+import React, { useState, ChangeEvent, FormEvent } from 'react';
+import { Star, AlertTriangle, Loader2, CheckCircle } from 'lucide-react';
 import { productService } from '../services/productService';
 import { CreateReviewData } from '../types';
 
@@ -9,69 +9,14 @@ interface ReviewFormProps {
     onReviewSubmitted?: () => void;
 }
 
-interface MediaItem {
-    file: File;
-    preview: string;
-    type: 'IMAGE' | 'VIDEO';
-}
-
 const ReviewForm: React.FC<ReviewFormProps> = ({ productId, orderId, onReviewSubmitted }) => {
     const [rating, setRating] = useState<number>(0);
     const [comment, setComment] = useState<string>('');
-    const [media, setMedia] = useState<MediaItem[]>([]);
     const [hoverRating, setHoverRating] = useState<number>(0);
 
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<boolean>(false);
-
-    const fileInputRef = useRef<HTMLInputElement>(null);
-
-const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-  const files = event.target.files ? Array.from(event.target.files) : [];
-        if (!files.length) return;
-
-        if (media.length + files.length > 3) {
-            setError('Máximo de 3 imagens por avaliação.');
-            return;
-        }
-
-        setError(null);
-
-        const newMedia: MediaItem[] = [];
-
-        for (const file of files) {
-            try {
-                if (file.type.startsWith('image/')) {
-                    if (file.size > 5 * 1024 * 1024) {
-                        setError(`A imagem ${file.name} excede o limite máximo de 5MB.`);
-                        if (fileInputRef.current) fileInputRef.current.value = '';
-                        continue;
-                    }
-
-                    newMedia.push({
-                        file,
-                        preview: URL.createObjectURL(file),
-                        type: 'IMAGE'
-                    });
-                } else {
-                    setError('Apenas imagens são permitidas.');
-                }
-} catch (error) {
-  console.error("Error processing image", error);
-                setError('Ocorreu um erro ao processar a imagem.');
-            }
-        }
-
-        setMedia(prev => [...prev, ...newMedia]);
-        if (fileInputRef.current) fileInputRef.current.value = '';
-    };
-
-    const removeMedia = (index: number) => {
-        const item = media[index];
-        URL.revokeObjectURL(item.preview);
-        setMedia(prev => prev.filter((_item, indexItem) => indexItem !== index));
-    };
 
 const handleSubmit = async (event: FormEvent) => {
   event.preventDefault();
@@ -84,20 +29,11 @@ const handleSubmit = async (event: FormEvent) => {
         setError(null);
 
         try {
-            // Fazer upload das mídias antes de submeter
-const uploadedMediaUrls = await Promise.all(
-  media.map(async (mediaItem) => {
-    const url = await productService.uploadMedia(mediaItem.file);
-    return { url, type: mediaItem.type };
-  })
-);
-
             const reviewData: CreateReviewData = {
                 productId,
                 orderId,
                 rating,
                 comment: comment.substring(0, 300),
-                media: uploadedMediaUrls
             };
 
             await productService.createReview(reviewData);
@@ -166,53 +102,6 @@ const uploadedMediaUrls = await Promise.all(
                 <div className="flex justify-end">
                     <span className="text-[10px] text-gray-400 font-lato">{comment.length}/300</span>
                 </div>
-            </div>
-
-            <div className="space-y-4">
-                <label className="font-lato text-[10px] uppercase tracking-widest text-gray-500 block">Anexar Imagens (Máx 3) - Max 5MB</label>
-
-                <div className="flex flex-wrap gap-4">
-                    {media.map((item, index) => (
-                        <div key={index} className="relative w-24 h-24 bg-white rounded-sm border border-gray-100 overflow-hidden shadow-sm">
-                            {item.type === 'IMAGE' ? (
-                                <img src={item.preview} alt={`Pré-visualização da imagem anexa ${index + 1}`} className="w-full h-full object-cover" />
-                            ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-gray-900">
-                                    <Play size={20} className="text-white fill-white" />
-                                </div>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => removeMedia(index)}
-                                className="absolute top-1 right-1 bg-black/60 text-white p-1 rounded-full hover:bg-red-600 transition-colors"
-                            >
-                                <X size={12} />
-                            </button>
-                        </div>
-                    ))}
-
-                    {media.length < 3 && (
-                        <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="w-24 h-24 border-2 border-dashed border-gray-200 rounded-sm flex flex-col items-center justify-center gap-2 hover:border-[var(--dourado-suave)] hover:bg-[var(--dourado-suave)]/5 transition-all cursor-pointer"
-                        >
-                            <Upload size={20} className="text-gray-400" />
-                            <span className="text-[8px] uppercase tracking-widest text-gray-400">Upload</span>
-                        </button>
-                    )}
-                </div>
-
-                <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileChange}
-                    multiple
-                    accept="image/*"
-                    className="hidden"
-                />
-
-
             </div>
 
             {error && (
