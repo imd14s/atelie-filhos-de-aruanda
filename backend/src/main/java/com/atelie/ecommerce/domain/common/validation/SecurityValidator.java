@@ -3,6 +3,7 @@ package com.atelie.ecommerce.domain.common.validation;
 import java.util.regex.Pattern;
 
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.jsoup.safety.Safelist;
 import org.springframework.stereotype.Component;
 
@@ -51,6 +52,9 @@ public class SecurityValidator {
 	public String sanitizeHtml(String value) {
 		if (value == null)
 			return null;
-		return Jsoup.clean(value, Safelist.basic());
+		// prettyPrint(false): saída compacta, sem \n/indentação entre os blocos. Com o
+		// pretty-print padrão do Jsoup, esses \n eram renderizados como saltos extras na
+		// store (white-space) — dobrando o espaçamento dos parágrafos.
+		return Jsoup.clean(value, "", Safelist.basic(), new Document.OutputSettings().prettyPrint(false));
 	}
 }
