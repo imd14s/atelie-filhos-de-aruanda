@@ -4,6 +4,44 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Imagens 404 (`/api/local-media`): lookup pela storage_key inteira amarrava ao scheme http/https (2026-06-12)
+
+### Problema Identificado
+Toda imagem da loja em `https://api.srv1710396.hstgr.cloud/api/local-media/<uuid>.<ext>` retornava **404**,
+mesmo com os arquivos presentes no disco (`backend/uploads/`). A API estava no ar (`/api/products` = 200) e
+devolvia as URLs (logo, os registros existiam no banco). Sintoma surgiu após o dono trocar
+`STORAGE_LOCAL_BASE_URL` de `http` → `https` e depois voltar para `http` com `docker compose restart`.
+
+### Causa Raiz (cadeia)
+1. `LocalStorageService.saveAsset` grava `media_assets.storage_key = baseUrl + "/" + filename` — a **URL inteira
+   congelada no upload**, com o scheme do `STORAGE_LOCAL_BASE_URL` vigente naquele momento.
+2. `LocalMediaController.getByFilename` remontava `baseUrl_ATUAL + "/" + filename` e fazia `findByStorageKey`
+   (compara a URL **inteira, com scheme**). Se a env atual divergisse do scheme gravado → não casava → 404. O
+   arquivo no disco nem era lido.
+3. `docker compose restart` **NÃO recarrega o `.env`** (reusa o container e a config antiga). Por isso "tirei o s
+   e dei restart" não teve efeito — o container continuou com o valor anterior.
+
+### Correção
+- **Endurecimento permanente** (branch `harden/local-media-lookup-by-filename`): o controller passa a buscar pelo
+  **sufixo `/<filename>`** (`JpaMediaAssetRepository.findFirstByStorageKeyEndingWith`). O filename é o UUID
+  (identidade real no disco, globalmente único), então o lookup independe de http/https e do host. Removido o
+  campo/param `baseUrl` (e o `@Value`) do controller, agora sem uso.
+- **Ops em produção** (`FIX_LOCAL_MEDIA_404.md` na raiz): `STORAGE_LOCAL_BASE_URL=https://...` (com s) +
+  normalizar `http://api.` → `https://api.` em `media_assets.storage_key`, `product_media.url`,
+  `review_media.media_url`, `blog_posts.cover_image_url` + `docker compose up -d backend` (não `restart`).
+
+### Validação
+`LocalMediaControllerTest`: 6/6 verdes, incluindo regressão `looksUpByFilenameSuffixRegardlessOfScheme`
+(storage_key gravada como `http` é servida via `https`) e 2 de segurança (path traversal e wildcard `%` no
+filename → 404 sem vazar; Spring Data escapa `%`/`_` no `EndingWith`).
+
+### Lição
+URL de mídia em `storage_key` é **frozen no upload**; comparar a URL inteira para servir amarra o serviço ao
+scheme/host da env. A identidade estável é o **filename (UUID)** — buscar por ele. E `docker compose restart`
+nunca aplica mudança de `.env`; use `up -d`.
+
+---
+
 ## Auditoria - Testes de pagamento verdes durante bug de cálculo (aditivo vs composto) (2026-06-10)
 
 ### Problema Identificado
