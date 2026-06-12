@@ -163,12 +163,13 @@ class AiConfigServiceDDTTest {
 	@DisplayName("[FE-REGRESSÃO] saveConfig com mesmo nomeIa REUSA o id existente (UPSERT, não duplica)")
 	void saveConfig_ExistingNomeIa_ReusesIdAndPreservesServiceAccount() {
 		UUID existingId = UUID.randomUUID();
+		LocalDateTime existingCreatedAt = LocalDateTime.of(2026, 6, 10, 20, 35, 31);
 		AiConfig existing = AiConfig.builder().id(existingId).nomeIa("Gemini")
-				.serviceAccountJsonEnc("enc-sa").build();
+				.serviceAccountJsonEnc("enc-sa").createdAt(existingCreatedAt).build();
 		when(aiConfigGateway.findByNomeIa("Gemini")).thenReturn(Optional.of(existing));
 		when(aiConfigGateway.save(any(AiConfig.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-		// Request vindo da tela: SEM id e SEM Service Account (rotação parcial).
+		// Request vindo da tela: SEM id, SEM created_at e SEM Service Account (rotação parcial).
 		AiConfig incoming = AiConfig.builder().nomeIa("Gemini").blogPrePrompt("novo prompt de blog").build();
 		aiConfigService.saveConfig(incoming, null);
 
@@ -178,6 +179,8 @@ class AiConfigServiceDDTTest {
 				"deve reusar o id da config existente (UPDATE), não inserir uma duplicata");
 		assertEquals("enc-sa", captor.getValue().getServiceAccountJsonEnc(),
 				"deve preservar o Service Account já salvo quando o JSON vem em branco");
+		assertEquals(existingCreatedAt, captor.getValue().getCreatedAt(),
+				"deve preservar o created_at original (senão o UPDATE viola o NOT NULL)");
 	}
 
 	@Test
