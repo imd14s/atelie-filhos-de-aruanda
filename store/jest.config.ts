@@ -6,6 +6,7 @@ const config: Config = {
   setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
   moduleNameMapper: {
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
+    '\\.(svg|png|jpe?g|gif|webp|avif)$': '<rootDir>/src/__mocks__/fileMock.ts',
     '^@/(.*)$': '<rootDir>/src/$1',
     'imageUtils$': '<rootDir>/src/utils/__mocks__/imageUtils.ts',
     'api$': '<rootDir>/src/services/__mocks__/api.ts',

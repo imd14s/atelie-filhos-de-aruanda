@@ -156,4 +156,25 @@ class BlogServiceDDTTest {
 				new DeletionScenario("Sucesso: Excluir com subcategorias (filhos tornam-se pais)", catId,
 						Collections.emptyList(), List.of(child), true, 0, 1));
 	}
+
+	@org.junit.jupiter.api.Test
+	@DisplayName("[REGRESSÃO] createPost deduplica o slug quando já existe (anexa -2) — evita o 409")
+	void createPost_DuplicateSlug_AppendsSuffix() {
+		UUID categoryId = UUID.randomUUID();
+		when(blogRepository.findCategoryById(categoryId)).thenReturn(Optional.of(BlogCategory.builder().build()));
+		// "astral" já existe; "astral-2" está livre.
+		when(blogRepository.findPostBySlug("astral")).thenReturn(Optional.of(BlogPost.builder().build()));
+		when(blogRepository.findPostBySlug("astral-2")).thenReturn(Optional.empty());
+		when(blogRepository.savePost(any())).thenAnswer(invocation -> invocation.getArgument(0));
+		when(blogRepository.findProductsByPost(any())).thenReturn(Collections.emptyList());
+
+		BlogPost input = BlogPost.builder().name("Astral").content("<p>Texto</p>").categoryId(categoryId).active(true)
+				.build();
+		blogService.createPost(input, null);
+
+		org.mockito.ArgumentCaptor<BlogPost> captor = org.mockito.ArgumentCaptor.forClass(BlogPost.class);
+		verify(blogRepository).savePost(captor.capture());
+		assertEquals("astral-2", captor.getValue().getSlug(),
+				"deve anexar -2 ao slug em colisão em vez de estourar a constraint única");
+	}
 }

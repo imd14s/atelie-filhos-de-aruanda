@@ -14,9 +14,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "configuracoes_ia")
+@Table(name = "configuracoes_ia", uniqueConstraints = @UniqueConstraint(name = "uq_configuracoes_ia_nome_ia", columnNames = "nome_ia"))
 @Data
 @Builder
 @NoArgsConstructor
@@ -52,6 +53,18 @@ public class AiConfigEntity {
 	/** Service Account JSON CRIPTOGRAFADO (nunca exposto ao frontend). */
 	@Column(name = "service_account_json_enc", columnDefinition = "TEXT")
 	private String serviceAccountJsonEnc;
+
+	/** Pré-prompt que orienta a escrita do título + artigo do blog (Gemini). */
+	@Column(name = "blog_pre_prompt", columnDefinition = "TEXT")
+	private String blogPrePrompt;
+
+	/** Pré-prompt/estilo para a geração da imagem de capa do artigo (Imagen). */
+	@Column(name = "cover_pre_prompt", columnDefinition = "TEXT")
+	private String coverPrePrompt;
+
+	/** Modelo de geração de imagem (ex.: imagen-3.0-generate-002). */
+	@Column(name = "image_model")
+	private String imageModel;
 
 	@Column(name = "created_at")
 	private LocalDateTime createdAt;

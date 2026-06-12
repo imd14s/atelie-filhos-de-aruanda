@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,6 +21,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.atelie.ecommerce.domain.config.gateway.AiConfigGateway;
 import com.atelie.ecommerce.domain.config.model.AiConfig;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.infrastructure.security.EncryptionUtility;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("[DDT] AiConfigService - Data-Driven Tests")
@@ -27,6 +29,9 @@ class AiConfigServiceDDTTest {
 
 	@Mock
 	private AiConfigGateway aiConfigGateway;
+
+	@Mock
+	private EncryptionUtility encryptionUtility;
 
 	@InjectMocks
 	private AiConfigService aiConfigService;
@@ -152,6 +157,46 @@ class AiConfigServiceDDTTest {
 		assertNotNull(result.getId());
 		assertEquals("Claude", result.getNomeIa());
 		verify(aiConfigGateway).save(config);
+	}
+
+	@Test
+	@DisplayName("[FE-REGRESSÃO] saveConfig com mesmo nomeIa REUSA o id existente (UPSERT, não duplica)")
+	void saveConfig_ExistingNomeIa_ReusesIdAndPreservesServiceAccount() {
+		UUID existingId = UUID.randomUUID();
+		LocalDateTime existingCreatedAt = LocalDateTime.of(2026, 6, 10, 20, 35, 31);
+		AiConfig existing = AiConfig.builder().id(existingId).nomeIa("Gemini")
+				.serviceAccountJsonEnc("enc-sa").createdAt(existingCreatedAt).build();
+		when(aiConfigGateway.findByNomeIa("Gemini")).thenReturn(Optional.of(existing));
+		when(aiConfigGateway.save(any(AiConfig.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		// Request vindo da tela: SEM id, SEM created_at e SEM Service Account (rotação parcial).
+		AiConfig incoming = AiConfig.builder().nomeIa("Gemini").blogPrePrompt("novo prompt de blog").build();
+		aiConfigService.saveConfig(incoming, null);
+
+		ArgumentCaptor<AiConfig> captor = ArgumentCaptor.forClass(AiConfig.class);
+		verify(aiConfigGateway).save(captor.capture());
+		assertEquals(existingId, captor.getValue().getId(),
+				"deve reusar o id da config existente (UPDATE), não inserir uma duplicata");
+		assertEquals("enc-sa", captor.getValue().getServiceAccountJsonEnc(),
+				"deve preservar o Service Account já salvo quando o JSON vem em branco");
+		assertEquals(existingCreatedAt, captor.getValue().getCreatedAt(),
+				"deve preservar o created_at original (senão o UPDATE viola o NOT NULL)");
+	}
+
+	@Test
+	@DisplayName("[CF] saveConfig sem config existente mantém id nulo (INSERT) e cifra o Service Account")
+	void saveConfig_NoExisting_EncryptsProvidedServiceAccount() {
+		when(aiConfigGateway.findByNomeIa("Gemini")).thenReturn(Optional.empty());
+		when(encryptionUtility.encrypt("plain-sa")).thenReturn("enc-sa");
+		when(aiConfigGateway.save(any(AiConfig.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		AiConfig incoming = AiConfig.builder().nomeIa("Gemini").build();
+		aiConfigService.saveConfig(incoming, "plain-sa");
+
+		ArgumentCaptor<AiConfig> captor = ArgumentCaptor.forClass(AiConfig.class);
+		verify(aiConfigGateway).save(captor.capture());
+		assertNull(captor.getValue().getId(), "sem config existente, mantém id nulo (INSERT novo)");
+		assertEquals("enc-sa", captor.getValue().getServiceAccountJsonEnc());
 	}
 
 	@Test

@@ -47,7 +47,9 @@ public class AiConfigController {
 	public ResponseEntity<AiConfigResponse> saveConfig(@Valid @RequestBody AiConfigRequest request) {
 		AiConfig domain = AiConfig.builder().id(request.getId()).nomeIa(request.getNomeIa())
 				.prePrompt(request.getPrePrompt()).provider(request.getProvider()).projectId(request.getProjectId())
-				.location(request.getLocation()).model(request.getModel()).build();
+				.location(request.getLocation()).model(request.getModel())
+				.blogPrePrompt(request.getBlogPrePrompt()).coverPrePrompt(request.getCoverPrePrompt())
+				.imageModel(request.getImageModel()).build();
 		// O Service Account JSON (segredo) é encriptado no service; nunca volta na resposta.
 		AiConfig saved = aiConfigService.saveConfig(domain, request.getServiceAccountJson());
 		return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(saved));
@@ -63,6 +65,9 @@ public class AiConfigController {
 		response.setProjectId(domain.getProjectId());
 		response.setLocation(domain.getLocation());
 		response.setModel(domain.getModel());
+		response.setBlogPrePrompt(domain.getBlogPrePrompt());
+		response.setCoverPrePrompt(domain.getCoverPrePrompt());
+		response.setImageModel(domain.getImageModel());
 		response.setServiceAccountConfigured(
 				domain.getServiceAccountJsonEnc() != null && !domain.getServiceAccountJsonEnc().isBlank());
 		return response;

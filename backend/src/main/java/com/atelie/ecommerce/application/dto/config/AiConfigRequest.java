@@ -29,6 +29,13 @@ public class AiConfigRequest {
 	 */
 	private String serviceAccountJson;
 
+	/** Pré-prompt que orienta a escrita do título + artigo do blog. */
+	private String blogPrePrompt;
+	/** Pré-prompt/estilo para a geração da imagem de capa do artigo. */
+	private String coverPrePrompt;
+	/** Modelo de geração de imagem (ex.: imagen-3.0-generate-002). */
+	private String imageModel;
+
 	public AiConfigRequest() {
 	}
 
@@ -100,6 +107,30 @@ public class AiConfigRequest {
 
 	public void setServiceAccountJson(String serviceAccountJson) {
 		this.serviceAccountJson = serviceAccountJson;
+	}
+
+	public String getBlogPrePrompt() {
+		return blogPrePrompt;
+	}
+
+	public void setBlogPrePrompt(String blogPrePrompt) {
+		this.blogPrePrompt = blogPrePrompt;
+	}
+
+	public String getCoverPrePrompt() {
+		return coverPrePrompt;
+	}
+
+	public void setCoverPrePrompt(String coverPrePrompt) {
+		this.coverPrePrompt = coverPrePrompt;
+	}
+
+	public String getImageModel() {
+		return imageModel;
+	}
+
+	public void setImageModel(String imageModel) {
+		this.imageModel = imageModel;
 	}
 
 	public static AiConfigRequestBuilder builder() {

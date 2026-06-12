@@ -11,6 +11,13 @@ jest.mock('../services/cartService', () => ({
     },
 }));
 
+// Observa a navegação sem perder o restante do react-router-dom (MemoryRouter etc.).
+const mockNavigate = jest.fn();
+jest.mock('react-router-dom', () => ({
+    ...jest.requireActual('react-router-dom'),
+    useNavigate: () => mockNavigate,
+}));
+
 describe('ProductCard Component', () => {
     const mockProduct: Product = {
         id: 'prod-123',
@@ -131,5 +138,33 @@ describe('ProductCard Component', () => {
         render(<ProductCard product={mockProduct} />);
         const card = screen.getByTestId('product-card');
         fireEvent.click(card);
+        expect(mockNavigate).toHaveBeenCalledWith('/produto/vela-set-linhas');
+    });
+
+    // Regressão: produto-pai (recomendação/blog) não tem slug no topo — o slug vive
+    // na variante. O card deve linkar para `/produto/<slug-da-variante>`, nunca
+    // para `/produto` (URL quebrada que levava à página de erro).
+    it('should navigate using the selected variant slug when parent product has no slug', () => {
+        const parentWithoutSlug: Product = {
+            ...mockProduct,
+            slug: undefined,
+            parentVariantId: 'var-roxa',
+            variants: [
+                {
+                    id: 'var-roxa',
+                    name: 'Vela Roxa',
+                    slug: 'vela-roxa',
+                    price: 45.90,
+                    stock: 5,
+                    images: [],
+                },
+            ],
+        };
+
+        render(<ProductCard product={parentWithoutSlug} />);
+        fireEvent.click(screen.getByTestId('product-card'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/produto/vela-roxa');
+        expect(mockNavigate).not.toHaveBeenCalledWith('/produto');
     });
 });

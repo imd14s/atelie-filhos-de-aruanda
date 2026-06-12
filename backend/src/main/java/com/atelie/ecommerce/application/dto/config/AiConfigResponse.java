@@ -16,6 +16,9 @@ public class AiConfigResponse {
 	private String model;
 	/** true quando há um Service Account configurado (o segredo em si nunca é exposto). */
 	private boolean serviceAccountConfigured;
+	private String blogPrePrompt;
+	private String coverPrePrompt;
+	private String imageModel;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
 
@@ -60,6 +63,30 @@ public class AiConfigResponse {
 
 	public void setServiceAccountConfigured(boolean serviceAccountConfigured) {
 		this.serviceAccountConfigured = serviceAccountConfigured;
+	}
+
+	public String getBlogPrePrompt() {
+		return blogPrePrompt;
+	}
+
+	public void setBlogPrePrompt(String blogPrePrompt) {
+		this.blogPrePrompt = blogPrePrompt;
+	}
+
+	public String getCoverPrePrompt() {
+		return coverPrePrompt;
+	}
+
+	public void setCoverPrePrompt(String coverPrePrompt) {
+		this.coverPrePrompt = coverPrePrompt;
+	}
+
+	public String getImageModel() {
+		return imageModel;
+	}
+
+	public void setImageModel(String imageModel) {
+		this.imageModel = imageModel;
 	}
 
 	public AiConfigResponse(UUID id, String nomeIa, String prePrompt, LocalDateTime createdAt,

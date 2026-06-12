@@ -1,11 +1,13 @@
 package com.atelie.ecommerce.api.common.controller;
 
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -62,7 +64,9 @@ public class LocalMediaController {
 			return ResponseEntity.notFound().build();
 		}
 
-		return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM).body(resource.get());
+		MediaAssetEntity asset = mediaRepository.findById(mediaId).orElse(null);
+		MediaType contentType = asset != null ? parseContentType(asset.getMimeType()) : MediaType.APPLICATION_OCTET_STREAM;
+		return cachedMedia(resource.get(), contentType, asset);
 	}
 
 	/**
@@ -96,8 +100,33 @@ public class LocalMediaController {
 			return ResponseEntity.notFound().build();
 		}
 
-		String contentType = assetOpt.get().getMimeType();
-		return ResponseEntity.ok().contentType(parseContentType(contentType)).body(resource.get());
+		MediaType contentType = parseContentType(assetOpt.get().getMimeType());
+		return cachedMedia(resource.get(), contentType, assetOpt.get());
+	}
+
+	/**
+	 * Monta a resposta da mídia com cache HTTP agressivo. Os arquivos são
+	 * content-addressed (nome = UUID; trocar a imagem gera um novo arquivo/URL),
+	 * então o conteúdo de uma URL NUNCA muda — daí {@code immutable} + 1 ano de
+	 * validade, o que faz o navegador servir do cache sem nem revalidar, aliviando
+	 * o backend (1 core na VPS). ETag (checksum) e Last-Modified cobrem a rara
+	 * revalidação.
+	 *
+	 * @param resource    o recurso (arquivo) a servir.
+	 * @param contentType o Content-Type já resolvido.
+	 * @param asset       o registro do asset (pode ser null) para ETag/Last-Modified.
+	 * @return resposta 200 com os cabeçalhos de cache.
+	 */
+	private ResponseEntity<Resource> cachedMedia(Resource resource, MediaType contentType, MediaAssetEntity asset) {
+		CacheControl cacheControl = CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable();
+		ResponseEntity.BodyBuilder builder = ResponseEntity.ok().cacheControl(cacheControl).contentType(contentType);
+		if (asset != null && asset.getChecksumSha256() != null && !asset.getChecksumSha256().isBlank()) {
+			builder.eTag("\"" + asset.getChecksumSha256() + "\"");
+		}
+		if (asset != null && asset.getCreatedAt() != null) {
+			builder.lastModified(asset.getCreatedAt());
+		}
+		return builder.body(resource);
 	}
 
 	/** Parses Content-Type string to MediaType. */
