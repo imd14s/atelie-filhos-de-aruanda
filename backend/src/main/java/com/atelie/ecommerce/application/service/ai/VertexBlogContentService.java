@@ -241,6 +241,10 @@ public class VertexBlogContentService {
 
 		String title = result.path("title").asText(null);
 		String content = result.path("content").asText(null);
+		if (title == null || title.isBlank()) {
+			log.error("IA retornou título vazio. Texto: {}", generatedJson);
+			throw new BusinessException("A IA não retornou um título. Tente novamente. Resposta: " + snippet(generatedJson));
+		}
 		if (content == null || content.isBlank()) {
 			log.error("IA retornou artigo vazio. Texto: {}", generatedJson);
 			throw new BusinessException("A IA retornou um artigo vazio. Resposta: " + snippet(generatedJson));

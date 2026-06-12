@@ -142,7 +142,7 @@ public class BlogService {
 		blogRepository.findCategoryById(postDetails.getCategoryId())
 			.orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
 
-		String slug = toSlug(postDetails.getName());
+		String slug = generateUniquePostSlug(postDetails.getName());
 
 		BlogPost post = BlogPost.builder().name(postDetails.getName()).slug(slug).content(postDetails.getContent())
 				.coverImageUrl(postDetails.getCoverImageUrl()).videoUrl(postDetails.getVideoUrl())
@@ -437,5 +437,28 @@ public class BlogService {
 		slug = slug.trim().replaceAll("\\s+", "-");
 		slug = slug.replaceAll("-+", "-");
 		return slug;
+	}
+
+	/**
+	 * Gera um slug ÚNICO para o post a partir do nome. O slug de post tem constraint
+	 * única no banco; quando dois títulos geram o mesmo slug (ex.: "astral"), anexa um
+	 * sufixo numérico ({@code -2}, {@code -3}, …) até achar um livre — evitando o 409
+	 * no salvar. Se o nome não produzir nenhum caractere de slug, usa "artigo".
+	 *
+	 * @param name nome/título do artigo.
+	 * @return slug único ainda não usado por outro post.
+	 */
+	private String generateUniquePostSlug(String name) {
+		String baseSlug = toSlug(name);
+		if (baseSlug.isBlank()) {
+			baseSlug = "artigo";
+		}
+		String candidate = baseSlug;
+		int suffix = 2;
+		while (blogRepository.findPostBySlug(candidate).isPresent()) {
+			candidate = baseSlug + "-" + suffix;
+			suffix++;
+		}
+		return candidate;
 	}
 }

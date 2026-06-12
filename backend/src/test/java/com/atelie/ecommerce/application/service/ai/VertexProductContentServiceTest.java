@@ -37,6 +37,14 @@ class VertexProductContentServiceTest {
 	}
 
 	@Test
+	@DisplayName("Título vazio na resposta é tratado como erro de negócio")
+	void emptyTitleFails() {
+		String responseRaw = "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\""
+				+ "{\\\"title\\\":\\\"\\\",\\\"description\\\":\\\"Linda saia\\\"}\"}]}}]}";
+		assertThrows(BusinessException.class, () -> service.parseVertexResponse(responseRaw));
+	}
+
+	@Test
 	@DisplayName("Resposta malformada vira erro de negócio amigável")
 	void malformedResponseFails() {
 		assertThrows(BusinessException.class, () -> service.parseVertexResponse("não é json"));
