@@ -5,7 +5,6 @@ import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -36,16 +35,10 @@ public class LocalMediaController {
 
 	private final LocalStorageService localStorageService;
 	private final JpaMediaAssetRepository mediaRepository;
-	private final String baseUrl;
 
-	public LocalMediaController(LocalStorageService localStorageService, JpaMediaAssetRepository mediaRepository,
-			// Mesma property usada pelo LocalStorageService — o controller monta a
-			// storageKey igualzinho à gravação e procura no media_assets. Se as
-			// duas divergirem (typo, default diferente), o lookup quebra com 404.
-			@Value("${app.storage.local.base-url}") String baseUrl) {
+	public LocalMediaController(LocalStorageService localStorageService, JpaMediaAssetRepository mediaRepository) {
 		this.localStorageService = localStorageService;
 		this.mediaRepository = mediaRepository;
-		this.baseUrl = baseUrl;
 	}
 
 	/**
@@ -81,11 +74,12 @@ public class LocalMediaController {
 	public ResponseEntity<Resource> getByFilename(@PathVariable String filename) {
 		log.debug("Serving local media file: {}", filename);
 
-		// Build the URL that would have been stored in the database
-		String mediaUrl = baseUrl + "/" + filename;
-
-		// Find media by URL
-		Optional<MediaAssetEntity> assetOpt = mediaRepository.findByStorageKey(mediaUrl);
+		// Lookup pelo SUFIXO "/<filename>" (o UUID, identidade real no disco), não
+		// pela storage_key inteira. Assim o scheme (http/https) e o host gravados na
+		// storage_key não afetam mais o lookup: trocar STORAGE_LOCAL_BASE_URL nunca
+		// mais quebra o serviço de imagens. O UUID é globalmente único, então o
+		// sufixo casa no máximo uma linha. Bug prod 12/06/2026 (404 após http→https).
+		Optional<MediaAssetEntity> assetOpt = mediaRepository.findFirstByStorageKeyEndingWith("/" + filename);
 
 		if (assetOpt.isEmpty()) {
 			log.warn("Media file not found in database: {}", filename);
