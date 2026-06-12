@@ -67,7 +67,10 @@ public class AiConfigService {
 		AiConfig existing = aiConfigGateway.findByNomeIa(config.getNomeIa()).orElse(null);
 		if (existing != null) {
 			// Reusa a linha existente: atualiza no lugar em vez de inserir uma duplicata.
+			// Preserva o created_at original — o request não o traz e, num UPDATE, o
+			// @PreUpdate só toca updated_at; sem isso o created_at (NOT NULL) iria a null.
 			config.setId(existing.getId());
+			config.setCreatedAt(existing.getCreatedAt());
 		}
 
 		if (plainServiceAccountJson != null && !plainServiceAccountJson.isBlank()) {
