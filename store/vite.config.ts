@@ -19,7 +19,18 @@ export default defineConfig({
       ext: '.br',
     }),
     VitePWA({
-      registerType: 'prompt',
+      // autoUpdate: o service worker novo faz skipWaiting + clientsClaim e assume
+      // o controle na próxima navegação, recarregando o cliente para a versão nova
+      // automaticamente. Garante que o usuário sempre receba o build mais recente
+      // assim que estiver disponível, sem depender de fechar todas as abas (o que
+      // o modo 'prompt' anterior exigia e segurava a versão antiga grudada).
+      registerType: 'autoUpdate',
+      workbox: {
+        // Remove precaches de builds anteriores, evitando acúmulo de versões velhas.
+        cleanupOutdatedCaches: true,
+        // SPA: navegações caem no index.html precacheado (atualizado a cada build).
+        navigateFallback: 'index.html',
+      },
       manifest: {
         name: 'Ateliê Filhos de Aruanda',
         short_name: 'AteliêAruanda',
