@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.ai;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -72,5 +73,15 @@ class VertexProductContentServiceTest {
 	void existingHtmlIsPreserved() {
 		String original = "<p>Já formatado</p><ul><li>item</li></ul>";
 		assertEquals(original, service.ensureHtmlParagraphs(original));
+	}
+
+	@Test
+	@DisplayName("buildPrompt NÃO instrui marcadores [[IMAGEM_n]] e força reescrever o título")
+	void buildPromptNoMarkersForcesTitleRewrite() {
+		String prompt = service.buildPrompt("REGRAS DA MARCA", "Saia Roxa", "Descrição antiga", "");
+		assertFalse(prompt.contains("[[IMAGEM"), "não deve injetar marcadores de imagem");
+		assertFalse(prompt.contains("IMAGEM_n"), "não deve mencionar IMAGEM_n");
+		assertTrue(prompt.toLowerCase().contains("reescreva") && prompt.toLowerCase().contains("título"),
+				"deve forçar reescrever o título: " + prompt);
 	}
 }
