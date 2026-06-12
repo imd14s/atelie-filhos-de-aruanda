@@ -4,6 +4,11 @@ import { Phone, Mail, Instagram, Video, Youtube, ShoppingBag, Heart, Send, Loade
 import marketingService from '../services/marketingService';
 import { authService } from '../services/authService';
 import { User } from '../types';
+// Ícones de pagamento empacotados pelo Vite (sobem com o bundle; sem depender de /public).
+import visaIcon from '../assets/payments/visa.svg';
+import mastercardIcon from '../assets/payments/mastercard.svg';
+import mercadoPagoIcon from '../assets/payments/mercadopago.svg';
+import pixIcon from '../assets/payments/pix.svg';
 
 const Footer: React.FC = () => {
     const currentYear = new Date().getFullYear();
@@ -299,10 +304,10 @@ const handleUnsubscribe = async () => {
 
       {/* Selos de Pagamento */}
       <div className="flex gap-4 items-center grayscale opacity-40 hover:opacity-100 hover:grayscale-0 transition-all duration-500">
-        <img src="/images/visa.svg" alt="Visa" className="h-3" loading="lazy" />
-        <img src="/images/mastercard.svg" alt="Mastercard" className="h-6" loading="lazy" />
-        <img src="/images/pix.svg" alt="Pix" className="h-4" loading="lazy" />
-        <img src="/images/mercadopago.svg" alt="Mercado Pago" className="h-10" loading="lazy" />
+        <img src={visaIcon} alt="Visa" className="h-3" loading="lazy" />
+        <img src={mastercardIcon} alt="Mastercard" className="h-6" loading="lazy" />
+        <img src={pixIcon} alt="Pix" className="h-4" loading="lazy" />
+        <img src={mercadoPagoIcon} alt="Mercado Pago" className="h-10" loading="lazy" />
       </div>
 
                 </div>

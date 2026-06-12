@@ -7,6 +7,10 @@ import { orderService, configService } from '../services/orderService';
 import cardService from '../services/cardService';
 import marketingService from '../services/marketingService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
+// Ícones de pagamento empacotados pelo Vite (sobem com o bundle; sem depender de /public).
+import visaIcon from '../assets/payments/visa.svg';
+import mastercardIcon from '../assets/payments/mastercard.svg';
+import pixIcon from '../assets/payments/pix.svg';
 import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
 import { renderCustomerReviewsOptIn, estimatedDeliveryDate } from '../utils/googleCustomerReviews';
 import { getUTM } from '../utils/utm';
@@ -1470,9 +1474,9 @@ const handleRemoveCoupon = () => {
 
                             <div className="flex flex-col items-center gap-4 opacity-40 grayscale">
                                 <div className="flex items-center gap-6">
-                                    <img src="/images/visa.svg" alt="Visa" className="h-2.5" loading="lazy" />
-                                    <img src="/images/mastercard.svg" alt="Mastercard" className="h-5" loading="lazy" />
-                                    <img src="/images/pix.svg" alt="Pix" className="h-3" loading="lazy" />
+                                    <img src={visaIcon} alt="Visa" className="h-2.5" loading="lazy" />
+                                    <img src={mastercardIcon} alt="Mastercard" className="h-5" loading="lazy" />
+                                    <img src={pixIcon} alt="Pix" className="h-3" loading="lazy" />
                                 </div>
                                 <p className="font-lato text-[10px] uppercase tracking-widest">Pagamento 100% Seguro</p>
                             </div>
