@@ -116,7 +116,7 @@ export function BlogPostForm() {
         coverPreviewUrl,
         pendingCoverFile,
       };
-      const imageUrl = await BlogService.generateCover(formData.title);
+      const imageUrl = await BlogService.generateCover(formData.title, formData.content || undefined);
       if (!imageUrl) throw new Error('Capa vazia retornada.');
       setAiCoverUndo(previous);
       // A capa gerada já está armazenada: usa a URL e descarta qualquer upload pendente.
