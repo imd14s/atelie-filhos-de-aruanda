@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { InstallmentOption } from '../../types';
+// Ícones empacotados pelo Vite (hash no nome) — garantem que sobem com o bundle,
+// em vez de depender de /public e do fallback SPA do Nginx (que devolvia index.html → ícone quebrado).
+import visaIcon from '../../assets/payments/visa.svg';
+import mastercardIcon from '../../assets/payments/mastercard.svg';
+import mercadoPagoIcon from '../../assets/payments/mercadopago.svg';
+import pixIcon from '../../assets/payments/pix.svg';
 
 interface ProductPaymentBoxProps {
   /** Opções de parcelamento (payer_costs do Mercado Pago) já carregadas pela ProductPage. */
@@ -57,8 +63,8 @@ const ProductPaymentBox: React.FC<ProductPaymentBoxProps> = ({
           className="flex w-full items-center justify-between gap-3 disabled:cursor-default"
         >
           <span className="flex items-center gap-2">
-            <img src="/images/visa.svg" alt="Visa" className="h-5 w-auto" loading="lazy" />
-            <img src="/images/mastercard.svg" alt="Mastercard" className="h-5 w-auto" loading="lazy" />
+            <img src={visaIcon} alt="Visa" className="h-5 w-auto" loading="lazy" />
+            <img src={mastercardIcon} alt="Mastercard" className="h-5 w-auto" loading="lazy" />
             <span className="font-lato text-sm text-[var(--azul-profundo)]">
               {maxInstallments > 1 ? `Cartão em até ${maxInstallments}x` : 'Cartão de crédito'}
             </span>
@@ -101,7 +107,7 @@ const ProductPaymentBox: React.FC<ProductPaymentBoxProps> = ({
 
       {/* Mercado Pago */}
       <div className="flex items-center gap-2 p-4">
-        <img src="/images/mercadopago.svg" alt="Mercado Pago" className="h-5 w-auto" loading="lazy" />
+        <img src={mercadoPagoIcon} alt="Mercado Pago" className="h-5 w-auto" loading="lazy" />
         <span className="font-lato text-sm text-[var(--azul-profundo)]">Mercado Pago</span>
       </div>
 
@@ -109,7 +115,7 @@ const ProductPaymentBox: React.FC<ProductPaymentBoxProps> = ({
       {pixActive && (
         <div className="flex items-center justify-between p-4">
           <span className="flex items-center gap-2">
-            <img src="/images/pix.svg" alt="Pix" className="h-5 w-auto" loading="lazy" />
+            <img src={pixIcon} alt="Pix" className="h-5 w-auto" loading="lazy" />
             <span className="font-lato text-sm text-[var(--azul-profundo)]">Pix à vista</span>
           </span>
           <span className="flex items-center gap-2">

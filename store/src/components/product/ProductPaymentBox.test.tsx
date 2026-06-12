@@ -40,6 +40,18 @@ describe('ProductPaymentBox', () => {
     expect(screen.queryByText('Pix à vista')).not.toBeInTheDocument();
   });
 
+  // Regressão: os ícones de pagamento são empacotados (import de asset), nunca
+  // referenciados por /images/*.svg (que quebrava em prod via fallback SPA do Nginx).
+  it('renderiza os ícones de pagamento com src empacotado, não /images/*.svg', () => {
+    render(<ProductPaymentBox installments={installments} loading={false} pixActive pixAmount={94.05} pixDiscountPercent={5} />);
+    const icons = [screen.getByAltText('Visa'), screen.getByAltText('Mastercard'), screen.getByAltText('Pix')];
+    for (const icon of icons) {
+      const src = icon.getAttribute('src') || '';
+      expect(src).not.toBe('');
+      expect(src.startsWith('/images/')).toBe(false);
+    }
+  });
+
   it('não permite expandir quando não há parcelas', () => {
     render(<ProductPaymentBox installments={[]} loading={false} pixActive pixAmount={0} pixDiscountPercent={0} />);
     expect(screen.getByText('Cartão de crédito')).toBeInTheDocument();
