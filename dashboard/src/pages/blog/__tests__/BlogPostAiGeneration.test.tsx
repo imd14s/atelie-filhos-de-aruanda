@@ -109,11 +109,13 @@ describe('BlogPostForm: geração por IA (título+artigo e capa)', () => {
     await screen.findByText('Novo Artigo');
 
     fireEvent.change(screen.getByPlaceholderText(/Ex: Como usar/i), { target: { value: 'Saia de Cetim' } });
+    // O conteúdo do artigo também é enviado para a geração da capa.
+    fireEvent.change(screen.getByTestId('rich-editor'), { target: { value: '<p>Artigo sobre axé</p>' } });
 
     fireEvent.click(screen.getByText('Gerar capa via IA'));
 
     await waitFor(() => {
-      expect(BlogService.generateCover).toHaveBeenCalledWith('Saia de Cetim');
+      expect(BlogService.generateCover).toHaveBeenCalledWith('Saia de Cetim', '<p>Artigo sobre axé</p>');
     });
 
     await waitFor(() => {

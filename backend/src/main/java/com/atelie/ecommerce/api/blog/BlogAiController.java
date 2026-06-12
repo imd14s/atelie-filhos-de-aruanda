@@ -50,13 +50,14 @@ public class BlogAiController {
 	 * respeitando o pré-prompt de capa configurado em Configurações → IA. A imagem é
 	 * armazenada e a URL pública é devolvida para uso como capa.
 	 *
-	 * @param request título do artigo e instrução extra (opcional).
+	 * @param request título, conteúdo do artigo e instrução extra (opcional).
 	 * @return URL pública da capa gerada e já armazenada.
 	 */
 	@PostMapping("/ai/generate-cover")
 	public ResponseEntity<AiGeneratedBlogCoverResponse> generateCover(
 			@RequestBody AiGenerateBlogCoverRequest request) {
-		String imageUrl = vertexImageGenerationService.generateCover(request.title(), request.instrucaoExtra());
+		String imageUrl = vertexImageGenerationService.generateCover(request.title(), request.content(),
+				request.instrucaoExtra());
 		return ResponseEntity.ok(new AiGeneratedBlogCoverResponse(imageUrl));
 	}
 }

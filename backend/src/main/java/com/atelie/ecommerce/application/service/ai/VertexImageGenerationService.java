@@ -60,17 +60,18 @@ public class VertexImageGenerationService {
 	 * Gera a capa do artigo e a salva no storage.
 	 *
 	 * @param title          título do artigo (base da geração).
+	 * @param content        conteúdo do artigo (HTML; opcional) usado como contexto.
 	 * @param instrucaoExtra instrução pontual opcional para esta geração.
 	 * @return URL pública da capa gerada e armazenada.
 	 */
-	public String generateCover(String title, String instrucaoExtra) {
+	public String generateCover(String title, String content, String instrucaoExtra) {
 		AiConfig config = resolveVertexConfig();
 		String serviceAccountJson = aiConfigService.getDecryptedServiceAccountJson(config);
 		String accessToken = credentialProvider.getAccessToken(serviceAccountJson);
 
 		String safeTitle = AiPayloadLimiter.limitTitle(title);
 		String safeExtra = AiPayloadLimiter.limitExtra(instrucaoExtra);
-		String prompt = buildPrompt(config.getCoverPrePrompt(), safeTitle, safeExtra);
+		String prompt = buildCoverPrompt(config.getCoverPrePrompt(), safeTitle, content, safeExtra);
 
 		String imageModel = isBlank(config.getImageModel()) ? DEFAULT_IMAGE_MODEL : config.getImageModel().trim();
 		String url = "https://" + config.getLocation() + "-aiplatform.googleapis.com/v1/projects/"
@@ -102,18 +103,45 @@ public class VertexImageGenerationService {
 		return config;
 	}
 
-	/** Monta o prompt da imagem = pré-prompt de capa + título + instrução extra. */
-	private String buildPrompt(String coverPrePrompt, String title, String extra) {
+	/**
+	 * Monta o prompt da imagem na ordem pré-prompt de capa → título → conteúdo do
+	 * artigo → instrução extra. O conteúdo (HTML) é convertido em texto e truncado
+	 * pelo FIM (últimas linhas) para o prompt inteiro caber em
+	 * {@link AiPayloadLimiter#MAX_COVER_PROMPT_CHARS} — pré-prompt, título e extra são
+	 * preservados; só o conteúdo é cortado. Package-private para teste direto.
+	 *
+	 * @param coverPrePrompt pré-prompt de capa configurado (pode ser nulo/vazio).
+	 * @param title          título já limitado.
+	 * @param content        conteúdo do artigo (HTML; pode ser nulo/vazio).
+	 * @param extra          instrução extra já limitada.
+	 * @return o prompt final dentro do orçamento de caracteres.
+	 */
+	String buildCoverPrompt(String coverPrePrompt, String title, String content, String extra) {
 		String template = (coverPrePrompt == null || coverPrePrompt.isBlank())
 				? "Crie uma imagem de capa elegante e respeitosa para um artigo de blog do Ateliê Filhos de Aruanda"
 						+ " (Umbanda e Candomblé), sem texto sobreposto."
 				: coverPrePrompt;
-		StringBuilder builder = new StringBuilder(template);
-		builder.append("\n\nTema do artigo: ").append(title);
-		if (!extra.isBlank()) {
-			builder.append("\n\nInstrução extra para esta geração: ").append(extra);
+
+		// Parte fixa (sempre preservada): pré-prompt + título + extra.
+		StringBuilder fixed = new StringBuilder(template);
+		fixed.append("\n\nTítulo do artigo: ").append(title);
+		if (extra != null && !extra.isBlank()) {
+			fixed.append("\n\nInstrução extra para esta geração: ").append(extra);
 		}
-		return builder.toString();
+
+		String articleText = AiPayloadLimiter.htmlToText(content);
+		if (articleText.isBlank()) {
+			return fixed.toString();
+		}
+
+		// Orçamento restante para o conteúdo, descontando o rótulo que o antecede.
+		String contentLabel = "\n\nConteúdo do artigo:\n";
+		int remaining = AiPayloadLimiter.MAX_COVER_PROMPT_CHARS - fixed.length() - contentLabel.length();
+		String trimmedArticle = AiPayloadLimiter.trimTrailingLinesToBudget(articleText, remaining);
+		if (trimmedArticle.isBlank()) {
+			return fixed.toString();
+		}
+		return fixed.append(contentLabel).append(trimmedArticle).toString();
 	}
 
 	/** Chama o Imagen e devolve os bytes da imagem gerada. */

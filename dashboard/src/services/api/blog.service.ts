@@ -152,17 +152,20 @@ export const BlogService = {
     },
 
     /**
-     * Gera a imagem de capa via IA (Vertex/Imagen) a partir do título e do pré-prompt
-     * de capa configurado. A imagem já é armazenada no backend; retorna a URL pública.
+     * Gera a imagem de capa via IA (Vertex/Imagen) a partir do título + conteúdo do
+     * artigo e do pré-prompt de capa configurado. O backend converte o HTML em texto
+     * e trunca pelo fim para não estourar o limite. A imagem já é armazenada; retorna
+     * a URL pública.
      *
      * @param title - título do artigo (base da geração da imagem).
+     * @param content - conteúdo do artigo em HTML (opcional; usado como contexto).
      * @param instrucaoExtra - instrução pontual opcional para esta geração.
      * @returns URL pública da capa gerada.
      */
-    generateCover: async (title: string, instrucaoExtra?: string): Promise<string> => {
+    generateCover: async (title: string, content?: string, instrucaoExtra?: string): Promise<string> => {
         const response = await api.post<{ imageUrl: string }>(
             '/admin/blog/ai/generate-cover',
-            { title, instrucaoExtra },
+            { title, content, instrucaoExtra },
         );
         return response.data.imageUrl;
     }
