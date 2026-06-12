@@ -24,8 +24,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <p>Reusa a mesma configuração/credencial do Vertex de produto (linha "Gemini" no
  * DB, Service Account cifrado, token mintado dinamicamente). Diferenças em relação
  * ao serviço de produto: parte apenas do título (sem imagem) e devolve {title,
- * content}. Quando um conteúdo atual é enviado (edição), as imagens embutidas são
- * preservadas via {@link DescriptionImagePreserver}.
+ * content}. O conteúdo atual (se houver) é enviado como TEXTO de referência (HTML
+ * removido) e o título + artigo são reescritos do zero.
  */
 @Slf4j
 @Service
@@ -59,16 +59,18 @@ public class VertexBlogContentService {
 	 * @param title          título atual informado pelo admin.
 	 * @param content        conteúdo atual (HTML; pode conter `<img>`), opcional.
 	 * @param instrucaoExtra instrução pontual opcional para esta geração.
-	 * @return título e artigo gerados, com as imagens preservadas.
+	 * @return título e artigo gerados (reescritos do zero).
 	 */
 	public GeneratedBlogContent generate(String title, String content, String instrucaoExtra) {
 		AiConfig config = resolveVertexConfig();
 		String serviceAccountJson = aiConfigService.getDecryptedServiceAccountJson(config);
 		String accessToken = credentialProvider.getAccessToken(serviceAccountJson);
 
-		DescriptionImagePreserver.Extracted extracted = DescriptionImagePreserver.toModelInput(content);
 		String safeTitle = AiPayloadLimiter.limitTitle(title);
-		String safeContent = AiPayloadLimiter.limitDescription(extracted.text());
+		// Reescrita completa: enviamos só o TEXTO do conteúdo (HTML/imagens removidos)
+		// como referência. Sem marcadores [[IMAGEM_n]] — o modelo não os preservava de
+		// forma confiável (devolvia "[[IMAGEN_n]]" sem serventia).
+		String safeContent = AiPayloadLimiter.limitDescription(AiPayloadLimiter.htmlToText(content));
 		String safeExtra = AiPayloadLimiter.limitExtra(instrucaoExtra);
 
 		String prompt = buildPrompt(config.getBlogPrePrompt(), safeTitle, safeContent, safeExtra);
@@ -79,9 +81,7 @@ public class VertexBlogContentService {
 				+ config.getModel() + ":generateContent";
 
 		GeneratedBlogContent rawContent = callVertex(url, accessToken, requestBody);
-		String htmlContent = ensureHtmlParagraphs(rawContent.content());
-		String restoredContent = DescriptionImagePreserver.restore(htmlContent, extracted.imageTags());
-		return new GeneratedBlogContent(rawContent.title(), restoredContent);
+		return new GeneratedBlogContent(rawContent.title(), ensureHtmlParagraphs(rawContent.content()));
 	}
 
 	/**
@@ -90,7 +90,7 @@ public class VertexBlogContentService {
 	 * em parágrafos e quebras simples em {@code <br>} — senão o editor colapsaria tudo
 	 * num bloco só.
 	 *
-	 * @param text artigo gerado pela IA (com marcadores [[IMAGEM_n]] ainda no lugar).
+	 * @param text artigo gerado pela IA.
 	 * @return HTML com parágrafos/quebras preservados.
 	 */
 	String ensureHtmlParagraphs(String text) {
@@ -126,26 +126,29 @@ public class VertexBlogContentService {
 		return config;
 	}
 
-	/** Monta o prompt final = pré-prompt do blog + título + conteúdo atual + instrução extra. */
-	private String buildPrompt(String blogPrePrompt, String title, String content, String extra) {
+	/**
+	 * Monta o prompt final = pré-prompt do blog + título e conteúdo atuais (referência)
+	 * + instrução extra + regra de saída. Força a reescrita do título e do artigo do
+	 * zero. Package-private para teste direto.
+	 */
+	String buildPrompt(String blogPrePrompt, String title, String content, String extra) {
 		String template = (blogPrePrompt == null || blogPrePrompt.isBlank())
 				? "Você é um redator do Ateliê Filhos de Aruanda, especializado em Umbanda e Candomblé. A partir do"
 						+ " título, escreva um título otimizado (SEO) e um artigo de blog completo, com tom respeitoso,"
 						+ " acolhedor e fiel aos fundamentos litúrgicos."
 				: blogPrePrompt;
 		StringBuilder builder = new StringBuilder(template);
-		builder.append("\n\nTítulo do artigo: ").append(title);
+		builder.append("\n\nTítulo do artigo (referência): ").append(title);
 		if (!content.isBlank()) {
-			builder.append("\n\nConteúdo atual (texto; MANTENHA os marcadores [[IMAGEM_n]] exatamente como estão):\n")
-					.append(content);
+			builder.append("\n\nConteúdo atual (referência):\n").append(content);
 		}
 		if (!extra.isBlank()) {
 			builder.append("\n\nInstrução extra para esta geração: ").append(extra);
 		}
-		builder.append("\n\nResponda em JSON com as chaves 'title' e 'content'. O 'content' deve ser HTML simples para"
+		builder.append("\n\nReescreva SEMPRE o título do zero (otimizado para SEO, diferente do atual) e gere o artigo"
+				+ " completo. Responda em JSON com as chaves 'title' e 'content'. O 'content' deve ser HTML simples para"
 				+ " renderização direta: use <p> para parágrafos, <br> para quebras de linha, <strong> para títulos de"
-				+ " seção e <ul><li> para listas. NÃO use Markdown nem crases. Preserve todos os marcadores"
-				+ " [[IMAGEM_n]] recebidos, sem removê-los nem renomeá-los.");
+				+ " seção e <ul><li> para listas. NÃO use Markdown nem crases.");
 		return builder.toString();
 	}
 

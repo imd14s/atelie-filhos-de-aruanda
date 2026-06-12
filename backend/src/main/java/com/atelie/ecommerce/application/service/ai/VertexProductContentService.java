@@ -26,7 +26,7 @@ import com.sksamuel.scrimage.webp.WebpWriter;
  * multimodal (imagem de capa + título + descrição). Aplica:
  * <ul>
  *   <li>aderência ao template via prompt + few-shot (AiConfig.prePrompt) + saída estruturada (responseSchema);</li>
- *   <li>preservação das imagens da descrição ({@link DescriptionImagePreserver});</li>
+ *   <li>reescrita completa de título e descrição (texto puro como referência, sem marcadores de imagem);</li>
  *   <li>limites de tamanho ({@link AiPayloadLimiter} + redimensionamento da imagem) para não estourar o modelo;</li>
  *   <li>autenticação via Service Account guardado no DB, com token mintado dinamicamente (rotação sem reboot).</li>
  * </ul>
@@ -75,9 +75,11 @@ public class VertexProductContentService {
 		String serviceAccountJson = aiConfigService.getDecryptedServiceAccountJson(config);
 		String accessToken = credentialProvider.getAccessToken(serviceAccountJson);
 
-		DescriptionImagePreserver.Extracted extracted = DescriptionImagePreserver.toModelInput(description);
 		String safeTitle = AiPayloadLimiter.limitTitle(title);
-		String safeDescription = AiPayloadLimiter.limitDescription(extracted.text());
+		// Reescrita completa: enviamos só o TEXTO da descrição (HTML/imagens removidos)
+		// como referência. Sem marcadores [[IMAGEM_n]] — o modelo não os preservava de
+		// forma confiável (devolvia "[[IMAGEN_n]]" sem serventia).
+		String safeDescription = AiPayloadLimiter.limitDescription(AiPayloadLimiter.htmlToText(description));
 		String safeExtra = AiPayloadLimiter.limitExtra(instrucaoExtra);
 
 		String prompt = buildPrompt(config.getPrePrompt(), safeTitle, safeDescription, safeExtra);
@@ -88,9 +90,7 @@ public class VertexProductContentService {
 				+ config.getModel() + ":generateContent";
 
 		GeneratedContent rawContent = callVertex(url, accessToken, requestBody);
-		String htmlDescription = ensureHtmlParagraphs(rawContent.description());
-		String restoredDescription = DescriptionImagePreserver.restore(htmlDescription, extracted.imageTags());
-		return new GeneratedContent(rawContent.title(), restoredDescription);
+		return new GeneratedContent(rawContent.title(), ensureHtmlParagraphs(rawContent.description()));
 	}
 
 	/**
@@ -100,7 +100,7 @@ public class VertexProductContentService {
 	 * simples em {@code <br>} — senão o {@code dangerouslySetInnerHTML} da loja colapsaria
 	 * tudo num bloco só.
 	 *
-	 * @param text descrição gerada pela IA (com marcadores [[IMAGEM_n]] ainda no lugar).
+	 * @param text descrição gerada pela IA.
 	 * @return HTML com parágrafos/quebras preservados.
 	 */
 	String ensureHtmlParagraphs(String text) {
@@ -136,23 +136,28 @@ public class VertexProductContentService {
 		return config;
 	}
 
-	/** Monta o prompt final = template/regras (prePrompt) + título + descrição + instrução extra. */
-	private String buildPrompt(String prePrompt, String title, String description, String extra) {
+	/**
+	 * Monta o prompt final = template/regras (prePrompt) + título e descrição atuais
+	 * (referência) + instrução extra + regra de saída. Força a reescrita do título e
+	 * da descrição do zero. Package-private para teste direto.
+	 */
+	String buildPrompt(String prePrompt, String title, String description, String extra) {
 		String template = (prePrompt == null || prePrompt.isBlank())
-				? "Você é um copywriter do Ateliê Filhos de Aruanda. Gere um título otimizado (SEO) e melhore a descrição,"
-						+ " mantendo o tom da marca e a estrutura padrão."
+				? "Você é um copywriter do Ateliê Filhos de Aruanda. Gere um título otimizado (SEO) e uma descrição"
+						+ " completa, mantendo o tom da marca e a estrutura padrão."
 				: prePrompt;
 		StringBuilder builder = new StringBuilder(template);
-		builder.append("\n\nTítulo atual: ").append(title);
-		builder.append("\n\nDescrição atual (texto; MANTENHA os marcadores [[IMAGEM_n]] exatamente como estão):\n")
-				.append(description);
+		builder.append("\n\nTítulo atual (referência): ").append(title);
+		if (!description.isBlank()) {
+			builder.append("\n\nDescrição atual (referência):\n").append(description);
+		}
 		if (!extra.isBlank()) {
 			builder.append("\n\nInstrução extra para esta geração: ").append(extra);
 		}
-		builder.append("\n\nResponda em JSON com as chaves 'title' e 'description'. A 'description' deve ser HTML"
-				+ " simples para renderização direta: use <p> para parágrafos, <br> para quebras de linha,"
-				+ " <strong> para títulos de seção e <ul><li> para listas. NÃO use Markdown nem crases."
-				+ " Preserve todos os marcadores [[IMAGEM_n]] recebidos, sem removê-los nem renomeá-los.");
+		builder.append("\n\nReescreva SEMPRE o título do zero (otimizado para SEO, diferente do atual) e gere a"
+				+ " descrição completa. Responda em JSON com as chaves 'title' e 'description'. A 'description' deve"
+				+ " ser HTML simples para renderização direta: use <p> para parágrafos, <br> para quebras de linha,"
+				+ " <strong> para títulos de seção e <ul><li> para listas. NÃO use Markdown nem crases.");
 		return builder.toString();
 	}
 
