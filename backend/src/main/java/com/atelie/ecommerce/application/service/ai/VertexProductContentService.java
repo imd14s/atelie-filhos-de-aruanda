@@ -284,6 +284,10 @@ public class VertexProductContentService {
 
 		String title = result.path("title").asText(null);
 		String description = result.path("description").asText(null);
+		if (title == null || title.isBlank()) {
+			log.error("IA retornou título vazio. Texto: {}", generatedJson);
+			throw new BusinessException("A IA não retornou um título. Tente novamente. Resposta: " + snippet(generatedJson));
+		}
 		if (description == null || description.isBlank()) {
 			log.error("IA retornou descrição vazia. Texto: {}", generatedJson);
 			throw new BusinessException("A IA retornou uma descrição vazia. Resposta: " + snippet(generatedJson));
