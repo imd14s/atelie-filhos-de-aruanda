@@ -250,9 +250,8 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			if (items.isEmpty())
 				return error("Carrinho vazio");
 
-			// 1. Cálculo de Cubagem (Caixa Única)
+			List<Map<String, Object>> productsPayload = new java.util.ArrayList<>();
 			BigDecimal totalWeightGrams = BigDecimal.ZERO;
-			BigDecimal totalVolume = BigDecimal.ZERO;
 
 			List rawItems = (List) items;
 			for (Object itemObj : rawItems) {
@@ -271,18 +270,15 @@ public class MelhorEnvioDriver implements ServiceDriver {
 					try {
 						productId = (UUID) itemObj.getClass().getMethod("getProductId").invoke(itemObj);
 						Object quantityObj = itemObj.getClass().getMethod("getQuantity").invoke(itemObj);
-        quantity = (quantityObj instanceof Number carrierName) ? carrierName.intValue() : 1;
-            } catch (Exception reflectionException) {
-            }
+						quantity = (quantityObj instanceof Number carrierName) ? carrierName.intValue() : 1;
+					} catch (Exception reflectionException) {
+					}
 				}
 
 				if (productId != null) {
 					ProductEntity product = productRepository.findById(productId).orElse(null);
 					if (product != null) {
 						BigDecimal weight = product.getWeight() != null ? product.getWeight() : BigDecimal.ZERO;
-						// Se não houver dimensões cadastradas, adotar fallback para no mínimo formar
-						// uma caixa
-						// de 16x16x16 futuramente
 						BigDecimal height = product.getHeight() != null && product.getHeight().doubleValue() > 0
 								? product.getHeight()
 								: new BigDecimal("16.0");
@@ -293,47 +289,38 @@ public class MelhorEnvioDriver implements ServiceDriver {
 								? product.getLength()
 								: new BigDecimal("16.0");
 
-						totalWeightGrams = totalWeightGrams.add(weight.multiply(new BigDecimal(quantity)));
-						BigDecimal volume = height.multiply(width).multiply(length).multiply(new BigDecimal(quantity));
-						totalVolume = totalVolume.add(volume);
+						BigDecimal weightKg = weight.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP);
+						if (weightKg.compareTo(new BigDecimal("0.100")) < 0) {
+							weightKg = new BigDecimal("0.100");
+						}
 
-						log.info(
-								"[DEBUG] Item: {}, Peso (g): {}, Dimensões (cm): {}x{}x{}, Qtd: {}, Volume Acumulado: {}",
-								product.getTitle(), weight, height, width, length, quantity, totalVolume);
+						totalWeightGrams = totalWeightGrams.add(weight.multiply(new BigDecimal(quantity)));
+
+						Map<String, Object> productEntry = new HashMap<>();
+						productEntry.put("id", productId.toString());
+						productEntry.put("width", width.setScale(0, BigDecimal.ROUND_HALF_UP).intValue());
+						productEntry.put("height", height.setScale(0, BigDecimal.ROUND_HALF_UP).intValue());
+						productEntry.put("length", length.setScale(0, BigDecimal.ROUND_HALF_UP).intValue());
+						productEntry.put("weight", weightKg);
+						productEntry.put("insurance_value", product.getPrice() != null ? product.getPrice().doubleValue() : 0.0);
+						productEntry.put("quantity", quantity);
+						productsPayload.add(productEntry);
+
+						log.info("[DEBUG] Item: {}, Peso Unit (kg): {}, Dimensões (cm): {}x{}x{}, Qtd: {}",
+								product.getTitle(), weightKg, width, height, length, quantity);
 					} else {
 						log.warn("[DEBUG] Produto ID {} não encontrado para cálculo de frete.", productId);
 					}
 				}
 			}
 
-			// Converter peso de Gramas para Quilogramas (Exigência do Melhor Envio)
-			BigDecimal totalWeightKg = totalWeightGrams.divide(new BigDecimal("1000.00"), 3, BigDecimal.ROUND_HALF_UP);
-			if (totalWeightKg.compareTo(new BigDecimal("0.100")) < 0) {
-				totalWeightKg = new BigDecimal("0.100"); // Peso mínimo exigido pelos Correios
-			}
-
-			// Heurística de caixa única baseada no volume total (Raiz cúbica para dimensões
-			// equilibradas)
-			double side = Math.pow(totalVolume.doubleValue(), 1.0 / 3.0);
-
-			// Garantir que a aresta da caixa cúbica imaginária não seja inferior a 16cm
-			// (Exigência mínima
-			// dos Correios)
-			BigDecimal dimension = new BigDecimal(Math.max(side, 16.0)).setScale(2, BigDecimal.ROUND_HALF_UP);
-
-			log.info("[DEBUG] Cubagem concluída. Peso Total (kg): {}, Lado da Caixa estimado (cm): {}", totalWeightKg,
-					dimension);
-
-			Map<String, Object> packagePayload = new HashMap<>();
-			packagePayload.put("weight", totalWeightKg);
-			packagePayload.put("width", dimension);
-			packagePayload.put("height", dimension);
-			packagePayload.put("length", dimension);
+			log.info("[DEBUG] Total de produtos para cotação: {}, Peso Total (g): {}",
+					productsPayload.size(), totalWeightGrams);
 
 			Map<String, Object> apiRequest = new HashMap<>();
 			apiRequest.put("from", Map.of("postal_code", originZipCode));
 			apiRequest.put("to", Map.of("postal_code", destinationZipCode));
-			apiRequest.put("package", packagePayload);
+			apiRequest.put("products", productsPayload);
 
 			log.info("[DEBUG] Melhor Envio - Payload preparado para API: {}", apiRequest);
 
