@@ -3,19 +3,37 @@ package com.atelie.ecommerce.infrastructure.service.shipping;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Utility that calculates the minimal box dimensions needed to pack items.
+ * Returns dimensions as width, height, length in cm WITH +3cm padding
+ * for packaging material.
+ * <p>
+ * This calculator does NOT enforce minimum dimensions — each driver
+ * (MelhorEnvio, J3Flex) applies its own min/max business rules.
+ */
 public final class BoxDimensionCalculator {
 
     private static final int PADDING_CM = 3;
-    private static final int MIN_DIMENSION_CM = 16;
 
     private BoxDimensionCalculator() {
     }
 
+    /**
+     * Estimates the smallest box that fits {@code quantity} identical items
+     * of the given dimensions. Tries 6 orientations and up to 10 layers
+     * to find the lowest-volume arrangement.
+     *
+     * @param quantity number of items
+     * @param width    item width in cm
+     * @param height   item height in cm
+     * @param length   item length in cm
+     * @return int[]{ width, height, length } of the box, each +PADDING_CM
+     */
     public static int[] estimateBoxDimensions(int quantity, int width, int height, int length) {
         int bestVol = Integer.MAX_VALUE;
-        int bestW = MIN_DIMENSION_CM;
-        int bestH = MIN_DIMENSION_CM;
-        int bestL = MIN_DIMENSION_CM;
+        int bestW = 1;
+        int bestH = 1;
+        int bestL = 1;
 
         int[][] orientations = {
                 { height, width, length },
@@ -44,10 +62,6 @@ public final class BoxDimensionCalculator {
                 int boxL = rows * lDim;
                 int boxH = layers * hDim;
 
-                boxW = Math.max(boxW, MIN_DIMENSION_CM);
-                boxH = Math.max(boxH, MIN_DIMENSION_CM);
-                boxL = Math.max(boxL, MIN_DIMENSION_CM);
-
                 int boxVolume = boxW * boxH * boxL;
                 if (boxVolume < bestVol) {
                     bestVol = boxVolume;
@@ -61,11 +75,19 @@ public final class BoxDimensionCalculator {
         return new int[]{ bestW + PADDING_CM, bestH + PADDING_CM, bestL + PADDING_CM };
     }
 
+    /**
+     * Estimates box dimensions for a list of potentially different items.
+     * Uses the item with the largest individual volume as representative
+     * and delegates to {@link #estimateBoxDimensions}.
+     *
+     * @param items list of item maps with keys "width", "height", "length", "quantity"
+     * @return int[]{ width, height, length } of the box, each +PADDING_CM
+     */
     public static int[] estimateMixedBoxDimensions(List<Map<String, Object>> items) {
         long maxVol = 0;
-        int repW = MIN_DIMENSION_CM;
-        int repH = MIN_DIMENSION_CM;
-        int repL = MIN_DIMENSION_CM;
+        int repW = 1;
+        int repH = 1;
+        int repL = 1;
         long totalVolume = 0;
         int totalQuantity = 0;
 
