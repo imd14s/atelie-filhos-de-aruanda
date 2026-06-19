@@ -1,32 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Shield, MapPin, Plus, Trash2, Info, Store, Building2 } from 'lucide-react';
-import { ConfigService } from '../../services/ConfigService';
+import { Shield, MapPin, Plus, Trash2, Info } from 'lucide-react';
 
-/**
- * Interface representing the Melhor Envio provider configuration stored in
- * service_provider_configs.config_json.
- */
 export interface MelhorEnvioConfigData {
     zipCode?: string;
     rules?: Record<string, unknown>;
     autoGenerateLabel?: boolean;
-}
-
-/**
- * Interface representing the seller/sender address stored in
- * system_configs with key MELHOR_ENVIO_SELLER.
- */
-export interface SellerData {
-    name?: string;
-    email?: string;
-    phone?: string;
-    document?: string;
-    address?: string;
-    number?: string;
-    district?: string;
-    city?: string;
-    state?: string;
-    cep?: string;
 }
 
 interface MelhorEnvioConfigProps {
@@ -48,31 +26,6 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
     const [autoGenerateLabel, setAutoGenerateLabel] = useState(config.autoGenerateLabel || false);
     const [rules, setRules] = useState<Rule[]>(parseRules((config.rules as Record<string, unknown>) || {}));
 
-    const [seller, setSeller] = useState<SellerData>({});
-    const [sellerSaving, setSellerSaving] = useState(false);
-    const [sellerFeedback, setSellerFeedback] = useState<string | null>(null);
-
-    useEffect(() => {
-        /**
-         * Loads seller data from system_configs (MELHOR_ENVIO_SELLER) on mount.
-         * This data is used for generating shipping labels (from address).
-         */
-        ConfigService.get('MELHOR_ENVIO_SELLER').then(savedConfig => {
-            if (savedConfig?.configValue) {
-                try {
-                    const parsed = JSON.parse(savedConfig.configValue);
-                    setSeller(parsed);
-                } catch {
-                    // Invalid JSON, use defaults
-                }
-            }
-        });
-    }, []);
-
-    /**
-     * Parses a rules object (from config_json) into the component's internal Rule format.
-     * SpEL format: "region == 'SP' and total >= 200"
-     */
     function parseRules(rulesObj: Record<string, unknown>) {
         return Object.entries(rulesObj).map(([name, spel]: [string, unknown]) => {
             const spelStr = typeof spel === 'string' ? spel : '';
@@ -88,9 +41,6 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
         });
     }
 
-    /**
-     * Generates SpEL rule string from the component's internal Rule format.
-     */
     function generateSpel(rule: Rule) {
         const parts = [];
         if (rule.state !== 'TODOS') parts.push(`region == '${rule.state}'`);
@@ -111,34 +61,6 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
             rules: rulesObj
         });
     }, [zipCode, autoGenerateLabel, rules, onChange]);
-
-    /**
-     * Saves the seller/remetente data to system_configs via ConfigService.
-     * Shows feedback message on success or failure.
-     */
-    const handleSaveSeller = async () => {
-        setSellerSaving(true);
-        setSellerFeedback(null);
-        try {
-            await ConfigService.upsert({
-                configKey: 'MELHOR_ENVIO_SELLER',
-                configValue: JSON.stringify(seller)
-            });
-            setSellerFeedback('Dados do remetente salvos com sucesso!');
-            setTimeout(() => setSellerFeedback(null), 3000);
-        } catch {
-            setSellerFeedback('Erro ao salvar dados do remetente.');
-        } finally {
-            setSellerSaving(false);
-        }
-    };
-
-    /**
-     * Updates a single field of the seller data.
-     */
-    const updateSellerField = (field: keyof SellerData, value: string) => {
-        setSeller(prev => ({ ...prev, [field]: value }));
-    };
 
     const addRule = () => {
         setRules(prev => [...prev, {
@@ -183,7 +105,7 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
 
                 <div className="grid md:grid-cols-2 gap-4">
                     <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">CEP de Origem (cotação)</label>
+                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">CEP de Origem</label>
                         <div className="relative">
                             <MapPin className="absolute left-3 top-3.5 text-gray-400" size={18} />
                             <input
@@ -194,151 +116,6 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
                                 placeholder="00000-000"
                             />
                         </div>
-                        <p className="text-xs text-gray-400 mt-1">CEP usado na cotação de frete com a API Melhor Envio.</p>
-                    </div>
-                </div>
-            </section>
-
-            {/* Dados do Remetente (para etiquetas) */}
-            <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-                <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2 text-indigo-600 font-bold">
-                        <Store size={20} />
-                        <h2>Dados do Remetente</h2>
-                    </div>
-                    <button
-                        onClick={handleSaveSeller}
-                        disabled={sellerSaving}
-                        className="bg-indigo-600 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-indigo-700 transition flex items-center gap-2 disabled:opacity-60"
-                    >
-                        {sellerSaving ? 'Salvando...' : 'Salvar Remetente'}
-                    </button>
-                </div>
-                <p className="text-sm text-gray-500">Dados usados como remetente na geração de etiquetas (integração Melhor Envio).</p>
-
-                {sellerFeedback && (
-                    <p className={`text-sm font-bold ${sellerFeedback.includes('sucesso') ? 'text-green-600' : 'text-red-600'}`}>
-                        {sellerFeedback}
-                    </p>
-                )}
-
-                <div className="grid md:grid-cols-3 gap-4">
-                    <div className="space-y-1 md:col-span-2">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Nome / Razão Social</label>
-                        <input
-                            type="text"
-                            value={seller.name || ''}
-                            onChange={(_event) => updateSellerField('name', _event.target.value)}
-                            className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm"
-                            placeholder="Ateliê Filhos de Aruanda"
-                        />
-                    </div>
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">CPF / CNPJ</label>
-                        <input
-                            type="text"
-                            value={seller.document || ''}
-                            onChange={(_event) => updateSellerField('document', _event.target.value)}
-                            className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm"
-                            placeholder="000.000.000-00"
-                        />
-                    </div>
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Email</label>
-                        <input
-                            type="email"
-                            value={seller.email || ''}
-                            onChange={(_event) => updateSellerField('email', _event.target.value)}
-                            className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm"
-                            placeholder="contato@atelie.com.br"
-                        />
-                    </div>
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Telefone</label>
-                        <input
-                            type="text"
-                            value={seller.phone || ''}
-                            onChange={(_event) => updateSellerField('phone', _event.target.value)}
-                            className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm"
-                            placeholder="(11) 99999-9999"
-                        />
-                    </div>
-                </div>
-
-                <div className="grid md:grid-cols-3 gap-4">
-                    <div className="space-y-1 md:col-span-2">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Endereço</label>
-                        <input
-                            type="text"
-                            value={seller.address || ''}
-                            onChange={(_event) => updateSellerField('address', _event.target.value)}
-                            className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm"
-                            placeholder="Rua Exemplo"
-                        />
-                    </div>
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Número</label>
-                        <input
-                            type="text"
-                            value={seller.number || ''}
-                            onChange={(_event) => updateSellerField('number', _event.target.value)}
-                            className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm"
-                            placeholder="123"
-                        />
-                    </div>
-                </div>
-
-                <div className="grid md:grid-cols-4 gap-4">
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Bairro</label>
-                        <input
-                            type="text"
-                            value={seller.district || ''}
-                            onChange={(_event) => updateSellerField('district', _event.target.value)}
-                            className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm"
-                            placeholder="Centro"
-                        />
-                    </div>
-                    <div className="space-y-1 md:col-span-2">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Cidade</label>
-                        <input
-                            type="text"
-                            value={seller.city || ''}
-                            onChange={(_event) => updateSellerField('city', _event.target.value)}
-                            className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm"
-                            placeholder="São Paulo"
-                        />
-                    </div>
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Estado (UF)</label>
-                        <select
-                            value={seller.state || ''}
-                            onChange={(_event) => updateSellerField('state', _event.target.value)}
-                            className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm bg-white"
-                        >
-                            <option value="">Selecione</option>
-                            {UF_LIST.map(_stateCode => <option key={_stateCode} value={_stateCode}>{_stateCode}</option>)}
-                        </select>
-                    </div>
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">CEP do Remetente (etiqueta)</label>
-                        <div className="relative">
-                            <MapPin className="absolute left-3 top-3.5 text-gray-400" size={18} />
-                            <input
-                                type="text"
-                                value={seller.cep || ''}
-                                onChange={(_event) => updateSellerField('cep', _event.target.value)}
-                                className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm"
-                                placeholder="00000-000"
-                            />
-                        </div>
-                        <p className="text-xs text-gray-400 mt-1">CEP usado como remetente na geração de etiquetas.</p>
                     </div>
                 </div>
             </section>
@@ -347,7 +124,7 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
             <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-green-600 font-bold">
-                        <Building2 size={20} />
+                        <Plus size={20} />
                         <h2>Regras de Frete Grátis</h2>
                     </div>
                     <button
