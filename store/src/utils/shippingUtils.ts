@@ -52,9 +52,9 @@ export const filterShippingOptions = (options: ShippingOption[]): ShippingOption
     }
   }
 
-  for (const j3 of j3flexOptions) {
+  for (const j3Opt of j3flexOptions) {
     if (selected.length >= 3) break;
-    selected.push(j3);
+    selected.push(j3Opt);
   }
 
   return selected;

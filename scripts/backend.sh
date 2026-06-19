@@ -15,6 +15,10 @@ ROOT_DIR=$(dirname "$SCRIPT_DIR")
 LOG_FILE="$ROOT_DIR/backend-validation-error.log"
 BACKEND_DIR="$ROOT_DIR/backend"
 
+# Maven path
+export JAVA_HOME=/tmp/jdk-21.0.2+13
+export PATH=$JAVA_HOME/bin:/tmp/apache-maven-3.9.9/bin:$PATH
+
 # Limpa log anterior
 > "$LOG_FILE"
 
