@@ -4,6 +4,35 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Limites de frete: J3Flex aceitava >15kg e MelhorEnvio >30kg por volume (2026-06-19)
+
+### Problema Identificado
+1. **J3Flex**: aceitava qualquer peso/dimensao porque items no request sao `ShippingItem` DTO (nao `Map`). O `isWithinLimits()` so fazia `itemObj instanceof Map` → false → productId null → nenhum peso acumulado → retornava `true`.
+2. **MelhorEnvio**: `consolidateIntoVolumes()` no force-add (`volItems.isEmpty() && !remaining.isEmpty()`) permitia item sozinho exceder 30kg em um volume proprio, enviando volume >30kg para a API.
+
+### Causa Raiz
+1. **J3Flex DTO bug**: `ShippingController` passa items como `List<Object>` (cast de `List<ShippingItem>`). J3Flex so tratava `instanceof Map`, ignorando DTOs. MelhorEnvio funcionava porque ja tinha fallback por reflection (`getProductId()`/`getQuantity()`).
+2. **MelhorEnvio force-add**: quando nenhum item cabia no volume atual (ex: peso parcial 28kg + proximo item 3kg = 31kg), o force-add colocava o item em volume proprio sem checar se excedia 30kg.
+
+### Solucao Adotada
+1. **J3FlexDriver.java**: adicionado bloco `else` com reflection fallback (espelhando MelhorEnvio): `itemObj.getClass().getMethod("getProductId").invoke(itemObj)` e `getQuantity()`.
+2. **MelhorEnvioDriver.java**: force-add agora verifica se `itemTotalWeight > 30kg` → lanca `IllegalStateException` com mensagem clara. `executeCalculate()` captura a excecao e retorna `error(...)`.
+3. **J3FlexDriverLimitsDDTTest.java**: testes migrados de `Map.of(...)` para `ShippingItem` DTO real, capturando o bug de leitura de DTO. 15 testes: peso (4), dimensoes padrao (2), dimensoes estendidas (3), rejeicao sem dimensoes (4), regressao DTO vs Map (2).
+
+### Arquivos Modificados
+- `backend/.../infrastructure/service/shipping/J3FlexDriver.java` — reflection fallback para DTO
+- `backend/.../infrastructure/service/shipping/MelhorEnvioDriver.java` — force-add rejeita >30kg + try/catch em executeCalculate
+- `backend/.../test/.../J3FlexDriverLimitsDDTTest.java` — migrado de Map para ShippingItem DTO
+
+### Validação
+- J3FlexDriverLimitsDDTTest: 15/15 passando
+- Todos os testes de shipping: 109/109 passando (0 failures)
+
+### Lição
+**Quando o controller usa `List<Object>` para itens, todo driver DEVE tratar tanto `Map` quanto DTO por reflection.** Testar apenas com `Map` nao captura o bug real de leitura. Itens que excedem o limite de peso por volume devem ser **rejeitados** (retornar ineligible/error), nao forçados em volume proprio — o usuario foi enfatico: "nao vamos fazer entrega com peso superior".
+
+---
+
 ## Fix - CEP divergente entre cotação e geração de etiqueta Melhor Envio (2026-06-18)
 
 ### Problema Identificado

@@ -122,7 +122,7 @@ public class J3FlexDriver implements ServiceDriver {
 		BigDecimal totalWeightKg = BigDecimal.ZERO;
 		List<Map<String, Object>> productsForBox = new ArrayList<>();
 
-		for (Object itemObj : items) {
+for (Object itemObj : items) {
 			UUID productId = null;
 			int quantity = 1;
 
@@ -134,6 +134,14 @@ public class J3FlexDriver implements ServiceDriver {
 						: UUID.fromString(productIdObj.toString());
 				Object quantityValue = itemMap.get("quantity");
 				quantity = (quantityValue instanceof Number) ? ((Number) quantityValue).intValue() : 1;
+			} else {
+				try {
+					productId = (UUID) itemObj.getClass().getMethod("getProductId").invoke(itemObj);
+					Object quantityObj = itemObj.getClass().getMethod("getQuantity").invoke(itemObj);
+					quantity = (quantityObj instanceof Number carrierName) ? carrierName.intValue() : 1;
+				} catch (Exception reflectionException) {
+					// reflection falhou, productId permanece null
+				}
 			}
 
 			if (productId == null)

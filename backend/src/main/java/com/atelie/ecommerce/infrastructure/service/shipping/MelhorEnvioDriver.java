@@ -311,7 +311,13 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			log.info("[DEBUG] Total de produtos individuais: {}, Peso Total (g): {}",
 					productsPayload.size(), totalWeightGrams);
 
-			List<Map<String, Object>> consolidatedVolumes = consolidateIntoVolumes(productsPayload);
+			List<Map<String, Object>> consolidatedVolumes;
+			try {
+				consolidatedVolumes = consolidateIntoVolumes(productsPayload);
+			} catch (IllegalStateException weightException) {
+				// Peso excede limite de 30kg por volume
+				return error(weightException.getMessage());
+			}
 
 			Map<String, Object> apiRequest = new HashMap<>();
 			apiRequest.put("from", Map.of("postal_code", originZipCode));
@@ -415,12 +421,22 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			}
 
 			if (volItems.isEmpty() && !remaining.isEmpty()) {
-				// Nenhum item coube -> primeiro excede 30kg sozinho.
-				// Coloca em volume proprio para nao travar loop.
-				Map<String, Object> product = remaining.remove(0);
+				// Nenhum item coube no volume atual.
+				// Verifica se o primeiro item sozinho excede 30kg.
+				Map<String, Object> product = remaining.get(0);
 				BigDecimal unitWeight = (BigDecimal) product.get("weight");
 				int quantity = ((Number) product.get("quantity")).intValue();
-				volWeight = unitWeight.multiply(new BigDecimal(quantity));
+				BigDecimal itemTotalWeight = unitWeight.multiply(new BigDecimal(quantity));
+				
+				if (itemTotalWeight.compareTo(maxKgPerVolume) > 0) {
+					// Item sozinho excede 30kg -> lanca excecao para propagar erro
+					throw new IllegalStateException("Peso do item (" + itemTotalWeight.setScale(1, BigDecimal.ROUND_HALF_UP) + "kg) excede limite de 30kg por volume");
+				}
+				
+				// Item cabe sozinho (<=30kg), mas nao coube no volume anterior
+				// Forca adicao em volume proprio
+				product = remaining.remove(0);
+				volWeight = itemTotalWeight;
 				volInsurance = safeInsuranceValue(product, quantity);
 				volItems.add(product);
 			}

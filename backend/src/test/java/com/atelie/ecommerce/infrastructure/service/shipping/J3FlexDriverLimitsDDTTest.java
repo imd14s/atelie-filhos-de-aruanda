@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest.ShippingItem;
 import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
@@ -28,6 +30,8 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 /**
  * DDT: valida os limites de peso, dimensoes padrao (42x32x42),
  * dimensoes estendidas (13x103x13) e rejeicao por dados incompletos do J3Flex.
+ * 
+ * IMPORTANTE: Usa ShippingItem DTO (não Map) para espelhar o comportamento real.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -36,7 +40,6 @@ class J3FlexDriverLimitsDDTTest {
 
     private static final String ELIGIBLE_CEP = "12345678";
     private static final UUID FIRST_PRODUCT = UUID.fromString("00000000-0000-0000-0000-000000000001");
-    private static final UUID SECOND_PRODUCT = UUID.fromString("00000000-0000-0000-0000-000000000002");
 
     @Mock
     private J3FlexCepService cepService;
@@ -52,26 +55,33 @@ class J3FlexDriverLimitsDDTTest {
         lenient().when(cepService.isEligible(ELIGIBLE_CEP)).thenReturn(true);
     }
 
-    private ProductEntity mockProduct(double weightGrams, double widthCm, double heightCm, double lengthCm, String title) {
+    private ProductEntity mockProduct(Double weightGrams, Double widthCm, Double heightCm, Double lengthCm, String title) {
         ProductEntity product = mock(ProductEntity.class);
-        lenient().when(product.getWeight()).thenReturn(BigDecimal.valueOf(weightGrams));
-        lenient().when(product.getWidth()).thenReturn(BigDecimal.valueOf(widthCm));
-        lenient().when(product.getHeight()).thenReturn(BigDecimal.valueOf(heightCm));
-        lenient().when(product.getLength()).thenReturn(BigDecimal.valueOf(lengthCm));
+        lenient().when(product.getWeight()).thenReturn(weightGrams != null ? BigDecimal.valueOf(weightGrams) : null);
+        lenient().when(product.getWidth()).thenReturn(widthCm != null ? BigDecimal.valueOf(widthCm) : null);
+        lenient().when(product.getHeight()).thenReturn(heightCm != null ? BigDecimal.valueOf(heightCm) : null);
+        lenient().when(product.getLength()).thenReturn(lengthCm != null ? BigDecimal.valueOf(lengthCm) : null);
         lenient().when(product.getTitle()).thenReturn(title);
         return product;
     }
 
-    private Map<String, Object> request(String cep, List<Map<String, Object>> items) {
-        return Map.of("cep", cep, "items", items);
+    private List<Object> requestWithDTOs(String cep, ShippingItem... items) {
+        List<Object> itemsList = new ArrayList<>();
+        for (ShippingItem item : items) {
+            itemsList.add(item);
+        }
+        return itemsList;
     }
 
-    private Map<String, Object> item(UUID productId, int quantity) {
-        return Map.of("productId", productId, "quantity", quantity);
+    private ShippingItem dtoItem(UUID productId, int quantity) {
+        ShippingItem item = new ShippingItem();
+        item.setProductId(productId);
+        item.setQuantity(quantity);
+        return item;
     }
 
     // =========================================================================
-    // LIMITE DE PESO (15kg)
+    // LIMITE DE PESO (15kg) - Testa com DTO real
     // =========================================================================
 
     @ParameterizedTest(name = "{index} => {3}")
@@ -81,9 +91,10 @@ class J3FlexDriverLimitsDDTTest {
         ProductEntity product = mockProduct(weightGrams, 10.0, 10.0, 10.0, "Produto Peso");
         lenient().when(productRepository.findById(FIRST_PRODUCT)).thenReturn(Optional.of(product));
 
-        Map<String, Object> response = driver.execute(
-                request(ELIGIBLE_CEP, List.of(item(FIRST_PRODUCT, quantity))),
-                Map.of("cost", "15.00"));
+        List<Object> items = requestWithDTOs(ELIGIBLE_CEP, dtoItem(FIRST_PRODUCT, quantity));
+        Map<String, Object> request = Map.of("cep", ELIGIBLE_CEP, "items", items);
+
+        Map<String, Object> response = driver.execute(request, Map.of("cost", "15.00"));
 
         assertEquals(expectedEligible, response.get("eligible"),
                 "Peso: " + description);
@@ -98,10 +109,10 @@ class J3FlexDriverLimitsDDTTest {
     }
 
     // =========================================================================
-    // LIMITE DE DIMENSAO PADRAO (42x32x42)
+    // LIMITE DE DIMENSAO PADRAO (42x32x42) - Testa com DTO real
     // =========================================================================
 
-    @ParameterizedTest(name = "{index} => {3}")
+    @ParameterizedTest(name = "{index} => {4}")
     @MethodSource("standardDimensionCases")
     @DisplayName("Limite padrao 42x32x42: valida fronteiras")
     void standardDimensionLimit(double widthCm, double heightCm, double lengthCm,
@@ -109,9 +120,10 @@ class J3FlexDriverLimitsDDTTest {
         ProductEntity product = mockProduct(500.0, widthCm, heightCm, lengthCm, "Produto Dim");
         lenient().when(productRepository.findById(FIRST_PRODUCT)).thenReturn(Optional.of(product));
 
-        Map<String, Object> response = driver.execute(
-                request(ELIGIBLE_CEP, List.of(item(FIRST_PRODUCT, 1))),
-                Map.of("cost", "15.00"));
+        List<Object> items = requestWithDTOs(ELIGIBLE_CEP, dtoItem(FIRST_PRODUCT, 1));
+        Map<String, Object> request = Map.of("cep", ELIGIBLE_CEP, "items", items);
+
+        Map<String, Object> response = driver.execute(request, Map.of("cost", "15.00"));
 
         assertEquals(expectedEligible, response.get("eligible"),
                 "Dimensoes: " + description);
@@ -124,10 +136,10 @@ class J3FlexDriverLimitsDDTTest {
     }
 
     // =========================================================================
-    // LIMITE DE DIMENSAO ESTENDIDA (13x103x13)
+    // LIMITE DE DIMENSAO ESTENDIDA (13x103x13) - Testa com DTO real
     // =========================================================================
 
-    @ParameterizedTest(name = "{index} => {3}")
+    @ParameterizedTest(name = "{index} => {4}")
     @MethodSource("extendedDimensionCases")
     @DisplayName("Limite estendido 13x103x13: valida fronteiras")
     void extendedDimensionLimit(double widthCm, double heightCm, double lengthCm,
@@ -135,9 +147,10 @@ class J3FlexDriverLimitsDDTTest {
         ProductEntity product = mockProduct(500.0, widthCm, heightCm, lengthCm, "Produto Alto");
         lenient().when(productRepository.findById(FIRST_PRODUCT)).thenReturn(Optional.of(product));
 
-        Map<String, Object> response = driver.execute(
-                request(ELIGIBLE_CEP, List.of(item(FIRST_PRODUCT, 1))),
-                Map.of("cost", "15.00"));
+        List<Object> items = requestWithDTOs(ELIGIBLE_CEP, dtoItem(FIRST_PRODUCT, 1));
+        Map<String, Object> request = Map.of("cep", ELIGIBLE_CEP, "items", items);
+
+        Map<String, Object> response = driver.execute(request, Map.of("cost", "15.00"));
 
         assertEquals(expectedEligible, response.get("eligible"),
                 "Estendido: " + description);
@@ -151,42 +164,61 @@ class J3FlexDriverLimitsDDTTest {
     }
 
     // =========================================================================
-    // REJEICAO POR DADOS INCOMPLETOS
+    // REJEICAO POR DADOS INCOMPLETOS - Testa com DTO real
     // =========================================================================
 
-    @ParameterizedTest(name = "{index} => {2}")
+    @ParameterizedTest(name = "{index} => {4}")
     @MethodSource("missingDimensionCases")
     @DisplayName("Produto sem dimensao completa -> rejeitado")
-    void rejectMissingDimensions(Double widthCm, Double heightCm, Double lengthCm, String description) {
-        ProductEntity product = mock(ProductEntity.class);
-        lenient().when(product.getWeight()).thenReturn(new BigDecimal("500.0"));
-        lenient().when(product.getTitle()).thenReturn("Produto Incompleto");
-        if (widthCm != null)
-            lenient().when(product.getWidth()).thenReturn(BigDecimal.valueOf(widthCm));
-        else
-            lenient().when(product.getWidth()).thenReturn(null);
-        if (heightCm != null)
-            lenient().when(product.getHeight()).thenReturn(BigDecimal.valueOf(heightCm));
-        else
-            lenient().when(product.getHeight()).thenReturn(null);
-        if (lengthCm != null)
-            lenient().when(product.getLength()).thenReturn(BigDecimal.valueOf(lengthCm));
-        else
-            lenient().when(product.getLength()).thenReturn(null);
+    void rejectMissingDimensions(Double widthCm, Double heightCm, Double lengthCm,
+            boolean expectedEligible, String description) {
+        ProductEntity product = mockProduct(500.0, widthCm, heightCm, lengthCm, "Produto Incompleto");
         lenient().when(productRepository.findById(FIRST_PRODUCT)).thenReturn(Optional.of(product));
 
-        Map<String, Object> response = driver.execute(
-                request(ELIGIBLE_CEP, List.of(item(FIRST_PRODUCT, 1))),
-                Map.of("cost", "15.00"));
+        List<Object> items = requestWithDTOs(ELIGIBLE_CEP, dtoItem(FIRST_PRODUCT, 1));
+        Map<String, Object> request = Map.of("cep", ELIGIBLE_CEP, "items", items);
 
-        assertEquals(false, response.get("eligible"), description);
+        Map<String, Object> response = driver.execute(request, Map.of("cost", "15.00"));
+
+        assertEquals(expectedEligible, response.get("eligible"), description);
     }
 
     static Stream<Arguments> missingDimensionCases() {
         return Stream.of(
-                Arguments.of(null, 10.0, 10.0, "Width nulo -> rejeitado"),
-                Arguments.of(10.0, null, 10.0, "Height nulo -> rejeitado"),
-                Arguments.of(10.0, 10.0, null, "Length nulo -> rejeitado"),
-                Arguments.of(null, null, null, "Todas dimensoes nulas -> rejeitado"));
+                Arguments.of(null, 10.0, 10.0, false, "Width nulo -> rejeitado"),
+                Arguments.of(10.0, null, 10.0, false, "Height nulo -> rejeitado"),
+                Arguments.of(10.0, 10.0, null, false, "Length nulo -> rejeitado"),
+                Arguments.of(null, null, null, false, "Todas dimensoes nulas -> rejeitado"));
+    }
+
+    // =========================================================================
+    // TESTE DE REGRESSAO: DTO vs Map
+    // =========================================================================
+
+    @ParameterizedTest(name = "{index} => {2}")
+    @MethodSource("dtoVsMapCases")
+    @DisplayName("DTO e Map devem produzir mesmo resultado")
+    void dtoVsMapConsistency(boolean useDto, boolean expectedEligible, String description) {
+        ProductEntity product = mockProduct(7500.0, 10.0, 10.0, 10.0, "Produto Teste");
+        lenient().when(productRepository.findById(FIRST_PRODUCT)).thenReturn(Optional.of(product));
+
+        List<Object> items;
+        if (useDto) {
+            items = requestWithDTOs(ELIGIBLE_CEP, dtoItem(FIRST_PRODUCT, 2)); // 15kg
+        } else {
+            items = List.of(Map.of("productId", FIRST_PRODUCT, "quantity", 2));
+        }
+        Map<String, Object> request = Map.of("cep", ELIGIBLE_CEP, "items", items);
+
+        Map<String, Object> response = driver.execute(request, Map.of("cost", "15.00"));
+
+        assertEquals(expectedEligible, response.get("eligible"),
+                description + " (useDto=" + useDto + ")");
+    }
+
+    static Stream<Arguments> dtoVsMapCases() {
+        return Stream.of(
+                Arguments.of(true, true, "DTO 15kg exato -> aceito"),
+                Arguments.of(false, true, "Map 15kg exato -> aceito"));
     }
 }
