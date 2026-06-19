@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Shield, MapPin, Truck, Plus, Trash2, Info } from 'lucide-react';
+import { Shield, MapPin, Plus, Trash2, Info } from 'lucide-react';
 
 export interface MelhorEnvioConfigData {
     zipCode?: string;
-    allowedCarriers?: string[];
     rules?: Record<string, unknown>;
     autoGenerateLabel?: boolean;
 }
@@ -20,27 +19,15 @@ interface Rule {
     minAmount: string;
 }
 
-const CARRIER_CATALOG = [
-    { id: 'PAC', name: 'Correios PAC' },
-    { id: 'SEDEX', name: 'Correios SEDEX' },
-    { id: 'Jadlog .Package', name: 'Jadlog .Package' },
-    { id: 'Jadlog .Com', name: 'Jadlog .Com' },
-    { id: 'Azul Cargo', name: 'Azul Cargo' },
-    { id: 'Latam Cargo', name: 'Latam Cargo' },
-    { id: 'Loggi', name: 'Loggi' }
-];
-
 const UF_LIST = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 
 export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) {
     const [zipCode, setZipCode] = useState(config.zipCode || '');
     const [autoGenerateLabel, setAutoGenerateLabel] = useState(config.autoGenerateLabel || false);
-    const [allowedCarriers, setAllowedCarriers] = useState<string[]>(config.allowedCarriers || []);
     const [rules, setRules] = useState<Rule[]>(parseRules((config.rules as Record<string, unknown>) || {}));
 
     function parseRules(rulesObj: Record<string, unknown>) {
         return Object.entries(rulesObj).map(([name, spel]: [string, unknown]) => {
-            // Regex simples para extrair UF e Valor de: region == 'SP' and total >= 200
             const spelStr = typeof spel === 'string' ? spel : '';
             const stateMatch = spelStr.match(/region\s*==\s*'([^']*)'/);
             const totalMatch = spelStr.match(/total\s*>=\s*([\d.]+)/);
@@ -71,16 +58,9 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
         onChange({
             zipCode,
             autoGenerateLabel,
-            allowedCarriers,
             rules: rulesObj
         });
-    }, [zipCode, autoGenerateLabel, allowedCarriers, rules, onChange]);
-
-    const handleCarrierToggle = (id: string) => {
-        setAllowedCarriers(prev =>
-            prev.includes(id) ? prev.filter(_carrier => _carrier !== id) : [...prev, id]
-        );
-    };
+    }, [zipCode, autoGenerateLabel, rules, onChange]);
 
     const addRule = () => {
         setRules(prev => [...prev, {
@@ -101,7 +81,7 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
 
     return (
         <div className="space-y-8 animate-in fade-in duration-500">
-            {/* Credenciais e Automação */}
+            {/* Configurações Gerais */}
             <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
                 <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2 text-indigo-600 font-bold">
@@ -137,30 +117,6 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
                             />
                         </div>
                     </div>
-                </div>
-            </section>
-
-            {/* Transportadoras */}
-            <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-                <div className="flex items-center gap-2 text-indigo-600 font-bold mb-2">
-                    <Truck size={20} />
-                    <h2>Transportadoras Ativas</h2>
-                </div>
-                <p className="text-sm text-gray-500">Selecione quais serviços do Melhor Envio você deseja oferecer no checkout.</p>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {CARRIER_CATALOG.map(carrier => (
-                        <button
-                            key={carrier.id}
-                            onClick={() => handleCarrierToggle(carrier.id)}
-                            className={`flex items-center justify-between p-3 rounded-xl border-2 transition-all font-medium text-sm ${allowedCarriers.includes(carrier.id)
-                                ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                                : 'border-gray-50 bg-gray-50 text-gray-400 hover:border-gray-200'
-                                }`}
-                        >
-                            {carrier.name}
-                            {allowedCarriers.includes(carrier.id) && <div className="w-2 h-2 bg-indigo-600 rounded-full animate-pulse" />}
-                        </button>
-                    ))}
                 </div>
             </section>
 

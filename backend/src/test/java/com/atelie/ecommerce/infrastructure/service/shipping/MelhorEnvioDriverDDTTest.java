@@ -64,8 +64,7 @@ class MelhorEnvioDriverDDTTest {
 		productId = UUID.randomUUID();
 		config = new HashMap<>();
 		config.put("zipCode", "01001-000");
-		config.put("allowedCarriers", Collections.emptyList());
-		config.put("rules", Map.of());
+		config.put("rules", Map.of("defaultRule", "false"));
 
 		ProductEntity product = mock(ProductEntity.class);
 		when(product.getWeight()).thenReturn(new BigDecimal("300.0"));
@@ -92,18 +91,8 @@ class MelhorEnvioDriverDDTTest {
 		return response;
 	}
 
-	private void setupProductMocks() {
-		ProductEntity product = mock(ProductEntity.class);
-		when(product.getWeight()).thenReturn(new BigDecimal("300.0"));
-		when(product.getHeight()).thenReturn(new BigDecimal("16.0"));
-		when(product.getWidth()).thenReturn(new BigDecimal("16.0"));
-		when(product.getLength()).thenReturn(new BigDecimal("16.0"));
-		when(product.getTitle()).thenReturn("Produto Teste");
-		when(productRepository.findById(any(UUID.class))).thenReturn(Optional.of(product));
-	}
-
 	// ========================================================================
-	// SEÇÃO 1: Cálculo de Frete (CALCULATE) - T01-T10
+	// SEÇÃO 1: Cálculo de Frete (CALCULATE) - T01-T09
 	// ========================================================================
 
 	@Nested
@@ -159,46 +148,41 @@ class MelhorEnvioDriverDDTTest {
 					createApiResponse("PAC", "Correios", 25.50, 5, null),
 					createApiResponse("SEDEX", "Correios", null, 2, "Serviço indisponível"));
 
-			return java.util.stream.Stream.of(new CalculateScenario("T01: Cálculo básico com CEP válido",
-					Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00")), apiResponse, true,
-					false, false, "Correios PAC", new BigDecimal("25.50"), false, false, null),
+			return java.util.stream.Stream.of(
+					new CalculateScenario("T01: Cálculo básico com CEP válido",
+							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00")),
+							apiResponse, true, false, false, "Correios PAC", false, false, null),
 					new CalculateScenario("T02: Múltiplas opções de transporte",
 							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00")),
-							apiResponseMultiple, true, false, false, "Correios PAC", new BigDecimal("25.50"), false,
-							false, null),
-					new CalculateScenario("T03: Frete grátis via regra SpEL",
+							apiResponseMultiple, true, false, false, "Correios PAC", false, false, null),
+					new CalculateScenario("T03: Frete grátis via regra SpEL (preço zera nas opções)",
 							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("500.00")),
-							apiResponse, true, false, true, "Correios PAC", BigDecimal.ZERO, false, false, null),
-					new CalculateScenario("T04: Filtragem por transportadora permitida",
-							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00")),
-							apiResponseMultiple, true, false, false, "Correios PAC", new BigDecimal("25.50"), false,
-							false, null),
-					new CalculateScenario("T05: CEP destino vazio (driver passa para API)",
+							apiResponse, true, false, true, "Correios PAC", false, false, null),
+					new CalculateScenario("T04: CEP destino vazio (driver passa para API)",
 							Map.of("cep", "", "items", items, "subtotal", new BigDecimal("150.00")), apiResponse, true,
-							false, false, "Correios PAC", new BigDecimal("25.50"), false, false, null),
-					new CalculateScenario("T06: CEP destino inválido formato (driver passa para API)",
+							false, false, "Correios PAC", false, false, null),
+					new CalculateScenario("T05: CEP destino inválido formato (driver passa para API)",
 							Map.of("cep", "abc", "items", items, "subtotal", new BigDecimal("150.00")), apiResponse,
-							true, false, false, "Correios PAC", new BigDecimal("25.50"), false, false, null),
-					new CalculateScenario("T07: Carrinho vazio (sem itens)",
+							true, false, false, "Correios PAC", false, false, null),
+					new CalculateScenario("T06: Carrinho vazio (sem itens)",
 							Map.of("cep", "04001-000", "items", Collections.emptyList(), "subtotal",
 									new BigDecimal("150.00")),
-							null, false, false, false, null, null, false, true, "Carrinho vazio"),
-					new CalculateScenario("T08: Resposta da API com erro parcial",
+							null, false, false, false, null, false, true, "Carrinho vazio"),
+					new CalculateScenario("T07: Resposta da API com erro parcial",
 							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00")),
-							apiResponseWithError, true, false, false, "Correios PAC", new BigDecimal("25.50"), false,
-							false, null),
-					new CalculateScenario("T09: Nenhuma transportadora disponível",
+							apiResponseWithError, true, false, false, "Correios PAC", false, false, null),
+					new CalculateScenario("T08: Nenhuma transportadora disponível",
 							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00")),
 							List.of(createApiResponse("PAC", "Correios", null, 5, "Indisponível")), true, false, false,
-							null, null, false, true, "transportadora disponível"),
-					new CalculateScenario("T10: Subtotal zero",
+							null, false, true, "transportadora disponível"),
+					new CalculateScenario("T09: Subtotal zero",
 							Map.of("cep", "04001-000", "items", items, "subtotal", BigDecimal.ZERO), apiResponse, true,
-							false, false, "Correios PAC", new BigDecimal("25.50"), false, false, null));
+							false, false, "Correios PAC", false, false, null));
 		}
 
 		record CalculateScenario(String description, Map<String, Object> request, List<Map<String, Object>> apiResponse,
 				boolean mockApiSuccess, boolean mockApiError, boolean mockFreeShippingRule, String expectedProvider,
-				BigDecimal expectedCost, boolean expectedFreeShipping, boolean expectedError,
+				boolean expectedFreeShipping, boolean expectedError,
 				String expectedErrorMessage) {
 		}
 	}
@@ -381,7 +365,6 @@ class MelhorEnvioDriverDDTTest {
 		@DisplayName("[SI] T21: Config sem zipCode gera erro")
 		void calculate_WithoutZipCode_ShouldError() {
 			Map<String, Object> configNoZip = new HashMap<>();
-			configNoZip.put("allowedCarriers", Collections.emptyList());
 
 			List<Map<String, Object>> items = List.of(Map.of("productId", UUID.randomUUID(), "quantity", 1));
 

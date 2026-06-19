@@ -4,6 +4,115 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Limites de frete: J3Flex aceitava >15kg e MelhorEnvio >30kg por volume (2026-06-19)
+
+### Problema Identificado
+1. **J3Flex**: aceitava qualquer peso/dimensao porque items no request sao `ShippingItem` DTO (nao `Map`). O `isWithinLimits()` so fazia `itemObj instanceof Map` → false → productId null → nenhum peso acumulado → retornava `true`.
+2. **MelhorEnvio**: `consolidateIntoVolumes()` no force-add (`volItems.isEmpty() && !remaining.isEmpty()`) permitia item sozinho exceder 30kg em um volume proprio, enviando volume >30kg para a API.
+
+### Causa Raiz
+1. **J3Flex DTO bug**: `ShippingController` passa items como `List<Object>` (cast de `List<ShippingItem>`). J3Flex so tratava `instanceof Map`, ignorando DTOs. MelhorEnvio funcionava porque ja tinha fallback por reflection (`getProductId()`/`getQuantity()`).
+2. **MelhorEnvio force-add**: quando nenhum item cabia no volume atual (ex: peso parcial 28kg + proximo item 3kg = 31kg), o force-add colocava o item em volume proprio sem checar se excedia 30kg.
+
+### Solucao Adotada
+1. **J3FlexDriver.java**: adicionado bloco `else` com reflection fallback (espelhando MelhorEnvio): `itemObj.getClass().getMethod("getProductId").invoke(itemObj)` e `getQuantity()`.
+2. **MelhorEnvioDriver.java**: force-add agora verifica se `itemTotalWeight > 30kg` → lanca `IllegalStateException` com mensagem clara. `executeCalculate()` captura a excecao e retorna `error(...)`.
+3. **J3FlexDriverLimitsDDTTest.java**: testes migrados de `Map.of(...)` para `ShippingItem` DTO real, capturando o bug de leitura de DTO. 15 testes: peso (4), dimensoes padrao (2), dimensoes estendidas (3), rejeicao sem dimensoes (4), regressao DTO vs Map (2).
+
+### Arquivos Modificados
+- `backend/.../infrastructure/service/shipping/J3FlexDriver.java` — reflection fallback para DTO
+- `backend/.../infrastructure/service/shipping/MelhorEnvioDriver.java` — force-add rejeita >30kg + try/catch em executeCalculate
+- `backend/.../test/.../J3FlexDriverLimitsDDTTest.java` — migrado de Map para ShippingItem DTO
+
+### Validação
+- J3FlexDriverLimitsDDTTest: 15/15 passando
+- Todos os testes de shipping: 109/109 passando (0 failures)
+
+### Lição
+**Quando o controller usa `List<Object>` para itens, todo driver DEVE tratar tanto `Map` quanto DTO por reflection.** Testar apenas com `Map` nao captura o bug real de leitura. Itens que excedem o limite de peso por volume devem ser **rejeitados** (retornar ineligible/error), nao forçados em volume proprio — o usuario foi enfatico: "nao vamos fazer entrega com peso superior".
+
+---
+
+## Fix - CEP divergente entre cotação e geração de etiqueta Melhor Envio (2026-06-18)
+
+### Problema Identificado
+O sistema estava enviando **CEPs diferentes** para a API do Melhor Envio em dois momentos críticos:
+1. **Cotação (CALCULATE)**: usa `config_json.zipCode` do banco (`service_provider_configs`) → correto (ex: `03613-130`)
+2. **Geração de etiqueta (CREATE_SHIPMENT/checkout)**: usa `"01001-000"` hardcoded → **ERRADO**
+
+### Causa Raiz
+1. `DynamicConfigService.getMap()` **não está implementado** — linha 78-79 retorna sempre o default:
+   ```java
+   public <K, V> java.util.Map<K, V> getMap(String configKey, java.util.Map<K, V> defaultValue) {
+       return defaultValue;   // NOT IMPLEMENTED -- always returns default!
+   }
+   ```
+2. `ShippingAutomationService` linha 66-69 cria default com CEP genérico `"01001-000"`:
+   ```java
+   Map<String, Object> defaultSeller = new HashMap<>();
+   defaultSeller.put("name", "Ateliê Filhos de Aruanda");
+   defaultSeller.put("email", "contato@ateliefilhosdearuanda.com.br");
+   defaultSeller.put("cep", "01001-000");   // CEP FICTÍCIO
+   var sellerData = configService.getMap("MELHOR_ENVIO_SELLER", defaultSeller);
+   ```
+3. `MelhorEnvioGatewayAdapter` linha 98 tem fallback hardcoded:
+   ```java
+   from.put("postal_code", seller.getOrDefault("cep", "01001-000"));
+   ```
+
+### Correção Planejada
+1. Implementar `DynamicConfigService.getMap()` para ler da tabela `system_configs`
+2. Remover fallback `"01001-000"` do `MelhorEnvioGatewayAdapter`
+3. Criar endpoint administrativo para configurar seller no banco (`system_configs` com chave `MELHOR_ENVIO_SELLER`)
+4. Dashboard deve salvar CEP do seller no banco, não em `.env` ou hardcoded
+
+### Lição
+CEP de origem deve ter **única fonte de verdade** (banco de dados). Hardcoded fallbacks causam divergência entre cotação e etiqueta, podendo gerar cancelamento pelo Melhor Envio devido a remetente incorreto.
+
+---
+
+## Fix - Catálogo de transportadoras hardcoded no dashboard (2026-06-18)
+
+### Problema Identificado
+O dashboard tem lista de transportadoras **hardcoded** em `MelhorEnvioConfig.tsx` linhas 23-31 (`CARRIER_CATALOG` com 7 carriers). Se o Melhor Envio adiciona/remove transportadoras, o dashboard fica desatualizado até redeploy.
+
+### Causa Raiz
+- Não existe endpoint no backend que busque transportadoras da API do Melhor Envio (`/api/v2/me/shipment/services` nunca é chamado)
+- Filtro `allowedCarriers` é lido do banco, mas as opções disponíveis são fixas no código frontend
+
+### Correção Planejada
+1. **Remover seleção de transportadoras do dashboard** — eliminar `CARRIER_CATALOG` e UI de toggle
+2. **Remover `allowedCarriers` do config** — não salvar mais no `config_json`
+3. **Remover filtro de transportadoras do `MelhorEnvioDriver`** — aceitar TODAS as opções da API
+4. **Manter apenas**: `zipCode`, `autoGenerateLabel`, `rules` (frete grátis via SpEL)
+5. Loja já faz filtro correto (`shippingUtils.ts`): menor preço + menor prazo + J3 Flex
+
+### Lição
+Catálogo de transportadoras deve ser **dinâmico** (API do Melhor Envio). Filtro de exibição já existe na loja (menor preço/prazo) — seleção manual no dashboard é redundante e causa dívida técnica.
+
+---
+
+## Fix - Tela branca em store e dashboard: arquivos .env ausentes (2026-06-18)
+
+### Problema Identificado
+Ambos os projetos frontend (store e dashboard) mostravam **tela branca** ao rodar `npm run dev`. Os navegadores exibiam erros `Cannot read properties of undefined (reading 'map')` em `orderService.ts` e `Cannot read properties of undefined (reading 'length')` em `Home.tsx`.
+
+### Causa Raiz
+Os projetos **não possuíam arquivos `.env`** com a variável `VITE_API_URL`. Sem ela, a API era chamada com base URL vazia/indefinida, causando falhas nas requisições e crash nos componentes que tentavam acessar dados de respostas undefined.
+
+### Correção
+Criados arquivos `.env` em ambos os projetos:
+- `store/.env` → `VITE_API_URL=http://localhost:8000`
+- `dashboard/.env` → `VITE_API_URL=http://localhost:8000`
+
+### Validação
+Problema sanado após adição dos arquivos .env.
+
+### Lição
+Projetos Vite + React que consomem APIs **precisam** de arquivo `.env` com `VITE_API_URL`. Sem essa variável, `axios.create({ baseURL: VITE_API_URL + '/api' })` resulta em baseURL `undefined/api`, causando falhas em todas as requisições e crash nos componentes que não tratam resposta undefined.
+
+---
+
 ## Fix - Imagens 404 (`/api/local-media`): lookup pela storage_key inteira amarrava ao scheme http/https (2026-06-12)
 
 ### Problema Identificado
@@ -5365,3 +5474,39 @@ Optamos por endpoint manual disparado por admin (em vez de scheduler) por dois m
 
 ### Lição Aprendida
 **Um service method sem endpoint nem scheduler é apenas código morto até que algo o invoque.** O `releaseCommissions` existia desde o design original e tinha teste de unidade, mas nunca era chamado — o fluxo só funcionava para o caso degenerado de quem usasse o método diretamente em testes. Quando um state transition depende de tempo (chargeback hold de N dias), sempre verificar: (1) existe trigger temporal automático? ou (2) existe ação admin manual? Se nenhum dos dois, o estado é unreachable e a feature está quebrada — mesmo com tests verdes na camada de service.
+
+---
+
+## Fix - Dimensão cúbica irreal no consolidado de volumes Melhor Envio (2026-06-18)
+
+### Problema Identificado
+`consolidateIntoVolumes()` usava `Math.cbrt(totalVolume)` para estimar dimensões da caixa em cada volume. Para 50 itens de 9×13×9cm (volume total 52.650 cm³), `cbrt(52650) ≈ 38cm` gerava uma caixa cúbica 38×38×38cm — irreal porque 50 itens retangulares não empilham num cubo perfeito. A caixa real seria ~45×45×26cm (5 colunas × 5 fileiras × 2 camadas).
+
+### Causa Raiz
+`Math.cbrt()` trata o volume total como fluido homogêneo, ignorando que itens físicos têm dimensões discretas e não se deformam para caber num cubo perfeito.
+
+### Solução Adotada
+Substituído `Math.cbrt()` por algoritmo de **grid arrangement** (`estimateBoxDimensions`):
+
+1. **`estimateBoxDimensions(int quantity, int w, int h, int l)`**: Testa 6 orientações (qual dimensão vai na vertical) × até 10 camadas. Para cada combinação, calcula `cols = ceil(sqrt(itemsPerLayer))`, `rows = ceil(itemsPerLayer / cols)`, e dimensões da caixa = `cols × wDim × layers × hDim × rows × lDim`. Escolhe a de **menor volume**. Aplica mínimo de 16cm por dimensão.
+
+2. **`estimateMixedBoxDimensions(List<...>)`**: Para volumes com produtos de dimensões diferentes, identifica o produto dominante (maior volume total) e usa como base, escalando a quantidade equivalente.
+
+3. Dimensão mínima de 16cm removida do corpo do consolidateIntoVolumes — passa a ser aplicada dentro do `estimateBoxDimensions`.
+
+### Resultado
+| Produto | Qtd | Item (cm) | cbrt (antes) | Grid (depois) |
+|---------|-----|-----------|--------------|--------------|
+| Chapel | 50 | 9×13×9 | 38×38×38 | **47×28×47** |
+| Qualquer | 1 | 16×16×16 | 16×16×16 | **16×16×16** (min) |
+
+### Testes
+- `MelhorEnvioDriverDDTTest`: 26/26 verdes (payload muda, mas mocks são genéricos `anyMap()`)
+- `J3FlexDriverDDTTest` + `J3FlexDriverFreeShippingDDTTest`: 8/8 verdes
+- Checkstyle: 0 erros (variáveis renomeadas: `w`→`itemW`, `vol`→`boxVolume`, `qty`→`itemQty`)
+
+### Arquivo Alterado
+- `backend/.../infrastructure/service/shipping/MelhorEnvioDriver.java` — `consolidateIntoVolumes()` reescrito, novos métodos `estimateBoxDimensions()` e `estimateMixedBoxDimensions()`
+
+### Lição Aprendida
+**Raiz cúbica de volume total não modela empacotamento real.** Itens físicos têm dimensões discretas e não preenchem um cubo perfeito. O algoritmo de grid arrangement (colunas × fileiras × camadas, testando múltiplas orientações) produz dimensões de caixa realistas para o caso mais comum (um tipo de produto por volume). Para volumes mistos, a aproximação pelo produto dominante é um fallback aceitável — o case de uso principal (um produto por pedido) fica correto.

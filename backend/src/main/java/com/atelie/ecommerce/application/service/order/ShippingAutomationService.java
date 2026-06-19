@@ -66,9 +66,16 @@ public class ShippingAutomationService {
 				Map<String, Object> defaultSeller = new HashMap<>();
 				defaultSeller.put("name", "Ateliê Filhos de Aruanda");
 				defaultSeller.put("email", "contato@ateliefilhosdearuanda.com.br");
-				defaultSeller.put("cep", "01001-000");
+				defaultSeller.put("cep", "");
 
 				var sellerData = configService.getMap("MELHOR_ENVIO_SELLER", defaultSeller);
+				
+				// Validar se CEP está configurado
+				String sellerCep = (String) sellerData.get("cep");
+				if (sellerCep == null || sellerCep.trim().isEmpty()) {
+					log.error("CEP do vendedor não configurado. Configure em MELHOR_ENVIO_SELLER antes de gerar etiquetas.");
+					throw new IllegalStateException("CEP do vendedor não configurado. Acesse o dashboard e configure o CEP de origem.");
+				}
 
 				shippingGateway.addToCart(order, sellerData).ifPresentOrElse(externalId -> {
 					order.setShippingIdExternal(externalId);
