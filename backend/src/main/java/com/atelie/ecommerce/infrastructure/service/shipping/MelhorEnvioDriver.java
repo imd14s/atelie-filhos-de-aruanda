@@ -393,7 +393,6 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
 	private List<Map<String, Object>> consolidateIntoVolumes(List<Map<String, Object>> productsPayload) {
 		final BigDecimal maxKgPerVolume = new BigDecimal("30.0");
-		final BigDecimal minDimension = new BigDecimal("16");
 
 		BigDecimal totalWeightKg = BigDecimal.ZERO;
 		for (Map<String, Object> product : productsPayload) {
@@ -411,8 +410,8 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
 		for (int volumeIdx = 0; volumeIdx < volumeCount; volumeIdx++) {
 			BigDecimal volWeight = BigDecimal.ZERO;
-			BigDecimal volVolume = BigDecimal.ZERO;
 			BigDecimal volInsurance = BigDecimal.ZERO;
+			List<Map<String, Object>> volItems = new java.util.ArrayList<>();
 
 			java.util.Iterator<Map<String, Object>> iter = remaining.iterator();
 			while (iter.hasNext()) {
@@ -422,17 +421,13 @@ public class MelhorEnvioDriver implements ServiceDriver {
 				BigDecimal itemTotalWeight = unitWeight.multiply(new BigDecimal(quantity));
 
 				if (volWeight.add(itemTotalWeight).compareTo(maxKgPerVolume) <= 0 || volWeight.signum() == 0) {
-					BigDecimal pWidth = new BigDecimal(String.valueOf(product.get("width")));
-					BigDecimal pHeight = new BigDecimal(String.valueOf(product.get("height")));
-					BigDecimal pLength = new BigDecimal(String.valueOf(product.get("length")));
-					BigDecimal unitVolume = pWidth.multiply(pHeight).multiply(pLength);
-
 					volWeight = volWeight.add(itemTotalWeight);
-					volVolume = volVolume.add(unitVolume.multiply(new BigDecimal(quantity)));
 
 					BigDecimal unitInsurance = new BigDecimal(String.valueOf(product.get("insurance_value")));
 					volInsurance = volInsurance.add(unitInsurance.multiply(new BigDecimal(quantity)));
 
+					Map<String, Object> itemCopy = new HashMap<>(product);
+					volItems.add(itemCopy);
 					iter.remove();
 				}
 			}
@@ -440,25 +435,135 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			if (volWeight.signum() == 0)
 				continue;
 
-			double totalVolCm3 = volVolume.doubleValue();
-			int cubeDim = (int) Math.ceil(Math.cbrt(totalVolCm3));
-			cubeDim = Math.max(cubeDim, minDimension.intValue());
+			int bagW, bagH, bagL;
+			int firstW = Integer.parseInt(String.valueOf(volItems.get(0).get("width")));
+			int firstH = Integer.parseInt(String.valueOf(volItems.get(0).get("height")));
+			int firstL = Integer.parseInt(String.valueOf(volItems.get(0).get("length")));
+
+			boolean sameDimensions = true;
+			for (Map<String, Object> item : volItems) {
+				int itemW = Integer.parseInt(String.valueOf(item.get("width")));
+				int itemH = Integer.parseInt(String.valueOf(item.get("height")));
+				int itemL = Integer.parseInt(String.valueOf(item.get("length")));
+				if (itemW != firstW || itemH != firstH || itemL != firstL) {
+					sameDimensions = false;
+					break;
+				}
+			}
+
+			if (sameDimensions) {
+				int totalQty = volItems.stream()
+						.mapToInt(item -> ((Number) item.get("quantity")).intValue())
+						.sum();
+				int[] dims = estimateBoxDimensions(totalQty, firstW, firstH, firstL);
+				bagW = dims[0];
+				bagH = dims[1];
+				bagL = dims[2];
+			} else {
+				int[] dims = estimateMixedBoxDimensions(volItems);
+				bagW = dims[0];
+				bagH = dims[1];
+				bagL = dims[2];
+			}
 
 			Map<String, Object> volumeEntry = new HashMap<>();
 			volumeEntry.put("id", "volume-" + (volumeIdx + 1));
-			volumeEntry.put("width", cubeDim);
-			volumeEntry.put("height", cubeDim);
-			volumeEntry.put("length", cubeDim);
+			volumeEntry.put("width", bagW);
+			volumeEntry.put("height", bagH);
+			volumeEntry.put("length", bagL);
 			volumeEntry.put("weight", volWeight.setScale(3, BigDecimal.ROUND_HALF_UP));
 			volumeEntry.put("insurance_value", volInsurance.doubleValue());
 			volumeEntry.put("quantity", 1);
 			volumes.add(volumeEntry);
 
-			log.info("[DEBUG] Volume {}: {}kg, {}cm³ est., dimensão cúbica: {}cm",
-					(volumeIdx + 1), volWeight.setScale(1, BigDecimal.ROUND_HALF_UP), volVolume.longValue(), cubeDim);
+			log.info("[DEBUG] Volume {}: {}kg, dimensões: {}x{}x{}cm",
+					(volumeIdx + 1), volWeight.setScale(1, BigDecimal.ROUND_HALF_UP), bagW, bagH, bagL);
 		}
 
 		return volumes;
+	}
+
+	private int[] estimateBoxDimensions(int quantity, int width, int height, int length) {
+		int bestVol = Integer.MAX_VALUE;
+		int bestW = 16;
+		int bestH = 16;
+		int bestL = 16;
+
+		int[][] orientations = {
+				{ height, width, length },
+				{ height, length, width },
+				{ width, height, length },
+				{ width, length, height },
+				{ length, width, height },
+				{ length, height, width }
+		};
+
+		for (int[] orient : orientations) {
+			int hDim = orient[0];
+			int wDim = orient[1];
+			int lDim = orient[2];
+
+			int maxLayers = Math.min(quantity, 10);
+			for (int layers = 1; layers <= maxLayers; layers++) {
+				int itemsPerLayer = (int) Math.ceil((double) quantity / layers);
+				int cols = (int) Math.ceil(Math.sqrt(itemsPerLayer));
+				int rows = (int) Math.ceil((double) itemsPerLayer / cols);
+
+				if (cols * rows * layers < quantity)
+					continue;
+
+				int boxW = cols * wDim;
+				int boxL = rows * lDim;
+				int boxH = layers * hDim;
+
+				boxW = Math.max(boxW, 16);
+				boxH = Math.max(boxH, 16);
+				boxL = Math.max(boxL, 16);
+
+				int boxVolume = boxW * boxH * boxL;
+				if (boxVolume < bestVol) {
+					bestVol = boxVolume;
+					bestW = boxW;
+					bestH = boxH;
+					bestL = boxL;
+				}
+			}
+		}
+
+		return new int[]{ bestW, bestH, bestL };
+	}
+
+	private int[] estimateMixedBoxDimensions(List<Map<String, Object>> items) {
+		long maxVol = 0;
+		int repW = 16;
+		int repH = 16;
+		int repL = 16;
+		long totalVolume = 0;
+		int totalQuantity = 0;
+
+		for (Map<String, Object> item : items) {
+			int itemW = Integer.parseInt(String.valueOf(item.get("width")));
+			int itemH = Integer.parseInt(String.valueOf(item.get("height")));
+			int itemL = Integer.parseInt(String.valueOf(item.get("length")));
+			int itemQty = ((Number) item.get("quantity")).intValue();
+			long itemVol = (long) itemW * itemH * itemL * itemQty;
+			totalVolume += itemVol;
+			totalQuantity += itemQty;
+
+			if (itemVol > maxVol) {
+				maxVol = itemVol;
+				repW = itemW;
+				repH = itemH;
+				repL = itemL;
+			}
+		}
+
+		long repUnitVol = (long) repW * repH * repL;
+		int equivQty = (int) Math.ceil((double) totalVolume / repUnitVol);
+		if (equivQty < totalQuantity)
+			equivQty = totalQuantity;
+
+		return estimateBoxDimensions(equivQty, repW, repH, repL);
 	}
 
 	private BigDecimal toBigDecimal(Object value) {

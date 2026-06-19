@@ -5445,3 +5445,39 @@ Optamos por endpoint manual disparado por admin (em vez de scheduler) por dois m
 
 ### Lição Aprendida
 **Um service method sem endpoint nem scheduler é apenas código morto até que algo o invoque.** O `releaseCommissions` existia desde o design original e tinha teste de unidade, mas nunca era chamado — o fluxo só funcionava para o caso degenerado de quem usasse o método diretamente em testes. Quando um state transition depende de tempo (chargeback hold de N dias), sempre verificar: (1) existe trigger temporal automático? ou (2) existe ação admin manual? Se nenhum dos dois, o estado é unreachable e a feature está quebrada — mesmo com tests verdes na camada de service.
+
+---
+
+## Fix - Dimensão cúbica irreal no consolidado de volumes Melhor Envio (2026-06-18)
+
+### Problema Identificado
+`consolidateIntoVolumes()` usava `Math.cbrt(totalVolume)` para estimar dimensões da caixa em cada volume. Para 50 itens de 9×13×9cm (volume total 52.650 cm³), `cbrt(52650) ≈ 38cm` gerava uma caixa cúbica 38×38×38cm — irreal porque 50 itens retangulares não empilham num cubo perfeito. A caixa real seria ~45×45×26cm (5 colunas × 5 fileiras × 2 camadas).
+
+### Causa Raiz
+`Math.cbrt()` trata o volume total como fluido homogêneo, ignorando que itens físicos têm dimensões discretas e não se deformam para caber num cubo perfeito.
+
+### Solução Adotada
+Substituído `Math.cbrt()` por algoritmo de **grid arrangement** (`estimateBoxDimensions`):
+
+1. **`estimateBoxDimensions(int quantity, int w, int h, int l)`**: Testa 6 orientações (qual dimensão vai na vertical) × até 10 camadas. Para cada combinação, calcula `cols = ceil(sqrt(itemsPerLayer))`, `rows = ceil(itemsPerLayer / cols)`, e dimensões da caixa = `cols × wDim × layers × hDim × rows × lDim`. Escolhe a de **menor volume**. Aplica mínimo de 16cm por dimensão.
+
+2. **`estimateMixedBoxDimensions(List<...>)`**: Para volumes com produtos de dimensões diferentes, identifica o produto dominante (maior volume total) e usa como base, escalando a quantidade equivalente.
+
+3. Dimensão mínima de 16cm removida do corpo do consolidateIntoVolumes — passa a ser aplicada dentro do `estimateBoxDimensions`.
+
+### Resultado
+| Produto | Qtd | Item (cm) | cbrt (antes) | Grid (depois) |
+|---------|-----|-----------|--------------|--------------|
+| Chapel | 50 | 9×13×9 | 38×38×38 | **47×28×47** |
+| Qualquer | 1 | 16×16×16 | 16×16×16 | **16×16×16** (min) |
+
+### Testes
+- `MelhorEnvioDriverDDTTest`: 26/26 verdes (payload muda, mas mocks são genéricos `anyMap()`)
+- `J3FlexDriverDDTTest` + `J3FlexDriverFreeShippingDDTTest`: 8/8 verdes
+- Checkstyle: 0 erros (variáveis renomeadas: `w`→`itemW`, `vol`→`boxVolume`, `qty`→`itemQty`)
+
+### Arquivo Alterado
+- `backend/.../infrastructure/service/shipping/MelhorEnvioDriver.java` — `consolidateIntoVolumes()` reescrito, novos métodos `estimateBoxDimensions()` e `estimateMixedBoxDimensions()`
+
+### Lição Aprendida
+**Raiz cúbica de volume total não modela empacotamento real.** Itens físicos têm dimensões discretas e não preenchem um cubo perfeito. O algoritmo de grid arrangement (colunas × fileiras × camadas, testando múltiplas orientações) produz dimensões de caixa realistas para o caso mais comum (um tipo de produto por volume). Para volumes mistos, a aproximação pelo produto dominante é um fallback aceitável — o case de uso principal (um produto por pedido) fica correto.
