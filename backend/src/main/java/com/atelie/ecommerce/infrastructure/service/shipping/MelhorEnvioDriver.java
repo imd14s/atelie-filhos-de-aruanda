@@ -484,86 +484,11 @@ public class MelhorEnvioDriver implements ServiceDriver {
 	}
 
 	private int[] estimateBoxDimensions(int quantity, int width, int height, int length) {
-		int bestVol = Integer.MAX_VALUE;
-		int bestW = 16;
-		int bestH = 16;
-		int bestL = 16;
-
-		int[][] orientations = {
-				{ height, width, length },
-				{ height, length, width },
-				{ width, height, length },
-				{ width, length, height },
-				{ length, width, height },
-				{ length, height, width }
-		};
-
-		for (int[] orient : orientations) {
-			int hDim = orient[0];
-			int wDim = orient[1];
-			int lDim = orient[2];
-
-			int maxLayers = Math.min(quantity, 10);
-			for (int layers = 1; layers <= maxLayers; layers++) {
-				int itemsPerLayer = (int) Math.ceil((double) quantity / layers);
-				int cols = (int) Math.ceil(Math.sqrt(itemsPerLayer));
-				int rows = (int) Math.ceil((double) itemsPerLayer / cols);
-
-				if (cols * rows * layers < quantity)
-					continue;
-
-				int boxW = cols * wDim;
-				int boxL = rows * lDim;
-				int boxH = layers * hDim;
-
-				boxW = Math.max(boxW, 16);
-				boxH = Math.max(boxH, 16);
-				boxL = Math.max(boxL, 16);
-
-				int boxVolume = boxW * boxH * boxL;
-				if (boxVolume < bestVol) {
-					bestVol = boxVolume;
-					bestW = boxW;
-					bestH = boxH;
-					bestL = boxL;
-				}
-			}
-		}
-
-		return new int[]{ bestW, bestH, bestL };
+		return BoxDimensionCalculator.estimateBoxDimensions(quantity, width, height, length);
 	}
 
 	private int[] estimateMixedBoxDimensions(List<Map<String, Object>> items) {
-		long maxVol = 0;
-		int repW = 16;
-		int repH = 16;
-		int repL = 16;
-		long totalVolume = 0;
-		int totalQuantity = 0;
-
-		for (Map<String, Object> item : items) {
-			int itemW = Integer.parseInt(String.valueOf(item.get("width")));
-			int itemH = Integer.parseInt(String.valueOf(item.get("height")));
-			int itemL = Integer.parseInt(String.valueOf(item.get("length")));
-			int itemQty = ((Number) item.get("quantity")).intValue();
-			long itemVol = (long) itemW * itemH * itemL * itemQty;
-			totalVolume += itemVol;
-			totalQuantity += itemQty;
-
-			if (itemVol > maxVol) {
-				maxVol = itemVol;
-				repW = itemW;
-				repH = itemH;
-				repL = itemL;
-			}
-		}
-
-		long repUnitVol = (long) repW * repH * repL;
-		int equivQty = (int) Math.ceil((double) totalVolume / repUnitVol);
-		if (equivQty < totalQuantity)
-			equivQty = totalQuantity;
-
-		return estimateBoxDimensions(equivQty, repW, repH, repL);
+		return BoxDimensionCalculator.estimateMixedBoxDimensions(items);
 	}
 
 	private BigDecimal toBigDecimal(Object value) {

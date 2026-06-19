@@ -5,7 +5,10 @@ import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -16,19 +19,24 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 
 /**
  * DDT: valida a regra de frete grátis do J3Flex por valor mínimo de compra
  * (config {@code free_shipping_min} vs {@code subtotal} do request).
  */
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("DDT: J3FlexDriver - Frete Grátis por Valor Mínimo")
 class J3FlexDriverFreeShippingDDTTest {
 
 	private static final String ELIGIBLE_CEP = "12345678";
+	private static final UUID PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
 	@Mock
 	private J3FlexCepService cepService;
@@ -41,6 +49,14 @@ class J3FlexDriverFreeShippingDDTTest {
 	@BeforeEach
 	void setUp() {
 		driver = new J3FlexDriver(cepService, productRepository);
+
+		ProductEntity product = mock(ProductEntity.class);
+		when(product.getHeight()).thenReturn(new BigDecimal("10.0"));
+		when(product.getWidth()).thenReturn(new BigDecimal("10.0"));
+		when(product.getLength()).thenReturn(new BigDecimal("10.0"));
+		when(product.getWeight()).thenReturn(new BigDecimal("500.0"));
+		when(product.getTitle()).thenReturn("Produto Teste");
+		lenient().when(productRepository.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
 	}
 
 	@ParameterizedTest(name = "{index} => {4}")
@@ -57,6 +73,7 @@ class J3FlexDriverFreeShippingDDTTest {
 		Map<String, Object> request = new HashMap<>();
 		request.put("cep", ELIGIBLE_CEP);
 		request.put("subtotal", new BigDecimal(subtotal));
+		request.put("items", List.of(Map.of("productId", PRODUCT_ID, "quantity", 1)));
 
 		Map<String, Object> response = driver.execute(request, config);
 

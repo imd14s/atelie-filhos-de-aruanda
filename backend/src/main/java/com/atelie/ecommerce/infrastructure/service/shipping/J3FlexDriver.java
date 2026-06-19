@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.infrastructure.service.shipping;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,12 @@ public class J3FlexDriver implements ServiceDriver {
 
 	private static final BigDecimal MAX_HEIGHT_CM = new BigDecimal("100");
 	private static final BigDecimal MAX_WEIGHT_KG = new BigDecimal("15");
+
+	private static final int BOX_MAX_WIDTH_CM = 42;
+	private static final int BOX_MAX_HEIGHT_CM = 32;
+	private static final int BOX_MAX_LENGTH_CM = 42;
+	private static final int BENGALA_MAX_HEIGHT_CM = 100;
+	private static final int BENGALA_MAX_SIDE_CM = 10;
 
 	public J3FlexDriver(J3FlexCepService cepService, JpaProductRepository productRepository) {
 		this.cepService = cepService;
@@ -96,6 +103,7 @@ public class J3FlexDriver implements ServiceDriver {
 			return true;
 
 		BigDecimal totalWeightKg = BigDecimal.ZERO;
+		List<Map<String, Object>> productsForBox = new ArrayList<>();
 
 		for (Object itemObj : items) {
 			UUID productId = null;
@@ -130,11 +138,41 @@ public class J3FlexDriver implements ServiceDriver {
 				BigDecimal weightKg = weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP);
 				totalWeightKg = totalWeightKg.add(weightKg.multiply(new BigDecimal(quantity)));
 			}
+
+			BigDecimal width = product.getWidth();
+			BigDecimal length = product.getLength();
+			if (width != null && length != null && height != null) {
+				Map<String, Object> productEntry = new HashMap<>();
+				productEntry.put("width", width.setScale(0, BigDecimal.ROUND_HALF_UP).intValue());
+				productEntry.put("height", height.setScale(0, BigDecimal.ROUND_HALF_UP).intValue());
+				productEntry.put("length", length.setScale(0, BigDecimal.ROUND_HALF_UP).intValue());
+				productEntry.put("quantity", quantity);
+				productsForBox.add(productEntry);
+			}
 		}
 
 		if (totalWeightKg.compareTo(MAX_WEIGHT_KG) > 0) {
 			log.info("[J3Flex] Peso total {}kg excede limite de {}kg para entrega por moto",
 					totalWeightKg.setScale(1, BigDecimal.ROUND_HALF_UP), MAX_WEIGHT_KG);
+			return false;
+		}
+
+		if (!productsForBox.isEmpty()) {
+			int[] boxDims = BoxDimensionCalculator.estimateMixedBoxDimensions(productsForBox);
+			int boxW = boxDims[0];
+			int boxH = boxDims[1];
+			int boxL = boxDims[2];
+
+			if (boxW <= BOX_MAX_WIDTH_CM && boxH <= BOX_MAX_HEIGHT_CM && boxL <= BOX_MAX_LENGTH_CM) {
+				return true;
+			}
+
+			if (boxH <= BENGALA_MAX_HEIGHT_CM && boxW < BENGALA_MAX_SIDE_CM && boxL < BENGALA_MAX_SIDE_CM) {
+				return true;
+			}
+
+			log.info("[J3Flex] Dimensões do volume {}x{}x{}cm excedem limite para entrega por moto",
+					boxW, boxH, boxL);
 			return false;
 		}
 
