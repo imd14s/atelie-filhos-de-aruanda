@@ -75,6 +75,31 @@ public class DynamicConfigService {
 
 	@SuppressWarnings("unchecked")
 	public <K, V> java.util.Map<K, V> getMap(String configKey, java.util.Map<K, V> defaultValue) {
-		return defaultValue;
+		String configValue = gateway.findByKey(configKey).map(SystemConfig::value).orElse(null);
+		if (configValue == null) {
+			return defaultValue;
+		}
+		try {
+			return (java.util.Map<K, V>) new com.fasterxml.jackson.databind.ObjectMapper()
+					.readValue(configValue, java.util.Map.class);
+		} catch (Exception exception) {
+			log.warn("Falha ao parsear config '{}' como Map, retornando default: {}", configKey, exception.getMessage());
+			return defaultValue;
+		}
+	}
+
+	/**
+	 * Saves a Map as a JSON string in system_configs table.
+	 * @param configKey the configuration key (primary key in DB)
+	 * @param configValue the Map to serialize and store
+	 */
+	public void saveMap(String configKey, java.util.Map<?, ?> configValue) {
+		try {
+			String jsonValue = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(configValue);
+			gateway.save(new SystemConfig(configKey, jsonValue));
+			log.info("Config '{}' salva com sucesso no banco de dados.", configKey);
+		} catch (Exception exception) {
+			throw new IllegalStateException("Falha ao salvar config '" + configKey + "': " + exception.getMessage(), exception);
+		}
 	}
 }

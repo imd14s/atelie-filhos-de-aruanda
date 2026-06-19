@@ -4,6 +4,86 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - CEP divergente entre cotação e geração de etiqueta Melhor Envio (2026-06-18)
+
+### Problema Identificado
+O sistema estava enviando **CEPs diferentes** para a API do Melhor Envio em dois momentos críticos:
+1. **Cotação (CALCULATE)**: usa `config_json.zipCode` do banco (`service_provider_configs`) → correto (ex: `03613-130`)
+2. **Geração de etiqueta (CREATE_SHIPMENT/checkout)**: usa `"01001-000"` hardcoded → **ERRADO**
+
+### Causa Raiz
+1. `DynamicConfigService.getMap()` **não está implementado** — linha 78-79 retorna sempre o default:
+   ```java
+   public <K, V> java.util.Map<K, V> getMap(String configKey, java.util.Map<K, V> defaultValue) {
+       return defaultValue;   // NOT IMPLEMENTED -- always returns default!
+   }
+   ```
+2. `ShippingAutomationService` linha 66-69 cria default com CEP genérico `"01001-000"`:
+   ```java
+   Map<String, Object> defaultSeller = new HashMap<>();
+   defaultSeller.put("name", "Ateliê Filhos de Aruanda");
+   defaultSeller.put("email", "contato@ateliefilhosdearuanda.com.br");
+   defaultSeller.put("cep", "01001-000");   // CEP FICTÍCIO
+   var sellerData = configService.getMap("MELHOR_ENVIO_SELLER", defaultSeller);
+   ```
+3. `MelhorEnvioGatewayAdapter` linha 98 tem fallback hardcoded:
+   ```java
+   from.put("postal_code", seller.getOrDefault("cep", "01001-000"));
+   ```
+
+### Correção Planejada
+1. Implementar `DynamicConfigService.getMap()` para ler da tabela `system_configs`
+2. Remover fallback `"01001-000"` do `MelhorEnvioGatewayAdapter`
+3. Criar endpoint administrativo para configurar seller no banco (`system_configs` com chave `MELHOR_ENVIO_SELLER`)
+4. Dashboard deve salvar CEP do seller no banco, não em `.env` ou hardcoded
+
+### Lição
+CEP de origem deve ter **única fonte de verdade** (banco de dados). Hardcoded fallbacks causam divergência entre cotação e etiqueta, podendo gerar cancelamento pelo Melhor Envio devido a remetente incorreto.
+
+---
+
+## Fix - Catálogo de transportadoras hardcoded no dashboard (2026-06-18)
+
+### Problema Identificado
+O dashboard tem lista de transportadoras **hardcoded** em `MelhorEnvioConfig.tsx` linhas 23-31 (`CARRIER_CATALOG` com 7 carriers). Se o Melhor Envio adiciona/remove transportadoras, o dashboard fica desatualizado até redeploy.
+
+### Causa Raiz
+- Não existe endpoint no backend que busque transportadoras da API do Melhor Envio (`/api/v2/me/shipment/services` nunca é chamado)
+- Filtro `allowedCarriers` é lido do banco, mas as opções disponíveis são fixas no código frontend
+
+### Correção Planejada
+1. **Remover seleção de transportadoras do dashboard** — eliminar `CARRIER_CATALOG` e UI de toggle
+2. **Remover `allowedCarriers` do config** — não salvar mais no `config_json`
+3. **Remover filtro de transportadoras do `MelhorEnvioDriver`** — aceitar TODAS as opções da API
+4. **Manter apenas**: `zipCode`, `autoGenerateLabel`, `rules` (frete grátis via SpEL)
+5. Loja já faz filtro correto (`shippingUtils.ts`): menor preço + menor prazo + J3 Flex
+
+### Lição
+Catálogo de transportadoras deve ser **dinâmico** (API do Melhor Envio). Filtro de exibição já existe na loja (menor preço/prazo) — seleção manual no dashboard é redundante e causa dívida técnica.
+
+---
+
+## Fix - Tela branca em store e dashboard: arquivos .env ausentes (2026-06-18)
+
+### Problema Identificado
+Ambos os projetos frontend (store e dashboard) mostravam **tela branca** ao rodar `npm run dev`. Os navegadores exibiam erros `Cannot read properties of undefined (reading 'map')` em `orderService.ts` e `Cannot read properties of undefined (reading 'length')` em `Home.tsx`.
+
+### Causa Raiz
+Os projetos **não possuíam arquivos `.env`** com a variável `VITE_API_URL`. Sem ela, a API era chamada com base URL vazia/indefinida, causando falhas nas requisições e crash nos componentes que tentavam acessar dados de respostas undefined.
+
+### Correção
+Criados arquivos `.env` em ambos os projetos:
+- `store/.env` → `VITE_API_URL=http://localhost:8000`
+- `dashboard/.env` → `VITE_API_URL=http://localhost:8000`
+
+### Validação
+Problema sanado após adição dos arquivos .env.
+
+### Lição
+Projetos Vite + React que consomem APIs **precisam** de arquivo `.env` com `VITE_API_URL`. Sem essa variável, `axios.create({ baseURL: VITE_API_URL + '/api' })` resulta em baseURL `undefined/api`, causando falhas em todas as requisições e crash nos componentes que não tratam resposta undefined.
+
+---
+
 ## Fix - Imagens 404 (`/api/local-media`): lookup pela storage_key inteira amarrava ao scheme http/https (2026-06-12)
 
 ### Problema Identificado

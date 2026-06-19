@@ -64,7 +64,6 @@ class MelhorEnvioDriverDDTTest {
 		productId = UUID.randomUUID();
 		config = new HashMap<>();
 		config.put("zipCode", "01001-000");
-		config.put("allowedCarriers", Collections.emptyList());
 		config.put("rules", Map.of());
 
 		ProductEntity product = mock(ProductEntity.class);
@@ -381,7 +380,6 @@ class MelhorEnvioDriverDDTTest {
 		@DisplayName("[SI] T21: Config sem zipCode gera erro")
 		void calculate_WithoutZipCode_ShouldError() {
 			Map<String, Object> configNoZip = new HashMap<>();
-			configNoZip.put("allowedCarriers", Collections.emptyList());
 
 			List<Map<String, Object>> items = List.of(Map.of("productId", UUID.randomUUID(), "quantity", 1));
 

@@ -84,7 +84,13 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 		Map<String, Object> payload = new HashMap<>();
 		payload.put("service", Integer.parseInt(order.getShippingServiceId()));
 
-		// Remetente (Ateliê/Seller)
+		// Validar CEP do seller - deve estar configurado no banco
+		String sellerCep = (String) seller.get("cep");
+		if (sellerCep == null || sellerCep.trim().isEmpty()) {
+			throw new IllegalStateException("CEP do vendedor não configurado. Configure MELHOR_ENVIO_SELLER no dashboard.");
+		}
+
+		// Remetente (Ateliê/Seller) - dados devem vir configurados do banco
 		Map<String, Object> from = new HashMap<>();
 		from.put("name", seller.getOrDefault("name", "Ateliê Filhos de Aruanda"));
 		from.put("email", seller.getOrDefault("email", "contato@ateliefilhosdearuanda.com.br"));
@@ -95,7 +101,7 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 		from.put("district", seller.getOrDefault("district", ""));
 		from.put("city", seller.getOrDefault("city", ""));
 		from.put("state_abbr", seller.getOrDefault("state", ""));
-		from.put("postal_code", seller.getOrDefault("cep", "01001-000"));
+		from.put("postal_code", sellerCep);
 		payload.put("from", from);
 
 		// Destinatário (Cliente)

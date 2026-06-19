@@ -239,9 +239,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			String baseUrl = authService.getBaseUrl(providerName);
 
 			String originZipCode = DriverConfigReader.requireString(config, "zipCode");
-			List<String> allowedCarriers = (List<String>) config.getOrDefault("allowedCarriers",
-					java.util.Collections.emptyList());
-			log.info("[DEBUG] Melhor Envio - Transportadoras permitidas (config): {}", allowedCarriers);
+			log.info("[DEBUG] Melhor Envio - CEP de origem: {}", originZipCode);
 
 			String destinationZipCode = (String) request.get("cep");
 			List<Map<String, Object>> items = (List<Map<String, Object>>) request.getOrDefault("items",
@@ -336,30 +334,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			Map<String, Object> rules = (Map<String, Object>) config.get("rules");
 
         List<Map<String, Object>> filtered = responses.stream().filter(apiResponse -> apiResponse.get("error") == null)
-            .filter(apiResponse -> apiResponse.get("price") != null).filter(apiResponse -> {
-                if (allowedCarriers.isEmpty())
-                    return true;
-
-                String carrierName = apiResponse.get("name").toString().trim().toLowerCase();
-                String companyName = "";
-                if (apiResponse.get("company") instanceof Map) {
-                    Map<String, Object> company = (Map<String, Object>) apiResponse.get("company");
-                    if (company.get("name") != null) {
-                        companyName = company.get("name").toString().trim().toLowerCase();
-                    }
-                }
-
-                final String finalCarrier = carrierName;
-                final String finalCompany = companyName;
-
-                return allowedCarriers.stream().anyMatch(allowed -> {
-                    String allowedStr = allowed.trim().toLowerCase();
-                    // Match exato ou parcial no nome do serviço (ex: ".Package")
-                    // ou no nome da empresa (ex: "Jadlog")
-                    return finalCarrier.contains(allowedStr) || allowedStr.contains(finalCarrier)
-                        || finalCompany.contains(allowedStr) || allowedStr.contains(finalCompany);
-                });
-            }).map(apiResponse -> {
+            .filter(apiResponse -> apiResponse.get("price") != null).map(apiResponse -> {
                 Map<String, Object> option = new HashMap<>();
                 String name = apiResponse.get("name").toString();
 
