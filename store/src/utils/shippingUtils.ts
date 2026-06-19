@@ -19,12 +19,13 @@ export const formatProviderName = (provider: string, providerCode?: string): str
 };
 
 /**
- * Filtra as opções de frete para exibição na página do produto:
- * - todas as opções J3Flex são mantidas (quando disponíveis, fora do filtro);
- * - das demais (Melhor Envio), exibe apenas a mais barata e a mais rápida.
- * Quando a mais barata é também a mais rápida, ela aparece uma única vez.
+ * Filtra as opções de frete para exibição:
+ * - Sempre inclui a mais barata entre as transportadoras
+ * - Inclui a mais rápida se for diferente da mais barata
+ * - Se após isso só houver 1 opção, inclui a 2ª mais barata
+ * - Inclui J3Flex disponíveis até o limite de 3 opções no total
  * @param options lista de opções de frete vinda do backend.
- * @returns lista filtrada na ordem [mais barata, mais rápida, ...J3Flex].
+ * @returns lista filtrada na ordem [mais barata, mais rápida, ...J3Flex], max 3.
  */
 export const filterShippingOptions = (options: ShippingOption[]): ShippingOption[] => {
   const j3flexOptions = options.filter(option => option.providerCode === J3FLEX_PROVIDER_CODE);
@@ -37,10 +38,24 @@ export const filterShippingOptions = (options: ShippingOption[]): ShippingOption
     const fastest = carrierOptions.reduce((best, option) => (option.days < best.days ? option : best));
 
     selected.push(cheapest);
+
     if (fastest !== cheapest) {
       selected.push(fastest);
     }
+
+    if (selected.length < 2) {
+      const remaining = carrierOptions.filter(option => option !== cheapest);
+      if (remaining.length > 0) {
+        const secondCheapest = remaining.reduce((best, option) => (option.price < best.price ? option : best));
+        selected.push(secondCheapest);
+      }
+    }
   }
 
-  return [...selected, ...j3flexOptions];
+  for (const j3 of j3flexOptions) {
+    if (selected.length >= 3) break;
+    selected.push(j3);
+  }
+
+  return selected;
 };

@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 
 /**
  * DDT: J3FlexDriverDDTTest Matriz de dados para validação de driver J3Flex.
@@ -28,11 +29,14 @@ class J3FlexDriverDDTTest {
 	@Mock
 	private J3FlexCepService cepService;
 
+	@Mock
+	private JpaProductRepository productRepository;
+
 	private J3FlexDriver driver;
 
 	@BeforeEach
 	void setUp() {
-		driver = new J3FlexDriver(cepService);
+		driver = new J3FlexDriver(cepService, productRepository);
 	}
 
 	@ParameterizedTest(name = "{index} => {3}")

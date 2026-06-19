@@ -312,15 +312,17 @@ public class MelhorEnvioDriver implements ServiceDriver {
 				}
 			}
 
-			log.info("[DEBUG] Total de produtos para cotação: {}, Peso Total (g): {}",
+			log.info("[DEBUG] Total de produtos individuais: {}, Peso Total (g): {}",
 					productsPayload.size(), totalWeightGrams);
+
+			List<Map<String, Object>> consolidatedVolumes = consolidateIntoVolumes(productsPayload);
 
 			Map<String, Object> apiRequest = new HashMap<>();
 			apiRequest.put("from", Map.of("postal_code", originZipCode));
 			apiRequest.put("to", Map.of("postal_code", destinationZipCode));
-			apiRequest.put("products", productsPayload);
+			apiRequest.put("products", consolidatedVolumes);
 
-			log.info("[DEBUG] Melhor Envio - Payload preparado para API: {}", apiRequest);
+			log.info("[DEBUG] Melhor Envio - Volumes consolidados ({}) para API: {}", consolidatedVolumes.size(), apiRequest);
 
 			// 2. Chamada à API
 			List<Map<String, Object>> responses = melhorEnvioClient.calculate(baseUrl, token, apiRequest);
@@ -387,6 +389,76 @@ public class MelhorEnvioDriver implements ServiceDriver {
             log.error("[DEBUG] Erro no cálculo de frete Melhor Envio: {}", exception.getMessage(), exception);
             return error(exception.getMessage());
         }
+	}
+
+	private List<Map<String, Object>> consolidateIntoVolumes(List<Map<String, Object>> productsPayload) {
+		final BigDecimal maxKgPerVolume = new BigDecimal("30.0");
+		final BigDecimal minDimension = new BigDecimal("16");
+
+		BigDecimal totalWeightKg = BigDecimal.ZERO;
+		for (Map<String, Object> product : productsPayload) {
+			BigDecimal weight = (BigDecimal) product.get("weight");
+			int quantity = ((Number) product.get("quantity")).intValue();
+			totalWeightKg = totalWeightKg.add(weight.multiply(new BigDecimal(quantity)));
+		}
+
+		int volumeCount = totalWeightKg.divide(maxKgPerVolume, BigDecimal.ROUND_UP).intValue();
+		if (volumeCount < 1)
+			volumeCount = 1;
+
+		List<Map<String, Object>> volumes = new java.util.ArrayList<>();
+		List<Map<String, Object>> remaining = new java.util.ArrayList<>(productsPayload);
+
+		for (int volumeIdx = 0; volumeIdx < volumeCount; volumeIdx++) {
+			BigDecimal volWeight = BigDecimal.ZERO;
+			BigDecimal volVolume = BigDecimal.ZERO;
+			BigDecimal volInsurance = BigDecimal.ZERO;
+
+			java.util.Iterator<Map<String, Object>> iter = remaining.iterator();
+			while (iter.hasNext()) {
+				Map<String, Object> product = iter.next();
+				BigDecimal unitWeight = (BigDecimal) product.get("weight");
+				int quantity = ((Number) product.get("quantity")).intValue();
+				BigDecimal itemTotalWeight = unitWeight.multiply(new BigDecimal(quantity));
+
+				if (volWeight.add(itemTotalWeight).compareTo(maxKgPerVolume) <= 0 || volWeight.signum() == 0) {
+					BigDecimal pWidth = new BigDecimal(String.valueOf(product.get("width")));
+					BigDecimal pHeight = new BigDecimal(String.valueOf(product.get("height")));
+					BigDecimal pLength = new BigDecimal(String.valueOf(product.get("length")));
+					BigDecimal unitVolume = pWidth.multiply(pHeight).multiply(pLength);
+
+					volWeight = volWeight.add(itemTotalWeight);
+					volVolume = volVolume.add(unitVolume.multiply(new BigDecimal(quantity)));
+
+					BigDecimal unitInsurance = new BigDecimal(String.valueOf(product.get("insurance_value")));
+					volInsurance = volInsurance.add(unitInsurance.multiply(new BigDecimal(quantity)));
+
+					iter.remove();
+				}
+			}
+
+			if (volWeight.signum() == 0)
+				continue;
+
+			double totalVolCm3 = volVolume.doubleValue();
+			int cubeDim = (int) Math.ceil(Math.cbrt(totalVolCm3));
+			cubeDim = Math.max(cubeDim, minDimension.intValue());
+
+			Map<String, Object> volumeEntry = new HashMap<>();
+			volumeEntry.put("id", "volume-" + (volumeIdx + 1));
+			volumeEntry.put("width", cubeDim);
+			volumeEntry.put("height", cubeDim);
+			volumeEntry.put("length", cubeDim);
+			volumeEntry.put("weight", volWeight.setScale(3, BigDecimal.ROUND_HALF_UP));
+			volumeEntry.put("insurance_value", volInsurance.doubleValue());
+			volumeEntry.put("quantity", 1);
+			volumes.add(volumeEntry);
+
+			log.info("[DEBUG] Volume {}: {}kg, {}cm³ est., dimensão cúbica: {}cm",
+					(volumeIdx + 1), volWeight.setScale(1, BigDecimal.ROUND_HALF_UP), volVolume.longValue(), cubeDim);
+		}
+
+		return volumes;
 	}
 
 	private BigDecimal toBigDecimal(Object value) {

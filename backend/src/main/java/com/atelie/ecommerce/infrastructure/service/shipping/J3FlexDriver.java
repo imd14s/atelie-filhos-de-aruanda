@@ -2,22 +2,35 @@ package com.atelie.ecommerce.infrastructure.service.shipping;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceDriver;
 import com.atelie.ecommerce.infrastructure.serviceengine.util.DriverConfigReader;
 
 @Component
 public class J3FlexDriver implements ServiceDriver {
 
-	private final J3FlexCepService cepService;
+	private static final Logger log = LoggerFactory.getLogger(J3FlexDriver.class);
 
-	public J3FlexDriver(J3FlexCepService cepService) {
+	private final J3FlexCepService cepService;
+	private final JpaProductRepository productRepository;
+
+	private static final BigDecimal MAX_HEIGHT_CM = new BigDecimal("100");
+	private static final BigDecimal MAX_WEIGHT_KG = new BigDecimal("15");
+
+	public J3FlexDriver(J3FlexCepService cepService, JpaProductRepository productRepository) {
 		this.cepService = cepService;
+		this.productRepository = productRepository;
 	}
 
 	@Override
@@ -36,10 +49,11 @@ public class J3FlexDriver implements ServiceDriver {
 		boolean eligible = cepService.isEligible(postalCode);
 
 		if (!eligible) {
-			Map<String, Object> response = new HashMap<>();
-			response.put("eligible", false);
-			response.put("provider", "J3 Flex");
-			return response;
+			return ineligibleResponse();
+		}
+
+		if (!isWithinLimits(request)) {
+			return ineligibleResponse();
 		}
 
 		BigDecimal cost = DriverConfigReader.requireBigDecimal(config, "cost");
@@ -65,6 +79,66 @@ public class J3FlexDriver implements ServiceDriver {
 		response.put("free_shipping_min", freeShippingMin);
 
 		return response;
+	}
+
+	private Map<String, Object> ineligibleResponse() {
+		Map<String, Object> response = new HashMap<>();
+		response.put("eligible", false);
+		response.put("provider", "J3 Flex");
+		return response;
+	}
+
+	private boolean isWithinLimits(Map<String, Object> request) {
+		List<Map<String, Object>> items = (List<Map<String, Object>>) request.getOrDefault("items",
+				java.util.Collections.emptyList());
+
+		if (items.isEmpty())
+			return true;
+
+		BigDecimal totalWeightKg = BigDecimal.ZERO;
+
+		for (Object itemObj : items) {
+			UUID productId = null;
+			int quantity = 1;
+
+			if (itemObj instanceof Map) {
+				Map itemMap = (Map) itemObj;
+				Object productIdObj = itemMap.get("productId");
+				productId = (productIdObj instanceof UUID)
+						? (UUID) productIdObj
+						: UUID.fromString(productIdObj.toString());
+				Object quantityValue = itemMap.get("quantity");
+				quantity = (quantityValue instanceof Number) ? ((Number) quantityValue).intValue() : 1;
+			}
+
+			if (productId == null)
+				continue;
+
+			ProductEntity product = productRepository.findById(productId).orElse(null);
+			if (product == null)
+				continue;
+
+			BigDecimal height = product.getHeight();
+			if (height != null && height.compareTo(MAX_HEIGHT_CM) > 0) {
+				log.info("[J3Flex] Produto '{}' altura {}cm excede limite de {}cm para entrega por moto",
+						product.getTitle(), height, MAX_HEIGHT_CM);
+				return false;
+			}
+
+			BigDecimal weightGrams = product.getWeight();
+			if (weightGrams != null) {
+				BigDecimal weightKg = weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP);
+				totalWeightKg = totalWeightKg.add(weightKg.multiply(new BigDecimal(quantity)));
+			}
+		}
+
+		if (totalWeightKg.compareTo(MAX_WEIGHT_KG) > 0) {
+			log.info("[J3Flex] Peso total {}kg excede limite de {}kg para entrega por moto",
+					totalWeightKg.setScale(1, BigDecimal.ROUND_HALF_UP), MAX_WEIGHT_KG);
+			return false;
+		}
+
+		return true;
 	}
 
 	/**

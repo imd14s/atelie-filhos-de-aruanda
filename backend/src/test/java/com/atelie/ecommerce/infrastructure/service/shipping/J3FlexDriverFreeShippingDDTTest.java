@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 
 /**
  * DDT: valida a regra de frete grátis do J3Flex por valor mínimo de compra
@@ -32,11 +33,14 @@ class J3FlexDriverFreeShippingDDTTest {
 	@Mock
 	private J3FlexCepService cepService;
 
+	@Mock
+	private JpaProductRepository productRepository;
+
 	private J3FlexDriver driver;
 
 	@BeforeEach
 	void setUp() {
-		driver = new J3FlexDriver(cepService);
+		driver = new J3FlexDriver(cepService, productRepository);
 	}
 
 	@ParameterizedTest(name = "{index} => {4}")
