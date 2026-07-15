@@ -133,6 +133,8 @@ sequenceDiagram
 | `EmailTemplateService` | Gestão de templates |
 | `EmailConfigService` | Configuração SMTP/API |
 | `EmailSignatureService` | Gestão de assinaturas |
+| `EmailTemplateRenderer` | Geração de HTML do card com identidade visual (utilitário estático) |
+| `BrandPalette` | Constantes de cores/fontes da marca |
 | `MarketingMetricsService` | Métricas de marketing |
 | `ProductFavoriteService` | Gestão de favoritos |
 | `ProductQuestionService` | Gestão de perguntas |
@@ -172,6 +174,72 @@ sequenceDiagram
 - Limite de favoritos por usuário
 - Notificação de preço (quando habilitada)
 - Alerta de降价 (quando habilitada)
+
+## Card Layout e Identidade Visual
+
+Todos os e-mails transacionais utilizam um **card HTML centralizado** com a identidade visual da marca:
+
+| Elemento | Valor | Fonte |
+|----------|-------|-------|
+| Fundo externo | `#F7F7F4` | `--branco-off-white` (store/src/index.css) |
+| Header / Footer | `#0f2A44` | `--azul-profundo` |
+| Acento / CTAs | `#C9A24D` | `--dourado-suave` |
+| Fonte headings | `Playfair Display` | Google Fonts |
+| Fonte corpo | `Lato` | Google Fonts |
+| Largura do card | 600px max | Responsivo com fallback |
+
+### Títulos dos E-mails
+
+Os subjects foram atualizados para tom original e acolhedora. Os principais:
+
+| Tipo | Subject |
+|------|---------|
+| `ORDER_CONFIRM` | "Recebemos seu pedido #{{{order_id}}}" |
+| `ORDER_PAYMENT_CONFIRMED` | "Pagamento aprovado! Pedido #{{{order_id}}}" |
+| `ORDER_OUT_FOR_DELIVERY` | "Seu pedido #{{{order_id}}} está a caminho!" |
+| `ORDER_SHIPPED` | "Pedido #{{{order_id}}} foi enviado!" |
+| `ORDER_DELIVERED` | "Sua encomenda #{{{order_id}}} chegou!" |
+| `ORDER_CANCELLED` | "Pedido #{{{order_id}}} cancelado" |
+| `PAYMENT_REJECTED` | "Pagamento não aprovado - Pedido #{{{order_id}}}" |
+| `USER_VERIFY` | "Bem-vindo ao nosso Ateliê!" |
+| `PASSWORD_RESET` | "Redefinição de senha solicitada" |
+
+### Estrutura do Card
+
+```
+┌─ Fundo #F7F7F4 ──────────────────────────┐
+│  ┌─ Card #ffffff (600px max) ──────────┐  │
+│  │  ┌─ Header #0f2A44 ──────────────┐  │  │
+│  │  │  [logo]  Ateliê Filhos de     │  │  │
+│  │  │          Aruanda (título em    │  │  │
+│  │  │          #C9A24D)              │  │  │
+│  │  └────────────────────────────────┘  │  │
+│  │  ┌─ Body #ffffff ────────────────┐  │  │
+│  │  │  ● Saudação em Playfair       │  │  │
+│  │  │  ● Parágrafo em Lato          │  │  │
+│  │  │  ● Caixa de detalhes (#F7F7F4 │  │  │
+│  │  │    + borda #C9A24D)           │  │  │
+│  │  │  ● CTA dourado (se aplicável) │  │  │
+│  │  └────────────────────────────────┘  │  │
+│  │  ┌─ Signature (opcional) ────────┐  │  │
+│  │  │  (logo + dados do remetente)  │  │  │
+│  │  └────────────────────────────────┘  │  │
+│  │  ┌─ Footer #0f2A44 ─────────────┐  │  │
+│  │  │  Cancelar inscrição |        │  │  │
+│  │  │  Política de Privacidade      │  │  │
+│  │  └────────────────────────────────┘  │  │
+│  └──────────────────────────────────────┘  │
+└────────────────────────────────────────────┘
+```
+
+### Implementação
+
+- `EmailTemplateRenderer.java` — classe estática pura que gera o HTML completo.
+  - `renderLayout(body, logoUrl, frontendUrl, unsubscribeUrl, signatureHtml)` → card completo.
+  - `renderBody(type, context)` → corpo específico por `AutomationType` com placeholders `{{{...}}}`.
+- `BrandPalette.java` — constantes de cores e fontes centralizadas.
+- `CommunicationService.getDefaultTemplate(type, context)` — delega o conteúdo ao `renderBody()` e define os subjects.
+- `EmailService.sendEmail()` — envelopa conteúdo + assinatura no `renderLayout()`.
 
 ## Variáveis de Ambiente
 
