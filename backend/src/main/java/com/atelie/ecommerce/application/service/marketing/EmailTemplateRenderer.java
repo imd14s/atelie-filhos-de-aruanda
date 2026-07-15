@@ -149,13 +149,13 @@ public final class EmailTemplateRenderer {
      */
     public static String renderBody(final AutomationType type, final Map<String, Object> context) {
         return switch (type) {
-            case ORDER_CONFIRM          -> orderConfirmBody(context);
-            case ORDER_PAYMENT_CONFIRMED -> paymentConfirmedBody(context);
+            case ORDER_CONFIRM          -> orderConfirmBody();
+            case ORDER_PAYMENT_CONFIRMED -> paymentConfirmedBody();
             case ORDER_OUT_FOR_DELIVERY -> outForDeliveryBody(context);
             case ORDER_SHIPPED          -> shippedBody(context);
-            case ORDER_DELIVERED        -> deliveredBody(context);
-            case ORDER_CANCELLED        -> cancelledBody(context);
-            case PAYMENT_REJECTED       -> paymentRejectedBody(context);
+            case ORDER_DELIVERED        -> deliveredBody();
+            case ORDER_CANCELLED        -> cancelledBody();
+            case PAYMENT_REJECTED       -> paymentRejectedBody();
             case USER_VERIFY            -> userVerifyBody();
             case PASSWORD_RESET         -> passwordResetBody();
             case PASSWORD_CHANGE        -> passwordChangeBody();
@@ -177,7 +177,7 @@ public final class EmailTemplateRenderer {
     // Order bodies
     // -----------------------------------------------------------------------
 
-    private static String orderConfirmBody(final Map<String, Object> context) {
+    private static String orderConfirmBody() {
         return greeting("{{{customer_name}}}") +
                 paragraph("Recebemos o seu pedido <strong>#{{{order_id}}}</strong> com sucesso! " +
                         "Assim que o pagamento for confirmado, " +
@@ -186,7 +186,7 @@ public final class EmailTemplateRenderer {
                 signatureLine();
     }
 
-    private static String paymentConfirmedBody(final Map<String, Object> context) {
+    private static String paymentConfirmedBody() {
         return greeting("{{{customer_name}}}") +
                 paragraph("Seu pagamento para o pedido <strong>#{{{order_id}}}</strong> " +
                         "foi confirmado com sucesso!") +
@@ -216,7 +216,7 @@ public final class EmailTemplateRenderer {
         return body;
     }
 
-    private static String deliveredBody(final Map<String, Object> context) {
+    private static String deliveredBody() {
         return greeting("{{{customer_name}}}") +
                 paragraph("Seu pedido <strong>#{{{order_id}}}</strong> " +
                         "foi entregue com sucesso!") +
@@ -224,7 +224,7 @@ public final class EmailTemplateRenderer {
                         "Se puder, nos conte o que achou!");
     }
 
-    private static String cancelledBody(final Map<String, Object> context) {
+    private static String cancelledBody() {
         return greeting("{{{customer_name}}}") +
                 paragraph("Informamos que o seu pedido <strong>#{{{order_id}}}</strong> " +
                         "foi cancelado.") +
@@ -233,7 +233,7 @@ public final class EmailTemplateRenderer {
                         "que houve um erro, entre em contato conosco.");
     }
 
-    private static String paymentRejectedBody(final Map<String, Object> context) {
+    private static String paymentRejectedBody() {
         return greeting("{{{customer_name}}}") +
                 paragraph("Gostar\u00edamos de informar que houve um problema " +
                         "com o processamento do pagamento do seu pedido " +
