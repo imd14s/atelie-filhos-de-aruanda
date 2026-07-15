@@ -2,246 +2,285 @@
 
 ## Visão Geral e Objetivo de Negócio
 
-O sistema de **Marketing & Email** abrange todas as funcionalidades de comunicação com clientes: newsletter, campanhas de e-mail, automações (carrinho abandonado), favoritos, perguntas de produtos e métricas de marketing. Implementa arquitetura de comunicação assíncrona com fila de e-mails e retries automáticos.
+O sistema de **Marketing & Email** abrange todas as funcionalidades de comunicação com clientes: newsletter, campanhas de email, automação de carrinho abandonado, templates e assinaturas de email, cupons promocionais, favoritos e histórico de navegação. Implementa arquitetura assíncrona com fila de emails e retries automáticos.
 
 ### Problemas Resolvidos
 
-- Comunicação manual com clientes
-- E-mails não delivery por falta de retries
-- Sem automação de carrinho abandonado
-- Dificuldade em medir campanhas
+- Comunicação manual e sem escala com clientes
+- Sem automação de recuperação de carrinhos abandonados
+- Dificuldade em criar e gerenciar campanhas de email
+- Templates de email não padronizados
+- Sem métricas de marketing consolidadas
+- Gestão descentralizada de cupons
 
 ### Objetivos
 
-1. Gerenciar assinantes de newsletter
-2. Criar e enviar campanhas de e-mail
-3. Automatizar recuperação de carrinhos abandonados
-4. Permitir perguntas e respostas sobre produtos
-5. Registrar visualizações para métricas
+1. Gerenciar templates e assinaturas de email
+2. Criar e enviar campanhas de email com agendamento
+3. Recuperar carrinhos abandonados automaticamente
+4. Gerenciar newsletter com verificação dupla (double opt-in)
+5. CRUD de cupons promocionais
+6. Gestão de favoritos e histórico de navegação
+7. Métricas de marketing
 
-## Fluxo de Integração
+## Arquitetura / Fluxo
 
 ```mermaid
 sequenceDiagram
-    participant F as Frontend
-    participant B as Backend
-    participant E as Servidor SMTP/API
+    participant S as Store Frontend
+    participant D as Dashboard Admin
+    participant B as Backend API
+    participant EQ as Email Queue
+    participant SM as SMTP / Email Service
     participant DB as Banco de Dados
 
-    Note over F, B: Fluxo 1: Newsletter
-    F->>B: POST /api/newsletter/subscriptions
-    B->>DB: Cria assinante
-    B->>E: Envia email de boas-vindas (async)
-    B-->>F: Confirmação
+    Note over S, B: Fluxo 1: Newsletter
+    S->>B: POST /api/newsletter/subscriptions
+    B->>DB: Cria assinante (unverified)
+    B->>EQ: Email de verificação
+    S->>B: POST /api/newsletter/verifications
+    B->>DB: Marca como verified
 
-    Note over B, B: Fluxo 2: Fila de Email
-    B->>B: EmailCreatedEvent disparado
-    B->>B: EmailEventListener processa
-    B->>E: Envia email
-    B->>DB: Atualiza status (SENT/FAILED)
-    
-    alt Falha no envio
-        B->>B: Agenda retry (TaskScheduler)
-        B->>B: Tenta novamente após delay
-    end
+    Note over D, B: Fluxo 2: Campanhas
+    D->>B: POST /api/marketing/campaigns
+    B->>DB: Salva campanha
+    D->>B: PATCH /api/marketing/campaigns/{id} (START)
+    B->>EQ: Enfileira emails da campanha
 
-    Note over F, B: Fluxo 3: Carrinho Abandonado
-    F->>B: PUT /api/cart (abandona)
-    B->>DB: Registra abandoned cart
-    
-    Note over B, E: Fluxo 4: Automação
+    Note over EQ, SM: Fluxo 3: Envio
+    EQ->>SM: Envia email
+    SM-->>EQ: Sucesso/Falha
+    EQ->>DB: Atualiza status (SENT/FAILED)
+
+    Note over S, B: Fluxo 4: Carrinho Abandonado
+    S->>B: POST /api/cart (abandona)
     B->>B: AbandonedCartScheduler verifica
-    B->>E: Envia email recuperação
+    B->>EQ: Email de recuperação
+
+    Note over D, B: Fluxo 5: Cupons
+    D->>B: POST /api/admin/marketing/coupons
+    B->>DB: Cria cupom promocional
+    S->>B: POST /api/catalog/coupons/validations
+    B-->>S: Cupom válido/inválido
 ```
+
+## Projetos Envolvidos
+
+| Projeto | Responsabilidade |
+|---------|------------------|
+| **backend** | EmailTemplateService, EmailCampaignService, AbandonedCartService, NewsletterService, CouponService, FavoritesService |
+| **store (frontend)** | Newsletter form, favoritos, validação de cupom |
+| **dashboard (admin)** | Campanhas, templates, assinaturas, cupons, configurações |
 
 ## APIs REST
 
-### Newsletter (`/api/newsletter`) - RBAC: AUTHENTICATED (subscribe), ADMIN (manage)
+### Email Templates (`/api/marketing/email-templates`) - ADMIN/EMPLOYEE
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| POST | `/api/newsletter/subscriptions` | Inscrever na newsletter |
-| POST | `/api/newsletter/verifications` | Verificar token |
-| POST | `/api/newsletter/unsubscriptions` | Cancelar assinatura |
-| GET | `/api/newsletter/subscribers` | Listar assinantes (ADMIN) |
-| DELETE | `/api/newsletter/subscribers/{id}` | Remover assinante (ADMIN) |
+| GET | `/api/marketing/email-templates` | Listar templates |
+| POST | `/api/marketing/email-templates` | Criar template |
+| PUT | `/api/marketing/email-templates/{id}` | Atualizar template |
+| DELETE | `/api/marketing/email-templates/{id}` | Remover template |
 
-### Email Campaigns (`/api/marketing/campaigns`) - RBAC: ADMIN
+### Email Signatures (`/api/marketing/signatures`) - ADMIN/EMPLOYEE
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/marketing/signatures` | Listar assinaturas |
+| POST | `/api/marketing/signatures` | Criar assinatura |
+| PUT | `/api/marketing/signatures/{id}` | Atualizar assinatura |
+| DELETE | `/api/marketing/signatures/{id}` | Remover assinatura |
+
+### Email Campaigns (`/api/marketing/campaigns`) - ADMIN/EMPLOYEE
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
 | GET | `/api/marketing/campaigns` | Listar campanhas |
 | POST | `/api/marketing/campaigns` | Criar campanha |
-| POST | `/api/marketing/campaigns/{id}/send` | Disparar campanha |
+| PATCH | `/api/marketing/campaigns/{id}` | Atualizar campanha (START/CANCEL) |
+| PUT | `/api/marketing/campaigns/{id}` | Atualizar dados da campanha |
 | DELETE | `/api/marketing/campaigns/{id}` | Remover campanha |
 
-### Abandoned Cart (`/api/marketing/abandoned-cart`) - RBAC: ADMIN
+### Email Queue (`/api/marketing/email-queue`) - ADMIN
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/marketing/abandoned-cart/config` | Ver config |
-| PUT | `/api/marketing/abandoned-cart/config` | Atualizar config |
-| POST | `/api/marketing/abandoned-cart/recover` | Disparar recovery manual |
+| GET | `/api/marketing/email-queue` | Listar fila de emails |
+| POST | `/api/marketing/email-queue` | Adicionar email à fila |
+| DELETE | `/api/marketing/email-queue/{id}` | Remover email da fila |
 
-### Product Favorites (`/api/marketing/favorites`) - RBAC: CUSTOMER
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | `/api/marketing/favorites` | Listar favoritos |
-| POST | `/api/marketing/favorites` | Adicionar favorito |
-| DELETE | `/api/marketing/favorites/{id}` | Remover favorito |
-
-### Product Questions (`/api/marketing/questions`) - RBAC: CUSTOMER (ask), ADMIN (answer)
+### Email Settings (`/api/marketing/email-settings`) - Público
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/marketing/questions?productId={id}` | Listar perguntas |
-| POST | `/api/marketing/questions` | Fazer pergunta |
-| POST | `/api/marketing/questions/{id}/answer` | Responder (ADMIN) |
+| GET | `/api/marketing/email-settings` | Ver configurações de email |
+| POST | `/api/marketing/email-settings` | Salvar configurações |
 
-### Product View History (`/api/marketing/view-history`) - RBAC: CUSTOMER
+### Abandoned Carts (`/api/marketing/abandoned-carts`) - ADMIN/EMPLOYEE
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/marketing/view-history` | Histórico de visualizações |
-| POST | `/api/marketing/view-history` | Registrar visualização |
+| GET | `/api/marketing/abandoned-carts` | Listar carrinhos abandonados |
+| PUT | `/api/marketing/abandoned-carts` | Atualizar configuração |
 
-### Marketing Metrics (`/api/marketing/metrics`) - RBAC: ADMIN
+### Newsletter Subscriptions (`/api/newsletter/subscriptions`)
+
+| Método | Endpoint | Descrição | Acesso |
+|--------|----------|-----------|--------|
+| POST | `/api/newsletter/subscriptions` | Inscrever na newsletter | Authenticated |
+| DELETE | `/api/newsletter/subscriptions` | Cancelar inscrição (auth) | Authenticated |
+| GET | `/api/newsletter/subscriptions/status` | Status da inscrição | Authenticated |
+
+### Newsletter Management
+
+| Método | Endpoint | Descrição | Acesso |
+|--------|----------|-----------|--------|
+| POST | `/api/newsletter/verifications` | Verificar token de confirmação | Público |
+| POST | `/api/newsletter/unsubscriptions` | Cancelar inscrição (token) | Público |
+| GET | `/api/newsletter/subscribers` | Listar assinantes | ADMIN |
+| DELETE | `/api/newsletter/subscribers/{entityId}` | Remover assinante | ADMIN |
+
+### Marketing Coupons (`/api/admin/marketing/coupons`) - ADMIN
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/admin/marketing/coupons` | Listar cupons |
+| POST | `/api/admin/marketing/coupons` | Criar cupom |
+| PUT | `/api/admin/marketing/coupons/{id}` | Atualizar cupom |
+| PATCH | `/api/admin/marketing/coupons/{id}` | Atualizar parcial |
+| DELETE | `/api/admin/marketing/coupons/{id}` | Remover cupom |
+
+### Favorites (`/api/favorites`) - Authenticated
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/favorites` | Listar favoritos do usuário |
+| POST | `/api/favorites` | Adicionar favorito |
+| DELETE | `/api/favorites/{productId}` | Remover favorito |
+| GET | `/api/favorites/ranking` | Ranking de produtos favoritados (público) |
+
+### Product Questions (`/api/questions`) - Authenticated
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/questions` | Listar perguntas do usuário |
+| POST | `/api/questions` | Fazer pergunta |
+| GET | `/api/questions/product/{productId}` | Listar perguntas de um produto (público) |
+
+### History (`/api/history`) - Authenticated
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/history/my` | Histórico do usuário |
+| POST | `/api/history` | Registrar visualização |
+| DELETE | `/api/history/my` | Limpar histórico |
+
+### Marketing Metrics (`/api/marketing/metrics`) - Público
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
 | GET | `/api/marketing/metrics` | Métricas de marketing |
 
-### Email Queue (`/api/marketing/email-queue`) - RBAC: ADMIN
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | `/api/marketing/email-queue` | Listar fila |
-| POST | `/api/marketing/email-queue/retry` | Retry manual |
-
 ## Services
 
 | Service | Responsabilidade |
 |---------|------------------|
-| `NewsletterService` | Gestão de assinantes |
+| `EmailTemplateService` | CRUD de templates de email |
+| `EmailSignatureService` | CRUD de assinaturas de email |
 | `EmailCampaignService` | Criação e envio de campanhas |
-| `AbandonedCartService` | Recuperação de carrinhos |
-| `AbandonedCartScheduler` | Job agendado de verificação |
 | `EmailQueueService` | Gestão da fila de emails |
-| `EmailEventListener` | Processamento de eventos |
-| `EmailQueueJob` | Startup sweep de emails pendentes |
-| `EmailTemplateService` | Gestão de templates |
 | `EmailConfigService` | Configuração SMTP/API |
-| `EmailSignatureService` | Gestão de assinaturas |
-| `EmailTemplateRenderer` | Geração de HTML do card com identidade visual (utilitário estático) |
-| `BrandPalette` | Constantes de cores/fontes da marca |
-| `MarketingMetricsService` | Métricas de marketing |
+| `EmailTemplateRenderer` | Geração de HTML do card com identidade visual |
+| `NewsletterService` | Gestão de assinantes |
+| `AbandonedCartService` | Configuração e recuperação de carrinhos |
+| `AbandonedCartScheduler` | Job agendado de verificação |
+| `MarketingCouponService` | CRUD de cupons promocionais |
 | `ProductFavoriteService` | Gestão de favoritos |
 | `ProductQuestionService` | Gestão de perguntas |
 | `ProductViewHistoryService` | Histórico de visualizações |
+| `MarketingMetricsService` | Métricas de marketing |
 
 ## Regras de Negócio
 
-### 1. Fluxo de Newsletter
+### 1. Newsletter
 
-- Usuário pode assinar com email
-- Token de verificação enviado por email
-- Cancelamento via token (unsubscribe link)
-- Soft delete (assinado = false)
+- Assinatura requer autenticação
+- Token de verificação enviado por email (double opt-in)
+- Cancelamento via link com token ou via API autenticada
+- Soft delete (subscribed = false)
 
 ### 2. Fila de Emails
 
-- Arquitetura Zero-Polling (Push-based)
-- Eventos disparam emails diretamente
+- Arquitetura push-based (eventos disparam emails)
 - Falhas agendam retries via TaskScheduler
 - Startup sweep recupera emails pendentes
+- Status: PENDING, SENT, FAILED
 
-### 3. Abandoned Cart
+### 3. Carrinho Abandonado
 
 - Carrinho considerado abandonado após X horas (configurável)
 - Email de recuperação enviado automaticamente
-- Suporta múltiplas tentativas com intervals diferentes
+- Suporta múltiplos disparos com intervalos diferentes
 
 ### 4. Campanhas
 
-- Suporta segmentação por público
-- Templates HTML com variáveis
+- Status: DRAFT, SCHEDULED, SENDING, SENT, CANCELLED
+- Templates HTML com variáveis de contexto
 - Agendamento de envio
-- Métricas de delivery (enviado, aberto, clicado)
+- Métricas de delivery
 
-### 5. Favoritos
+### 5. Cupons Promocionais
 
-- Limite de favoritos por usuário
-- Notificação de preço (quando habilitada)
-- Alerta de降价 (quando habilitada)
+- Tipos: PERCENTAGE, FIXED_AMOUNT
+- Validade configurável (data início/fim)
+- Limite de uso (maxUses)
+- Valor mínimo de pedido (minOrderValue)
 
-## Card Layout e Identidade Visual
+### 6. Favoritos
 
-Todos os e-mails transacionais utilizam um **card HTML centralizado** com a identidade visual da marca:
+- Lista pessoal por usuário
+- Ranking público de produtos mais favoritados
 
-| Elemento | Valor | Fonte |
-|----------|-------|-------|
-| Fundo externo | `#F7F7F4` | `--branco-off-white` (store/src/index.css) |
-| Header / Footer | `#0f2A44` | `--azul-profundo` |
-| Acento / CTAs | `#C9A24D` | `--dourado-suave` |
-| Fonte headings | `Playfair Display` | Google Fonts |
-| Fonte corpo | `Lato` | Google Fonts |
-| Largura do card | 600px max | Responsivo com fallback |
+### 7. Identidade Visual dos Emails
 
-### Títulos dos E-mails
+| Elemento | Valor |
+|----------|-------|
+| Fundo externo | `#F7F7F4` |
+| Header/Footer | `#0f2A44` |
+| Acento/CTAs | `#C9A24D` |
+| Fonte headings | `Playfair Display` |
+| Fonte corpo | `Lato` |
+| Largura do card | 600px max |
 
-Os subjects foram atualizados para tom original e acolhedora. Os principais:
+## Frontend Components
 
-| Tipo | Subject |
-|------|---------|
-| `ORDER_CONFIRM` | "Recebemos seu pedido #{{{order_id}}}" |
-| `ORDER_PAYMENT_CONFIRMED` | "Pagamento aprovado! Pedido #{{{order_id}}}" |
-| `ORDER_OUT_FOR_DELIVERY` | "Seu pedido #{{{order_id}}} está a caminho!" |
-| `ORDER_SHIPPED` | "Pedido #{{{order_id}}} foi enviado!" |
-| `ORDER_DELIVERED` | "Sua encomenda #{{{order_id}}} chegou!" |
-| `ORDER_CANCELLED` | "Pedido #{{{order_id}}} cancelado" |
-| `PAYMENT_REJECTED` | "Pagamento não aprovado - Pedido #{{{order_id}}}" |
-| `USER_VERIFY` | "Bem-vindo ao nosso Ateliê!" |
-| `PASSWORD_RESET` | "Redefinição de senha solicitada" |
+### Store (Frontend)
 
-### Estrutura do Card
+- **NewsletterForm**: Formulário de inscrição
+- **FavoritesPage**: Lista de favoritos do usuário
+- **ProductQuestions**: Seção de perguntas na página do produto
+- **HistoryPage**: Histórico de navegação
+- **marketingService**: subscribeNewsletter, unsubscribeNewsletter, validateCoupon, getAvailableCoupons
 
-```
-┌─ Fundo #F7F7F4 ──────────────────────────┐
-│  ┌─ Card #ffffff (600px max) ──────────┐  │
-│  │  ┌─ Header #0f2A44 ──────────────┐  │  │
-│  │  │  [logo]  Ateliê Filhos de     │  │  │
-│  │  │          Aruanda (título em    │  │  │
-│  │  │          #C9A24D)              │  │  │
-│  │  └────────────────────────────────┘  │  │
-│  │  ┌─ Body #ffffff ────────────────┐  │  │
-│  │  │  ● Saudação em Playfair       │  │  │
-│  │  │  ● Parágrafo em Lato          │  │  │
-│  │  │  ● Caixa de detalhes (#F7F7F4 │  │  │
-│  │  │    + borda #C9A24D)           │  │  │
-│  │  │  ● CTA dourado (se aplicável) │  │  │
-│  │  └────────────────────────────────┘  │  │
-│  │  ┌─ Signature (opcional) ────────┐  │  │
-│  │  │  (logo + dados do remetente)  │  │  │
-│  │  └────────────────────────────────┘  │  │
-│  │  ┌─ Footer #0f2A44 ─────────────┐  │  │
-│  │  │  Cancelar inscrição |        │  │  │
-│  │  │  Política de Privacidade      │  │  │
-│  │  └────────────────────────────────┘  │  │
-│  └──────────────────────────────────────┘  │
-└────────────────────────────────────────────┘
-```
+### Dashboard Admin
 
-### Implementação
+- **EmailTemplatesPage**: CRUD de templates
+- **EmailSignaturesPage**: CRUD de assinaturas
+- **CampaignsPage**: CRUD e disparo de campanhas
+- **EmailQueuePage**: Visualização e gestão da fila
+- **AbandonedCartConfigPage**: Configuração de carrinho abandonado
+- **CouponsPage**: CRUD de cupons promocionais
+- **NewsletterSubscribersPage**: Lista de assinantes
 
-- `EmailTemplateRenderer.java` — classe estática pura que gera o HTML completo.
-  - `renderLayout(body, logoUrl, frontendUrl, unsubscribeUrl, signatureHtml)` → card completo.
-  - `renderBody(type, context)` → corpo específico por `AutomationType` com placeholders `{{{...}}}`.
-- `BrandPalette.java` — constantes de cores e fontes centralizadas.
-- `CommunicationService.getDefaultTemplate(type, context)` — delega o conteúdo ao `renderBody()` e define os subjects.
-- `EmailService.sendEmail()` — envelopa conteúdo + assinatura no `renderLayout()`.
+## Security Considerations
 
-## Variáveis de Ambiente
+- Endpoints de administração de marketing protegidos por role ADMIN/EMPLOYEE
+- Newsletter unsubscribe público via token (proteção contra remoção em massa)
+- Email settings GET é público (para configuração do frontend), POST é autenticado
+- Rate limiting em endpoints de newsletter e contato
+
+## Environment Variables
 
 | Variável | Descrição | Obrigatório |
 |----------|-----------|-------------|
@@ -252,20 +291,6 @@ Os subjects foram atualizados para tom original e acolhedora. Os principais:
 | `ABANDONED_CART_HOURS` | Horas para considerar abandono | Não |
 | `EMAIL_RETRY_ATTEMPTS` | Tentativas de retry | Não |
 
-## Testes DDT
-
-### Cenários de Sucesso
-- [CF] Inscrever na newsletter
-- [CF] Cancelar inscrição
-- [CF] Criar e enviar campanha
-- [CF] Adicionar favorito
-- [CF] Fazer pergunta sobre produto
-
-### Cenários de Falha
-- [FE] Email duplicado
-- [FE] Template não encontrado
-- [FI] Servidor SMTP indisponível
-
 ---
 
 ## Bloco para MASTER_INDEX.md
@@ -274,5 +299,5 @@ Os subjects foram atualizados para tom original e acolhedora. Os principais:
 ### 📧 Marketing & Email
 - **Arquivo:** `docs/spec/marketing-email.md`
 - **Domínio:** Marketing
-- **Descrição:** Newsletter, campanhas, automações, favoritos, perguntas e métricas de marketing
+- **Descrição:** Newsletter, campanhas de email, templates, assinaturas, carrinho abandonado, cupons, favoritos e métricas
 ```

@@ -352,10 +352,17 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 ---
 
-*Este documento é a Fonte da Verdade de QA. Última atualização: 2026-05-01 (Padronização).*
+*Este documento é a Fonte da Verdade de QA. Última atualização: 2026-07-15 (Especs Global).*
 
-**Notas da Sprint 14 (Atual):**
-- ✅ **Creator Program**: Backend 100% implementado com suporte a comissões e cupons dinâmicos.
+**Notas da Sprint 15 (Specs Global Atual):**
+- ✅ **Renomeado**: `creator-program.md` → `affiliate-program.md` (alinhado com codebase).
+- ✅ **Atualizados**: 14 specs existentes com endpoints reais, RBAC, frontends e regras de negócio.
+- ✅ **Criados**: 7 novas specs (auth-user, catalog, cart, orders, shipping, blog, seo).
+- ✅ **Total de specs**: 21 documentos cobrindo toda a arquitetura do ecossistema.
+- ✅ **Cada spec**: generalista, cobre backend, store e dashboard, com diagramas mermaid.
+
+**Notas da Sprint 14:**
+- ✅ **Affiliate Program**: Backend 100% implementado com suporte a comissões e cupons dinâmicos.
 - ✅ **Expansão E2E**: Total de 404 cenários cobertos (293 Store + 111 Dashboard).
 - ✅ **Segurança**: Auditoria de RBAC concluída para novos endpoints administrativos.
 - ✅ **Monetização**: Especificação do Google AdSense integrada ao mapa de testes.

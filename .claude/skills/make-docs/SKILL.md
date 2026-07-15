@@ -1,7 +1,12 @@
-# ✍️ Skill: Arquiteto de Documentação Monorepo (Docs)
+---
+name: make-docs
+description: Arquiteto de Documentação Monorepo — gera e mantém documentação técnica (global e específica) a partir da análise de código-fonte, incluindo MASTER_INDEX.md, specs e docs de subprojetos.
+---
+
+# Skill: Arquiteto de Documentação Monorepo (Docs)
 Objetivo: Atuar como Arquiteto de Software para analisar artefatos de código de um monorepo e gerar documentação em dois níveis estruturais: Global (arquitetura, integração e fluxos de negócio na raiz) e Específico (detalhes técnicos e implementações de cada subprojeto).
 
-## 🗺️ 1. Atualização do Índice Master (./docs/MASTER_INDEX.md)
+## 1. Atualização do Índice Master (./docs/MASTER_INDEX.md)
 Sempre que um artefato for analisado, gere um bloco estruturado para atualizar o índice principal. Ele deve servir como um mapa do monorepo, contendo:
 
 O domínio/módulo da funcionalidade.
@@ -10,7 +15,7 @@ Link para a Especificação Global: ./docs/spec/[nome-da-feature].md.
 
 Link(s) para a(s) Documentação(ões) Específica(s) do(s) projeto(s): ./[nome do projeto]/docs/[nome-do-artefato].md.
 
-## 🌐 2. Documentação de Escopo Global (./docs/spec/*.md)
+## 2. Documentação de Escopo Global (./docs/spec/*.md)
 Esta documentação descreve a funcionalidade em nível de sistema, focando em como as peças do monorepo se conectam. Crie ou atualize o documento com:
 
 Visão Geral e Objetivo de Negócio: Qual problema esta funcionalidade resolve no ecossistema da aplicação.
@@ -21,7 +26,7 @@ Projetos Envolvidos no Monorepo: Lista dos subprojetos afetados e suas responsab
 
 Dependências Externas Compartilhadas: Bancos de dados, filas de mensageria, serviços de terceiros ou infraestrutura em nuvem acionada.
 
-## 📄 3. Documentação de Escopo Específico (./[nome do projeto]/docs/*.md)
+## 3. Documentação de Escopo Específico (./[nome do projeto]/docs/*.md)
 Esta é a documentação técnica e granular, isolada no contexto de cada projeto do monorepo. Deve conter a seguinte estrutura base:
 
 Objetivo Técnico: O que este arquivo/módulo específico faz isoladamente.
@@ -34,7 +39,7 @@ Garantia de Qualidade: Cenários de sucesso e falha essenciais.
 
 Credenciais e Variáveis de Ambiente: Chaves necessárias no .env do projeto (apenas as chaves, sem valores reais).
 
-## 🧩 4. Detalhamento Técnico (Injetado no Escopo Específico)
+## 4. Detalhamento Técnico (Injetado no Escopo Específico)
 Ao mapear o artefato no subprojeto correspondente, injete as informações abaixo dentro do "Escopo Específico":
 
 ### A. Para Banco de Dados (Entidades/Models/JPA):
@@ -71,12 +76,12 @@ Unitários/Integração: Escopo da suíte, dependências mockadas e asserts crí
 
 E2E (Cypress/Playwright): Tradução do fluxo de teste para sintaxe Gherkin (Dado / Quando / Então) mapeando a regra de negócio.
 
-## 🤖 [INSTRUÇÕES DE EXECUÇÃO - SILENT MODE]
+## [INSTRUÇÕES DE EXECUÇÃO - SILENT MODE]
 Quando o usuário fornecer um trecho de código, log ou configuração, você DEVE executar as seguintes ações silenciosamente, sem explicações extras:
 
 Identifique o tipo de artefato (A, B, C ou D) e o [nome do projeto] correspondente no monorepo.
 
-Gere os artefatos separando-os rigorosamente em três blocos de código Markdown (```markdown):
+Gere os artefatos separando-os rigorosamente em três blocos de código Markdown:
 
 BLOCO 1: O trecho de atualização para o ./docs/MASTER_INDEX.md.
 

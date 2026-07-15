@@ -1,210 +1,1339 @@
-#  Feature aruanda_versão_0.4
+# Tasks — Correção do Frete (Checkout)
 
-# fase 1 (CONCLUÍDA ✅)
-todas essas atualizações voce tem permissão para atualizar os tests.
-[x] caso a variavel não contenha cor ou tamanho, o tamanho default, unico, cor não tem default pois o produto não tem cor predominante logo é um campo descartado, o slug fica com titulo + tamanho, é imposivel produtos cor, tamaho e tituros iguais, verificar se a logica do projeto condiz com isso.
-[x] corrigir as url para padrão portugues manter em ingles apenas palaves que ja foram adotadas como login, cookies, etc.
-[x] busca urls que não estão usando slog como caminho e corrigir ex: categorias esta usando id na url.
-[x] melhorar a busca serch para encontra produtos quando digitado saia roza, encontra mesmo que não contenho roza no titulo porem tem na cor mesma logica pelo tamanho, em outras paravras adicionar o titulo da variavel, cor e tamanho no include da busca do heard.
-[x] na fita e em todos os lugares que fala do frete gratis e informa o servico de frete, J3 Flex remova o nome J3 flex exemplo: de:Frete Grátis para regiões selecionadas com J3 Flex . para: Frete Grátis para regiões selecionadas.
+## Metodologia
+- Workflow: BD → tests backend → backend → tests frontend → frontend (fonte da verdade)
+- Nunca modificar testes
+- Nunca modificar backend sem autorização explícita
 
-[x] o carrinho deve conte a mesma logica de frete gratis. quando tiver disponibilidade da j3 flex exibir a barra de progresso caso não tenha chegado na meta, exibir com a mensagem, caso tenha chegado exibr o valor correto gratis, não o valor 0,00, quando o valor total alterar devido adicionar ou remover produto o frete deve ser recaulculado.
+---
 
+## HIGH PRIORITY
 
-[x] as url das categorias devem ser montadas com slug não com id.
+### BUG#1 — CartDrawer → CheckoutPage: estado `cep` perdido na navegação
 
-[x] iniciar uma auditoria nos tests referente aos cupoms para identificar se ha tests com falso possitios, tests com construção fraca, tests que mockan muitos dados e não valida a logica e conta. (achados na seção "Auditoria de cupom — achados" abaixo)
+**Problema:**
+`CartDrawer.tsx:309` navega com `{ shippingSelected, cepCode }`.
+`CheckoutPage.tsx:74` destrutura `{ shippingSelected, cep }`.
+`cep` é sempre `undefined` quando o usuário vem do CartDrawer.
 
-[x] modificar o metodo de cobra disconto agora os discontos devem ser somados para poder ser discontado, ex: pix 5% bemvindo 25% disconto de 30%. (branch fix/desconto-aditivo — backend.sh + FE jest/tsc verdes; aguardando merge)
-    - Hoje o desconto é COMPOSTO, não somado: PIX incide sobre (subtotal − cupom). `CouponDiscountPolicy` define `MAX_TOTAL_DISCOUNT_PERCENT = 0.2875` (0.25 + 0.05*0.75) e o FE (`store/src/utils/checkoutCalculations.ts:calculatePixDiscount`) usa `base = subtotal − couponDiscount`.
-    - Novo comportamento: descontos ADITIVOS → cupom 25% + PIX 5% = 30% sobre o subtotal cheio.
-    - Pontos a alterar (fonte de verdade = backend): (1) `CouponDiscountPolicy.MAX_TOTAL_DISCOUNT_PERCENT` 0.2875 → 0.30 e `calculateEffectiveCap` (PIX deixa de multiplicar por 0.75); (2) `formatCapPercent` "28,75%" → "30%"; (3) a conta de cobrança real em `OrderService.createOrder` (PIX sobre subtotal, não sobre subtotal−cupom); (4) FE `calculatePixDiscount` (base = subtotal cheio); (5) atualizar testes que travam 28,75%: `CouponServiceDDTTest.DiscountCapDDT` e `checkoutCalculations.test.ts`.
+**Impacto:**
+Visitantes (sem endereço salvo) vindos do CartDrawer não têm o cálculo automático de frete ao carregar o Checkout. A linha `if (cep) handleCalculateShipping(cep)` em `initCheckout` (line 288) nunca executa. Usuário precisa digitar o CEP manualmente para ver opções de frete.
 
-# Auditoria de cupom — achados (2026-06-09)
-Crivo: (a) falso positivo — passa pelo motivo errado; (b) construção fraca — assere pouco/tautologia; (c) over-mock — a regra real nunca roda; (d) rótulo falso — [SI]/[SA] sem o ataque correspondente.
-> Todos os 12 corrigidos na branch `fix/coupon-tests-audit` (125/125 nas 7 classes tocadas; backend.sh verde; mergeada na dev em 2026-06-10).
+**Arquivos:**
+- `store/src/components/CartDrawer.tsx:309`
+- `store/src/pages/CheckoutPage.tsx:74`
 
-## 🔴 Crítico — a regra real nunca executa / conta não validada
-[x] C1. `backend/.../api/marketing/CouponDDTTest.java:49-91` — controller test com regras de negócio INVENTADAS ("Desconto não pode ser maior que 100%", "Cupom expirado", "Valor mínimo de compra não atingido"…) que não existem no `CouponService`; o serviço é `@MockBean` devolvendo os resultados fabricados → assere que o mock devolve o que mandaram. `expectedHttpStatus` sempre 200 (decorativo); `$.discountAmount` só `.exists()`.
-[x] C2. `backend/.../service/subscription/SubscriptionCouponServiceDDTTest.java:69-73` — o teste calcula `isValid` no próprio corpo e faz `when(coupon.isValid()).thenReturn(isValid)`; o `SubscriptionCouponEntity.isValid()` de produção nunca executa (lógica reimplementada no teste).
-[x] C3. Desconto de cupom de AFILIADO sem asserção de valor — `AffiliateCouponServiceImpl.validate` calcula `cartTotal*%/100` (5% de 100 = 5,00); `AffiliateCouponServiceDDTTest.java:179-184` chama 5x e assere só `valid()`, nunca `discountAmount()`.
-[x] C4. `backend/.../service/marketing/CouponServiceTest.java:96-106` (`validate_Ddt`) — monta o cupom sem `type`/`value` → `calculateDiscount` retorna ZERO em todos os 15 cenários; o teste só checa `valid()`/`message()`, nunca a conta.
+**Correção sugerida:**
+Renomear `cepCode` para `cep` no `navigate()` do CartDrawer (linha 309), OU renomear a desestruturação no CheckoutPage para `cepCode`.
 
-## 🟡 Construção fraca — smoke test disfarçado de DDT
-[x] W1. `backend/.../api/marketing/CouponControllerTest.java:90-112` — mocka `CouponValidationResult` e o mapper, assere só `status().isOk()` + `verify`; não checa corpo (valid/discount/finalTotal). Os 3 cenários têm asserções idênticas.
-[x] W2. `backend/.../persistence/marketing/CouponRepositoryTest.java:62-70` — casos de erro esperam `Exception.class` (tipo mais amplo); passaria por qualquer falha, não prova que foi a CHECK constraint de valor.
-[x] W3. `SubscriptionCouponServiceDDTTest.java:249-263` (`generateCoupons`) — assere só `result.size()`; desconto (10%) e validade (30d) do plano nunca conferidos nos cupons gerados.
+---
 
-## 🟠 Rótulo de segurança falso / tautologia
-[x] S1. `backend/.../domain/affiliate/model/AffiliateCouponDDTTest.java:143-152` ([SI]) — "teste XSS" com `code("TESTCODE")`, sem payload e sem asserção de XSS.
-[x] S2. `SubscriptionCouponServiceDDTTest.java:127-130` ([SI]) — SQLi/XSS com `couponExists=false` → só "não encontrado", igual a typo; repositório mockado, nenhuma defesa de injeção roda.
-[x] S3. `SubscriptionCouponServiceDDTTest.java:191-192` (T04 [SA]) — nome diz "bloquear cupom de outra assinatura" mas o teste espera sucesso (`isValid=true`).
-[x] S4. Campos decorativos nunca aseridos — `securityLevel`/`expectedErrorType` em `CouponServiceTest.java:90` e enum `SecurityLevel` em `SubscriptionCouponServiceDDTTest.java:38`. Efeito: em `CouponServiceTest`, "Dono diferente" (l.156) e "Cupom exclusivo" (l.170) têm inputs idênticos → duplicata.
-[x] S5. `AffiliateCouponDDTTest` T01–T04 e T21–T23 — tautologias de builder (`builder().x(v)` → `assertEquals(v, getX())`).
+### BUG#2 — MelhorEnvioDriver perde campo `id` na filtragem de opções
 
-## 🟢 Bem construídos (referência do que está certo — não mexer)
-- `CouponServiceDDTTest.validateDDT:576-587` (discountAmount exato) e `DiscountCapDDT:1462-1584` (cap PIX/não-PIX, boundaries, replay FRETE15).
-- `CouponEntityTest` (defaults `onCreate`), `checkoutCalculations.test.ts` (money math FE), `marketingService.test.ts` (normalização de contrato), `CouponModal.test.tsx` (boundary 25%/R$15), auth de controller (401 anônimo).
+**Problema:**
+`MelhorEnvioDriver.java:337-367`: o `.map()` cria um novo `HashMap<String, Object>` para cada opção, mas **não copia o campo `id`** da resposta da API do Melhor Envio. Só copia: `name`, `price`, `original_price`, `delivery_time`, `free_shipping`.
 
-# fase 2
+**Impacto:**
+`ShippingService.java:90-92` usa `shippingOption.get("id")` que retorna `null`, caindo no fallback para `shippingOption.get("name")`. O `id` do `ShippingOptionVO` vira o nome da transportadora (ex: "Correios PAC") em vez do ID numérico da API (ex: "1").
 
-[x] adicionar um editor de imagem para mudar o formato para webp e adicionar uma marca dagua no canto INFERIOR direito. (branch feat/product-image-watermark-webp — backend.sh verde; mergeada na dev)
-    - ImageProcessingService: recebe a imagem do produto/variante, aplica o logo (classpath:logo.png) como marca d'água no canto inferior direito com opacidade 80% ANTES de converter para WebP (mais leve, qualidade preservada).
-    - Implementado com Scrimage (já no pom) em vez de Thumbnailator — Thumbnailator não escreve WebP; Scrimage faz watermark + encode WebP nativo (cwebp/dwebp).
-    - Escopo: só imagens de produto/variante via MediaStorageProvider.uploadProductImage(); vídeos e demais mídias (review/blog/perfil) seguem upload() cru. Decisão pelo MIME (shouldProcess).
-    - Posição definida como inferior direito (a spec original dizia superior; ajustado por decisão do usuário em 2026-06-10).
-    - Removidos os fallbacks de localhost de application.yml/@Value (env vars obrigatórias; .env provê os valores em dev/prod).
-    - Testes: ImageProcessingServiceDDTTest (magic bytes WebP, posição, dimensões, resiliência); MediaStorageIntegrationTest passou a usar JPEG real no fixture (o upload agora decodifica a imagem).
+**Arquivos:**
+- `backend/.../infrastructure/service/shipping/MelhorEnvioDriver.java:337-367`
 
-# fase 3
+**Correção sugerida:**
+Adicionar `option.put("id", apiResponse.get("id"))` no mapa de opção filtrada (antes de `return option` na linha 366).
 
-[x] correção do pagamento uma compra de 129 frete 8,89, desconto cupom 32,25, desconto pix 6,45.  total: 99,19, como gerol uma conta de 100,80, todos os tests referentes a processo de pagamento estão comprometidos, é inaceitavel ter tests verdes com esse erro grotesco de logica, isso é pagamento os valores devem ser extritamente verdadeiros, os tests devem ser restritivos para garantir funcionalidade. os tests devem garantir que os calculos estão sendo feito com precisão estamos trabalhando com dinheiro prioridade maxima, todos os tests de ecosistema do pagamento devem ser revisto com olhar de um profissional.
-    (branch fix/payment-tests-money-audit — mergeada na dev; trava do cálculo aditivo com dente + corte de 53 testes redundantes)
+---
 
-## Diagnóstico (Fase 3)
-- O bug do dinheiro JÁ estava corrigido na `dev`: a lógica é ADITIVA (merge `e713b4cd`). O caminho atual gera **99,19**, não 100,80. O 100,80 era o cálculo COMPOSTO anterior (PIX 5% sobre `subtotal − cupom`).
-  - Fonte de verdade: `OrderService.createOrder` (PIX sobre `totalOrder` cheio), `Order.getFinalTotal` = `subtotal + frete − desconto`, `CouponService.calculateDiscount` (percentual), `CheckoutService` envia `getFinalTotal` ao gateway. FE: `checkoutCalculations.ts`.
-- O problema real eram **testes frouxos**: ficavam verdes durante o bug porque mockavam a camada da conta e/ou nunca travavam o valor EXATO quando cupom PERCENTUAL e PIX se combinam.
+### BUG#3 — OrderService fallback silencioso aceita frete do frontend sem validação
 
-## Correções aplicadas (endurecimento com "dente")
-- [x] `OrderServiceTest.MoneyScenario` — novo **M07** (cupom 25% = 32,25 + PIX 5% sobre 129 cheio = 6,45 → desc 38,70 / final 99,19). Dente: mutação para PIX composto quebra M02/M06/M07 com 100,80. 38,70 = teto PIX (30% de 129) → cobre a fronteira do cap.
-- [x] `CheckoutFlowIntegrationDDTTest.pixWithPercentageCoupon_chargesAdditiveFinalTotal_notCompound` — integração REAL (Checkout+Order+Payment); assere `saved.getFinalTotal()` E captura o `PaymentRequest` para travar que o valor REALMENTE cobrado no gateway == 99,19 (Zero-Trust de valor).
-- [x] FE `checkoutCalculations.test.ts` — caso numérico exato do incidente (subtotal 129, frete 8,89, cupom 25%, PIX 5% → 99,19).
-- [x] `PaymentServiceDDTTest` (W → corrigido) — happy-path PIX e cartão agora travam, via ArgumentCaptor, que o gateway é cobrado EXATAMENTE o valor solicitado (`getAmount()`).
+**Problema:**
+`OrderService.java:215-218`: se o recálculo de frete lançar exceção, o `catch` atribui `recalculatedShippingCost = request.shippingCost()` — o valor enviado pelo frontend — **sem nenhuma validação ou comparação**.
 
-## Auditoria quantitativa (por que a suíte ficava verde com o bug)
-- **~950 testes de pagamento; só ~26 verificavam a aritmética do dinheiro** (valor exato de desconto/finalTotal/valor cobrado). O resto valida entrada inválida, exceções, segurança, boundary e plumbing — nada disso pega 100,80 vs 99,19.
-- Provas: `CouponServiceDDTTest` (130 testes, só ~4 asseram `discountAmount` exato); `PaymentServiceDDTTest` (50) + `PaymentProcessingDDTTest` (50) testavam o MESMO `PaymentService` sem travar o valor cobrado; 73 linhas `assertThrows`; `AffiliateCouponDDTTest` com tautologias de Lombok.
+**Impacto:**
+Quebra o princípio Zero Trust. Um frontend comprometido (ou interceptação de rede) pode enviar qualquer valor de frete sem o servidor verificar.
 
-## Consolidação (corte de redundância — autorizado)
-- [x] **Removido `PaymentProcessingDDTTest` (50 testes)** — matriz paralela e mais fraca do mesmo `PaymentService`; cobertura subsumida por `PaymentServiceDDTTest` + `MercadoPagoGatewayAdapterDDTTest`/`MercadoPagoPaymentWebhookDDTTest`. Nenhuma cobertura real perdida.
-- [x] **`AffiliateCouponDDTTest`**: removido bloco `BasicMethods` (builder/toString/equals — testavam Lombok). Mantida a validação real de desconto máximo (5%).
-- Validação final: backend **4148 → 4095 testes (−53), 0 falhas**; checkstyle/PMD limpos; FE jest/typecheck/lint limpos. **Nenhuma alteração de produção.**
+**Arquivos:**
+- `backend/.../application/service/order/OrderService.java:215-218`
 
-## Achados registrados — over-mock aceito como ORQUESTRAÇÃO (não validam dinheiro; conta real coberta acima)
-- (O) `CheckoutServiceDDTTest` — mocka `orderService.createOrder`; testa orquestração e só assere `status`. Cenários `[SI]/[SA]` tautológicos (`doThrow` → `assertThrows(Exception)`). Recomendação futura: mover defesas de injeção para teste real de `CheckoutValidationService`.
-- (O) controllers de checkout/payment — mockam serviços (apropriado para teste de controller). (W) FE `CheckoutPage.test.tsx` — `createOrder` mockado; math coberto em `checkoutCalculations.test.ts`.
+**Correção sugerida:**
+Em vez de aceitar o valor do frontend, logar o erro e lançar exceção (impedindo o pedido), ou aplicar validação de sanity check (ex: tolerância de ±5% vs. último cálculo conhecido).
 
-# fase 4
+---
 
-## Tarefa 1
+### BUG#4 — MelhorEnvioGatewayAdapter faz `Integer.parseInt` em `serviceId` não numérico
 
-> Status: IMPLEMENTADO (mergeado na dev — feat/dashboard-bg-removal) — aguardando validação visual no browser.
-> - Remoção **client-side** no browser do admin (`@imgly/background-removal`, ONNX/WASM) → zero custo de CPU/RAM no VPS. Escopo: **Auto IA + pincel de refino** (apagar/restaurar) com rastro azul, desfazer e aprovar.
-> - `MediaEditorModal.tsx` (novo): clique na miniatura abre modal; vídeo só reproduz; imagem tem ações (Definir Capa, Remover Fundo) + editor. Resultado (fundo branco) substitui `file` e sobe pelo pipeline existente (watermark+WebP da Fase 2). **Sem alteração de backend.**
-> - `backgroundRemoval.ts` (util novo) + integração no `MediaGallery.tsx`; stub `MediaService.removeBackground` aposentado.
-> - Runtime ONNX/wasm em chunk lazy (baixa só ao abrir o editor; cache no browser); modelo via CDN do @imgly.
-> - Gate verde: typecheck + lint + jest (383) + build. Falta: validar a qualidade real do recorte/pincel no navegador (modelo baixa na 1ª vez).
+**Problema:**
+`MelhorEnvioGatewayAdapter.java:85`: `Integer.parseInt(order.getShippingServiceId())` — como o `serviceId` pode ser "Correios PAC" (vindo do chain BUG#2 → BUG#3), lança `NumberFormatException`.
 
-[x] precisamos adicionar a funcionalidade de remoção de fundo da imagen, com ou sem IA, no projeto dashboard no momento da criação ou edição do produto ao clickar no elemento <div class="relative group rounded-lg overflow-hidden border h-40 bg-gray-100"><img src="http://localhost:8000/api/local-media/0c6c631f-24e5-49bc-84e5-9fd4b7f58174.webp" alt="Media Preview" class="w-full h-full object-cover transition-all duration-300 ring-4 ring-amber-500 ring-offset-2 scale-[0.98] rounded-lg shadow-xl shadow-amber-500/20"><div class="absolute top-0 left-0 bg-gradient-to-r from-amber-600 to-amber-400 text-white text-[10px] font-bold px-2 py-1 rounded-br-lg shadow-md z-20 flex items-center gap-1 uppercase tracking-wider"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wand-sparkles" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg>Capa Principal</div><div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2 pointer-events-none group-hover:pointer-events-auto"><div class="flex justify-end"><button type="button" title="Remover" class="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition shadow-lg hover:bg-red-600 z-30"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div class="flex gap-2"><button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white">Capa</button><button type="button" title="Remover Fundo (IA)" class="bg-purple-600 text-white p-1 rounded hover:bg-purple-700"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wand-sparkles" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg></button></div></div></div>.
+**Impacto:**
+A automação pós-pagamento (geração de etiqueta no Melhor Envio) quebra silenciosamente. O pedido é criado, o pagamento é aprovado, mas a etiqueta de envio nunca é gerada. Administrador precisa intervir manualmente.
 
-ele deve abrir a imagen em um modal para visualização dela inteira, caso click em video deve abrir o video para reprodução apenas isso, para imagen o modal deve conter os botoes que ja existe como torna capa, o label informativo de imagem capa caso seja, e botão de remover fundo, ao clicak deve aparecel o icone de loade como aparece no momento de salvando o produto, apois deve aparecer a imagem com fundo removido, (em outras palavras o produto com fundo branco), seria ideal ter opção de selecionar o produto antes de iniciar a remoção de fundo, ex: um botão de varinha magina que ao selecionar eu posso manter o botão de click presionada e por onde eu passar vai deixando um rastro azul transparente para facilitar a identificação do objeto(produto) que devera ter seu fundo removido e passara a ser um fundo branco, apois a remoção do fundo deve ter opção de desfazer ou aprovar.
+**Arquivos:**
+- `backend/.../infrastructure/shipping/melhorenvio/adapter/MelhorEnvioGatewayAdapter.java:85`
 
-quero opções para realização dessa tarefa levando em consideração o local de produção uma vps Núcleo da CPU 1 Memória 4 GB Espaço em disco 50 GB Largura de banda 4 TB, essa função é somente para inserção e edição de fotos do produto.
+**Correção sugerida:**
+Validar que `shippingServiceId` é numérico antes do `parseInt`, e tratar erro com mensagem clara. Idealmente, o ID numérico correto já deveria estar gravado no pedido após correção do BUG#2 e BUG#5.
 
-## Tarefa 2
+---
 
-[x] quero conectar a ia para gerar e melhorar titulo e descrição, ao clickar no elemento: <button type="button" class="flex items-center gap-1.5 px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:bg-indigo-100 disabled:opacity-50 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wand-sparkles" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg> Gerar via IA</button>.
+## MEDIUM PRIORITY
 
-ele deve pega a imagem capa, o titulo e descrição, temos um modelo parão de descrição e titulo que devem ser respeitado, a melhora de descrição não pode remover as imagens da descrição caso tenha, e deve ser possivel desfazer caso a modificação não seja adequada, para essa conexão tenho vertex ia da google possivel encontra informações do funcionamento dela no diretorio ~/workspace/N8N/ .
+### BUG#5 — `shippingServiceId` e `shippingServiceName` não são recalculados no servidor
 
-quero sugestões para a ultilização de modelos como fazer a ia respeitar esse modelos, como fazer a integração. não quero subir um sistema n8n, devido a limitação da vps Núcleo da CPU 1 Memória 4 GB Espaço em disco 50 GB Largura de banda 4 TB. 
+**Problema:**
+`OrderService.java:138`: `shippingServiceId` e `shippingServiceName` são setados diretamente do request do frontend, sem validação no recálculo.
+O recálculo (linhas 198-221) só corrige `shippingCost`. Se o frontend enviar um `serviceId` inválido ou divergente, o servidor:
+1. Não acha matching no recálculo (linha 211)
+2. Cai no fallback `quoteResponse.shippingCost()` (linha 213) — valor do mais barato
+3. Mas mantém o `serviceId` inválido vindo do frontend
 
-ação esperada.
+**Impacto:**
+Inconsistência entre custo e serviço de frete no pedido. O custo pode ser de uma transportadora diferente do `serviceId` gravado.
 
-adicione a foto do produto.
-escrevo o titulo: Saia de Cetim
+**Arquivos:**
+- `backend/.../application/service/order/OrderService.java:138, 198-221`
 
-descrição: Roda (Largura total) 3,00 metros
-Altura (Comprimento)
-90 cm a 95 cm
-Cintura (Elástico)
-70 cm a 140 cm (repouso ao estiramento máximo)
-Veste (Manequim)
-36 ao 52
+**Correção sugerida:**
+Após o recálculo, atualizar `shippingServiceId` e `shippingServiceName` a partir da opção encontrada no matching (ou da primeira opção/shippingCost no fallback).
 
-ele entrega:
-sem autera a imagem capa.
-titulo:
-Saia de Cetim 3m de Roda Umbanda Candomblé Ateliê Filhos de Aruanda
+---
 
-descrição:
-SEJA BEM-VINDO(A) AO ATELIÊ FILHOS DE ARUANDA, MUITO AXÉ!
+### BUG#6 — `handleCalculateShipping` usa campo instável `provider` (name) para persistir seleção
 
-Apresentamos nossa saia de cetim para Umbanda e Candomblé, uma peça desenvolvida para garantir elegância, movimento e respeito aos fundamentos litúrgicos. Se você busca comprar saia de cetim dourada , comprar saia de cetim amarela de alta qualidade, com excelente caimento e acabamento refinado, esta peça é a escolha ideal para suas giras, festas e obrigações.
+**Problema:**
+`CheckoutPage.tsx:184`: `const stillAvailable = displayOptions.find(order => order.provider === prevShipping.provider)` — usa o campo `provider` que é mapeado de `shippingOption.name` (nome da transportadora). Se o nome mudar entre cotações (ex: "PAC" vs "Correios PAC"), a seleção é perdida.
 
-Confeccionada com todo o cuidado artesanal, nossa saia une o brilho do tecido à praticidade necessária para o dia a dia religioso, sendo um dos itens mais procurados em nosso catálogo de artigos religiosos de matriz africana.
+**Impacto:**
+Usuário perde a opção de frete selecionada ao recalcular com CEP diferente. UX degradada.
 
-Diferenciais e Qualidade Premium 
+**Arquivos:**
+- `store/src/pages/CheckoutPage.tsx:184`
 
-Movimento Incrível: Com 3 metros de roda, esta saia proporciona o movimento amplo e fluido necessário para as danças ritualísticas, trazendo imponência e beleza ao seu trabalho espiritual.
+**Correção sugerida:**
+Usar `id` em vez de `provider` para matching: `order.id === prevShipping.id`.
 
-Ajuste Inteligente: O cós conta com a combinação de elástico reforçado e cordão, permitindo um ajuste perfeito ao corpo. Isso garante conforto e segurança durante toda a gira.
+---
 
-Versatilidade de Tamanhos: Desenvolvida em tamanho único, a peça atende confortavelmente do manequim 38 ao 52, adaptando-se perfeitamente à sua necessidade.
-Acabamento Artesanal: Possui um delicado detalhe na barra, conferindo um toque de sofisticação e zelo que só uma peça feita à mão pode oferecer.
+## BAIXA PRIORITY
 
-Especificações Técnicas 
+### BUG#7 — Erro de carregamento de endereços é engolido silenciosamente
 
-Especificação
-Medida Aproximada
-Roda (Largura total)
-3,00 metros
-Altura (Comprimento)
-90 cm a 95 cm
-Cintura (Elástico)
-70 cm a 140 cm (repouso ao estiramento máximo)
-Veste (Manequim)
-36 ao 52
-Tecido
-Cetim de alta qualidade
+**Problema:**
+`CheckoutPage.tsx:283-284`: `catch (addrLoadError) { console.error(addrLoadError) }` — o erro ao carregar endereços salvos não é exibido ao usuário.
 
-Cuidados e Recomendações 
+**Impacto:**
+Usuário não sabe que endereços não puderam ser carregados. Pode prosseguir com formulário vazio achando que está tudo normal.
 
-Lavagem: Por ser um tecido delicado, recomendamos a lavagem à mão para preservar a integridade do cetim e dos detalhes da barra.
-Nota de Exclusividade: Este é um produto artesanal, feito com muita dedicação, carinho e axé. Pequenas variações entre uma peça e outra podem ocorrer, garantindo a exclusividade do seu produto.
+**Arquivos:**
+- `store/src/pages/CheckoutPage.tsx:283-284`
 
-Atenção: Imagens meramente ilustrativas. A cor real do produto pode variar conforme o brilho e as configurações do seu dispositivo de visualização.
-Ficou com alguma dúvida sobre o tamanho ou cores disponíveis? Estamos sempre à disposição no campo de perguntas abaixo para ajudar você a levar o melhor axé para a sua vida!
+**Correção sugerida:**
+Adicionar toast de erro informando que endereços não puderam ser carregados.
 
-Esta cor é amplamente utilizada para honrar Oxum, Iansã (em qualidades como Oyá Bagán), a Pombagira Cigana do Ouro, , e é essencial para a falange das Ciganas da Linha do Oriente e das Baianas da Linha de Oxum.
+---
 
-## Tarefa 3
+## ÁRVORE DE DEPENDÊNCIA DAS CORREÇÕES
 
-[x] analise o sistema de descrição do produto, colo uma descrição nela com a quantidade de espações e formatação correta, porem no site store a formatação se quebra com mais saltos de linha, as vezes volto no produto entro na edição apago um salto de linha salvo novamente e os erros são corrigos, investigue, todos para identificar erros compare um com outro para verificar se esta passando alguma coisa neles.
+```
+BUG#1 (frontend) — isolado, sem dependências
+BUG#2 (backend) — isolado, sem dependências
+BUG#3 (backend) — isolado, mas idealmente após BUG#5
+BUG#4 (backend) — DEPENDE de BUG#2 corrigido (senão o serviceId continuará não numérico)
+BUG#5 (backend) — isolado, mas complementar a BUG#2 e BUG#3
+BUG#6 (frontend) — isolado
+BUG#7 (frontend) — isolado
+```
 
-antes de propor mudanças me traga o relatorio.
+## FLUXO DE DADOS COMPLETO DO ERRO (CRÍTICO)
 
-## Tarefa 4
+```
+CartDrawer envia cepCode (BUG#1)
+  → CheckoutPage recebe cep = undefined
+    → initCheckout NÃO chama handleCalculateShipping (BUG#1)
+      → Usuário digita CEP manual → API /shipping/quotes
+        → MelhorEnvioDriver perde id (BUG#2)
+          → Frontend recebe ShippingOption.id = "Correios PAC"
+            → Frontend envia serviceId = "Correios PAC"
+              → OrderService.createOrder armazena shippingServiceId = "Correios PAC" (BUG#5)
+                → Recalculo de frete falha (OU usa nome como fallback) (BUG#3)
+                  → MelhorEnvioGatewayAdapter tenta Integer.parseInt("Correios PAC") → CRASH (BUG#4)
+```
 
-[x] vamos remover a opção de clientes adicionar fotos ou videos nas avaliações, no projeto dashboard que faz a avaliação mock e store que contem a avaliação feita pelo clientes.
+## ARQUIVOS RELEVANTES (para consulta)
 
+**Frontend:**
+- `store/src/components/CartDrawer.tsx` — navigate state key
+- `store/src/pages/CheckoutPage.tsx` — destructure, initCheckout, handleCalculateShipping, handleSubmit
+- `store/src/services/orderService.ts` — createOrder, calculateShipping
+- `store/src/types/order.ts` — ShippingOption, CreateOrderData
+- `store/src/utils/shippingUtils.ts` — filterShippingOptions
 
-# Feaature aruanda_versão_1.0
+**Backend:**
+- `backend/.../MelhorEnvioDriver.java` — filtragem perde id
+- `backend/.../ShippingService.java` — quote(), fallback id→name
+- `backend/.../OrderService.java` — createOrder, recalculo
+- `backend/.../MelhorEnvioGatewayAdapter.java` — parseInt crash
+- `backend/.../ShippingController.java` — endpoint /shipping/quotes
+- `backend/.../CheckoutController.java` — endpoint /checkout
+- `backend/.../CheckoutService.java` — orquestrador checkout
+- `backend/.../ShippingQuoteRequest.java` — DTO do /shipping/quotes
+- `backend/.../CheckoutShippingRequest.java` — DTO do shipping no checkout
+- `backend/.../ShippingOptionVO.java` — record de domínio
+- `backend/.../ShippingOptionResponse.java` — DTO de resposta (id via @JsonProperty)
 
-usu dos cupons
-cupons publico
-cupons exclusivo de produtos publico ou não
-cupons exclusivo para assinantes
+---
 
-assinatura
-produtos definido pelo admin
-cliente escolhe os produtos pre-definido pelo admin - com desconto referente a rotatividade, ex: a cada 7 dias 30% de desconto, a cada 14 dias 15% a cada mês 5% 
+# Tarefa: Infinite Scroll na Loja (ShopPage + CategoryPage)
 
-[] corrigir criação de cupon ligado a um produto.
-[] corrigir painel de analise para reporta o valor da venda não valor do produto sem desconto, entender melhor o ideal.
-[] Ajuste de tests E2E.
-[] correção de wornigs backend
-[] processo manual de pagamento de comisção para afiliado
-[] Melhorar visualização de historico de vendas do afiliado, melhorar visualização de ganhos disponiveis.
-[] identifica como historico de comissõe é exibido.
-[] adicionar filtros para exibir clientes com asinatura newsletter ativas.
+## Contexto
+A página `/loja-de-artigos-religiosos` (`ShopPage`) e `/categoria/:slug` (`CategoryPage`) carregam **todos os produtos de uma vez** em uma única chamada `GET /api/products` **sem parâmetros `page`/`size`**. O backend já suporta paginação via Spring `Pageable` (`ProductController.getAll()` aceita `page`, `size`, `sort`), mas o frontend nunca envia esses parâmetros.
 
-[] melhora a logica de recomendação dos produtos.
-[] auditora todos os tests para identificar amadorismo e possibilidade de falso possitivo.
-[] corrigir filtros ordenação de produtos/variavel projeto dashboard
+**Problema:**
+- `store/src/services/productService.ts:115-134` — `getProducts()` não envia `page`/`size`
+- `store/src/pages/ShopPage.tsx:49-52` — chamada sem paginação
+- `store/src/pages/CategoryPage.tsx` — mesmo padrão
 
-[] adicionar opção de de gegar etiqueta automatica ou manual, conexão com impressora para imprimir direto.
-[] adicionar opção de gerar Nota Fiscal automatica ou manual, envio para email ou impressão.
+**Referências no projeto:**
+- `dashboard/src/pages/products/ProductsPage.tsx:75-111` — infinite scroll com scroll event
+- `store/src/services/blog.service.ts:96-113` — `PaginatedResponse<T>` e envio de `page`/`size`
 
-[] entender a ligação de googel analytics e google ads com dashboard.
+## Especificação Técnica
+
+### 1. Adicionar `PaginatedResponse<T>` em `productService.ts`
+Reutilizar o mesmo tipo genérico do `blog.service.ts`:
+```typescript
+export interface PaginatedResponse<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
+}
+```
+
+### 2. Estender `ProductFilters` com `page`/`size`
+```typescript
+export interface ProductFilters {
+  categoryId?: string;
+  category?: string;
+  slug?: string;
+  sort?: string;
+  search?: string;
+  page?: number;
+  size?: number;
+}
+```
+
+### 3. Modificar `productService.getProducts()`
+- Enviar `page` e `size` como query params quando presentes
+- Retornar `PaginatedResponse<Product>` em vez de `Product[]`
+- Extrair `response.data` como `PaginatedResponse` (já que o backend Spring retorna `Page` com `content`, `totalPages`, `number`, `size`, `totalElements`)
+- Manter compatibilidade: se `page` não for enviado, manter comportamento atual (retornar array plano via `response.data?.content`)
+
+### 4. Implementar infinite scroll na `ShopPage.tsx`
+**Page size:** 20 produtos  
+**Detecção:** Scroll event + throttle  
+
+**Estados a adicionar:**
+- `page: number` — página atual
+- `allProducts: Product[]` — acumula todos os produtos carregados (substitui `products`)
+- `hasMore: boolean` — se há mais páginas (`page + 1 < totalPages`)
+- `isLoadingMore: boolean` — indicador de carregamento da próxima página
+- `isInitialLoading: boolean` — loading da primeira carga (substitui `loading`)
+
+**Fluxo:**
+1. **Carga inicial** (`useEffect` de filtros/sort): resetar `page = 0`, `allProducts = []`, `hasMore = true`, chamar `getProducts({ page: 0, size: 20, ... })`, setar `allProducts` com `response.content`, `hasMore` com `page + 1 < totalPages`
+2. **Carregar mais** (função `loadMore`): incrementar `page`, chamar `getProducts({ page, size: 20, ... })`, fazer **append**: `setAllProducts(prev => [...prev, ...response.content])`, atualizar `hasMore`
+3. **Scroll handler**: mesmo padrão do dashboard — verificar `scrollHeight - scrollTop <= clientHeight + 50`, chamar `loadMore()` se `!isLoadingMore && hasMore`
+4. **Reset ao mudar filtro**: toda vez que `categoryFilter` ou `sortFilter` mudar, resetar tudo (já ocorre via `useEffect`)
+
+**Renderização:**
+- Manter grid de `<ProductCard>` usando `allProducts`
+- Após o grid, adicionar elemento sentinela com spinner (`<Loader2>`) visível quando `isLoadingMore`
+- Quando `hasMore === false`, não exibir spinner
+
+### 5. Aplicar mesma lógica na `CategoryPage.tsx`
+Mesmos estados, mesmo scroll handler, mesmo padrão.
+
+### 6. Ajustar `flattenProducts` se necessário
+Verificar se `productUtils.ts:flattenProducts` precisa de ajustes — atualmente recebe `Product[]` e retorna `Product[]`. Com paginação, cada lote já vem do backend pronto, então `flattenProducts` deve continuar funcionando normalmente (aplica client-side search token se houver).
+
+### 7. Atualizar testes unitários
+`store/src/pages/ShopPage.test.tsx`:
+- Mock do `getProducts` deve retornar `{ content: Product[], totalPages: number, number: number, size: number, totalElements: number }`
+- Ajustar mock atual (linha 69-75) para retornar objeto paginado
+- Testes existentes devem continuar passando sem alteração de lógica
+
+### 8. E2E tests
+Os testes em `store/tests-e2e/catalog-products.spec.ts:429` e `store/tests-e2e/catalog-complete.spec.ts:171` já testam paginação via scroll + botão "Carregar mais". Com a implementação, esses testes **passarão a executar de fato** a validação (atualmente pulam silenciosamente porque o botão não existe). Nenhuma modificação necessária.
+
+## Backend
+O backend **não precisa de modificações** — `ProductController.getAll()` já aceita `Pageable`, e todos os métodos do `ProductGateway` usam `Page<Product>`. Os parâmetros `page`, `size` são automáticos via Spring.
+
+## Arquivos a modificar
+- `store/src/services/productService.ts` — adicionar `PaginatedResponse`, estender `ProductFilters`, modificar `getProducts()`
+- `store/src/pages/ShopPage.tsx` — implementar infinite scroll
+- `store/src/pages/CategoryPage.tsx` — implementar infinite scroll
+- `store/src/pages/ShopPage.test.tsx` — ajustar mock
+
+## Árvore de dependência
+```
+productService.ts (PaginatedResponse + page/size nos params)
+  → ShopPage.tsx (infinite scroll com scroll event + throttle)
+  → CategoryPage.tsx (mesma lógica)
+  → ShopPage.test.tsx (ajuste de mock)
+```
+
+---
+
+# Tarefa: Sitemap Híbrido (Build + Serverless) para SEO
+
+## Contexto
+O sitemap atual em `public/sitemap.xml` é **estático** com apenas **13 URLs** (páginas institucionais). Estão ausentes:
+- **Produtos** (`/produto/{slug}`) — core do e-commerce
+- **Categorias** (`/categoria/{slug}`)
+- **Blog posts** (`/blog/{slug}`)
+- **Planos de assinatura** (`/assinaturas/{id}`)
+- **12 páginas estáticas adicionais**: `/sobre`, `/etica`, `/faq`, `/beneficios`, `/politicas-de-envio`, `/trocas-e-devolucoes`, `/termos`, `/privacidade`, `/cookies`, `/buscar`, `/assinaturas`, `/blog`
+
+O `robots.txt` já referencia corretamente `Sitemap: https://mundodearuanda.com.br/sitemap.xml`.
+
+Catálogo: **100–1.000 produtos** (cabe em 1 sitemap, sem necessidade de sitemap index).
+
+## Estratégia: Híbrida (Build-time + Serverless)
+
+| Cenário | Geração | Quem serve |
+|---|---|---|
+| **Docker/Nginx** | `prebuild` → script gera `public/sitemap.xml` | Nginx serve o arquivo estático |
+| **Vercel** | `prebuild` → script **não escreve** o arquivo (detecta `VERCEL` env) | Serverless function `api/sitemap.xml.ts` gera on-the-fly, cacheado no CDN |
+
+## Especificação Técnica
+
+### 1. Dependências a instalar
+```bash
+npm install --save-dev sitemap tsx
+```
+- `sitemap` — geração do XML (SitemapStream + streamToPromise)
+- `tsx` — execução de TypeScript no Node durante build
+
+### 2. Criar `scripts/generate-sitemap.ts`
+
+**Shared module** — contém a lógica central de geração, reutilizável tanto pelo script de build quanto pela serverless function.
+
+**Função exportada:**
+```typescript
+export async function generateSitemapXml(): Promise<string>
+```
+
+**Fluxo interno:**
+1. Definir `BASE_URL = 'https://mundodearuanda.com.br'`
+2. Extrair `VITE_API_URL` de `process.env` (fallback `http://localhost:8000`)
+3. Criar `SitemapStream` com `hostname: BASE_URL`
+4. Escrever **páginas estáticas** (~20 rotas com changefreq/priority fixos)
+5. **Fetch produtos**: `GET {VITE_API_URL}/api/products` → `/produto/{slug}` (priority 0.8, changefreq weekly, lastmod: `product.updatedAt`)
+6. **Fetch categorias**: `GET {VITE_API_URL}/api/categories` → `/categoria/{slug}` (priority 0.7, changefreq weekly)
+7. **Fetch blog posts**: `GET {VITE_API_URL}/api/blog/posts?page=0&size=100` (paginar via `totalPages`) → `/blog/{slug}` (priority 0.6, changefreq weekly, lastmod: `post.updatedAt`)
+8. **Fetch planos**: `GET {VITE_API_URL}/api/subscription-plans` → `/assinaturas/{id}` (priority 0.5, changefreq monthly)
+9. End stream → converter para string XML via `streamToPromise`
+10. Retornar string
+
+**Execução como script principal (self-contained):**
+- Chamar `generateSitemapXml()`
+- Se `process.env.VERCEL` **não** existir → `fs.writeFileSync(path.resolve('./public/sitemap.xml'), xml)`
+- Log de sucesso/erro
+
+**Prioridades e frequências:**
+
+| Rota | Changefreq | Priority | `lastmod` |
+|---|---|---|---|
+| `/` | daily | 1.0 | data atual |
+| `/loja-de-artigos-religiosos` | daily | 0.9 | data atual |
+| `/assinaturas` | weekly | 0.8 | data atual |
+| `/blog` | weekly | 0.7 | data atual |
+| `/sobre`, `/contato`, `/faq`, etc | monthly | 0.5–0.7 | data atual |
+| `/termos`, `/privacidade`, `/cookies` | yearly | 0.3 | data atual |
+| `/produto/{slug}` | weekly | 0.8 | `product.updatedAt` |
+| `/categoria/{slug}` | weekly | 0.7 | data atual |
+| `/blog/{slug}` | weekly | 0.6 | `post.updatedAt` |
+| `/assinaturas/{id}` | monthly | 0.5 | data atual |
+
+**Exclusões (não indexáveis):**
+- `/perfil/*` — área logada
+- `/carrinho`, `/checkout` — fluxo de compra
+- `/redefinir-senha`, `/cancelar-inscricao`, `/verificar-newsletter` — one-time
+- `/store` — redirect 301
+
+### 3. Criar `api/sitemap.xml.ts`
+
+Vercel serverless function que importa `generateSitemapXml` do script.
+```typescript
+import { generateSitemapXml } from '../scripts/generate-sitemap';
+
+export default async function handler(req: Request, res: Response) {
+  const xml = await generateSitemapXml();
+  res.setHeader('Content-Type', 'application/xml');
+  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+  res.status(200).send(xml);
+}
+```
+
+### 4. Modificar `package.json`
+Adicionar script `prebuild` para executar a geração antes do build:
+```json
+"scripts": {
+  "dev": "vite",
+  "prebuild": "tsx scripts/generate-sitemap.ts",
+  "build": "vite build",
+  ...
+}
+```
+
+### 5. Modificar `vercel.json`
+Adicionar rewrite específica para `/sitemap.xml` **antes** do catch-all:
+```json
+{
+  "redirects": [
+    { "source": "/store", "destination": "/loja-de-artigos-religiosos", "statusCode": 301 }
+  ],
+  "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/sitemap.xml" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
+```
+**Nota:** A rewrite funciona porque o script de build detecta `process.env.VERCEL` e **não** escreve o arquivo em `public/`. Sem o arquivo estático, a rota resolve para a serverless function.
+
+### 6. Verificar `public/robots.txt`
+Já está correto:
+```
+Sitemap: https://mundodearuanda.com.br/sitemap.xml
+```
+
+## Arquivos a criar/modificar
+| Arquivo | Ação | Finalidade |
+|---|---|---|
+| `store/scripts/generate-sitemap.ts` | **Criar** | Lógica central de geração (shared) |
+| `store/api/sitemap.xml.ts` | **Criar** | Vercel serverless function |
+| `store/package.json` | **Modificar** | Adicionar `prebuild` + dependências |
+| `store/vercel.json` | **Modificar** | Roteamento do `/sitemap.xml` |
+| `store/.gitignore` | **Verificar** | Garantir que `public/sitemap.xml` não seja versionado (é gerado no build) |
+
+## Árvore de dependência
+```
+scripts/generate-sitemap.ts (lógica central)
+  ├── usado por: prebuild → gera public/sitemap.xml (Docker/Nginx)
+  └── usado por: api/sitemap.xml.ts → resposta on-the-fly (Vercel)
+        └── vercel.json roteia /sitemap.xml → /api/sitemap.xml
+```
+
+---
+
+# Tarefa: Recomendação Híbrida Inteligente na Página do Produto (até 21 itens + carrossel)
+
+## Contexto
+
+A página `/produto/{slug}` (`ProductPage.tsx`) possui a seção **"Você também vai amar"** que atualmente busca apenas produtos da **mesma categoria** (`categoryId`) via `productService.getProducts({ categoryId })` e exibe no máximo **4 cards** em um grid estático.
+
+**Limitações atuais:**
+- Recomendação unidimensional (só categoria)
+- Máximo 4 produtos
+- Grid estático sem navegação horizontal
+- Não considera avaliações, atributos (cor/tamanho) ou histórico do usuário
+
+**Objetivo:** Substituir por um **motor de recomendação híbrido** que combina múltiplas fontes com pontuação de relevância, exibindo **até 21 produtos** em um **carrossel horizontal com setas**, tudo **frontend-only** (sem alterações no backend).
+
+## Especificação Técnica
+
+### 1. Criar `store/src/utils/recommendationEngine.ts`
+
+Engine de recomendação híbrida que coleta candidatos de múltiplas fontes, calcula score de relevância e retorna os top N.
+
+**Interface pública:**
+```typescript
+export interface RecommendationInput {
+  productId: string;
+  categoryId: string | null;
+  currentVariant?: { color?: string; size?: string };
+  userId?: string | null;
+}
+
+export interface ScoredProduct extends Product {
+  relevanceScore: number;
+}
+
+export async function fetchRecommendations(
+  input: RecommendationInput,
+  maxResults: number = 21
+): Promise<Product[]>
+```
+
+**Fontes de dados coletadas em paralelo (`Promise.all`):**
+
+| Fonte | Endpoint | Condição | Peso base |
+|---|---|---|---|
+| **A — Mesma categoria** | `GET /api/products?categoryId=X&size=50` | `categoryId != null` | `+10` |
+| **B — Histórico do usuário** | `GET /history/my` → extrair `categoryId` distintos → `GET /api/products?categoryId=Y&size=20` (por cat) | `userId != null` | `+6` |
+
+**Algoritmo de pontuação de relevância (por candidato):**
+
+```typescript
+function calculateScore(
+  candidate: Product,
+  currentCategoryId: string | null,
+  currentVariant?: { color?: string; size?: string },
+  historyCategoryIds?: Set<string>
+): number {
+  let score = 0;
+
+  // Mesma categoria
+  if (candidate.categoryId === currentCategoryId) score += 10;
+
+  // Categoria visitada no histórico
+  if (historyCategoryIds?.has(candidate.categoryId ?? '')) score += 6;
+
+  // Atributos similares (cor/tamanho da variante de capa)
+  const coverVariant = candidate.variants?.find(v => v.isMain) || candidate.variants?.[0];
+  if (coverVariant) {
+    if (currentVariant?.color && coverVariant.color === currentVariant.color) score += 5;
+    if (currentVariant?.size && coverVariant.size === currentVariant.size) score += 3;
+  }
+
+  // Qualidade (rating + reviews)
+  if (candidate.averageRating != null && candidate.averageRating >= 4.0) score += 4;
+  if (candidate.totalReviews != null && candidate.totalReviews > 0) score += 2;
+
+  return score;
+}
+```
+
+**Fluxo completo:**
+1. Se `categoryId` existe → `getProducts({ categoryId, size: 50 })` → candidatesA
+2. Se `userId` existe → `orderService.history.get()` → extrair `categoryId` dos produtos visitados → para cada categoria distinta → `getProducts({ categoryId, size: 20 })` → candidatesB (paralelo)
+3. Mesclar `[...candidatesA, ...candidatesB]`
+4. Deduplicar por `product.id` (manter a primeira ocorrência)
+5. Excluir o produto atual (`productId`)
+6. Para cada candidato, calcular `relevanceScore`
+7. Ordenar por `relevanceScore` decrescente
+8. Pegar os top `maxResults` (21)
+9. Mapear via `toRecommendationCard()` para usar slug da variante de capa
+10. Retornar `Product[]`
+
+**Edge cases:**
+- `categoryId == null`: pular fonte A, usar só histórico
+- `userId == null`: pular fonte B, usar só mesma categoria
+- Histórico vazio: pular fonte B
+- Nenhum candidato encontrado: retornar array vazio
+
+### 2. Criar `store/src/components/RecommendationCarousel.tsx`
+
+Carrossel horizontal baseado no padrão `FeaturedCarousel` já existente no projeto.
+
+**Comportamento:**
+- Usa a mesma arquitetura de **clones + `translate3d` + `transition`** (sem lib externa)
+- Itens por viewport (espelha breakpoints Tailwind): **2** (< 640px), **3** (≥ 640px), **5** (≥ 1024px)
+- Setas `ChevronLeft` / `ChevronRight` com estilo idêntico ao `FeaturedCarousel`
+- Transição de 450ms com `ease`
+- Loop infinito apenas quando `length > itemsPerView`; caso contrário, exibe centralizado sem loop
+- Se `products.length === 0`, retorna `null`
+- Acessibilidade: `aria-label` nos botões
+
+**Props:**
+```typescript
+interface RecommendationCarouselProps {
+  products: Product[];
+}
+```
+
+**Reutiliza:**
+- `ProductCard` para cada slide
+- `itemsForWidth` e `wrapIndex` de `FeaturedCarousel.utils.ts`
+- `no-scrollbar` CSS class
+
+### 3. Modificar `ProductPage.tsx`
+
+**O que muda:**
+
+| Atual | Novo |
+|---|---|
+| `const [recommendations, setRecommendations] = useState<Product[]>([])` | Mesmo estado, sem limite fixo |
+| `const [loadingRecs, setLoadingRecs]` | Mesmo estado |
+| Chamada direta `productService.getProducts({ categoryId: data.categoryId })` no `useEffect` principal | Chamada para `fetchRecommendations()` do engine |
+| `recs.slice(0, 4)` | Engine já retorna top 21 |
+| Grid estático `<div className="grid grid-cols-2 md:grid-cols-4 gap-6">` | `<RecommendationCarousel products={recommendations} />` |
+| Grid vazio sem carrossel | Carrossel com navegação |
+
+**Detalhes da modificação no `useEffect`:**
+```typescript
+// Substituir o bloco atual (linhas 144-161) por:
+setLoadingRecs(true);
+try {
+  const recs = await fetchRecommendations({
+    productId: data.id,
+    categoryId: data.categoryId,
+    currentVariant: currentVariant ?? undefined,
+    userId: user?.id,
+  });
+  setRecommendations(recs);
+} catch (error) {
+  console.error('[Recommendations]', error);
+  setRecommendations([]);
+}
+setLoadingRecs(false);
+```
+
+**Renderização (substituir seção atual linhas 1089-1108):**
+```tsx
+<section className="space-y-12">
+  <div className="text-center">
+    <h2 className="font-playfair text-[32px] text-[var(--azul-profundo)] mb-2 uppercase tracking-[0.2em] font-medium">Você também vai amar</h2>
+    <div className="h-[2px] w-24 bg-[#3483fa] mx-auto" />
+  </div>
+
+  {loadingRecs ? (
+    <div className="flex justify-center py-12">
+      <Spinner className="text-[#3483fa]" />
+    </div>
+  ) : recommendations.length > 0 ? (
+    <RecommendationCarousel products={recommendations} />
+  ) : (
+    <p className="text-center text-gray-400 font-lato text-xs uppercase tracking-widest">
+      Sem recomendações para este item no momento.
+    </p>
+  )}
+</section>
+```
+
+### 4. Testes
+
+#### `store/src/utils/recommendationEngine.test.ts`
+
+**Cenários:**
+1. **Mesma categoria**: 10 produtos da mesma categoria → todos recebem `+10`, retorna top 21
+2. **Com histórico**: mock `orderService.history.get()` → produtos de 2 categorias → engine adiciona `+6` para essas categorias
+3. **Com atributos similares**: variante atual tem `color: 'azul'` → candidato com `color: 'azul'` recebe `+5`
+4. **Deduplicação**: mesmo produto aparece na fonte A e B → mantido apenas uma vez
+5. **Exclusão do produto atual**: produto visitado não aparece nas recomendações
+6. **Sem categoryId e sem userId**: retorna array vazio
+7. **Sem variante de capa**: `toRecommendationCard` devolve produto inalterado, engine não quebra
+8. **Score sorting**: produtos com maior score vêm primeiro
+
+#### `store/src/components/RecommendationCarousel.test.tsx`
+
+Adaptado de `FeaturedCarousel.test.tsx`:
+1. Renderiza carrossel com N produtos (N > itemsPerView)
+2. Navegação com setas
+3. Loop infinito (volta ao início após o último)
+4. `products.length === 0` → retorna `null`
+5. `products.length <= itemsPerView` → não exibe setas
+
+#### Regressão em `ProductPage.test.tsx`
+
+Ajustar mock do `productService.getProducts` se necessário (mas o engine agora chama `productService.getProducts` internamente, então o mock permanece válido). Adicionar mock do `orderService.history.get` para cenários com usuário logado.
+
+## Arquivos a criar/modificar
+
+| Arquivo | Ação | Finalidade |
+|---|---|---|
+| `store/src/utils/recommendationEngine.ts` | **Criar** | Motor de recomendação híbrido |
+| `store/src/utils/recommendationEngine.test.ts` | **Criar** | Testes unitários do engine |
+| `store/src/components/RecommendationCarousel.tsx` | **Criar** | Carrossel horizontal com setas |
+| `store/src/components/RecommendationCarousel.test.tsx` | **Criar** | Testes do carrossel |
+| `store/src/pages/ProductPage.tsx` | **Modificar** | Usar engine + carrossel |
+
+**Nenhuma alteração no backend.** Todos os endpoints utilizados já existem.
+
+## Árvore de dependência
+
+```
+recommendationEngine.ts (coleta + scoring)
+  ├── productService.getProducts() — endpoint existente
+  └── orderService.history.get() — endpoint existente
+        └── usado por: ProductPage.tsx (fetchRecommendations)
+              └── RecommendationCarousel.tsx (renderização)
+```
+
+---
+
+# Tarefa: Integração Completa Melhor Envio — Etiquetas, Rastreio e Dashboard
+
+## Metodologia
+- Workflow: BD → tests backend → backend → tests frontend → frontend (fonte da verdade)
+- Nunca modificar testes sem autorização explícita
+- TDD: escrever testes ANTES da implementação (testes devem falhar inicialmente)
+- Toda nova chamada à API do Melhor Envio deve usar `curl` via subprocesso (WAF bloqueia Java HTTP clients)
+
+## Contexto — Problemas Detectados na Implementação Atual
+
+### 1. Fluxo de Geração de Etiqueta Incorreto
+
+A API do Melhor Envio exige 3 passos após o checkout para obter uma etiqueta pronta:
+
+```
+checkout → generate → print
+```
+
+O código atual pula o passo `generate` (`POST /api/v2/me/shipment/generate`) e chama `print` direto. A label pode não estar pronta para impressão.
+
+### 2. Tracking Code Nunca é Capturado
+
+`ShippingAutomationService.automateShipping()` executa `addToCart → checkout → generateLabelUrl`, mas **nunca busca o código de rastreio** da etiqueta comprada. O response do checkout ou o endpoint `GET /api/v2/me/orders/{id}` contém o tracking, mas é descartado.
+
+### 3. Interface ShippingGateway Muito Limitada
+
+A interface atual (`ShippingGateway.java`) expõe apenas 3 métodos:
+- `addToCart()` → retorna `Optional<String>` (ID externo)
+- `checkout()` → retorna `boolean`
+- `generateLabelUrl()` → retorna `Optional<String>` (URL de impressão)
+
+Faltam métodos para: gerar label, capturar tracking, consultar saldo, cancelar, etc.
+
+### 4. Dashboard sem Controle Manual
+
+- `OrderDetailModal` exibe tracking e label como **apenas leitura**
+- Não há input para adicionar tracking code manualmente
+- Não há botão para gerar etiqueta manualmente
+- Não há visualização/pré-visualização da etiqueta
+- Saldo da carteira Melhor Envio não é exibido
+
+### 5. Store Exibe Tracking, Mas ele Nunca é Preenchido
+
+A `OrderDetailPage.tsx` já renderiza `trackingCode` (linhas 379-386). O problema é que `trackingCode` está sempre vazio porque a automação nunca o captura.
+
+---
+
+## Referência da API Melhor Envio
+
+Documentação oficial: https://docs.melhorenvio.com.br/reference
+
+| Funcionalidade | Endpoint | Método | Status Atual |
+|---|---|---|---|
+| Calcular frete | `/api/v2/me/shipment/calculate` | POST | ✅ Implementado |
+| Inserir no carrinho | `/api/v2/me/cart` | POST | ✅ Implementado |
+| Inserir logística reversa | `/api/v2/me/cart` (com `reverse: true`) | POST | ✅ Implementado |
+| Compra de fretes (checkout) | `/api/v2/me/shipment/checkout` | POST | ✅ Implementado |
+| **Geração de etiquetas** | `/api/v2/me/shipment/generate` | POST | ❌ **Não existe** |
+| Impressão de etiquetas | `/api/v2/me/shipment/print` | POST | ✅ Implementado |
+| **Impressão em arquivo** | `/api/v2/me/imprimir/{formato}/{id}` | GET | ❌ **Não existe** |
+| **Pré-visualização** | `/api/v2/me/shipment/preview` | POST | ❌ **Não existe** |
+| **Impressão DACE** | `/api/v2/me/imprimir/dace/{formato}/{order_id}` | GET | ❌ **Não existe** |
+| **Pesquisar etiqueta** | `/api/v2/me/orders/search?q=...` | GET | ❌ **Não existe** |
+| **Listar etiquetas** | `/api/v2/me/orders` | GET | ❌ **Não existe** |
+| **Info de etiqueta** | `/api/v2/me/orders/{id}` | GET | ❌ **Não existe** |
+| **Verificar cancelamento** | `/api/v2/me/shipment/cancellable` | POST | ❌ **Não existe** |
+| **Cancelamento** | `/api/v2/me/shipment/cancel` | POST | ❌ **Não existe** |
+| **Status (tracking)** | `/api/v2/me/shipment/tracking` | POST | ❌ **Não existe** |
+| **Saldo do usuário** | `/api/v2/me/balance` | GET | ❌ **Não existe** |
+| Inserir saldo | `/api/v2/me/balance` | POST | ❌ Não implementar |
+| Listar carrinho | `/api/v2/me/cart` | GET | ❌ Não necessário |
+| Info item carrinho | `/api/v2/me/cart/{id}` | GET | ❌ Não necessário |
+| Remover do carrinho | `/api/v2/me/cart/{id}` | DELETE | ❌ Não necessário |
+
+---
+
+## Fase 1 — Correção do Pipeline de Etiqueta + Captura de Tracking (Backend)
+
+### Objetivo
+Corrigir o fluxo de geração de etiquetas para seguir o contrato oficial da API e capturar o código de rastreio automaticamente após a compra da etiqueta.
+
+### 1.1 ShippingGateway.java — Interface
+
+**Arquivo:** `backend/src/main/java/.../domain/shipping/gateway/ShippingGateway.java`
+
+Adicionar métodos à interface:
+
+```java
+/**
+ * Gera a etiqueta após o checkout. Passo obrigatório antes da impressão.
+ * @param shippingExternalId O ID externo do frete (retornado pelo addToCart)
+ * @return true se a geração foi bem-sucedida
+ */
+boolean generateLabel(String shippingExternalId);
+
+/**
+ * Captura o código de rastreio da transportadora para uma etiqueta.
+ * @param shippingExternalId O ID externo do frete
+ * @return O código de rastreio, se disponível
+ */
+Optional<String> fetchTrackingCode(String shippingExternalId);
+```
+
+### 1.2 MelhorEnvioClient.java — Novos Endpoints via curl
+
+**Arquivo:** `backend/src/main/java/.../infrastructure/shipping/melhorenvio/MelhorEnvioClient.java`
+
+Adicionar 3 novos métodos:
+
+```java
+/**
+ * POST /api/v2/me/shipment/generate — Gera a etiqueta após checkout.
+ * Etiqueta gerada tem validade de 20 dias.
+ */
+public Map<String, Object> generate(String baseUrl, String token, Map<String, Object> payload)
+
+/**
+ * GET /api/v2/me/orders/{id} — Retorna informações completas da etiqueta,
+ * incluindo tracking code, status, protocolo, etc.
+ */
+public Map<String, Object> getOrderInfo(String baseUrl, String token, String orderId)
+
+/**
+ * POST /api/v2/me/shipment/tracking — Retorna o status do ciclo de vida
+ * das etiquetas (tracking da transportadora).
+ */
+public Map<String, Object> getTracking(String baseUrl, String token, Map<String, Object> payload)
+```
+
+**Implementação:** Todos seguem o mesmo padrão `curlPost()` existente. O `generatePrint` atual (que faz `POST /api/v2/me/shipment/print`) permanece inalterado.
+
+### 1.3 MelhorEnvioGatewayAdapter.java — Implementação
+
+**Arquivo:** `backend/src/main/java/.../infrastructure/shipping/melhorenvio/adapter/MelhorEnvioGatewayAdapter.java`
+
+Implementar os 2 novos métodos da interface:
+
+- `generateLabel(String shippingExternalId)`:
+  ```java
+  Map<String, Object> payload = Map.of("orders", List.of(shippingExternalId));
+  client.generate(baseUrl, token, payload); // POST /api/v2/me/shipment/generate
+  return true;
+  ```
+
+- `fetchTrackingCode(String shippingExternalId)`:
+  ```java
+  Map<String, Object> orderInfo = client.getOrderInfo(baseUrl, token, shippingExternalId);
+  // GET /api/v2/me/orders/{shippingExternalId}
+  // Response contém "tracking" com o código de rastreio
+  return Optional.ofNullable((String) orderInfo.get("tracking"));
+  ```
+  
+  **Fallback:** Se `orderInfo` não tiver tracking, tentar `POST /api/v2/me/shipment/tracking`.
+
+### 1.4 ShippingAutomationService.java — Novo Pipeline
+
+**Arquivo:** `backend/src/main/java/.../application/service/order/ShippingAutomationService.java`
+
+Substituir o pipeline atual por:
+
+```
+1. addToCart()               → salva shippingIdExternal
+2. checkout()                → COMPRA a etiqueta (desconta saldo)
+3. generateLabel()   [NOVO]  → GERA a etiqueta (POST /generate)
+4. generateLabelUrl()        → URL de impressão (POST /print)
+5. fetchTrackingCode() [NOVO] → captura tracking (GET /orders/{id})
+6. order.setTrackingCode()   → salva no banco
+7. orderRepository.save()    → persiste
+```
+
+**Alteração na lógica de `automateShipping()`:**
+
+```java
+// Após checkout bem-sucedido:
+if (success) {
+    // 1. Gerar etiqueta (necessário antes de imprimir)
+    shippingGateway.generateLabel(order.getShippingIdExternal());
+    
+    // 2. Gerar URL de impressão
+    shippingGateway.generateLabelUrl(order.getShippingIdExternal())
+        .ifPresent(order::setLabelUrlMe);
+    
+    // 3. Capturar tracking code
+    shippingGateway.fetchTrackingCode(order.getShippingIdExternal())
+        .ifPresent(order::setTrackingCode);
+}
+```
+
+### 1.5 Testes — Atualização
+
+**Arquivo:** `backend/src/test/.../ShippingAutomationServiceDDTTest.java`
+
+- Adicionar mock para `generateLabel()` e `fetchTrackingCode()`
+- Atualizar cenários T01, T02, T10, T11 para incluir os novos passos
+- Novos cenários:
+  - **T12**: `generateLabel()` falha → continua sem label URL
+  - **T13**: `fetchTrackingCode()` retorna vazio → continua sem tracking
+
+**Arquivo:** `backend/src/test/.../MelhorEnvioGatewayAdapter.java` (NOVO)
+
+Criar teste unitário para `MelhorEnvioGatewayAdapterDDTTest`:
+- Mock do `MelhorEnvioClient` + `MelhorEnvioAuthService`
+- Cenários:
+  - **T01**: `generateLabel()` com sucesso → retorna true
+  - **T02**: `generateLabel()` com exception → retorna false
+  - **T03**: `fetchTrackingCode()` com tracking no response → retorna Optional.of(code)
+  - **T04**: `fetchTrackingCode()` sem tracking → retorna Optional.empty()
+  - **T05**: `fetchTrackingCode()` com exception → retorna Optional.empty()
+
+### Esquema de Dados
+
+Nenhuma migration necessária. Colunas já existem na tabela `orders`:
+- `tracking_code` (VARCHAR) — será populado pelo `fetchTrackingCode()`
+- `label_url_me` (VARCHAR) — já populado
+- `shipping_id_external` (VARCHAR) — já populado
+
+### Árvore de Dependência — Fase 1
+
+```
+MelhorEnvioClient.java (generate + getOrderInfo + getTracking)
+  → ShippingGateway.java (interface: generateLabel + fetchTrackingCode)
+    → MelhorEnvioGatewayAdapter.java (implementação)
+      → ShippingAutomationService.java (novo pipeline)
+        → ShippingAutomationServiceDDTTest.java (mock dos novos métodos)
+        → MelhorEnvioGatewayAdapterDDTTest.java (NOVO)
+```
+
+---
+
+## Fase 2 — Endpoints Administrativos e Saldo (Backend)
+
+### Objetivo
+Criar endpoints REST para que o Dashboard possa gerenciar etiquetas manualmente e consultar saldo da carteira Melhor Envio.
+
+### 2.1 Novo Serviço: MelhorEnvioAdminService
+
+**Arquivo:** `backend/src/main/java/.../application/service/shipping/MelhorEnvioAdminService.java` (NOVO)
+
+Serviço dedicado para operações administrativas do Melhor Envio:
+
+| Método | Descrição |
+|---|---|
+| `getBalance()` | `GET /api/v2/me/balance` → retorna `{ balance: BigDecimal, currency: "BRL" }` |
+| `getLabelInfo(String orderId)` | `GET /api/v2/me/orders/{orderId}` → retorna dados completos da etiqueta |
+| `generateLabel(UUID orderId)` | Gera etiqueta para pedido (chama `automateShipping`) |
+| `printLabel(String orderId, String format)` | `GET /api/v2/me/imprimir/{format}/{orderId}` → URL do arquivo |
+| `previewLabel(String orderId)` | `POST /api/v2/me/shipment/preview` → URL de pré-visualização |
+| `cancelLabel(String orderId, String reason)` | `POST /api/v2/me/shipment/cancel` → cancela etiqueta |
+| `checkCancellable(String orderId)` | `POST /api/v2/me/shipment/cancellable` → verifica se pode cancelar |
+| `printDace(String orderId, String format)` | `GET /api/v2/me/imprimir/dace/{format}/{orderId}` → URL do DACE |
+| `getTracking(String orderId)` | `POST /api/v2/me/shipment/tracking` → status atual |
+| `searchOrder(String query)` | `GET /api/v2/me/orders/search?q={query}` → busca etiquetas |
+
+**Observação:** Toda comunicação com a API do Melhor Envio usa `MelhorEnvioClient` (curl), nunca HTTP Java direto.
+
+### 2.2 DTOs
+
+#### `MelhorEnvioBalanceResponse.java` (NOVO)
+```java
+public record MelhorEnvioBalanceResponse(BigDecimal balance, String currency) {}
+```
+
+#### `MelhorEnvioLabelResponse.java` (NOVO)
+```java
+public record MelhorEnvioLabelResponse(
+    String id, String status, String trackingCode, String protocol,
+    String labelUrl, String previewUrl, String error, String message
+) {}
+```
+
+#### `MelhorEnvioCancelRequest.java` (NOVO)
+```java
+public record MelhorEnvioCancelRequest(String orderId, String description) {}
+```
+
+#### `AdminOrderShippingRequest.java` (NOVO)
+```java
+public record AdminOrderShippingRequest(
+    String trackingCode,
+    String labelUrlCustom
+) {}
+```
+
+### 2.3 AdminOrderController — Novos Endpoints
+
+**Arquivo:** `backend/src/main/java/.../api/admin/AdminOrderController.java`
+
+Adicionar endpoints (todos `@PreAuthorize("hasRole('ADMIN')")`):
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `PATCH` | `/api/admin/orders/{id}/shipping` | Atualiza tracking code e/ou label custom |
+| `GET` | `/api/admin/orders/{id}/melhor-envio/balance` | Saldo da carteira ME |
+| `POST` | `/api/admin/orders/{id}/melhor-envio/generate` | Gera etiqueta manualmente |
+| `GET` | `/api/admin/orders/{id}/melhor-envio/print?format=pdf` | URL de impressão em arquivo |
+| `POST` | `/api/admin/orders/{id}/melhor-envio/preview` | URL de pré-visualização |
+| `POST` | `/api/admin/orders/{id}/melhor-envio/cancel` | Cancela etiqueta |
+| `GET` | `/api/admin/orders/{id}/melhor-envio/tracking` | Status atual da etiqueta |
+| `GET` | `/api/admin/orders/{id}/melhor-envio/dace?format=pdf` | DACE |
+
+### 2.4 OrderService — Atualização Manual de Shipping
+
+**Arquivo:** `backend/src/main/java/.../application/service/order/OrderService.java`
+
+```java
+@Transactional
+public Order updateOrderShipping(UUID orderId, AdminOrderShippingRequest request) {
+    Order order = orderRepository.findById(orderId.toString())
+        .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+    
+    if (request.trackingCode() != null) {
+        order.setTrackingCode(request.trackingCode());
+    }
+    if (request.labelUrlCustom() != null) {
+        order.setLabelUrlCustom(request.labelUrlCustom());
+    }
+    
+    return orderRepository.save(order);
+}
+```
+
+### 2.5 Testes
+
+| Arquivo | Cenários |
+|---|---|
+| `MelhorEnvioAdminServiceDDTTest.java` (NOVO) | T01-T08: balance, generate, print, preview, cancel, cancellable, tracking, search |
+| `AdminOrderControllerShippingDDTTest.java` (NOVO) | T01-T03: update shipping, label generation, falta de permissão |
+| `OrderServiceShippingDDTTest.java` (NOVO) | T01-T03: update tracking, update label custom, pedido não encontrado |
+
+### Árvore de Dependência — Fase 2
+
+```
+MelhorEnvioClient.java (novos endpoints: balance, printFile, preview, cancel, etc.)
+  → MelhorEnvioAdminService.java (orquestração)
+    → AdminOrderController.java (endpoints REST)
+      → AdminOrderShippingRequest.java (DTO)
+      → MelhorEnvioBalanceResponse.java, MelhorEnvioLabelResponse.java (DTOs)
+    → OrderService.updateOrderShipping()
+      → Testes DDT (3 novos arquivos)
+```
+
+---
+
+## Fase 3 — Dashboard: Gerenciamento de Envio (Frontend)
+
+### Objetivo
+Implementar UI no Dashboard para gerenciar etiquetas manualmente: gerar, visualizar, imprimir, adicionar tracking, cancelar.
+
+### 3.1 OrderService.ts — Novos Métodos
+
+**Arquivo:** `dashboard/src/services/OrderService.ts`
+
+```typescript
+export const OrderService = {
+  // ... métodos existentes ...
+
+  /** Atualiza dados de envio manualmente (tracking, label custom) */
+  updateShipping: async (id: string, data: { trackingCode?: string; labelUrlCustom?: string }) => {
+    return await api.patch(`/admin/orders/${id}/shipping`, data);
+  },
+
+  /** Consulta saldo da carteira Melhor Envio para um pedido */
+  getBalance: async (id: string): Promise<{ balance: number; currency: string }> => {
+    const { data } = await api.get(`/admin/orders/${id}/melhor-envio/balance`);
+    return data;
+  },
+
+  /** Gera etiqueta manualmente (aciona automação) */
+  generateLabel: async (id: string): Promise<void> => {
+    await api.post(`/admin/orders/${id}/melhor-envio/generate`);
+  },
+
+  /** URL de impressão da etiqueta em arquivo */
+  printLabel: async (id: string, format: 'pdf' | 'zpl' | 'jpeg' = 'pdf'): Promise<string> => {
+    const { data } = await api.get(`/admin/orders/${id}/melhor-envio/print`, { params: { format } });
+    return data.url;
+  },
+
+  /** Pré-visualização da etiqueta */
+  previewLabel: async (id: string): Promise<string> => {
+    const { data } = await api.post(`/admin/orders/${id}/melhor-envio/preview`);
+    return data.url;
+  },
+
+  /** Cancela etiqueta */
+  cancelLabel: async (id: string, reason: string): Promise<void> => {
+    await api.post(`/admin/orders/${id}/melhor-envio/cancel`, { description: reason });
+  },
+
+  /** Consulta status atual da etiqueta */
+  getTrackingStatus: async (id: string): Promise<{ status: string; trackingCode: string }> => {
+    const { data } = await api.get(`/admin/orders/${id}/melhor-envio/tracking`);
+    return data;
+  },
+
+  /** Imprime DACE */
+  printDace: async (id: string, format: 'pdf' | 'zpl' | 'jpeg' = 'pdf'): Promise<string> => {
+    const { data } = await api.get(`/admin/orders/${id}/melhor-envio/dace`, { params: { format } });
+    return data.url;
+  },
+};
+```
+
+### 3.2 OrderDetailModal.tsx — Seção "Gerenciar Envio"
+
+**Arquivo:** `dashboard/src/pages/orders/OrderDetailModal.tsx`
+
+Adicionar nova seção na área de "Logística e Documentação" (após a linha 448):
+
+#### Layout da Nova Seção
+
+```
+┌─────────────────────────────────────────────────────────┐
+│ 🚚 Gerenciar Envio Melhor Envio                         │
+│                                                          │
+│ Saldo da Carteira: R$ 150,00                             │
+│                                                          │
+│ ┌─────────────────────────────────────────────────┐     │
+│ │ 📄 Etiqueta                                      │     │
+│ │                                                  │     │
+│ │ [Gerar Etiqueta]  [Pré-visualizar]  [Imprimir ∨] │     │
+│ │                                      ├─ PDF      │     │
+│ │                                      ├─ ZPL      │     │
+│ │                                      └─ JPEG     │     │
+│ │                                                  │     │
+│ │ Status: Liberada / Pendente / Postada / Entregue  │     │
+│ │ Tracking: AB123456789BR                           │     │
+│ │ [🔄 Atualizar Status]                             │     │
+│ └─────────────────────────────────────────────────┘     │
+│                                                          │
+│ ┌─────────────────────────────────────────────────┐     │
+│ │ 📝 Dados Manuais                                 │     │
+│ │                                                  │     │
+│ │ Código de Rastreio: [__________________] [Salvar]│     │
+│ │ URL da Etiqueta Custom: [________________] [Salvar]│     │
+│ │                                                  │     │
+│ │ DACE: [Imprimir DACE]                            │     │
+│ └─────────────────────────────────────────────────┘     │
+│                                                          │
+│ ┌─────────────────────────────────────────────────┐     │
+│ │ ❌ Cancelamento                                  │     │
+│ │                                                  │     │
+│ │ [Verificar se pode cancelar]                     │     │
+│ │ Motivo: [______________________]                 │     │
+│ │ [Cancelar Etiqueta]                              │     │
+│ └─────────────────────────────────────────────────┘     │
+└─────────────────────────────────────────────────────────┘
+```
+
+#### Estados do Componente
+
+```typescript
+const [meBalance, setMeBalance] = useState<number | null>(null);
+const [meLoading, setMeLoading] = useState(false);
+const [meLabelInfo, setMeLabelInfo] = useState<{ status: string; trackingCode: string } | null>(null);
+const [manualTracking, setManualTracking] = useState(order.trackingCode || '');
+const [manualLabelUrl, setManualLabelUrl] = useState(order.labelUrlCustom || '');
+const [showPrintDropdown, setShowPrintDropdown] = useState(false);
+const [cancelReason, setCancelReason] = useState('');
+const [cancelPossible, setCancelPossible] = useState<boolean | null>(null);
+```
+
+#### Fluxo de Interação
+
+1. **Ao abrir o modal** (se provider = "Melhor Envio"):
+   - Fetch `getBalance(orderId)` → exibe saldo
+   - Se `order.shippingIdExternal` existir, fetch `getTrackingStatus(orderId)` → exibe status atual
+
+2. **"Gerar Etiqueta"** → `generateLabel(orderId)` → recarrega dados do pedido → exibe labelUrl + tracking
+
+3. **"Pré-visualizar"** → `previewLabel(orderId)` → abre URL em nova aba
+
+4. **"Imprimir"** (dropdown) → `printLabel(orderId, format)` → abre URL em nova aba ou faz download
+
+5. **"Salvar" tracking manual** → `updateShipping(orderId, { trackingCode })` → atualiza estado local
+
+6. **"Salvar" label custom** → `updateShipping(orderId, { labelUrlCustom })` → atualiza estado local
+
+7. **"Verificar se pode cancelar"** → API `cancellable` → exibe "Pode cancelar" ou "Não pode mais cancelar"
+
+8. **"Cancelar Etiqueta"** → confirmation modal → `cancelLabel(orderId, reason)` → recarrega
+
+9. **"Imprimir DACE"** → `printDace(orderId, format)` → abre URL em nova aba
+
+10. **"Atualizar Status"** → `getTrackingStatus(orderId)` → refresh do status exibido
+
+### 3.3 Validação ao Marcar como Enviado
+
+**Arquivo:** `dashboard/src/pages/orders/OrderDetailModal.tsx`
+
+No handler de "Marcar como Enviado" (`handleShipOrder`), adicionar verificação:
+
+```typescript
+const handleShipOrder = async () => {
+  // Se não tem tracking code E não tem etiqueta Melhor Envio
+  if (!order.trackingCode && !order.labelUrlMe) {
+    // Abrir modal perguntando se deseja informar tracking code
+    setShowTrackingPrompt(true);
+    return; // Não marca como enviado ainda
+  }
+  // Se tem tracking ou label, prossegue normalmente
+  await OrderService.ship(order.id);
+  refreshOrderDetail();
+};
+```
+
+**TrackingPrompt Modal:**
+```
+┌──────────────────────────────────┐
+│ 📦 Marcar como Enviado           │
+│                                  │
+│ Deseja informar um código de     │
+│ rastreio antes de marcar como    │
+│ enviado? (opcional)              │
+│                                  │
+│ Código: [________________]       │
+│                                  │
+│ [Pular]  [Salvar e Enviar]       │
+└──────────────────────────────────┘
+```
+
+- "Pular" → marca como SHIPPED sem tracking
+- "Salvar e Enviar" → `updateShipping(id, { trackingCode })` → marca como SHIPPED
+
+### 3.4 MelhorEnvioConfig.tsx — Exibição de Saldo
+
+**Arquivo:** `dashboard/src/components/shipping/MelhorEnvioConfig.tsx`
+
+Adicionar após o título da seção:
+
+```tsx
+{/* Saldo da Carteira */}
+<div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-100">
+  <span className="text-[10px] uppercase font-black text-blue-400 tracking-widest">
+    Saldo Melhor Envio
+  </span>
+  <div className="flex items-center justify-between mt-1">
+    <span className="text-lg font-bold text-blue-800">
+      {balance !== null 
+        ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(balance)
+        : '—'}
+    </span>
+    <button onClick={refreshBalance} className="text-xs text-blue-600 hover:text-blue-800">
+      Atualizar
+    </button>
+  </div>
+</div>
+```
+
+### 3.5 Testes
+
+| Arquivo | Cenários |
+|---|---|
+| `OrderDetailModalDDT.test.tsx` (NOVO) | T01-T12: render com/sem tracking, gerar etiqueta, preview, print, cancel, saldo, tracking prompt |
+
+### Árvore de Dependência — Fase 3
+
+```
+Fase 2 (endpoints backend)
+  → OrderService.ts (novos métodos axios)
+    → OrderDetailModal.tsx (seção gerenciar envio + tracking prompt)
+    → MelhorEnvioConfig.tsx (exibição de saldo)
+    → OrderDetailModalDDT.test.tsx (NOVO)
+```
+
+---
+
+## Fase 4 — Store Exibição de Tracking e Label (Frontend)
+
+### Objetivo
+Garantir que a store exiba corretamente o tracking code (agora populado pela Fase 1) e opcionalmente o link da etiqueta.
+
+### 4.1 OrderDetailPage.tsx — Ajustes
+
+**Arquivo:** `store/src/pages/OrderDetailPage.tsx`
+
+A seção de rastreio (linhas 379-386) já funciona. Melhorias:
+
+```tsx
+{/* Rastreio */}
+{order.trackingCode && (
+  <div className="bg-white rounded-md shadow-sm border border-gray-200 p-6">
+    <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
+      <Truck size={14} /> Rastreio
+    </h3>
+    <p className="text-sm text-gray-600 font-mono bg-gray-50 px-3 py-2 rounded">
+      {order.trackingCode}
+    </p>
+    {order.shippingProvider?.toLowerCase().includes('correios') && (
+      <a
+        href={`https://link.mercadolivre.com.br/tracking/${order.trackingCode}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-2 inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800"
+      >
+        <ExternalLink size={12} /> Rastrear nos Correios
+      </a>
+    )}
+    {order.shippingProvider?.toLowerCase().includes('jadlog') && (
+      <a
+        href={`https://www.jadlog.com.br/tracking?trackingCode=${order.trackingCode}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-2 inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800"
+      >
+        <ExternalLink size={12} /> Rastrear na Jadlog
+      </a>
+    )}
+  </div>
+)}
+```
+
+**Nota:** Nenhuma mudança estrutural. A store já busca o pedido completo via `GET /api/orders/{id}`, e o backend agora retorna `trackingCode` preenchido (Fase 1).
+
+### 4.2 Testes
+
+- `OrderDetailPage.test.tsx` — verificar que tracking code é renderizado quando presente
+- Nenhum teste existente deve quebrar
+
+### Árvore de Dependência — Fase 4
+
+```
+Fase 1 (tracking populado no backend)
+  → OrderDetailPage.tsx (já renderiza, ajustes cosméticos)
+```
+
+---
+
+## Árvore de Dependência Global
+
+```
+Fase 1 — Pipeline de etiqueta + tracking (backend)
+  │
+  ├──→ Fase 2 — Endpoints admin + saldo (backend)
+  │      │
+  │      └──→ Fase 3 — Dashboard UI (gerenciar envio)
+  │
+  └──→ Fase 4 — Store (tracking já funciona, ajustes cosméticos)
+```
+
+## Resumo de Arquivos por Fase
+
+### Fase 1 (Backend — Core)
+
+| Arquivo | Ação |
+|---|---|
+| `MelhorEnvioClient.java` | **Modificar** — adicionar `generate()`, `getOrderInfo()`, `getTracking()` |
+| `ShippingGateway.java` | **Modificar** — adicionar `generateLabel()`, `fetchTrackingCode()` |
+| `MelhorEnvioGatewayAdapter.java` | **Modificar** — implementar novos métodos |
+| `ShippingAutomationService.java` | **Modificar** — novo pipeline (addToCart → checkout → generate → print → fetchTracking) |
+| `ShippingAutomationServiceDDTTest.java` | **Modificar** — mock novos métodos |
+| `MelhorEnvioGatewayAdapterDDTTest.java` | **Criar** — testes do adapter |
+
+### Fase 2 (Backend — Admin)
+
+| Arquivo | Ação |
+|---|---|
+| `MelhorEnvioAdminService.java` | **Criar** — orquestração de operações admin |
+| `MelhorEnvioBalanceResponse.java` | **Criar** — DTO saldo |
+| `MelhorEnvioLabelResponse.java` | **Criar** — DTO label |
+| `MelhorEnvioCancelRequest.java` | **Criar** — DTO cancelamento |
+| `AdminOrderShippingRequest.java` | **Criar** — DTO update shipping |
+| `AdminOrderController.java` | **Modificar** — adicionar 8 novos endpoints |
+| `OrderService.java` | **Modificar** — adicionar `updateOrderShipping()` |
+| `MelhorEnvioClient.java` | **Modificar** — adicionar `getBalance()`, `printFile()`, `preview()`, `cancel()`, `cancellable()`, `search()` |
+| Testes DDT (3 novos arquivos) | **Criar** |
+
+### Fase 3 (Dashboard)
+
+| Arquivo | Ação |
+|---|---|
+| `OrderService.ts` | **Modificar** — adicionar 9 novos métodos |
+| `OrderDetailModal.tsx` | **Modificar** — adicionar seção "Gerenciar Envio" + tracking prompt |
+| `MelhorEnvioConfig.tsx` | **Modificar** — exibir saldo da carteira |
+| `OrderDetailModalDDT.test.tsx` | **Criar** — testes da nova seção |
+
+### Fase 4 (Store)
+
+| Arquivo | Ação |
+|---|---|
+| `OrderDetailPage.tsx` | **Modificar** — adicionar links de rastreio por transportadora |
+| `OrderDetailPage.test.tsx` | **Modificar** — verificar renderização de tracking |
+

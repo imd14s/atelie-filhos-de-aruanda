@@ -73,74 +73,110 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 
 ## Especificações Globais (docs/spec/)
 
-### 🎯 Creator Program (Criadores de Conteúdo)
-- **Arquivo:** `spec/creator-program.md`
-- **Domínio:** Affiliate / Marketing
-- **Descrição:** Programa de afiliados com gestão de criadores, cupons únicos e comissões
-
-### 💳 Checkout & Payment
-- **Arquivo:** `spec/checkout-payment.md`
-- **Domínio:** Sales / Payment
-- **Descrição:** Checkout unificado, processamento de pagamentos (PIX, cartão), gestão de cartões salvos
-
-### 🧾 Fiscal & Invoice
-- **Arquivo:** `spec/fiscal-invoice.md`
-- **Domínio:** Fiscal
-- **Descrição:** Emissão de notas fiscais, gestão de integrações fiscais (Tiny, Bling, ENotas)
-
-### 🔗 Webhooks
-- **Arquivo:** `spec/webhooks.md`
-- **Domínio:** Infrastructure / Payment
-- **Descrição:** Processamento de webhooks Mercado Pago (pagamentos e assinaturas) com validação HMAC
-
-### 🔄 Subscriptions
-- **Arquivo:** `spec/subscriptions.md`
-- **Domínio:** Subscription
-- **Descrição:** Gestão de assinaturas recorrentes, planos, cupons e personalização
-
-### 📦 Inventory & Stock
-- **Arquivo:** `spec/inventory-stock.md`
-- **Domínio:** Inventory
-- **Descrição:** Gestão de estoque, movimentos, ajustes e alertas de estoque baixo
+### 🔐 Auth & User Profile
+- **Arquivo:** `spec/auth-user.md`
+- **Domínio:** Auth / Customer
+- **Descrição:** Autenticação (login, Google OAuth, registro, password reset), perfil, endereços, cartões salvos, favoritos e histórico
 
 ### 🛡️ Admin & RBAC
 - **Arquivo:** `spec/admin-rbac.md`
 - **Domínio:** Admin / Security
-- **Descrição:** Gestão de usuários administrativos, RBAC, feature flags e auditoria
-
-### 📧 Marketing & Email
-- **Arquivo:** `spec/marketing-email.md`
-- **Domínio:** Marketing
-- **Descrição:** Newsletter, campanhas, automações, favoritos, perguntas e métricas de marketing
-
-### 🖼️ Media & Gallery
-- **Arquivo:** `spec/media-gallery.md`
-- **Domínio:** Media
-- **Descrição:** Upload, gestão e CDN de imagens e vídeos
+- **Descrição:** Gestão de usuários administrativos, RBAC, feature flags, auditoria, cache e tenants
 
 ### 📊 Analytics & Dashboard
 - **Arquivo:** `spec/analytics.md`
 - **Domínio:** Analytics
 - **Descrição:** Métricas, dashboards, funil de conversão e rastreamento de eventos
 
+### 🎯 Affiliate Program
+- **Arquivo:** `spec/affiliate-program.md`
+- **Domínio:** Affiliate / Marketing
+- **Descrição:** Programa de afiliados com gestão de criadores, cupons únicos, comissões e pagamentos
+
+### 📝 Blog & Content
+- **Arquivo:** `spec/blog.md`
+- **Domínio:** Content / Marketing
+- **Descrição:** Blog posts, categorias, comentários (moderação), AI content generation e video embedding
+
+### 🛒 Cart Management
+- **Arquivo:** `spec/cart.md`
+- **Domínio:** Sales / Cart
+- **Descrição:** Carrinho de compras server-side, sincronia com localStorage, migração de carrinho anônimo
+
+### 📦 Catalog (Produtos)
+- **Arquivo:** `spec/catalog.md`
+- **Domínio:** Catalog / Products
+- **Descrição:** Produtos, variantes, categorias, avaliações, AI content, Google Shopping Feed e busca
+
+### 💳 Checkout & Payment
+- **Arquivo:** `spec/checkout-payment.md`
+- **Domínio:** Sales / Payment
+- **Descrição:** Checkout unificado, processamento de pagamentos (PIX, cartão), gestão de cartões salvos
+
 ### 📞 CRM & Contact
 - **Arquivo:** `spec/crm-contact.md`
 - **Domínio:** CRM
 - **Descrição:** Formulário de contato, mensagens e suporte ao cliente
 
-### ⚙️ Settings & Configuration
-- **Arquivo:** `spec/settings.md`
-- **Domínio:** Configuration
-- **Descrição:** Configurações de pagamento, provedores, IA, feature flags
+### 🧾 Fiscal & Invoice
+- **Arquivo:** `spec/fiscal-invoice.md`
+- **Domínio:** Fiscal
+- **Descrição:** Emissão de notas fiscais, gestão de integrações fiscais (Tiny, Bling, ENotas)
 
 ### 🏥 Health & System
 - **Arquivo:** `spec/health.md`
 - **Domínio:** Infrastructure
 - **Descrição:** Healthcheck, cache, cleanup e validação de documentos
 
-### 🛒 Google Shopping Feed
-- **Domínio:** Catalog / Marketing
-- **Descrição:** Feed XML RSS 2.0 para listagens gratuitas no Google Shopping. Endpoint `GET /api/products/feed/google-shopping`, 1 item por variante ativa, cache 1h, Jsoup para limpeza de HTML, XMLStreamWriter para geração segura.
+### 📦 Inventory & Stock
+- **Arquivo:** `spec/inventory-stock.md`
+- **Domínio:** Inventory
+- **Descrição:** Gestão de estoque, movimentos, ajustes e alertas de estoque baixo
+
+### 📧 Marketing & Email
+- **Arquivo:** `spec/marketing-email.md`
+- **Domínio:** Marketing
+- **Descrição:** Newsletter, campanhas, automações, cupons, favoritos, perguntas, abandoned cart e métricas
+
+### 🖼️ Media & Gallery
+- **Arquivo:** `spec/media-gallery.md`
+- **Domínio:** Media
+- **Descrição:** Upload, gestão e CDN de imagens e vídeos, local media serving
+
+### 📋 Orders Management
+- **Arquivo:** `spec/orders.md`
+- **Domínio:** Sales / Orders
+- **Descrição:** Ciclo de vida do pedido, status transitions, checkout, refunds, labels e logística reversa
+
+### 🌐 SEO & Structured Data
+- **Arquivo:** `spec/seo.md`
+- **Domínio:** SEO / Marketing
+- **Descrição:** Meta tags, JSON-LD, Google Shopping Feed, GA4, cookie consent LGPD, Web Vitals
+
+### ⚙️ Settings & Configuration
+- **Arquivo:** `spec/settings.md`
+- **Domínio:** Configuration
+- **Descrição:** Configurações de pagamento, provedores, IA, feature flags, staff notifications
+
+### 🚚 Shipping
+- **Arquivo:** `spec/shipping.md`
+- **Domínio:** Shipping / Logistics
+- **Descrição:** Cotações multi-provedor (Melhor Envio, J3Flex), Service Engine, regras de frete grátis
+
+### 🔄 Subscriptions
+- **Arquivo:** `spec/subscriptions.md`
+- **Domínio:** Subscription
+- **Descrição:** Gestão de assinaturas recorrentes, planos, templates, cupons e personalização
+
+### 🔗 Webhooks
+- **Arquivo:** `spec/webhooks.md`
+- **Domínio:** Infrastructure / Payment
+- **Descrição:** Processamento de webhooks Mercado Pago (pagamentos e assinaturas) com validação HMAC
+
+### 📢 Google AdSense
+- **Arquivo:** `spec/google-adsense.md`
+- **Domínio:** Monetization
+- **Descrição:** Integração de anúncios Google AdSense no blog, boas práticas de UX e aprovação
 
 ---
 

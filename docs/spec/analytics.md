@@ -2,106 +2,140 @@
 
 ## Visão Geral e Objetivo de Negócio
 
-O sistema de **Analytics & Dashboard** é responsável pela coleta, agregação e análise de métricas de negócio para dashboards administrativos. Fornece insights sobre vendas, clientes, produtos e conversão.
+O sistema de **Analytics & Dashboard** é responsável pela coleta, agregação e análise de métricas de negócio. Fornece dashboards administrativos com insights sobre vendas, clientes, produtos, funil de conversão, retenção e perfil demográfico. Eventos analíticos são rastreados publicamente a partir da loja (frontend store) e consultados via endpoints protegidos.
 
 ### Problemas Resolvidos
 
-- Falta de visibilidade sobre métricas de negócio
-- Dificuldade em analisar performance de produtos
-- Sem dados demográficos de clientes
-- Não havia funil de conversão
+- Falta de visibilidade sobre métricas de negócio em tempo real
+- Dificuldade em analisar performance de produtos e campanhas
+- Sem dados demográficos de clientes para tomada de decisão
+- Funil de conversão não mapeado
+- Impossibilidade de rastrear eventos de navegação
 
 ### Objetivos
 
-1. Dashboard consolidado de métricas gerais
-2. Métricas demográficas de clientes
-3. Funil de conversão
-4. Performance de produtos
-5. Métricas de retenção
-6. Rastreamento de eventos analíticos
+1. Dashboard consolidado com métricas gerais
+2. Funil de conversão (visitantes → compra)
+3. Performance de produtos (mais vendidos, receita)
+4. Métricas de retenção e LTV
+5. Perfil demográfico dos clientes
+6. Rastreamento de eventos analíticos via store
+7. Métricas de marketing (campanhas, newsletters)
 
-## Fluxo de Integração
+## Arquitetura / Fluxo
 
 ```mermaid
 sequenceDiagram
-    participant B as Backend
+    participant S as Store Frontend
+    participant B as Backend API
     participant A as AnalyticsService
     participant DB as Banco de Dados
     participant D as Dashboard Admin
 
-    Note over B, A: Coleta de Dados
-    B->>A: trackEvent(event)
-    A->>DB: AnalyticsEvent (VIEW_PRODUCT, ADD_TO_CART, etc)
+    Note over S, B: Coleta de Eventos (Público)
+    S->>B: POST /api/analytics/events
+    B->>A: trackEvent(type, data, sessionId)
+    A->>DB: Salva AnalyticsEvent
 
-    Note over D, A: Dashboard
-    D->>A: GET /api/analytics/dashboard
-    A->>DB: Agrega métricas
-    A-->>D: DashboardMetricsResponse
+    Note over D, A: Consulta de Métricas (ADMIN)
+    D->>B: GET /api/analytics/dashboard
+    B->>A: Aggrega métricas do período
+    A->>DB: totalOrders, totalRevenue, avgTicket...
+    B-->>D: DashboardMetricsResponse
 
-    Note over D, A: Products
-    D->>A: GET /api/analytics/products/top
-    A-->>D: Lista de produtos mais vendidos
+    D->>B: GET /api/analytics/funnel
+    B->>A: Calcula funil
+    A->>DB: visitors, productViews, addToCart...
+    B-->>D: FunnelResponse
 
-    Note over D, A: Funil
-    D->>A: GET /api/analytics/funnel
-    A-->>D: Dados do funil de conversão
+    D->>B: GET /api/analytics/product-performance
+    B-->>D: Lista produtos + vendas
+
+    D->>B: GET /api/analytics/retention
+    B-->>D: Cohort, LTV, repeatRate
+
+    D->>B: GET /api/analytics/customer-profile
+    B-->>D: Perfil demográfico
+
+    Note over B, DB: Dashboard Público
+    S->>B: GET /api/dashboard/summary
+    B-->>S: Métricas públicas resumidas
 ```
+
+## Projetos Envolvidos
+
+| Projeto | Responsabilidade |
+|---------|------------------|
+| **backend** | AnalyticsService, DashboardService, MarketingMetricsService, eventos assíncronos |
+| **store (frontend)** | Disparo de eventos analíticos (analyticsService.trackEvent) |
+| **dashboard (admin)** | Visualização de métricas, funil, performance, demografia |
 
 ## APIs REST
 
-### Analytics Dashboard (`/api/analytics`) - RBAC: ADMIN (GETs) / Público (POST)
-
-> **Implementação:** Todos os `@GetMapping` possuem `@PreAuthorize("hasRole('ADMIN')")`.
-> O `POST /events` permanece público para a loja registrar eventos de navegação.
+### Analytics (`/api/analytics`) - GETs: ADMIN, POST events: Público
 
 | Método | Endpoint | Descrição | Acesso |
 |--------|----------|-----------|--------|
+| POST | `/api/analytics/events` | Registrar evento analítico | Público |
 | GET | `/api/analytics/dashboard` | Métricas gerais do dashboard | ADMIN |
-| GET | `/api/analytics/demographics` | Métricas demográficas | ADMIN |
 | GET | `/api/analytics/funnel` | Funil de conversão | ADMIN |
+| GET | `/api/analytics/retention` | Métricas de retenção | ADMIN |
+| GET | `/api/analytics/customer-profile` | Perfil do cliente (query params) | ADMIN |
 | GET | `/api/analytics/performance` | Métricas de performance | ADMIN |
 | GET | `/api/analytics/product-performance` | Performance de produtos | ADMIN |
-| GET | `/api/analytics/retention` | Métricas de retenção | ADMIN |
-| GET | `/api/analytics/customer-profile` | Perfil do cliente (por query) | ADMIN |
-| POST | `/api/analytics/events` | Registrar evento | Público |
+| GET | `/api/analytics/demographics` | Métricas demográficas | ADMIN |
 
-### Dashboard (`/api/dashboard`) - RBAC: ADMIN, EMPLOYEE
+### Dashboard (`/api/dashboard`)
+
+| Método | Endpoint | Descrição | Acesso |
+|--------|----------|-----------|--------|
+| GET | `/api/dashboard/summary` | Sumário público de métricas | Público |
+| GET | `/api/dashboard/automation/status` | Status de automações | Público |
+| GET | `/api/dashboard/products` | Gestão de produtos | ADMIN |
+
+### Marketing Metrics (`/api/marketing/metrics`) - Público
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/dashboard/metrics` | Métricas do dashboard |
-| GET | `/api/dashboard/products` | Gestão de produtos |
+| GET | `/api/marketing/metrics` | Métricas de marketing |
+
+### Settings Analytics (`/api/settings/analytics`) - ADMIN
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/settings/analytics` | Configurações de analytics |
 
 ## Services
 
 | Service | Responsabilidade |
 |---------|------------------|
 | `AnalyticsService` | Coleta e agregação de métricas |
-| `DashboardService` | Dados para dashboard administrativo |
+| `DashboardService` | Dados para dashboard administrativo e público |
 | `AdminDashboardService` | Métricas consolidadas admin |
 | `MarketingMetricsService` | Métricas de marketing |
 
 ## Regras de Negócio
 
-### 1. Tipos de Eventos
+### 1. Tipos de Eventos Analíticos
 
-| Evento | Descrição |
-|--------|-----------|
-| `VIEW_PRODUCT` | Visualização de produto |
-| `ADD_TO_CART` | Adição ao carrinho |
-| `CHECKOUT_START` | Início de checkout |
-| `PURCHASE` | Compra finalizada |
-| `SUBSCRIPTION_START` | Início de assinatura |
-| `NEWSLETTER_SIGNUP` | Inscrição na newsletter |
+| Evento | Descrição | Disparado por |
+|--------|-----------|---------------|
+| `VIEW_PRODUCT` | Visualização de produto | Store (product page) |
+| `ADD_TO_CART` | Adição ao carrinho | Store (cart) |
+| `CHECKOUT_START` | Início de checkout | Store (checkout) |
+| `PURCHASE` | Compra finalizada | Backend (após pagamento) |
+| `SUBSCRIPTION_START` | Início de assinatura | Backend (subscription) |
+| `NEWSLETTER_SIGNUP` | Inscrição na newsletter | Store (newsletter form) |
 
 ### 2. Dashboard Metrics
 
-- Total de pedidos (período)
-- Receita total
-- Ticket médio
-- Novos clientes
-- Taxa de conversão
-- Produtos mais vendidos
+| Métrica | Descrição |
+|---------|-----------|
+| `totalOrders` | Total de pedidos no período |
+| `totalRevenue` | Receita total |
+| `averageTicket` | Ticket médio |
+| `newCustomers` | Novos clientes |
+| `conversionRate` | Taxa de conversão |
 
 ### 3. Funil de Conversão
 
@@ -109,12 +143,12 @@ sequenceDiagram
 Visitantes → Visualização Produto → Adição Carrinho → Checkout → Compra
 ```
 
-- Calculado por período
+- Calculado por período (início/fim query params)
 - Percentual em cada etapa
 
 ### 4. Retenção
 
-- Clientes que voltaram a comprar
+- Clientes que voltaram a comprar (repeat rate)
 - Tempo médio entre compras
 - LTV (Lifetime Value)
 
@@ -122,10 +156,9 @@ Visitantes → Visualização Produto → Adição Carrinho → Checkout → Com
 
 - Distribuição por idade
 - Localização geográfica
-- Gênero
 - Fontes de tráfego
 
-## Request/Response Examples
+## Request / Response Examples
 
 ### GET /api/analytics/dashboard
 ```json
@@ -151,24 +184,43 @@ Visitantes → Visualização Produto → Adição Carrinho → Checkout → Com
 }
 ```
 
-## Variáveis de Ambiente
+### POST /api/analytics/events
+```json
+{
+  "event": "VIEW_PRODUCT",
+  "data": { "productId": "uuid", "categoryId": "uuid" },
+  "sessionId": "session-uuid"
+}
+```
+
+## Frontend Components
+
+### Store (Frontend)
+
+- **AnalyticsTracker**: Hook/Service que dispara eventos automáticos
+- `analyticsService.trackEvent(event, data)` chamado em páginas de produto, carrinho, checkout
+
+### Dashboard Admin
+
+- **DashboardPage**: Métricas gerais (cards de totalOrders, revenue, etc.)
+- **FunnelChart**: Visualização do funil de conversão
+- **ProductPerformanceTable**: Tabela de performance de produtos
+- **RetentionChart**: Gráfico de retenção
+- **DemographicsPanel**: Painel demográfico
+
+## Security Considerations
+
+- Todos os GETs de analytics exigem role ADMIN
+- POST de eventos é público mas deve ter rate limiting
+- Eventos não contêm dados pessoais identificáveis (apenas sessionId)
+- Configurações de analytics protegidas por role ADMIN
+
+## Environment Variables
 
 | Variável | Descrição | Obrigatório |
 |----------|-----------|-------------|
 | `ANALYTICS_RETENTION_DAYS` | Dias de retenção de eventos | Não |
-| `ANALYTICS_CACHE_MINUTES` | Cache de métricas | Não |
-
-## Testes DDT
-
-### Cenários de Sucesso
-- [CF] Dashboard com dados reais
-- [CF] Funil calculado corretamente
-- [CF] Top products ordenado por vendas
-- [CF] Eventos registrados
-
-### Cenários de Falha
-- [FE] Período inválido
-- [FI] Banco de dados indisponível
+| `ANALYTICS_CACHE_MINUTES` | Cache de métricas (minutos) | Não |
 
 ---
 
@@ -178,5 +230,5 @@ Visitantes → Visualização Produto → Adição Carrinho → Checkout → Com
 ### 📊 Analytics & Dashboard
 - **Arquivo:** `docs/spec/analytics.md`
 - **Domínio:** Analytics
-- **Descrição:** Métricas, dashboards, funil de conversão e rastreamento de eventos
+- **Descrição:** Métricas, dashboards, funil de conversão, retenção, demografia e rastreamento de eventos
 ```

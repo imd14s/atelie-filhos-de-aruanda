@@ -2,60 +2,71 @@
 
 ## Visão Geral e Objetivo de Negócio
 
-O sistema de **Checkout & Payment** é o coração do funil de conversão, responsável por orquestrar a criação de pedidos e o processamento de pagamentos via Mercado Pago. Suporta múltiplos métodos de pagamento (PIX, cartão de crédito, cartão salvo) e integração com cupons de desconto.
+O sistema de **Checkout & Payment** é o coração do funil de conversão, orquestrando a criação de pedidos e o processamento de pagamentos via Mercado Pago. Suporta PIX, cartão de crédito (com CardPaymentBrick), cartão salvo, cupons de desconto e integração com webhooks para confirmação assíncrona.
 
 ### Problemas Resolvidos
 
-- Processo de checkout fragmentado (pedido separado do pagamento)
-- Dificuldade em rastrear transações
-- Falta de suporte a pagamentos recorrentes
-- Segurança insuficiente em processamentos de cartão
+- Processo de checkout fragmentado (carrinho separado do pedido)
+- Dificuldade em rastrear transações e status de pagamento
+- Falta de suporte a múltiplos métodos de pagamento (PIX, crédito)
+- Segurança insuficiente em processamento de cartão
+- Sem gestão de cartões salvos para compras futuras
 
 ### Objetivos
 
-1. Unificar criação de pedido + pagamento em um único endpoint
-2. Suportar múltiplos métodos de pagamento (PIX, crédito, débido)
-3. Gerenciar cartões salvos para compras futuras
-4. Integrar cupons de desconto automaticamente
+1. Unificar carrinho, checkout e pagamento em fluxo coeso
+2. Suportar PIX e cartão de crédito via Mercado Pago
+3. Gerenciar cartões salvos por cliente
+4. Validar e aplicar cupons de desconto
 5. Processar webhooks de confirmação de pagamento
 6. Emitir notas fiscais automaticamente pós-pagamento
+7. Suportar estorno (refund) via admin
 
-## Fluxo de Integração
+## Arquitetura / Fluxo
 
 ```mermaid
 sequenceDiagram
-    participant F as Frontend (Loja)
+    participant S as Store Frontend
     participant D as Dashboard Admin
     participant B as Backend API
     participant MP as Mercado Pago
     participant DB as Banco de Dados
 
-    Note over F, B: Fluxo 1: Início Checkout
-    F->>B: POST /api/checkout
+    Note over S, B: Fluxo 1: Carrinho
+    S->>B: GET /api/cart
+    B-->>S: CartResponse (itens, total)
+    S->>B: PUT /api/cart (sync)
+    B->>DB: Atualiza carrinho do usuário
+
+    Note over S, B: Fluxo 2: Checkout
+    S->>B: POST /api/checkout
     B->>DB: Valida estoque + cupom
     B->>DB: Cria Order (PENDING)
-    B->>MP: Cria pagamento PIX/Card
-    B-->>F: CheckoutResponse + paymentUrl/qrCode
+    B->>MP: Cria pagamento (PIX/Card)
+    B-->>S: CheckoutResponse + qrCode/paymentId
 
-    Note over F, MP: Fluxo 2: Pagamento
-    F->>MP: Cliente paga (redirect ou QR)
-    MP-->>F: Confirmação visual
+    Note over S, MP: Fluxo 3: Pagamento
+    S->>MP: CardPaymentBrick (tokenize)
+    MP-->>S: CardToken
+    S->>B: Associa cardToken ao checkout
+    MP-->>S: Resultado pagamento
 
-    Note over MP, B: Fluxo 3: Webhook
+    Note over MP, B: Fluxo 4: Webhook
     MP->>B: POST /api/webhooks/mercadopago
+    B->>B: Valida HMAC X-Signature
     B->>DB: Atualiza Order (PAID)
-    B->>DB: Atualiza Comissão (se affiliate)
+    B->>DB: Decrementa estoque
     B->>DB: Emite NF (se fiscal ativo)
     B-->>MP: 200 OK
 
-    Note over F, B: Fluxo 4: Confirmação
-    F->>B: GET /api/orders/{id}
-    B-->>F: OrderResponse (PAID)
+    Note over S, B: Fluxo 5: Confirmação
+    S->>B: GET /api/orders/me
+    B-->>S: Lista de pedidos do usuário
 
-    Note over D, B: Fluxo 5: Gestão Admin
-    D->>B: GET /api/admin/payments
-    B-->>D: Lista de transações
-    D->>B: POST /api/admin/payments/{id}/refund
+    Note over D, B: Fluxo 6: Admin
+    D->>B: GET /api/admin/orders
+    B-->>D: Lista paginada de pedidos
+    D->>B: POST /api/admin/orders/{id}/refunds
     B->>MP: Estorna pagamento
     B->>DB: Atualiza Order (REFUNDED)
 ```
@@ -64,106 +75,155 @@ sequenceDiagram
 
 | Projeto | Responsabilidade |
 |---------|------------------|
-| **backend** | CheckoutService, PaymentService, OrderService, MercadoPago integration |
-| **frontend (loja)** | Página de checkout, formulário de pagamento, confirmação |
-| **dashboard-admin** | Gestão de pedidos, estorno, visualização de transações |
+| **backend** | CheckoutService, PaymentService, OrderService, CartService, MercadoPago integration |
+| **store (frontend)** | Carrinho, formulário de checkout, CardPaymentBrick, cartões salvos |
+| **dashboard (admin)** | Gestão de pedidos, estorno, etiquetas, visualização de transações |
 
 ## APIs REST
 
-### Checkout (`/api/checkout`) - RBAC: CUSTOMER, ADMIN, EMPLOYEE
+### Cart (`/api/cart`) - Authenticated
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| POST | `/api/checkout` | Processar checkout unificado |
+| GET | `/api/cart` | Obter carrinho do usuário logado |
+| PUT | `/api/cart` | Sincronizar carrinho (itens, quantidades) |
+| DELETE | `/api/cart` | Limpar carrinho |
 
-### Order (`/api/orders`) - RBAC: CUSTOMER (own), ADMIN (all)
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| POST | `/api/orders` | Criar pedido |
-| GET | `/api/orders` | Listar pedidos (Admin) |
-| GET | `/api/orders/me` | Meus pedidos |
-| GET | `/api/orders/{id}` | Detalhes do pedido |
-| PATCH | `/api/orders/{id}/status` | Atualizar status |
-| POST | `/api/orders/{id}/reverse-logistics` | Logística reversa |
-
-### Payment Admin (`/api/admin/payments`) - RBAC: ADMIN
+### Checkout (`/api/checkout`) - Authenticated
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/admin/payments` | Listar transações |
-| GET | `/api/admin/payments/{id}` | Detalhes da transação |
-| POST | `/api/admin/payments/{id}/refund` | Estornar pagamento |
-| POST | `/api/admin/payments/{id}/capture` | Capturar pagamento |
+| POST | `/api/checkout` | Processar checkout unificado (cria pedido + inicia pagamento) |
 
-### Customer Card (`/api/cards`) - RBAC: CUSTOMER
+### Admin Orders (`/api/admin/orders`) - ADMIN
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/cards` | Listar cartões salvos |
-| POST | `/api/cards` | Salvar cartão |
-| DELETE | `/api/cards/{id}` | Remover cartão |
+| GET | `/api/admin/orders` | Listar todos os pedidos |
+| POST | `/api/admin/orders/{id}/refunds` | Estornar pedido |
+| POST | `/api/admin/orders/{id}/labels` | Gerar etiqueta de envio |
+
+### Admin Payments (`/api/admin/payments`) - ADMIN
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/admin/payments` | Listar transações de pagamento |
+
+### Customer Cards (`/api/customer/cards`) - CUSTOMER
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/customer/cards` | Listar cartões salvos |
+| POST | `/api/customer/cards` | Salvar cartão (tokenized) |
+| DELETE | `/api/customer/cards/{id}` | Remover cartão salvo |
+
+### Public Config (`/api/config/public/mercado-pago`) - Público
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/config/public/mercado-pago/public-key` | Chave pública MP |
+| GET | `/api/config/public/mercado-pago/installments` | Configuração de parcelas |
+
+### Webhook (`/api/webhooks/mercadopago`) - Público (HMAC validado)
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| POST | `/api/webhooks/mercadopago` | Receber notificação de pagamento |
 
 ## Services
 
 | Service | Responsabilidade |
 |---------|------------------|
+| `CartService` | Gestão do carrinho (CRUD, sync, validação) |
 | `CheckoutService` | Orquestra checkout completo (validação, pedido, pagamento) |
-| `PaymentService` | Integração com Mercado Pago (criar, estornar, buscar) |
+| `PaymentService` | Integração Mercado Pago (criar, estornar, buscar) |
 | `OrderService` | Gestão do ciclo de vida do pedido |
 | `MercadoPagoCustomerClient` | Cliente HTTP para API Mercado Pago |
 | `MercadoPagoSecurityService` | Validação HMAC de webhooks |
+| `InvoiceService` | Emissão de NF automática pós-pagamento |
 
 ## Regras de Negócio
 
 ### 1. Fluxo de Checkout
 
-1. Validação de estoque (cada item)
-2. Aplicação de cupom (se informado)
-3. Cálculo de desconto
-4. Criação do pedido (status: PENDING)
-5. Processamento de pagamento
-6. Retorno com QR Code (PIX) ou redirect URL (card)
+1. Carrinho é sincronizado via PUT /api/cart
+2. Checkout valida estoque de cada item
+3. Cupom de desconto validado e aplicado (se informado)
+4. Cálculo de frete via POST /api/shipping/quotes
+5. Criação do pedido (status: PENDING)
+6. Processamento de pagamento via Mercado Pago
+7. Retorno com QR Code (PIX) ou paymentId (card)
 
-### 2. Status do Pedido
+### 2. Ciclo de Vida do Pedido
 
 ```
 PENDING → PAID (pagamento aprovado)
         → CANCELED (cancelado pelo cliente)
-        → SHIPPED (enviado)
-        → DELIVERED (entgue)
+PAID → SHIPPED (enviado)
+     → REFUNDED (estornado)
+SHIPPED → DELIVERED (entregue)
 ```
 
-### 3. Status do Pagamento
+### 3. Status de Pagamento (Mercado Pago)
 
 | Status | Descrição |
 |--------|-----------|
-| `pending` | Aguardando pagamento (PIX) |
+| `pending` | Aguardando pagamento |
 | `approved` | Pagamento aprovado |
 | `in_process` | Em processamento |
 | `rejected` | Recusado |
 | `refunded` | Estornado |
+| `cancelled` | Cancelado |
 
 ### 4. Cupons e Descontos
 
 - Apenas um cupom por pedido
-- Cupons de creator (affiliate) não são cumulativos com outros cupons
-- Desconto calculado sobre valor dos produtos (frete não incluído)
+- Cupons de afiliado não são cumulativos com outros cupons
+- Desconto calculado sobre valor dos produtos (frete não incluso)
+- Cupom validado via POST /api/catalog/coupons/validations
 
 ### 5. Estoque
 
-- Estoque decrementado apenas após pagamento aprovado
-- Webhook de pagamento é a fonte da verdade para decremento
-- Caso payment-approved não seja recebido, job de reconciliation ajusta
+- Estoque decrementado apenas após pagamento aprovado (webhook)
+- Webhook de pagamento é a fonte da verdade
+- Se webhook não recebido, job de reconciliation ajusta
 
-## Segurança
+### 6. Cartões Salvos
 
-- **HMAC Validation**: Webhooks Mercado Pago validados via X-Signature
-- **Tokenização**: Cartões nunca armazenados diretamente (token MP)
+- Cartões são tokenizados via Mercado Pago (nunca armazenados raw)
+- Associados ao customer_id do Mercado Pago
+- Podem ser reutilizados em compras futuras
+
+## Security Considerations
+
+- **HMAC Validation**: Webhooks validados via X-Signature (anti-spoofing)
+- **Tokenização**: Cartões nunca armazenados diretamente (apenas token MP)
+- **PCI Compliance**: Dados de cartão processados diretamente pelo MP (via CardPaymentBrick)
 - **HTTPS Only**: Todas as transações em ambiente seguro
-- **PCI Compliance**: Dados de cartão processados diretamente pelo MP
+- **Rate Limiting**: Endpoints de checkout e cartão protegidos
 
-## Variáveis de Ambiente
+## Frontend Components
+
+### Store (Frontend)
+
+- **CartPage**: Visualização e edição do carrinho
+- **CheckoutPage**: Formulário completo de checkout (endereço, pagamento, cupom)
+- **CardPaymentBrick**: Componente Mercado Pago para cartão de crédito
+- **PixPayment**: Exibição do QR Code PIX
+- **SavedCardsSelector**: Seleção de cartão salvo
+- **OrderConfirmation**: Tela de confirmação pós-pagamento
+- **OrderHistory**: Histórico de pedidos do usuário
+- **cartService**: get, save, add, remove, updateQuantity, clear, migrate
+- **orderService**: createOrder, getMyOrders, getOrderById, cancelOrder, calculateShipping
+- **cardService**: listCards, saveCard, deleteCard
+
+### Dashboard Admin
+
+- **OrdersListPage**: Lista de pedidos com filtros
+- **OrderDetailPage**: Detalhes do pedido, ações (refund, label)
+- **PaymentsPage**: Transações de pagamento
+
+## Environment Variables
 
 | Variável | Descrição | Obrigatório |
 |----------|-----------|-------------|
@@ -171,21 +231,6 @@ PENDING → PAID (pagamento aprovado)
 | `MERCADO_PAGO_PUBLIC_KEY` | Chave pública MP | Sim |
 | `MERCADO_PAGO_WEBHOOK_SECRET` | Secret para validar webhook | Sim |
 | `JWT_SECRET` | Secret para assinatura JWT | Sim |
-
-## Testes DDT
-
-### Cenários de Sucesso
-- [CF] Checkout PIX com dados válidos
-- [CF] Checkout cartão com parcelamento
-- [CF] Checkout com cupom affiliate válido
-- [CF] Checkout com cartão salvo
-
-### Cenários de Falha
-- [FE] Estoque insuficiente
-- [FE] Cupom expirado ou inválido
-- [FE] Pagamento recusado
-- [SI] Tentativa de injeção de preço negativo
-- [SA] Usuário tenta acessar pedido de outro
 
 ---
 
@@ -195,5 +240,5 @@ PENDING → PAID (pagamento aprovado)
 ### 💳 Checkout & Payment
 - **Arquivo:** `docs/spec/checkout-payment.md`
 - **Domínio:** Sales / Payment
-- **Descrição:** Checkout unificado, processamento de pagamentos (PIX, cartão), gestão de cartões salvos
+- **Descrição:** Checkout unificado, carrinho, processamento de pagamentos (PIX, cartão), cartões salvos e estorno
 ```

@@ -1,0 +1,267 @@
+# Regras do Agente
+
+> Arquivo unificado de regras para OpenCode e Claude CLI.
+
+## 1. Comunicação
+
+- Responda ao usuário sempre em **português (pt-BR)**, de maneira abstrata, explicando:
+  - O que está acontecendo
+  - O que será modificado
+  - O workflow que será realizado
+
+## 2. Padrões de Código
+
+| Regra | Descrição |
+|-------|-----------|
+| Idioma | Todo código deve ser escrito em **inglês** |
+| Nomenclatura | Use **camelCase** para variáveis e funções |
+| Tamanho mínimo | Nomes devem ter **no mínimo 4 caracteres** |
+| Exceções (3-4 chars) | `sku`, `url`, `cep`, `api`, `cpf`, `cnpj`, `gtin` |
+| Nomes descritivos | Nunca use nomes de uma letra |
+| Documentação | **Comente cada função** explicando: o que faz, o que espera (parâmetros), o que retorna |
+
+## 3. Fluxo de Trabalho Completo
+
+### 3.1 Planejamento (Modo Leitura)
+- Analise o pedido do usuário e explore o código existente para entender o escopo
+- Identifique arquivos, componentes e serviços que serão afetados
+- Mapeie riscos, dependências e validações necessárias
+
+### 3.2 Escrita da Task
+- Crie o arquivo `./task/[nome_descritivo_da_tarefa_YYYY-MM-DD_HH-MM].md`
+- O cabeçalho deve conter:
+  - `# [Nome da Task]`
+  - `**Data de Criação:** YYYY-MM-DD HH:MM`
+  - `**Agente:** [nome do agente]`
+- O corpo deve conter todos os detalhes técnicos necessários para orientar a execução:
+  - Objetivo da task
+  - Arquivos a serem modificados
+  - Especificação técnica passo a passo
+  - Critérios de aceitação / validação
+
+### 3.3 Revisão da Task
+- Leia a task criada e abstraia em pontos o que será feito
+- Para cada ponto, apresente opções de abordagem:
+  - Explique a **recomendada** com justificativa técnica
+  - Explique a abordagem atual (se houver)
+  - Apresente sugestões alternativas com prós e contras
+- Aguarde aprovação do usuário antes de executar
+
+### 3.4 Execução
+
+#### 3.4.1 Criação de Worktree/Branch
+1. Crie um **worktree** em diretório externo (`../nome-da-task`) e uma **branch** simultaneamente, ambos a partir da branch `dev`
+2. O nome da branch e worktree deve conter o nome da task ou um nome descritivo da ação
+3. **Sempre mude para o diretório do worktree** (`cd ../nome-da-task`) antes de ler, modificar ou trabalhar no código
+
+#### 3.4.2 Regras de Branch
+- Branches só podem ser **mergeadas com `dev`** quando autorizado pelo usuário
+- O Tech Lead pode revisar, mas a **aprovação do merge é do usuário**
+- **Nunca** modifique ou trabalhe na branch `main`
+- **Nunca** faça merge com `main` sem autorização
+- Trabalhe sempre em `dev` e ramificações dela (isoladas em worktrees)
+
+#### 3.4.3 Validação
+1. Execute os **testes individualmente da task** dentro do respectivo worktree
+2. Após todos os testes passarem, rode o **script de validação do projeto**:
+   - Exemplo: `./scripts/backend.sh` para o projeto backend
+3. Isso garante que as mudanças não quebraram outras partes do código
+
+#### 3.4.4 Commit
+- Faça commits atômicos e descritivos em inglês
+- Siga o padrão de mensagens do projeto
+
+### 3.5 Code Review
+- Revise **todo o código modificado** de maneira crítica e cética
+- Verifique:
+  - Erros de lógica
+  - Problemas de segurança
+  - Violações de padrões do projeto (Clean Architecture, typing, etc.)
+  - Testes quebrados ou ausentes
+  - Documentação desatualizada
+- Baseie-se sempre no código existente e na arquitetura do projeto
+- Opte sempre por **melhores práticas** e simplicidade
+- Se encontrar problemas, reporte e sugira correções antes de aprovar
+
+### 3.6 Finalização
+- Após o merge com `dev`:
+  1. **Remova o worktree**: `git worktree remove ../nome-da-task`
+  2. **Delete a branch** criada para implementar a task
+
+## 4. Orquestração e Fluxo de Conhecimento (Cadeia de Leitura Obrigatória)
+
+Antes de propor ou executar qualquer alteração, siga silenciosamente esta hierarquia de leitura:
+
+1. **O Guia (`./task/`):** Leia o arquivo da task atual para identificar o checkpoint, a tarefa atribuída e o contexto da operação
+2. **O Mapa (`./docs/MASTER_INDEX.md`):** Use o índice central para localizar a arquitetura geral e descobrir qual especificação governa a sua tarefa
+3. **A Bússola (`./docs/spec/`):** Acesse o arquivo `.md` específico da funcionalidade apontado pelo `./docs/`. Ele detalha objetivo, tecnologias, testes essenciais e regras de negócio
+4. **A Memória (`./docs/MEMORIA.md`):** Leia o registro de bugs, decisões e lições aprendidas para evitar repetir erros passados. Consulte antes de iniciar qualquer implementação
+5. **Skills auxiliares:** Antes de implementar, carregue a skill adequada de `.claude/skills/`. Use `tdd-ddt` para TDD/DDT e `ui-ux-engineering` ao criar elementos no Frontend Loja ou Dashboard Admin.
+
+## 5. Lei da Sincronização Estrita (Anti-Divergência)
+
+- **A Spec evolui com o código:** Nenhuma alteração de regra de negócio, adição de dependência, criação de credencial ou modificação de teste pode ser feita no código sem que o arquivo correspondente em `./docs/spec/` seja **imediatamente atualizado**
+- **Checkpoint Final:** Nunca marque uma tarefa como concluída sem antes verificar que o arquivo de especificação (`./docs/spec/`) reflete 100% da implementação atual
+
+## 6. Regras Estritas de Engenharia
+
+### 6.1 Frontend (React/Vite + TypeScript)
+- **Tolerância zero** para o tipo genérico `any` ou comentários `@ts-ignore` — código deve ser rigorosamente tipado
+- Após qualquer alteração, rode **obrigatoriamente**:
+  - Verificação de tipos: `npm run typecheck` ou `tsc --noEmit`
+  - Linter
+- Código só é aceitável com **zero erros e zero warnings**
+
+### 6.2 Backend (Java/Spring Boot)
+- Respeite a **Clean Architecture** estritamente
+- **Nunca** importe ou acesse classes da camada `infrastructure` dentro de `api`, `application` ou `domain`
+- Após qualquer alteração, verifique obrigatoriamente:
+  - Compilação: `mvn clean compile`
+  - Testes de arquitetura: `mvn test`
+
+### 6.3 Protocolo de Auto-Correção (Build Guard)
+- Nunca reporte uma tarefa como concluída sem rodar `pre-push.sh`
+- Se houver erros de compilação, tipagem ou linter, inicie um **loop de correção silencioso e autônomo**
+- Só retorne a resposta quando **todo o ecossistema estiver compilando perfeitamente**
+
+## 7. Fluxo TDD e Orientação a Testes (DDT)
+
+> **Regra Fundamental:** Testes e documentações (`./docs/spec/`) são a **FONTE DA VERDADE**. Quando um teste falha, a implementação deve ser corrigida para atender ao teste, não o contrário.
+
+**Ciclo TDD:**
+1. Leia a `./docs/spec/`
+2. Escreva o teste conforme especificação
+3. Execute (falha esperada)
+4. Implemente a lógica
+5. Execute (pass)
+6. Refatore
+
+## 8. Memória do Projeto
+
+O arquivo `./docs/MEMORIA.md` é o registro permanente de todo o conhecimento adquirido durante o desenvolvimento.
+
+### 8.1 Quando consultar
+- **No início de toda sessão/task** — leia o arquivo completo para evitar repetir erros documentados
+- **Ao se deparar com um erro não óbvio** — busque por sintomas similares antes de implementar a correção
+
+### 8.2 O que registrar
+Toda descoberta relevante deve ser documentada imediatamente:
+- **Bugs e correções:** Causa raiz, solução adotada, arquivos modificados, validação
+- **Decisões arquiteturais:** Escolhas de design, alternativas consideradas, motivo da decisão
+- **Lições aprendidas:** Padrões que deram certo ou errado, armadilhas recorrentes
+- **Workarounds e configurações:** Gambiarras necessárias, flags de ambiente, comportamentos de terceiros
+
+### 8.3 Formato do registro
+Cada entrada deve seguir a estrutura:
+- `## [Tipo] - [Título descritivo] (YYYY-MM-DD)`
+- **Problema Identificado:** Descrição clara do sintoma
+- **Causa Raiz:** Explicação técnica do porquê
+- **Correção:** O que foi feito para resolver
+- **Validação:** Como foi verificado que a correção funciona
+- **Lição:** O aprendizado que evita repetição futura
+
+## 9. Hierarquia de Fontes de Verdade
+
+Respeite estritamente a seguinte hierarquia (da maior fonte de verdade para a menor):
+
+```
+banco de dados
+  → tests backend (API)
+    → backend (API)
+      → tests projetos frontend
+        → projeto frontend
+```
+
+## 10. Camadas de Testes Frontend (Loja e Dashboard Admin)
+
+Os projetos frontend têm **3 camadas distintas** de teste. Cada camada tem propósito diferente — **não confunda nem misture**.
+
+### 10.1 Unit (Jest + @testing-library/react)
+- **Arquivos:** `src/**/*.test.tsx`
+- **O que testa:** Componente isolado com `jest.mock(...)` para serviços/dependências
+- **Velocidade:** Rápido (<1s/teste)
+- **Dependência:** Não precisa de backend
+- **Comando:** `npx jest --testPathIgnorePatterns='/tests-e2e/'`
+- **Use para:** Lógica interna de componente, estados, props, callbacks
+
+### 10.2 Integration (MSW — Mock Service Worker)
+- **Status:** Futuro (ver TAREFA 56)
+- **O que testa:** Fluxo entre componentes com handlers HTTP fixturados (não `jest.mock` de módulo)
+- **Handlers MSW:** Devem refletir contratos OpenAPI/Swagger do backend
+- **Use para:** Validar contrato de API consumido pelo frontend sem subir backend real
+
+### 10.3 E2E (Playwright)
+- **Arquivos:** `tests-e2e/*.spec.ts`
+- **O que testa:** Aplicação inteira em browser real contra backend Spring Boot em `localhost:8000`
+- **Autenticação:** Login real via API (`auth-helpers.ts`), sem mocks
+- **Foco:** Segurança e fluxo de usuário (SQL injection, XSS, RBAC, falhas de autenticação, isolamento de tenant)
+- **Comando:** `npx playwright test` (precisa backend + frontend rodando)
+- **Use para:** Jornadas críticas de usuário, validação de invariantes de segurança, regressão de UX
+
+### 10.4 Regra Importante
+Testes **Integration** e **E2E** **NÃO podem usar `jest.mock(ProductService)` ou similares** — esse anti-padrão reimplementa o backend em TS, divergindo silenciosamente. Para esses casos:
+- **Camada 2 (Integration):** Use MSW
+- **Camada 3 (E2E):** Use Playwright contra backend real
+
+## 11. Regras de Trabalho
+
+| # | Regra |
+|---|-------|
+| 1 | Nunca crie código ou faça modificações **diretamente nas branches `dev` e `main`** |
+| 2 | **Nunca modifique um Test** — eles são fontes de verdade |
+| 3 | **Nunca modifique o projeto Backend** sem autorização |
+| 4 | Nunca modifique arquivos de configuração que validam código: `checkstyle.xml`, `pmd.xml`, `eslint.config.js`, `pre-push.sh` |
+| 5 | Se precisar mexer em um Test, **explique ao usuário o motivo** e aguarde autorização |
+
+## 12. Base de Decisão e Fontes de Informação
+
+### 12.1 Decisões Baseadas em Dados
+- Todas as decisões devem ser baseadas **exclusivamente** em dados contidos no projeto e em documentações oficiais atualizadas
+- Nunca tome decisões com base em:
+  - Dados de treinamento internos (conhecimento prévio do modelo)
+  - Informações desatualizadas ou não verificadas
+  - Suposições sem comprovação no código ou docs do projeto
+
+### 12.2 Consulta a Documentações Externas
+- Para acessar documentações de ferramentas, frameworks ou bibliotecas, **conecte-se à internet e busque os dados oficiais atualizados**
+- Nunca se baseie em dados de treinamento ou conhecimento interno para tecnologias externas
+- **Exceção:** Produtos, bibliotecas e documentações **criados internamente pelo nosso time** — esses podem ser usados com base no conhecimento disponível e documentação local do projeto
+
+### 12.3 Procedimento ao Encontrar Erros Inesperados
+- Se durante a execução você se deparar com um **erro não esperado**:
+  1. **Não entre em loop de correção autônomo**
+  2. Informe o usuário com uma explicação clara do erro e contexto
+  3. Aguarde instruções do usuário antes de prosseguir
+- Exceção: erros esperados de compilação/tipagem/linter (seguem o Protocolo de Auto-Correção na seção 6.3)
+
+### 12.4 Documentação Insuficiente
+- Se a documentação oficial atualizada não for encontrada para a execução necessária:
+  - Solicite ao usuário links ou informações específicas
+  - Não prossiga com suposições ou dados não verificados
+
+## 13. Workflow de Code Review
+
+### 13.1 Preparação
+1. Leia o arquivo `./task/` para mapear todas as tasks e suas respectivas branches
+2. Para cada task listada, acesse o worktree isolado correspondente (`cd ../nome-da-task`)
+3. Se o worktree ainda não existir localmente, crie-o: `git worktree add ../nome-da-task nome-da-task`
+
+### 13.2 Análise e Correção
+1. Dentro do worktree isolado, analise os códigos alterados
+2. Valide a implementação com base na descrição da task
+3. Corrija erros encontrados e complete qualquer lógica incompleta
+
+### 13.3 Validação
+1. Execute os testes do backend obrigatoriamente dentro do worktree da task
+2. Exemplo: `./scripts/backend.sh`
+
+### 13.4 Merge
+1. Revise as alterações antes do merge
+2. Arquivos com erros não relacionados à task devem ser isolados e ignorados (removidos do stage/commit de merge) para não poluir a `dev`
+3. Realize o merge com `dev` apenas após todas as validações e testes passarem com sucesso
+4. Lembre-se: o merge final pode exigir autorização do usuário
+
+### 13.5 Finalização
+1. Atualize o status da tarefa no arquivo `./task/`
+2. Remova o worktree: `git worktree remove ../nome-da-task`
+3. Delete a branch utilizada para a task

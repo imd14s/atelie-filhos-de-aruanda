@@ -202,6 +202,6 @@ import { CreatorGuard, ApprovedCreatorGuard } from '../components/CreatorGuard';
 ## Referências
 
 - Backend DTOs: `/backend/src/main/java/com/atelie/ecommerce/application/dto/creator/`
-- Especificação: `/docs/spec/creator-program.md`
+- Especificação: `/docs/spec/affiliate-program.md`
 - Task Master: `/task.md`
 - UI-UX Skill: `/.agents/skills/ui-ux.md`
