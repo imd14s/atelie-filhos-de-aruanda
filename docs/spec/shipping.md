@@ -226,6 +226,8 @@ sequenceDiagram
 - Tokens de API de provedores armazenados com segurança (variáveis de ambiente ou config criptografada)
 - Validação de CEP no backend (formato, existência)
 - Rate limiting em cotações para evitar abuso
+- **Zero Trust no frete:** `shippingServiceId`, `shippingServiceName` e `shippingCost` são **sempre recalculados** no servidor no momento da criação do pedido — valores enviados pelo frontend são ignorados. Se o recálculo falhar, o pedido é rejeitado (500).
+- **Validação de serviceId no Melhor Envio:** `shippingServiceId` é validado como numérico (`\\d+`) antes do `Integer.parseInt` na geração de etiquetas, prevenindo `NumberFormatException`.
 
 ## Environment Variables
 
@@ -244,6 +246,12 @@ sequenceDiagram
 | CEP divergence | Fixed | Divergência entre CEPs de origem |
 | Carrier hardcode | Fixed | Transportadoras codificadas (agora dinâmico) |
 | J3Flex DTO vs Map | Fixed | Fallback com reflection para parsing |
+| CEP perdido CartDrawer → Checkout | Fixed | Chave alinhada: `cepCode` → `cep` no navigate |
+| ID de frete perdido no MelhorEnvioDriver | Fixed | `id` adicionado ao map de opções filtradas |
+| Fallback de frete sem validação | Fixed | Exceção no recálculo impede pedido |
+| parseInt em serviceId não numérico | Fixed | Validação `\\d+` antes do parse |
+| serviceId/name não recalculados | Fixed | Recálculo atualiza id, name e cost |
+| Matching de seleção por nome | Fixed | `id` substitui `provider` no matching |
 
 ## Test DDT Scenarios
 

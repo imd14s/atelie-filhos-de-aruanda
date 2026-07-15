@@ -187,7 +187,7 @@ const CheckoutPage: React.FC = () => {
 
             setCurrentShipping(prevShipping => {
                 if (prevShipping) {
-                    const stillAvailable = displayOptions.find(order => order.provider === prevShipping.provider);
+                    const stillAvailable = displayOptions.find(order => order.id === prevShipping.id);
                     return stillAvailable ?? null;
                 }
                 return displayOptions.length > 0 ? displayOptions[0] : null;
