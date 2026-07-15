@@ -5510,3 +5510,111 @@ Substituído `Math.cbrt()` por algoritmo de **grid arrangement** (`estimateBoxDi
 
 ### Lição Aprendida
 **Raiz cúbica de volume total não modela empacotamento real.** Itens físicos têm dimensões discretas e não preenchem um cubo perfeito. O algoritmo de grid arrangement (colunas × fileiras × camadas, testando múltiplas orientações) produz dimensões de caixa realistas para o caso mais comum (um tipo de produto por volume). Para volumes mistos, a aproximação pelo produto dominante é um fallback aceitável — o case de uso principal (um produto por pedido) fica correto.
+
+---
+
+## Rodando o projeto localmente (dev)
+
+### Pré-requisitos
+
+| Ferramenta | Versão | Onde obter |
+|------------|--------|-----------|
+| Docker Engine | 29.1.5+ | `docker.com` |
+| Docker Compose | v2 plugin | incluso no Docker Desktop |
+| Node.js | LTS | `nodejs.org` |
+| Java 21 (opcional, só para testes) | 21 LTS | SDKMAN ou `adoptium.net` |
+| Maven 3.9.6 (opcional) | 3.9.6 | `maven.apache.org` |
+
+### Arquivos `.env` criados (já existem na branch)
+
+| Arquivo | Finalidade |
+|---------|-----------|
+| `.env` (raiz) | Lido pelo **docker-compose.yml** (`env_file: .env`) para o backend |
+| `store/.env` | Lido pelo Vite (`npm run dev` na store) |
+| `dashboard/.env` | Lido pelo Vite (`npm run dev` no dashboard) |
+
+> ⚠️ Os segredos de terceiros (Mercado Pago, Google OAuth, Gmail, Gemini, FocusNFE)
+> estão **comentados** no `.env` da raiz. O app sobe sem eles, mas as features
+> correspondentes (pagamento, login Google, e-mail, IA, nota fiscal) falharão
+> sob demanda. Descomente e preencha para ativar.
+
+### Passo a passo
+
+#### 1. Criar rede dummy para o Docker Compose
+
+O `docker-compose.yml` declara a rede `traefik-public` como `external: true`
+(linha 73-74) — usada apenas em produção com Traefik. Localmente ela não existe:
+
+```bash
+docker network create traefik-public
+```
+
+#### 2. Subir banco + backend
+
+```bash
+cd /home/dias/workspace/AtelieFilhosDeAruanda-
+docker compose up -d
+```
+
+O que sobe:
+- **db** — PostgreSQL 16 Alpine na `127.0.0.1:5432`
+- **backend** — Spring Boot na `127.0.0.1:8000`
+
+Valide:
+```bash
+curl -i http://localhost:8000/actuator/health          # Esperado: 200 {"status":"UP"}
+curl -i 'http://localhost:8000/api/products/feed/google-shopping'  # Smoke test
+```
+
+Swagger UI: http://localhost:8000/swagger-ui.html (ativado via `SPRING_DOC_ENABLED=true`)
+
+#### 3. Subir store (loja)
+
+```bash
+cd store
+npm ci
+npm run dev
+```
+
+Vite dev server em http://localhost:5173
+
+#### 4. Subir dashboard (admin)
+
+```bash
+cd dashboard
+npm ci
+npm run dev
+```
+
+Vite dev server em http://localhost:3000 (porta forçada em `vite.config.ts:8`)
+
+### Notas importantes
+
+- **Frontends rodam fora do Docker**, direto no host com Vite. As portas 5173
+  (store) e 3000 (dashboard) já estão configuradas no `CORS_ALLOWED_ORIGINS`
+  do `.env`.
+- **`STORAGE_LOCAL_PATH` NÃO deve ir no `.env`** — o `docker-compose.yml` hardcoda
+  `/uploads` (linha 48) e faz bind-mount com `./backend/uploads:/uploads`. Mexer
+  nisso já causou perda de uploads em produção (seção "Fix - Imagens 404" acima).
+- **Recarregar `.env`:** `docker compose up -d` precisa ser re-executado após
+  alterar `.env` — `docker compose restart` **não** relê o arquivo (doc
+  oficial + empiricamente verificado).
+- **Rodar backend sem Docker** (ex: `mvn spring-boot:run`): nesse caso crie
+  `backend/.env` com os mesmos valores, e ajuste `DB_URL` para
+  `jdbc:postgresql://localhost:5432/atelie_db` (host muda de `db` para `localhost`).
+
+### Validação completa (pré-push)
+
+```bash
+# Backend (precisa Java 21 + Maven 3.9.x no PATH)
+./scripts/backend.sh
+
+# Store
+./scripts/store.sh
+
+# Dashboard
+./scripts/dashboard.sh
+```
+
+Os scripts usam `application-test.yml` (H2 em memória), portanto **não precisam
+de `.env`** nem de banco PostgreSQL rodando.
