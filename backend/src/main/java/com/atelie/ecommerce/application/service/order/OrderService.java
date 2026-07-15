@@ -199,7 +199,13 @@ this.affiliateService = affiliateService;
 		BigDecimal recalculatedShippingCost = BigDecimal.ZERO;
 		if (request.shippingZipCode() != null && !request.shippingZipCode().isBlank()) {
 			try {
-				var shippingItems = request.items().stream().map(orderItem -> (Object) orderItem)
+				var shippingItems = request.items().stream()
+						.map(orderItem -> {
+							var shippingItem = new com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest.ShippingItem();
+							shippingItem.setProductId(orderItem.productId());
+							shippingItem.setQuantity(orderItem.quantity());
+							return (Object) shippingItem;
+						})
 						.collect(java.util.stream.Collectors.toList());
 
 				var quoteResponse = shippingService.quote(request.shippingZipCode(), totalOrder,

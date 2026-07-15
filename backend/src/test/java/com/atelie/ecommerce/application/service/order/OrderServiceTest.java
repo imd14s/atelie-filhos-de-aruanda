@@ -16,9 +16,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
@@ -371,5 +373,49 @@ var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.cre
 				"frete deve ser o recalculado (25,00), não o forjado pelo cliente (1,00)");
 		assertEquals(0, new BigDecimal("125.00").compareTo(order.getFinalTotal()),
 				"finalTotal = subtotal 100 + frete recalculado 25");
+	}
+
+	/**
+	 * OrderItem (record) DEVE ser convertido para ShippingItem (POJO com
+	 * getProductId/getQuantity) ao passar para o shippingService.quote(). Se passar
+	 * o record diretamente, a reflection nos drivers (MelhorEnvioDriver,
+	 * J3FlexDriver) falha ao chamar getMethod("getProductId") porque records usam
+	 * productId() sem prefixo "get". Resultado: frete calculado com 0 produtos.
+	 */
+	@Test
+	@DisplayName("Frete Zero-Trust: itens do pedido são convertidos de record para ShippingItem POJO")
+	void createOrder_convertsOrderItemRecordToShippingItem() {
+		var itemReq = new com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.OrderItem(productId, variantId, 2);
+		var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.create("STOREFRONT",
+				UUID.randomUUID().toString(), "João", "joao@test.com", List.of(itemReq), "Rua A", "123", null, "Centro",
+				"Cidade", "ST", "12345678", BigDecimal.TEN, "PAC", "Correios PAC", null, "pix", BigDecimal.ZERO, null,
+				null, null, null, null, "12345678909", null, 1);
+
+		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+		when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+		when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
+
+		@SuppressWarnings("rawtypes")
+		ArgumentCaptor<List> itemsCaptor = ArgumentCaptor.forClass(List.class);
+		when(shippingService.quote(anyString(), any(BigDecimal.class), nullable(String.class), itemsCaptor.capture()))
+				.thenReturn(new ShippingQuoteVO("Correios", true, false, BigDecimal.TEN, null,
+						List.of(new com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO("PAC", "Correios PAC",
+								BigDecimal.TEN, 3, false, null))));
+
+		orderService.createOrder(domainRequest, null);
+
+		List<?> capturedItems = itemsCaptor.getValue();
+		assertNotNull(capturedItems, "itens não devem ser nulos");
+		assertFalse(capturedItems.isEmpty(), "deve haver ao menos 1 item");
+
+		Object firstItem = capturedItems.get(0);
+		assertInstanceOf(ShippingQuoteRequest.ShippingItem.class, firstItem,
+				"item deve ser ShippingItem (POJO com getProductId/getQuantity), não OrderItem record");
+
+		var shippingItem = (ShippingQuoteRequest.ShippingItem) firstItem;
+		assertEquals(productId, shippingItem.getProductId(),
+				"productId deve ser preservado na conversão de OrderItem record para ShippingItem POJO");
+		assertEquals(Integer.valueOf(2), shippingItem.getQuantity(),
+				"quantity deve ser preservado na conversão de OrderItem record para ShippingItem POJO");
 	}
 }
