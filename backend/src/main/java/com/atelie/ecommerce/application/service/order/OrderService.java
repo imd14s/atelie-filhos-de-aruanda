@@ -225,7 +225,7 @@ this.affiliateService = affiliateService;
 					}
 				}
 			} catch (Exception exception) {
-				log.error("Erro ao re-calcular frete para pedido {}. Impedindo criação.", exception);
+				log.error("Erro ao re-calcular frete para pedido. Impedindo criação.", exception);
 				throw new RuntimeException("Falha no recálculo de frete — servidor não pode verificar valor.", exception);
 			}
 		}

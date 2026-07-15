@@ -362,8 +362,8 @@ public class MelhorEnvioDriver implements ServiceDriver {
 						option.put("price", isFree ? BigDecimal.ZERO : originalPrice);
 						option.put("original_price", originalPrice);
       option.put("delivery_time", apiResponse.get("delivery_time"));
-						option.put("id", apiResponse.get("id"));
-						option.put("free_shipping", isFree);
+      option.put("id", apiResponse.get("id"));
+      option.put("free_shipping", isFree);
 						return option;
 					}).collect(Collectors.toList());
 
