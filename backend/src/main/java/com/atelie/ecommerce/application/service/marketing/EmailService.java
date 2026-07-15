@@ -81,22 +81,28 @@ public class EmailService {
 		helper.setTo(email.getRecipient());
 		helper.setSubject(email.getSubject());
 
-		String content = email.getContent();
+		String bodyContent = email.getContent();
+		String signatureHtml = "";
 		if (email.getSignatureId() != null) {
 			try {
 				var signature = signatureService.findById(email.getSignatureId());
 				if (signature != null) {
-					content += "<br><br>" + signatureService.generateHtml(signature);
+					signatureHtml = signatureService.generateHtml(signature);
 				}
 			} catch (Exception exception) {
             log.warn("Could not load signature {}: {}", email.getSignatureId(), exception.getMessage());
 			}
 		}
 
-		helper.setText(content, true); // true = HTML
+		String logoUrl = frontendUrl + "/logo.png";
+		String unsubscribeLink = frontendUrl + "/unsubscribe";
+
+		String cardHtml = EmailTemplateRenderer.renderLayout(
+				bodyContent, logoUrl, frontendUrl, unsubscribeLink, signatureHtml);
+
+		helper.setText(cardHtml, true); // true = HTML
 
 		// Add List-Unsubscribe header dynamically
-		String unsubscribeLink = frontendUrl + "/unsubscribe";
 		message.addHeader("List-Unsubscribe", "<" + unsubscribeLink + ">");
 
 		mailSender.send(message);
