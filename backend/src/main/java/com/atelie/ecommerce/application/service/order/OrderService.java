@@ -212,16 +212,27 @@ this.affiliateService = affiliateService;
 						request.shippingProvider(), shippingItems);
 
 				if (quoteResponse != null && quoteResponse.options() != null && !quoteResponse.options().isEmpty()) {
-					recalculatedShippingCost = quoteResponse.options().stream().filter(optionalStock -> {
-						String optId = optionalStock.id();
-						return optId != null && optId.equals(request.shippingServiceId());
-					}).map(option -> option.price()).findFirst().orElse(
-							quoteResponse.shippingCost() != null ? quoteResponse.shippingCost() : BigDecimal.ZERO);
+					var matchedOption = quoteResponse.options().stream()
+							.filter(match -> match.id() != null && match.id().equals(request.shippingServiceId()))
+							.findFirst();
+
+					if (matchedOption.isPresent()) {
+						var option = matchedOption.get();
+						recalculatedShippingCost = option.price();
+						order.setShippingServiceId(option.id());
+						order.setShippingServiceName(option.name());
+					} else {
+						var firstOption = quoteResponse.options().get(0);
+						recalculatedShippingCost = quoteResponse.shippingCost() != null
+								? quoteResponse.shippingCost()
+								: firstOption.price();
+						order.setShippingServiceId(firstOption.id());
+						order.setShippingServiceName(firstOption.name());
+					}
 				}
 			} catch (Exception exception) {
-				log.error("Erro ao re-calcular frete para pedido. Usando valor do request como fallback (PERIGO), ou zero.",
-						exception);
-				recalculatedShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+				log.error("Erro ao re-calcular frete para pedido. Impedindo criação.", exception);
+				throw new RuntimeException("Falha no recálculo de frete — servidor não pode verificar valor.", exception);
 			}
 		}
 		order.setShippingCost(recalculatedShippingCost);

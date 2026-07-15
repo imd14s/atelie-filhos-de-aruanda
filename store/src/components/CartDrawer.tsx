@@ -306,7 +306,7 @@ value={cepCode}
                                 data-testid="checkout-button"
                                 onClick={() => {
                                     onClose();
-                                    navigate('/checkout', { state: { shippingSelected, cepCode } });
+                                    navigate('/checkout', { state: { shippingSelected, cep: cepCode } });
                                 }}
                                 className="w-full py-4 group"
                                 aria-label="Ir para o checkout e finalizar compra"

@@ -82,7 +82,15 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 
 	private Map<String, Object> prepareCartPayload(Order order, Map<String, Object> seller) {
 		Map<String, Object> payload = new HashMap<>();
-		payload.put("service", Integer.parseInt(order.getShippingServiceId()));
+
+		String serviceId = order.getShippingServiceId();
+		if (serviceId == null || !serviceId.matches("\\d+")) {
+			log.error("shippingServiceId inválido para geração de etiqueta: '{}'. O ID deve ser numérico.", serviceId);
+			throw new IllegalStateException(
+					"shippingServiceId inválido para geração de etiqueta: '" + serviceId + "'. "
+							+ "O ID deve ser numérico (ex: 1, 2). Verifique se o pedido tem um serviceId válido.");
+		}
+		payload.put("service", Integer.parseInt(serviceId));
 
 		// Validar CEP do seller - deve estar configurado no banco
 		String sellerCep = (String) seller.get("cep");
