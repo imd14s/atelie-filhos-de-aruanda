@@ -63,36 +63,39 @@ class ShippingAutomationServiceDDTTest {
 
 		record AutomationScenario(String description, OrderStatus orderStatus, String shippingProvider,
 				String shippingServiceId, boolean hasItems, boolean automationEnabled,
-				boolean addToCartSuccess, boolean checkoutSuccess, boolean printSuccess, boolean expectOrderSaved) {
+				boolean addToCartSuccess, boolean checkoutSuccess, boolean printSuccess,
+				boolean generateLabelSuccess, boolean fetchTrackingSuccess, boolean expectOrderSaved) {
 		}
 
 		static Stream<AutomationScenario> provideScenarios() {
 			return Stream.of(
 					// Caminhos Felizes (CF)
 					new AutomationScenario("T01: Pedido pago, Melhor Envio, fluxo completo", OrderStatus.PAID,
-							"Melhor Envio", "12345", true, true, true, true, true, true),
+							"Melhor Envio", "12345", true, true, true, true, true, true, true, true),
 					new AutomationScenario("T02: Pedido já com ID externo (apenas checkout)", OrderStatus.PAID,
-							"Melhor Envio", "12345", true, true, false, true, true, true),
+							"Melhor Envio", "12345", true, true, false, true, true, true, true, true),
 
 					// Boundary Cases (BC)
 					new AutomationScenario("T03: Pedido não pago - ignora", OrderStatus.PENDING, "Melhor Envio",
-							"12345", true, true, false, false, false, false),
+							"12345", true, true, false, false, false, false, false, false),
 					new AutomationScenario("T04: Outro provedor de frete - ignora", OrderStatus.PAID, "Correios",
-							"12345", true, true, false, false, false, false),
+							"12345", true, true, false, false, false, false, false, false),
 					new AutomationScenario("T05: Sem shippingServiceId - ignora", OrderStatus.PAID, "Melhor Envio",
-							null, true, true, false, false, false, false),
+							null, true, true, false, false, false, false, false, false),
 					new AutomationScenario("T06: Sem itens - ignora", OrderStatus.PAID, "Melhor Envio", "12345", false,
-							true, false, false, false, false),
+							true, false, false, false, false, false, false),
 					new AutomationScenario("T07: Automação desativada - ignora", OrderStatus.PAID, "Melhor Envio",
-							"12345", true, false, false, false, false, false),
+							"12345", true, false, false, false, false, false, false, false),
 
 					// Falhas Externas (FE)
 					new AutomationScenario("T09: Falha no addToCart - continua", OrderStatus.PAID, "Melhor Envio",
-							"12345", true, true, false, false, false, false),
+							"12345", true, true, false, false, false, false, false, false),
 					new AutomationScenario("T10: Falha no checkout - continua", OrderStatus.PAID, "Melhor Envio",
-							"12345", true, true, true, false, false, true),
-					new AutomationScenario("T11: Falha no print - continua", OrderStatus.PAID, "Melhor Envio", "12345",
-							true, true, true, true, false, true));
+							"12345", true, true, true, false, false, false, false, true),
+					new AutomationScenario("T11: Falha no generateLabel - continua", OrderStatus.PAID, "Melhor Envio",
+							"12345", true, true, true, true, false, true, false, true),
+					new AutomationScenario("T12: Falha no fetchTracking - continua", OrderStatus.PAID, "Melhor Envio",
+							"12345", true, true, true, true, true, true, false, true));
 		}
 
 		@ParameterizedTest(name = "{0}")
@@ -132,17 +135,30 @@ class ShippingAutomationServiceDDTTest {
 						}
 					}
 
+					boolean willCheckout = scenario.addToCartSuccess() || order.getShippingIdExternal() != null;
 					// Mock checkout
-					if (scenario.addToCartSuccess() || order.getShippingIdExternal() != null) {
+					if (willCheckout) {
 						when(shippingGateway.checkout(anyString())).thenReturn(scenario.checkoutSuccess());
 
-						// Mock print
 						if (scenario.checkoutSuccess()) {
+							// Mock generateLabel
+							when(shippingGateway.generateLabel(anyString())).thenReturn(scenario.generateLabelSuccess());
+
+							// Mock print (generateLabelUrl)
 							if (scenario.printSuccess()) {
 								when(shippingGateway.generateLabelUrl(anyString()))
 										.thenReturn(Optional.of("https://melhorenvio.com/label/123.pdf"));
 							} else {
 								when(shippingGateway.generateLabelUrl(anyString()))
+										.thenReturn(Optional.empty());
+							}
+
+							// Mock fetchTrackingCode
+							if (scenario.fetchTrackingSuccess()) {
+								when(shippingGateway.fetchTrackingCode(anyString()))
+										.thenReturn(Optional.of("AB123456789BR"));
+							} else {
+								when(shippingGateway.fetchTrackingCode(anyString()))
 										.thenReturn(Optional.empty());
 							}
 						}
@@ -167,7 +183,9 @@ class ShippingAutomationServiceDDTTest {
 			when(configService.getBoolean("MELHOR_ENVIO_AUTOMATION_ENABLED", false)).thenReturn(true);
 			when(shippingGateway.addToCart(any(), any())).thenReturn(Optional.of("123"));
 			when(shippingGateway.checkout(any())).thenReturn(true);
+			when(shippingGateway.generateLabel(anyString())).thenReturn(true);
 			when(shippingGateway.generateLabelUrl(any())).thenReturn(Optional.of("https://label.pdf"));
+			when(shippingGateway.fetchTrackingCode(anyString())).thenReturn(Optional.of("AB123456789BR"));
 
 			when(orderRepository.save(any())).thenReturn(order);
 
@@ -201,7 +219,9 @@ class ShippingAutomationServiceDDTTest {
 			if (tokenValid) {
 				when(shippingGateway.addToCart(any(), any())).thenReturn(Optional.of("123"));
 				when(shippingGateway.checkout(any())).thenReturn(true);
+				when(shippingGateway.generateLabel(anyString())).thenReturn(true);
 				when(shippingGateway.generateLabelUrl(any())).thenReturn(Optional.of("pdf"));
+				when(shippingGateway.fetchTrackingCode(anyString())).thenReturn(Optional.of("AB123456789BR"));
 				when(configService.getMap(eq("MELHOR_ENVIO_SELLER"), anyMap()))
 						.thenReturn(Map.of("name", "Ateliê", "email", "a@a.com", "cep", "01001-000"));
 				when(orderRepository.save(any())).thenReturn(order);

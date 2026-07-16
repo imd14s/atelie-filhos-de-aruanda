@@ -1,0 +1,144 @@
+package com.atelie.ecommerce.application.service.shipping;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
+
+@Service
+public class MelhorEnvioAdminService {
+
+    private static final Logger log = LoggerFactory.getLogger(MelhorEnvioAdminService.class);
+    private static final String PROVIDER_NAME = "Melhor Envio";
+
+    private final MelhorEnvioClient client;
+    private final MelhorEnvioAuthService authService;
+
+    public MelhorEnvioAdminService(MelhorEnvioClient client, MelhorEnvioAuthService authService) {
+        this.client = client;
+        this.authService = authService;
+    }
+
+    public BigDecimal getBalance() {
+        try {
+            String token = authService.getValidToken(PROVIDER_NAME);
+            String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+            Map<String, Object> response = client.getBalance(baseUrl, token);
+            return new BigDecimal(response.getOrDefault("balance", "0").toString());
+        } catch (Exception exception) {
+            log.error("Erro ao consultar saldo Melhor Envio: {}", exception.getMessage());
+            throw new RuntimeException("Falha ao consultar saldo Melhor Envio", exception);
+        }
+    }
+
+    public String getBalanceCurrency() {
+        try {
+            String token = authService.getValidToken(PROVIDER_NAME);
+            String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+            Map<String, Object> response = client.getBalance(baseUrl, token);
+            return (String) response.getOrDefault("currency", "BRL");
+        } catch (Exception exception) {
+            log.error("Erro ao consultar moeda do saldo Melhor Envio: {}", exception.getMessage());
+            return "BRL";
+        }
+    }
+
+    public Map<String, Object> getLabelInfo(String orderId) {
+        try {
+            String token = authService.getValidToken(PROVIDER_NAME);
+            String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+            return client.getOrderInfo(baseUrl, token, orderId);
+        } catch (Exception exception) {
+            log.error("Erro ao consultar info da etiqueta {}: {}", orderId, exception.getMessage());
+            throw new RuntimeException("Falha ao consultar informações da etiqueta", exception);
+        }
+    }
+
+    public String printLabel(String orderId, String format) {
+        try {
+            String token = authService.getValidToken(PROVIDER_NAME);
+            String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+            return client.printFile(baseUrl, token, format, orderId);
+        } catch (Exception exception) {
+            log.error("Erro ao imprimir etiqueta {}: {}", orderId, exception.getMessage());
+            throw new RuntimeException("Falha ao gerar arquivo de impressão", exception);
+        }
+    }
+
+    public String previewLabel(String orderId) {
+        try {
+            String token = authService.getValidToken(PROVIDER_NAME);
+            String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+            Map<String, Object> payload = Map.of("orders", List.of(orderId));
+            Map<String, Object> response = client.preview(baseUrl, token, payload);
+            return (String) response.get("url");
+        } catch (Exception exception) {
+            log.error("Erro ao gerar preview da etiqueta {}: {}", orderId, exception.getMessage());
+            throw new RuntimeException("Falha ao gerar pré-visualização da etiqueta", exception);
+        }
+    }
+
+    public Map<String, Object> cancelLabel(String orderId, String description) {
+        try {
+            String token = authService.getValidToken(PROVIDER_NAME);
+            String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+            Map<String, Object> payload = Map.of("orders", List.of(Map.of("id", orderId, "reason", description)));
+            return client.cancel(baseUrl, token, payload);
+        } catch (Exception exception) {
+            log.error("Erro ao cancelar etiqueta {}: {}", orderId, exception.getMessage());
+            throw new RuntimeException("Falha ao cancelar etiqueta", exception);
+        }
+    }
+
+    public boolean checkCancellable(String orderId) {
+        try {
+            String token = authService.getValidToken(PROVIDER_NAME);
+            String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+            Map<String, Object> payload = Map.of("orders", List.of(orderId));
+            Map<String, Object> response = client.cancellable(baseUrl, token, payload);
+            return Boolean.TRUE.equals(response.get("cancellable"));
+        } catch (Exception exception) {
+            log.error("Erro ao verificar cancelamento da etiqueta {}: {}", orderId, exception.getMessage());
+            return false;
+        }
+    }
+
+    public String printDace(String orderId, String format) {
+        try {
+            String token = authService.getValidToken(PROVIDER_NAME);
+            String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+            return client.printDace(baseUrl, token, format, orderId);
+        } catch (Exception exception) {
+            log.error("Erro ao imprimir DACE {}: {}", orderId, exception.getMessage());
+            throw new RuntimeException("Falha ao gerar DACE", exception);
+        }
+    }
+
+    public Map<String, Object> getTracking(String orderId) {
+        try {
+            String token = authService.getValidToken(PROVIDER_NAME);
+            String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+            Map<String, Object> payload = Map.of("orders", List.of(orderId));
+            return client.getTracking(baseUrl, token, payload);
+        } catch (Exception exception) {
+            log.error("Erro ao consultar tracking {}: {}", orderId, exception.getMessage());
+            throw new RuntimeException("Falha ao consultar tracking", exception);
+        }
+    }
+
+    public Map<String, Object> searchOrder(String query) {
+        try {
+            String token = authService.getValidToken(PROVIDER_NAME);
+            String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+            return client.search(baseUrl, token, query);
+        } catch (Exception exception) {
+            log.error("Erro ao buscar etiquetas: {}", exception.getMessage());
+            throw new RuntimeException("Falha ao buscar etiquetas", exception);
+        }
+    }
+}

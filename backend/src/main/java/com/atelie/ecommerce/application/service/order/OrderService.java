@@ -47,6 +47,7 @@ import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+import com.atelie.ecommerce.domain.shipping.model.ShippingItemVO;
 
 @Service
 @org.springframework.transaction.annotation.Transactional(readOnly = true)
@@ -200,12 +201,7 @@ this.affiliateService = affiliateService;
 		if (request.shippingZipCode() != null && !request.shippingZipCode().isBlank()) {
 			try {
 				var shippingItems = request.items().stream()
-						.map(orderItem -> {
-							var shippingItem = new com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest.ShippingItem();
-							shippingItem.setProductId(orderItem.productId());
-							shippingItem.setQuantity(orderItem.quantity());
-							return (Object) shippingItem;
-						})
+						.map(orderItem -> (Object) new ShippingItemVO(orderItem.productId(), orderItem.quantity()))
 						.collect(java.util.stream.Collectors.toList());
 
 				var quoteResponse = shippingService.quote(request.shippingZipCode(), totalOrder,
@@ -664,6 +660,21 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		}
 
 		shippingAutomationService.automateShipping(order);
+	}
+
+	@Transactional
+	public Order updateOrderShipping(UUID orderId, String trackingCode, String labelUrlCustom) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+		if (trackingCode != null) {
+			order.setTrackingCode(trackingCode);
+		}
+		if (labelUrlCustom != null) {
+			order.setLabelUrlCustom(labelUrlCustom);
+		}
+
+		return orderRepository.save(order);
 	}
 
 	/**

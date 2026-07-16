@@ -30,4 +30,20 @@ public interface ShippingGateway {
 	 * @return A URL da etiqueta para impressão, se gerada
 	 */
 	Optional<String> generateLabelUrl(String shippingExternalId);
+
+	/**
+	 * Gera a etiqueta após o checkout. Passo obrigatório antes da impressão.
+	 * 
+	 * @param shippingExternalId O ID externo do frete (retornado pelo addToCart)
+	 * @return true se a geração foi bem-sucedida
+	 */
+	boolean generateLabel(String shippingExternalId);
+
+	/**
+	 * Captura o código de rastreio da transportadora para uma etiqueta.
+	 * 
+	 * @param shippingExternalId O ID externo do frete
+	 * @return O código de rastreio, se disponível
+	 */
+	Optional<String> fetchTrackingCode(String shippingExternalId);
 }

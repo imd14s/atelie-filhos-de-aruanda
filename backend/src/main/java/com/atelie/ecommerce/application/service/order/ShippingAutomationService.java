@@ -93,12 +93,18 @@ public class ShippingAutomationService {
 				if (success) {
 					log.info("Etiqueta comprada para o pedido {}", order.getId());
 
-					// 2. Gerar Impressão / PDF
+					// 3. Gerar etiqueta (passo obrigatório antes da impressão)
+					shippingGateway.generateLabel(order.getShippingIdExternal());
+
+					// 4. Gerar URL de impressão
 					shippingGateway.generateLabelUrl(order.getShippingIdExternal()).ifPresent(order::setLabelUrlMe);
+
+					// 5. Capturar tracking code
+					shippingGateway.fetchTrackingCode(order.getShippingIdExternal()).ifPresent(order::setTrackingCode);
 				}
 			}
 
-			// 3. Definir expiração conforme política (Default 30 dias)
+			// 6. Definir expiração conforme política (Default 30 dias)
 			long retentionDays = configService.getLong("DOCUMENT_RETENTION_DAYS", 30L);
 			order.setDocumentExpiryDate(OffsetDateTime.now().plusDays(retentionDays));
 

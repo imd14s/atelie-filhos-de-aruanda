@@ -20,7 +20,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
@@ -41,6 +40,7 @@ import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.domain.shipping.model.ShippingItemVO;
 import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
 
 @ExtendWith(MockitoExtension.class)
@@ -409,13 +409,13 @@ var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.cre
 		assertFalse(capturedItems.isEmpty(), "deve haver ao menos 1 item");
 
 		Object firstItem = capturedItems.get(0);
-		assertInstanceOf(ShippingQuoteRequest.ShippingItem.class, firstItem,
-				"item deve ser ShippingItem (POJO com getProductId/getQuantity), não OrderItem record");
+		assertInstanceOf(ShippingItemVO.class, firstItem,
+				"item deve ser ShippingItemVO (POJO com getters), não OrderItem record");
 
-		var shippingItem = (ShippingQuoteRequest.ShippingItem) firstItem;
-		assertEquals(productId, shippingItem.getProductId(),
-				"productId deve ser preservado na conversão de OrderItem record para ShippingItem POJO");
-		assertEquals(Integer.valueOf(2), shippingItem.getQuantity(),
-				"quantity deve ser preservado na conversão de OrderItem record para ShippingItem POJO");
+		var shippingItem = (ShippingItemVO) firstItem;
+		assertEquals(productId, shippingItem.productId(),
+				"productId deve ser preservado na conversão de OrderItem record para ShippingItemVO");
+		assertEquals(Integer.valueOf(2), shippingItem.quantity(),
+				"quantity deve ser preservado na conversão de OrderItem record para ShippingItemVO");
 	}
 }

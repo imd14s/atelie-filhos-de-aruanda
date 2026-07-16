@@ -67,6 +67,81 @@ public class MelhorEnvioClient {
 		return parseMap(curlPost(baseUrl + "/api/v2/me/shipment/print", token, payload), "generatePrint");
 	}
 
+	/**
+	 * POST /api/v2/me/shipment/generate — Gera a etiqueta após checkout.
+	 * Etiqueta gerada tem validade de 20 dias.
+	 */
+	public Map<String, Object> generate(String baseUrl, String token, Map<String, Object> payload) {
+		return parseMap(curlPost(baseUrl + "/api/v2/me/shipment/generate", token, payload), "generate");
+	}
+
+	/**
+	 * GET /api/v2/me/orders/{id} — Retorna informações completas da etiqueta,
+	 * incluindo tracking code, status, protocolo.
+	 */
+	public Map<String, Object> getOrderInfo(String baseUrl, String token, String orderId) {
+		return parseMap(curlGet(baseUrl + "/api/v2/me/orders/" + orderId, token), "getOrderInfo");
+	}
+
+	/**
+	 * POST /api/v2/me/shipment/tracking — Retorna o status do ciclo de vida
+	 * das etiquetas (tracking da transportadora).
+	 */
+	public Map<String, Object> getTracking(String baseUrl, String token, Map<String, Object> payload) {
+		return parseMap(curlPost(baseUrl + "/api/v2/me/shipment/tracking", token, payload), "getTracking");
+	}
+
+	/**
+	 * GET /api/v2/me/balance — Retorna o saldo da carteira Melhor Envio.
+	 */
+	public Map<String, Object> getBalance(String baseUrl, String token) {
+		return parseMap(curlGet(baseUrl + "/api/v2/me/balance", token), "getBalance");
+	}
+
+	/**
+	 * GET /api/v2/me/imprimir/{format}/{id} — Retorna o arquivo da etiqueta
+	 * no formato solicitado (pdf, zpl, jpeg).
+	 */
+	public String printFile(String baseUrl, String token, String format, String orderId) {
+		return curlGet(baseUrl + "/api/v2/me/imprimir/" + format + "/" + orderId, token);
+	}
+
+	/**
+	 * POST /api/v2/me/shipment/preview — Retorna a URL de pré-visualização da etiqueta.
+	 */
+	public Map<String, Object> preview(String baseUrl, String token, Map<String, Object> payload) {
+		return parseMap(curlPost(baseUrl + "/api/v2/me/shipment/preview", token, payload), "preview");
+	}
+
+	/**
+	 * POST /api/v2/me/shipment/cancel — Cancela uma etiqueta.
+	 */
+	public Map<String, Object> cancel(String baseUrl, String token, Map<String, Object> payload) {
+		return parseMap(curlPost(baseUrl + "/api/v2/me/shipment/cancel", token, payload), "cancel");
+	}
+
+	/**
+	 * POST /api/v2/me/shipment/cancellable — Verifica se uma etiqueta pode ser cancelada.
+	 */
+	public Map<String, Object> cancellable(String baseUrl, String token, Map<String, Object> payload) {
+		return parseMap(curlPost(baseUrl + "/api/v2/me/shipment/cancellable", token, payload), "cancellable");
+	}
+
+	/**
+	 * GET /api/v2/me/orders/search — Busca etiquetas por query.
+	 */
+	public Map<String, Object> search(String baseUrl, String token, String query) {
+		return parseMap(curlGet(baseUrl + "/api/v2/me/orders/search?q=" + query, token), "search");
+	}
+
+	/**
+	 * GET /api/v2/me/imprimir/dace/{format}/{orderId} — Retorna o DACE
+	 * (Documento Auxiliar de Conhecimento de Embarque).
+	 */
+	public String printDace(String baseUrl, String token, String format, String orderId) {
+		return curlGet(baseUrl + "/api/v2/me/imprimir/dace/" + format + "/" + orderId, token);
+	}
+
 	public Map<String, Object> refreshToken(String baseUrl, String clientId, String clientSecret, String refreshToken) {
 		Map<String, String> payload = Map.of("grant_type", "refresh_token", "client_id", clientId, "client_secret",
 				clientSecret, "refresh_token", refreshToken);
@@ -86,6 +161,53 @@ public class MelhorEnvioClient {
 	 * @param payload mapa que será serializado como JSON no corpo da requisição.
 	 * @return corpo da resposta como {@link String}.
 	 */
+	/**
+	 * Executa um GET via {@code curl} retornando o body cru.
+	 * Segue o mesmo padrão de curlPost, porém sem corpo e sem Content-Type JSON.
+	 */
+	private String curlGet(String url, String token) {
+		ProcessBuilder builder = new ProcessBuilder(CURL_BINARY, "--silent", "--show-error", "--fail-with-body",
+				"--max-time", String.valueOf(REQUEST_TIMEOUT_SECONDS), "--http1.1", "-X", "GET", url, "-H",
+				"User-Agent: " + USER_AGENT, "-H", "Accept: application/json");
+		if (token != null && !token.isBlank()) {
+			builder.command().add("-H");
+			builder.command().add("Authorization: Bearer " + token);
+		}
+		builder.redirectErrorStream(false);
+
+		Process process;
+		try {
+			process = builder.start();
+			process.getOutputStream().close();
+		} catch (IOException ioError) {
+			throw new RuntimeException("Falha ao iniciar curl (GET): " + ioError.getMessage(), ioError);
+		}
+
+		String stdout;
+		String stderr;
+		try {
+			if (!process.waitFor(REQUEST_TIMEOUT_SECONDS + 5L, TimeUnit.SECONDS)) {
+				process.destroyForcibly();
+				throw new RuntimeException("Timeout aguardando curl GET para " + url);
+			}
+			stdout = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+			stderr = new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
+		} catch (Exception waitError) {
+			process.destroyForcibly();
+			throw new RuntimeException("Falha lendo saída do curl GET: " + waitError.getMessage(), waitError);
+		}
+
+		int exit = process.exitValue();
+		if (exit != 0) {
+			String message = "Melhor Envio API Error (curl GET exit=" + exit + ") - " + stdout
+					+ (stderr.isBlank() ? "" : " | stderr=" + stderr.trim());
+			log.warn("[ME-CLIENT] {}", message);
+			throw new RuntimeException(message);
+		}
+
+		return stdout;
+	}
+
 	private String curlPost(String url, String token, Object payload) {
 		String body;
 		try {

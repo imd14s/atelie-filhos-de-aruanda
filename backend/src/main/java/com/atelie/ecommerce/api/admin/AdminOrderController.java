@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
+import java.math.BigDecimal;
+import java.util.Map;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -10,15 +12,22 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.atelie.ecommerce.api.admin.mapper.AdminOrderMapper;
 import com.atelie.ecommerce.application.dto.admin.AdminOrderSummaryResponse;
+import com.atelie.ecommerce.application.dto.shipping.AdminOrderShippingRequest;
+import com.atelie.ecommerce.application.dto.shipping.MelhorEnvioBalanceResponse;
+import com.atelie.ecommerce.application.dto.shipping.MelhorEnvioCancelRequest;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.order.OrderService;
+import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAdminService;
 import com.atelie.ecommerce.domain.order.model.Order;
 
 @RestController
@@ -29,6 +38,7 @@ public class AdminOrderController {
 
 	private final OrderService orderService;
 	private final AdminOrderMapper orderMapper;
+	private final MelhorEnvioAdminService melhorEnvioAdminService;
 
 	@GetMapping
 	public ResponseEntity<Page<AdminOrderSummaryResponse>> listOrders(Pageable pageable) {
@@ -46,5 +56,58 @@ public class AdminOrderController {
 	public ResponseEntity<Void> generateLabel(@PathVariable UUID id) {
 		orderService.generateShippingLabel(id);
 		return ResponseEntity.noContent().build();
+	}
+
+	@PatchMapping("/{id}/shipping")
+	public ResponseEntity<AdminOrderSummaryResponse> updateShipping(@PathVariable UUID id,
+			@RequestBody AdminOrderShippingRequest request) {
+		Order order = orderService.updateOrderShipping(id, request.trackingCode(), request.labelUrlCustom());
+		return ResponseEntity.ok(orderMapper.toSummaryResponse(order));
+	}
+
+	@GetMapping("/{id}/melhor-envio/balance")
+	public ResponseEntity<MelhorEnvioBalanceResponse> getBalance(@PathVariable UUID id) {
+		BigDecimal balance = melhorEnvioAdminService.getBalance();
+		String currency = melhorEnvioAdminService.getBalanceCurrency();
+		return ResponseEntity.ok(new MelhorEnvioBalanceResponse(balance, currency));
+	}
+
+	@PostMapping("/{id}/melhor-envio/generate")
+	public ResponseEntity<Void> generateShippingLabel(@PathVariable UUID id) {
+		orderService.generateShippingLabel(id);
+		return ResponseEntity.noContent().build();
+	}
+
+	@GetMapping("/{id}/melhor-envio/print")
+	public ResponseEntity<Map<String, String>> printLabel(@PathVariable UUID id,
+			@RequestParam(defaultValue = "pdf") String format) {
+		String url = melhorEnvioAdminService.printLabel(id.toString(), format);
+		return ResponseEntity.ok(Map.of("url", url));
+	}
+
+	@PostMapping("/{id}/melhor-envio/preview")
+	public ResponseEntity<Map<String, String>> previewLabel(@PathVariable UUID id) {
+		String url = melhorEnvioAdminService.previewLabel(id.toString());
+		return ResponseEntity.ok(Map.of("url", url));
+	}
+
+	@PostMapping("/{id}/melhor-envio/cancel")
+	public ResponseEntity<Map<String, Object>> cancelLabel(@PathVariable UUID id,
+			@RequestBody MelhorEnvioCancelRequest request) {
+		Map<String, Object> response = melhorEnvioAdminService.cancelLabel(id.toString(), request.description());
+		return ResponseEntity.ok(response);
+	}
+
+	@GetMapping("/{id}/melhor-envio/tracking")
+	public ResponseEntity<Map<String, Object>> getTracking(@PathVariable UUID id) {
+		Map<String, Object> tracking = melhorEnvioAdminService.getTracking(id.toString());
+		return ResponseEntity.ok(tracking);
+	}
+
+	@GetMapping("/{id}/melhor-envio/dace")
+	public ResponseEntity<Map<String, String>> printDace(@PathVariable UUID id,
+			@RequestParam(defaultValue = "pdf") String format) {
+		String url = melhorEnvioAdminService.printDace(id.toString(), format);
+		return ResponseEntity.ok(Map.of("url", url));
 	}
 }

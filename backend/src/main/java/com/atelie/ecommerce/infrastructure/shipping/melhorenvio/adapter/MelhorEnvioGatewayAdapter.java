@@ -80,6 +80,54 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 		}
 	}
 
+	@Override
+	public boolean generateLabel(String shippingExternalId) {
+		try {
+			String token = authService.getValidToken(PROVIDER_NAME);
+			String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+
+			Map<String, Object> payload = Map.of("orders", List.of(shippingExternalId));
+			client.generate(baseUrl, token, payload);
+			log.info("Etiqueta gerada com sucesso para order ID externo: {}", shippingExternalId);
+			return true;
+		} catch (Exception exception) {
+			log.error("Erro ao gerar etiqueta {}: {}", shippingExternalId, exception.getMessage());
+			return false;
+		}
+	}
+
+	@Override
+	public Optional<String> fetchTrackingCode(String shippingExternalId) {
+		try {
+			String token = authService.getValidToken(PROVIDER_NAME);
+			String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+
+			// Primeira tentativa: GET /api/v2/me/orders/{id}
+			Map<String, Object> orderInfo = client.getOrderInfo(baseUrl, token, shippingExternalId);
+			String tracking = (String) orderInfo.get("tracking");
+			if (tracking != null && !tracking.isBlank()) {
+				log.info("Tracking code capturado via getOrderInfo para {}: {}", shippingExternalId, tracking);
+				return Optional.of(tracking);
+			}
+
+			// Fallback: POST /api/v2/me/shipment/tracking
+			log.warn("Tracking não encontrado no getOrderInfo para {}. Tentando getTracking...", shippingExternalId);
+			Map<String, Object> trackingPayload = Map.of("orders", List.of(shippingExternalId));
+			Map<String, Object> trackingResponse = client.getTracking(baseUrl, token, trackingPayload);
+			String trackingFallback = (String) trackingResponse.get("tracking");
+			if (trackingFallback != null && !trackingFallback.isBlank()) {
+				log.info("Tracking code capturado via getTracking para {}: {}", shippingExternalId, trackingFallback);
+				return Optional.of(trackingFallback);
+			}
+
+			log.warn("Nenhum tracking code disponível para order ID externo: {}", shippingExternalId);
+			return Optional.empty();
+		} catch (Exception exception) {
+			log.error("Erro ao capturar tracking para {}: {}", shippingExternalId, exception.getMessage());
+			return Optional.empty();
+		}
+	}
+
 	private Map<String, Object> prepareCartPayload(Order order, Map<String, Object> seller) {
 		Map<String, Object> payload = new HashMap<>();
 
