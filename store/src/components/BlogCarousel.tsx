@@ -1,8 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { BlogCard } from './blog/BlogCard';
-import { BlogPost, BlogCategory } from '../services/blog.service';
-import { wrapIndex } from './FeaturedCarousel.utils';
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BlogCard } from "./blog/BlogCard";
+import { BlogPost, BlogCategory } from "../services/blog.service";
+import { wrapIndex } from "./Carousel.utils";
 
 interface BlogCarouselProps {
   posts: BlogPost[];
@@ -17,7 +17,8 @@ const TRANSITION_MS = 450;
  * então mostramos 3 no desktop (em vez de 4) para preservar a mesma proporção
  * do card padrão da página de blog.
  */
-const blogItemsForWidth = (width: number): number => (width >= 1024 ? 3 : width >= 640 ? 2 : 1);
+const blogItemsForWidth = (width: number): number =>
+  width >= 1024 ? 3 : width >= 640 ? 2 : 1;
 
 /**
  * Carrossel infinito de artigos do blog. Espelha exatamente a mecânica do
@@ -25,15 +26,23 @@ const blogItemsForWidth = (width: number): number => (width >= 1024 ? 3 : width 
  * reutilizando o helper puro `wrapIndex`. Renderiza
  * BlogCard em vez de ProductCard.
  */
-const BlogCarousel: React.FC<BlogCarouselProps> = ({ posts, categories, onCategoryClick }) => {
+const BlogCarousel: React.FC<BlogCarouselProps> = ({
+  posts,
+  categories,
+  onCategoryClick,
+}) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const movingRef = useRef<boolean>(false);
 
-  const initialItemsPerView = blogItemsForWidth(typeof window !== 'undefined' ? window.innerWidth : 1024);
+  const initialItemsPerView = blogItemsForWidth(
+    typeof window !== "undefined" ? window.innerWidth : 1024,
+  );
 
   const [itemsPerView, setItemsPerView] = useState<number>(initialItemsPerView);
   const [viewportWidth, setViewportWidth] = useState<number>(0);
-  const [index, setIndex] = useState<number>(posts.length > initialItemsPerView ? initialItemsPerView : 0);
+  const [index, setIndex] = useState<number>(
+    posts.length > initialItemsPerView ? initialItemsPerView : 0,
+  );
   const [animate, setAnimate] = useState<boolean>(true);
 
   const length = posts.length;
@@ -45,19 +54,20 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({ posts, categories, onCatego
 
     const measure = () => {
       setViewportWidth(element.clientWidth);
-      if (typeof window !== 'undefined') setItemsPerView(blogItemsForWidth(window.innerWidth));
+      if (typeof window !== "undefined")
+        setItemsPerView(blogItemsForWidth(window.innerWidth));
     };
     measure();
 
     let observer: ResizeObserver | undefined;
-    if (typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(measure);
       observer.observe(element);
     }
-    window.addEventListener('resize', measure);
+    window.addEventListener("resize", measure);
     return () => {
       observer?.disconnect();
-      window.removeEventListener('resize', measure);
+      window.removeEventListener("resize", measure);
     };
   }, []);
 
@@ -73,14 +83,20 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({ posts, categories, onCatego
 
   useEffect(() => {
     if (animate) return;
-    const rafId = requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
+    const rafId = requestAnimationFrame(() =>
+      requestAnimationFrame(() => setAnimate(true)),
+    );
     return () => cancelAnimationFrame(rafId);
   }, [animate]);
 
   if (length === 0) return null;
 
   const slides = canLoop
-    ? [...posts.slice(length - itemsPerView), ...posts, ...posts.slice(0, itemsPerView)]
+    ? [
+        ...posts.slice(length - itemsPerView),
+        ...posts,
+        ...posts.slice(0, itemsPerView),
+      ]
     : posts;
 
   const slideWidth = viewportWidth > 0 ? viewportWidth / itemsPerView : 0;
@@ -89,7 +105,7 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({ posts, categories, onCatego
     if (!canLoop || movingRef.current) return;
     movingRef.current = true;
     setAnimate(true);
-    setIndex(current => current + direction);
+    setIndex((current) => current + direction);
   };
 
   const handleTransitionEnd = () => {
@@ -106,10 +122,10 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({ posts, categories, onCatego
     <div className="relative">
       <div ref={viewportRef} className="overflow-hidden">
         <div
-          className={`flex items-stretch ${canLoop ? '' : 'justify-center'}`}
+          className={`flex items-stretch ${canLoop ? "" : "justify-center"}`}
           style={{
             transform: `translate3d(${-index * slideWidth}px, 0, 0)`,
-            transition: animate ? `transform ${TRANSITION_MS}ms ease` : 'none',
+            transition: animate ? `transform ${TRANSITION_MS}ms ease` : "none",
           }}
           onTransitionEnd={handleTransitionEnd}
         >
@@ -117,11 +133,17 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({ posts, categories, onCatego
             <div
               key={`${post.id}-${position}`}
               className="shrink-0 px-4 py-2 flex"
-              style={slideWidth > 0 ? { width: slideWidth } : { width: `${100 / itemsPerView}%` }}
+              style={
+                slideWidth > 0
+                  ? { width: slideWidth }
+                  : { width: `${100 / itemsPerView}%` }
+              }
             >
               <BlogCard
                 post={post}
-                category={categories.find(category => category.id === post.categoryId)}
+                category={categories.find(
+                  (category) => category.id === post.categoryId,
+                )}
                 onCategoryClick={onCategoryClick}
               />
             </div>
