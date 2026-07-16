@@ -13,14 +13,15 @@ import { trackViewItem, trackAddToCart } from '../utils/gtag';
 import { usePayment } from '../context/PaymentContext';
 import analyticsService from '../services/analyticsService';
 import ReviewSection from '../components/ReviewSection';
-import ProductCard from '../components/ProductCard';
 import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
 import ProductPaymentBox from '../components/product/ProductPaymentBox';
 import ShippingCalculator from '../components/product/ShippingCalculator';
 import { useToast } from '../context/ToastContext';
 import { Product, Variant, Review, InstallmentOption, Card } from '../types';
-import { buildProductPath, toRecommendationCard } from '../utils/productUtils';
+import { buildProductPath } from '../utils/productUtils';
+import { fetchRecommendations } from '../utils/recommendationEngine';
+import RecommendationCarousel from '../components/RecommendationCarousel';
 import { selectFeaturedInstallment, resolveDefaultBin, resolveInstallmentQuery, displayableInstallments } from '../utils/installmentUtils';
 import { buildWhatsAppOrderUrl } from '../utils/whatsappUtils';
 import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from '../config/contacts';
@@ -141,19 +142,18 @@ const ProductPage: React.FC = () => {
                     }
                 }
 
-                // Buscar recomendações
+                // Buscar recomendações (motor híbrido)
                 setLoadingRecs(true);
                 try {
-                    let recs: Product[] = [];
-                    if (data?.categoryId) {
-                        const response = await productService.getProducts({ categoryId: data.categoryId });
-                        recs = response.content
-                            .filter(recommendation => recommendation.id !== data.id)
-                            .map(toRecommendationCard);
-                    }
-                    setRecommendations(recs.slice(0, 4));
+                    const recs = await fetchRecommendations({
+                        productId: data.id,
+                        categoryId: data.categoryId,
+                        currentVariant: currentVariant ?? undefined,
+                        userId: user?.id,
+                    });
+                    setRecommendations(recs);
                 } catch (error) {
-                    console.error(error);
+                    console.error('[Recommendations]', error);
                     setRecommendations([]);
                 }
                 setLoadingRecs(false);
@@ -1095,11 +1095,7 @@ addToast(`${product.name} adicionado ao carrinho!`, "success");
                             <Spinner className="text-[#3483fa]" />
                         </div>
                     ) : recommendations.length > 0 ? (
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                            {recommendations.map(request => (
-                                <ProductCard key={request.id} product={request} />
-                            ))}
-                        </div>
+                        <RecommendationCarousel products={recommendations} />
                     ) : (
                         <p className="text-center text-gray-400 font-lato text-xs uppercase tracking-widest">Sem recomendações para este item no momento.</p>
                     )}
