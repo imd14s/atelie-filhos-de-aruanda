@@ -4,10 +4,11 @@
 
 ## 1. Comunicação
 
-- Responda ao usuário sempre em **português (pt-BR)**, de maneira abstrata, explicando:
-  - O que está acontecendo
-  - O que será modificado
-  - O workflow que será realizado
+- Responda ao usuário sempre em **português (pt-BR)**, descrevendo funcionalidades em **linguagem de usuário/negócio**, nunca em nomes técnicos de métodos, classes ou arquivos.
+  - ✅ **Certo:** "Gerar etiqueta de frete", "Imprimir etiqueta em PDF", "Capturar código de rastreio automaticamente"
+  - ❌ **Errado:** "Implementar generateLabel() no ShippingGateway", "Adicionar fetchTrackingCode() no adapter"
+  - Única exceção para linguagem técnica: na **criação da task**, que deve conter detalhes de implementação combinados com resumo abstrato do objetivo
+  - Ao listar entregas ou funcionalidades implementadas, prefira **verbos de ação** do ponto de vista do usuário: "O admin pode gerar etiqueta", "A loja exibe link de rastreio", "O sistema captura o tracking automaticamente"
 
 ## 2. Padrões de Código
 

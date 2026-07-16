@@ -3,6 +3,7 @@ package com.atelie.ecommerce.application.service.order;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,22 +12,28 @@ import org.springframework.stereotype.Service;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 import com.atelie.ecommerce.domain.shipping.gateway.ShippingGateway;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Service
 public class ShippingAutomationService {
 
 	private static final Logger log = LoggerFactory.getLogger(ShippingAutomationService.class);
+	private static final ObjectMapper MAPPER = new ObjectMapper();
 
 	private final ShippingGateway shippingGateway;
 	private final DynamicConfigService configService;
 	private final OrderRepository orderRepository;
+	private final ServiceProviderConfigGateway providerConfigGateway;
 
 	public ShippingAutomationService(ShippingGateway shippingGateway, DynamicConfigService configService,
-			OrderRepository orderRepository) {
+			OrderRepository orderRepository, ServiceProviderConfigGateway providerConfigGateway) {
 		this.shippingGateway = shippingGateway;
 		this.configService = configService;
 		this.orderRepository = orderRepository;
+		this.providerConfigGateway = providerConfigGateway;
 	}
 
 	public void automateShipping(Order order) {
@@ -51,9 +58,9 @@ public class ShippingAutomationService {
 			return;
 		}
 
-		boolean automationEnabled = configService.getBoolean("MELHOR_ENVIO_AUTOMATION_ENABLED", false);
-		if (!automationEnabled) {
-			log.info("Automação de frete desativada por configuração (MELHOR_ENVIO_AUTOMATION_ENABLED=false).");
+		boolean autoGenerateLabel = isAutoGenerateLabelEnabled();
+		if (!autoGenerateLabel) {
+			log.info("Automação de frete desativada (autoGenerateLabel=false).");
 			return;
 		}
 
@@ -112,6 +119,30 @@ public class ShippingAutomationService {
 
 		} catch (Exception exception) {
 			log.error("Falha na automação de frete para o pedido {}: {}", order.getId(), exception.getMessage());
+		}
+	}
+
+	private boolean isAutoGenerateLabelEnabled() {
+		try {
+			Optional<String> configJson = providerConfigGateway.findConfigJson("MELHOR_ENVIO", "PRODUCTION");
+			if (configJson.isEmpty()) {
+				log.info("Config do Melhor Envio não encontrada. Automação desativada.");
+				return false;
+			}
+			Map<String, Object> config = MAPPER.readValue(configJson.get(),
+					new TypeReference<Map<String, Object>>() {});
+			Object value = config.get("autoGenerateLabel");
+			if (value instanceof Boolean boolValue) {
+				return boolValue;
+			}
+			if (value instanceof String strValue) {
+				return Boolean.parseBoolean(strValue);
+			}
+			log.info("autoGenerateLabel não configurado no provider config. Automação desativada.");
+			return false;
+		} catch (Exception exception) {
+			log.error("Erro ao ler autoGenerateLabel do provider config: {}", exception.getMessage());
+			return false;
 		}
 	}
 }

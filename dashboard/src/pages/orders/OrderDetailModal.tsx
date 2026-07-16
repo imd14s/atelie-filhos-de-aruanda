@@ -51,7 +51,29 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
     const [cancelPossible, setCancelPossible] = useState<boolean | null>(null);
     const [showTrackingPrompt, setShowTrackingPrompt] = useState(false);
     const [trackingPromptCode, setTrackingPromptCode] = useState('');
+    const [editingTrackingCode, setEditingTrackingCode] = useState(false);
     const { addToast } = useToast();
+
+    // Melhor Envio handlers (must be before early return to keep hook order consistent)
+    const isMelhorEnvio = order?.shippingProvider?.toLowerCase().includes('melhor envio');
+
+    useEffect(() => {
+        if (!isOpen || !order || !isMelhorEnvio) return;
+
+        setManualTracking(order.trackingCode || '');
+        setManualLabelUrl(order.labelUrlCustom || '');
+
+        const loadMeData = async () => {
+            setMeBalanceLoading(true);
+            try {
+                const balanceResult = await OrderService.getBalance(order.id);
+                setMeBalance(balanceResult.balance);
+            } finally {
+                setMeBalanceLoading(false);
+            }
+        };
+        loadMeData();
+    }, [isOpen, order, isMelhorEnvio]);
 
     if (!order) return null;
 
@@ -124,31 +146,6 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
             setIsCanceling(false);
         }
     };
-
-    // Melhor Envio handlers
-    const isMelhorEnvio = order?.shippingProvider?.toLowerCase().includes('melhor envio');
-
-    useEffect(() => {
-        if (!isOpen || !order || !isMelhorEnvio) return;
-
-        setManualTracking(order.trackingCode || '');
-        setManualLabelUrl(order.labelUrlCustom || '');
-
-        const loadMeData = async () => {
-            setMeBalanceLoading(true);
-            try {
-                const [balanceResult] = await Promise.allSettled([
-                    OrderService.getBalance(order.id),
-                ]);
-                if (balanceResult.status === 'fulfilled') {
-                    setMeBalance(balanceResult.value.balance);
-                }
-            } finally {
-                setMeBalanceLoading(false);
-            }
-        };
-        loadMeData();
-    }, [isOpen, order, isMelhorEnvio]);
 
     const handleGenerateLabel = async () => {
         if (!order) return;
@@ -548,20 +545,81 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                 </div>
                                 <ExternalLink size={16} className="text-gray-400 group-hover:text-indigo-600" />
                             </a>
+                        ) : isMelhorEnvio ? (
+                            <button onClick={handleGenerateLabel} className="flex items-center justify-between p-3 bg-white border border-dashed border-indigo-300 rounded-lg hover:border-indigo-500 hover:shadow-md transition-all group w-full">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg group-hover:bg-indigo-100">
+                                        <Download size={20} />
+                                    </div>
+                                    <span className="text-sm font-semibold text-indigo-600 group-hover:text-indigo-800">Gerar Etiqueta ME</span>
+                                </div>
+                                <ExternalLink size={16} className="text-indigo-400 group-hover:text-indigo-600" />
+                            </button>
                         ) : (
                             <div className="p-3 bg-gray-50 border border-dashed border-gray-200 rounded-lg flex items-center gap-3 opacity-60">
                                 <Truck size={20} className="text-gray-400" />
-                                <span className="text-sm text-gray-500 italic">Etiqueta ME não gerada</span>
+                                <span className="text-sm text-gray-500 italic">Etiqueta não gerada</span>
                             </div>
                         )}
 
                         <div className="sm:col-span-2 p-3 bg-indigo-50/50 rounded-lg border border-indigo-100">
                             <div className="flex flex-col gap-1">
                                 <span className="text-[10px] uppercase font-black text-indigo-400 tracking-widest">Código de Rastreamento</span>
-                                <div className="flex items-center justify-between">
-                                    <span className="font-mono text-lg text-indigo-800 font-bold tracking-wider">{order.trackingCode || 'AGUARDANDO ENVIO'}</span>
-                                    {order.trackingCode && <Truck size={20} className="text-indigo-600" />}
+                                <div className="flex items-center justify-between gap-2">
+                                    {editingTrackingCode ? (
+                                        <div className="flex items-center gap-2 flex-1">
+                                            <input
+                                                type="text"
+                                                value={manualTracking}
+                                                onChange={e => setManualTracking(e.target.value)}
+                                                placeholder="Código de Rastreio"
+                                                className="flex-1 text-sm border border-indigo-200 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none bg-white"
+                                                autoFocus
+                                                onKeyDown={e => { if (e.key === 'Enter') { handleSaveTracking(); setEditingTrackingCode(false); } }}
+                                            />
+                                            <button onClick={() => { handleSaveTracking(); setEditingTrackingCode(false); }} className="text-xs bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors">
+                                                Salvar
+                                            </button>
+                                            <button onClick={() => setEditingTrackingCode(false)} className="text-xs text-gray-500 hover:text-gray-700 py-1.5 px-2">
+                                                Cancelar
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="flex items-center gap-2 cursor-pointer hover:bg-indigo-100/50 rounded-lg px-2 py-1 -ml-2 group" onClick={() => { setManualTracking(order.trackingCode || ''); setEditingTrackingCode(true); }}>
+                                                <span className="font-mono text-lg text-indigo-800 font-bold tracking-wider">{order.trackingCode || 'AGUARDANDO ENVIO'}</span>
+                                                {!order.trackingCode && <span className="text-[10px] text-indigo-500 font-bold uppercase tracking-wider group-hover:underline">Editar</span>}
+                                            </div>
+                                            {order.trackingCode && (
+                                                <button onClick={() => { setManualTracking(order.trackingCode || ''); setEditingTrackingCode(true); }} className="text-indigo-600 hover:text-indigo-800 p-1" title="Editar código de rastreio">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                                </button>
+                                            )}
+                                        </>
+                                    )}
                                 </div>
+                            </div>
+                        </div>
+
+                        {/* Tracking Manual Universal (qualquer transportadora) */}
+                        <div className="sm:col-span-2 p-3 bg-white border border-gray-100 rounded-lg">
+                            <div className="flex items-center justify-between mb-2">
+                                <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">Rastreio Manual</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="text"
+                                    value={manualTracking}
+                                    onChange={e => setManualTracking(e.target.value)}
+                                    placeholder="Código de Rastreio"
+                                    className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none"
+                                />
+                                <button onClick={handleSaveTracking} className="text-xs bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors">
+                                    Salvar
+                                </button>
+                                <button onClick={() => handlePrintDace('pdf')} className="text-xs bg-orange-50 hover:bg-orange-100 text-orange-600 font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1 border border-orange-200">
+                                    <Printer size={12} /> DACE
+                                </button>
                             </div>
                         </div>
 
@@ -625,9 +683,15 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
 
                                 {/* Ações da Etiqueta */}
                                 <div className="p-3 bg-white border border-gray-100 rounded-lg space-y-3">
+                                    {order.labelUrlMe && (
+                                        <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2">
+                                            <AlertTriangle size={14} className="text-amber-600 shrink-0" />
+                                            <span className="text-xs text-amber-700 font-medium">Cancele a etiqueta atual para gerar outra</span>
+                                        </div>
+                                    )}
                                     <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">Etiqueta</span>
                                     <div className="flex flex-wrap gap-2">
-                                        <button onClick={handleGenerateLabel} className="text-xs bg-blue-500 hover:bg-blue-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1">
+                                        <button onClick={handleGenerateLabel} disabled={!!order.labelUrlMe} className="text-xs bg-blue-500 hover:bg-blue-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
                                             <Download size={12} /> Gerar Etiqueta
                                         </button>
                                         <button onClick={handlePreviewLabel} className="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1 border border-indigo-200">
@@ -674,19 +738,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
 
                                 {/* Dados Manuais */}
                                 <div className="p-3 bg-white border border-gray-100 rounded-lg space-y-3">
-                                    <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">Dados Manuais</span>
-                                    <div className="flex items-center gap-2">
-                                        <input
-                                            type="text"
-                                            value={manualTracking}
-                                            onChange={e => setManualTracking(e.target.value)}
-                                            placeholder="Código de Rastreio"
-                                            className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none"
-                                        />
-                                        <button onClick={handleSaveTracking} className="text-xs bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors">
-                                            Salvar
-                                        </button>
-                                    </div>
+                                    <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">URL da Etiqueta</span>
                                     <div className="flex items-center gap-2">
                                         <input
                                             type="url"

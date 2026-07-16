@@ -25,6 +25,7 @@ import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 import com.atelie.ecommerce.domain.shipping.gateway.ShippingGateway;
 
 /**
@@ -44,6 +45,9 @@ class ShippingAutomationServiceDDTTest {
 
 	@Mock
 	private OrderRepository orderRepository;
+
+	@Mock
+	private ServiceProviderConfigGateway providerConfigGateway;
 
 	@InjectMocks
 	private ShippingAutomationService service;
@@ -115,8 +119,11 @@ class ShippingAutomationServiceDDTTest {
 					&& "Melhor Envio".equalsIgnoreCase(scenario.shippingProvider())
 					&& scenario.shippingServiceId() != null && scenario.hasItems()) {
 
-				when(configService.getBoolean("MELHOR_ENVIO_AUTOMATION_ENABLED", false))
-						.thenReturn(scenario.automationEnabled());
+				String configJson = scenario.automationEnabled()
+						? "{\"autoGenerateLabel\": true}"
+						: "{\"autoGenerateLabel\": false}";
+				when(providerConfigGateway.findConfigJson(eq("MELHOR_ENVIO"), eq("PRODUCTION")))
+						.thenReturn(Optional.of(configJson));
 
 				if (scenario.automationEnabled()) {
 					// Mock config seller
@@ -180,7 +187,8 @@ class ShippingAutomationServiceDDTTest {
 		@MethodSource("providePayloadScenarios")
 		@DisplayName("[CF] Validação de estrutura do payload")
 		void payloadValidation_Scenarios(String description, Order order, boolean expectPayloadWithFromTo) {
-			when(configService.getBoolean("MELHOR_ENVIO_AUTOMATION_ENABLED", false)).thenReturn(true);
+			when(providerConfigGateway.findConfigJson(eq("MELHOR_ENVIO"), eq("PRODUCTION")))
+					.thenReturn(Optional.of("{\"autoGenerateLabel\": true}"));
 			when(shippingGateway.addToCart(any(), any())).thenReturn(Optional.of("123"));
 			when(shippingGateway.checkout(any())).thenReturn(true);
 			when(shippingGateway.generateLabel(anyString())).thenReturn(true);
@@ -214,7 +222,8 @@ class ShippingAutomationServiceDDTTest {
 		void tokenScenarios(String description, boolean tokenValid, Exception tokenException) {
 			Order order = createMockOrder(UUID.randomUUID(), OrderStatus.PAID, "Melhor Envio", "12345");
 
-			when(configService.getBoolean("MELHOR_ENVIO_AUTOMATION_ENABLED", false)).thenReturn(true);
+			when(providerConfigGateway.findConfigJson(eq("MELHOR_ENVIO"), eq("PRODUCTION")))
+					.thenReturn(Optional.of("{\"autoGenerateLabel\": true}"));
 
 			if (tokenValid) {
 				when(shippingGateway.addToCart(any(), any())).thenReturn(Optional.of("123"));
