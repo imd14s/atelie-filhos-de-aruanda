@@ -112,9 +112,11 @@ export const OrderService = {
   /**
    * Generates a shipping label manually via Melhor Envio
    * @param id - The order ID
+   * @returns The label URL
    */
-  generateLabel: async (id: string): Promise<void> => {
-    await api.post(`/admin/orders/${id}/melhor-envio/generate`);
+  generateLabel: async (id: string): Promise<{ labelUrl: string }> => {
+    const { data } = await api.post(`/admin/orders/${id}/melhor-envio/generate`);
+    return data;
   },
 
   /**
@@ -162,5 +164,30 @@ export const OrderService = {
   printDace: async (id: string, format: string = 'pdf'): Promise<string> => {
     const { data } = await api.get<{ url: string }>(`/admin/orders/${id}/melhor-envio/dace`, { params: { format } });
     return data.url;
+  },
+
+  /**
+   * Busca dados do remetente (usuário + endereços) da API do Melhor Envio.
+   * Usado pela tela fiscal para pré-preencher campos editáveis.
+   */
+  getSellerInfo: async (): Promise<{ user: Record<string, unknown>; addresses: Record<string, unknown>[] }> => {
+    const { data } = await api.get('/admin/orders/melhor-envio/seller-info');
+    return data;
+  },
+
+  /**
+   * Recupera a configuração atual do remetente salva no dashboard.
+   */
+  getSellerConfig: async (): Promise<Record<string, unknown>> => {
+    const { data } = await api.get('/admin/orders/melhor-envio/seller-config');
+    return data;
+  },
+
+  /**
+   * Salva a configuração do remetente editada manualmente no dashboard.
+   */
+  saveSellerConfig: async (config: Record<string, unknown>): Promise<{ status: string }> => {
+    const { data } = await api.post('/admin/orders/melhor-envio/seller-config', config);
+    return data;
   }
 };

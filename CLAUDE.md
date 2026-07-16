@@ -50,20 +50,19 @@
 
 ### 3.4 Execução
 
-#### 3.4.1 Criação de Worktree/Branch
-1. Crie um **worktree** em diretório externo (`../nome-da-task`) e uma **branch** simultaneamente, ambos a partir da branch `dev`
-2. O nome da branch e worktree deve conter o nome da task ou um nome descritivo da ação
-3. **Sempre mude para o diretório do worktree** (`cd ../nome-da-task`) antes de ler, modificar ou trabalhar no código
+#### 3.4.1 Criação de Branch
+1. Crie uma **branch** a partir da `dev` com nome descritivo da task ou ação
+2. **Mude para a branch** antes de ler, modificar ou trabalhar no código
 
 #### 3.4.2 Regras de Branch
 - Branches só podem ser **mergeadas com `dev`** quando autorizado pelo usuário
 - O Tech Lead pode revisar, mas a **aprovação do merge é do usuário**
 - **Nunca** modifique ou trabalhe na branch `main`
 - **Nunca** faça merge com `main` sem autorização
-- Trabalhe sempre em `dev` e ramificações dela (isoladas em worktrees)
+- Trabalhe sempre em `dev` e ramificações dela
 
 #### 3.4.3 Validação
-1. Execute os **testes individualmente da task** dentro do respectivo worktree
+1. Execute os **testes individualmente da task** dentro da branch
 2. Após todos os testes passarem, rode o **script de validação do projeto**:
    - Exemplo: `./scripts/backend.sh` para o projeto backend
 3. Isso garante que as mudanças não quebraram outras partes do código
@@ -85,9 +84,7 @@
 - Se encontrar problemas, reporte e sugira correções antes de aprovar
 
 ### 3.6 Finalização
-- Após o merge com `dev`:
-  1. **Remova o worktree**: `git worktree remove ../nome-da-task`
-  2. **Delete a branch** criada para implementar a task
+- Após o merge com `dev`, **delete a branch** criada para implementar a task
 
 ## 4. Orquestração e Fluxo de Conhecimento (Cadeia de Leitura Obrigatória)
 
@@ -244,16 +241,15 @@ Testes **Integration** e **E2E** **NÃO podem usar `jest.mock(ProductService)` o
 
 ### 13.1 Preparação
 1. Leia o arquivo `./task/` para mapear todas as tasks e suas respectivas branches
-2. Para cada task listada, acesse o worktree isolado correspondente (`cd ../nome-da-task`)
-3. Se o worktree ainda não existir localmente, crie-o: `git worktree add ../nome-da-task nome-da-task`
+2. Para cada task listada, mude para a branch correspondente
 
 ### 13.2 Análise e Correção
-1. Dentro do worktree isolado, analise os códigos alterados
+1. Dentro da branch, analise os códigos alterados
 2. Valide a implementação com base na descrição da task
 3. Corrija erros encontrados e complete qualquer lógica incompleta
 
 ### 13.3 Validação
-1. Execute os testes do backend obrigatoriamente dentro do worktree da task
+1. Execute os testes do backend obrigatoriamente dentro da branch
 2. Exemplo: `./scripts/backend.sh`
 
 ### 13.4 Merge
@@ -264,5 +260,4 @@ Testes **Integration** e **E2E** **NÃO podem usar `jest.mock(ProductService)` o
 
 ### 13.5 Finalização
 1. Atualize o status da tarefa no arquivo `./task/`
-2. Remova o worktree: `git worktree remove ../nome-da-task`
-3. Delete a branch utilizada para a task
+2. Delete a branch utilizada para a task

@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.shipping.gateway.ShippingGateway;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
 
 /**
@@ -25,11 +28,14 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 
 	private final MelhorEnvioClient client;
 	private final MelhorEnvioAuthService authService;
+	private final JpaProductRepository productRepository;
 	private static final String PROVIDER_NAME = "Melhor Envio";
 
-	public MelhorEnvioGatewayAdapter(MelhorEnvioClient client, MelhorEnvioAuthService authService) {
+	public MelhorEnvioGatewayAdapter(MelhorEnvioClient client, MelhorEnvioAuthService authService,
+			JpaProductRepository productRepository) {
 		this.client = client;
 		this.authService = authService;
+		this.productRepository = productRepository;
 	}
 
 	@Override
@@ -70,7 +76,7 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 			String token = authService.getValidToken(PROVIDER_NAME);
 			String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
 
-			Map<String, Object> printPayload = Map.of("orders", List.of(shippingExternalId));
+			Map<String, Object> printPayload = Map.of("mode", "public", "orders", List.of(shippingExternalId));
 			Map<String, Object> response = client.generatePrint(baseUrl, token, printPayload);
 
 			return Optional.ofNullable((String) response.get("url"));
@@ -146,12 +152,20 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 			throw new IllegalStateException("CEP do vendedor não configurado. Configure MELHOR_ENVIO_SELLER no dashboard.");
 		}
 
-		// Remetente (Ateliê/Seller) - dados devem vir configurados do banco
+		// Remetente (Ateliê/Seller) - dados configurados no dashboard
 		Map<String, Object> from = new HashMap<>();
 		from.put("name", seller.getOrDefault("name", "Ateliê Filhos de Aruanda"));
 		from.put("email", seller.getOrDefault("email", "contato@ateliefilhosdearuanda.com.br"));
 		from.put("phone", seller.getOrDefault("phone", ""));
 		from.put("document", seller.getOrDefault("document", ""));
+		String companyDocument = (String) seller.get("company_document");
+		if (companyDocument != null && !companyDocument.isBlank()) {
+			from.put("company_document", companyDocument);
+		}
+		String fromStateRegister = (String) seller.getOrDefault("state_register", "ISENTO");
+		if (fromStateRegister != null && !fromStateRegister.isBlank()) {
+			from.put("state_register", fromStateRegister);
+		}
 		from.put("address", seller.getOrDefault("address", ""));
 		from.put("number", seller.getOrDefault("number", ""));
 		from.put("district", seller.getOrDefault("district", ""));
@@ -164,8 +178,10 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 		Map<String, Object> recipient = new HashMap<>();
 		recipient.put("name", order.getCustomerName() != null ? order.getCustomerName() : "");
 		recipient.put("email", order.getCustomerEmail() != null ? order.getCustomerEmail() : "");
-		recipient.put("phone", order.getUserId() != null ? order.getUserId().toString() : "");
+		recipient.put("phone", order.getCustomerPhone() != null ? order.getCustomerPhone() : "");
 		recipient.put("document", order.getCustomerDocument() != null ? order.getCustomerDocument() : "");
+		recipient.put("state_register", "ISENTO");
+		recipient.put("country_id", "BR");
 		recipient.put("address", order.getShippingStreet() != null ? order.getShippingStreet() : "");
 		recipient.put("number", order.getShippingNumber() != null ? order.getShippingNumber() : "");
 		recipient.put("district", order.getShippingNeighborhood() != null ? order.getShippingNeighborhood() : "");
@@ -175,6 +191,7 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 		payload.put("to", recipient);
 
 		// Produtos
+		java.math.BigDecimal insuranceTotal = java.math.BigDecimal.ZERO;
 		List<Map<String, Object>> products = order.getItems().stream().map(item -> {
 			Map<String, Object> productData = new HashMap<>();
 			productData.put("name", item.getProductName());
@@ -182,10 +199,75 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 			productData.put("unitary_value", item.getPrice());
 			return productData;
 		}).collect(Collectors.toList());
+		for (var item : order.getItems()) {
+			if (item.getPrice() != null && item.getQuantity() != null) {
+				insuranceTotal = insuranceTotal.add(item.getPrice().multiply(
+						java.math.BigDecimal.valueOf(item.getQuantity())));
+			}
+		}
 		payload.put("products", products);
 
-		// Volumes (Simplificado para o adapter inicial)
-		payload.put("volumes", List.of(Map.of("weight", 1, "width", 15, "height", 15, "length", 15)));
+		// Volumes — carregar dimensões reais dos produtos do banco
+		double totalWeightGrams = 0;
+		double maxHeight = 0;
+		double maxWidth = 0;
+		double maxLength = 0;
+		boolean hasValidProducts = false;
+
+		for (var item : order.getItems()) {
+			if (item.getProductId() == null) continue;
+			try {
+				ProductEntity product = productRepository.findById(UUID.fromString(item.getProductId())).orElse(null);
+				if (product == null) continue;
+
+				double qty = item.getQuantity() != null ? item.getQuantity().doubleValue() : 1;
+				totalWeightGrams += qty * (product.getWeight() != null ? product.getWeight().doubleValue() : 0);
+				maxHeight = Math.max(maxHeight, product.getHeight() != null ? product.getHeight().doubleValue() : 0);
+				maxWidth = Math.max(maxWidth, product.getWidth() != null ? product.getWidth().doubleValue() : 0);
+				maxLength = Math.max(maxLength, product.getLength() != null ? product.getLength().doubleValue() : 0);
+				hasValidProducts = true;
+			} catch (IllegalArgumentException e) {
+				log.warn("ProductId inválido no item do pedido: {}", item.getProductId());
+			}
+		}
+
+		if (!hasValidProducts || totalWeightGrams <= 0 || maxHeight <= 0 || maxWidth <= 0 || maxLength <= 0) {
+			log.error("Pedido {} sem dados de volume válidos — produtos não encontrados no banco ou sem dimensões.",
+					order.getId());
+			throw new IllegalStateException(
+					"Não foi possível calcular as dimensões e peso do pedido. "
+							+ "Verifique se os produtos estão cadastrados com peso, altura, largura e comprimento.");
+		}
+
+		totalWeightGrams = Math.max(totalWeightGrams, 100);
+		maxHeight = Math.max(maxHeight, 16);
+		maxWidth = Math.max(maxWidth, 16);
+		maxLength = Math.max(maxLength, 16);
+
+		payload.put("volumes", List.of(Map.of(
+				"weight", totalWeightGrams,
+				"height", maxHeight,
+				"width", maxWidth,
+				"length", maxLength
+		)));
+
+		// Options — seguro, modelo fiscal, etc
+		Map<String, Object> options = new HashMap<>();
+		options.put("insurance_value", insuranceTotal.doubleValue());
+		options.put("receipt", false);
+		options.put("own_hand", false);
+		options.put("reverse", false);
+
+		String shippingModel = (String) seller.getOrDefault("shippingModel", "DCE");
+		if ("NFE".equalsIgnoreCase(shippingModel)) {
+			String invoiceKey = (String) seller.get("invoiceKey");
+			if (invoiceKey != null && !invoiceKey.isBlank()) {
+				options.put("invoice", Map.of("key", invoiceKey));
+			}
+		}
+		// Para DCE (declaração de conteúdo) não enviar invoice — API gera automaticamente
+
+		payload.put("options", options);
 
 		return payload;
 	}

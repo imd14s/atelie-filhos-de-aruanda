@@ -163,7 +163,7 @@ total, total, total, OffsetDateTime.now(), "CREDIT_CARD", null, null, orderNumbe
 		mockAuthentication(adminPrincipal);
 		UUID orderId = UUID.randomUUID();
 
-		doNothing().when(orderService).generateShippingLabel(orderId);
+		when(orderService.generateShippingLabel(orderId)).thenReturn("https://melhorenvio.com/label/123.pdf");
 
 		mockMvc.perform(post("/api/admin/orders/{id}/labels", orderId)).andExpect(status().isNoContent());
 
@@ -197,7 +197,7 @@ total, total, total, OffsetDateTime.now(), "CREDIT_CARD", null, null, orderNumbe
 		mockAuthentication(adminPrincipal);
 		UUID orderId = UUID.randomUUID();
 
-		doNothing().when(orderService).generateShippingLabel(orderId);
+		when(orderService.generateShippingLabel(orderId)).thenReturn("https://melhorenvio.com/label/123.pdf");
 
 		mockMvc.perform(post("/api/admin/orders/{id}/labels", orderId)).andExpect(status().isNoContent());
 

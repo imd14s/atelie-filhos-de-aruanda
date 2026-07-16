@@ -43,7 +43,7 @@ public class ShippingAutomationService {
 			return;
 		}
 
-		if (!"Melhor Envio".equalsIgnoreCase(order.getShippingProvider())) {
+		if (!"MELHOR_ENVIO".equalsIgnoreCase(order.getShippingProvider())) {
 			log.info("Provedor de frete {} não suporta automação automática.", order.getShippingProvider());
 			return;
 		}
@@ -74,6 +74,16 @@ public class ShippingAutomationService {
 				defaultSeller.put("name", "Ateliê Filhos de Aruanda");
 				defaultSeller.put("email", "contato@ateliefilhosdearuanda.com.br");
 				defaultSeller.put("cep", "");
+				defaultSeller.put("phone", "");
+				defaultSeller.put("document", "");
+				defaultSeller.put("address", "");
+				defaultSeller.put("number", "");
+				defaultSeller.put("district", "");
+				defaultSeller.put("city", "");
+				defaultSeller.put("state", "");
+				defaultSeller.put("company_document", "");
+				defaultSeller.put("state_register", "ISENTO");
+				defaultSeller.put("shippingModel", "DCE");
 
 				var sellerData = configService.getMap("MELHOR_ENVIO_SELLER", defaultSeller);
 				

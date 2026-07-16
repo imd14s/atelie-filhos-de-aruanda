@@ -652,14 +652,29 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 	}
 
 	@Transactional
-	public void generateShippingLabel(UUID orderId) {
+	public String generateShippingLabel(UUID orderId) {
 		Order order = orderRepository.findById(orderId.toString()).orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
-		if (!"Melhor Envio".equalsIgnoreCase(order.getShippingProvider())) {
+		if (!"MELHOR_ENVIO".equalsIgnoreCase(order.getShippingProvider())) {
 			throw new IllegalStateException("Pedido não utiliza Melhor Envio");
 		}
 
 		shippingAutomationService.automateShipping(order);
+
+		String labelUrl = order.getLabelUrlMe();
+		orderRepository.save(order);
+		return labelUrl;
+	}
+
+	@Transactional
+	public void clearLabelFields(UUID orderId) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+		order.setLabelUrlMe(null);
+		order.setTrackingCode(null);
+		order.setShippingIdExternal(null);
+		order.setDocumentExpiryDate(null);
+		orderRepository.save(order);
 	}
 
 	@Transactional

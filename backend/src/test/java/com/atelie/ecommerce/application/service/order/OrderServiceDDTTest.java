@@ -449,7 +449,7 @@ CreateOrderRequest request = CreateOrderRequest.create("WEB", "EXT-1", "Client",
 	private void testGenerateShippingLabel(OrderScenario scenario) {
 		Order order = createTestOrder(scenario);
 		order.setShippingProvider(Boolean.TRUE.equals(scenario.inputData().get("melhorEnvio"))
-				? "Melhor Envio"
+				? "MELHOR_ENVIO"
 				: "Other Provider");
 		when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
 
