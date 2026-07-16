@@ -1,8 +1,8 @@
 import type { Order } from '../../types/order';
 import BaseModal from '../../components/ui/BaseModal';
-import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, RefreshCcw, CheckCircle, AlertTriangle, Loader2, User, Mail, Hash, MapPin, XCircle, Ban, Phone } from 'lucide-react';
+import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, RefreshCcw, CheckCircle, AlertTriangle, Loader2, User, Mail, Hash, MapPin, XCircle, Ban, Phone, Wallet, Printer, Eye, Download, ChevronDown } from 'lucide-react';
 import { getImageUrl } from '../../utils/imageUtils';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { OrderService } from '../../services/OrderService';
 import { useToast } from '../../context/ToastContext';
 // MobileCard imports removed as they were not used or causing lint errors
@@ -41,6 +41,16 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
     const [isCanceling, setIsCanceling] = useState(false);
     const [showCancelConfirm, setShowCancelConfirm] = useState(false);
     const [cancelReason, setCancelReason] = useState('');
+    const [meBalance, setMeBalance] = useState<number | null>(null);
+    const [meBalanceLoading, setMeBalanceLoading] = useState(false);
+    const [meLabelInfo, setMeLabelInfo] = useState<{ status: string; trackingCode: string } | null>(null);
+    const [manualTracking, setManualTracking] = useState('');
+    const [manualLabelUrl, setManualLabelUrl] = useState('');
+    const [showPrintDropdown, setShowPrintDropdown] = useState(false);
+    const [cancelLabelReason, setCancelLabelReason] = useState('');
+    const [cancelPossible, setCancelPossible] = useState<boolean | null>(null);
+    const [showTrackingPrompt, setShowTrackingPrompt] = useState(false);
+    const [trackingPromptCode, setTrackingPromptCode] = useState('');
     const { addToast } = useToast();
 
     if (!order) return null;
@@ -115,7 +125,148 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
         }
     };
 
+    // Melhor Envio handlers
+    const isMelhorEnvio = order?.shippingProvider?.toLowerCase().includes('melhor envio');
 
+    useEffect(() => {
+        if (!isOpen || !order || !isMelhorEnvio) return;
+
+        setManualTracking(order.trackingCode || '');
+        setManualLabelUrl(order.labelUrlCustom || '');
+
+        const loadMeData = async () => {
+            setMeBalanceLoading(true);
+            try {
+                const [balanceResult] = await Promise.allSettled([
+                    OrderService.getBalance(order.id),
+                ]);
+                if (balanceResult.status === 'fulfilled') {
+                    setMeBalance(balanceResult.value.balance);
+                }
+            } finally {
+                setMeBalanceLoading(false);
+            }
+        };
+        loadMeData();
+    }, [isOpen, order, isMelhorEnvio]);
+
+    const handleGenerateLabel = async () => {
+        if (!order) return;
+        try {
+            await OrderService.generateLabel(order.id);
+            addToast('Etiqueta gerada com sucesso!', 'success');
+            onClose();
+        } catch {
+            addToast('Erro ao gerar etiqueta.', 'error');
+        }
+    };
+
+    const handlePreviewLabel = async () => {
+        if (!order) return;
+        try {
+            const url = await OrderService.previewLabel(order.id);
+            if (url) window.open(url, '_blank');
+        } catch {
+            addToast('Erro ao gerar pré-visualização.', 'error');
+        }
+    };
+
+    const handlePrintLabel = async (format: string) => {
+        if (!order) return;
+        try {
+            const url = await OrderService.printLabel(order.id, format);
+            if (url) window.open(url, '_blank');
+            setShowPrintDropdown(false);
+        } catch {
+            addToast('Erro ao imprimir etiqueta.', 'error');
+        }
+    };
+
+    const handleSaveTracking = async () => {
+        if (!order) return;
+        try {
+            await OrderService.updateShipping(order.id, { trackingCode: manualTracking });
+            addToast('Código de rastreio salvo!', 'success');
+        } catch {
+            addToast('Erro ao salvar código de rastreio.', 'error');
+        }
+    };
+
+    const handleSaveLabelUrl = async () => {
+        if (!order) return;
+        try {
+            await OrderService.updateShipping(order.id, { labelUrlCustom: manualLabelUrl });
+            addToast('URL da etiqueta salva!', 'success');
+        } catch {
+            addToast('Erro ao salvar URL da etiqueta.', 'error');
+        }
+    };
+
+    const handleCheckCancellable = async () => {
+        if (!order) return;
+        try {
+            const { MelhorEnvioAdminService } = await import('../../services/OrderService');
+            const response = await OrderService.getTrackingStatus(order.id);
+            setCancelPossible(response.status === 'released' || response.status === 'pending');
+            addToast(response.status === 'released' || response.status === 'pending'
+                ? 'Etiqueta pode ser cancelada.'
+                : 'Etiqueta não pode mais ser cancelada.', 'info');
+        } catch {
+            setCancelPossible(false);
+            addToast('Erro ao verificar cancelamento.', 'error');
+        }
+    };
+
+    const handleCancelLabel = async () => {
+        if (!order) return;
+        try {
+            await OrderService.cancelLabel(order.id, cancelLabelReason || 'Cancelamento manual');
+            addToast('Etiqueta cancelada com sucesso!', 'success');
+            onClose();
+        } catch {
+            addToast('Erro ao cancelar etiqueta.', 'error');
+        }
+    };
+
+    const handlePrintDace = async (format: string) => {
+        if (!order) return;
+        try {
+            const url = await OrderService.printDace(order.id, format);
+            if (url) window.open(url, '_blank');
+        } catch {
+            addToast('Erro ao imprimir DACE.', 'error');
+        }
+    };
+
+    const handleShipOrder = async () => {
+        if (!order) return;
+        if (!order.trackingCode && !order.labelUrlMe) {
+            setShowTrackingPrompt(true);
+            return;
+        }
+        try {
+            await OrderService.ship(order.id);
+            addToast('Pedido marcado como enviado!', 'success');
+            onClose();
+        } catch {
+            addToast('Erro ao marcar como enviado.', 'error');
+        }
+    };
+
+    const handleTrackingPromptSave = async () => {
+        if (!order) return;
+        try {
+            if (trackingPromptCode.trim()) {
+                await OrderService.updateShipping(order.id, { trackingCode: trackingPromptCode.trim() });
+            }
+            await OrderService.ship(order.id);
+            addToast('Pedido marcado como enviado!', 'success');
+            setShowTrackingPrompt(false);
+            onClose();
+        } catch {
+            addToast('Erro ao processar.', 'error');
+        }
+    };
 
     return (
         <BaseModal isOpen={isOpen} onClose={onClose} title="Detalhes do Pedido" maxWidth="max-w-3xl">
@@ -447,6 +598,148 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                             )}
                         </div>
 
+                        {/* Gerenciar Envio - Melhor Envio */}
+                        {isMelhorEnvio && (
+                            <div className="sm:col-span-2 mt-2 pt-4 border-t border-gray-100 space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <h4 className="text-sm font-bold text-gray-700 flex items-center gap-2">
+                        <Truck size={16} className="text-blue-500" />
+                                        Gerenciar Envio — Melhor Envio
+                                    </h4>
+                                </div>
+
+                                {/* Saldo */}
+                                <div className="p-3 bg-blue-50 rounded-xl border border-blue-100">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[10px] uppercase font-black text-blue-400 tracking-widest">Saldo da Carteira</span>
+                                        <button onClick={() => OrderService.getBalance(order.id).then(r => setMeBalance(r.balance)).catch(() => {})} disabled={meBalanceLoading} className="text-xs text-blue-600 hover:text-blue-800 disabled:opacity-50">
+                                            {meBalanceLoading ? '...' : 'Atualizar'}
+                                        </button>
+                                    </div>
+                                    <span className="text-lg font-bold text-blue-800">
+                                        {meBalance !== null
+                                            ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(meBalance)
+                                            : '—'}
+                                    </span>
+                                </div>
+
+                                {/* Ações da Etiqueta */}
+                                <div className="p-3 bg-white border border-gray-100 rounded-lg space-y-3">
+                                    <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">Etiqueta</span>
+                                    <div className="flex flex-wrap gap-2">
+                                        <button onClick={handleGenerateLabel} className="text-xs bg-blue-500 hover:bg-blue-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1">
+                                            <Download size={12} /> Gerar Etiqueta
+                                        </button>
+                                        <button onClick={handlePreviewLabel} className="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1 border border-indigo-200">
+                                            <Eye size={12} /> Pré-visualizar
+                                        </button>
+                                        <div className="relative">
+                                            <button onClick={() => setShowPrintDropdown(!showPrintDropdown)} className="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-600 font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1 border border-emerald-200">
+                                                <Printer size={12} /> Imprimir <ChevronDown size={12} />
+                                            </button>
+                                            {showPrintDropdown && (
+                                                <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[100px]">
+                                                    {['pdf', 'zpl', 'jpeg'].map(format => (
+                                                        <button key={format} onClick={() => handlePrintLabel(format)} className="block w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 capitalize">
+                                                            {format.toUpperCase()}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Status e Tracking */}
+                                <div className="p-3 bg-indigo-50/50 rounded-lg border border-indigo-100 space-y-2">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[10px] uppercase font-black text-indigo-400 tracking-widest">Status da Etiqueta</span>
+                                        <button onClick={async () => {
+                                            try {
+                                                const result = await OrderService.getTrackingStatus(order.id);
+                                                setMeLabelInfo(result);
+                                                addToast('Status atualizado!', 'success');
+                                            } catch { addToast('Erro ao atualizar status.', 'error'); }
+                                        }} className="text-xs text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+                                            <RefreshCcw size={12} /> Atualizar
+                                        </button>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-sm font-bold text-indigo-800">{meLabelInfo?.status || '—'}</span>
+                                        {meLabelInfo?.trackingCode && (
+                                            <span className="font-mono text-xs text-indigo-600 bg-white px-2 py-0.5 rounded border border-indigo-200">{meLabelInfo.trackingCode}</span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Dados Manuais */}
+                                <div className="p-3 bg-white border border-gray-100 rounded-lg space-y-3">
+                                    <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">Dados Manuais</span>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="text"
+                                            value={manualTracking}
+                                            onChange={e => setManualTracking(e.target.value)}
+                                            placeholder="Código de Rastreio"
+                                            className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none"
+                                        />
+                                        <button onClick={handleSaveTracking} className="text-xs bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors">
+                                            Salvar
+                                        </button>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="url"
+                                            value={manualLabelUrl}
+                                            onChange={e => setManualLabelUrl(e.target.value)}
+                                            placeholder="URL da Etiqueta Custom"
+                                            className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none"
+                                        />
+                                        <button onClick={handleSaveLabelUrl} className="text-xs bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors">
+                                            Salvar
+                                        </button>
+                                    </div>
+                                    <button onClick={() => handlePrintDace('pdf')} className="text-xs bg-orange-50 hover:bg-orange-100 text-orange-600 font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1 border border-orange-200">
+                                        <Printer size={12} /> Imprimir DACE
+                                    </button>
+                                </div>
+
+                                {/* Cancelamento de Etiqueta */}
+                                <div className="p-3 bg-white border border-gray-100 rounded-lg space-y-3">
+                                    <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">Cancelamento</span>
+                                    <div className="flex flex-wrap gap-2">
+                                        <button onClick={handleCheckCancellable} className="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold py-1.5 px-3 rounded-lg transition-colors border border-rose-200">
+                                            Verificar se pode cancelar
+                                        </button>
+                                    </div>
+                                    {cancelPossible !== null && (
+                                        <p className={`text-xs font-bold ${cancelPossible ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                            {cancelPossible ? 'Pode cancelar' : 'Não pode mais cancelar'}
+                                        </p>
+                                    )}
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="text"
+                                            value={cancelLabelReason}
+                                            onChange={e => setCancelLabelReason(e.target.value)}
+                                            placeholder="Motivo do cancelamento"
+                                            className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-rose-500 outline-none"
+                                        />
+                                        <button onClick={handleCancelLabel} className="text-xs bg-rose-500 hover:bg-rose-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors">
+                                            Cancelar Etiqueta
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Tracking Prompt ao marcar como enviado */}
+                                <div className="p-3 bg-amber-50 border border-amber-100 rounded-lg">
+                                    <button onClick={handleShipOrder} className="text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors">
+                                        Marcar como Enviado
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
                         {/* Reembolso */}
                         <div className="sm:col-span-2 mt-2 pt-4 border-t border-gray-100">
                             <div className="flex items-center justify-between mb-3">
@@ -582,6 +875,41 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                     </div>
                 </div>
             </div>
+            {/* Tracking Prompt */}
+            {showTrackingPrompt && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={() => setShowTrackingPrompt(false)}>
+                    <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4 space-y-4" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center gap-2 text-amber-600">
+                            <Package size={20} />
+                            <h3 className="text-sm font-black uppercase tracking-tight">Marcar como Enviado</h3>
+                        </div>
+                        <p className="text-sm text-gray-600">
+                            Deseja informar um código de rastreio antes de marcar como enviado? (opcional)
+                        </p>
+                        <input
+                            type="text"
+                            value={trackingPromptCode}
+                            onChange={e => setTrackingPromptCode(e.target.value)}
+                            placeholder="Código de Rastreio"
+                            className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none"
+                        />
+                        <div className="flex justify-end gap-2">
+                            <button
+                                onClick={() => { setShowTrackingPrompt(false); OrderService.ship(order.id).then(() => { addToast('Pedido marcado como enviado!', 'success'); onClose(); }).catch(() => addToast('Erro ao marcar como enviado.', 'error')); }}
+                                className="px-4 py-2 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
+                            >
+                                Pular
+                            </button>
+                            <button
+                                onClick={handleTrackingPromptSave}
+                                className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-indigo-700 transition-colors flex items-center gap-2"
+                            >
+                                Salvar e Enviar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </BaseModal>
     );
 }

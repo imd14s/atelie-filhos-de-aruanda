@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Shield, MapPin, Plus, Trash2, Info } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Shield, MapPin, Plus, Trash2, Info, Wallet, RefreshCw } from 'lucide-react';
 
 export interface MelhorEnvioConfigData {
     zipCode?: string;
@@ -25,6 +25,25 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
     const [zipCode, setZipCode] = useState(config.zipCode || '');
     const [autoGenerateLabel, setAutoGenerateLabel] = useState(config.autoGenerateLabel || false);
     const [rules, setRules] = useState<Rule[]>(parseRules((config.rules as Record<string, unknown>) || {}));
+    const [balance, setBalance] = useState<number | null>(null);
+    const [balanceLoading, setBalanceLoading] = useState(false);
+
+    const refreshBalance = useCallback(async () => {
+        setBalanceLoading(true);
+        try {
+            const { OrderService } = await import('../services/OrderService');
+            const result = await OrderService.getBalance('0');
+            setBalance(result.balance);
+        } catch {
+            setBalance(null);
+        } finally {
+            setBalanceLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        refreshBalance();
+    }, [refreshBalance]);
 
     function parseRules(rulesObj: Record<string, unknown>) {
         return Object.entries(rulesObj).map(([name, spel]: [string, unknown]) => {
@@ -116,6 +135,36 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
                                 placeholder="00000-000"
                             />
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Saldo da Carteira */}
+            <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2 text-blue-600 font-bold">
+                        <Wallet size={20} />
+                        <h2>Saldo Melhor Envio</h2>
+                    </div>
+                    <button
+                        onClick={refreshBalance}
+                        disabled={balanceLoading}
+                        className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-1 disabled:opacity-50"
+                    >
+                        <RefreshCw size={14} className={balanceLoading ? 'animate-spin' : ''} />
+                        Atualizar
+                    </button>
+                </div>
+                <div className="p-4 bg-blue-50 rounded-xl border border-blue-100">
+                    <span className="text-[10px] uppercase font-black text-blue-400 tracking-widest">
+                        Saldo Disponível
+                    </span>
+                    <div className="flex items-center justify-between mt-1">
+                        <span className="text-2xl font-bold text-blue-800">
+                            {balance !== null
+                                ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(balance)
+                                : '—'}
+                        </span>
                     </div>
                 </div>
             </section>

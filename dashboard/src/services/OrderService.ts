@@ -89,5 +89,78 @@ export const OrderService = {
   refund: async (id: string): Promise<{ message: string; refundId: string }> => {
     const { data } = await api.post<{ message: string; refundId: string }>(`/admin/orders/${id}/refunds`);
     return data;
+  },
+
+  /**
+   * Updates shipping info (tracking code, custom label URL) for an order
+   * @param id - The order ID
+   * @param params - Object with optional trackingCode and/or labelUrlCustom
+   */
+  updateShipping: async (id: string, params: { trackingCode?: string; labelUrlCustom?: string }) => {
+    return await api.patch(`/admin/orders/${id}/shipping`, params);
+  },
+
+  /**
+   * Fetches Melhor Envio wallet balance
+   * @param id - The order ID
+   */
+  getBalance: async (id: string): Promise<{ balance: number; currency: string }> => {
+    const { data } = await api.get(`/admin/orders/${id}/melhor-envio/balance`);
+    return data;
+  },
+
+  /**
+   * Generates a shipping label manually via Melhor Envio
+   * @param id - The order ID
+   */
+  generateLabel: async (id: string): Promise<void> => {
+    await api.post(`/admin/orders/${id}/melhor-envio/generate`);
+  },
+
+  /**
+   * Gets the print URL for a shipping label
+   * @param id - The order ID
+   * @param format - 'pdf' | 'zpl' | 'jpeg' (default 'pdf')
+   */
+  printLabel: async (id: string, format: string = 'pdf'): Promise<string> => {
+    const { data } = await api.get<{ url: string }>(`/admin/orders/${id}/melhor-envio/print`, { params: { format } });
+    return data.url;
+  },
+
+  /**
+   * Gets the preview URL for a shipping label
+   * @param id - The order ID
+   */
+  previewLabel: async (id: string): Promise<string> => {
+    const { data } = await api.post<{ url: string }>(`/admin/orders/${id}/melhor-envio/preview`);
+    return data.url;
+  },
+
+  /**
+   * Cancels a shipping label with a reason
+   * @param id - The order ID
+   * @param reason - Cancellation reason
+   */
+  cancelLabel: async (id: string, reason: string): Promise<void> => {
+    await api.post(`/admin/orders/${id}/melhor-envio/cancel`, { orderId: id, description: reason });
+  },
+
+  /**
+   * Gets the current tracking status of a shipping label
+   * @param id - The order ID
+   */
+  getTrackingStatus: async (id: string): Promise<{ status: string; trackingCode: string }> => {
+    const { data } = await api.get(`/admin/orders/${id}/melhor-envio/tracking`);
+    return data;
+  },
+
+  /**
+   * Prints the DACE document for a shipping label
+   * @param id - The order ID
+   * @param format - 'pdf' | 'zpl' | 'jpeg' (default 'pdf')
+   */
+  printDace: async (id: string, format: string = 'pdf'): Promise<string> => {
+    const { data } = await api.get<{ url: string }>(`/admin/orders/${id}/melhor-envio/dace`, { params: { format } });
+    return data.url;
   }
 };
