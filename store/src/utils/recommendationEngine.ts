@@ -17,7 +17,7 @@ const isRecentDate = (dateStr: string | undefined, days: number = 30): boolean =
   return date.getTime() > cutoff;
 };
 
-async function fetchHistoryCandidates(userId: string): Promise<{
+async function fetchHistoryCandidates(_userId: string): Promise<{
   products: Product[];
   categoryIds: Set<string>;
 }> {
@@ -25,7 +25,7 @@ async function fetchHistoryCandidates(userId: string): Promise<{
   if (historyProducts.length === 0) return { products: [], categoryIds: new Set() };
 
   const categoryIds = [...new Set(historyProducts
-    .map(p => p.categoryId)
+    .map(product => product.categoryId)
     .filter((id): id is string => id != null))];
 
   if (categoryIds.length === 0) return { products: [], categoryIds: new Set() };
@@ -33,13 +33,13 @@ async function fetchHistoryCandidates(userId: string): Promise<{
   const categoryResults = await Promise.allSettled(
     categoryIds.map(catId =>
       productService.getProducts({ categoryId: catId, size: 20 })
-        .then(res => res.content),
+        .then(responseData => responseData.content),
     ),
   );
 
   const products = categoryResults
-    .filter((r): r is PromiseFulfilledResult<Product[]> => r.status === 'fulfilled')
-    .flatMap(r => r.value);
+    .filter((result): result is PromiseFulfilledResult<Product[]> => result.status === 'fulfilled')
+    .flatMap(result => result.value);
 
   return { products, categoryIds: new Set(categoryIds) };
 }
@@ -49,8 +49,15 @@ async function fetchTrendingCandidates(): Promise<Product[]> {
   if (!response) return [];
 
   return response.content
-    .filter(p => p.averageRating != null)
-    .sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0))
+    .sort((leftItem, rightItem) => {
+      const scoreLeft = (leftItem.averageRating ?? 0) * 2
+        + ((leftItem.totalReviews ?? 0) > 0 ? 1 : 0)
+        + (leftItem.originalPrice != null && leftItem.originalPrice > leftItem.price ? 1 : 0);
+      const scoreRight = (rightItem.averageRating ?? 0) * 2
+        + ((rightItem.totalReviews ?? 0) > 0 ? 1 : 0)
+        + (rightItem.originalPrice != null && rightItem.originalPrice > rightItem.price ? 1 : 0);
+      return scoreRight - scoreLeft;
+    })
     .slice(0, 20);
 }
 
@@ -66,7 +73,7 @@ function calculateScore(
 
   if (historyCategoryIds?.has(candidate.categoryId ?? '')) score += 10;
 
-  const coverVariant = candidate.variants?.find(v => v.isMain) || candidate.variants?.[0];
+  const coverVariant = candidate.variants?.find(variant => variant.isMain) || candidate.variants?.[0];
   if (coverVariant) {
     if (currentVariant?.color && coverVariant.color === currentVariant.color) score += 5;
     if (currentVariant?.size && coverVariant.size === currentVariant.size) score += 3;
@@ -132,7 +139,7 @@ export async function fetchRecommendations(
   const candidatesB = historyResult.products;
   const historyCategoryIds = historyResult.categoryIds.size > 0 ? historyResult.categoryIds : undefined;
 
-  const trendingSet = new Set(trendingIds.map(p => p.id));
+  const trendingSet = new Set(trendingIds.map(product => product.id));
 
   const allCandidates = [...candidatesA, ...candidatesB, ...trendingIds];
 
@@ -155,7 +162,7 @@ export async function fetchRecommendations(
 
   if (scoredCandidates.length === 0) return [];
 
-  scoredCandidates.sort((a, b) => b.score - a.score);
+  scoredCandidates.sort((leftItem, rightItem) => rightItem.score - leftItem.score);
 
   const picked = new Set<string>();
   const finalCandidates: typeof scoredCandidates = [];
@@ -163,7 +170,7 @@ export async function fetchRecommendations(
   const HISTORY_MIN = Math.min(5, maxResults);
   const TRENDING_MIN = Math.min(3, maxResults);
 
-  const pickBest = (pool: typeof scoredCandidates, count: number) => {
+  const pickBest = (pool: typeof scoredCandidates, _count: number) => {
     for (const candidate of pool) {
       if (finalCandidates.length >= maxResults) break;
       if (picked.has(candidate.product.id)) continue;
@@ -172,15 +179,15 @@ export async function fetchRecommendations(
     }
   };
 
-  const historyCandidates = scoredCandidates.filter(c => c.isHistoryDifferent);
+  const historyCandidates = scoredCandidates.filter(candidate => candidate.isHistoryDifferent);
   pickBest(historyCandidates, HISTORY_MIN);
 
-  const trendingCandidates = scoredCandidates.filter(c => c.isTrending);
+  const trendingCandidates = scoredCandidates.filter(candidate => candidate.isTrending);
   pickBest(trendingCandidates, TRENDING_MIN);
 
   pickBest(scoredCandidates, maxResults);
 
-  finalCandidates.sort((a, b) => b.score - a.score);
+  finalCandidates.sort((leftItem, rightItem) => rightItem.score - leftItem.score);
 
   return finalCandidates.map(item => toRecommendationCard(item.product));
 }

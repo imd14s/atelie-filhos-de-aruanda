@@ -23,7 +23,7 @@ export const TENANT_HEADER = { 'X-Tenant-ID': 'atelie-aruanda' };
 /**
  * Normaliza o objeto de produto da API para campos usados pelo frontend.
  */
-interface RawProduct {
+export interface RawProduct {
     id?: string | number;
     title?: string;
     name?: string;

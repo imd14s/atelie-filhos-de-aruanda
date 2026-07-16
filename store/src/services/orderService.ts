@@ -1,6 +1,6 @@
 import api from './api';
 import { CreateOrderData, ShippingOption, CartItem, Order, Product, MercadoPagoConfig, CheckoutResponse, PaymentInstallmentsResponse } from '../types';
-import { TENANT_HEADER } from './productService';
+import { normalizeProduct, RawProduct, TENANT_HEADER } from './productService';
 
 /**
  * Ateliê Filhos de Aruanda - Order & Shipping Service
@@ -155,8 +155,10 @@ export const orderService = {
                     headers: TENANT_HEADER
                 });
                 return (response.data.content || [])
-                    .map((historyItem: { product: Product }) => historyItem?.product)
-                    .filter((productItem: Product | undefined) => productItem !== null && productItem !== undefined);
+                    .map((historyItem: { product: RawProduct }) =>
+                        historyItem?.product ? normalizeProduct(historyItem.product) : null,
+                    )
+                    .filter((productItem: Product | null): productItem is Product => productItem !== null);
             } catch (error) {
   console.error("[orderService] Error fetching history from API", error);
                 return [];
