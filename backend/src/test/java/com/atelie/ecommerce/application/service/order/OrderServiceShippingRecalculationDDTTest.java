@@ -14,7 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -36,6 +35,7 @@ import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO;
 import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
 

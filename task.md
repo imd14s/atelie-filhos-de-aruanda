@@ -1,4 +1,4 @@
-# Tasks — Correção do Frete (Checkout)
+# [x] Tasks — Correção do Frete (Checkout)
 
 ## Metodologia
 - Workflow: BD → tests backend → backend → tests frontend → frontend (fonte da verdade)
@@ -183,7 +183,7 @@ CartDrawer envia cepCode (BUG#1)
 
 ---
 
-# Tarefa: Infinite Scroll na Loja (ShopPage + CategoryPage)
+# [x] Tarefa: Infinite Scroll na Loja (ShopPage + CategoryPage)
 
 ## Contexto
 A página `/loja-de-artigos-religiosos` (`ShopPage`) e `/categoria/:slug` (`CategoryPage`) carregam **todos os produtos de uma vez** em uma única chamada `GET /api/products` **sem parâmetros `page`/`size`**. O backend já suporta paginação via Spring `Pageable` (`ProductController.getAll()` aceita `page`, `size`, `sort`), mas o frontend nunca envia esses parâmetros.
@@ -286,7 +286,7 @@ productService.ts (PaginatedResponse + page/size nos params)
 
 ---
 
-# Tarefa: Sitemap Híbrido (Build + Serverless) para SEO
+# [] Tarefa: Sitemap Híbrido (Build + Serverless) para SEO
 
 ## Contexto
 O sitemap atual em `public/sitemap.xml` é **estático** com apenas **13 URLs** (páginas institucionais). Estão ausentes:
@@ -428,7 +428,7 @@ scripts/generate-sitemap.ts (lógica central)
 
 ---
 
-# Tarefa: Recomendação Híbrida Inteligente na Página do Produto (até 21 itens + carrossel)
+# [] Tarefa: Recomendação Híbrida Inteligente na Página do Produto (até 21 itens + carrossel)
 
 ## Contexto
 
@@ -654,7 +654,7 @@ recommendationEngine.ts (coleta + scoring)
 
 ---
 
-# Tarefa: Integração Completa Melhor Envio — Etiquetas, Rastreio e Dashboard
+# [] Tarefa: Integração Completa Melhor Envio — Etiquetas, Rastreio e Dashboard
 
 ## Metodologia
 - Workflow: BD → tests backend → backend → tests frontend → frontend (fonte da verdade)
@@ -1337,3 +1337,11 @@ Fase 1 — Pipeline de etiqueta + tracking (backend)
 | `OrderDetailPage.tsx` | **Modificar** — adicionar links de rastreio por transportadora |
 | `OrderDetailPage.test.tsx` | **Modificar** — verificar renderização de tracking |
 
+
+# [] retorna modelo antigo da exibição de preço do produtoCard do projeto store
+
+# [] investigar o motivo de não esta deletando a variavel.
+
+#  [] padronização no modal imformações pessoais consta 1 input NOME COMPLETO, na pagina de checkout tem 2 input nome e sobrenoma, isso faz o sobrenome sempre vim vazio pois não fica salvo na informação do perfil
+
+# [] corrigir a exibição dos templates no projeto dashboad a exibição não esta mostrando com a formatação adequada.

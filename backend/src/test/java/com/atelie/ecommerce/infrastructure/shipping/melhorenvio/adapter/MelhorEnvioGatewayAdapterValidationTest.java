@@ -109,8 +109,8 @@ class MelhorEnvioGatewayAdapterValidationTest {
                 .build();
 
         var item = OrderItem.builder()
-                .id(UUID.randomUUID())
-                .productId(UUID.randomUUID())
+                .id(UUID.randomUUID().toString())
+                .productId(UUID.randomUUID().toString())
                 .productName("Product")
                 .quantity(1)
                 .price(new BigDecimal("100.00"))
