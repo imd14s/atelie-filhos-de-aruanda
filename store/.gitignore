@@ -31,3 +31,6 @@ coverage/
 audit_results_*.json
 lint-results*.json
 typecheck_output*.txt
+
+# sitemap (gerado no build)
+public/sitemap.xml
