@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useOutletContext } from 'react-router-dom';
-import { ChevronLeft, Package, Truck, CreditCard, MapPin, Clock, CheckCircle, Loader2, AlertCircle, LucideIcon, Star, X, Phone } from 'lucide-react';
+import { ChevronLeft, Package, Truck, CreditCard, MapPin, Clock, CheckCircle, Loader2, AlertCircle, LucideIcon, Star, X, Phone, ExternalLink } from 'lucide-react';
 import SEO from '../components/SEO';
 import ReviewForm from '../components/ReviewForm';
 import Button from '../components/ui/Button';
@@ -381,7 +381,29 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                 <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
                                     <Truck size={14} /> Rastreio
                                 </h3>
-                                <p className="text-sm text-gray-600 font-mono bg-gray-50 px-3 py-2 rounded">{order.trackingCode}</p>
+                                <p className="text-sm text-gray-600 font-mono bg-gray-50 px-3 py-2 rounded mb-3">{order.trackingCode}</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {order.shippingProvider?.toLowerCase().includes('correios') && (
+                                        <a
+                                            href={`https://link.mercadolivre.com.br/tracking/${order.trackingCode}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-md border border-indigo-100"
+                                        >
+                                            <ExternalLink size={12} /> Rastrear nos Correios
+                                        </a>
+                                    )}
+                                    {order.shippingProvider?.toLowerCase().includes('jadlog') && (
+                                        <a
+                                            href={`https://www.jadlog.com.br/tracking?trackingCode=${order.trackingCode}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-md border border-indigo-100"
+                                        >
+                                            <ExternalLink size={12} /> Rastrear na Jadlog
+                                        </a>
+                                    )}
+                                </div>
                             </div>
                         )}
 
