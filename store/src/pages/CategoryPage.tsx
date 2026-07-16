@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import SEO from "../components/SEO";
@@ -11,15 +11,21 @@ import { Product, Category } from "../types";
 const CategoryPage: React.FC = () => {
     const { slug } = useParams<{ slug: string }>();
     const navigate = useNavigate();
-  const [products, setProducts] = useState<Product[]>([]);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [collection, setCollection] = useState<Category | null>(null);
   const [allCategories, setAllCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [page, setPage] = useState<number>(0);
+  const [hasMore, setHasMore] = useState<boolean>(true);
+  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
+  const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
 
     useEffect(() => {
         const fetchCategoryData = async () => {
             if (!slug) return;
-            setLoading(true);
+            setIsInitialLoading(true);
+            setAllProducts([]);
+            setPage(0);
+            setHasMore(true);
             try {
         const categories = await productService.getCategories();
         setAllCategories(categories);
@@ -29,21 +35,59 @@ const CategoryPage: React.FC = () => {
 
                 if (currentCollection) {
                     setCollection(currentCollection);
-                    const allProducts = await productService.getProducts({ category: currentCollection.id });
-                    setProducts(flattenProducts(allProducts));
+                    const response = await productService.getProducts({
+                        category: currentCollection.id,
+                        page: 0,
+                        size: 20,
+                    });
+                    setAllProducts(flattenProducts(response.content));
+                    setHasMore(response.number + 1 < response.totalPages);
                 } else {
                     setCollection(null);
                 }
             } catch (error) {
   console.error("Erro ao carregar categoria:", error);
             } finally {
-                setLoading(false);
+                setIsInitialLoading(false);
             }
         };
         fetchCategoryData();
     }, [slug]);
 
-    if (loading) {
+    const loadMore = useCallback(async () => {
+        if (!collection || isLoadingMore || !hasMore || isInitialLoading) return;
+        setIsLoadingMore(true);
+        const nextPage = page + 1;
+        try {
+            const response = await productService.getProducts({
+                category: collection.id,
+                page: nextPage,
+                size: 20,
+            });
+            setAllProducts(prev => [...prev, ...flattenProducts(response.content)]);
+            setHasMore(response.number + 1 < response.totalPages);
+            setPage(nextPage);
+        } catch (error) {
+            console.error('Error loading more products:', error);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    }, [collection, isLoadingMore, hasMore, isInitialLoading, page]);
+
+    useEffect(() => {
+        const handleScroll = () => {
+            const { scrollTop, clientHeight, scrollHeight } = document.documentElement;
+            if (scrollHeight - scrollTop <= clientHeight + 50) {
+                if (!isLoadingMore && !isInitialLoading && hasMore) {
+                    loadMore();
+                }
+            }
+        };
+        window.addEventListener('scroll', handleScroll);
+        return () => window.removeEventListener('scroll', handleScroll);
+    }, [isLoadingMore, isInitialLoading, hasMore, page, loadMore]);
+
+    if (isInitialLoading) {
         return (
             <div className="min-h-[70vh] flex flex-col items-center justify-center bg-[var(--branco-off-white)] gap-4">
                 <Loader2 className="animate-spin text-[var(--dourado-suave)]" size={32} />
@@ -130,14 +174,21 @@ const CategoryPage: React.FC = () => {
                 )}
 
                 {/* GRID DE PRODUTOS */}
-                {products.length > 0 ? (
-                    <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
-                        {products.map((product) => (
-                            <div key={`${product.id}-${product.parentVariantId || 'base'}`} className="animate-fade-in">
-                                <ProductCard product={product} />
+                {allProducts.length > 0 ? (
+                    <>
+                        <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
+                            {allProducts.map((product) => (
+                                <div key={`${product.id}-${product.parentVariantId || 'base'}`} className="animate-fade-in">
+                                    <ProductCard product={product} />
+                                </div>
+                            ))}
+                        </div>
+                        {isLoadingMore && (
+                            <div className="flex justify-center py-8">
+                                <Loader2 className="animate-spin text-[var(--dourado-suave)]" size={24} />
                             </div>
-                        ))}
-                    </div>
+                        )}
+                    </>
                 ) : (
                     <EmptyState
                         icon={<Wind size={48} />}

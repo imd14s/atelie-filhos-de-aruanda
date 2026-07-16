@@ -120,7 +120,7 @@ describe('ProductPage', () => {
         jest.clearAllMocks();
         (productService.getProductById as jest.Mock).mockResolvedValue(mockProduct);
         (productService.getProductBySlug as jest.Mock).mockResolvedValue(mockProduct);
-        (productService.getProducts as jest.Mock).mockResolvedValue([]);
+        (productService.getProducts as jest.Mock).mockResolvedValue({ content: [], totalElements: 0, totalPages: 0, size: 20, number: 0 });
         (productService.getReviews as jest.Mock).mockResolvedValue([]);
         (authService.fetchMe as jest.Mock).mockResolvedValue({ id: 'user-1', name: 'Test User' });
     });

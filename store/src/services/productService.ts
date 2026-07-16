@@ -1,6 +1,14 @@
 import api from './api';
 import { Product, Category, Variant } from '../types';
 
+export interface PaginatedResponse<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
+}
+
 /**
  * Ateliê Filhos de Aruanda - Product Service
  * Product and category fetching logic.
@@ -106,27 +114,36 @@ export interface ProductFilters {
   slug?: string;
   sort?: string;
   search?: string;
+  page?: number;
+  size?: number;
 }
 
 export const productService = {
     /**
      * Fetches product list with optional filters.
      */
-    getProducts: async (filters: ProductFilters = {}): Promise<Product[]> => {
+    getProducts: async (filters: ProductFilters = {}): Promise<PaginatedResponse<Product>> => {
         try {
             const params = new URLSearchParams();
       if (filters.categoryId) params.append('categoryId', filters.categoryId);
       if (filters.category) params.append('categoryId', filters.category);
       if (filters.sort) params.append('sort', filters.sort);
       if (filters.search) params.append('q', filters.search);
+      if (filters.page !== undefined) params.append('page', String(filters.page));
+      if (filters.size !== undefined) params.append('size', String(filters.size));
 
             const response = await api.get('/products', {
                 params,
                 headers: TENANT_HEADER
             });
 
-            const rawData = response.data?.content || (Array.isArray(response.data) ? response.data : []);
-            return rawData.map((rawProductItem: RawProduct) => normalizeProduct(rawProductItem));
+            const rawData = response.data as PaginatedResponse<RawProduct>;
+            return {
+                ...rawData,
+                content: Array.isArray(rawData.content)
+                    ? rawData.content.map((rawProductItem: RawProduct) => normalizeProduct(rawProductItem))
+                    : []
+            };
         } catch (error) {
   console.error("[productService] Error fetching products:", error);
             throw error;

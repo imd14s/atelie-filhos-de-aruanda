@@ -146,10 +146,8 @@ const ProductPage: React.FC = () => {
                 try {
                     let recs: Product[] = [];
                     if (data?.categoryId) {
-                        recs = await productService.getProducts({ categoryId: data.categoryId });
-                        // Achata cada recomendação para sua variante de capa: o card deve
-                        // linkar para o produto-variável (que tem slug), nunca para o pai.
-                        recs = recs
+                        const response = await productService.getProducts({ categoryId: data.categoryId });
+                        recs = response.content
                             .filter(recommendation => recommendation.id !== data.id)
                             .map(toRecommendationCard);
                     }

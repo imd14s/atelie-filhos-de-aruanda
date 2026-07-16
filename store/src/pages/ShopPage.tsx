@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { productService } from '../services/productService';
 import ProductCard from '../components/ProductCard';
@@ -14,18 +14,25 @@ const ShopPage: React.FC = () => {
     const categoryFilter = searchParams.get('categoria');
     const sortFilter = searchParams.get('sort') || 'newest';
 
-    const [products, setProducts] = useState<Product[]>([]);
+    const [allProducts, setAllProducts] = useState<Product[]>([]);
     const [categories, setCategories] = useState<Category[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
+    const [page, setPage] = useState<number>(0);
+    const [hasMore, setHasMore] = useState<boolean>(true);
+    const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
+    const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
     const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
 
+    const fetchParamsRef = useRef<{ categoryId?: string; sort?: string }>({});
+
     useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
+        const fetchInitial = async () => {
+            setIsInitialLoading(true);
+            setAllProducts([]);
+            setPage(0);
+            setHasMore(true);
             try {
-                // Map frontend sort keys to backend Sort format (property,direction)
                 let mappedSort: string | undefined = sortFilter;
-                if (sortFilter === 'newest') mappedSort = undefined; // Deixar default para bater com o mockData/home
+                if (sortFilter === 'newest') mappedSort = undefined;
                 else if (sortFilter === 'price_asc') mappedSort = 'price,asc';
                 else if (sortFilter === 'price_desc') mappedSort = 'price,desc';
 
@@ -38,7 +45,6 @@ const ShopPage: React.FC = () => {
                     resolvedCategoryId = categoryFilter;
                     [catData] = await Promise.all([productService.getCategories()]);
                 } else if (categoryFilter) {
-                    // slug: resolve via categories first
                     catData = await productService.getCategories();
                     const matching = catData.find(category => category.slug === categoryFilter);
                     if (matching) resolvedCategoryId = matching.id;
@@ -46,34 +52,72 @@ const ShopPage: React.FC = () => {
                     catData = await productService.getCategories();
                 }
 
-                const prodData = await productService.getProducts({
+                fetchParamsRef.current = { categoryId: resolvedCategoryId, sort: mappedSort };
+
+                const response = await productService.getProducts({
                     categoryId: resolvedCategoryId,
-                    sort: mappedSort
+                    sort: mappedSort,
+                    page: 0,
+                    size: 20,
                 });
 
-                setProducts(flattenProducts(prodData));
+                setAllProducts(flattenProducts(response.content));
+                setHasMore(response.number + 1 < response.totalPages);
                 setCategories(catData);
             } catch (error) {
                 console.error(error);
             } finally {
-                setLoading(false);
+                setIsInitialLoading(false);
             }
         };
-        fetchData();
+        fetchInitial();
     }, [categoryFilter, sortFilter]);
 
+    const loadMore = useCallback(async () => {
+        if (isLoadingMore || !hasMore || isInitialLoading) return;
+        setIsLoadingMore(true);
+        const nextPage = page + 1;
+        try {
+            const response = await productService.getProducts({
+                ...fetchParamsRef.current,
+                page: nextPage,
+                size: 20,
+            });
+            setAllProducts(prev => [...prev, ...flattenProducts(response.content)]);
+            setHasMore(response.number + 1 < response.totalPages);
+            setPage(nextPage);
+        } catch (error) {
+            console.error('Error loading more products:', error);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    }, [isLoadingMore, hasMore, isInitialLoading, page]);
+
+    useEffect(() => {
+        const handleScroll = () => {
+            const { scrollTop, clientHeight, scrollHeight } = document.documentElement;
+            if (scrollHeight - scrollTop <= clientHeight + 50) {
+                if (!isLoadingMore && !isInitialLoading && hasMore) {
+                    loadMore();
+                }
+            }
+        };
+        window.addEventListener('scroll', handleScroll);
+        return () => window.removeEventListener('scroll', handleScroll);
+    }, [isLoadingMore, isInitialLoading, hasMore, page, loadMore]);
+
     const shopSchema = useMemo(() => {
-        if (!products.length) return null;
+        if (!allProducts.length) return null;
         return JSON.stringify({
             "@context": "https://schema.org",
             "@type": "ItemList",
-            "itemListElement": products.map((product, index) => ({
+            "itemListElement": allProducts.map((product, index) => ({
                 "@type": "ListItem",
                 "position": index + 1,
                 "url": `${typeof window !== 'undefined' ? window.location.origin : 'https://mundodearuanda.com.br'}${buildProductPath(product.slug)}`
             }))
         });
-    }, [products]);
+    }, [allProducts]);
 
     const activeCategoryName = useMemo(() => {
         if (!categoryFilter || categories.length === 0) return null;
@@ -147,16 +191,23 @@ const ShopPage: React.FC = () => {
     </div>
     </div>
 
-                {loading ? (
+                {isInitialLoading ? (
                     <div className="flex justify-center py-20">
                         <Loader2 className="animate-spin text-[var(--dourado-suave)]" size={32} />
                     </div>
-                ) : products.length > 0 ? (
-                    <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {products.map(product => (
-                            <ProductCard key={`${product.id}-${product.parentVariantId || 'base'}`} product={product} />
-                        ))}
-                    </div>
+                ) : allProducts.length > 0 ? (
+                    <>
+                        <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {allProducts.map(product => (
+                                <ProductCard key={`${product.id}-${product.parentVariantId || 'base'}`} product={product} />
+                            ))}
+                        </div>
+                        {isLoadingMore && (
+                            <div className="flex justify-center py-8">
+                                <Loader2 className="animate-spin text-[var(--dourado-suave)]" size={24} />
+                            </div>
+                        )}
+                    </>
                 ) : (
                     <EmptyState
                         icon={<LayoutGrid size={48} />}

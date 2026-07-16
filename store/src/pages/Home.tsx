@@ -21,8 +21,8 @@ const Home: React.FC = () => {
     useEffect(() => {
         const loadProducts = async () => {
             try {
-                const items = await productService.getProducts();
-                setFeaturedProducts(flattenProducts(items).slice(0, 8));
+                const response = await productService.getProducts();
+                setFeaturedProducts(flattenProducts(response.content).slice(0, 8));
             } catch (error) {
                 console.error("Erro ao carregar destaques:", error);
             } finally {
