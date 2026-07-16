@@ -43,3 +43,5 @@ npm run lint  # em frontend/ ou dashboard-admin/
 bash```
 curl -i 'http://localhost:8000/api/products/feed/google-shopping'
 ```
+
+SITEMAPS: https://mundodearuanda.com.br/sitemap.xml

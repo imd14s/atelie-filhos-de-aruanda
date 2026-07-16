@@ -286,7 +286,7 @@ productService.ts (PaginatedResponse + page/size nos params)
 
 ---
 
-# [] Tarefa: Sitemap Híbrido (Build + Serverless) para SEO
+# [x] Tarefa: Sitemap Híbrido (Build + Serverless) para SEO
 
 ## Contexto
 O sitemap atual em `public/sitemap.xml` é **estático** com apenas **13 URLs** (páginas institucionais). Estão ausentes:
@@ -428,7 +428,7 @@ scripts/generate-sitemap.ts (lógica central)
 
 ---
 
-# [] Tarefa: Recomendação Híbrida Inteligente na Página do Produto (até 21 itens + carrossel)
+# [x] Tarefa: Recomendação Híbrida Inteligente na Página do Produto (até 21 itens + carrossel)
 
 ## Contexto
 
@@ -1342,6 +1342,12 @@ Fase 1 — Pipeline de etiqueta + tracking (backend)
 
 # [] investigar o motivo de não esta deletando a variavel.
 
-#  [] padronização no modal imformações pessoais consta 1 input NOME COMPLETO, na pagina de checkout tem 2 input nome e sobrenoma, isso faz o sobrenome sempre vim vazio pois não fica salvo na informação do perfil
+# [] padronização no modal imformações pessoais consta 1 input NOME COMPLETO, na pagina de checkout tem 2 input nome e sobrenoma, isso faz o sobrenome sempre vim vazio pois não fica salvo na informação do perfil
 
 # [] corrigir a exibição dos templates no projeto dashboad a exibição não esta mostrando com a formatação adequada.
+
+# [] na pagina blog versão mobile a seção CATEGORIAS deve fica acima dos cardBlog
+
+==================
+
+# [] correção futura polling do mercado para na verificação de parcela.
