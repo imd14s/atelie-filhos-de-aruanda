@@ -75,6 +75,12 @@ Adicionar endpoint:
 - `getSellerInfo()` → `GET /api/admin/melhor-envio/seller-info`
 - `saveSellerConfig(config)` → `POST /api/admin/melhor-envio/seller-config`
 
+## Status
+
+✅ **Concluído e mesclado com `dev`** (commit `d51a1b76` em 2026-07-16)
+
+---
+
 ## Critérios de Aceitação
 
 1. Admin pode buscar dados do remetente da API do Melhor Envio com 1 clique
