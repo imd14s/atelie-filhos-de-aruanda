@@ -135,6 +135,30 @@ public class MelhorEnvioClient {
 	}
 
 	/**
+	 * GET /api/v2/me — Retorna dados de cadastro do usuário no Melhor Envio
+	 * (nome, email, CPF/CNPJ, telefone, etc).
+	 */
+	public Map<String, Object> getUserInfo(String baseUrl, String token) {
+		return parseMap(curlGet(baseUrl + "/api/v2/me", token), "getUserInfo");
+	}
+
+	/**
+	 * GET /api/v2/me/addresses — Retorna lista de endereços cadastrados
+	 * pelo usuário no Melhor Envio.
+	 */
+	public List<Map<String, Object>> getUserAddresses(String baseUrl, String token) {
+		String responseBody = curlGet(baseUrl + "/api/v2/me/addresses", token);
+		try {
+			return MAPPER.readValue(responseBody, new TypeReference<List<Map<String, Object>>>() {
+			});
+		} catch (Exception parseError) {
+			throw new RuntimeException(
+					"Falha ao parsear resposta do Melhor Envio (getUserAddresses): " + parseError.getMessage(),
+					parseError);
+		}
+	}
+
+	/**
 	 * GET /api/v2/me/imprimir/dace/{format}/{orderId} — Retorna o DACE
 	 * (Documento Auxiliar de Conhecimento de Embarque).
 	 */

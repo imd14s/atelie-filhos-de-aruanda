@@ -26,6 +26,7 @@ import com.atelie.ecommerce.application.dto.shipping.AdminOrderShippingRequest;
 import com.atelie.ecommerce.application.dto.shipping.MelhorEnvioBalanceResponse;
 import com.atelie.ecommerce.application.dto.shipping.MelhorEnvioCancelRequest;
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAdminService;
 import com.atelie.ecommerce.domain.order.model.Order;
@@ -38,6 +39,8 @@ public class AdminOrderController {
 
 	private final OrderService orderService;
 	private final AdminOrderMapper orderMapper;
+	private final MelhorEnvioAdminService melhorEnvioAdminService;
+	private final DynamicConfigService dynamicConfigService;
 	private final MelhorEnvioAdminService melhorEnvioAdminService;
 
 	@GetMapping
@@ -73,9 +76,9 @@ public class AdminOrderController {
 	}
 
 	@PostMapping("/{id}/melhor-envio/generate")
-	public ResponseEntity<Void> generateShippingLabel(@PathVariable UUID id) {
-		orderService.generateShippingLabel(id);
-		return ResponseEntity.noContent().build();
+	public ResponseEntity<Map<String, String>> generateShippingLabel(@PathVariable UUID id) {
+		String labelUrl = orderService.generateShippingLabel(id);
+		return ResponseEntity.ok(Map.of("labelUrl", labelUrl != null ? labelUrl : ""));
 	}
 
 	@GetMapping("/{id}/melhor-envio/print")
@@ -92,10 +95,11 @@ public class AdminOrderController {
 	}
 
 	@PostMapping("/{id}/melhor-envio/cancel")
-	public ResponseEntity<Map<String, Object>> cancelLabel(@PathVariable UUID id,
+	public ResponseEntity<Void> cancelLabel(@PathVariable UUID id,
 			@RequestBody MelhorEnvioCancelRequest request) {
-		Map<String, Object> response = melhorEnvioAdminService.cancelLabel(id.toString(), request.description());
-		return ResponseEntity.ok(response);
+		melhorEnvioAdminService.cancelLabel(id.toString(), request.description());
+		orderService.clearLabelFields(id);
+		return ResponseEntity.noContent().build();
 	}
 
 	@GetMapping("/{id}/melhor-envio/tracking")
@@ -109,5 +113,38 @@ public class AdminOrderController {
 			@RequestParam(defaultValue = "pdf") String format) {
 		String url = melhorEnvioAdminService.printDace(id.toString(), format);
 		return ResponseEntity.ok(Map.of("url", url));
+	}
+
+	/**
+	 * Busca dados do remetente (usuário + endereços) da API do Melhor Envio.
+	 * Usado pela página de configuração fiscal para pré-preencher os campos.
+	 */
+	@GetMapping("/melhor-envio/seller-info")
+	public ResponseEntity<Map<String, Object>> getSellerInfo() {
+		Map<String, Object> sellerInfo = melhorEnvioAdminService.getSellerInfo();
+		return ResponseEntity.ok(sellerInfo);
+	}
+
+	/**
+	 * Salva a configuração do remetente no SystemConfig (chave MELHOR_ENVIO_SELLER).
+	 * O admin pode editar manualmente os campos buscados da API ou digitar do zero.
+	 */
+	@PostMapping("/melhor-envio/seller-config")
+	public ResponseEntity<Map<String, String>> saveSellerConfig(@RequestBody Map<String, Object> config) {
+		dynamicConfigService.saveMap("MELHOR_ENVIO_SELLER", config);
+		return ResponseEntity.ok(Map.of("status", "saved"));
+	}
+
+	/**
+	 * Recupera a configuração atual do remetente do SystemConfig.
+	 */
+	@GetMapping("/melhor-envio/seller-config")
+	public ResponseEntity<Map<String, Object>> getSellerConfig() {
+		java.util.Map<String, Object> defaultSeller = new java.util.HashMap<>();
+		defaultSeller.put("name", "");
+		defaultSeller.put("email", "");
+		defaultSeller.put("cep", "");
+		Map<String, Object> config = dynamicConfigService.getMap("MELHOR_ENVIO_SELLER", defaultSeller);
+		return ResponseEntity.ok(config);
 	}
 }

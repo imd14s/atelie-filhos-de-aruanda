@@ -1355,7 +1355,8 @@ Fase 1 — Pipeline de etiqueta + tracking (backend)
 =====================
 
 Funcionalidades implementadas (visão abstrata/usuário):
- 1. Gerar etiqueta — sistema executa o POST /generate após o checkout para criar a etiqueta válida por 20 dias
+ [] 1. Gerar etiqueta — sistema executa o POST /generate após o checkout para criar a etiqueta válida por 20 dias
+    - alinhando playload.
  2. Imprimir etiqueta — gera URL de impressão nos formatos PDF, ZPL ou JPEG
  3. Pré-visualizar etiqueta — gera URL de preview antes de imprimir
  4. Capturar código de rastreio automaticamente — após comprar/gerar a etiqueta, o sistema busca o tracking na API e salva no pedido

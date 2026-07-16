@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
 
 /**
@@ -32,11 +33,14 @@ class MelhorEnvioGatewayAdapterDDTTest {
     @Mock
     private MelhorEnvioAuthService authService;
 
+    @Mock
+    private JpaProductRepository productRepository;
+
     private MelhorEnvioGatewayAdapter adapter;
 
     @BeforeEach
     void setUp() {
-        adapter = new MelhorEnvioGatewayAdapter(client, authService);
+        adapter = new MelhorEnvioGatewayAdapter(client, authService, productRepository);
         lenient().when(authService.getValidToken(anyString())).thenReturn("valid-token");
         lenient().when(authService.getBaseUrl(anyString())).thenReturn("https://sandbox.melhorenvio.com");
     }

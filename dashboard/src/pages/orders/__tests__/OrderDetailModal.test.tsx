@@ -9,6 +9,15 @@ jest.mock('../../../services/OrderService', () => ({
         cancel: jest.fn(),
         createReverseLogistics: jest.fn(),
         refund: jest.fn(),
+        getBalance: jest.fn(),
+        generateLabel: jest.fn(),
+        previewLabel: jest.fn(),
+        printLabel: jest.fn(),
+        getTrackingStatus: jest.fn(),
+        cancelLabel: jest.fn(),
+        printDace: jest.fn(),
+        ship: jest.fn(),
+        updateShipping: jest.fn(),
     }
 }));
 
@@ -589,5 +598,89 @@ describe('OrderDetailModal Component - DDT', () => {
         expect(screen.getByText(/Confirmação de Reembolso/i)).toBeInTheDocument();
         expect(screen.getByText(/com juros de parcelamento/i)).toBeInTheDocument();
       });
+    });
+
+    describe('Melhor Envio Provider Detection (DDT)', () => {
+        type ProviderScenario = {
+            provider: string | null;
+            expectedMelhorEnvio: boolean;
+            description: string;
+        };
+
+        const providerScenarios: ProviderScenario[] = [
+            { provider: 'MELHOR_ENVIO', expectedMelhorEnvio: true, description: 'código MELHOR_ENVIO maiúsculo' },
+            { provider: 'melhor_envio', expectedMelhorEnvio: true, description: 'código melhor_envio minúsculo' },
+            { provider: 'J3_FLEX', expectedMelhorEnvio: false, description: 'J3_FLEX' },
+            { provider: 'Correios', expectedMelhorEnvio: false, description: 'Correios' },
+            { provider: null, expectedMelhorEnvio: false, description: 'null' },
+        ];
+
+        providerScenarios.forEach(({ provider, expectedMelhorEnvio, description }) => {
+            it(`[PR01] isMelhorEnvio ${expectedMelhorEnvio ? 'true' : 'false'} para ${description}`, async () => {
+                const order = createMockOrder({
+                    shippingProvider: provider,
+                    labelUrlMe: undefined,
+                });
+                (OrderService.getBalance as jest.Mock).mockResolvedValue({ balance: 100 });
+
+                render(<OrderDetailModal isOpen order={order} onClose={jest.fn()} />);
+
+                if (expectedMelhorEnvio) {
+                    expect(screen.getByText('Gerenciar Envio — Melhor Envio')).toBeInTheDocument();
+                    expect(screen.getByText('Gerar Etiqueta')).toBeInTheDocument();
+                } else {
+                    expect(screen.queryByText('Gerenciar Envio — Melhor Envio')).not.toBeInTheDocument();
+                    expect(screen.queryByText('Gerar Etiqueta')).not.toBeInTheDocument();
+                }
+            });
+        });
+
+        it('[PR02] não quebra quando shippingProvider é undefined', () => {
+            const order = createMockOrder({ shippingProvider: undefined });
+            (OrderService.getBalance as jest.Mock).mockResolvedValue({ balance: 100 });
+
+            render(<OrderDetailModal isOpen order={order} onClose={jest.fn()} />);
+
+            expect(screen.queryByText('Gerenciar Envio — Melhor Envio')).not.toBeInTheDocument();
+            expect(screen.getByText('Etiqueta não gerada')).toBeInTheDocument();
+        });
+    });
+
+    describe('Melhor Envio Label URL State (DDT)', () => {
+        const labelUrlScenarios = [
+            {
+                labelUrlMe: undefined,
+                assertButtonLabel: 'Gerar Etiqueta',
+                assertAmberWarning: false,
+                description: 'sem etiqueta gerada',
+            },
+            {
+                labelUrlMe: 'https://melhorenvio.com.br/label/123',
+                assertButtonLabel: 'Visualizar Etiqueta',
+                assertAmberWarning: false,
+                description: 'com etiqueta gerada',
+            },
+        ];
+
+        labelUrlScenarios.forEach(({ labelUrlMe, assertButtonLabel, assertAmberWarning, description }) => {
+            it(`[ME01] exibe "${assertButtonLabel}" quando ${description}`, () => {
+                const order = createMockOrder({
+                    shippingProvider: 'MELHOR_ENVIO',
+                    labelUrlMe,
+                });
+                (OrderService.getBalance as jest.Mock).mockResolvedValue({ balance: 100 });
+
+                render(<OrderDetailModal isOpen order={order} onClose={jest.fn()} />);
+
+                expect(screen.getByText('Gerenciar Envio — Melhor Envio')).toBeInTheDocument();
+                expect(screen.getByText(assertButtonLabel)).toBeInTheDocument();
+
+                if (assertAmberWarning) {
+                    expect(screen.getByText('Cancele a etiqueta atual para gerar outra')).toBeInTheDocument();
+                } else {
+                    expect(screen.queryByText('Cancele a etiqueta atual para gerar outra')).not.toBeInTheDocument();
+                }
+            });
+        });
     });
 });

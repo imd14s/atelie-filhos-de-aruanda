@@ -87,7 +87,7 @@ public class MelhorEnvioAdminService {
         try {
             String token = authService.getValidToken(PROVIDER_NAME);
             String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
-            Map<String, Object> payload = Map.of("orders", List.of(Map.of("id", orderId, "reason", description)));
+		Map<String, Object> payload = Map.of("order", Map.of("id", orderId, "reason_id", 2, "description", description));
             return client.cancel(baseUrl, token, payload);
         } catch (Exception exception) {
             log.error("Erro ao cancelar etiqueta {}: {}", orderId, exception.getMessage());
@@ -139,6 +139,28 @@ public class MelhorEnvioAdminService {
         } catch (Exception exception) {
             log.error("Erro ao buscar etiquetas: {}", exception.getMessage());
             throw new RuntimeException("Falha ao buscar etiquetas", exception);
+        }
+    }
+
+    /**
+     * Busca dados do remetente (usuário + endereços) da API do Melhor Envio.
+     * Retorna um mapa com "user" (dados de cadastro) e "addresses" (lista de endereços).
+     */
+    public Map<String, Object> getSellerInfo() {
+        try {
+            String token = authService.getValidToken(PROVIDER_NAME);
+            String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
+
+            Map<String, Object> userInfo = client.getUserInfo(baseUrl, token);
+            List<Map<String, Object>> addresses = client.getUserAddresses(baseUrl, token);
+
+            Map<String, Object> result = new java.util.HashMap<>();
+            result.put("user", userInfo);
+            result.put("addresses", addresses);
+            return result;
+        } catch (Exception exception) {
+            log.error("Erro ao buscar dados do remetente no Melhor Envio: {}", exception.getMessage());
+            throw new RuntimeException("Falha ao buscar dados do remetente", exception);
         }
     }
 }

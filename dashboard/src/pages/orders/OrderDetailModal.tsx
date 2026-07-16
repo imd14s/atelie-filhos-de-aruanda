@@ -46,16 +46,27 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
     const [meLabelInfo, setMeLabelInfo] = useState<{ status: string; trackingCode: string } | null>(null);
     const [manualTracking, setManualTracking] = useState('');
     const [manualLabelUrl, setManualLabelUrl] = useState('');
-    const [showPrintDropdown, setShowPrintDropdown] = useState(false);
     const [cancelLabelReason, setCancelLabelReason] = useState('');
-    const [cancelPossible, setCancelPossible] = useState<boolean | null>(null);
     const [showTrackingPrompt, setShowTrackingPrompt] = useState(false);
     const [trackingPromptCode, setTrackingPromptCode] = useState('');
     const [editingTrackingCode, setEditingTrackingCode] = useState(false);
+    const [isGeneratingLabel, setIsGeneratingLabel] = useState(false);
+    const [labelUrlOverride, setLabelUrlOverride] = useState<string | undefined>(undefined);
+    const [showCancelLabelConfirm, setShowCancelLabelConfirm] = useState(false);
+
+    useEffect(() => {
+        if (isOpen) {
+            setLabelUrlOverride(undefined);
+        }
+    }, [isOpen]);
+
+    const resolvedLabelUrl = labelUrlOverride !== undefined ? labelUrlOverride : order?.labelUrlMe;
+    const hasLabel = !!resolvedLabelUrl;
+
     const { addToast } = useToast();
 
     // Melhor Envio handlers (must be before early return to keep hook order consistent)
-    const isMelhorEnvio = order?.shippingProvider?.toLowerCase().includes('melhor envio');
+    const isMelhorEnvio = order?.shippingProvider?.toUpperCase() === 'MELHOR_ENVIO';
 
     useEffect(() => {
         if (!isOpen || !order || !isMelhorEnvio) return;
@@ -149,34 +160,23 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
 
     const handleGenerateLabel = async () => {
         if (!order) return;
+        setIsGeneratingLabel(true);
         try {
-            await OrderService.generateLabel(order.id);
+            const result = await OrderService.generateLabel(order.id);
+            if (result?.labelUrl) {
+                setLabelUrlOverride(result.labelUrl);
+                window.open(result.labelUrl, '_blank');
+            }
             addToast('Etiqueta gerada com sucesso!', 'success');
-            onClose();
         } catch {
             addToast('Erro ao gerar etiqueta.', 'error');
+        } finally {
+            setIsGeneratingLabel(false);
         }
     };
 
-    const handlePreviewLabel = async () => {
-        if (!order) return;
-        try {
-            const url = await OrderService.previewLabel(order.id);
-            if (url) window.open(url, '_blank');
-        } catch {
-            addToast('Erro ao gerar pré-visualização.', 'error');
-        }
-    };
-
-    const handlePrintLabel = async (format: string) => {
-        if (!order) return;
-        try {
-            const url = await OrderService.printLabel(order.id, format);
-            if (url) window.open(url, '_blank');
-            setShowPrintDropdown(false);
-        } catch {
-            addToast('Erro ao imprimir etiqueta.', 'error');
-        }
+    const handleOpenLabel = () => {
+        if (resolvedLabelUrl) window.open(resolvedLabelUrl, '_blank');
     };
 
     const handleSaveTracking = async () => {
@@ -199,27 +199,13 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
         }
     };
 
-    const handleCheckCancellable = async () => {
-        if (!order) return;
-        try {
-            const { MelhorEnvioAdminService } = await import('../../services/OrderService');
-            const response = await OrderService.getTrackingStatus(order.id);
-            setCancelPossible(response.status === 'released' || response.status === 'pending');
-            addToast(response.status === 'released' || response.status === 'pending'
-                ? 'Etiqueta pode ser cancelada.'
-                : 'Etiqueta não pode mais ser cancelada.', 'info');
-        } catch {
-            setCancelPossible(false);
-            addToast('Erro ao verificar cancelamento.', 'error');
-        }
-    };
-
     const handleCancelLabel = async () => {
         if (!order) return;
         try {
             await OrderService.cancelLabel(order.id, cancelLabelReason || 'Cancelamento manual');
+            setLabelUrlOverride('');
+            setShowCancelLabelConfirm(false);
             addToast('Etiqueta cancelada com sucesso!', 'success');
-            onClose();
         } catch {
             addToast('Erro ao cancelar etiqueta.', 'error');
         }
@@ -535,23 +521,26 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                             </div>
                         )}
 
-                        {order.labelUrlMe ? (
-                            <a href={order.labelUrlMe} target="_blank" rel="noreferrer" className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:shadow-md transition-all group">
+                        {hasLabel ? (
+                            <button onClick={handleOpenLabel} className="flex items-center justify-between p-3 bg-white border border-indigo-300 rounded-lg hover:border-indigo-500 hover:shadow-md transition-all group w-full">
                                 <div className="flex items-center gap-3">
-                                    <div className="p-2 bg-blue-50 text-blue-600 rounded-lg group-hover:bg-blue-100">
-                                        <Truck size={20} />
+                                    <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg group-hover:bg-emerald-100">
+                                        <Eye size={20} />
                                     </div>
-                                    <span className="text-sm font-semibold text-gray-700">Etiqueta Mejor Envio</span>
+                                    <span className="text-sm font-semibold text-emerald-700 group-hover:text-emerald-800">Visualizar Etiqueta</span>
                                 </div>
                                 <ExternalLink size={16} className="text-gray-400 group-hover:text-indigo-600" />
-                            </a>
+                            </button>
                         ) : isMelhorEnvio ? (
-                            <button onClick={handleGenerateLabel} className="flex items-center justify-between p-3 bg-white border border-dashed border-indigo-300 rounded-lg hover:border-indigo-500 hover:shadow-md transition-all group w-full">
+                            <button onClick={handleGenerateLabel} disabled={isGeneratingLabel}
+                                className="flex items-center justify-between p-3 bg-white border border-dashed border-indigo-300 rounded-lg hover:border-indigo-500 hover:shadow-md transition-all group w-full disabled:opacity-50 disabled:cursor-not-allowed">
                                 <div className="flex items-center gap-3">
                                     <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg group-hover:bg-indigo-100">
-                                        <Download size={20} />
+                                        {isGeneratingLabel ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
                                     </div>
-                                    <span className="text-sm font-semibold text-indigo-600 group-hover:text-indigo-800">Gerar Etiqueta ME</span>
+                                    <span className="text-sm font-semibold text-indigo-600 group-hover:text-indigo-800">
+                                        {isGeneratingLabel ? 'Gerando…' : 'Gerar Etiqueta'}
+                                    </span>
                                 </div>
                                 <ExternalLink size={16} className="text-indigo-400 group-hover:text-indigo-600" />
                             </button>
@@ -586,40 +575,22 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                         </div>
                                     ) : (
                                         <>
-                                            <div className="flex items-center gap-2 cursor-pointer hover:bg-indigo-100/50 rounded-lg px-2 py-1 -ml-2 group" onClick={() => { setManualTracking(order.trackingCode || ''); setEditingTrackingCode(true); }}>
+                                            <div className={`flex items-center gap-2 ${!order.labelUrlMe ? 'cursor-pointer hover:bg-indigo-100/50 rounded-lg px-2 py-1 -ml-2 group' : ''}`}
+                                                onClick={() => { if (!order.labelUrlMe) { setManualTracking(order.trackingCode || ''); setEditingTrackingCode(true); } }}>
                                                 <span className="font-mono text-lg text-indigo-800 font-bold tracking-wider">{order.trackingCode || 'AGUARDANDO ENVIO'}</span>
-                                                {!order.trackingCode && <span className="text-[10px] text-indigo-500 font-bold uppercase tracking-wider group-hover:underline">Editar</span>}
+                                                {!order.trackingCode && !order.labelUrlMe && <span className="text-[10px] text-indigo-500 font-bold uppercase tracking-wider group-hover:underline">Editar</span>}
                                             </div>
-                                            {order.trackingCode && (
+                                            {order.trackingCode && !order.labelUrlMe && (
                                                 <button onClick={() => { setManualTracking(order.trackingCode || ''); setEditingTrackingCode(true); }} className="text-indigo-600 hover:text-indigo-800 p-1" title="Editar código de rastreio">
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                                                 </button>
                                             )}
+                                            {order.trackingCode && order.labelUrlMe && (
+                                                <span className="text-[9px] text-indigo-400 font-bold uppercase tracking-wider italic" title="Código vinculado à etiqueta ME. Cancele a etiqueta para alterar.">Vinculado à etiqueta</span>
+                                            )}
                                         </>
                                     )}
                                 </div>
-                            </div>
-                        </div>
-
-                        {/* Tracking Manual Universal (qualquer transportadora) */}
-                        <div className="sm:col-span-2 p-3 bg-white border border-gray-100 rounded-lg">
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">Rastreio Manual</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="text"
-                                    value={manualTracking}
-                                    onChange={e => setManualTracking(e.target.value)}
-                                    placeholder="Código de Rastreio"
-                                    className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none"
-                                />
-                                <button onClick={handleSaveTracking} className="text-xs bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors">
-                                    Salvar
-                                </button>
-                                <button onClick={() => handlePrintDace('pdf')} className="text-xs bg-orange-50 hover:bg-orange-100 text-orange-600 font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1 border border-orange-200">
-                                    <Printer size={12} /> DACE
-                                </button>
                             </div>
                         </div>
 
@@ -656,6 +627,60 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                             )}
                         </div>
 
+                        {/* Cancelar Etiqueta (visível apenas quando há etiqueta) */}
+                        {hasLabel && (
+                            <div className="bg-white border-2 border-dashed border-rose-100 rounded-2xl p-4 shadow-sm">
+                                {!showCancelLabelConfirm ? (
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 bg-rose-50 text-rose-500 rounded-lg">
+                                                <Ban size={20} />
+                                            </div>
+                                            <div>
+                                                <h4 className="text-sm font-bold text-gray-800">Cancelar Etiqueta</h4>
+                                                <p className="text-xs text-gray-500 text-pretty">A etiqueta foi gerada mas pode ser cancelada caso não tenha sido postada.</p>
+                                            </div>
+                                        </div>
+                                        <button
+                                            onClick={() => setShowCancelLabelConfirm(true)}
+                                            className="bg-rose-50 text-rose-600 hover:bg-rose-100 px-4 py-2 rounded-xl text-xs font-bold transition-all border border-rose-200"
+                                        >
+                                            Cancelar Etiqueta
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
+                                        <div className="flex items-center gap-2 text-rose-600 mb-1">
+                                            <AlertTriangle size={18} />
+                                            <h4 className="text-sm font-black uppercase tracking-tight">Confirmar Cancelamento de Etiqueta</h4>
+                                        </div>
+                                        <textarea
+                                            value={cancelLabelReason}
+                                            onChange={(event) => setCancelLabelReason(event.target.value)}
+                                            placeholder="Descreva o motivo do cancelamento..."
+                                            className="w-full text-sm border border-rose-200 rounded-xl p-3 focus:ring-2 focus:ring-rose-500 outline-none min-h-[80px]"
+                                        />
+                                        <div className="flex justify-end gap-2">
+                                            <button
+                                                onClick={() => setShowCancelLabelConfirm(false)}
+                                                className="px-4 py-2 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
+                                            >
+                                                Desistir
+                                            </button>
+                                            <button
+                                                onClick={handleCancelLabel}
+                                                disabled={!cancelLabelReason.trim()}
+                                                className="bg-rose-600 text-white px-5 py-2 rounded-lg text-xs font-bold shadow-lg shadow-rose-200 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 flex items-center gap-2"
+                                            >
+                                                <XCircle size={14} />
+                                                Confirmar Cancelamento
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
                         {/* Gerenciar Envio - Melhor Envio */}
                         {isMelhorEnvio && (
                             <div className="sm:col-span-2 mt-2 pt-4 border-t border-gray-100 space-y-4">
@@ -679,39 +704,6 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                             ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(meBalance)
                                             : '—'}
                                     </span>
-                                </div>
-
-                                {/* Ações da Etiqueta */}
-                                <div className="p-3 bg-white border border-gray-100 rounded-lg space-y-3">
-                                    {order.labelUrlMe && (
-                                        <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2">
-                                            <AlertTriangle size={14} className="text-amber-600 shrink-0" />
-                                            <span className="text-xs text-amber-700 font-medium">Cancele a etiqueta atual para gerar outra</span>
-                                        </div>
-                                    )}
-                                    <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">Etiqueta</span>
-                                    <div className="flex flex-wrap gap-2">
-                                        <button onClick={handleGenerateLabel} disabled={!!order.labelUrlMe} className="text-xs bg-blue-500 hover:bg-blue-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
-                                            <Download size={12} /> Gerar Etiqueta
-                                        </button>
-                                        <button onClick={handlePreviewLabel} className="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1 border border-indigo-200">
-                                            <Eye size={12} /> Pré-visualizar
-                                        </button>
-                                        <div className="relative">
-                                            <button onClick={() => setShowPrintDropdown(!showPrintDropdown)} className="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-600 font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1 border border-emerald-200">
-                                                <Printer size={12} /> Imprimir <ChevronDown size={12} />
-                                            </button>
-                                            {showPrintDropdown && (
-                                                <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[100px]">
-                                                    {['pdf', 'zpl', 'jpeg'].map(format => (
-                                                        <button key={format} onClick={() => handlePrintLabel(format)} className="block w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 capitalize">
-                                                            {format.toUpperCase()}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
                                 </div>
 
                                 {/* Status e Tracking */}
@@ -754,33 +746,6 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                     <button onClick={() => handlePrintDace('pdf')} className="text-xs bg-orange-50 hover:bg-orange-100 text-orange-600 font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-1 border border-orange-200">
                                         <Printer size={12} /> Imprimir DACE
                                     </button>
-                                </div>
-
-                                {/* Cancelamento de Etiqueta */}
-                                <div className="p-3 bg-white border border-gray-100 rounded-lg space-y-3">
-                                    <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">Cancelamento</span>
-                                    <div className="flex flex-wrap gap-2">
-                                        <button onClick={handleCheckCancellable} className="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold py-1.5 px-3 rounded-lg transition-colors border border-rose-200">
-                                            Verificar se pode cancelar
-                                        </button>
-                                    </div>
-                                    {cancelPossible !== null && (
-                                        <p className={`text-xs font-bold ${cancelPossible ? 'text-emerald-600' : 'text-rose-600'}`}>
-                                            {cancelPossible ? 'Pode cancelar' : 'Não pode mais cancelar'}
-                                        </p>
-                                    )}
-                                    <div className="flex items-center gap-2">
-                                        <input
-                                            type="text"
-                                            value={cancelLabelReason}
-                                            onChange={e => setCancelLabelReason(e.target.value)}
-                                            placeholder="Motivo do cancelamento"
-                                            className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-rose-500 outline-none"
-                                        />
-                                        <button onClick={handleCancelLabel} className="text-xs bg-rose-500 hover:bg-rose-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors">
-                                            Cancelar Etiqueta
-                                        </button>
-                                    </div>
                                 </div>
 
                                 {/* Tracking Prompt ao marcar como enviado */}

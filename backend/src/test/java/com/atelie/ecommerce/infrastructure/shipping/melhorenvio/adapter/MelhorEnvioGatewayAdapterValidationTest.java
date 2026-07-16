@@ -24,6 +24,7 @@ import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,12 +34,14 @@ class MelhorEnvioGatewayAdapterValidationTest {
     private MelhorEnvioClient client;
     @Mock
     private MelhorEnvioAuthService authService;
+    @Mock
+    private JpaProductRepository productRepository;
 
     private MelhorEnvioGatewayAdapter adapter;
 
     @BeforeEach
     void setUp() {
-        adapter = new MelhorEnvioGatewayAdapter(client, authService);
+        adapter = new MelhorEnvioGatewayAdapter(client, authService, productRepository);
     }
 
     @ParameterizedTest(name = "{0} - {1}")

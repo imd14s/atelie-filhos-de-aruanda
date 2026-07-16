@@ -58,7 +58,7 @@ class ShippingAutomationServiceDDTTest {
 	@BeforeEach
 	void setUp() {
 		orderId = UUID.randomUUID();
-		mockOrder = createMockOrder(orderId, OrderStatus.PAID, "Melhor Envio", "12345");
+		mockOrder = createMockOrder(orderId, OrderStatus.PAID, "MELHOR_ENVIO", "12345");
 	}
 
 	@Nested
@@ -75,30 +75,30 @@ class ShippingAutomationServiceDDTTest {
 			return Stream.of(
 					// Caminhos Felizes (CF)
 					new AutomationScenario("T01: Pedido pago, Melhor Envio, fluxo completo", OrderStatus.PAID,
-							"Melhor Envio", "12345", true, true, true, true, true, true, true, true),
+							"MELHOR_ENVIO", "12345", true, true, true, true, true, true, true, true),
 					new AutomationScenario("T02: Pedido já com ID externo (apenas checkout)", OrderStatus.PAID,
-							"Melhor Envio", "12345", true, true, false, true, true, true, true, true),
+							"MELHOR_ENVIO", "12345", true, true, false, true, true, true, true, true),
 
 					// Boundary Cases (BC)
-					new AutomationScenario("T03: Pedido não pago - ignora", OrderStatus.PENDING, "Melhor Envio",
+					new AutomationScenario("T03: Pedido não pago - ignora", OrderStatus.PENDING, "MELHOR_ENVIO",
 							"12345", true, true, false, false, false, false, false, false),
 					new AutomationScenario("T04: Outro provedor de frete - ignora", OrderStatus.PAID, "Correios",
 							"12345", true, true, false, false, false, false, false, false),
-					new AutomationScenario("T05: Sem shippingServiceId - ignora", OrderStatus.PAID, "Melhor Envio",
+					new AutomationScenario("T05: Sem shippingServiceId - ignora", OrderStatus.PAID, "MELHOR_ENVIO",
 							null, true, true, false, false, false, false, false, false),
-					new AutomationScenario("T06: Sem itens - ignora", OrderStatus.PAID, "Melhor Envio", "12345", false,
+					new AutomationScenario("T06: Sem itens - ignora", OrderStatus.PAID, "MELHOR_ENVIO", "12345", false,
 							true, false, false, false, false, false, false),
-					new AutomationScenario("T07: Automação desativada - ignora", OrderStatus.PAID, "Melhor Envio",
+					new AutomationScenario("T07: Automação desativada - ignora", OrderStatus.PAID, "MELHOR_ENVIO",
 							"12345", true, false, false, false, false, false, false, false),
 
 					// Falhas Externas (FE)
-					new AutomationScenario("T09: Falha no addToCart - continua", OrderStatus.PAID, "Melhor Envio",
+					new AutomationScenario("T09: Falha no addToCart - continua", OrderStatus.PAID, "MELHOR_ENVIO",
 							"12345", true, true, false, false, false, false, false, false),
-					new AutomationScenario("T10: Falha no checkout - continua", OrderStatus.PAID, "Melhor Envio",
+					new AutomationScenario("T10: Falha no checkout - continua", OrderStatus.PAID, "MELHOR_ENVIO",
 							"12345", true, true, true, false, false, false, false, true),
-					new AutomationScenario("T11: Falha no generateLabel - continua", OrderStatus.PAID, "Melhor Envio",
+					new AutomationScenario("T11: Falha no generateLabel - continua", OrderStatus.PAID, "MELHOR_ENVIO",
 							"12345", true, true, true, true, false, true, false, true),
-					new AutomationScenario("T12: Falha no fetchTracking - continua", OrderStatus.PAID, "Melhor Envio",
+					new AutomationScenario("T12: Falha no fetchTracking - continua", OrderStatus.PAID, "MELHOR_ENVIO",
 							"12345", true, true, true, true, true, true, false, true));
 		}
 
@@ -116,7 +116,7 @@ class ShippingAutomationServiceDDTTest {
 
 			// Configurar mocks
 			if (scenario.orderStatus() == OrderStatus.PAID
-					&& "Melhor Envio".equalsIgnoreCase(scenario.shippingProvider())
+					&& "MELHOR_ENVIO".equalsIgnoreCase(scenario.shippingProvider())
 					&& scenario.shippingServiceId() != null && scenario.hasItems()) {
 
 				String configJson = scenario.automationEnabled()
@@ -203,7 +203,7 @@ class ShippingAutomationServiceDDTTest {
 		static Stream<org.junit.jupiter.params.provider.Arguments> providePayloadScenarios() {
 			return Stream.of(
 					org.junit.jupiter.params.provider.Arguments.of("Payload com dados completos",
-							createMockOrder(UUID.randomUUID(), OrderStatus.PAID, "Melhor Envio", "12345"), true),
+							createMockOrder(UUID.randomUUID(), OrderStatus.PAID, "MELHOR_ENVIO", "12345"), true),
 					org.junit.jupiter.params.provider.Arguments.of("Payload com cliente sem documento",
 							createMockOrderWithoutDocument(UUID.randomUUID()), true),
 					org.junit.jupiter.params.provider.Arguments.of("Payload com múltiplos produtos",
@@ -220,7 +220,7 @@ class ShippingAutomationServiceDDTTest {
 		@MethodSource("provideTokenScenarios")
 		@DisplayName("[FE] Cenários de token e refresh")
 		void tokenScenarios(String description, boolean tokenValid, Exception tokenException) {
-			Order order = createMockOrder(UUID.randomUUID(), OrderStatus.PAID, "Melhor Envio", "12345");
+			Order order = createMockOrder(UUID.randomUUID(), OrderStatus.PAID, "MELHOR_ENVIO", "12345");
 
 			when(providerConfigGateway.findConfigJson(eq("MELHOR_ENVIO"), eq("PRODUCTION")))
 					.thenReturn(Optional.of("{\"autoGenerateLabel\": true}"));
@@ -301,13 +301,13 @@ class ShippingAutomationServiceDDTTest {
 	}
 
 	private static Order createMockOrderWithoutDocument(UUID id) {
-		Order order = createMockOrder(id, OrderStatus.PAID, "Melhor Envio", "12345");
+		Order order = createMockOrder(id, OrderStatus.PAID, "MELHOR_ENVIO", "12345");
 		order.setCustomerDocument(null);
 		return order;
 	}
 
 	private static Order createMockOrderWithMultipleItems(UUID id) {
-		Order order = createMockOrder(id, OrderStatus.PAID, "Melhor Envio", "12345");
+		Order order = createMockOrder(id, OrderStatus.PAID, "MELHOR_ENVIO", "12345");
 		OrderItem item1 = new OrderItem();
 		item1.setProductName("Produto A");
 		item1.setQuantity(2);
@@ -326,7 +326,7 @@ class ShippingAutomationServiceDDTTest {
 		Order order = new Order();
 		order.setId(id.toString());
 		order.setStatus(OrderStatus.PAID);
-		order.setShippingProvider("Melhor Envio");
+		order.setShippingProvider("MELHOR_ENVIO");
 		order.setShippingServiceId("1");
 		order.setCustomerName("A");
 		order.setCustomerEmail("a@a.com");
@@ -347,14 +347,14 @@ class ShippingAutomationServiceDDTTest {
 	}
 
 	private static Order createIncompleteAddressOrder(UUID id) {
-		Order order = createMockOrder(id, OrderStatus.PAID, "Melhor Envio", "12345");
+		Order order = createMockOrder(id, OrderStatus.PAID, "MELHOR_ENVIO", "12345");
 		order.setShippingNumber(null);
 		order.setShippingNeighborhood(null);
 		return order;
 	}
 
 	private static Order createOrderWithZeroPrice(UUID id) {
-		Order order = createMockOrder(id, OrderStatus.PAID, "Melhor Envio", "12345");
+		Order order = createMockOrder(id, OrderStatus.PAID, "MELHOR_ENVIO", "12345");
 		OrderItem item = new OrderItem();
 		item.setProductName("Brinde");
 		item.setQuantity(1);
