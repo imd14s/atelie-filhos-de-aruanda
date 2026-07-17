@@ -220,13 +220,13 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 				ProductEntity product = productRepository.findById(UUID.fromString(item.getProductId())).orElse(null);
 				if (product == null) continue;
 
-				double qty = item.getQuantity() != null ? item.getQuantity().doubleValue() : 1;
-				totalWeightGrams += qty * (product.getWeight() != null ? product.getWeight().doubleValue() : 0);
+				double quantity = item.getQuantity() != null ? item.getQuantity().doubleValue() : 1;
+				totalWeightGrams += quantity * (product.getWeight() != null ? product.getWeight().doubleValue() : 0);
 				maxHeight = Math.max(maxHeight, product.getHeight() != null ? product.getHeight().doubleValue() : 0);
 				maxWidth = Math.max(maxWidth, product.getWidth() != null ? product.getWidth().doubleValue() : 0);
 				maxLength = Math.max(maxLength, product.getLength() != null ? product.getLength().doubleValue() : 0);
 				hasValidProducts = true;
-			} catch (IllegalArgumentException e) {
+			} catch (IllegalArgumentException exception) {
 				log.warn("ProductId inválido no item do pedido: {}", item.getProductId());
 			}
 		}

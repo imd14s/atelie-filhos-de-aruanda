@@ -5,8 +5,9 @@ import java.util.List;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
@@ -17,8 +18,9 @@ import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class CheckoutValidationService {
+
+	private static final Logger log = LoggerFactory.getLogger(CheckoutValidationService.class);
 
 	private static final int MAX_QUANTITY_PER_ITEM = 99;
 	private static final int MAX_ITEMS_IN_CART = 50;

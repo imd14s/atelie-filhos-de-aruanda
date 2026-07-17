@@ -684,8 +684,10 @@ updates.forEach((propertyKey, value) -> {
 
 			ProductMediaEntity mediaEntity = mediaSet.stream().filter(mediaItem -> mediaItem.getUrl().equals(finalUrl))
 					.findFirst().orElseGet(() -> {
-						ProductMediaEntity newMedia = ProductMediaEntity.builder().url(finalUrl)
-								.product(variant.getProduct()).variant(variant).build();
+						ProductMediaEntity newMedia = new ProductMediaEntity();
+						newMedia.setUrl(finalUrl);
+						newMedia.setProduct(variant.getProduct());
+						newMedia.setVariant(variant);
 						mediaSet.add(newMedia);
 						return newMedia;
 					});
@@ -994,8 +996,13 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 		ProductEntity productEntity = findEntityById(productId);
 		ProductVariantEntity main = productEntity.ensureMainVariant();
 
-		ProductMediaEntity media = ProductMediaEntity.builder().url(newImageUrl).product(productEntity).variant(main)
-				.isCover(true).type("IMAGE").sortOrder(0).build();
+		ProductMediaEntity media = new ProductMediaEntity();
+		media.setUrl(newImageUrl);
+		media.setProduct(productEntity);
+		media.setVariant(main);
+		media.setIsCover(true);
+		media.setType("IMAGE");
+		media.setSortOrder(0);
 
 		main.getMedia().clear();
 		main.getMedia().add(media);

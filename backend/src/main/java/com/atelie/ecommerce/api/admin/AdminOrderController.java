@@ -41,7 +41,6 @@ public class AdminOrderController {
 	private final AdminOrderMapper orderMapper;
 	private final MelhorEnvioAdminService melhorEnvioAdminService;
 	private final DynamicConfigService dynamicConfigService;
-	private final MelhorEnvioAdminService melhorEnvioAdminService;
 
 	@GetMapping
 	public ResponseEntity<Page<AdminOrderSummaryResponse>> listOrders(Pageable pageable) {

@@ -4,8 +4,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -20,9 +21,10 @@ import com.atelie.ecommerce.domain.audit.model.AuditResource;
 import com.atelie.ecommerce.infrastructure.tenant.TenantContext;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class AuditService {
+
+	private static final Logger log = LoggerFactory.getLogger(AuditService.class);
 
 	private final AuditGateway auditGateway;
 
@@ -50,9 +52,9 @@ public class AuditService {
 			userEmail = principal.getEmail();
 		}
 
-		AuditLog auditLog = AuditLog.builder().action(action).resource(resource).resourceId(resourceId).details(details)
+		AuditLog auditLog = new AuditLog().action(action).resource(resource).resourceId(resourceId).details(details)
 				.performedByUserId(userId).performedByUserName(userName).performedByUserEmail(userEmail)
-				.tenantId(TenantContext.getTenant()).timestamp(LocalDateTime.now()).build();
+				.tenantId(TenantContext.getTenant()).timestamp(LocalDateTime.now());
 
 		auditGateway.save(auditLog);
 	}

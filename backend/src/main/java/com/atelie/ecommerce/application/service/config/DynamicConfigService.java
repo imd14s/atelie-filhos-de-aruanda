@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.config;
 
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
@@ -9,8 +9,9 @@ import com.atelie.ecommerce.domain.config.SystemConfig;
 import com.atelie.ecommerce.domain.config.SystemConfigGateway;
 
 @Service
-@Slf4j
 public class DynamicConfigService {
+
+	private static final Logger log = LoggerFactory.getLogger(DynamicConfigService.class);
 
 	public static final String CACHE_TTL_SECONDS_KEY = "CACHE_TTL_SECONDS";
 

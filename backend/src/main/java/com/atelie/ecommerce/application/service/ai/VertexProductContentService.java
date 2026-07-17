@@ -6,8 +6,8 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
-import lombok.extern.slf4j.Slf4j;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StreamUtils;
@@ -31,9 +31,10 @@ import com.sksamuel.scrimage.webp.WebpWriter;
  *   <li>autenticação via Service Account guardado no DB, com token mintado dinamicamente (rotação sem reboot).</li>
  * </ul>
  */
-@Slf4j
 @Service
 public class VertexProductContentService {
+
+	private static final Logger log = LoggerFactory.getLogger(VertexProductContentService.class);
 
 	private static final int MAX_IMAGE_SIDE = 1024;
 	/** Teto de tokens de saída. Alto o bastante p/ descrição longa + "thinking" do gemini-2.5. */
