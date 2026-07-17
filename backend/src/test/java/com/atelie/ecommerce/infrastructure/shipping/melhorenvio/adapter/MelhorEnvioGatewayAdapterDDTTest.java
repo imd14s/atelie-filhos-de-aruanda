@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -54,25 +55,28 @@ class MelhorEnvioGatewayAdapterDDTTest {
                 new GenerateLabelScenario("T02: generateLabel com exception do client", false, false));
     }
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("provideGenerateLabelScenarios")
-    @DisplayName("generateLabel — cenários")
-    void generateLabel_Scenarios(GenerateLabelScenario scenario) {
-        String externalId = "order_123";
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("provideGenerateLabelScenarios")
+	@DisplayName("generateLabel — cenários")
+	void generateLabel_Scenarios(GenerateLabelScenario scenario) {
+		String externalId = "order_123";
 
-        if (scenario.clientSuccess()) {
-            when(client.generate(anyString(), anyString(), anyMap()))
-                    .thenReturn(Map.of("status", "generated"));
-        } else {
-            when(client.generate(anyString(), anyString(), anyMap()))
-                    .thenThrow(new RuntimeException("API error"));
-        }
+		if (scenario.clientSuccess()) {
+			when(client.generate(anyString(), anyString(), anyMap()))
+					.thenReturn(Map.of("status", "generated"));
+		} else {
+			when(client.generate(anyString(), anyString(), anyMap()))
+					.thenThrow(new RuntimeException("API error"));
+		}
 
-        boolean result = adapter.generateLabel(externalId);
+		boolean result = adapter.generateLabel(externalId);
 
-        assertEquals(scenario.expectedResult(), result);
-        verify(client).generate(anyString(), anyString(), anyMap());
-    }
+		assertEquals(scenario.expectedResult(), result);
+		verify(client).generate(anyString(), anyString(), argThat(payload -> {
+			Map<?, ?> map = (Map<?, ?>) payload;
+			return List.of("order_123").equals(map.get("orders"));
+		}));
+	}
 
     record FetchTrackingScenario(String description, boolean orderInfoHasTracking, boolean trackingEndpointHasTracking,
             boolean expectedPresent, String expectedCode) {
@@ -99,20 +103,111 @@ class MelhorEnvioGatewayAdapterDDTTest {
         when(client.getOrderInfo(anyString(), anyString(), eq(externalId)))
                 .thenReturn(orderInfoResponse);
 
-        if (!scenario.orderInfoHasTracking() && scenario.trackingEndpointHasTracking()) {
-            Map<String, Object> trackingResponse = Map.of("tracking", scenario.expectedCode());
-            when(client.getTracking(anyString(), anyString(), anyMap()))
-                    .thenReturn(trackingResponse);
-        }
+		if (!scenario.orderInfoHasTracking() && scenario.trackingEndpointHasTracking()) {
+			Map<String, Object> trackingResponse = Map.of("tracking", scenario.expectedCode());
+			when(client.getTracking(anyString(), anyString(), anyMap()))
+					.thenReturn(trackingResponse);
+		}
 
-        Optional<String> result = adapter.fetchTrackingCode(externalId);
+		Optional<String> result = adapter.fetchTrackingCode(externalId);
 
-        assertEquals(scenario.expectedPresent(), result.isPresent());
-        if (scenario.expectedPresent()) {
-            assertEquals(scenario.expectedCode(), result.get());
-        }
-        verify(client).getOrderInfo(anyString(), anyString(), eq(externalId));
-    }
+		assertEquals(scenario.expectedPresent(), result.isPresent());
+		if (scenario.expectedPresent()) {
+			assertEquals(scenario.expectedCode(), result.get());
+		}
+		verify(client).getOrderInfo(anyString(), anyString(), eq(externalId));
+
+		if (scenario.orderInfoHasTracking()) {
+			verify(client, never()).getTracking(anyString(), anyString(), anyMap());
+		} else {
+			verify(client).getTracking(anyString(), anyString(), argThat(payload -> {
+				Map<?, ?> map = (Map<?, ?>) payload;
+				return List.of("order_123").equals(map.get("orders"));
+			}));
+		}
+	}
+
+	// ========================================================================
+	// generateLabelUrl
+	// ========================================================================
+
+	record GenerateLabelUrlScenario(String description, boolean clientSuccess, String urlResponse,
+			boolean expectedPresent) {
+	}
+
+	static Stream<GenerateLabelUrlScenario> provideGenerateLabelUrlScenarios() {
+		return Stream.of(
+				new GenerateLabelUrlScenario("T07: generateLabelUrl com sucesso", true, "https://melhorenvio.com/label/123",
+						true),
+				new GenerateLabelUrlScenario("T08: generateLabelUrl sem url na resposta", true, null, false),
+				new GenerateLabelUrlScenario("T09: generateLabelUrl com exception do client", false, null, false));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("provideGenerateLabelUrlScenarios")
+	@DisplayName("generateLabelUrl — cenários")
+	void generateLabelUrl_Scenarios(GenerateLabelUrlScenario scenario) {
+		String externalId = "order_123";
+
+		if (scenario.clientSuccess()) {
+			Map<String, Object> printResponse = new java.util.HashMap<>();
+			if (scenario.urlResponse() != null) {
+				printResponse.put("url", scenario.urlResponse());
+			}
+			when(client.generatePrint(anyString(), anyString(), anyMap()))
+					.thenReturn(printResponse);
+		} else {
+			when(client.generatePrint(anyString(), anyString(), anyMap()))
+					.thenThrow(new RuntimeException("API error"));
+		}
+
+		Optional<String> result = adapter.generateLabelUrl(externalId);
+
+		assertEquals(scenario.expectedPresent(), result.isPresent());
+		if (scenario.expectedPresent()) {
+			assertEquals(scenario.urlResponse(), result.get());
+		}
+		verify(client).generatePrint(anyString(), anyString(), argThat(payload -> {
+			Map<?, ?> map = (Map<?, ?>) payload;
+			return "public".equals(map.get("mode")) && List.of("order_123").equals(map.get("orders"));
+		}));
+	}
+
+	// ========================================================================
+	// checkout
+	// ========================================================================
+
+	record CheckoutScenario(String description, boolean clientSuccess, boolean expectedResult) {
+	}
+
+	static Stream<CheckoutScenario> provideCheckoutScenarios() {
+		return Stream.of(
+				new CheckoutScenario("T10: checkout com sucesso", true, true),
+				new CheckoutScenario("T11: checkout com exception do client", false, false));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("provideCheckoutScenarios")
+	@DisplayName("checkout — cenários")
+	void checkout_Scenarios(CheckoutScenario scenario) {
+		String externalId = "order_123";
+
+		if (scenario.clientSuccess()) {
+			when(client.checkout(anyString(), anyString(), anyMap()))
+					.thenReturn(Map.of("status", "success"));
+		} else {
+			when(client.checkout(anyString(), anyString(), anyMap()))
+					.thenThrow(new RuntimeException("API error"));
+		}
+
+		boolean result = adapter.checkout(externalId);
+
+		assertEquals(scenario.expectedResult(), result);
+		verify(client).checkout(anyString(), anyString(), argThat(payload -> {
+			Map<?, ?> map = (Map<?, ?>) payload;
+			return List.of("order_123").equals(map.get("orders"));
+		}));
+	}
 
 	@org.junit.jupiter.api.Test
 	@DisplayName("T06: fetchTrackingCode com exception no getOrderInfo")

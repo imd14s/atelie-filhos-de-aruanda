@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.shipping;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -15,37 +16,47 @@ public class MelhorEnvioAdminService {
 
     private static final Logger log = LoggerFactory.getLogger(MelhorEnvioAdminService.class);
     private static final String PROVIDER_NAME = "Melhor Envio";
+    private static final long BALANCE_CACHE_TTL_SECONDS = 30L;
 
     private final MelhorEnvioClient client;
     private final MelhorEnvioAuthService authService;
+
+    private Map<String, Object> cachedBalance;
+    private Instant cacheExpiry;
 
     public MelhorEnvioAdminService(MelhorEnvioClient client, MelhorEnvioAuthService authService) {
         this.client = client;
         this.authService = authService;
     }
 
-    public BigDecimal getBalance() {
+    private Map<String, Object> fetchBalance() {
+        if (cachedBalance != null && Instant.now().isBefore(cacheExpiry)) {
+            return cachedBalance;
+        }
         try {
             String token = authService.getValidToken(PROVIDER_NAME);
             String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
-            Map<String, Object> response = client.getBalance(baseUrl, token);
-            return new BigDecimal(response.getOrDefault("balance", "0").toString());
+            cachedBalance = client.getBalance(baseUrl, token);
+            cacheExpiry = Instant.now().plusSeconds(BALANCE_CACHE_TTL_SECONDS);
+            return cachedBalance;
         } catch (Exception exception) {
+            if (cachedBalance != null) {
+                log.warn("Erro ao atualizar saldo Melhor Envio, usando cache: {}", exception.getMessage());
+                return cachedBalance;
+            }
             log.error("Erro ao consultar saldo Melhor Envio: {}", exception.getMessage());
             throw new RuntimeException("Falha ao consultar saldo Melhor Envio", exception);
         }
     }
 
+    public BigDecimal getBalance() {
+        Map<String, Object> response = fetchBalance();
+        return new BigDecimal(response.getOrDefault("balance", "0").toString());
+    }
+
     public String getBalanceCurrency() {
-        try {
-            String token = authService.getValidToken(PROVIDER_NAME);
-            String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
-            Map<String, Object> response = client.getBalance(baseUrl, token);
-            return (String) response.getOrDefault("currency", "BRL");
-        } catch (Exception exception) {
-            log.error("Erro ao consultar moeda do saldo Melhor Envio: {}", exception.getMessage());
-            return "BRL";
-        }
+        Map<String, Object> response = fetchBalance();
+        return (String) response.getOrDefault("currency", "BRL");
     }
 
     public Map<String, Object> getLabelInfo(String orderId) {

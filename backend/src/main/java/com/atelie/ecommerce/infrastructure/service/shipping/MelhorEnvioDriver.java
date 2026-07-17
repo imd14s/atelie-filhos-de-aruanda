@@ -162,60 +162,67 @@ public class MelhorEnvioDriver implements ServiceDriver {
 						"Dados insuficientes para gerar logística reversa (seller, customer, items ou serviceId ausentes)");
 			}
 
-			// Para Logística Reversa:
-			// FROM = Customer (Remetente original virou destinatário, mas na reversa ele é
-			// o remetente)
-			// TO = Seller (Ateliê)
+			BigDecimal insuranceTotal = items.stream()
+					.map(item -> {
+						Object itemPrice = item.get("price");
+						Object itemQuantity = item.get("quantity");
+						if (itemPrice instanceof Number priceNum && itemQuantity instanceof Number quantityNum) {
+							return BigDecimal.valueOf(priceNum.doubleValue() * quantityNum.doubleValue());
+						}
+						return BigDecimal.ZERO;
+					})
+					.reduce(BigDecimal.ZERO, BigDecimal::add);
+
 			Map<String, Object> payload = new HashMap<>();
 			payload.put("service", serviceId);
 			payload.put("agency", request.get("agency"));
+			payload.put("new_sender_mail", customer.get("email"));
+			payload.put("new_sender_phone", customer.get("phone"));
+			payload.put("insurance_value", insuranceTotal.doubleValue());
 
-			// Remetente (Cliente)
+			// Remetente (Cliente — quem devolve)
 			payload.put("from",
 					Map.of("name", customer.get("name"), "email", customer.get("email"), "phone", customer.get("phone"),
 							"document", customer.get("document"), "address", customer.get("address"), "number",
 							customer.get("number"), "district", customer.get("district"), "city", customer.get("city"),
 							"state_abbr", customer.get("state"), "postal_code", customer.get("cep")));
 
-			// Destinatário (Vendedor/Ateliê)
+			// Destinatário (Vendedor/Ateliê — quem recebe a devolução)
 			payload.put("to",
 					Map.of("name", seller.get("name"), "email", seller.get("email"), "phone", seller.get("phone"),
 							"document", seller.get("document"), "address", seller.get("address"), "number",
 							seller.get("number"), "district", seller.get("district"), "city", seller.get("city"),
-							"case_abbr", seller.get("state"), "postal_code", seller.get("cep")));
+							"state_abbr", seller.get("state"), "postal_code", seller.get("cep")));
 
 			payload.put("products", items.stream().map(item -> {
 				Map<String, Object> product = new HashMap<>(item);
-				BigDecimal weightGrams = toBigDecimal(item.get("weight"));
-				product.put("weight", weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP));
+				product.put("unitary_value", toBigDecimal(item.get("price")));
 				return product;
 			}).collect(Collectors.toList()));
 
-			// Ajustar volumes para Logística Reversa (KG e dimensões mínimas)
+			// A doc da API exige "package" (objeto único, não array) em vez de "volumes"
 			List<Map<String, Object>> volumesRev = (List<Map<String, Object>>) request.get("volumes");
-			if (volumesRev != null) {
-				volumesRev = volumesRev.stream().map(volume -> {
-					Map<String, Object> newVolume = new HashMap<>(volume);
-					BigDecimal weightGrams = toBigDecimal(volume.get("weight"));
-					BigDecimal weightKg = weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP);
-					if (weightKg.compareTo(new BigDecimal("0.100")) < 0)
-						weightKg = new BigDecimal("0.100");
-
-					newVolume.put("weight", weightKg);
-					newVolume.put("height", Math.max(toBigDecimal(volume.get("height")).doubleValue(), 16.0));
-					newVolume.put("width", Math.max(toBigDecimal(volume.get("width")).doubleValue(), 16.0));
-					newVolume.put("length", Math.max(toBigDecimal(volume.get("length")).doubleValue(), 16.0));
-					return newVolume;
-				}).collect(Collectors.toList());
-				payload.put("volumes", volumesRev);
+			if (volumesRev != null && !volumesRev.isEmpty()) {
+				Map<String, Object> firstVolume = volumesRev.get(0);
+				BigDecimal weightGrams = toBigDecimal(firstVolume.get("weight"));
+				BigDecimal weightKg = weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP);
+				if (weightKg.compareTo(new BigDecimal("0.100")) < 0) {
+					weightKg = new BigDecimal("0.100");
+				}
+				payload.put("package", Map.of(
+						"weight", weightKg.doubleValue(),
+						"height", Math.max(toBigDecimal(firstVolume.get("height")).doubleValue(), 16.0),
+						"width", Math.max(toBigDecimal(firstVolume.get("width")).doubleValue(), 16.0),
+						"length", Math.max(toBigDecimal(firstVolume.get("length")).doubleValue(), 16.0)));
 			}
-			payload.put("options", Map.of("receipt", false, "own_hand", false, "reverse", true));
 
-			Map<String, Object> cartResponse = melhorEnvioClient.addToCart(baseUrl, token, payload);
+			payload.put("options", List.of(Map.of("receipt", false, "own_hand", false, "reverse", true)));
+
+			Map<String, Object> cartResponse = melhorEnvioClient.addReverseToCart(baseUrl, token, payload);
 			String labelId = (String) cartResponse.get("id");
 
 			if (labelId == null) {
-				return error("Falha ao adicionar etiqueta ao carrinho Melhor Envio");
+				return error("Falha ao adicionar etiqueta de reversa ao carrinho Melhor Envio");
 			}
 
 			Map<String, Object> checkoutPayload = Map.of("orders", List.of(labelId));

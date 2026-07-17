@@ -168,6 +168,7 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 		}
 		from.put("address", seller.getOrDefault("address", ""));
 		from.put("number", seller.getOrDefault("number", ""));
+		from.put("complement", seller.getOrDefault("complement", ""));
 		from.put("district", seller.getOrDefault("district", ""));
 		from.put("city", seller.getOrDefault("city", ""));
 		from.put("state_abbr", seller.getOrDefault("state", ""));
@@ -180,10 +181,12 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 		recipient.put("email", order.getCustomerEmail() != null ? order.getCustomerEmail() : "");
 		recipient.put("phone", order.getCustomerPhone() != null ? order.getCustomerPhone() : "");
 		recipient.put("document", order.getCustomerDocument() != null ? order.getCustomerDocument() : "");
-		recipient.put("state_register", "ISENTO");
+		String stateRegister = order.getCustomerStateRegister();
+		recipient.put("state_register", stateRegister != null && !stateRegister.isBlank() ? stateRegister : "ISENTO");
 		recipient.put("country_id", "BR");
 		recipient.put("address", order.getShippingStreet() != null ? order.getShippingStreet() : "");
 		recipient.put("number", order.getShippingNumber() != null ? order.getShippingNumber() : "");
+		recipient.put("complement", order.getShippingComplement() != null ? order.getShippingComplement() : "");
 		recipient.put("district", order.getShippingNeighborhood() != null ? order.getShippingNeighborhood() : "");
 		recipient.put("city", order.getShippingCity() != null ? order.getShippingCity() : "");
 		recipient.put("state_abbr", order.getShippingState() != null ? order.getShippingState() : "");
@@ -239,24 +242,33 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 							+ "Verifique se os produtos estão cadastrados com peso, altura, largura e comprimento.");
 		}
 
+		// API Melhor Envio espera peso em KG nos volumes
 		totalWeightGrams = Math.max(totalWeightGrams, 100);
+		double totalWeightKg = totalWeightGrams / 1000.0;
 		maxHeight = Math.max(maxHeight, 16);
 		maxWidth = Math.max(maxWidth, 16);
 		maxLength = Math.max(maxLength, 16);
 
 		payload.put("volumes", List.of(Map.of(
-				"weight", totalWeightGrams,
+				"weight", Math.max(totalWeightKg, 0.1),
 				"height", maxHeight,
 				"width", maxWidth,
 				"length", maxLength
 		)));
 
-		// Options — seguro, modelo fiscal, etc
+		// Options — seguro, modelo fiscal, tags, etc
 		Map<String, Object> options = new HashMap<>();
 		options.put("insurance_value", insuranceTotal.doubleValue());
 		options.put("receipt", false);
 		options.put("own_hand", false);
 		options.put("reverse", false);
+		options.put("platform", "Ateliê Filhos de Aruanda");
+		options.put("reminder", "Pedido " + order.getOrderNumber());
+
+		options.put("tags", List.of(Map.of(
+				"tag", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(),
+				"url", ""
+		)));
 
 		String shippingModel = (String) seller.getOrDefault("shippingModel", "DCE");
 		if ("NFE".equalsIgnoreCase(shippingModel)) {

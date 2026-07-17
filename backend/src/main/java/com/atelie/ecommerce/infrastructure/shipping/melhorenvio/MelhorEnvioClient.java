@@ -19,7 +19,7 @@ public class MelhorEnvioClient {
 	private static final Logger log = LoggerFactory.getLogger(MelhorEnvioClient.class);
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
-	private static final String USER_AGENT = "AtelieFilhosDeAruanda/1.0 (contato@filhosdearuanda.com.br)";
+	private static final String USER_AGENT = "AtelieFilhosDeAruanda/1.0 (mundodearuanda@gmail.com)";
 	private static final String CURL_BINARY = "curl";
 	private static final long REQUEST_TIMEOUT_SECONDS = 30L;
 
@@ -57,6 +57,28 @@ public class MelhorEnvioClient {
 
 	public Map<String, Object> addToCart(String baseUrl, String token, Map<String, Object> payload) {
 		return parseMap(curlPost(baseUrl + "/api/v2/me/cart", token, payload), "addToCart");
+	}
+
+	/**
+	 * POST /api/v2/me/cart/reverse — Adiciona logística reversa ao carrinho.
+	 * Payload difere do addToCart: requer new_sender_mail, new_sender_phone,
+	 * e usa "package" em vez de "volumes".
+	 */
+	public Map<String, Object> addReverseToCart(String baseUrl, String token, Map<String, Object> payload) {
+		return parseMap(curlPost(baseUrl + "/api/v2/me/cart/reverse", token, payload), "addReverseToCart");
+	}
+
+	/**
+	 * GET /api/v2/me/shipment/companies — Lista transportadoras disponíveis.
+	 */
+	public List<Map<String, Object>> getCompanies(String baseUrl, String token) {
+		String responseBody = curlGet(baseUrl + "/api/v2/me/shipment/companies", token);
+		try {
+			return MAPPER.readValue(responseBody, new TypeReference<List<Map<String, Object>>>() {});
+		} catch (Exception parseError) {
+			throw new RuntimeException(
+					"Falha ao parsear resposta do Melhor Envio (getCompanies): " + parseError.getMessage(), parseError);
+		}
 	}
 
 	public Map<String, Object> checkout(String baseUrl, String token, Map<String, Object> payload) {
@@ -146,11 +168,31 @@ public class MelhorEnvioClient {
 	 * GET /api/v2/me/addresses — Retorna lista de endereços cadastrados
 	 * pelo usuário no Melhor Envio.
 	 */
+	/**
+	 * GET /api/v2/me/addresses — Retorna lista de endereços cadastrados
+	 * pelo usuário no Melhor Envio.
+	 *
+	 * <p>A API retorna uma resposta paginada: {@code {"data": [...], "total": N}}.
+	 * Extraímos o array {@code data} para manter compatibilidade com o caller.
+	 */
 	public List<Map<String, Object>> getUserAddresses(String baseUrl, String token) {
 		String responseBody = curlGet(baseUrl + "/api/v2/me/addresses", token);
 		try {
-			return MAPPER.readValue(responseBody, new TypeReference<List<Map<String, Object>>>() {
-			});
+			Map<String, Object> pageResponse = MAPPER.readValue(responseBody,
+					new TypeReference<Map<String, Object>>() {});
+			Object rawData = pageResponse.get("data");
+			if (rawData instanceof List rawList) {
+				List<Map<String, Object>> result = new java.util.ArrayList<>();
+				for (Object item : rawList) {
+					if (item instanceof Map itemMap) {
+						@SuppressWarnings("unchecked")
+						Map<String, Object> typed = (Map<String, Object>) itemMap;
+						result.add(typed);
+					}
+				}
+				return result;
+			}
+			return java.util.Collections.emptyList();
 		} catch (Exception parseError) {
 			throw new RuntimeException(
 					"Falha ao parsear resposta do Melhor Envio (getUserAddresses): " + parseError.getMessage(),

@@ -282,14 +282,14 @@ class MelhorEnvioDriverDDTTest {
 			if (scenario.mockApiSuccess) {
 				Map<String, Object> response = new HashMap<>();
 				response.put("id", scenario.labelId);
-				when(melhorEnvioClient.addToCart(anyString(), anyString(), anyMap())).thenReturn(response);
+				when(melhorEnvioClient.addReverseToCart(anyString(), anyString(), anyMap())).thenReturn(response);
 				when(melhorEnvioClient.checkout(anyString(), anyString(), anyMap()))
 						.thenReturn(Map.of("status", "success"));
 			} else if (scenario.mockApiError) {
-				when(melhorEnvioClient.addToCart(anyString(), anyString(), anyMap()))
+				when(melhorEnvioClient.addReverseToCart(anyString(), anyString(), anyMap()))
 						.thenThrow(new RuntimeException("API Error"));
 			} else if (scenario.mockApiNullId) {
-				when(melhorEnvioClient.addToCart(anyString(), anyString(), anyMap())).thenReturn(Map.of());
+				when(melhorEnvioClient.addReverseToCart(anyString(), anyString(), anyMap())).thenReturn(Map.of());
 			}
 
 			Map<String, Object> result = driver.execute(scenario.request, testConfig);
