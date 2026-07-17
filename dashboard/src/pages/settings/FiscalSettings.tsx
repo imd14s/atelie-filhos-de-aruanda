@@ -149,9 +149,9 @@ export function FiscalSettings() {
         setSaving(true);
         try {
             await OrderService.saveSellerConfig(config);
-            addToast('Configuração fiscal salva com sucesso!', 'success');
+            addToast('Confieldção fiscal salva com sucesso!', 'success');
         } catch {
-            addToast('Erro ao salvar configuração fiscal.', 'error');
+            addToast('Erro ao salvar confieldção fiscal.', 'error');
         } finally {
             setSaving(false);
         }
@@ -165,7 +165,7 @@ export function FiscalSettings() {
         return (
             <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
                 <Loader2 className="text-indigo-600 animate-spin" size={48} />
-                <p className="text-gray-500 font-medium">Carregando configurações fiscais...</p>
+                <p className="text-gray-500 font-medium">Carregando confieldções fiscais...</p>
             </div>
         );
     }
@@ -267,7 +267,7 @@ export function FiscalSettings() {
                         <input
                             type="text"
                             value={config.name}
-                            onChange={(event) => updateField(figura, event.target.value)}
+                            onChange={(event) => updateField('name', event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="Ex: Ateliê Filhos de Aruanda"
                         />
@@ -277,7 +277,7 @@ export function FiscalSettings() {
                         <input
                             type="email"
                             value={config.email}
-                            onChange={(event) => updateField(figura, event.target.value)}
+                            onChange={(event) => updateField('email', event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="contato@atelie.com"
                         />
@@ -287,7 +287,7 @@ export function FiscalSettings() {
                         <input
                             type="text"
                             value={config.phone}
-                            onChange={(event) => updateField(figura, event.target.value)}
+                            onChange={(event) => updateField('phone', event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="11999999999"
                         />
@@ -299,7 +299,7 @@ export function FiscalSettings() {
                         <input
                             type="text"
                             value={config.document}
-                            onChange={(event) => updateField(figura, event.target.value)}
+                            onChange={(event) => updateField('document', event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="12345678900"
                             disabled={config.personType === 'PJ'}
@@ -312,7 +312,7 @@ export function FiscalSettings() {
                         <input
                             type="text"
                             value={config.company_document}
-                            onChange={(event) => updateField(figura, event.target.value)}
+                            onChange={(event) => updateField('company_document', event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="12345678000100"
                             disabled={config.personType === 'PF'}
@@ -323,7 +323,7 @@ export function FiscalSettings() {
                         <input
                             type="text"
                             value={config.state_register}
-                            onChange={(event) => updateField(figura, event.target.value)}
+                            onChange={(event) => updateField('state_register', event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="ISENTO"
                         />
@@ -343,7 +343,7 @@ export function FiscalSettings() {
                         <input
                             type="text"
                             value={config.cep}
-                            onChange={(event) => updateField(figura, event.target.value)}
+                            onChange={(event) => updateField('cep', event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="00000-000"
                         />
@@ -352,7 +352,7 @@ export function FiscalSettings() {
                         <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Estado (UF)</label>
                         <select
                             value={config.state}
-                            onChange={(event) => updateField(figura, event.target.value)}
+                            onChange={(event) => updateField('state', event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white"
                         >
                             <option value="">Selecione</option>
@@ -364,7 +364,7 @@ export function FiscalSettings() {
                         <input
                             type="text"
                             value={config.address}
-                            onChange={(event) => updateField(figura, event.target.value)}
+                            onChange={(event) => updateField('address', event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="Rua das Flores"
                         />
@@ -374,7 +374,7 @@ export function FiscalSettings() {
                         <input
                             type="text"
                             value={config.number}
-                            onChange={(event) => updateField(figura, event.target.value)}
+                            onChange={(event) => updateField('number', event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="123"
                         />
@@ -384,7 +384,7 @@ export function FiscalSettings() {
                         <input
                             type="text"
                             value={config.district}
-                            onChange={(event) => updateField(figura, event.target.value)}
+                            onChange={(event) => updateField('district', event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="Centro"
                         />
@@ -394,7 +394,7 @@ export function FiscalSettings() {
                         <input
                             type="text"
                             value={config.city}
-                            onChange={(event) => updateField(figura, event.target.value)}
+                            onChange={(event) => updateField('city', event.target.value)}
                             className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="São Paulo"
                         />

@@ -677,6 +677,24 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		orderRepository.save(order);
 	}
 
+	/**
+	 * Retrieves the external shipping ID (Melhor Envio ID) for an order.
+	 *
+	 * @param orderId the internal order UUID
+	 * @return the Melhor Envio external shipping ID
+	 * @throws NotFoundException if order not found
+	 * @throws IllegalStateException if order has no external shipping ID
+	 */
+	@Transactional(readOnly = true)
+	public String getShippingExternalId(UUID orderId) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+		if (order.getShippingIdExternal() == null || order.getShippingIdExternal().isBlank()) {
+			throw new IllegalStateException("Pedido sem ID externo de frete. Gere a etiqueta primeiro.");
+		}
+		return order.getShippingIdExternal();
+	}
+
 	@Transactional
 	public Order updateOrderShipping(UUID orderId, String trackingCode, String labelUrlCustom) {
 		Order order = orderRepository.findById(orderId.toString())

@@ -32,7 +32,7 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
         setBalanceLoading(true);
         try {
             const { OrderService } = await import('../../services/OrderService');
-            const result = await OrderService.getBalance('0');
+            const result = await OrderService.getBalance();
             setBalance(result.balance);
         } catch {
             setBalance(null);

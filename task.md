@@ -1344,7 +1344,7 @@ Fase 1 — Pipeline de etiqueta + tracking (backend)
 
 # [] padronização no modal imformações pessoais consta 1 input NOME COMPLETO, na pagina de checkout tem 2 input nome e sobrenoma, isso faz o sobrenome sempre vim vazio pois não fica salvo na informação do perfil
 
-# [] corrigir a exibição dos templates no projeto dashboad a exibição não esta mostrando com a formatação adequada.
+# [] corrigir a exibição dos templates dos email no projeto dashboad a exibição não esta mostrando com a formatação adequada.
 
 # [] na pagina blog versão mobile a seção CATEGORIAS deve fica acima dos cardBlog
 
@@ -1357,12 +1357,12 @@ Fase 1 — Pipeline de etiqueta + tracking (backend)
 Funcionalidades implementadas (visão abstrata/usuário):
  [] 1. Gerar etiqueta — sistema executa o POST /generate após o checkout para criar a etiqueta válida por 20 dias
     - alinhando playload.
- 2. Imprimir etiqueta — gera URL de impressão nos formatos PDF, ZPL ou JPEG
- 3. Pré-visualizar etiqueta — gera URL de preview antes de imprimir
- 4. Capturar código de rastreio automaticamente — após comprar/gerar a etiqueta, o sistema busca o tracking na API e salva no pedido
- 5. Cancelar etiqueta — com verificação se é cancelável e motivo descritivo
- 6. Imprimir DACE — Documento Auxiliar de Conhecimento de Embarque (PDF/ZPL/JPEG)
- 7. Consultar saldo da carteira — exibe saldo disponível no Melhor Envio
+ [x] 2. Imprimir etiqueta — gera URL de impressão nos formatos PDF, ZPL ou JPEG
+ [x] 3. Pré-visualizar etiqueta — gera URL de preview antes de imprimir
+ [x] 4. Capturar código de rastreio automaticamente — após comprar/gerar a etiqueta, o sistema busca o tracking na API e salva no pedido
+ [x] 5. Cancelar etiqueta — com verificação se é cancelável e motivo descritivo
+ [x] 6. Imprimir DACE — Documento Auxiliar de Conhecimento de Embarque (PDF/ZPL/JPEG)
+ [x] 7. Consultar saldo da carteira — exibe saldo disponível no Melhor Envio
  8. Buscar etiquetas — pesquisa por query nos pedidos do Melhor Envio
  9. Rastrear envio — consulta status de tracking de uma etiqueta
 10. Informações da etiqueta — consulta dados completos (status, protocolo, tracking)

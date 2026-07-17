@@ -25,6 +25,7 @@ import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
 
 @ExtendWith(MockitoExtension.class)
@@ -64,6 +65,17 @@ class MelhorEnvioGatewayAdapterValidationTest {
         );
 
         if (expectSuccess) {
+            ProductEntity product = ProductEntity.builder()
+                    .id(UUID.randomUUID())
+                    .active(true)
+                    .build();
+            product.setWeight(new BigDecimal("0.5"));
+            product.setHeight(new BigDecimal("10"));
+            product.getMainVariant().setWidth(new BigDecimal("15"));
+            product.getMainVariant().setLength(new BigDecimal("20"));
+
+            when(productRepository.findById(any(UUID.class)))
+                    .thenReturn(Optional.of(product));
             when(authService.getValidToken(anyString())).thenReturn("valid-token");
             when(authService.getBaseUrl(anyString())).thenReturn("https://sandbox.melhorenvio.com");
             when(client.addToCart(anyString(), anyString(), anyMap()))

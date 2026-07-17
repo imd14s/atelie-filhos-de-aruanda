@@ -102,10 +102,9 @@ export const OrderService = {
 
   /**
    * Fetches Melhor Envio wallet balance
-   * @param id - The order ID
    */
-  getBalance: async (id: string): Promise<{ balance: number; currency: string }> => {
-    const { data } = await api.get(`/admin/orders/${id}/melhor-envio/balance`);
+  getBalance: async (): Promise<{ balance: number; currency: string }> => {
+    const { data } = await api.get('/admin/orders/melhor-envio/balance');
     return data;
   },
 

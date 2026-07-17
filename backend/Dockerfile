@@ -12,6 +12,7 @@ RUN mvn clean package -DskipTests
 # que não existem no musl do Alpine. Sem isso a JVM cai no JSSE padrão e o WAF
 # do Melhor Envio bloqueia o TLS handshake.
 FROM eclipse-temurin:21-jre
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8000

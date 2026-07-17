@@ -15,8 +15,17 @@ ROOT_DIR=$(dirname "$SCRIPT_DIR")
 LOG_FILE="$ROOT_DIR/backend-validation-error.log"
 BACKEND_DIR="$ROOT_DIR/backend"
 
-# Maven path
-export JAVA_HOME=/tmp/jdk-21.0.2+13
+# Detect Java
+if [ -z "$JAVA_HOME" ]; then
+	JAVA_BIN=$(which java 2>/dev/null || true)
+	if [ -n "$JAVA_BIN" ]; then
+		JAVA_BIN=$(readlink -f "$JAVA_BIN" 2>/dev/null || echo "$JAVA_BIN")
+		export JAVA_HOME=$(dirname "$(dirname "$JAVA_BIN")")
+	else
+		echo "❌ JAVA_HOME não definido e java não encontrado no PATH."
+		exit 1
+	fi
+fi
 export PATH=$JAVA_HOME/bin:/tmp/apache-maven-3.9.9/bin:$PATH
 
 # Limpa log anterior
