@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Mail, Save, PenTool, Edit2, Plus, Trash2, Eye, X } from 'lucide-react';
+import { Mail, Save, PenTool, Edit2, Plus, Trash2, Eye } from 'lucide-react';
 
 import { api } from '../../api/axios';
 import { RichTextEditor } from '../../components/common/RichTextEditor';
