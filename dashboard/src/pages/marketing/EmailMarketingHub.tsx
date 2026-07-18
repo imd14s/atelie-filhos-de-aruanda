@@ -424,6 +424,11 @@ const [smtpConfig, setSmtpConfig] = useState<SMTPConfig>({
 });
     const [isSavingSMTP, setIsSavingSMTP] = useState(false);
 
+    // --- State: Template Preview ---
+    const [showPreview, setShowPreview] = useState(false);
+    const [previewHtml, setPreviewHtml] = useState<string>('');
+    const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+
     // --- Utils ---
     const formatPhone = (value: string) => {
         if (!value) return value;
@@ -561,6 +566,24 @@ const templatesContent = templatesRes.data.content || [];
             alert(`Erro ao salvar template: ${axiosError.response?.data?.detail || axiosError.response?.data?.message || 'Erro desconhecido'}`);
         } finally {
             setIsSavingTemplate(false);
+        }
+    };
+
+    const loadPreview = async () => {
+        if (!editingTemplate) return;
+        setIsLoadingPreview(true);
+        setShowPreview(true);
+        try {
+            const response = await api.get(`/marketing/email-templates/${editingTemplate.id}/preview`, {
+                responseType: 'text'
+            });
+            setPreviewHtml(response.data);
+        } catch (error) {
+            console.error('Error loading preview:', error);
+            alert('Erro ao carregar preview.');
+            setShowPreview(false);
+        } finally {
+            setIsLoadingPreview(false);
         }
     };
 
@@ -1291,6 +1314,37 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                             onChange={event => setEditingTemplate(prev => prev ? ({ ...prev, subject: event.target.value }) : null)}
                                         />
                                     </div>
+
+                                    <div className="space-y-2">
+                                        <div className="flex justify-between items-center">
+                                            <label className="text-[10px] font-bold text-gray-400 uppercase">Preview</label>
+                                            <button
+                                                onClick={() => showPreview ? setShowPreview(false) : loadPreview()}
+                                                disabled={isLoadingPreview}
+                                                className="flex items-center gap-1 px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition disabled:opacity-50"
+                                            >
+                                                {isLoadingPreview ? (
+                                                    <div className="w-3 h-3 border border-indigo-300 border-t-indigo-600 rounded-full animate-spin" />
+                                                ) : (
+                                                    <Eye className="w-3 h-3" />
+                                                )}
+                                                {showPreview ? 'Ocultar Preview' : 'Ver como Cliente'}
+                                            </button>
+                                        </div>
+                                        {showPreview && (
+                                            <div className="border rounded-xl overflow-hidden bg-gray-50">
+                                                <div className="max-h-[350px] overflow-auto">
+                                                    <iframe
+                                                        srcDoc={previewHtml}
+                                                        title="Email Preview"
+                                                        className="w-full min-h-[300px] border-0"
+                                                        sandbox="allow-same-origin"
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
                                             <label className="text-[10px] font-bold text-gray-400 uppercase">Assinatura no E-mail</label>
