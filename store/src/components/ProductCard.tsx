@@ -221,13 +221,13 @@ const isOutOfStock = stockToConsider <= 0;
 
             <div className="p-4 flex flex-col flex-1">
                 {/* Marca em Dourado */}
-                <span className="font-lato text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--dourado-suave)] mb-3 text-center block">
+                <span className="font-lato text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--dourado-suave)] mb-2 text-center block">
                     Ateliê Filhos de Aruanda
                 </span>
 
                 <div className="mb-1 block">
                     <h3
-                        className="font-playfair text-base text-[var(--azul-profundo)] line-clamp-1 h-6 leading-6 text-left group-hover:text-[var(--dourado-suave)] transition-colors duration-300"
+                        className="font-lato text-sm text-[var(--azul-profundo)] font-bold line-clamp-1 leading-5 text-left group-hover:text-[var(--dourado-suave)] transition-colors duration-300"
                         title={product.name || ''}
                     >
                         {product.name || 'Produto'}
@@ -237,12 +237,17 @@ const isOutOfStock = stockToConsider <= 0;
                 <div className="mt-auto">
                     <div className="flex flex-col mb-4">
                         {hasDiscount && (
-                            <span className="text-xs text-gray-400 line-through font-lato">
-                                {originalPriceFormatted}
-                            </span>
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs text-gray-400 line-through font-lato">
+                                    {originalPriceFormatted}
+                                </span>
+                                <span className="text-[10px] font-lato font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-sm">
+                                    -{discountPercentage}%
+                                </span>
+                            </div>
                         )}
                         <div className="flex items-baseline gap-3 mt-0.5">
-                            <span className="font-lato text-xl text-[var(--azul-profundo)] font-bold leading-none">
+                            <span className="font-lato text-lg text-[var(--azul-profundo)] font-bold leading-none">
                                 {priceFormatted}
                             </span>
                         </div>

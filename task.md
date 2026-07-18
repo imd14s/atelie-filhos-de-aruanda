@@ -654,7 +654,7 @@ recommendationEngine.ts (coleta + scoring)
 
 ---
 
-# [] Tarefa: Integração Completa Melhor Envio — Etiquetas, Rastreio e Dashboard
+# [-] Tarefa: Integração Completa Melhor Envio — Etiquetas, Rastreio e Dashboard
 
 ## Metodologia
 - Workflow: BD → tests backend → backend → tests frontend → frontend (fonte da verdade)
@@ -1338,7 +1338,7 @@ Fase 1 — Pipeline de etiqueta + tracking (backend)
 | `OrderDetailPage.test.tsx` | **Modificar** — verificar renderização de tracking |
 
 
-# [] retorna modelo antigo da exibição de preço do produtoCard do projeto store
+# [x] retorna modelo antigo da exibição de preço do produtoCard do projeto store
 
 # [] investigar o motivo de não esta deletando a variavel.
 
@@ -1353,20 +1353,3 @@ Fase 1 — Pipeline de etiqueta + tracking (backend)
 # [] correção futura polling do mercado para na verificação de parcela.
 
 =====================
-
-Funcionalidades implementadas (visão abstrata/usuário):
- [] 1. Gerar etiqueta — sistema executa o POST /generate após o checkout para criar a etiqueta válida por 20 dias
-    - alinhando playload.
- [x] 2. Imprimir etiqueta — gera URL de impressão nos formatos PDF, ZPL ou JPEG
- [x] 3. Pré-visualizar etiqueta — gera URL de preview antes de imprimir
- [x] 4. Capturar código de rastreio automaticamente — após comprar/gerar a etiqueta, o sistema busca o tracking na API e salva no pedido
- [x] 5. Cancelar etiqueta — com verificação se é cancelável e motivo descritivo
- [x] 6. Imprimir DACE — Documento Auxiliar de Conhecimento de Embarque (PDF/ZPL/JPEG)
- [x] 7. Consultar saldo da carteira — exibe saldo disponível no Melhor Envio
- 8. Buscar etiquetas — pesquisa por query nos pedidos do Melhor Envio
- 9. Rastrear envio — consulta status de tracking de uma etiqueta
-10. Informações da etiqueta — consulta dados completos (status, protocolo, tracking)
-11. Atualizar shipping manualmente — admin pode informar código de tracking e URL de label customizada
-12. TrackingPrompt — ao marcar pedido como enviado sem tracking, modal pergunta se deseja informar o código
-13. Links de rastreio na loja — exibe links diretos para Correios e Jadlog no detalhe do pedido
-14. Pipeline automático — ao receber pagamento, executa automaticamente: adicionar ao carrinho → comprar → gerar → imprimir → capturar tracking → salvar
