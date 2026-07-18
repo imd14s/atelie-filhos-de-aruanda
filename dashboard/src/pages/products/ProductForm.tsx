@@ -518,6 +518,45 @@ const loadCategories = useCallback(async () => {
   };
 
   /**
+   * Handles removing a variant immediately — removes from local state
+   * optimistically and calls the DELETE API. If the API call fails, the
+   * variant is restored to state and an error toast is shown. Temp
+   * (unsaved) variants are filtered from state without an API call.
+   * @param variantId - The id of the variant to remove.
+   */
+  const handleRemoveVariant = async (variantId: string) => {
+    const removedVariant = variants.find(variant => variant.id === variantId);
+
+    setVariants(prev => {
+      const updated = prev.filter(variant => variant.id !== variantId);
+      if (parentVariantId && !updated.some(variant => variant.id === parentVariantId)) {
+        if (updated.length > 0) {
+          setParentVariantId(updated[0].id);
+        } else {
+          setParentVariantId(undefined);
+        }
+      }
+      return updated;
+    });
+    setOriginalVariants(prev => prev.filter(variant => variant.id !== variantId));
+
+    if (!id || id === 'new' || variantId.startsWith('temp-')) {
+      return;
+    }
+
+    try {
+      await ProductService.deleteVariant(id, variantId);
+    } catch (error) {
+      console.error('Erro ao remover variante:', error);
+      if (removedVariant) {
+        setVariants(prev => [...prev, removedVariant]);
+        setOriginalVariants(prev => [...prev, { ...removedVariant }]);
+      }
+      addToast('Erro ao remover variante. Tente novamente.', 'error');
+    }
+  };
+
+  /**
    * Handles deleting a review from the backend and updates local state.
    * @param reviewId - The ID of the review to delete.
    */
@@ -649,17 +688,7 @@ const syncVariantsToBackend = async (
   rawParentId: string | undefined,
   resolveUrl: (url: string) => string,
 ): Promise<void> => {
-  const currentIds = new Set(current.filter(variant => variant.id).map(variant => variant.id as string));
-  const removedVariants = original.filter(variant => variant.id && !currentIds.has(variant.id));
-
-  for (const removed of removedVariants) {
-    try {
-      await ProductService.deleteVariant(productId, removed.id as string);
-    } catch (deleteError) {
-      console.error('Erro ao remover variante', removed.id, deleteError);
-      throw deleteError;
-    }
-  }
+  // Deletion is now handled immediately by handleRemoveVariant, not deferred here.
 
   const newVariants = current.filter(variant => !variant.id || variant.id.startsWith('temp-'));
   for (const created of newVariants) {
@@ -1308,6 +1337,7 @@ const errorObj = error as Error;
               onChange={handleVariantsChange}
               onEdit={handleEditVariant}
               onSetParent={setParentVariantId}
+              onRemove={handleRemoveVariant}
             />
           </div>
         </div>
