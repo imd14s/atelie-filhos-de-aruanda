@@ -6,6 +6,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.dto.order.OrderReverseLabelResponse;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
@@ -22,6 +23,7 @@ public class ReverseLogisticsService {
 	private final OrderRepository orderRepository;
 	private final ServiceOrchestrator orchestrator;
 
+	@Transactional
 	public OrderReverseLabelResponse createReverseLabel(UUID orderId, Integer serviceId) {
 		Order order = orderRepository.findById(orderId.toString())
 				.orElseThrow(() -> new NotFoundException("Pedido não encontrado para logística reversa: " + orderId));
@@ -32,8 +34,17 @@ public class ReverseLogisticsService {
 
 		if (result.success()) {
 			Map<String, Object> payload = result.payload();
-			return OrderReverseLabelResponse.builder().trackingCode((String) payload.get("tracking_code"))
-					.labelUrl((String) payload.get("label_url")).error(false).message("Etiqueta gerada com sucesso")
+			String trackingCode = (String) payload.get("tracking_code");
+			String labelUrl = (String) payload.get("label_url");
+			if (trackingCode != null) {
+				order.setReverseTrackingCode(trackingCode);
+			}
+			if (labelUrl != null) {
+				order.setLabelUrlMe(labelUrl);
+			}
+			orderRepository.save(order);
+			return OrderReverseLabelResponse.builder().trackingCode(trackingCode)
+					.labelUrl(labelUrl).error(false).message("Etiqueta gerada com sucesso")
 					.build();
 		} else {
 			return OrderReverseLabelResponse.builder().error(true).message((String) result.payload().get("message"))

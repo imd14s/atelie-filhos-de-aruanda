@@ -84,6 +84,16 @@ return jpaRepository.findByOrderNumberAndSource(orderNumber, source).map(entity 
 	}
 
 	@Override
+	public Optional<Order> findByShippingIdExternal(String shippingIdExternal) {
+		return jpaRepository.findByShippingIdExternal(shippingIdExternal).map(entity -> toDomain(entity));
+	}
+
+	@Override
+	public Optional<Order> findByTrackingCode(String trackingCode) {
+		return jpaRepository.findByTrackingCode(trackingCode).map(entity -> toDomain(entity));
+	}
+
+	@Override
 	public List<Order> findByUserIdOrderByCreatedAtDesc(String userId) {
 		return jpaRepository.findDistinctByUserIdOrderByCreatedAtDesc(UUID.fromString(userId)).stream()
 				.map(entity -> toDomain(entity)).collect(Collectors.toList());

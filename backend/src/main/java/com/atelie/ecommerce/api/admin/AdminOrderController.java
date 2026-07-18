@@ -135,11 +135,33 @@ public class AdminOrderController {
 	}
 
 	/**
+	 * Lista transportadoras disponíveis na conta Melhor Envio.
+	 */
+	@GetMapping("/melhor-envio/companies")
+	public ResponseEntity<java.util.List<Map<String, Object>>> getCompanies() {
+		return ResponseEntity.ok(melhorEnvioAdminService.getCompanies());
+	}
+
+	/**
 	 * Salva a configuração do remetente no SystemConfig (chave MELHOR_ENVIO_SELLER).
 	 * O admin pode editar manualmente os campos buscados da API ou digitar do zero.
+	 * Valida campos obrigatórios antes de persistir.
 	 */
 	@PostMapping("/melhor-envio/seller-config")
 	public ResponseEntity<Map<String, String>> saveSellerConfig(@RequestBody Map<String, Object> config) {
+		String name = (String) config.get("name");
+		String cep = (String) config.get("cep");
+		if (name == null || name.isBlank()) {
+			return ResponseEntity.badRequest().body(Map.of("error", "Nome do remetente é obrigatório"));
+		}
+		if (cep == null || cep.isBlank()) {
+			return ResponseEntity.badRequest().body(Map.of("error", "CEP do remetente é obrigatório"));
+		}
+		String document = (String) config.get("document");
+		String companyDocument = (String) config.get("company_document");
+		if ((document == null || document.isBlank()) && (companyDocument == null || companyDocument.isBlank())) {
+			return ResponseEntity.badRequest().body(Map.of("error", "CPF ou CNPJ do remetente é obrigatório"));
+		}
 		dynamicConfigService.saveMap("MELHOR_ENVIO_SELLER", config);
 		return ResponseEntity.ok(Map.of("status", "saved"));
 	}

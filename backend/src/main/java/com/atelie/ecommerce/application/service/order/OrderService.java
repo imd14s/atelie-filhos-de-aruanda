@@ -659,10 +659,18 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 			throw new IllegalStateException("Pedido não utiliza Melhor Envio");
 		}
 
-		shippingAutomationService.automateShipping(order);
+		shippingAutomationService.automateShipping(order, false);
 
 		String labelUrl = order.getLabelUrlMe();
 		orderRepository.save(order);
+
+		if (labelUrl == null || labelUrl.isBlank()) {
+			log.error("Falha ao gerar etiqueta para o pedido {}. LabelUrl não foi gerada. Verifique se o CEP do vendedor está configurado e se os produtos têm dimensões.", orderId);
+			throw new com.atelie.ecommerce.domain.exception.ShippingException(
+					"Falha ao gerar etiqueta para o pedido " + order.getId() + ". "
+					+ "A URL da etiqueta não foi retornada. Verifique os logs do servidor.");
+		}
+
 		return labelUrl;
 	}
 

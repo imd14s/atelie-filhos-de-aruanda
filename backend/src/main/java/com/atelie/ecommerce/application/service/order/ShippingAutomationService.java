@@ -7,7 +7,9 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.order.model.Order;
@@ -18,6 +20,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Service
+@Transactional
 public class ShippingAutomationService {
 
 	private static final Logger log = LoggerFactory.getLogger(ShippingAutomationService.class);
@@ -28,6 +31,9 @@ public class ShippingAutomationService {
 	private final OrderRepository orderRepository;
 	private final ServiceProviderConfigGateway providerConfigGateway;
 
+	@Value("${app.melhorenvio.seller-cep:}")
+	private String defaultSellerCep;
+
 	public ShippingAutomationService(ShippingGateway shippingGateway, DynamicConfigService configService,
 			OrderRepository orderRepository, ServiceProviderConfigGateway providerConfigGateway) {
 		this.shippingGateway = shippingGateway;
@@ -36,7 +42,24 @@ public class ShippingAutomationService {
 		this.providerConfigGateway = providerConfigGateway;
 	}
 
+	/**
+	 * Convenience method for backward compatibility. Defaults to automatic mode
+	 * (post-payment invocation).
+	 */
 	public void automateShipping(Order order) {
+		automateShipping(order, true);
+	}
+
+	/**
+	 * Executes the shipping automation pipeline (addToCart → checkout → generate
+	 * → print → fetchTracking). Called both automatically (post-payment) and
+	 * manually (admin button).
+	 *
+	 * @param order       the order to process
+	 * @param isAutomatic true when called automatically after payment;
+	 *                    false when called manually by the admin
+	 */
+	public void automateShipping(Order order, boolean isAutomatic) {
 		if (com.atelie.ecommerce.domain.order.model.OrderStatus.PAID != order.getStatus()) {
 			log.info("Pedido {} com status {}. Automação de frete aguardando confirmação de pagamento.", order.getId(),
 					order.getStatus());
@@ -58,10 +81,14 @@ public class ShippingAutomationService {
 			return;
 		}
 
-		boolean autoGenerateLabel = isAutoGenerateLabelEnabled();
-		if (!autoGenerateLabel) {
-			log.info("Automação de frete desativada (autoGenerateLabel=false).");
-			return;
+		// Only check autoGenerateLabel flag when called from the automatic
+		// post-payment flow. Manual generation (admin button) always proceeds.
+		if (isAutomatic) {
+			boolean autoGenerateLabel = isAutoGenerateLabelEnabled();
+			if (!autoGenerateLabel) {
+				log.info("Automação de frete desativada (autoGenerateLabel=false).");
+				return;
+			}
 		}
 
 		try {
@@ -73,7 +100,7 @@ public class ShippingAutomationService {
 				Map<String, Object> defaultSeller = new HashMap<>();
 				defaultSeller.put("name", "Ateliê Filhos de Aruanda");
 				defaultSeller.put("email", "contato@ateliefilhosdearuanda.com.br");
-				defaultSeller.put("cep", "");
+				defaultSeller.put("cep", defaultSellerCep);
 				defaultSeller.put("phone", "");
 				defaultSeller.put("document", "");
 				defaultSeller.put("address", "");
@@ -129,6 +156,9 @@ public class ShippingAutomationService {
 
 		} catch (Exception exception) {
 			log.error("Falha na automação de frete para o pedido {}: {}", order.getId(), exception.getMessage());
+			if (!isAutomatic) {
+				throw exception;
+			}
 		}
 	}
 

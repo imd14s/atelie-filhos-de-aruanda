@@ -242,7 +242,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			String baseUrl = authService.getBaseUrl(providerName);
 
 			String originZipCode = DriverConfigReader.requireString(config, "zipCode");
-			log.info("[DEBUG] Melhor Envio - CEP de origem: {}", originZipCode);
+			log.info(" Melhor Envio - CEP de origem: {}", originZipCode);
 
 			String destinationZipCode = (String) request.get("cep");
 			List<Map<String, Object>> items = (List<Map<String, Object>>) request.getOrDefault("items",
@@ -307,15 +307,15 @@ public class MelhorEnvioDriver implements ServiceDriver {
 						productEntry.put("quantity", quantity);
 						productsPayload.add(productEntry);
 
-						log.info("[DEBUG] Item: {}, Peso Unit (kg): {}, Dimensoes (cm): {}x{}x{}, Qtd: {}",
+						log.info(" Item: {}, Peso Unit (kg): {}, Dimensoes (cm): {}x{}x{}, Qtd: {}",
 								product.getTitle(), weightKg, width, height, length, quantity);
 					} else {
-						log.warn("[DEBUG] Produto ID {} nao encontrado para calculo de frete.", productId);
+						log.warn(" Produto ID {} nao encontrado para calculo de frete.", productId);
 					}
 				}
 			}
 
-			log.info("[DEBUG] Total de produtos individuais: {}, Peso Total (g): {}",
+			log.info(" Total de produtos individuais: {}, Peso Total (g): {}",
 					productsPayload.size(), totalWeightGrams);
 
 			List<Map<String, Object>> consolidatedVolumes;
@@ -331,10 +331,33 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			apiRequest.put("to", Map.of("postal_code", destinationZipCode));
 			apiRequest.put("products", consolidatedVolumes);
 
-			log.info("[DEBUG] Melhor Envio - Volumes consolidados ({}) para API: {}", consolidatedVolumes.size(), apiRequest);
+			// M1 — Filter by specific service IDs if provided in the request
+			if (request.containsKey("services")) {
+				Object services = request.get("services");
+				if (services instanceof String) {
+					apiRequest.put("services", services);
+				} else if (services instanceof List) {
+					apiRequest.put("services", String.join(",",
+							((List<?>) services).stream().map(Object::toString).collect(Collectors.toList())));
+				}
+			}
+
+			// M2 — Pass receipt/own_hand options from request if present
+			Map<String, Object> calcOptions = new HashMap<>();
+			if (request.containsKey("receipt")) {
+				calcOptions.put("receipt", request.get("receipt"));
+			}
+			if (request.containsKey("own_hand")) {
+				calcOptions.put("own_hand", request.get("own_hand"));
+			}
+			if (!calcOptions.isEmpty()) {
+				apiRequest.put("options", calcOptions);
+			}
+
+			log.info(" Melhor Envio - Volumes consolidados ({}) para API: {}", consolidatedVolumes.size(), apiRequest);
 
 			List<Map<String, Object>> responses = melhorEnvioClient.calculate(baseUrl, token, apiRequest);
-			log.info("[DEBUG] Melhor Envio - Respostas recebidas ({}): {}", responses.size(),
+			log.info(" Melhor Envio - Respostas recebidas ({}): {}", responses.size(),
 					responses.stream().map(apiResponse -> apiResponse.get("name")).collect(Collectors.toList()));
 
 			BigDecimal subtotal = DriverConfigReader.requireMoney(request.get("subtotal"), "subtotal");
@@ -356,21 +379,33 @@ public class MelhorEnvioDriver implements ServiceDriver {
                 }
             }
 
-            BigDecimal originalPrice = toBigDecimal(apiResponse.get("price"));
+            BigDecimal originalPrice = toBigDecimal(
+                apiResponse.getOrDefault("custom_price", apiResponse.get("price")));
+            Object rawDeliveryTime = apiResponse.getOrDefault(
+                "custom_delivery_time", apiResponse.get("delivery_time"));
 
-						boolean isFree = false;
-						if (rules != null && !rules.isEmpty()) {
-							RouteContext routeCtx = new RouteContext("BR", destinationZipCode, subtotal, request);
-							isFree = rules.values().stream().map(Object::toString)
-									.anyMatch(spel -> ruleMatcher.matches(routeCtx, spel).matched());
-						}
+            // Generate deterministic fallback id when API returns null
+            String optionId;
+            Object rawId = apiResponse.get("id");
+            if (rawId == null || rawId.toString().isBlank()) {
+                optionId = "hash_" + Integer.toHexString(name.hashCode());
+            } else {
+                optionId = rawId.toString();
+            }
 
-						option.put("name", name);
-						option.put("price", isFree ? BigDecimal.ZERO : originalPrice);
-						option.put("original_price", originalPrice);
-      option.put("delivery_time", apiResponse.get("delivery_time"));
-      option.put("id", apiResponse.get("id"));
-      option.put("free_shipping", isFree);
+            boolean isFree = false;
+            if (rules != null && !rules.isEmpty()) {
+                RouteContext routeCtx = new RouteContext("BR", destinationZipCode, subtotal, request);
+                isFree = rules.values().stream().map(Object::toString)
+                    .anyMatch(spel -> ruleMatcher.matches(routeCtx, spel).matched());
+            }
+
+            option.put("name", name);
+            option.put("price", isFree ? BigDecimal.ZERO : originalPrice);
+            option.put("original_price", originalPrice);
+            option.put("delivery_time", rawDeliveryTime);
+            option.put("id", optionId);
+            option.put("free_shipping", isFree);
 						return option;
 					}).collect(Collectors.toList());
 
@@ -388,7 +423,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			return result;
 
         } catch (Exception exception) {
-            log.error("[DEBUG] Erro no calculo de frete Melhor Envio: {}", exception.getMessage(), exception);
+            log.error(" Erro no calculo de frete Melhor Envio: {}", exception.getMessage(), exception);
             return error(exception.getMessage());
         }
 	}
@@ -493,7 +528,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			volumeEntry.put("quantity", 1);
 			volumes.add(volumeEntry);
 
-			log.info("[DEBUG] Volume {}: {}kg, dimensoes: {}x{}x{}cm",
+			log.info(" Volume {}: {}kg, dimensoes: {}x{}x{}cm",
 					(volumes.size()), volWeight.setScale(1, BigDecimal.ROUND_HALF_UP), bagW, bagH, bagL);
 		}
 

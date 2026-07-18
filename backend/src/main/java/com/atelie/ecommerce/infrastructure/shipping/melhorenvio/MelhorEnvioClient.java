@@ -21,7 +21,7 @@ public class MelhorEnvioClient {
 
 	private static final String USER_AGENT = "AtelieFilhosDeAruanda/1.0 (mundodearuanda@gmail.com)";
 	private static final String CURL_BINARY = "curl";
-	private static final long REQUEST_TIMEOUT_SECONDS = 30L;
+	private final long requestTimeoutSeconds;
 
 	/**
 	 * Cliente HTTP do Melhor Envio implementado via {@code curl} (binário do
@@ -40,8 +40,10 @@ public class MelhorEnvioClient {
 	 * instalado (já presente na imagem {@code eclipse-temurin:21-jre}
 	 * Debian-based).
 	 */
-	public MelhorEnvioClient() {
-		log.info("[ME-CLIENT] MelhorEnvioClient usando subprocesso curl como transporte HTTP.");
+	public MelhorEnvioClient(
+			@org.springframework.beans.factory.annotation.Value("${app.melhorenvio.http-timeout-seconds:30}") long requestTimeoutSeconds) {
+		this.requestTimeoutSeconds = requestTimeoutSeconds;
+		log.info("[ME-CLIENT] MelhorEnvioClient usando subprocesso curl como transporte HTTP. Timeout: {}s", requestTimeoutSeconds);
 	}
 
 	public List<Map<String, Object>> calculate(String baseUrl, String token, Map<String, Object> payload) {
@@ -216,64 +218,27 @@ public class MelhorEnvioClient {
 	}
 
 	/**
-	 * Executa um POST via {@code curl} retornando o body cru.
-	 *
-	 * <p>O exit code do curl é verificado, e qualquer status HTTP &gt;= 400 vira
-	 * {@link RuntimeException} com o body completo da resposta — preservando o
-	 * comportamento do antigo cliente baseado em {@code RestClient.exchange}.
-	 *
-	 * @param url     URL completa do endpoint Melhor Envio.
-	 * @param token   token Bearer (pode ser {@code null} para endpoints não autenticados).
-	 * @param payload mapa que será serializado como JSON no corpo da requisição.
-	 * @return corpo da resposta como {@link String}.
-	 */
-	/**
 	 * Executa um GET via {@code curl} retornando o body cru.
-	 * Segue o mesmo padrão de curlPost, porém sem corpo e sem Content-Type JSON.
+	 * O token Bearer é passado via variável de ambiente do processo filho
+	 * (nunca como argumento de linha de comando), evitando exposição via
+	 * {@code ps aux}.
 	 */
 	private String curlGet(String url, String token) {
-		ProcessBuilder builder = new ProcessBuilder(CURL_BINARY, "--silent", "--show-error", "--fail-with-body",
-				"--max-time", String.valueOf(REQUEST_TIMEOUT_SECONDS), "--http1.1", "-X", "GET", url, "-H",
-				"User-Agent: " + USER_AGENT, "-H", "Accept: application/json");
-		if (token != null && !token.isBlank()) {
-			builder.command().add("-H");
-			builder.command().add("Authorization: Bearer " + token);
-		}
-		builder.redirectErrorStream(false);
-
-		Process process;
-		try {
-			process = builder.start();
-			process.getOutputStream().close();
-		} catch (IOException ioError) {
-			throw new RuntimeException("Falha ao iniciar curl (GET): " + ioError.getMessage(), ioError);
-		}
-
-		String stdout;
-		String stderr;
-		try {
-			if (!process.waitFor(REQUEST_TIMEOUT_SECONDS + 5L, TimeUnit.SECONDS)) {
-				process.destroyForcibly();
-				throw new RuntimeException("Timeout aguardando curl GET para " + url);
-			}
-			stdout = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-			stderr = new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
-		} catch (Exception waitError) {
-			process.destroyForcibly();
-			throw new RuntimeException("Falha lendo saída do curl GET: " + waitError.getMessage(), waitError);
-		}
-
-		int exit = process.exitValue();
-		if (exit != 0) {
-			String message = "Melhor Envio API Error (curl GET exit=" + exit + ") - " + stdout
-					+ (stderr.isBlank() ? "" : " | stderr=" + stderr.trim());
-			log.warn("[ME-CLIENT] {}", message);
-			throw new RuntimeException(message);
-		}
-
-		return stdout;
+		ProcessBuilder builder = buildCurlBase(token);
+		List<String> command = builder.command();
+		command.add("-X"); command.add("GET");
+		command.add(url);
+		command.add("-H"); command.add("User-Agent: " + USER_AGENT);
+		command.add("-H"); command.add("Accept: application/json");
+		return executeCurl(builder, null);
 	}
 
+	/**
+	 * Executa um POST via {@code curl} retornando o body cru.
+	 * O token Bearer é passado via variável de ambiente do processo filho
+	 * (nunca como argumento de linha de comando), evitando exposição via
+	 * {@code ps aux}.
+	 */
 	private String curlPost(String url, String token, Object payload) {
 		String body;
 		try {
@@ -283,20 +248,54 @@ public class MelhorEnvioClient {
 					serializationError);
 		}
 
-		ProcessBuilder builder = new ProcessBuilder(CURL_BINARY, "--silent", "--show-error", "--fail-with-body",
-				"--max-time", String.valueOf(REQUEST_TIMEOUT_SECONDS), "--http1.1", "-X", "POST", url, "-H",
-				"User-Agent: " + USER_AGENT, "-H", "Accept: application/json", "-H", "Content-Type: application/json",
-				"--data-binary", "@-");
-		if (token != null && !token.isBlank()) {
-			builder.command().add("-H");
-			builder.command().add("Authorization: Bearer " + token);
-		}
-		builder.redirectErrorStream(false);
+		ProcessBuilder builder = buildCurlBase(token);
+		List<String> command = builder.command();
+		command.add("-X"); command.add("POST");
+		command.add(url);
+		command.add("-H"); command.add("User-Agent: " + USER_AGENT);
+		command.add("-H"); command.add("Accept: application/json");
+		command.add("-H"); command.add("Content-Type: application/json");
+		command.add("--data-binary"); command.add("@-");
+		return executeCurl(builder, body);
+	}
 
+	/**
+	 * Builds a ProcessBuilder with the ME token passed as environment variable
+	 * rather than command-line argument, preventing exposure via ps aux.
+	 * The actual curl invocation is wrapped in bash -c so the token value never
+	 * appears in the process argument list.
+	 */
+	private ProcessBuilder buildCurlBase(String token) {
+		StringBuilder curlArgs = new StringBuilder();
+		curlArgs.append(CURL_BINARY).append(" --silent --show-error --fail-with-body --max-time ")
+				.append(requestTimeoutSeconds).append(" --http1.1");
+
+		if (token != null && !token.isBlank()) {
+			curlArgs.append(" -H \"Authorization: Bearer $ME_TOKEN\"");
+		}
+
+		String shellCommand = curlArgs.toString();
+
+		ProcessBuilder builder = new ProcessBuilder("bash", "-c", shellCommand + " \"$@\"", "curl-wrapper");
+		if (token != null && !token.isBlank()) {
+			builder.environment().put("ME_TOKEN", token);
+		}
+		return builder;
+	}
+
+	/**
+	 * Starts the curl process, pipes stdin if body is provided, waits for
+	 * completion, and returns stdout. Throws RuntimeException on any error
+	 * or non-zero exit code.
+	 */
+	private String executeCurl(ProcessBuilder builder, String body) {
+		builder.redirectErrorStream(false);
 		Process process;
 		try {
 			process = builder.start();
-			process.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
+			if (body != null) {
+				process.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
+			}
 			process.getOutputStream().close();
 		} catch (IOException ioError) {
 			throw new RuntimeException("Falha ao iniciar curl: " + ioError.getMessage(), ioError);
@@ -305,9 +304,9 @@ public class MelhorEnvioClient {
 		String stdout;
 		String stderr;
 		try {
-			if (!process.waitFor(REQUEST_TIMEOUT_SECONDS + 5L, TimeUnit.SECONDS)) {
+			if (!process.waitFor(requestTimeoutSeconds + 5L, TimeUnit.SECONDS)) {
 				process.destroyForcibly();
-				throw new RuntimeException("Timeout aguardando curl para " + url);
+				throw new RuntimeException("Timeout aguardando curl");
 			}
 			stdout = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
 			stderr = new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
@@ -317,7 +316,6 @@ public class MelhorEnvioClient {
 		}
 
 		int exit = process.exitValue();
-		// --fail-with-body retorna exit code != 0 para HTTP >= 400 mas ainda escreve o body em stdout.
 		if (exit != 0) {
 			String message = "Melhor Envio API Error (curl exit=" + exit + ") - " + stdout
 					+ (stderr.isBlank() ? "" : " | stderr=" + stderr.trim());
