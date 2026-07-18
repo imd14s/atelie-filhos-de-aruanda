@@ -150,7 +150,7 @@ public class ProductVariantService {
    */
   @Transactional
   public ProductVariant update(UUID productId, UUID variantId, UpdateVariantRequest request) {
-    productRepository.findById(productId)
+    ProductEntity product = productRepository.findById(productId)
         .orElseThrow(() -> new NotFoundException("Product not found"));
 
     ProductVariantEntity variant = variantRepository.findByIdWithLock(variantId)
@@ -172,6 +172,7 @@ public class ProductVariantService {
     if (Boolean.TRUE.equals(request.isMain())) {
       variantRepository.resetMainVariant(productId);
       variant.setIsMain(true);
+      product.setParentVariantId(variantId);
     }
 
     if (request.title() != null) {
@@ -368,7 +369,10 @@ public class ProductVariantService {
 			productVariants.stream()
 					.filter(remaining -> !remaining.getId().equals(variantId))
 					.findFirst()
-					.ifPresent(nextMain -> nextMain.setIsMain(true));
+					.ifPresent(nextMain -> {
+						nextMain.setIsMain(true);
+						product.setParentVariantId(nextMain.getId());
+					});
 		}
 
 		List<String> mediaUrls = variantEntity.getMedia().stream()

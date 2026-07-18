@@ -901,15 +901,11 @@ variants: finalVariants.map(variant => {
           // idx_product_variant_main (409).
           await syncVariantsToBackend(id, originalVariants, finalVariants, rawParentId, resolveUrl);
 
-          // Product-level metadata only. Variant fields (title/price/etc) and
-          // media go via the granular flow above.
+          // Product-level metadata only. Variant parentVariantId and isMain
+          // are handled by the backend delete() and update() methods.
           const productMetadata = toPatchPayload({
             category: finalCategoryId,
             active: true,
-            parentVariantId: (rawParentId && !rawParentId.startsWith('temp-')
-                && finalVariants.some(variant => variant.id === rawParentId))
-              ? rawParentId
-              : undefined,
           } as Partial<CreateProductDTO>, []);
           await ProductService.patch(id, productMetadata);
 

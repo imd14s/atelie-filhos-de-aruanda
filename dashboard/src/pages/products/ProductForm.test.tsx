@@ -484,7 +484,7 @@ it('should allow empty SKU as it is managed by backend', async () => {
 
     expect(ProductService.patch).toHaveBeenCalledWith(
       'p-swap',
-      expect.objectContaining({ parentVariantId: 'v-new-main' })
+      expect.objectContaining({ active: true, category: expect.any(String) })
     );
   });
 
