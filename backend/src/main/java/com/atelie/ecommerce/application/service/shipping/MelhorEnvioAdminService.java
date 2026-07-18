@@ -94,35 +94,14 @@ public class MelhorEnvioAdminService {
         }
     }
 
-    // Reason IDs for label cancellation per Melhor Envio API docs
-    private static final Map<String, Integer> CANCEL_REASONS = Map.of(
-            "arrependimento", 1,
-            "erro_endereco", 2,
-            "desistencia", 3,
-            "produto_indisponivel", 4,
-            "outro", 5
-    );
-
     /**
-     * Maps a free-text description to the nearest Melhor Envio reason_id.
-     * Defaults to reason_id=2 (erro no endereço / desistência) when no keyword matches.
+     * Cancels a label. Per Melhor Envio API docs, reason_id must always be 2.
      */
-    private int resolveCancelReasonId(String description) {
-        if (description == null) return 2;
-        String lower = description.toLowerCase();
-        if (lower.contains("arrepend") || lower.contains("desist")) return 1;
-        if (lower.contains("endere") || lower.contains("cep")) return 2;
-        if (lower.contains("produto") || lower.contains("estoque")) return 4;
-        if (lower.contains("outro") || lower.contains("outros")) return 5;
-        return 3; // default: desistência
-    }
-
     public Map<String, Object> cancelLabel(String orderId, String description) {
         try {
             String token = authService.getValidToken(PROVIDER_NAME);
             String baseUrl = authService.getBaseUrl(PROVIDER_NAME);
-            int reasonId = resolveCancelReasonId(description);
-            Map<String, Object> payload = Map.of("order", Map.of("id", orderId, "reason_id", reasonId, "description", description));
+            Map<String, Object> payload = Map.of("order", Map.of("id", orderId, "reason_id", 2, "description", description));
             return client.cancel(baseUrl, token, payload);
         } catch (Exception exception) {
             log.error("Erro ao cancelar etiqueta {}: {}", orderId, exception.getMessage());

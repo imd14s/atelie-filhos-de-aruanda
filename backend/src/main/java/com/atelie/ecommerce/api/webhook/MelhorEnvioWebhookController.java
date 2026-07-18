@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.api.webhook;
 
+import java.util.Base64;
 import java.util.Map;
 
 import javax.crypto.Mac;
@@ -121,27 +122,23 @@ public class MelhorEnvioWebhookController {
                     HMAC_ALGORITHM);
             hmac.init(keySpec);
             byte[] computed = hmac.doFinal(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            String computedHex = bytesToHex(computed);
-            return computedHex.equalsIgnoreCase(signature.trim());
+            String computedBase64 = Base64.getEncoder().encodeToString(computed);
+            return computedBase64.equals(signature.trim());
         } catch (Exception cryptoError) {
             log.error("HMAC validation error: {}", cryptoError.getMessage());
             return false;
         }
     }
 
-    private static String bytesToHex(byte[] bytes) {
-        StringBuilder hexString = new StringBuilder(bytes.length * 2);
-        for (byte byteItem : bytes) {
-            hexString.append(String.format("%02x", byteItem));
-        }
-        return hexString.toString();
-    }
-
     private static String sha256Hex(String input) {
         try {
             java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            return bytesToHex(hash);
+            StringBuilder hexString = new StringBuilder(hash.length * 2);
+            for (byte byteItem : hash) {
+                hexString.append(String.format("%02x", byteItem));
+            }
+            return hexString.toString();
         } catch (Exception cryptoError) {
             return "";
         }

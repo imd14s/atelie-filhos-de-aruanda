@@ -568,6 +568,58 @@ Emails de notificação de novo contato (`ADMIN_NEW_CONTACT`) nunca chegavam ao 
 
 ---
 
+## Fix - Auditoria Melhor Envio: 4 falhas críticas + 1 alta corrigidas (2026-07-18)
+
+### Problemas Identificados (Auditoria)
+
+1. **[CRÍTICO] Webhook: nomes de eventos errados** — Código esperava `tracking_updated`, `label_generated`, `label_canceled`. API envia `order.created`, `order.generated`, `order.posted`, `order.delivered`, `order.cancelled`, `order.undelivered`, etc. (prefixo `order.`). Webhooks chegavam mas caíam no `default` (apenas log) — nenhum status de pedido era atualizado.
+
+2. **[CRÍTICO] Base URL de produção com `www.`** — Código usava `https://www.melhorenvio.com.br`. Documentação oficial: `https://melhorenvio.com.br` (sem `www.`). Todas as requisições de produção iam para domínio potencialmente incorreto.
+
+3. **[CRÍTICO] Cancelamento: `reason_id` variável** — Código mapeava descrição para reason_ids 1-5. Documentação exige `reason_id` **sempre 2**.
+
+4. **[CRÍTICO] HMAC Signature: hex vs base64** — Código convertia HMAC-SHA256 para hex string. API envia assinatura em **base64** (`X-ME-Signature`). Toda validação de webhook falhava se `webhookSecret` estivesse configurado.
+
+5. **[ALTO] Cotação enviava volumes consolidados como `products`** — O driver consolidava múltiplos produtos em volumes (pacotes) e enviava no campo `products` da API. A API espera itens individuais com dimensões unitárias no modo "Cotação por Produtos". Resultava em preço incorreto.
+
+### Causa Raiz
+
+Falta de alinhamento entre implementação e documentação oficial da API Melhor Envio. Nenhum dos endpoints foi validado contratualmente contra a spec oficial durante o desenvolvimento original.
+
+### Correção
+
+1. **MelhorEnvioWebhookService.java** — Switch-case substituído para eventos `order.created`, `order.generated`, `order.posted`, `order.delivered`, `order.cancelled`, `order.undelivered`, `order.pending`, `order.suspended`, `order.paused`. Cada evento mapeia para o status correto do pedido.
+
+2. **MelhorEnvioAuthService.java** — Base URL de produção: removido `www.`.
+
+3. **MelhorEnvioAdminService.java** — Cancelamento: `reason_id` fixo em 2. Removido `CANCEL_REASONS` map e `resolveCancelReasonId()`.
+
+4. **MelhorEnvioWebhookController.java** — `validateHmac()`: substituído `bytesToHex()` por `Base64.getEncoder().encodeToString()`. Removido método `bytesToHex()` (apenas para HMAC; `sha256Hex` para idempotency mantido com hex inline).
+
+5. **MelhorEnvioDriver.java** — `executeCalculate()`: removida consolidação em volumes (`consolidateIntoVolumes()`). Agora envia `products` como lista de itens individuais com dimensões unitárias. Validação de peso máximo (30kg) mantida por item. Métodos não utilizados (`consolidateIntoVolumes`, `safeInsuranceValue`, `estimateBoxDimensions`, `estimateMixedBoxDimensions`) removidos.
+
+### Arquivos Modificados
+
+- `backend/.../application/service/webhook/MelhorEnvioWebhookService.java`
+- `backend/.../api/webhook/MelhorEnvioWebhookController.java`
+- `backend/.../application/service/shipping/MelhorEnvioAuthService.java`
+- `backend/.../application/service/shipping/MelhorEnvioAdminService.java`
+- `backend/.../infrastructure/service/shipping/MelhorEnvioDriver.java`
+- `backend/.../test/.../webhook/MelhorEnvioWebhookServiceDDTTest.java`
+- `backend/.../test/.../webhook/MelhorEnvioWebhookControllerDDTTest.java`
+
+### Validação
+
+- Compilação: `mvn compile` — OK
+- PMD: `mvn pmd:check` — 0 violações
+- Testes de shipping: `MelhorEnvio*DDTTest, MelhorEnvio*ValidationTest, Shipping*DDTTest, ShippingAutomation*DDTTest` — **178/178 testes, 0 falhas**
+
+### Lição
+
+Documentação de API de terceiros deve ser a **fonte de verdade** para nomes de eventos, formatos de assinatura, parâmetros de payload e URLs. Sempre extrair um fixture de contrato (ex: webhook payload real, HMAC em base64) durante o desenvolvimento e usá-lo nos testes. Nunca assumir formato de valores como hex vs base64 — a documentação explícita ou um exemplo real são a única fonte confiável.
+
+---
+
 ## Chore - Configuração de proteção npm contra ataques na cadeia de suprimentos (2026-05-29)
 
 ### Problema Identificado

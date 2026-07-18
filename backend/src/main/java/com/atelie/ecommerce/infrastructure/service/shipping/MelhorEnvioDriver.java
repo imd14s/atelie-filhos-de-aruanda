@@ -318,18 +318,22 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			log.info(" Total de produtos individuais: {}, Peso Total (g): {}",
 					productsPayload.size(), totalWeightGrams);
 
-			List<Map<String, Object>> consolidatedVolumes;
-			try {
-				consolidatedVolumes = consolidateIntoVolumes(productsPayload);
-			} catch (IllegalStateException weightException) {
-				// Peso excede limite de 30kg por volume
-				return error(weightException.getMessage());
+			// Validate max weight per item (30kg per Melhor Envio API limit)
+			for (Map<String, Object> prod : productsPayload) {
+				BigDecimal itemWeight = toBigDecimal(prod.get("weight"));
+				Object qtyObj = prod.get("quantity");
+				int itemQty = qtyObj instanceof Number qtyNum ? qtyNum.intValue() : 1;
+				BigDecimal totalItemWeight = itemWeight.multiply(BigDecimal.valueOf(itemQty));
+				if (totalItemWeight.compareTo(new BigDecimal("30.0")) > 0) {
+					return error("Peso do item (" + totalItemWeight.setScale(1, BigDecimal.ROUND_HALF_UP)
+							+ "kg) excede limite de 30kg por volume");
+				}
 			}
 
 			Map<String, Object> apiRequest = new HashMap<>();
 			apiRequest.put("from", Map.of("postal_code", originZipCode));
 			apiRequest.put("to", Map.of("postal_code", destinationZipCode));
-			apiRequest.put("products", consolidatedVolumes);
+			apiRequest.put("products", productsPayload);
 
 			// M1 — Filter by specific service IDs if provided in the request
 			if (request.containsKey("services")) {
@@ -354,7 +358,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
 				apiRequest.put("options", calcOptions);
 			}
 
-			log.info(" Melhor Envio - Volumes consolidados ({}) para API: {}", consolidatedVolumes.size(), apiRequest);
+			log.info(" Melhor Envio - Products ({}) para API: {}", productsPayload.size(), apiRequest);
 
 			List<Map<String, Object>> responses = melhorEnvioClient.calculate(baseUrl, token, apiRequest);
 			log.info(" Melhor Envio - Respostas recebidas ({}): {}", responses.size(),
@@ -428,139 +432,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
         }
 	}
 
-	/**
-	 * Splits products into volumes respecting the API max weight per volume (30kg).
-	 * Each volume is filled greedily until adding the next item would exceed
-	 * the limit. If a single item already exceeds 30kg alone, it goes in its own volume.
-	 *
-	 * @param productsPayload product entries with weight, dimensions, insurance
-	 * @return list of volume entries with id, dimensions, weight, insurance_value
-	 */
-	private List<Map<String, Object>> consolidateIntoVolumes(List<Map<String, Object>> productsPayload) {
-		final BigDecimal maxKgPerVolume = new BigDecimal("30.0");
 
-		List<Map<String, Object>> volumes = new java.util.ArrayList<>();
-		List<Map<String, Object>> remaining = new java.util.ArrayList<>(productsPayload);
-
-		while (!remaining.isEmpty()) {
-			BigDecimal volWeight = BigDecimal.ZERO;
-			BigDecimal volInsurance = BigDecimal.ZERO;
-			List<Map<String, Object>> volItems = new java.util.ArrayList<>();
-
-			java.util.Iterator<Map<String, Object>> iter = remaining.iterator();
-			while (iter.hasNext()) {
-				Map<String, Object> product = iter.next();
-				BigDecimal unitWeight = (BigDecimal) product.get("weight");
-				int quantity = ((Number) product.get("quantity")).intValue();
-				BigDecimal itemTotalWeight = unitWeight.multiply(new BigDecimal(quantity));
-
-				if (volWeight.add(itemTotalWeight).compareTo(maxKgPerVolume) <= 0) {
-					volWeight = volWeight.add(itemTotalWeight);
-					volInsurance = volInsurance.add(safeInsuranceValue(product, quantity));
-					Map<String, Object> itemCopy = new HashMap<>(product);
-					volItems.add(itemCopy);
-					iter.remove();
-				}
-			}
-
-			if (volItems.isEmpty() && !remaining.isEmpty()) {
-				// Nenhum item coube no volume atual.
-				// Verifica se o primeiro item sozinho excede 30kg.
-				Map<String, Object> product = remaining.get(0);
-				BigDecimal unitWeight = (BigDecimal) product.get("weight");
-				int quantity = ((Number) product.get("quantity")).intValue();
-				BigDecimal itemTotalWeight = unitWeight.multiply(new BigDecimal(quantity));
-				
-				if (itemTotalWeight.compareTo(maxKgPerVolume) > 0) {
-					// Item sozinho excede 30kg -> lanca excecao para propagar erro
-					throw new IllegalStateException("Peso do item (" + itemTotalWeight.setScale(1, BigDecimal.ROUND_HALF_UP) + "kg) excede limite de 30kg por volume");
-				}
-				
-				// Item cabe sozinho (<=30kg), mas nao coube no volume anterior
-				// Forca adicao em volume proprio
-				product = remaining.remove(0);
-				volWeight = itemTotalWeight;
-				volInsurance = safeInsuranceValue(product, quantity);
-				volItems.add(product);
-			}
-
-			if (volWeight.signum() == 0)
-				continue;
-
-			int bagW, bagH, bagL;
-			int firstW = Integer.parseInt(String.valueOf(volItems.get(0).get("width")));
-			int firstH = Integer.parseInt(String.valueOf(volItems.get(0).get("height")));
-			int firstL = Integer.parseInt(String.valueOf(volItems.get(0).get("length")));
-
-			boolean sameDimensions = true;
-			for (Map<String, Object> item : volItems) {
-				int itemW = Integer.parseInt(String.valueOf(item.get("width")));
-				int itemH = Integer.parseInt(String.valueOf(item.get("height")));
-				int itemL = Integer.parseInt(String.valueOf(item.get("length")));
-				if (itemW != firstW || itemH != firstH || itemL != firstL) {
-					sameDimensions = false;
-					break;
-				}
-			}
-
-			if (sameDimensions) {
-				int totalQty = volItems.stream()
-						.mapToInt(item -> ((Number) item.get("quantity")).intValue())
-						.sum();
-				int[] dims = estimateBoxDimensions(totalQty, firstW, firstH, firstL);
-				bagW = dims[0];
-				bagH = dims[1];
-				bagL = dims[2];
-			} else {
-				int[] dims = estimateMixedBoxDimensions(volItems);
-				bagW = dims[0];
-				bagH = dims[1];
-				bagL = dims[2];
-			}
-
-			Map<String, Object> volumeEntry = new HashMap<>();
-			volumeEntry.put("id", "volume-" + (volumes.size() + 1));
-			volumeEntry.put("width", bagW);
-			volumeEntry.put("height", bagH);
-			volumeEntry.put("length", bagL);
-			volumeEntry.put("weight", volWeight.setScale(3, BigDecimal.ROUND_HALF_UP));
-			volumeEntry.put("insurance_value", volInsurance.doubleValue());
-			volumeEntry.put("quantity", 1);
-			volumes.add(volumeEntry);
-
-			log.info(" Volume {}: {}kg, dimensoes: {}x{}x{}cm",
-					(volumes.size()), volWeight.setScale(1, BigDecimal.ROUND_HALF_UP), bagW, bagH, bagL);
-		}
-
-		return volumes;
-	}
-
-	/**
-	 * Safely extracts insurance value. Returns zero if null, blank, or unparseable.
-	 *
-	 * @param product   product map with optional "insurance_value" key
-	 * @param quantity  item quantity
-	 * @return insurance value multiplied by quantity, or BigDecimal.ZERO
-	 */
-	private BigDecimal safeInsuranceValue(Map<String, Object> product, int quantity) {
-		Object rawValue = product.get("insurance_value");
-		if (rawValue == null || rawValue.toString().isBlank()) {
-			return BigDecimal.ZERO;
-		}
-		try {
-			return new BigDecimal(rawValue.toString()).multiply(new BigDecimal(quantity));
-		} catch (NumberFormatException exception) {
-			return BigDecimal.ZERO;
-		}
-	}
-
-	private int[] estimateBoxDimensions(int quantity, int width, int height, int length) {
-		return BoxDimensionCalculator.estimateBoxDimensions(quantity, width, height, length);
-	}
-
-	private int[] estimateMixedBoxDimensions(List<Map<String, Object>> items) {
-		return BoxDimensionCalculator.estimateMixedBoxDimensions(items);
-	}
 
 	private BigDecimal toBigDecimal(Object value) {
 		if (value == null)

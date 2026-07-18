@@ -156,6 +156,10 @@ sequenceDiagram
 2. Geração de etiquetas e logística reversa
 3. Consulta de saldo (balance) antes de gerar etiquetas
 4. Seleção de transportadora disponível no momento
+5. **Webhooks:** eventos usam prefixo `order.*` (`order.delivered`, `order.cancelled`, `order.posted`, `order.generated`, etc). Assinatura HMAC-SHA256 em **base64** no header `X-ME-Signature`
+6. **Base URL produção:** `https://melhorenvio.com.br` (sem `www.`)
+7. **Cancelamento:** `reason_id` sempre `2`, independente da descrição
+8. **Cotação:** enviar `products` como itens individuais com dimensões unitárias (modo "Cotação por Produtos"). Não consolidar em volumes
 
 ### 6. J3Flex
 

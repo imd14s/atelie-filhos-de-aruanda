@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.stream.Stream;
 
 import javax.crypto.Mac;
@@ -68,11 +69,7 @@ class MelhorEnvioWebhookControllerDDTTest {
         SecretKeySpec keySpec = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         hmac.init(keySpec);
         byte[] computed = hmac.doFinal(body.getBytes(StandardCharsets.UTF_8));
-        StringBuilder hex = new StringBuilder();
-        for (byte b : computed) {
-            hex.append(String.format("%02x", b));
-        }
-        return hex.toString();
+        return Base64.getEncoder().encodeToString(computed);
     }
 
     @Nested
@@ -104,20 +101,20 @@ class MelhorEnvioWebhookControllerDDTTest {
         }
 
         static Stream<Arguments> provideHmacScenarios() throws Exception {
-            String validBody = "{\"event\":\"tracking_updated\",\"data\":{\"id\":\"12345\",\"tracking\":\"ME123456789BR\",\"status\":\"delivered\"}}";
+            String validBody = "{\"event\":\"order.delivered\",\"data\":{\"id\":\"12345\",\"tracking\":\"ME123456789BR\"}}";
             String validSignature = new MelhorEnvioWebhookControllerDDTTest().computeHmac(validBody, WEBHOOK_SECRET);
 
             return Stream.of(
                     Arguments.of(new WebhookScenario("T01: [CF] HMAC válido — 200",
                             validBody, validSignature, 200, true)),
                     Arguments.of(new WebhookScenario("T02: [SA] HMAC inválido — 403",
-                            validBody, "invalid_signature_hash", 403, false)),
+                            validBody, "aW52YWxpZF9zaWduYXR1cmVfaGFzaA==", 403, false)),
                     Arguments.of(new WebhookScenario("T03: [SA] Sem header signature — 403",
                             validBody, null, 403, false)),
                     Arguments.of(new WebhookScenario("T04: [SA] HMAC vazio — 403",
                             validBody, "", 403, false)),
                     Arguments.of(new WebhookScenario("T05: [SA] HMAC com body alterado — 403",
-                            "{\"event\":\"tracking_updated\",\"data\":{\"id\":\"99999\",\"tracking\":\"FAKE\",\"status\":\"delivered\"}}",
+                            "{\"event\":\"order.delivered\",\"data\":{\"id\":\"99999\",\"tracking\":\"FAKE\"}}",
                             validSignature, 403, false)));
         }
     }
@@ -145,17 +142,17 @@ class MelhorEnvioWebhookControllerDDTTest {
 
         static Stream<Arguments> provideEventScenarios() throws Exception {
             return Stream.of(
-                    Arguments.of(new WebhookScenario("T10: [CF] tracking_updated delivered",
-                            "{\"event\":\"tracking_updated\",\"data\":{\"id\":\"1\",\"tracking\":\"ME001\",\"status\":\"delivered\"}}",
+                    Arguments.of(new WebhookScenario("T10: [CF] order.delivered",
+                            "{\"event\":\"order.delivered\",\"data\":{\"id\":\"1\",\"tracking\":\"ME001\"}}",
                             null, 200, true)),
-                    Arguments.of(new WebhookScenario("T11: [CF] tracking_updated in_transit",
-                            "{\"event\":\"tracking_updated\",\"data\":{\"id\":\"2\",\"tracking\":\"ME002\",\"status\":\"in_transit\"}}",
+                    Arguments.of(new WebhookScenario("T11: [CF] order.posted",
+                            "{\"event\":\"order.posted\",\"data\":{\"id\":\"2\",\"tracking\":\"ME002\"}}",
                             null, 200, true)),
-                    Arguments.of(new WebhookScenario("T12: [CF] label_generated",
-                            "{\"event\":\"label_generated\",\"data\":{\"id\":\"3\",\"tracking\":\"ME003\"}}",
+                    Arguments.of(new WebhookScenario("T12: [CF] order.generated",
+                            "{\"event\":\"order.generated\",\"data\":{\"id\":\"3\",\"tracking\":\"ME003\"}}",
                             null, 200, true)),
-                    Arguments.of(new WebhookScenario("T13: [CF] label_canceled",
-                            "{\"event\":\"label_canceled\",\"data\":{\"id\":\"4\"}}",
+                    Arguments.of(new WebhookScenario("T13: [CF] order.cancelled",
+                            "{\"event\":\"order.cancelled\",\"data\":{\"id\":\"4\"}}",
                             null, 200, true)),
                     Arguments.of(new WebhookScenario("T14: [BC] Evento desconhecido — 200 (ignored)",
                             "{\"event\":\"unknown_event\",\"data\":{\"id\":\"5\",\"tracking\":\"ME005\"}}",
@@ -167,9 +164,9 @@ class MelhorEnvioWebhookControllerDDTTest {
                     Arguments.of(new WebhookScenario("T17: [BC] Sem event — 400",
                             "{\"data\":{\"id\":\"6\"}}", null, 400, false)),
                     Arguments.of(new WebhookScenario("T18: [BC] Sem data — 400",
-                            "{\"event\":\"tracking_updated\"}", null, 400, false)),
+                            "{\"event\":\"order.delivered\"}", null, 400, false)),
                     Arguments.of(new WebhookScenario("T19: [BC] Sem data.id — 400",
-                            "{\"event\":\"tracking_updated\",\"data\":{\"tracking\":\"ME007\"}}",
+                            "{\"event\":\"order.delivered\",\"data\":{\"tracking\":\"ME007\"}}",
                             null, 400, false)));
         }
     }
@@ -194,7 +191,7 @@ class MelhorEnvioWebhookControllerDDTTest {
         }
 
         static Stream<Arguments> provideIdempotencyScenarios() throws Exception {
-            String body = "{\"event\":\"tracking_updated\",\"data\":{\"id\":\"dup-001\",\"tracking\":\"MEDUP001\",\"status\":\"delivered\"}}";
+            String body = "{\"event\":\"order.delivered\",\"data\":{\"id\":\"dup-001\",\"tracking\":\"MEDUP001\"}}";
 
             return Stream.of(
                     Arguments.of(new WebhookScenario("T20: [CF] Primeira vez — 200",

@@ -47,22 +47,22 @@ class MelhorEnvioWebhookServiceDDTTest {
 
         static Stream<EventScenario> provideEventScenarios() {
             return Stream.of(
-                    new EventScenario("T01: [CF] tracking_updated delivered — status DELIVERED",
-                            "tracking_updated", "ME001", "delivered", OrderStatus.DELIVERED, true),
-                    new EventScenario("T02: [CF] tracking_updated in_transit — status SHIPPED",
-                            "tracking_updated", "ME002", "in_transit", OrderStatus.SHIPPED, true),
-                    new EventScenario("T03: [CF] tracking_updated posted — status SHIPPED",
-                            "tracking_updated", "ME003", "posted", OrderStatus.SHIPPED, true),
-                    new EventScenario("T04: [CF] tracking_updated canceled — status CANCELED",
-                            "tracking_updated", "ME004", "canceled", OrderStatus.CANCELED, true),
-                    new EventScenario("T05: [BC] tracking_updated sem tracking — sem update",
-                            "tracking_updated", null, "delivered", OrderStatus.DELIVERED, false),
-                    new EventScenario("T06: [CF] label_generated com tracking — tracking salvo",
-                            "label_generated", "ME006", null, null, true),
-                    new EventScenario("T07: [BC] label_generated sem tracking — sem side effect",
-                            "label_generated", null, null, null, false),
-                    new EventScenario("T08: [CF] label_canceled — sem alteração de status",
-                            "label_canceled", null, null, null, false),
+                    new EventScenario("T01: [CF] order.delivered com tracking — status DELIVERED",
+                            "order.delivered", "ME001", null, OrderStatus.DELIVERED, true),
+                    new EventScenario("T02: [CF] order.posted com tracking — status SHIPPED",
+                            "order.posted", "ME002", null, OrderStatus.SHIPPED, true),
+                    new EventScenario("T03: [CF] order.posted sem tracking — status SHIPPED",
+                            "order.posted", null, null, OrderStatus.SHIPPED, false),
+                    new EventScenario("T04: [CF] order.cancelled — status CANCELED",
+                            "order.cancelled", "ME004", null, OrderStatus.CANCELED, false),
+                    new EventScenario("T05: [BC] order.delivered sem tracking — status DELIVERED",
+                            "order.delivered", null, null, OrderStatus.DELIVERED, false),
+                    new EventScenario("T06: [CF] order.generated com tracking — tracking salvo",
+                            "order.generated", "ME006", null, null, true),
+                    new EventScenario("T07: [BC] order.generated sem tracking — sem side effect",
+                            "order.generated", null, null, null, false),
+                    new EventScenario("T08: [CF] order.cancelled sem tracking — status CANCELED",
+                            "order.cancelled", null, null, OrderStatus.CANCELED, false),
                     new EventScenario("T09: [BC] evento desconhecido — ignora",
                             "unknown_event", null, null, null, false));
         }
@@ -105,7 +105,7 @@ class MelhorEnvioWebhookServiceDDTTest {
             when(orderRepository.findByTrackingCode(scenario.dataId))
                     .thenReturn(scenario.foundByTracking ? Optional.of(scenario.order) : Optional.empty());
 
-            service.processEvent("tracking_updated", scenario.dataId, "ME001", "delivered");
+            service.processEvent("order.delivered", scenario.dataId, "ME001", null);
 
             if (scenario.expectProcessed) {
                 verify(orderRepository).save(scenario.order);

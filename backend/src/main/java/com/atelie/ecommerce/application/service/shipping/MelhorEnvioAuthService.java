@@ -136,6 +136,6 @@ public class MelhorEnvioAuthService {
 		if ("sandbox".equalsIgnoreCase(mode)) {
 			return "https://sandbox.melhorenvio.com.br";
 		}
-		return "https://www.melhorenvio.com.br";
+		return "https://melhorenvio.com.br";
 	}
 }
