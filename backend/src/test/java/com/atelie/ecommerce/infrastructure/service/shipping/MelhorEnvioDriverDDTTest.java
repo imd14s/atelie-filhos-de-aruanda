@@ -177,7 +177,19 @@ class MelhorEnvioDriverDDTTest {
 							null, false, true, "transportadora disponível"),
 					new CalculateScenario("T09: Subtotal zero",
 							Map.of("cep", "04001-000", "items", items, "subtotal", BigDecimal.ZERO), apiResponse, true,
-							false, false, "Correios PAC", false, false, null));
+							false, false, "Correios PAC", false, false, null),
+					new CalculateScenario("T27: Serviços filtrados por ID",
+							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00"),
+									"services", "1,2"),
+							apiResponse, true, false, false, "Correios PAC", false, false, null),
+					new CalculateScenario("T28: Services como lista de inteiros",
+							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00"),
+									"services", List.of(1, 2)),
+							apiResponse, true, false, false, "Correios PAC", false, false, null),
+					new CalculateScenario("T29: Opções receipt/own_hand no request",
+							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00"),
+									"receipt", true, "own_hand", true),
+							apiResponse, true, false, false, "Correios PAC", false, false, null));
 		}
 
 		record CalculateScenario(String description, Map<String, Object> request, List<Map<String, Object>> apiResponse,

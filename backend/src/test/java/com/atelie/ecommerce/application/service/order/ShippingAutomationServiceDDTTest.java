@@ -107,14 +107,12 @@ class ShippingAutomationServiceDDTTest {
 		@DisplayName("[CF/BC/FE] Cenários de automação de frete")
 		@MockitoSettings(strictness = Strictness.LENIENT)
 		void automateShipping_Scenarios(AutomationScenario scenario) {
-			// Criar pedido conforme cenário
 			Order order = createMockOrder(orderId, scenario.orderStatus(), scenario.shippingProvider(),
 					scenario.shippingServiceId());
 			if (!scenario.hasItems()) {
 				order.setItems(Collections.emptyList());
 			}
 
-			// Configurar mocks
 			if (scenario.orderStatus() == OrderStatus.PAID
 					&& "MELHOR_ENVIO".equalsIgnoreCase(scenario.shippingProvider())
 					&& scenario.shippingServiceId() != null && scenario.hasItems()) {
@@ -126,12 +124,10 @@ class ShippingAutomationServiceDDTTest {
 						.thenReturn(Optional.of(configJson));
 
 				if (scenario.automationEnabled()) {
-					// Mock config seller
 					when(configService.getMap(eq("MELHOR_ENVIO_SELLER"), anyMap()))
 							.thenReturn(Map.of("name", "Ateliê Filhos de Aruanda", "email",
 									"contato@ateliefilhosdearuanda.com.br", "cep", "01001-000"));
 
-					// Mock addToCart
 					if (order.getShippingIdExternal() == null) {
 						if (scenario.addToCartSuccess()) {
 							when(shippingGateway.addToCart(any(Order.class), anyMap()))
@@ -143,15 +139,12 @@ class ShippingAutomationServiceDDTTest {
 					}
 
 					boolean willCheckout = scenario.addToCartSuccess() || order.getShippingIdExternal() != null;
-					// Mock checkout
 					if (willCheckout) {
 						when(shippingGateway.checkout(anyString())).thenReturn(scenario.checkoutSuccess());
 
 						if (scenario.checkoutSuccess()) {
-							// Mock generateLabel
 							when(shippingGateway.generateLabel(anyString())).thenReturn(scenario.generateLabelSuccess());
 
-							// Mock print (generateLabelUrl)
 							if (scenario.printSuccess()) {
 								when(shippingGateway.generateLabelUrl(anyString()))
 										.thenReturn(Optional.of("https://melhorenvio.com/label/123.pdf"));
@@ -160,7 +153,6 @@ class ShippingAutomationServiceDDTTest {
 										.thenReturn(Optional.empty());
 							}
 
-							// Mock fetchTrackingCode
 							if (scenario.fetchTrackingSuccess()) {
 								when(shippingGateway.fetchTrackingCode(anyString()))
 										.thenReturn(Optional.of("AB123456789BR"));
@@ -173,8 +165,60 @@ class ShippingAutomationServiceDDTTest {
 				}
 			}
 
-			// Executar
 			assertDoesNotThrow(() -> service.automateShipping(order));
+		}
+	}
+
+	@Nested
+	@DisplayName("Fluxo Manual vs Automático (isAutomatic)")
+	class ManualAutomaticBypass {
+
+		record ManualAutomaticScenario(String description, boolean isAutomatic, boolean autoGenerateLabel,
+				boolean expectExecuted) {
+		}
+
+		static Stream<ManualAutomaticScenario> provideManualAutomaticScenarios() {
+			return Stream.of(
+					new ManualAutomaticScenario("T20: Automático com toggle=true - executa", true, true, true),
+					new ManualAutomaticScenario("T21: Automático com toggle=false - skipa", true, false, false),
+					new ManualAutomaticScenario("T22: Manual com toggle=true - executa", false, true, true),
+					new ManualAutomaticScenario("T23: Manual com toggle=false - executa (bypass)", false, false, true));
+		}
+
+		@ParameterizedTest(name = "{0}")
+		@MethodSource("provideManualAutomaticScenarios")
+		@DisplayName("[C1] isAutomatic bypass do autoGenerateLabel toggle")
+		@MockitoSettings(strictness = Strictness.LENIENT)
+		void automateShipping_ManualAutomatic(ManualAutomaticScenario scenario) {
+			Order order = createMockOrder(UUID.randomUUID(), OrderStatus.PAID, "MELHOR_ENVIO", "12345");
+
+			String configJson = scenario.autoGenerateLabel()
+					? "{\"autoGenerateLabel\": true}"
+					: "{\"autoGenerateLabel\": false}";
+			when(providerConfigGateway.findConfigJson(eq("MELHOR_ENVIO"), eq("PRODUCTION")))
+					.thenReturn(Optional.of(configJson));
+
+			if (scenario.expectExecuted()) {
+				when(configService.getMap(eq("MELHOR_ENVIO_SELLER"), anyMap()))
+						.thenReturn(Map.of("name", "Ateliê", "email", "a@a.com", "cep", "01001-000"));
+				when(shippingGateway.addToCart(any(Order.class), anyMap()))
+						.thenReturn(Optional.of("external_123"));
+				when(shippingGateway.checkout(anyString())).thenReturn(true);
+				when(shippingGateway.generateLabel(anyString())).thenReturn(true);
+				when(shippingGateway.generateLabelUrl(anyString()))
+						.thenReturn(Optional.of("https://label.pdf"));
+				when(shippingGateway.fetchTrackingCode(anyString()))
+						.thenReturn(Optional.of("AB123456789BR"));
+				when(orderRepository.save(any())).thenReturn(order);
+			}
+
+			service.automateShipping(order, scenario.isAutomatic());
+
+			if (scenario.expectExecuted()) {
+				verify(shippingGateway).addToCart(any(Order.class), anyMap());
+			} else {
+				verify(shippingGateway, never()).addToCart(any(Order.class), anyMap());
+			}
 		}
 	}
 
