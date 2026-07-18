@@ -14,6 +14,7 @@ import { computeThreeXInstallmentAmount } from '../utils/installmentUtils';
 import analyticsService from '../services/analyticsService';
 import { buildWhatsAppOrderUrl } from '../utils/whatsappUtils';
 import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from '../config/contacts';
+import { usePayment } from '../context/PaymentContext';
 
 interface ProductCardProps {
   product: Product;
@@ -27,6 +28,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const [added, setAdded] = useState<boolean>(false);
   const { addToast } = useToast();
   const { rate3x } = useInstallmentRate();
+  const { settings: paymentSettings } = usePayment();
 
   const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = favoritesContext || {};
   const selectedVariant = product.variants?.find(variant => variant.id === product.parentVariantId) || product.variants?.[0];
@@ -166,6 +168,15 @@ const isOutOfStock = stockToConsider <= 0;
         ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(installment3xAmount)
         : null;
 
+    // Valor do PIX com desconto configurado no Dashboard Admin (MercadoPago).
+    const pixDiscountPercent = paymentSettings?.mercadoPago?.methods?.pix?.discountPercent ?? 0;
+    const pixActive = paymentSettings?.mercadoPago?.methods?.pix?.active ?? false;
+    const hasPix = pixActive && pixDiscountPercent > 0;
+    const pixPrice = hasPix ? currentPrice * (1 - pixDiscountPercent / 100) : null;
+    const pixPriceFormatted = pixPrice !== null
+        ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pixPrice)
+        : null;
+
   return (
     <div
       role="article"
@@ -220,46 +231,38 @@ const isOutOfStock = stockToConsider <= 0;
                 </div>
 
                 <div className="mt-auto">
-                    <div className="flex flex-col mb-4">
+                    <div className="flex flex-col gap-1 mt-6 mb-4">
                         {hasDiscount && (
                             <span className="text-xs text-gray-400 line-through font-lato mb-0.5">
                                 {originalPriceFormatted}
                             </span>
                         )}
-                        {installment3xFormatted ? (
-                            <>
-                                {/* Parcela em destaque (herói): atrai o olhar primeiro para o menor valor. */}
-                                <span data-testid="installment-3x" className="font-lato leading-tight text-gray-500">
-                                    <span className="text-xs">3x de </span>
-                                    <span className="text-xl font-black text-gray-600">
-                                        {installment3xFormatted}
+                        <div className="flex items-baseline gap-3">
+                            <span className="font-lato text-[44px] text-[var(--azul-profundo)] font-bold leading-none">
+                                {priceFormatted}
+                            </span>
+                        </div>
+                        <div className="mt-2 space-y-1">
+                            {hasPix && pixPriceFormatted && (
+                                <div className="flex items-center gap-2">
+                                    <span className="font-lato text-green-600 font-bold text-lg">
+                                        {pixPriceFormatted}
                                     </span>
-                                </span>
-                                {/* Valor à vista: menor destaque (tamanho), mas mantém a cor azul. */}
-                                <div className="flex items-center gap-2 mt-0.5">
-                                    <span className="font-lato text-sm font-bold text-[var(--azul-profundo)]">
-                                        {priceFormatted}
+                                    <span className="text-xs font-lato text-gray-400 font-medium uppercase tracking-widest">
+                                        no PIX ({pixDiscountPercent}% OFF)
                                     </span>
-                                    {hasDiscount && (
-                                        <span className="text-[var(--verde-musgo)] font-lato text-xs font-bold tracking-tight">
-                                            {discountPercentage}% OFF
-                                        </span>
-                                    )}
                                 </div>
-                            </>
-                        ) : (
-                            /* Sem parcela disponível: o valor à vista volta a ser o herói. */
-                            <div className="flex items-center gap-3">
-                                <span className="font-lato text-xl font-black text-[var(--azul-profundo)]">
-                                    {priceFormatted}
-                                </span>
-                                {hasDiscount && (
-                                    <span className="text-[var(--verde-musgo)] font-lato text-xs font-bold tracking-tight">
-                                        {discountPercentage}% OFF
-                                    </span>
-                                )}
-                            </div>
-                        )}
+                            )}
+                            {installment3xFormatted && (
+                                <div className="flex flex-col">
+                                    <div className="flex items-center gap-2">
+                                        <span data-testid="installment-3x" className="font-lato text-gray-600 text-base">
+                                            ou 3x de {installment3xFormatted}
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </div>
 
 {isOutOfStock ? (

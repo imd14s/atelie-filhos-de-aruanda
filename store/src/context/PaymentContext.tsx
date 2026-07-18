@@ -180,10 +180,10 @@ export const PaymentProvider: React.FC<{ children: ReactNode }> = ({ children })
   );
 };
 
-export const usePayment = () => {
+export const usePayment = (): PaymentContextType => {
   const context = useContext(PaymentContext);
   if (context === undefined) {
-    throw new Error('usePayment must be used within a PaymentProvider');
+    return { settings: null, loading: false, error: null };
   }
   return context;
 };

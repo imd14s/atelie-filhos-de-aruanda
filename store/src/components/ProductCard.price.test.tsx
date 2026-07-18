@@ -11,6 +11,19 @@ jest.mock('../context/InstallmentRateContext', () => ({
   useInstallmentRate: () => ({ rate3x: 0.0438 }),
 }));
 
+jest.mock('../context/PaymentContext', () => ({
+  ...jest.requireActual('../context/PaymentContext'),
+  usePayment: () => ({
+    settings: {
+      mercadoPago: {
+        methods: {
+          pix: { active: true, discountPercent: 5 },
+        },
+      },
+    },
+  }),
+}));
+
 const product: Product = {
   id: 'p1',
   name: 'Saia em Cetim',
@@ -27,24 +40,24 @@ const product: Product = {
   variants: [],
 };
 
-describe('ProductCard — hierarquia de preço (parcela como herói)', () => {
-  it('mostra a parcela em destaque ACIMA do valor à vista, que continua visível', () => {
+describe('ProductCard — hierarquia de preço (cash price como herói)', () => {
+  it('mostra o cash price em destaque ACIMA da parcela 3x, que continua visível por último', () => {
     render(<ProductCard product={product} />);
-
-    const installment = screen.getByTestId('installment-3x');
-    expect(installment).toHaveTextContent(/3x de\s+R\$/);
 
     const cashPrice = screen.getByText('R$ 69,00');
     expect(cashPrice).toBeInTheDocument();
 
-    // A parcela (herói) vem ANTES do valor à vista no DOM.
-    const relation = installment.compareDocumentPosition(cashPrice);
+    const installment = screen.getByTestId('installment-3x');
+    expect(installment).toHaveTextContent(/3x de\s+R\$/);
+
+    // O cash price (herói) vem ANTES da parcela no DOM.
+    const relation = cashPrice.compareDocumentPosition(installment);
     expect(relation & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('mantém o preço original riscado e o selo de desconto', () => {
+  it('mantém o preço original riscado e exibe o desconto do PIX', () => {
     render(<ProductCard product={product} />);
     expect(screen.getByText('R$ 75,00')).toBeInTheDocument(); // riscado
-    expect(screen.getByText('8% OFF')).toBeInTheDocument();
+    expect(screen.getByText(/no PIX.*5%/i)).toBeInTheDocument();
   });
 });
