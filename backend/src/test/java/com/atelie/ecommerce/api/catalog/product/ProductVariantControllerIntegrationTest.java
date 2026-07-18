@@ -62,7 +62,7 @@ class ProductVariantControllerIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		productId = TestConstants.productUuid();
-		validRequest = new CreateVariantRequest("SKU-TEST-001", "2123456789012", BigDecimal.valueOf(99.90), 10, "Azul",
+		validRequest = new CreateVariantRequest("SKU-TEST-001", "2123456789012", BigDecimal.valueOf(99.90), null, 10, "Azul",
 				"M");
 	}
 
@@ -90,7 +90,7 @@ class ProductVariantControllerIntegrationTest {
 	@WithMockUser(roles = "ADMIN")
 	@DisplayName("[FE] Create variant with null price should fail validation")
 	void create_NullPrice_ShouldFail() throws Exception {
-		CreateVariantRequest requestWithNullPrice = new CreateVariantRequest("SKU-TEST-002", null, null, 5, "Vermelho",
+		CreateVariantRequest requestWithNullPrice = new CreateVariantRequest("SKU-TEST-002", null, null, null, 5, "Vermelho",
 				"G");
 
 		mockMvc.perform(post("/api/products/{productId}/variants", productId).contentType(MediaType.APPLICATION_JSON)
@@ -103,7 +103,7 @@ class ProductVariantControllerIntegrationTest {
 	@DisplayName("[FE] Create variant with negative price should fail")
 	void create_NegativePrice_ShouldFail() throws Exception {
 		CreateVariantRequest requestWithNegativePrice = new CreateVariantRequest("SKU-TEST-003", null,
-				BigDecimal.valueOf(-10), 5, "Verde", "P");
+				BigDecimal.valueOf(-10), null, 5, "Verde", "P");
 
 		mockMvc.perform(post("/api/products/{productId}/variants", productId).contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(requestWithNegativePrice)))
@@ -171,7 +171,7 @@ class ProductVariantControllerIntegrationTest {
   void patch_ValidRequest_AsAdmin_ShouldReturn200() throws Exception {
     UUID variantId = TestConstants.variantUuid();
     UpdateVariantRequest updateRequest = new UpdateVariantRequest(
-        "Updated Title", null, null, null, BigDecimal.valueOf(149.99), null, null, null, null, null, null, null, null, null, null);
+        "Updated Title", null, null, null, null, BigDecimal.valueOf(149.99), null, null, null, null, null, null, null, null, null, null);
 
     ProductVariant mockVariant = ProductVariant.builder()
         .variantId(variantId).productId(productId).sku("SKU-TEST-001")
@@ -197,7 +197,7 @@ class ProductVariantControllerIntegrationTest {
   void patch_Unauthenticated_ShouldReturn401() throws Exception {
     UUID variantId = TestConstants.variantUuid();
     UpdateVariantRequest updateRequest = new UpdateVariantRequest(
-        "Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        "Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
     mockMvc.perform(patch("/api/products/{productId}/variants/{variantId}", productId, variantId)
         .contentType(MediaType.APPLICATION_JSON)
@@ -211,7 +211,7 @@ class ProductVariantControllerIntegrationTest {
   void patch_AsCustomer_ShouldReturn403() throws Exception {
     UUID variantId = TestConstants.variantUuid();
     UpdateVariantRequest updateRequest = new UpdateVariantRequest(
-        "Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        "Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
     mockMvc.perform(patch("/api/products/{productId}/variants/{variantId}", productId, variantId)
         .contentType(MediaType.APPLICATION_JSON)
@@ -226,7 +226,7 @@ class ProductVariantControllerIntegrationTest {
     UUID variantId = TestConstants.variantUuid();
     UUID unknownProduct = UUID.randomUUID();
     UpdateVariantRequest updateRequest = new UpdateVariantRequest(
-        "Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        "Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
     when(productVariantService.update(eq(unknownProduct), eq(variantId), any(UpdateVariantRequest.class)))
         .thenThrow(new NotFoundException("Product not found"));

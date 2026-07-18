@@ -97,6 +97,7 @@ public class ProductVariantService {
 				.sku(variantSku)
 				.gtin(gtin)
 				.price(price)
+				.originalPrice(request.originalPrice())
 				.stock(stock)
 				.color(request.color())
 				.size(request.size())
@@ -174,6 +175,9 @@ public class ProductVariantService {
     }
     if (request.price() != null) {
       variant.setPrice(request.price());
+    }
+    if (request.originalPrice() != null) {
+      variant.setOriginalPrice(request.originalPrice());
     }
     if (request.stock() != null) {
       variant.setStock(request.stock());

@@ -7,5 +7,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 
 public record CreateVariantRequest(String sku, // Opcional (gera automático se nulo)
 		String gtin, // Opcional (gera automático se nulo)
-		@NotNull @PositiveOrZero BigDecimal price, @PositiveOrZero Integer initialStock, String color, String size) {
+		@NotNull @PositiveOrZero BigDecimal price,
+		@PositiveOrZero BigDecimal originalPrice, // Opcional — preço original (tabela cheia)
+		@PositiveOrZero Integer initialStock, String color, String size) {
 }

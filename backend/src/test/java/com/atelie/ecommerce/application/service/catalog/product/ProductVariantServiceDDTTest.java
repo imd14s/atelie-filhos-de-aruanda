@@ -139,7 +139,7 @@ class ProductVariantServiceDDTTest {
 	@DisplayName("DDT - ProductVariantService Operations")
 	void variantService_DDT(VariantServiceScenario scenario) {
 		CreateVariantRequest request = new CreateVariantRequest("SKU-TEST-" + scenario.testId(),
-				"1234567890" + scenario.testId().substring(2), scenario.price(), scenario.initialStock(), "Vermelho",
+				"1234567890" + scenario.testId().substring(2), scenario.price(), null, scenario.initialStock(), "Vermelho",
 				"M");
 
 		try {
@@ -249,33 +249,33 @@ assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLo
     return Stream.of(
         new UpdateVariantScenario("T01", "[CF] Update title only",
             true, true, false, false, null, null,
-            new UpdateVariantRequest("New Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null),
+            new UpdateVariantRequest("New Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null),
             false),
         new UpdateVariantScenario("T02", "[CF] Update multiple fields",
             true, true, false, false, null, null,
             new UpdateVariantRequest("Updated Title", "Updated Desc", "SKU-NEW", "1234567890128",
-                new BigDecimal("199.99"), 50, new BigDecimal("1.5"), new BigDecimal("10"),
+                null, new BigDecimal("199.99"), 50, new BigDecimal("1.5"), new BigDecimal("10"),
                 new BigDecimal("20"), new BigDecimal("30"), "Blue", "L", true, true, null),
             true),
         new UpdateVariantScenario("T03", "[FE] Product not found",
             false, true, false, true, NotFoundException.class, "Product not found",
-            new UpdateVariantRequest("Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null),
+            new UpdateVariantRequest("Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null),
             false),
         new UpdateVariantScenario("T04", "[FE] Variant not found",
             true, false, false, true, NotFoundException.class, "Variant not found",
-            new UpdateVariantRequest("Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null),
+            new UpdateVariantRequest("Title", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null),
             false),
         new UpdateVariantScenario("T05", "[FE] Duplicate SKU",
             true, true, true, true, ConflictException.class, "SKU already exists",
-            new UpdateVariantRequest(null, null, "SKU-DUP", null, null, null, null, null, null, null, null, null, null, null, null),
+            new UpdateVariantRequest(null, null, "SKU-DUP", null, null, null, null, null, null, null, null, null, null, null, null, null),
             false),
         new UpdateVariantScenario("T06", "[CF] Set as main variant",
             true, true, false, false, null, null,
-            new UpdateVariantRequest(null, null, null, null, null, null, null, null, null, null, null, null, null, true, null),
+            new UpdateVariantRequest(null, null, null, null, null, null, null, null, null, null, null, null, null, null, true, null),
             true),
         new UpdateVariantScenario("T07", "[BC] Update with null fields — only non-null changed",
             true, true, false, false, null, null,
-            new UpdateVariantRequest(null, null, null, null, new BigDecimal("299.99"), null, null, null, null, null, null, null, null, null, null),
+            new UpdateVariantRequest(null, null, null, null, null, new BigDecimal("299.99"), null, null, null, null, null, null, null, null, null, null),
             false));
   }
 
@@ -384,7 +384,7 @@ assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLo
     java.util.Set<ProductMediaEntity> managedBefore = variantEntity.getMedia();
 
     UpdateVariantRequest request = new UpdateVariantRequest(
-        null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
         List.of(
             new UpdateVariantRequest.MediaItem("http://h/keep.jpg", "IMAGE", true, 0),
             new UpdateVariantRequest.MediaItem("http://h/new.jpg", "IMAGE", false, 1)));
@@ -438,7 +438,7 @@ assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLo
     // como cover (simula payload com flag dupla). O guard coverAssigned deve
     // promover só o primeiro a capa — sem ele, sobrariam duas capas.
     UpdateVariantRequest request = new UpdateVariantRequest(
-        null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
         List.of(
             new UpdateVariantRequest.MediaItem("http://h/new-cover.jpg", "IMAGE", true, 0),
             new UpdateVariantRequest.MediaItem("http://h/extra.jpg", "IMAGE", true, 1)));
