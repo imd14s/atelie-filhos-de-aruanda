@@ -380,6 +380,11 @@ public class ProductVariantService {
 				.toList();
 
 		variantRepository.delete(variantEntity);
+		// Forces immediate execution of the scheduled SQL DELETE. Without this
+		// flush the EntityManager may not flush before the transaction commits
+		// (FlushMode.AUTO edge cases), making the endpoint return 204 while the
+		// row stays in the database.
+		variantRepository.flush();
 
 		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
 	}
