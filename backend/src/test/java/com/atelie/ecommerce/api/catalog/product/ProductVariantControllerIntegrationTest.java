@@ -63,7 +63,7 @@ class ProductVariantControllerIntegrationTest {
 	void setUp() {
 		productId = TestConstants.productUuid();
 		validRequest = new CreateVariantRequest("SKU-TEST-001", "2123456789012", BigDecimal.valueOf(99.90), null, 10, "Azul",
-				"M");
+				"M", null, null, null, null, null, null, null);
 	}
 
 	@Test
@@ -91,7 +91,7 @@ class ProductVariantControllerIntegrationTest {
 	@DisplayName("[FE] Create variant with null price should fail validation")
 	void create_NullPrice_ShouldFail() throws Exception {
 		CreateVariantRequest requestWithNullPrice = new CreateVariantRequest("SKU-TEST-002", null, null, null, 5, "Vermelho",
-				"G");
+				"G", null, null, null, null, null, null, null);
 
 		mockMvc.perform(post("/api/products/{productId}/variants", productId).contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(requestWithNullPrice)))
@@ -103,7 +103,7 @@ class ProductVariantControllerIntegrationTest {
 	@DisplayName("[FE] Create variant with negative price should fail")
 	void create_NegativePrice_ShouldFail() throws Exception {
 		CreateVariantRequest requestWithNegativePrice = new CreateVariantRequest("SKU-TEST-003", null,
-				BigDecimal.valueOf(-10), null, 5, "Verde", "P");
+				BigDecimal.valueOf(-10), null, 5, "Verde", "P", null, null, null, null, null, null, null);
 
 		mockMvc.perform(post("/api/products/{productId}/variants", productId).contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(requestWithNegativePrice)))

@@ -35,7 +35,6 @@ import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.InvalidEntityException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
@@ -140,7 +139,7 @@ class ProductVariantServiceDDTTest {
 	void variantService_DDT(VariantServiceScenario scenario) {
 		CreateVariantRequest request = new CreateVariantRequest("SKU-TEST-" + scenario.testId(),
 				"1234567890" + scenario.testId().substring(2), scenario.price(), null, scenario.initialStock(), "Vermelho",
-				"M");
+				"M", null, null, null, null, null, null, null);
 
 		try {
 			if (scenario.productExists()) {
@@ -186,12 +185,7 @@ class ProductVariantServiceDDTTest {
 			assertNotNull(result);
 			verify(variantRepository, times(1)).save(any(ProductVariantEntity.class));
 
-			if (scenario.addInventoryMovement()) {
-				verify(inventoryService, times(1)).addMovement(any(UUID.class), eq(MovementType.IN), anyInt(),
-						anyString(), eq("ProductVariantService"));
-			} else {
-				verify(inventoryService, never()).addMovement(any(), any(), anyInt(), any(), any());
-			}
+			verify(inventoryService, never()).addMovement(any(), any(), anyInt(), any(), any());
 
 } catch (Exception e) {
 if (!scenario.shouldFail()) {

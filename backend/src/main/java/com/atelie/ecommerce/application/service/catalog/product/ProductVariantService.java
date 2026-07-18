@@ -17,12 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
 import com.atelie.ecommerce.application.dto.catalog.product.UpdateVariantRequest;
-import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
@@ -42,7 +40,6 @@ public class ProductVariantService {
 	private final JpaProductRepository productRepository;
 	private final JpaProductVariantRepository variantRepository;
 	private final GtinGeneratorService gtinGenerator;
-	private final InventoryService inventoryService;
 	private final ProductPersistenceMapper persistenceMapper;
 	private final SecurityValidator securityValidator;
 	private final MediaCleanupRegistrar mediaCleanupRegistrar;
@@ -101,15 +98,25 @@ public class ProductVariantService {
 				.stock(stock)
 				.color(request.color())
 				.size(request.size())
+				.title(request.title())
+				.description(request.description())
+				.weight(request.weight())
+				.height(request.height())
+				.width(request.width())
+				.length(request.length())
 				.active(true)
 				.build();
 		variant.setSlug(slugGenerator.generate(variant.getTitle(), request.color(), request.size(), null, null));
 
 		ProductVariantEntity saved = variantRepository.save(variant);
 
-		if (stock > 0) {
-			inventoryService.addMovement(saved.getId(), MovementType.IN, stock, "Estoque inicial da variante",
-					"ProductVariantService");
+		// Sincroniza mídia se fornecida na criação
+		if (request.media() != null && !request.media().isEmpty()) {
+			List<UpdateVariantRequest.MediaItem> updateMedia = request.media().stream()
+					.map(item -> new UpdateVariantRequest.MediaItem(item.url(), item.type(), item.isCover(), item.sortOrder()))
+					.toList();
+			syncMedia(saved, updateMedia);
+			variantRepository.save(saved);
 		}
 
 		return persistenceMapper.toDomainVariant(saved);

@@ -672,6 +672,13 @@ const syncVariantsToBackend = async (
         initialStock: created.stock,
         color: created.color || null,
         size: created.size || null,
+        title: created.title,
+        description: created.description?.replace(/&nbsp;/g, ' '),
+        weight: created.weight,
+        height: created.height,
+        width: created.width,
+        length: created.length,
+        media: buildVariantMediaPayload(created, resolveUrl),
       };
       await ProductService.addVariant(productId, createPayload);
     } catch (addError) {
