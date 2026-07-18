@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.api.marketing;
 
+import java.util.Map;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -8,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.atelie.ecommerce.application.dto.marketing.EmailTemplateRequest;
@@ -44,6 +47,14 @@ public class EmailTemplateController {
     @GetMapping("/{id}")
     public EmailTemplateResponse getById(@PathVariable UUID id) {
         return EmailTemplateResponse.fromDomain(templateService.getTemplateById(id));
+    }
+
+    @GetMapping(value = "/{id}/preview", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> previewTemplate(
+            @PathVariable UUID id,
+            @RequestParam(required = false) Map<String, String> allParams) {
+        String html = templateService.renderPreview(id, allParams);
+        return ResponseEntity.ok(html);
     }
 
     @PostMapping

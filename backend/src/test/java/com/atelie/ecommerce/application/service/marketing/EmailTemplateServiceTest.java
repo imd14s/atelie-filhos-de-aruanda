@@ -16,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailTemplateGateway;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
@@ -29,13 +30,19 @@ class EmailTemplateServiceTest {
     @Mock
     private com.atelie.ecommerce.domain.media.MediaCleanupRegistrar mediaCleanupRegistrar;
 
+    @Mock
+    private DynamicConfigService configService;
+
+    @Mock
+    private EmailSignatureService signatureService;
+
     private EmailTemplateService templateService;
 
     private static final UUID TEMPLATE_ID = UUID.randomUUID();
 
     @BeforeEach
     void setUp() {
-        templateService = new EmailTemplateService(templateGateway, mediaCleanupRegistrar);
+        templateService = new EmailTemplateService(templateGateway, mediaCleanupRegistrar, configService, signatureService);
     }
 
     @Test
