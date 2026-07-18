@@ -28,7 +28,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const [added, setAdded] = useState<boolean>(false);
   const { addToast } = useToast();
   const { rate3x } = useInstallmentRate();
-  const { settings: paymentSettings } = usePayment();
+  const { settings: paymentSettings, loading: paymentLoading } = usePayment();
 
   const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = favoritesContext || {};
   const selectedVariant = product.variants?.find(variant => variant.id === product.parentVariantId) || product.variants?.[0];
@@ -169,8 +169,12 @@ const isOutOfStock = stockToConsider <= 0;
         : null;
 
     // Valor do PIX com desconto configurado no Dashboard Admin (MercadoPago).
-    const pixDiscountPercent = paymentSettings?.mercadoPago?.methods?.pix?.discountPercent ?? 0;
-    const pixActive = paymentSettings?.mercadoPago?.methods?.pix?.active ?? false;
+    const pixDiscountPercent = !paymentLoading
+        ? (paymentSettings?.mercadoPago?.methods?.pix?.discountPercent ?? 0)
+        : 0;
+    const pixActive = !paymentLoading
+        ? (paymentSettings?.mercadoPago?.methods?.pix?.active ?? false)
+        : false;
     const hasPix = pixActive && pixDiscountPercent > 0;
     const pixPrice = hasPix ? currentPrice * (1 - pixDiscountPercent / 100) : null;
     const pixPriceFormatted = pixPrice !== null
@@ -223,7 +227,7 @@ const isOutOfStock = stockToConsider <= 0;
 
                 <div className="mb-1 block">
                     <h3
-                        className="font-playfair text-base text-[var(--azul-profundo)] line-clamp-1 h-6 leading-6 text-center group-hover:text-[var(--dourado-suave)] transition-colors duration-300"
+                        className="font-playfair text-base text-[var(--azul-profundo)] line-clamp-1 h-6 leading-6 text-left group-hover:text-[var(--dourado-suave)] transition-colors duration-300"
                         title={product.name || ''}
                     >
                         {product.name || 'Produto'}
@@ -231,32 +235,32 @@ const isOutOfStock = stockToConsider <= 0;
                 </div>
 
                 <div className="mt-auto">
-                    <div className="flex flex-col gap-1 mt-6 mb-4">
+                    <div className="flex flex-col mb-4">
                         {hasDiscount && (
-                            <span className="text-xs text-gray-400 line-through font-lato mb-0.5">
+                            <span className="text-xs text-gray-400 line-through font-lato">
                                 {originalPriceFormatted}
                             </span>
                         )}
-                        <div className="flex items-baseline gap-3">
-                            <span className="font-lato text-[44px] text-[var(--azul-profundo)] font-bold leading-none">
+                        <div className="flex items-baseline gap-3 mt-0.5">
+                            <span className="font-lato text-xl text-[var(--azul-profundo)] font-bold leading-none">
                                 {priceFormatted}
                             </span>
                         </div>
-                        <div className="mt-2 space-y-1">
+                        <div className="flex flex-col">
                             {hasPix && pixPriceFormatted && (
-                                <div className="flex items-center gap-2">
-                                    <span className="font-lato text-green-600 font-bold text-lg">
+                                <div className="flex items-center gap-2 mt-0.5">
+                                    <span className="font-lato text-green-600 font-bold text-sm">
                                         {pixPriceFormatted}
                                     </span>
-                                    <span className="text-xs font-lato text-gray-400 font-medium uppercase tracking-widest">
+                                    <span className="text-[10px] font-lato text-gray-400 font-medium uppercase tracking-widest">
                                         no PIX ({pixDiscountPercent}% OFF)
                                     </span>
                                 </div>
                             )}
                             {installment3xFormatted && (
                                 <div className="flex flex-col">
-                                    <div className="flex items-center gap-2">
-                                        <span data-testid="installment-3x" className="font-lato text-gray-600 text-base">
+                                    <div className="flex items-center gap-2 mt-0.5">
+                                        <span data-testid="installment-3x" className="font-lato text-gray-500 text-xs">
                                             ou 3x de {installment3xFormatted}
                                         </span>
                                     </div>
