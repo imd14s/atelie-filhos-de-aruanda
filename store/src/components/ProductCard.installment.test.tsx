@@ -13,6 +13,19 @@ jest.mock('../services/cartService', () => ({
   cartService: { add: jest.fn().mockResolvedValue([]) },
 }));
 
+jest.mock('../context/PaymentContext', () => ({
+  ...jest.requireActual('../context/PaymentContext'),
+  usePayment: () => ({
+    settings: {
+      mercadoPago: {
+        methods: {
+          pix: { active: false, discountPercent: 0 },
+        },
+      },
+    },
+  }),
+}));
+
 const mockUseInstallmentRate = useInstallmentRate as jest.Mock;
 
 describe('ProductCard — parcela 3x', () => {
