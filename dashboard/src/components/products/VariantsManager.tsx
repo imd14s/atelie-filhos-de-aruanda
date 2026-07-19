@@ -108,13 +108,6 @@ export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetPare
                             <button
                                 type="button"
                                 onClick={() => {
-                                    // DEBUG: log click on the trash button before handler runs.
-                                    console.log('[DELETE Variant][VariantsManager] Trash button clicked', {
-                                        variantId: variant.id,
-                                        variantIdType: typeof variant.id,
-                                        productIdFromVariant: variant.productId,
-                                        onRemoveProvided: !!onRemove,
-                                    });
                                     if (onRemove) {
                                         onRemove(variant.id!);
                                     } else {

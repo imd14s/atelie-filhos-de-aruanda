@@ -525,23 +525,7 @@ const loadCategories = useCallback(async () => {
    * @param variantId - The id of the variant to remove.
    */
   const handleRemoveVariant = async (variantId: string) => {
-    // DEBUG: log every input to verify what's reaching the handler.
-    console.log('[DELETE Variant][ProductForm] handleRemoveVariant called', {
-      variantId,
-      variantIdType: typeof variantId,
-      variantIdStartsWithTemp: variantId?.startsWith('temp-'),
-      urlId: id,
-      urlIdType: typeof id,
-      hasId: !!id,
-      isIdNew: id === 'new',
-      currentVariantsCount: variants.length,
-      firstVariantId: variants[0]?.id,
-    });
     const removedVariant = variants.find(variant => variant.id === variantId);
-    console.log('[DELETE Variant][ProductForm] removedVariant lookup result', {
-      found: !!removedVariant,
-      removedVariantId: removedVariant?.id,
-    });
 
     setVariants(prev => {
       const updated = prev.filter(variant => variant.id !== variantId);
@@ -556,31 +540,14 @@ const loadCategories = useCallback(async () => {
     });
     setOriginalVariants(prev => prev.filter(variant => variant.id !== variantId));
 
-    // DEBUG: log the guard that decides whether to call the backend.
     const shouldSkipBackend = !id || id === 'new' || variantId.startsWith('temp-');
-    console.log('[DELETE Variant][ProductForm] Guard check', {
-      shouldSkipBackend,
-      reason: !id ? 'no-url-id' : (id === 'new' ? 'creating-new-product' : (variantId.startsWith('temp-') ? 'temp-variant' : 'none')),
-    });
     if (shouldSkipBackend) {
-      console.log('[DELETE Variant][ProductForm] RETURNING EARLY — no HTTP DELETE will be sent');
       return;
     }
 
-    console.log('[DELETE Variant][ProductForm] Will call ProductService.deleteVariant', {
-      productId: id,
-      variantId,
-      endpoint: `/products/${id}/variants/${variantId}`,
-    });
     try {
-      const response = await ProductService.deleteVariant(id, variantId);
-      console.log('[DELETE Variant][ProductForm] DELETE succeeded', {
-        status: response?.status,
-        statusText: response?.statusText,
-        responseData: response?.data,
-      });
+      await ProductService.deleteVariant(id, variantId);
     } catch (error) {
-      console.error('[DELETE Variant][ProductForm] DELETE FAILED', error);
       if (removedVariant) {
         setVariants(prev => [...prev, removedVariant]);
         setOriginalVariants(prev => [...prev, { ...removedVariant }]);
