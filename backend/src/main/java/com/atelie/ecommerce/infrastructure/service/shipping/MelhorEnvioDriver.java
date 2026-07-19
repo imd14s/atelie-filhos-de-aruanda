@@ -110,23 +110,25 @@ public class MelhorEnvioDriver implements ServiceDriver {
 				return product;
 			}).collect(Collectors.toList()));
 
-			// Ajustar volumes para KG e dimensões mínimas
+			// Consolidar volumes em um único pacote
 			List<Map<String, Object>> volumes = (List<Map<String, Object>>) request.get("volumes");
-			if (volumes != null) {
-				volumes = volumes.stream().map(volume -> {
-					Map<String, Object> newVolume = new HashMap<>(volume);
+			if (volumes != null && !volumes.isEmpty()) {
+				double totalWeightKg = 0;
+				double maxHeight = 0;
+				double maxWidth = 0;
+				double maxLength = 0;
+				for (Map<String, Object> volume : volumes) {
 					BigDecimal weightGrams = toBigDecimal(volume.get("weight"));
-					BigDecimal weightKg = weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP);
-					if (weightKg.compareTo(new BigDecimal("0.100")) < 0)
-						weightKg = new BigDecimal("0.100");
-
-					newVolume.put("weight", weightKg);
-					newVolume.put("height", Math.max(toBigDecimal(volume.get("height")).doubleValue(), 16.0));
-					newVolume.put("width", Math.max(toBigDecimal(volume.get("width")).doubleValue(), 16.0));
-					newVolume.put("length", Math.max(toBigDecimal(volume.get("length")).doubleValue(), 16.0));
-					return newVolume;
-				}).collect(Collectors.toList());
-				payload.put("volumes", volumes);
+					totalWeightKg += weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP).doubleValue();
+					maxHeight = Math.max(maxHeight, toBigDecimal(volume.get("height")).doubleValue());
+					maxWidth = Math.max(maxWidth, toBigDecimal(volume.get("width")).doubleValue());
+					maxLength = Math.max(maxLength, toBigDecimal(volume.get("length")).doubleValue());
+				}
+				payload.put("volumes", List.of(Map.of(
+						"weight", Math.max(totalWeightKg, 0.1),
+						"height", maxHeight,
+						"width", maxWidth,
+						"length", maxLength)));
 			}
 
 			payload.put("options", Map.of("receipt", false, "own_hand", false));
@@ -211,12 +213,12 @@ public class MelhorEnvioDriver implements ServiceDriver {
 				}
 				payload.put("package", Map.of(
 						"weight", weightKg.doubleValue(),
-						"height", Math.max(toBigDecimal(firstVolume.get("height")).doubleValue(), 16.0),
-						"width", Math.max(toBigDecimal(firstVolume.get("width")).doubleValue(), 16.0),
-						"length", Math.max(toBigDecimal(firstVolume.get("length")).doubleValue(), 16.0)));
+						"height", toBigDecimal(firstVolume.get("height")).doubleValue(),
+						"width", toBigDecimal(firstVolume.get("width")).doubleValue(),
+						"length", toBigDecimal(firstVolume.get("length")).doubleValue()));
 			}
 
-			payload.put("options", List.of(Map.of("receipt", false, "own_hand", false, "reverse", true)));
+			payload.put("options", Map.of("receipt", false, "own_hand", false, "reverse", true));
 
 			Map<String, Object> cartResponse = melhorEnvioClient.addReverseToCart(baseUrl, token, payload);
 			String labelId = (String) cartResponse.get("id");

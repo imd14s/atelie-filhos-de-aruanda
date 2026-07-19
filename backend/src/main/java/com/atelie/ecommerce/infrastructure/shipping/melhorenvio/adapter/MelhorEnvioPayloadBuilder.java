@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.infrastructure.service.shipping.BoxDimensionCalculator;
 
 /**
  * Shared utility for building Melhor Envio API payloads.
@@ -99,25 +100,28 @@ public final class MelhorEnvioPayloadBuilder {
     }
 
     /**
-     * Builds volumes from an Order, one per item unit, respecting carrier limits.
-     * Looks up product dimensions from the database.
+     * Builds a consolidated single volume from all items in an Order.
+     * Uses {@link BoxDimensionCalculator} to find the smallest box that fits
+     * all items, testing multiple orientations and layer configurations.
+     * Weight is accumulated (grams → kg, minimum 0.1kg).
      *
-     * @return list of volume maps with weight(kg), height(cm), width(cm), length(cm)
+     * @return list containing a single consolidated volume map
      * @throws IllegalStateException if no valid volumes can be built
      */
     public static List<Map<String, Object>> buildVolumes(Order order, JpaProductRepository productRepository) {
-        List<Map<String, Object>> volumes = new ArrayList<>();
+        List<ItemDim> items = new ArrayList<>();
+        double totalWeightGrams = 0;
         boolean hasValidVolume = false;
 
-        for (var item : order.getItems()) {
-            if (item.getProductId() == null)
+        for (var orderItem : order.getItems()) {
+            if (orderItem.getProductId() == null)
                 continue;
             try {
-                ProductEntity product = productRepository.findById(UUID.fromString(item.getProductId())).orElse(null);
+                ProductEntity product = productRepository.findById(UUID.fromString(orderItem.getProductId())).orElse(null);
                 if (product == null)
                     continue;
 
-                double quantity = item.getQuantity() != null ? item.getQuantity().doubleValue() : 1;
+                double quantity = orderItem.getQuantity() != null ? orderItem.getQuantity().doubleValue() : 1;
                 double itemWeight = product.getWeight() != null ? product.getWeight().doubleValue() : 0;
                 double itemHeight = product.getHeight() != null ? product.getHeight().doubleValue() : 0;
                 double itemWidth = product.getWidth() != null ? product.getWidth().doubleValue() : 0;
@@ -126,27 +130,79 @@ public final class MelhorEnvioPayloadBuilder {
                 if (itemWeight <= 0 || itemHeight <= 0 || itemWidth <= 0 || itemLength <= 0)
                     continue;
 
-                for (int unitIndex = 0; unitIndex < quantity; unitIndex++) {
-                    Map<String, Object> volume = new HashMap<>();
-                    volume.put("weight", Math.max(itemWeight / 1000.0, 0.1));
-                    volume.put("height", Math.max(itemHeight, 2));
-                    volume.put("width", Math.max(itemWidth, 11));
-                    volume.put("length", Math.max(itemLength, 16));
-                    volumes.add(volume);
-                }
+                totalWeightGrams += quantity * itemWeight;
+                items.add(new ItemDim((int) quantity, (int) itemWidth, (int) itemHeight, (int) itemLength));
                 hasValidVolume = true;
             } catch (IllegalArgumentException exception) {
-                log.warn("ProductId inválido no item do pedido: {}", item.getProductId());
+                log.warn("ProductId inválido no item do pedido: {}", orderItem.getProductId());
             }
         }
 
-        if (!hasValidVolume || volumes.isEmpty()) {
+        if (!hasValidVolume) {
             throw new IllegalStateException(
                     "Não foi possível calcular as dimensões e peso do pedido. "
                             + "Verifique se os produtos estão cadastrados com peso, altura, largura e comprimento.");
         }
 
-        return volumes;
+        int boxW, boxH, boxL;
+        if (items.size() == 1) {
+            ItemDim firstItem = items.get(0);
+            int[] dims = BoxDimensionCalculator.estimateBoxDimensions(firstItem.quantity, firstItem.width, firstItem.height, firstItem.length);
+            boxW = dims[0];
+            boxH = dims[1];
+            boxL = dims[2];
+        } else if (hasSameDimensions(items)) {
+            int totalQty = items.stream().mapToInt(item -> item.quantity).sum();
+            ItemDim first = items.get(0);
+            int[] dims = BoxDimensionCalculator.estimateBoxDimensions(totalQty, first.width, first.height, first.length);
+            boxW = dims[0];
+            boxH = dims[1];
+            boxL = dims[2];
+        } else {
+            List<Map<String, Object>> mixedItems = new ArrayList<>();
+            for (ItemDim itemDim : items) {
+                Map<String, Object> entry = new HashMap<>();
+                entry.put("width", itemDim.width);
+                entry.put("height", itemDim.height);
+                entry.put("length", itemDim.length);
+                entry.put("quantity", itemDim.quantity);
+                mixedItems.add(entry);
+            }
+            int[] dims = BoxDimensionCalculator.estimateMixedBoxDimensions(mixedItems);
+            boxW = dims[0];
+            boxH = dims[1];
+            boxL = dims[2];
+        }
+
+        return List.of(Map.of(
+                "weight", Math.max(totalWeightGrams / 1000.0, 0.1),
+                "height", (double) boxH,
+                "width", (double) boxW,
+                "length", (double) boxL));
+    }
+
+    private static boolean hasSameDimensions(List<ItemDim> items) {
+        ItemDim first = items.get(0);
+        for (ItemDim itemDim : items) {
+            if (itemDim.width != first.width || itemDim.height != first.height || itemDim.length != first.length) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static class ItemDim {
+        final int quantity;
+        final int width;
+        final int height;
+        final int length;
+
+        ItemDim(int quantity, int width, int height, int length) {
+            this.quantity = quantity;
+            this.width = width;
+            this.height = height;
+            this.length = length;
+        }
     }
 
     /**
@@ -158,7 +214,6 @@ public final class MelhorEnvioPayloadBuilder {
         options.put("insurance_value", insuranceValue.doubleValue());
         options.put("receipt", false);
         options.put("own_hand", false);
-        options.put("reverse", false);
         options.put("platform", "Ateliê Filhos de Aruanda");
         options.put("reminder", "Pedido " + order.getOrderNumber());
 

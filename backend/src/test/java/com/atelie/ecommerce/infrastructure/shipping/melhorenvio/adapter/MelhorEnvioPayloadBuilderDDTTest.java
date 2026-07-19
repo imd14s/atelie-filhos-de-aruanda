@@ -53,29 +53,32 @@ class MelhorEnvioPayloadBuilderDDTTest {
     }
 
     // ========================================================================
-    // SEÇÃO 1: buildVolumes — Volume partitioning (A4)
+    // SEÇÃO 1: buildVolumes — Consolidação em volume único via BoxDimensionCalculator
     // ========================================================================
 
     record VolumeScenario(String description, int quantity, double weight, double height, double width, double length,
+            double expectedWeightKg, double expectedHeight, double expectedWidth, double expectedLength,
             int expectedVolumeCount, Class<? extends Throwable> expectedException) {
     }
 
     static Stream<VolumeScenario> provideVolumeScenarios() {
         return Stream.of(
-                new VolumeScenario("T01: Item único — 1 volume", 1, 300.0, 16.0, 16.0, 16.0, 1, null),
-                new VolumeScenario("T02: Múltiplas unidades — volumes particionados", 3, 300.0, 16.0, 16.0, 16.0, 3,
-                        null),
-                new VolumeScenario("T03: Cinco unidades — 5 volumes individuais", 5, 500.0, 20.0, 20.0, 20.0, 5, null),
-                new VolumeScenario("T04: Peso/dimensões mínimas aplicadas (weight<100g, height<2cm, width<11cm, length<16cm)",
-                        1, 50.0, 1.0, 5.0, 10.0, 1, null),
-                new VolumeScenario("T05: Sem produtos válidos — exceção", 0, 0, 0, 0, 0, 0,
-                        IllegalStateException.class));
+                new VolumeScenario("T01: Item único — 1 volume consolidado", 1, 300.0, 16.0, 16.0, 16.0,
+                        0.3, 19.0, 19.0, 19.0, 1, null),
+                new VolumeScenario("T02: Múltiplas unidades — 1 volume empilhado", 3, 300.0, 16.0, 16.0, 16.0,
+                        0.9, 51.0, 19.0, 19.0, 1, null),
+                new VolumeScenario("T03: Cinco unidades — 1 volume empilhado", 5, 500.0, 20.0, 20.0, 20.0,
+                        2.5, 103.0, 23.0, 23.0, 1, null),
+                new VolumeScenario("T04: Peso mínimo 0.1kg aplicado (50g → 0.1kg)", 1, 50.0, 1.0, 5.0, 10.0,
+                        0.1, 4.0, 8.0, 13.0, 1, null),
+                new VolumeScenario("T05: Sem produtos válidos — exceção", 0, 0, 0, 0, 0,
+                        0, 0, 0, 0, 0, IllegalStateException.class));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideVolumeScenarios")
-    @DisplayName("[A4] Volume partitioning — buildVolumes")
-    void buildVolumes_Partitioning(VolumeScenario scenario) {
+    @DisplayName("[A4] Volume consolidation — buildVolumes")
+    void buildVolumes_Consolidation(VolumeScenario scenario) {
         String productId = UUID.randomUUID().toString();
         OrderItem item = mock(OrderItem.class);
         when(item.getProductId()).thenReturn(productId);
@@ -103,18 +106,11 @@ class MelhorEnvioPayloadBuilderDDTTest {
 
         assertEquals(scenario.expectedVolumeCount, volumes.size());
 
-        double expectedWeight = Math.max(scenario.weight / 1000.0, 0.1);
-        double expectedHeight = Math.max(scenario.height, 2);
-        double expectedWidth = Math.max(scenario.width, 11);
-        double expectedLength = Math.max(scenario.length, 16);
-
-        for (Map<String, Object> volume : volumes) {
-            assertEquals(expectedWeight, (Double) volume.get("weight"), 0.001,
-                    "Peso deve ser " + expectedWeight + "kg");
-            assertEquals(expectedHeight, (Double) volume.get("height"), 0.001);
-            assertEquals(expectedWidth, (Double) volume.get("width"), 0.001);
-            assertEquals(expectedLength, (Double) volume.get("length"), 0.001);
-        }
+        Map<String, Object> volume = volumes.get(0);
+        assertEquals(scenario.expectedWeightKg, (Double) volume.get("weight"), 0.001);
+        assertEquals(scenario.expectedHeight, (Double) volume.get("height"), 0.001);
+        assertEquals(scenario.expectedWidth, (Double) volume.get("width"), 0.001);
+        assertEquals(scenario.expectedLength, (Double) volume.get("length"), 0.001);
     }
 
     // ========================================================================
