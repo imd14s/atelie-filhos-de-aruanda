@@ -3,6 +3,7 @@ package com.atelie.ecommerce.api.catalog.product;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import jakarta.validation.Valid;
 
@@ -36,6 +37,7 @@ import io.swagger.v3.oas.annotations.Operation;
 @RestController
 @RequestMapping("/api/products")
 @RequiredArgsConstructor
+@Slf4j
 public class ProductVariantController {
 
 	private final ProductVariantService service;
@@ -90,6 +92,7 @@ public class ProductVariantController {
 	public ResponseEntity<Void> delete(
 			@PathVariable UUID productId,
 			@PathVariable UUID variantId) {
+		log.warn("[DELETE] Variant called — productId={}, variantId={}", productId, variantId);
 		service.delete(productId, variantId);
 		return ResponseEntity.noContent().build();
 	}

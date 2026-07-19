@@ -300,7 +300,13 @@ const content = rawContent.map((item: unknown) => {
    * @param variantId - variant id to delete
    */
   deleteVariant: async (productId: string, variantId: string) => {
-    return api.delete(`/products/${productId}/variants/${variantId}`);
+    const path = `/products/${productId}/variants/${variantId}`;
+    console.log('[DELETE Variant][ProductService] deleteVariant invoked', {
+      productId,
+      variantId,
+      fullEndpoint: path,
+    });
+    return api.delete(path);
   },
 
   /**

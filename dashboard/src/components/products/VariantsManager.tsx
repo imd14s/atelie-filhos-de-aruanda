@@ -107,7 +107,20 @@ export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetPare
                         {variants.length > 1 && (
                             <button
                                 type="button"
-                                onClick={() => onRemove ? onRemove(variant.id!) : onChange(variants.filter(variantItem => variantItem.id !== variant.id!))}
+                                onClick={() => {
+                                    // DEBUG: log click on the trash button before handler runs.
+                                    console.log('[DELETE Variant][VariantsManager] Trash button clicked', {
+                                        variantId: variant.id,
+                                        variantIdType: typeof variant.id,
+                                        productIdFromVariant: variant.productId,
+                                        onRemoveProvided: !!onRemove,
+                                    });
+                                    if (onRemove) {
+                                        onRemove(variant.id!);
+                                    } else {
+                                        onChange(variants.filter(variantItem => variantItem.id !== variant.id!));
+                                    }
+                                }}
                                 className="text-red-500 hover:bg-red-50 p-2 rounded transition-colors"
                                 aria-label="Remover variante"
                                 title="Remover variante"
