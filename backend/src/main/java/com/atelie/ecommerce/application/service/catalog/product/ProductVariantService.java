@@ -9,7 +9,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -36,7 +35,6 @@ import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPer
  */
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class ProductVariantService {
 
 	private final JpaProductRepository productRepository;
@@ -350,33 +348,23 @@ public class ProductVariantService {
 	@SuppressWarnings("PMD.UnusedLocalVariable")
 	@Transactional
 	public void delete(UUID productId, UUID variantId) {
-		log.warn("[DELETE Variant] STEP 1: Entered service.delete — productId={}, variantId={}", productId, variantId);
-
 		ProductEntity product = productRepository.findById(productId)
 				.orElseThrow(() -> new NotFoundException("Produto não encontrado"));
-		log.warn("[DELETE Variant] STEP 2: Product found — productId={}, hasParentVariantId={}",
-				product.getId(), product.getParentVariantId() != null);
 
 		ProductVariantEntity variantEntity = variantRepository.findById(variantId)
 				.orElseThrow(() -> new NotFoundException("Variante não encontrada"));
-		log.warn("[DELETE Variant] STEP 3: Variant found — variantId={}, isMain={}, sku={}",
-				variantEntity.getId(), variantEntity.getIsMain(), variantEntity.getSku());
 
 		if (!variantEntity.getProduct().getId().equals(productId)) {
-			log.warn("[DELETE Variant] FAIL: variant {} does not belong to product {}", variantId, productId);
 			throw new NotFoundException("Variante não encontrada");
 		}
 
 		List<ProductVariantEntity> productVariants = variantRepository.findByProductId(productId);
-		log.warn("[DELETE Variant] STEP 4: Product has {} variant(s)", productVariants.size());
 
 		if (productVariants.size() <= 1) {
-			log.warn("[DELETE Variant] FAIL: product {} has only 1 variant — cannot delete", productId);
 			throw new ConflictException("Produto deve ter ao menos 1 variante");
 		}
 
 		if (Boolean.TRUE.equals(variantEntity.getIsMain())) {
-			log.warn("[DELETE Variant] STEP 5: Variant is MAIN — resetting and promoting next");
 			variantRepository.resetMainVariant(productId);
 			productVariants.stream()
 					.filter(remaining -> !remaining.getId().equals(variantId))
@@ -384,27 +372,26 @@ public class ProductVariantService {
 					.ifPresent(nextMain -> {
 						nextMain.setIsMain(true);
 						product.setParentVariantId(nextMain.getId());
-						log.warn("[DELETE Variant] STEP 5b: Promoted variant {} as new main", nextMain.getId());
 					});
-		} else {
-			log.warn("[DELETE Variant] STEP 5: Variant is NOT main — skipping promotion");
 		}
 
 		List<String> mediaUrls = variantEntity.getMedia().stream()
 				.map(ProductMediaEntity::getUrl)
 				.toList();
-		log.warn("[DELETE Variant] STEP 6: Collected {} media URL(s) for cleanup", mediaUrls.size());
 
-		variantRepository.delete(variantEntity);
-		log.warn("[DELETE Variant] STEP 7: variantRepository.delete() called — scheduling SQL DELETE");
-		// Forces immediate execution of the scheduled SQL DELETE. Without this
-		// flush the EntityManager may not flush before the transaction commits
-		// (FlushMode.AUTO edge cases), making the endpoint return 204 while the
-		// row stays in the database.
-		variantRepository.flush();
-		log.warn("[DELETE Variant] STEP 8: variantRepository.flush() executed — SQL DELETE should now be sent to DB");
+		// Direct SQL DELETE bypassing the persistence context. Using
+		// em.remove() + flush() here caused the row to stay in the DB because
+		// ProductEntity.variants has cascade=ALL, orphanRemoval=true and is
+		// LAZY. When flush() ran, Hibernate initialized the lazy collection
+		// from the DB and conflicted with the pending em.remove(), silently
+		// dropping the DELETE statement while still returning 204. A direct
+		// @Modifying @Query avoids the persistence context entirely and
+		// executes the DELETE SQL immediately against the database. The
+		// product_media rows linked to this variant are handled by the DB FK
+		// (ON DELETE SET NULL) and media files are removed after commit via
+		// mediaCleanupRegistrar.
+		variantRepository.deleteVariantById(variantId);
 
 		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
-		log.warn("[DELETE Variant] STEP 9: Scheduled cleanup of {} media URL(s) — method returning", mediaUrls.size());
 	}
 }

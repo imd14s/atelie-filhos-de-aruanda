@@ -541,7 +541,7 @@ assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLo
 		when(variantRepository.findByProductId(productId)).thenReturn(variantList);
 
 		doNothing().when(variantRepository).resetMainVariant(productId);
-		doNothing().when(variantRepository).delete(any(ProductVariantEntity.class));
+		doReturn(1).when(variantRepository).deleteVariantById(any(UUID.class));
 		doNothing().when(mediaCleanupRegistrar).scheduleCleanup(anyCollection());
 
 		if (scenario.expectedException() != null) {
@@ -552,7 +552,7 @@ assertTrue(e.getMessage().toLowerCase().contains(scenario.expectedMessage().toLo
 
 		productVariantService.delete(productId, variantId);
 
-		verify(variantRepository).delete(variantEntity);
+		verify(variantRepository).deleteVariantById(variantId);
 
 		if (scenario.shouldCallResetMain()) {
 			verify(variantRepository).resetMainVariant(productId);
