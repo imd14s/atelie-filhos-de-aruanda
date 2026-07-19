@@ -38,7 +38,6 @@ import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
-import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.domain.order.model.Order;
@@ -262,7 +261,7 @@ CreateOrderRequest request = CreateOrderRequest.create("WEB", "EXT-1", "Client",
 		orderService.approveOrder(UUID.fromString(order.getId()), principal);
 		assertEquals(OrderStatus.PAID, order.getStatus());
 		if (Boolean.TRUE.equals(scenario.inputData().get("hasEmail")))
-			verify(communicationService, atLeastOnce()).sendAutomation(any(), anyString(), any(EmailContext.class));
+			verify(communicationService, atLeastOnce()).sendAutomation(any(), anyString(), any(Map.class));
 	}
 
 	private void testMarkAsShipped(OrderScenario scenario) {

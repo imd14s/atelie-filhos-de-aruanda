@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -33,7 +34,6 @@ import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
-import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
@@ -151,7 +151,7 @@ var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.cre
 		orderService.approveOrder(UUID.fromString(order.getId()), null);
 
 		assertEquals(OrderStatus.PAID, order.getStatus());
-		verify(communicationService).sendAutomation(any(AutomationType.class), anyString(), any(EmailContext.class));
+		verify(communicationService).sendAutomation(any(AutomationType.class), anyString(), any(Map.class));
 	}
 
 	@ParameterizedTest

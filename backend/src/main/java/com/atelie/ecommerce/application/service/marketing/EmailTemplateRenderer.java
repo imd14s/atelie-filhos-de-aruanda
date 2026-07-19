@@ -170,9 +170,13 @@ public final class EmailTemplateRenderer {
             case CRM_REPLY              -> crmReplyBody();
             case BLOG_COMMENT_REPLY     -> blogCommentReplyBody();
             case PRODUCT_PRICE_DROP     -> priceDropBody();
-            case STAFF_ORDER_PLACED     -> staffOrderPlacedBody();
-            case STAFF_ORDER_CANCELLED  -> staffOrderCancelledBody();
-            case STAFF_BLOG_COMMENT     -> staffBlogCommentBody();
+            case STAFF_ORDER_PLACED              -> staffOrderPlacedBody();
+            case STAFF_ORDER_PAYMENT_CONFIRMED   -> staffOrderPaymentConfirmedBody();
+            case STAFF_ORDER_SHIPPED             -> staffOrderShippedBody();
+            case STAFF_ORDER_OUT_FOR_DELIVERY    -> staffOrderOutForDeliveryBody();
+            case STAFF_ORDER_DELIVERED           -> staffOrderDeliveredBody();
+            case STAFF_ORDER_CANCELLED           -> staffOrderCancelledBody();
+            case STAFF_BLOG_COMMENT              -> staffBlogCommentBody();
             case STAFF_PRODUCT_REVIEW   -> staffProductReviewBody();
             case ADMIN_NEW_CONTACT      -> adminNewContactBody();
             default -> fallbackBody();
@@ -185,7 +189,8 @@ public final class EmailTemplateRenderer {
 
     private static String orderConfirmBody() {
         return greeting("{{{customer_name}}}") +
-                paragraph("Recebemos o seu pedido <strong>#{{{order_id}}}</strong> com sucesso! " +
+                paragraph("Recebemos o seu pedido <strong>#{{{order_id}}}</strong> " +
+                        "— <strong>{{{product_name}}}</strong> com sucesso! " +
                         "Assim que o pagamento for confirmado, " +
                         "iniciaremos o preparo com todo carinho.") +
                 orderItemsSection() +
@@ -343,6 +348,35 @@ public final class EmailTemplateRenderer {
                         "<strong>Cliente:</strong> {{{customer_name}}}<br>" +
                         "<strong>Total:</strong> {{{total_amount}}}") +
                 staffOrderItemsSection() +
+                italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    private static String staffOrderPaymentConfirmedBody() {
+        return paragraph("O pagamento do pedido foi confirmado no " +
+                "Ateli\u00ea Filhos de Aruanda.") +
+                paragraph("<strong>ID do Pedido:</strong> #{{{order_id}}}<br>" +
+                        "<strong>Cliente:</strong> {{{customer_name}}}") +
+                italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    private static String staffOrderShippedBody() {
+        return paragraph("O pedido foi enviado ao cliente.") +
+                paragraph("<strong>ID do Pedido:</strong> #{{{order_id}}}<br>" +
+                        "<strong>Cliente:</strong> {{{customer_name}}}") +
+                italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    private static String staffOrderOutForDeliveryBody() {
+        return paragraph("O pedido saiu para entrega ao cliente.") +
+                paragraph("<strong>ID do Pedido:</strong> #{{{order_id}}}<br>" +
+                        "<strong>Cliente:</strong> {{{customer_name}}}") +
+                italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    private static String staffOrderDeliveredBody() {
+        return paragraph("O pedido foi entregue ao cliente.") +
+                paragraph("<strong>ID do Pedido:</strong> #{{{order_id}}}<br>" +
+                        "<strong>Cliente:</strong> {{{customer_name}}}") +
                 italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
     }
 

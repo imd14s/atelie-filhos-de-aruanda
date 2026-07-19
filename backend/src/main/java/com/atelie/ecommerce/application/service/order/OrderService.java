@@ -298,6 +298,18 @@ this.affiliateService = affiliateService;
 				EmailTemplateRenderer.buildStaffItemsTable(saved.getItems()));
 		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_PLACED, staffCtx);
 
+		if (saved.getCustomerEmail() != null) {
+			Map<String, Object> customerCtx = new HashMap<>();
+			customerCtx.put("customer_name", saved.getCustomerName());
+			customerCtx.put("order_id", saved.getOrderNumber() != null ? saved.getOrderNumber() : saved.getId());
+			customerCtx.put("total_amount", saved.getTotalAmount()
+					.add(saved.getShippingCost() != null ? saved.getShippingCost() : BigDecimal.ZERO)
+					.subtract(saved.getDiscount() != null ? saved.getDiscount() : BigDecimal.ZERO).toString());
+			customerCtx.put("order_items",
+					EmailTemplateRenderer.buildCustomerItemsHtml(saved.getItems()));
+			communicationService.sendAutomation(AutomationType.ORDER_CONFIRM, saved.getCustomerEmail(), customerCtx);
+		}
+
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.CREATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, saved.getId(),
 				"Order created for customer " + order.getCustomerName(), principal);
@@ -332,6 +344,14 @@ this.affiliateService = affiliateService;
 			orderRepository.save(order);
 			this.approveOrder(orderId, systemPrincipal);
 		} else if ("rejected".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status)) {
+			if (order.getCustomerEmail() != null) {
+				Map<String, Object> rejectCtx = new HashMap<>();
+				rejectCtx.put("customer_name", order.getCustomerName());
+				rejectCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+				rejectCtx.put("status_message", "Pagamento " + status);
+				rejectCtx.put("checkout_link", "");
+				communicationService.sendAutomation(AutomationType.PAYMENT_REJECTED, order.getCustomerEmail(), rejectCtx);
+			}
 			UserPrincipal systemPrincipal = UserPrincipal.create("SYSTEM", "Order System", "system@atelie.com", null,
 					List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")),
 					false);
@@ -376,6 +396,11 @@ this.affiliateService = affiliateService;
 			communicationService.sendAutomation(AutomationType.ORDER_PAYMENT_CONFIRMED, order.getCustomerEmail(),
 					emailCtx);
 		}
+
+		Map<String, Object> payStaffCtx = new HashMap<>();
+		payStaffCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+		payStaffCtx.put("customer_name", order.getCustomerName());
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_PAYMENT_CONFIRMED, payStaffCtx);
 
 		invoiceService.emitInvoiceForOrder(UUID.fromString(order.getId()));
 		shippingAutomationService.automateShipping(order);
@@ -431,6 +456,11 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
 			communicationService.sendAutomation(AutomationType.ORDER_SHIPPED, order.getCustomerEmail(), emailCtx);
 		}
+
+		Map<String, Object> shipStaffCtx = new HashMap<>();
+		shipStaffCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+		shipStaffCtx.put("customer_name", order.getCustomerName());
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_SHIPPED, shipStaffCtx);
 	}
 
 	@Transactional
@@ -458,6 +488,11 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 			communicationService.sendAutomation(AutomationType.ORDER_OUT_FOR_DELIVERY, order.getCustomerEmail(),
 					emailCtx);
 		}
+
+		Map<String, Object> outStaffCtx = new HashMap<>();
+		outStaffCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+		outStaffCtx.put("customer_name", order.getCustomerName());
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_OUT_FOR_DELIVERY, outStaffCtx);
 	}
 
 	@Transactional
@@ -477,6 +512,20 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(), "Order marked as DELIVERED",
 				principal);
+
+		if (order.getCustomerEmail() != null) {
+			Map<String, Object> emailCtx = new HashMap<>();
+			emailCtx.put("customer_name", order.getCustomerName());
+			emailCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+			emailCtx.put("order_items",
+					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
+			communicationService.sendAutomation(AutomationType.ORDER_DELIVERED, order.getCustomerEmail(), emailCtx);
+		}
+
+		Map<String, Object> deliverStaffCtx = new HashMap<>();
+		deliverStaffCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+		deliverStaffCtx.put("customer_name", order.getCustomerName());
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_DELIVERED, deliverStaffCtx);
 	}
 
 	@Transactional
@@ -536,6 +585,16 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		staffCtx.put("order_items",
 				EmailTemplateRenderer.buildStaffItemsTable(order.getItems()));
 		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_CANCELLED, staffCtx);
+
+		if (order.getCustomerEmail() != null) {
+			Map<String, Object> cancelCtx = new HashMap<>();
+			cancelCtx.put("customer_name", order.getCustomerName());
+			cancelCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+			cancelCtx.put("reason", reason != null ? reason : "Não especificado");
+			cancelCtx.put("order_items",
+					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
+			communicationService.sendAutomation(AutomationType.ORDER_CANCELLED, order.getCustomerEmail(), cancelCtx);
+		}
 	}
 
 	@Transactional(readOnly = true)

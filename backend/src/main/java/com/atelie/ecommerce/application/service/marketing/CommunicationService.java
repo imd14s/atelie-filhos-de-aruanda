@@ -23,6 +23,7 @@ import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 @Slf4j
 public class CommunicationService {
 
+	private final EmailQueueService emailQueueService;
 	private final EmailQueueGateway emailQueueGateway;
 	private final EmailTemplateService templateService;
 	private final EmailService emailService;
@@ -165,7 +166,7 @@ public class CommunicationService {
 						: EmailQueue.EmailStatus.PENDING)
 				.type(type.name()).signatureId(signatureId).build();
 
-		EmailQueue savedEmail = emailQueueGateway.save(email);
+		EmailQueue savedEmail = emailQueueService.save(email);
 
 		log.info("E-mail de automação {} enfileirado para {} com ID {}", type, PiiMaskingUtil.maskEmail(recipient), savedEmail.getId());
 
@@ -215,6 +216,10 @@ public class CommunicationService {
 			case PAYMENT_REJECTED -> new DefaultTemplate("Pagamento n\u00e3o aprovado - Pedido #{{{order_id}}}", body);
 			case BLOG_COMMENT_REPLY -> new DefaultTemplate("Respondemos seu coment\u00e1rio!", body);
 			case STAFF_ORDER_PLACED -> new DefaultTemplate("Novo pedido realizado - #{{{order_id}}}", body);
+			case STAFF_ORDER_PAYMENT_CONFIRMED -> new DefaultTemplate("Pagamento confirmado - Pedido #{{{order_id}}}", body);
+			case STAFF_ORDER_SHIPPED -> new DefaultTemplate("Pedido #{{{order_id}}} foi enviado", body);
+			case STAFF_ORDER_OUT_FOR_DELIVERY -> new DefaultTemplate("Pedido #{{{order_id}}} saiu para entrega", body);
+			case STAFF_ORDER_DELIVERED -> new DefaultTemplate("Pedido #{{{order_id}}} foi entregue", body);
 			case STAFF_ORDER_CANCELLED -> new DefaultTemplate("Pedido #{{{order_id}}} cancelado no sistema", body);
 			case STAFF_BLOG_COMMENT -> new DefaultTemplate("Novo coment\u00e1rio no blog", body);
 			case STAFF_PRODUCT_REVIEW -> new DefaultTemplate("Nova avalia\u00e7\u00e3o de produto", body);

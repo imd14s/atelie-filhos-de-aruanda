@@ -99,6 +99,10 @@ public class StaffNotificationService {
 		return switch (type) {
 		case ORDER_PLACED -> AutomationType.STAFF_ORDER_PLACED;
 		case ORDER_CANCELLED -> AutomationType.STAFF_ORDER_CANCELLED;
+		case ORDER_PAYMENT_CONFIRMED -> AutomationType.STAFF_ORDER_PAYMENT_CONFIRMED;
+		case ORDER_SHIPPED -> AutomationType.STAFF_ORDER_SHIPPED;
+		case ORDER_OUT_FOR_DELIVERY -> AutomationType.STAFF_ORDER_OUT_FOR_DELIVERY;
+		case ORDER_DELIVERED -> AutomationType.STAFF_ORDER_DELIVERED;
 		case NEW_BLOG_COMMENT -> AutomationType.STAFF_BLOG_COMMENT;
 		case NEW_PRODUCT_REVIEW -> AutomationType.STAFF_PRODUCT_REVIEW;
 		case NEW_CONTACT_MESSAGE -> AutomationType.ADMIN_NEW_CONTACT;
