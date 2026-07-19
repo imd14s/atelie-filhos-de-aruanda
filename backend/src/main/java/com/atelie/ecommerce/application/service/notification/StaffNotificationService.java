@@ -28,7 +28,6 @@ public class StaffNotificationService {
 	private final UserRepository userRepository;
 	private final CommunicationService communicationService;
 
-	@Transactional(readOnly = true)
 	public void notifyStaff(StaffNotificationType type, EmailContext context) {
 		log.info("Processando notificação de staff para evento: {}", type);
 
@@ -57,7 +56,6 @@ public class StaffNotificationService {
 	 * @param type    staff notification event type
 	 * @param context context map (supports all keys used by {@link CommunicationService})
 	 */
-	@Transactional(readOnly = true)
 	public void notifyStaff(StaffNotificationType type, Map<String, Object> context) {
 		log.info("Processando notificação de staff para evento: {} (map context)", type);
 
