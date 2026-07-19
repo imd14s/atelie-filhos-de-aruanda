@@ -84,12 +84,32 @@ export function FiscalSettings() {
         }
     }, []);
 
+    const normalizeAddressField = (value: unknown): string => {
+        if (typeof value === 'string') return value;
+        if (value && typeof value === 'object') {
+            const obj = value as Record<string, unknown>;
+            return String(obj.city ?? obj.name ?? value);
+        }
+        return String(value ?? '');
+    };
+
     const buscarDadosDaApi = useCallback(async () => {
         setLoadingEstadoOrigem(true);
         try {
             const info = await OrderService.getSellerInfo();
             setApiSourceUser(info.user as SellerUser);
-            setApiAddresses((info.addresses as SellerAddress[]) || []);
+            const rawAddresses = (info.addresses as Record<string, unknown>[]) || [];
+            const normalizedAddresses: SellerAddress[] = rawAddresses.map(addr => ({
+                id: normalizeAddressField(addr.id),
+                address: normalizeAddressField(addr.address),
+                number: normalizeAddressField(addr.number),
+                complement: normalizeAddressField(addr.complement),
+                district: normalizeAddressField(addr.district),
+                city: normalizeAddressField(addr.city),
+                state_abbr: normalizeAddressField(addr.state_abbr),
+                postal_code: normalizeAddressField(addr.postal_code),
+            }));
+            setApiAddresses(normalizedAddresses);
             addToast('Dados do remetente carregados da conta Melhor Envio.', 'success');
         } catch {
             addToast('Falha ao buscar dados da API Melhor Envio. Você pode digitar manualmente.', 'error');
