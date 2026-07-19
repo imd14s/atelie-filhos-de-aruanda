@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.notification;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,35 @@ public class StaffNotificationService {
 	@Transactional(readOnly = true)
 	public void notifyStaff(StaffNotificationType type, EmailContext context) {
 		log.info("Processando notificação de staff para evento: {}", type);
+
+		List<StaffNotificationConfig> configs = repository.findByEventTypeAndEnabled(type, true);
+
+		AutomationType automationType = mapToAutomationType(type);
+		if (automationType == null) {
+			log.warn("Tipo de automação não encontrado para o evento de staff: {}", type);
+			return;
+		}
+
+		for (StaffNotificationConfig config : configs) {
+			userRepository.findById(config.getUserId()).ifPresent(user -> {
+				String recipientEmail = user.getEmail();
+				log.debug("Enviando alerta de staff para: {}", PiiMaskingUtil.maskEmail(recipientEmail));
+				communicationService.sendAutomation(automationType, recipientEmail, context);
+			});
+		}
+	}
+
+	/**
+	 * Sends a staff notification using a raw context map. Allows
+	 * additional keys such as {@code order_items} to be passed for
+	 * richer email templates.
+	 *
+	 * @param type    staff notification event type
+	 * @param context context map (supports all keys used by {@link CommunicationService})
+	 */
+	@Transactional(readOnly = true)
+	public void notifyStaff(StaffNotificationType type, Map<String, Object> context) {
+		log.info("Processando notificação de staff para evento: {} (map context)", type);
 
 		List<StaffNotificationConfig> configs = repository.findByEventTypeAndEnabled(type, true);
 

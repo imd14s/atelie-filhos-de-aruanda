@@ -253,6 +253,37 @@ sequenceDiagram
 | Fonte corpo | `Lato` |
 | Largura do card | 600px max |
 
+### 8. Templates com Produtos (Order Items)
+
+Os templates de e-mail de pedido agora incluem **cards de produto** com imagem, nome,
+cor/tamanho, quantidade e valor, espelhando a seção "Produtos Adquiridos" da página
+de detalhes da compra.
+
+**Placeholder novo:** `{{{order_items}}}` — substituído com HTML pré-renderizado dos
+itens. Funciona tanto em templates salvos no banco quanto no fallback inline.
+
+**Métodos no `EmailTemplateRenderer`:**
+
+| Método | Público-alvo | Conteúdo |
+|--------|-------------|----------|
+| `buildCustomerItemsHtml(List<OrderItem>)` | Cliente | Cards visuais com imagem 64x64, nome, cor/size, Qtd preço total |
+| `buildStaffItemsTable(List<OrderItem>)` | Staff | Tabela técnica com Produto, SKU, ID, Qtd, Unitário, Subtotal |
+
+**E-mails atualizados (customer):**
+- `ORDER_CONFIRM` — greeting + msg + **cards produtos** + resumo pedido
+- `ORDER_PAYMENT_CONFIRMED` — greeting + msg + **cards produtos** + resumo pedido
+- `ORDER_OUT_FOR_DELIVERY` — greeting + msg + **cards produtos** + tracking
+- `ORDER_SHIPPED` — greeting + msg + **cards produtos** + tracking
+- `ORDER_DELIVERED` — greeting + msg + **cards produtos**
+- `ORDER_CANCELLED` — greeting + msg + **cards produtos** + motivo
+
+**E-mails atualizados (staff):**
+- `STAFF_ORDER_PLACED` — info pedido + **tabela técnica items** (SKU, ID, Qtd)
+- `STAFF_ORDER_CANCELLED` — info pedido + **tabela técnica items** + motivo
+
+**Nota:** Product ID só é exibido em e-mails de staff. O cliente vê apenas
+código de rastreio, nunca IDs internos.
+
 ## Frontend Components
 
 ### Store (Frontend)
@@ -272,6 +303,23 @@ sequenceDiagram
 - **AbandonedCartConfigPage**: Configuração de carrinho abandonado
 - **CouponsPage**: CRUD de cupons promocionais
 - **NewsletterSubscribersPage**: Lista de assinantes
+
+### 9. Placeholders por Tipo de Automação
+
+| Tipo | Placeholders disponíveis |
+|------|------------------------|
+| `ORDER_CONFIRM` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{total_amount}}}` |
+| `ORDER_PAYMENT_CONFIRMED` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{total_amount}}}` |
+| `ORDER_OUT_FOR_DELIVERY` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{tracking_url}}}` |
+| `ORDER_SHIPPED` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{tracking_url}}}` |
+| `ORDER_DELIVERED` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}` |
+| `ORDER_CANCELLED` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{reason}}}` |
+| `STAFF_ORDER_PLACED` | `{{{order_id}}}`, `{{{customer_name}}}`, `{{{total_amount}}}`, `{{{order_items}}}` |
+| `STAFF_ORDER_CANCELLED` | `{{{order_id}}}`, `{{{customer_name}}}`, `{{{order_items}}}`, `{{{reason}}}` |
+
+O placeholder `{{{order_items}}}` deve conter HTML pré-renderizado — para clientes
+gerado por `EmailTemplateRenderer.buildCustomerItemsHtml()`, para staff por
+`EmailTemplateRenderer.buildStaffItemsTable()`.
 
 ## Security Considerations
 

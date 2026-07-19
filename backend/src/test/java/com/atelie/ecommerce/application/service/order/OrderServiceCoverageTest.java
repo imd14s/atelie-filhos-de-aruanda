@@ -390,7 +390,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", 
 
 		assertEquals(OrderStatus.SHIPPED, order.getStatus());
 		verify(communicationService).sendAutomation(eq(AutomationType.ORDER_SHIPPED), anyString(),
-				any(com.atelie.ecommerce.domain.marketing.dto.EmailContext.class));
+				any(Map.class));
 	}
 
 	@Test

@@ -3,7 +3,9 @@ package com.atelie.ecommerce.application.service.order;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -23,6 +25,7 @@ import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
+import com.atelie.ecommerce.application.service.marketing.EmailTemplateRenderer;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.shipping.ShippingService;
@@ -285,11 +288,15 @@ this.affiliateService = affiliateService;
 		Order saved = orderRepository.save(order);
 
 		// Notificação Staff
-		String orderIdStr = saved.getOrderNumber() != null ? saved.getOrderNumber() : saved.getId();
-		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(orderIdStr,
-				saved.getCustomerName(),
-				saved.getTotalAmount().add(saved.getShippingCost()).subtract(saved.getDiscount()), null);
-		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_PLACED, emailContext);
+		Map<String, Object> staffCtx = new HashMap<>();
+		staffCtx.put("order_id", saved.getOrderNumber() != null ? saved.getOrderNumber() : saved.getId());
+		staffCtx.put("customer_name", saved.getCustomerName());
+		staffCtx.put("total_amount", saved.getTotalAmount()
+				.add(saved.getShippingCost() != null ? saved.getShippingCost() : BigDecimal.ZERO)
+				.subtract(saved.getDiscount() != null ? saved.getDiscount() : BigDecimal.ZERO).toString());
+		staffCtx.put("order_items",
+				EmailTemplateRenderer.buildStaffItemsTable(saved.getItems()));
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_PLACED, staffCtx);
 
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.CREATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, saved.getId(),
@@ -360,15 +367,14 @@ this.affiliateService = affiliateService;
 				"Order marked as PAID (Approved)", principal);
 
 		if (order.getCustomerEmail() != null) {
-			String productNames = order.getItems() != null ? order.getItems().stream()
-					.map(item -> item.getProductName() != null ? item.getProductName() : "Produto")
-					.collect(Collectors.joining(", ")) : "Pedido";
-
-			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderConfirmation(
-					order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(), order.getCustomerName(),
-					productNames, order.getTotalAmount());
+			Map<String, Object> emailCtx = new HashMap<>();
+			emailCtx.put("customer_name", order.getCustomerName());
+			emailCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+			emailCtx.put("total_amount", order.getTotalAmount() != null ? order.getTotalAmount().toString() : "0");
+			emailCtx.put("order_items",
+					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
 			communicationService.sendAutomation(AutomationType.ORDER_PAYMENT_CONFIRMED, order.getCustomerEmail(),
-					emailContext);
+					emailCtx);
 		}
 
 		invoiceService.emitInvoiceForOrder(UUID.fromString(order.getId()));
@@ -417,10 +423,13 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 				principal);
 
 		if (order.getCustomerEmail() != null) {
-			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderShipped(
-					order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(), order.getCustomerName(),
-					order.getTrackingCode() != null ? order.getTrackingCode() : "Disponível no site");
-			communicationService.sendAutomation(AutomationType.ORDER_SHIPPED, order.getCustomerEmail(), emailContext);
+			Map<String, Object> emailCtx = new HashMap<>();
+			emailCtx.put("customer_name", order.getCustomerName());
+			emailCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+			emailCtx.put("tracking_url", order.getTrackingCode() != null ? order.getTrackingCode() : "Disponível no site");
+			emailCtx.put("order_items",
+					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
+			communicationService.sendAutomation(AutomationType.ORDER_SHIPPED, order.getCustomerEmail(), emailCtx);
 		}
 	}
 
@@ -440,11 +449,14 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 				"Order marked as OUT_FOR_DELIVERY", principal);
 
 		if (order.getCustomerEmail() != null) {
-			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderShipped(
-					order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(), order.getCustomerName(),
-					null);
+			Map<String, Object> emailCtx = new HashMap<>();
+			emailCtx.put("customer_name", order.getCustomerName());
+			emailCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+			emailCtx.put("tracking_url", order.getTrackingCode());
+			emailCtx.put("order_items",
+					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
 			communicationService.sendAutomation(AutomationType.ORDER_OUT_FOR_DELIVERY, order.getCustomerEmail(),
-					emailContext);
+					emailCtx);
 		}
 	}
 
@@ -517,10 +529,13 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		}
 
 		// Notificação Staff
-		String orderIdStr = order.getOrderNumber() != null ? order.getOrderNumber() : order.getId();
-		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(orderIdStr,
-				order.getCustomerName(), null, reason != null ? reason : "Não especificado");
-		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_CANCELLED, emailContext);
+		Map<String, Object> staffCtx = new HashMap<>();
+		staffCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+		staffCtx.put("customer_name", order.getCustomerName());
+		staffCtx.put("reason", reason != null ? reason : "Não especificado");
+		staffCtx.put("order_items",
+				EmailTemplateRenderer.buildStaffItemsTable(order.getItems()));
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_CANCELLED, staffCtx);
 	}
 
 	@Transactional(readOnly = true)

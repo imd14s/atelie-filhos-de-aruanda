@@ -1,8 +1,12 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import java.text.NumberFormat;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.order.model.OrderItem;
 
 /**
  * Pure static utility that generates HTML email templates with brand identity.
@@ -32,6 +36,8 @@ public final class EmailTemplateRenderer {
 
     /** Inner padding used inside the card sections */
     private static final String PAD = "32px 36px";
+
+    private static final NumberFormat CURRENCY = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
 
     // -----------------------------------------------------------------------
     // renderLayout — outer card
@@ -182,6 +188,7 @@ public final class EmailTemplateRenderer {
                 paragraph("Recebemos o seu pedido <strong>#{{{order_id}}}</strong> com sucesso! " +
                         "Assim que o pagamento for confirmado, " +
                         "iniciaremos o preparo com todo carinho.") +
+                orderItemsSection() +
                 orderDetailsBox() +
                 signatureLine();
     }
@@ -190,6 +197,7 @@ public final class EmailTemplateRenderer {
         return greeting("{{{customer_name}}}") +
                 paragraph("Seu pagamento para o pedido <strong>#{{{order_id}}}</strong> " +
                         "foi confirmado com sucesso!") +
+                orderItemsSection() +
                 orderDetailsBox() +
                 italicNote("J\u00e1 estamos preparando tudo com muito carinho. " +
                         "Voc\u00ea receber\u00e1 atualiza\u00e7\u00f5es sobre o envio em breve.");
@@ -199,7 +207,8 @@ public final class EmailTemplateRenderer {
         String body = greeting("{{{customer_name}}}") +
                 paragraph("\u00d3timas not\u00edcias! Seu pedido <strong>#{{{order_id}}}</strong> " +
                         "est\u00e1 saindo para entrega e deve chegar em breve. " +
-                        "Prepare o cora\u00e7\u00e3o (e o espa\u00e7o na estante)!");
+                        "Prepare o cora\u00e7\u00e3o (e o espa\u00e7o na estante)!") +
+                orderItemsSection();
         if (hasTracking(context)) {
             body += trackingButton();
         }
@@ -209,7 +218,8 @@ public final class EmailTemplateRenderer {
     private static String shippedBody(final Map<String, Object> context) {
         String body = greeting("{{{customer_name}}}") +
                 paragraph("Seu pedido <strong>#{{{order_id}}}</strong> foi postado " +
-                        "e j\u00e1 est\u00e1 a caminho!");
+                        "e j\u00e1 est\u00e1 a caminho!") +
+                orderItemsSection();
         if (hasTracking(context)) {
             body += trackingButton();
         }
@@ -220,6 +230,7 @@ public final class EmailTemplateRenderer {
         return greeting("{{{customer_name}}}") +
                 paragraph("Seu pedido <strong>#{{{order_id}}}</strong> " +
                         "foi entregue com sucesso!") +
+                orderItemsSection() +
                 paragraph("Esperamos que voc\u00ea ame sua nova aquisi\u00e7\u00e3o. " +
                         "Se puder, nos conte o que achou!");
     }
@@ -228,6 +239,7 @@ public final class EmailTemplateRenderer {
         return greeting("{{{customer_name}}}") +
                 paragraph("Informamos que o seu pedido <strong>#{{{order_id}}}</strong> " +
                         "foi cancelado.") +
+                orderItemsSection() +
                 paragraph("<strong>Motivo:</strong> {{{reason}}}<br><br>" +
                         "Se voc\u00ea tiver alguma d\u00favida ou acredita " +
                         "que houve um erro, entre em contato conosco.");
@@ -330,6 +342,7 @@ public final class EmailTemplateRenderer {
                 paragraph("<strong>ID do Pedido:</strong> #{{{order_id}}}<br>" +
                         "<strong>Cliente:</strong> {{{customer_name}}}<br>" +
                         "<strong>Total:</strong> {{{total_amount}}}") +
+                staffOrderItemsSection() +
                 italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
     }
 
@@ -337,6 +350,7 @@ public final class EmailTemplateRenderer {
         return paragraph("O pedido <strong>#{{{order_id}}}</strong> foi cancelado no sistema.") +
                 paragraph("<strong>Cliente:</strong> {{{customer_name}}}<br>" +
                         "<strong>Motivo do Cancelamento:</strong> {{{reason}}}") +
+                staffOrderItemsSection() +
                 italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
     }
 
@@ -427,7 +441,6 @@ public final class EmailTemplateRenderer {
                 + "<tr><td style=\"padding:16px 20px;font-family:" + FONT_SECONDARY
                 + ";font-size:13px;color:" + AZUL + ";\">\n"
                 + "<strong>Pedido:</strong> #{{{order_id}}}<br>\n"
-                + "<strong>Itens:</strong> {{{product_name}}}<br>\n"
                 + "<strong>Total:</strong> {{{total_amount}}}\n"
                 + "</td></tr>\n"
                 + "</table>\n";
@@ -452,6 +465,148 @@ public final class EmailTemplateRenderer {
     }
 
     // -----------------------------------------------------------------------
+    // Order items — product cards for customer emails
+    // -----------------------------------------------------------------------
+
+    /**
+     * Builds a list of visual product cards for customer-facing emails,
+     * mirroring the "Produtos Adquiridos" section on the order detail page.
+     * Each card shows the product image, name, color/size, quantity, and price.
+     *
+     * @param items order items to render
+     * @return HTML table-based product cards (empty string if items is null or empty)
+     */
+    public static String buildCustomerItemsHtml(final List<OrderItem> items) {
+        if (items == null || items.isEmpty()) {
+            return "";
+        }
+        StringBuilder html = new StringBuilder();
+        for (OrderItem item : items) {
+            html.append(buildCustomerItemCard(item));
+        }
+        return html.toString();
+    }
+
+    /** Builds a single product card row for customer emails */
+    private static String buildCustomerItemCard(final OrderItem item) {
+        String itemImage = item.getProductImage() != null ? item.getProductImage() : "";
+        String itemName = item.getProductTitle() != null ? item.getProductTitle() : "Produto";
+        String itemDetails = itemDetailsLabel(item);
+        int itemQty = item.getQuantity() != null ? item.getQuantity() : 0;
+        String subtotal = formatCurrency(
+                item.getPrice() != null ? item.getPrice().multiply(java.math.BigDecimal.valueOf(itemQty)) : null);
+
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" "
+                + "style=\"margin:0 0 8px;border:1px solid #eeeeee;border-radius:6px;\">\n"
+                + "<tr>\n"
+                + "<td width=\"80\" style=\"padding:10px;\" valign=\"middle\" align=\"center\">\n"
+                + "<img src=\"" + escapeHtml(itemImage) + "\" "
+                + "alt=\"" + escapeHtml(itemName) + "\" "
+                + "width=\"64\" height=\"64\" "
+                + "style=\"display:block;border:1px solid #eeeeee;border-radius:4px;object-fit:contain;\">\n"
+                + "</td>\n"
+                + "<td style=\"padding:10px 8px;\" valign=\"middle\">\n"
+                + "<strong style=\"font-size:14px;color:#333333;display:block;margin-bottom:2px;\">"
+                + escapeHtml(itemName) + "</strong>\n"
+                + "<span style=\"font-size:12px;color:#888888;\">" + escapeHtml(itemDetails) + "</span><br>\n"
+                + "<span style=\"font-size:12px;color:#888888;\">Qtd: " + itemQty + "</span>\n"
+                + "</td>\n"
+                + "<td width=\"100\" style=\"padding:10px;text-align:right;\" valign=\"middle\">\n"
+                + "<strong style=\"font-size:14px;color:#333333;\">" + subtotal + "</strong>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "</table>\n";
+    }
+
+    // -----------------------------------------------------------------------
+    // Order items — technical table for staff emails
+    // -----------------------------------------------------------------------
+
+    /**
+     * Builds a technical items table for staff-facing emails with SKU,
+     * product ID, quantity, unit price, and subtotal for each item.
+     *
+     * @param items order items to render
+     * @return HTML table with striped rows (empty string if items is null or empty)
+     */
+    public static String buildStaffItemsTable(final List<OrderItem> items) {
+        if (items == null || items.isEmpty()) {
+            return "";
+        }
+        StringBuilder html = new StringBuilder();
+        html.append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" ")
+                .append("style=\"margin:16px 0;border-collapse:collapse;font-size:13px;\">\n")
+                .append("<thead>\n")
+                .append("<tr style=\"background-color:").append(AZUL).append(";\">\n")
+                .append("<th style=\"padding:8px 12px;color:#ffffff;text-align:left;font-weight:bold;\">Produto</th>\n")
+                .append("<th style=\"padding:8px 12px;color:#ffffff;text-align:left;font-weight:bold;\">SKU</th>\n")
+                .append("<th style=\"padding:8px 12px;color:#ffffff;text-align:center;font-weight:bold;\">Qtd</th>\n")
+                .append("<th style=\"padding:8px 12px;color:#ffffff;text-align:right;font-weight:bold;\">Unit\u00e1rio</th>\n")
+                .append("<th style=\"padding:8px 12px;color:#ffffff;text-align:right;font-weight:bold;\">Subtotal</th>\n")
+                .append("</tr>\n")
+                .append("</thead>\n")
+                .append("<tbody>\n");
+
+        for (OrderItem item : items) {
+            html.append(buildStaffItemRow(item));
+        }
+
+        html.append("</tbody>\n")
+                .append("</table>\n");
+        return html.toString();
+    }
+
+    /** Builds a single item row for the staff table */
+    private static String buildStaffItemRow(final OrderItem item) {
+        String itemName = item.getProductTitle() != null ? item.getProductTitle() : "Produto";
+        String sku = item.getSku() != null ? item.getSku() : "-";
+        String productId = item.getProductId() != null ? item.getProductId() : "-";
+        int rowQty = item.getQuantity() != null ? item.getQuantity() : 0;
+        String unitPrice = formatCurrency(item.getPrice());
+        String subtotal = formatCurrency(
+                item.getPrice() != null ? item.getPrice().multiply(java.math.BigDecimal.valueOf(rowQty)) : null);
+
+        return "<tr style=\"border-bottom:1px solid #eeeeee;\">\n"
+                + "<td style=\"padding:8px 12px;color:#333333;\">\n"
+                + "<strong>" + escapeHtml(itemName) + "</strong>\n"
+                + "<br><span style=\"color:#888888;font-size:11px;\">ID: " + escapeHtml(productId) + "</span>\n"
+                + "</td>\n"
+                + "<td style=\"padding:8px 12px;color:#666666;font-family:monospace;font-size:12px;\">"
+                + escapeHtml(sku) + "</td>\n"
+                + "<td style=\"padding:8px 12px;text-align:center;color:#333333;\">" + rowQty + "</td>\n"
+                + "<td style=\"padding:8px 12px;text-align:right;color:#333333;\">" + unitPrice + "</td>\n"
+                + "<td style=\"padding:8px 12px;text-align:right;color:#333333;font-weight:bold;\">"
+                + subtotal + "</td>\n"
+                + "</tr>\n";
+    }
+
+    // -----------------------------------------------------------------------
+    // Order items — placeholder sections for renderBody
+    // -----------------------------------------------------------------------
+
+    /**
+     * Section wrapper for customer order items. Renders a "Produtos Adquiridos"
+     * heading and the {{{order_items}}} placeholder that CommunicationService
+     * substitutes with the HTML from {@link #buildCustomerItemsHtml(List)}.
+     */
+    private static String orderItemsSection() {
+        return "<h3 style=\"margin:20px 0 12px;font-family:" + FONT_PRIMARY + ";color:" + AZUL
+                + ";font-size:16px;font-weight:normal;\">Produtos Adquiridos</h3>\n"
+                + "<div>{{{order_items}}}</div>\n";
+    }
+
+    /**
+     * Section wrapper for staff order items. Renders an "Itens do Pedido"
+     * heading and the {{{order_items}}} placeholder that CommunicationService
+     * substitutes with the HTML from {@link #buildStaffItemsTable(List)}.
+     */
+    private static String staffOrderItemsSection() {
+        return "<h3 style=\"margin:20px 0 12px;font-family:" + FONT_PRIMARY + ";color:" + AZUL
+                + ";font-size:16px;font-weight:normal;\">Itens do Pedido</h3>\n"
+                + "<div>{{{order_items}}}</div>\n";
+    }
+
+    // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
 
@@ -470,5 +625,40 @@ public final class EmailTemplateRenderer {
         return context != null && context.containsKey("tracking_url")
                 && context.get("tracking_url") != null
                 && !context.get("tracking_url").toString().isBlank();
+    }
+
+    /** Formats a BigDecimal as Brazilian currency (R$ 99,90) */
+    private static String formatCurrency(final java.math.BigDecimal value) {
+        if (value == null) {
+            return CURRENCY.format(java.math.BigDecimal.ZERO);
+        }
+        return CURRENCY.format(value);
+    }
+
+    /** Builds a label with color and/or size details if present */
+    private static String itemDetailsLabel(final OrderItem item) {
+        StringBuilder label = new StringBuilder();
+        if (item.getColor() != null && !item.getColor().isBlank()) {
+            label.append(item.getColor());
+        }
+        if (item.getSize() != null && !item.getSize().isBlank()) {
+            if (!label.isEmpty()) {
+                label.append(" / ");
+            }
+            label.append(item.getSize());
+        }
+        return label.toString();
+    }
+
+    /** Minimal HTML escaping to prevent injection in email content */
+    private static String escapeHtml(final String value) {
+        if (value == null) {
+            return "";
+        }
+        return value
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;");
     }
 }
