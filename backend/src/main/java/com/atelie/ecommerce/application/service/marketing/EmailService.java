@@ -83,18 +83,22 @@ public class EmailService {
 
 		String bodyContent = email.getContent();
 		String signatureHtml = "";
+		String signatureLogoUrl = null;
 		if (email.getSignatureId() != null) {
 			try {
 				var signature = signatureService.findById(email.getSignatureId());
 				if (signature != null) {
 					signatureHtml = signatureService.generateHtml(signature);
+					signatureLogoUrl = signature.getLogoUrl();
 				}
 			} catch (Exception exception) {
             log.warn("Could not load signature {}: {}", email.getSignatureId(), exception.getMessage());
 			}
 		}
 
-		String logoUrl = frontendUrl + "/logo.png";
+		String logoUrl = (signatureLogoUrl != null && !signatureLogoUrl.isBlank())
+				? signatureLogoUrl
+				: frontendUrl + "/logo.png";
 		String unsubscribeLink = frontendUrl + "/unsubscribe";
 
 		String cardHtml = EmailTemplateRenderer.renderLayout(

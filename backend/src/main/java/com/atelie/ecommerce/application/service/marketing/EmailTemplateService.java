@@ -99,23 +99,26 @@ public class EmailTemplateService {
             content = content.replace("{{" + entry.getKey() + "}}}", entry.getValue());
         }
 
-        String frontendUrl = configService.get("app.frontend-url", "https://ateliefilhosdearuanda.com.br");
-        String logoUrl = frontendUrl + "/logo.png";
-        String unsubscribeLink = frontendUrl + "/unsubscribe";
+		String frontendUrl = configService.get("app.frontend-url", "https://ateliefilhosdearuanda.com.br");
+		String logoUrl = frontendUrl + "/logo.png";
+		String unsubscribeLink = frontendUrl + "/unsubscribe";
 
-        String signatureHtml = "";
-        if (template.getSignatureId() != null) {
-            try {
-                EmailSignature signature = signatureService.findById(template.getSignatureId());
-                if (signature != null) {
-                    signatureHtml = signatureService.generateHtml(signature);
-                }
-            } catch (Exception exception) {
-                // signature not found, continue without it
-            }
-        }
+		String signatureHtml = "";
+		if (template.getSignatureId() != null) {
+			try {
+				EmailSignature signature = signatureService.findById(template.getSignatureId());
+				if (signature != null) {
+					signatureHtml = signatureService.generateHtml(signature);
+					if (signature.getLogoUrl() != null && !signature.getLogoUrl().isBlank()) {
+						logoUrl = signature.getLogoUrl();
+					}
+				}
+			} catch (Exception exception) {
+				// signature not found, continue without it
+			}
+		}
 
-        return EmailTemplateRenderer.renderLayout(content, logoUrl, frontendUrl, unsubscribeLink, signatureHtml);
+		return EmailTemplateRenderer.renderLayout(content, logoUrl, frontendUrl, unsubscribeLink, signatureHtml);
     }
 
     private Map<String, String> getSampleContext(AutomationType type) {
