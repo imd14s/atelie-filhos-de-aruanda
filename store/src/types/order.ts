@@ -30,8 +30,6 @@ export interface OrderItem {
 export interface CreateOrderData {
     customerName?: string;
     customerEmail?: string;
-    nome?: string;
-    sobrenome?: string;
     email?: string;
     userId?: string;
     items: OrderItem[];

@@ -58,7 +58,7 @@ class CheckoutControllerTest {
 
 		if (expectedStatus == 201) {
 			CheckoutResult mockResult = new CheckoutResult(UUID.randomUUID(), "PENDING",
-					new CheckoutResult.PaymentInfo("pending", "MERCADO_PAGO", "ext-1", null, null, null, null, null, null));
+					new CheckoutResult.PaymentInfo("pending", "MERCADO_PAGO", "ext-1", null, null, null, null, null, null, null));
 			when(checkoutService.processCheckout(any(), any())).thenReturn(mockResult);
 		}
 

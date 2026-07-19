@@ -5670,3 +5670,57 @@ Vite dev server em http://localhost:3000 (porta forçada em `vite.config.ts:8`)
 
 Os scripts usam `application-test.yml` (H2 em memória), portanto **não precisam
 de `.env`** nem de banco PostgreSQL rodando.
+
+---
+
+## Decisão - PIX 15 minutos + countdown timer (2026-07-19)
+
+### Problema
+O PIX estava configurado com expiração de 3 dias (`plusDays(3)`), o que não faz sentido para PIX — o ideal é minutos. Além disso, o frontend não exibia um countdown, deixando o cliente sem noção do tempo restante.
+
+### Decisão
+1. **Expiração alterada para 15 minutos** em `MercadoPagoPaymentDriver.java` usando `plusMinutes(15)`
+2. O campo `date_of_expiration` (ISO 8601) retornado pelo Mercado Pago é extraído e propagado:
+   - `MercadoPagoPaymentDriver` → retorna no mapa `rawPayload`
+   - `PaymentService` → extrai do rawPayload e insere no `PaymentMetadata` domain
+   - `CheckoutResult.PaymentInfo` → campo `dateOfExpiration`
+   - `CheckoutService` → propaga do domain para o DTO de response
+   - `CheckoutController` → inclui no JSON de resposta
+3. **Frontend** (`PixPaymentDisplay.tsx`): countdown timer em tempo real usando `setInterval` de 1s, com cálculo de `timeLeft` baseado em `payment.metadata.date_of_expiration`
+4. Estados visuais: contagem regressiva (`Expira em MM:SS`), expirado (`PIX Expirado` com `AlertTriangle`)
+
+### Por que não scheduler?
+Não há job agendado para expirar PIX — o Mercado Pago envia webhook com status `rejected`/`cancelled` quando o PIX expira, e o backend trata o cancelamento com restauro de estoque.
+
+### Arquivos Modificados
+- `backend/.../MercadoPagoPaymentDriver.java` — `plusDays(3)` → `plusMinutes(15)`, `date_of_expiration` no result map
+- `backend/.../domain/payment/model/PaymentMetadata.java` — campo `dateOfExpiration`
+- `backend/.../domain/checkout/dto/CheckoutResult.java` — campo `dateOfExpiration` em `PaymentInfo`
+- `backend/.../application/dto/payment/PaymentMetadata.java` — `@JsonProperty date_of_expiration`
+- `backend/.../application/service/payment/PaymentService.java` — extração do rawPayload
+- `backend/.../application/service/checkout/CheckoutService.java` — propagação
+- `backend/.../api/checkout/CheckoutController.java` — inclusão no DTO response
+- `store/src/components/checkout/PixPaymentDisplay.tsx` — countdown timer
+- `store/src/types/payment.ts` — `date_of_expiration?: string`
+
+### Validação
+- 49 testes do checkout rodados com sucesso (0 failures)
+- `Store` typecheck: 0 errors
+- `Store` linter: apenas erros pré-existentes (não relacionados)
+
+---
+
+## Decisão - Estoque decrementado no PENDING, não no PAID (2026-07-19)
+
+### Problema
+As specs documentavam que o estoque era decrementado "apenas após pagamento aprovado (webhook)", mas o código sempre fez o decremento em `createOrder` (PENDING). Isso gerava risco de "over-selling" se muitos pedidos PENDING fossem criados simultaneamente.
+
+### Decisão
+Manter o comportamento atual (estoque decrementado no PENDING) porque:
+1. O estoque baixo já trava o checkout (validação antes de criar o pedido)
+2. O cancelamento via webhook (rejected/cancelled) restaura o estoque imediatamente
+3. Sem job de reconciliation — fluxo puramente orientado a eventos
+4. A alternativa (decrementar só no PAID) exigiria reserva de estoque com expiração, complexidade desnecessária para o volume atual
+
+### Docs Atualizados
+- `docs/spec/checkout-payment.md`, `docs/spec/inventory-stock.md`, `docs/spec/orders.md` — corrigidos para refletir o comportamento real

@@ -142,7 +142,7 @@ class CheckoutServiceDDTTest {
 				when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
 
 				PaymentResponse paymentResponse = new PaymentResponse(scenario.paymentStatus(), "MERCADO_PAGO",
-						BigDecimal.valueOf(110), null, false, new PaymentMetadata(null, null, null, "ext-123", null, null));
+						BigDecimal.valueOf(110), null, false, new PaymentMetadata(null, null, null, "ext-123", null, null, null));
 				when(paymentService.processPayment(any())).thenReturn(paymentResponse);
 				when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
 
@@ -298,7 +298,7 @@ new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cid
             when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
 
             PaymentResponse paymentResponse = new PaymentResponse("pending", "MERCADO_PAGO",
-                    BigDecimal.valueOf(210), null, false, new PaymentMetadata(null, null, null, "ext-123", null, null));
+                    BigDecimal.valueOf(210), null, false, new PaymentMetadata(null, null, null, "ext-123", null, null, null));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
 
@@ -420,7 +420,7 @@ new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cid
 
             PaymentResponse paymentResponse = new PaymentResponse(scenario.paymentStatus(), "MERCADO_PAGO",
                     BigDecimal.valueOf(110), null, false,
-                    new PaymentMetadata(null, null, null, "ext-123", null, cardMetadata));
+                    new PaymentMetadata(null, null, null, "ext-123", null, null, cardMetadata));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
         }
@@ -589,7 +589,7 @@ verify(savedCardRepository, never()).findByUserIdAndGatewayCardId(any(), any());
                     .items(List.of()).build();
             when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
             PaymentResponse paymentResponse = new PaymentResponse("approved", "MERCADO_PAGO", BigDecimal.valueOf(110),
-                    null, false, new PaymentMetadata(null, null, null, "ext-123", null, cardMetadata));
+                    null, false, new PaymentMetadata(null, null, null, "ext-123", null, null, cardMetadata));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
         }
@@ -629,7 +629,7 @@ verify(savedCardRepository, never()).findByUserIdAndGatewayCardId(any(), any());
             BigDecimal paidWithInterest = new BigDecimal("75.53");
             PaymentResponse paymentResponse = new PaymentResponse("approved", "MERCADO_PAGO",
                     BigDecimal.valueOf(68.89), paidWithInterest, false,
-                    new PaymentMetadata(null, null, null, "ext-999", null, null));
+                    new PaymentMetadata(null, null, null, "ext-999", null, null, null));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
 

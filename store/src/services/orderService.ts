@@ -11,7 +11,7 @@ export const orderService = {
     createOrder: async (orderData: CreateOrderData): Promise<CheckoutResponse> => {
         try {
             const payload = {
-                customerName: orderData.customerName || `${orderData.nome || ''} ${orderData.sobrenome || ''}`.trim(),
+                customerName: orderData.customerName || '',
                 customerEmail: orderData.customerEmail || orderData.email,
                 items: (orderData.items || []).map(orderItem => ({
                     productId: orderItem.productId,

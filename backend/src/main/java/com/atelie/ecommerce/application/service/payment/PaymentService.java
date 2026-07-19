@@ -130,6 +130,7 @@ public class PaymentService {
 			metadata = new PaymentMetadata((String) rawPayload.get("qr_code"),
 					(String) rawPayload.get("qr_code_base64"), (String) rawPayload.get("status_detail"),
 					(String) rawPayload.get("external_id"), (String) rawPayload.get("mp_public_key_used"),
+					(String) rawPayload.get("date_of_expiration"),
 					cardMetadata);
 		}
 

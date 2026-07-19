@@ -2,7 +2,7 @@
 
 ## Visão Geral e Objetivo de Negócio
 
-O sistema de **Inventory & Stock** gerencia o estoque de produtos por variante, incluindo consulta de saldo, ajustes manuais, movimentação e alertas de estoque baixo. Integra-se com o fluxo de pedidos para decremento automático após pagamento aprovado.
+O sistema de **Inventory & Stock** gerencia o estoque de produtos por variante, incluindo consulta de saldo, ajustes manuais, movimentação e alertas de estoque baixo. Integra-se com o fluxo de pedidos para decremento automático no momento da criação do pedido (status PENDING).
 
 ### Problemas Resolvidos
 
@@ -30,10 +30,15 @@ sequenceDiagram
     participant DB as Banco de Dados
     participant N as StaffNotification
 
-    Note over O, I: Fluxo 1: Pedido Pago
+    Note over O, I: Fluxo 1: Pedido Criado (PENDING)
     O->>I: decrementStock(orderId)
     I->>DB: Cria movimento OUT
     I->>DB: Decrementa variant.stock
+
+    Note over O, I: Fluxo 1b: Pedido Cancelado
+    O->>I: restoreStock(orderId)
+    I->>DB: Cria movimento IN
+    I->>DB: Incrementa variant.stock
 
     Note over A, I: Fluxo 2: Ajuste Manual
     A->>I: POST /api/inventory/{variantId}
@@ -98,9 +103,10 @@ sequenceDiagram
 
 ### 2. Fluxo de Pedido
 
-- Estoque decrementado APENAS após pagamento aprovado (webhook)
-- Webhook de pagamento é a fonte da verdade para decremento
-- Se webhook falha, job de reconciliation ajusta posteriormente
+- Estoque **decrementado no momento da criação do pedido** (status PENDING) — `OrderService.createOrder()`
+- Estoque **restaurado** quando o pedido é cancelado (webhook `rejected`/`cancelled` ou admin cancela)
+- Não há job de reconciliation — o fluxo é inteiramente orientado a eventos (webhook)
+- O cancelamento usa `MovementType.IN` para reverter o estoque
 
 ### 3. Alertas de Estoque
 

@@ -1340,16 +1340,51 @@ Fase 1 — Pipeline de etiqueta + tracking (backend)
 
 # [x] retorna modelo antigo da exibição de preço do produtoCard do projeto store
 
-# [] investigar o motivo de não esta deletando a variavel.
+# [x] investigar o motivo de não esta deletando a variavel.
 
-# [] padronização no modal imformações pessoais consta 1 input NOME COMPLETO, na pagina de checkout tem 2 input nome e sobrenoma, isso faz o sobrenome sempre vim vazio pois não fica salvo na informação do perfil
+# [x] padronização no modal imformações pessoais consta 1 input NOME COMPLETO, na pagina de checkout tem 2 input nome e sobrenoma, isso faz o sobrenome sempre vim vazio pois não fica salvo na informação do perfil
 
-# [] corrigir a exibição dos templates dos email no projeto dashboad a exibição não esta mostrando com a formatação adequada.
+# [x] corrigir a exibição dos templates dos email no projeto dashboad a exibição não esta mostrando com a formatação adequada.
 
-# [] na pagina blog versão mobile a seção CATEGORIAS deve fica acima dos cardBlog
+# [x] na pagina blog versão mobile a seção CATEGORIAS deve fica acima dos cardBlog
 
 ==================
 
 # [] correção futura polling do mercado para na verificação de parcela.
 
 =====================
+
+
+# auditoria
+
+Relatório de Auditoria — Geração de Etiqueta e Frete (Melhor Envio)
+🔴 Críticos
+2. Múltiplos volumes não tratados para Correios/J&T/Loggi
+Documentação oficial: "Correios, J&T e Loggi não aceitam múltiplos volumes em uma única requisição. ... realizar N chamadas separadas para a rota /api/v2/me/cart, cada uma contendo apenas 1 volume." O MelhorEnvioGatewayAdapter.prepareCartPayload() (MelhorEnvioGatewayAdapter.java:135-163) envia todos os volumes numa única chamada independentemente da transportadora. Pedidos com múltiplos itens via Correios/J&T/Loggi serão rejeitados pela API com erro 422.
+3. agency ausente para Latam Cargo, Azul Cargo e Buslog
+Documentação oficial: "O campo agency (ID da agência) é obrigatório para as transportadoras Latam Cargo, Azul Cargo e Buslog." O payload do carrinho em MelhorEnvioPayloadBuilder e MelhorEnvioDriver não inclui o campo agency. Se o serviço selecionado pertencer a uma dessas transportadoras, a chamada falhará.
+4. economic_activity_code (CNAE) ausente
+Documentação oficial: "economic_activity_code (CNAE - obrigatório para LATAM)" — ausente tanto no from quanto no to dos payloads de carrinho.
+🟠 Altos
+5. Dimensões mínimas inconsistentes entre buildVolumes e executeCreateShipment
+- MelhorEnvioPayloadBuilder.buildVolumes(): altura mín. 2cm, largura mín. 11cm, comprimento mín. 16cm
+- MelhorEnvioDriver.executeCreateShipment(): altura 16cm, largura 16cm, comprimento 16cm
+Mesmo endpoint (/api/v2/me/cart), dois caminhos de código com limites diferentes. O caminho do ShippingAutomationService (via MelhorEnvioGatewayAdapter) permite altura de 2cm, que é fisicamente implausível para transporte.
+6. country_id ausente no objeto from
+buildToFromOrder() adiciona country_id: "BR", mas buildFrom() não inclui o campo. Embora o remetente seja sempre nacional, a omissão pode causar validação inconsistente.
+7. options.reverse enviado em frete normal
+MelhorEnvioPayloadBuilder.buildOptions() linha 161 define "reverse": false. O campo reverse é específico para logística reversa (endpoint /api/v2/me/cart/reverse). Enviá-lo em fretes normais é ruído no payload e pode causar comportamento inesperado.
+8. Modo de impressão hardcoded como public
+MelhorEnvioGatewayAdapter.java:77: Map.of("mode", "public", ...). Links de etiqueta públicos são acessíveis por qualquer pessoa com o link. Não há opção para modo private (requer login no Melhor Envio).
+🟡 Médios
+9. options.reverse com estrutura incorreta na logística reversa
+MelhorEnvioDriver.executeCreateReverseLabel() linha 219: payload.put("options", List.of(Map.of("receipt", false, "own_hand", false, "reverse", true))). A documentação oficial para o endpoint de logística reversa (/api/v2/me/cart/reverse) mostra options como objeto (não array). Exemplo correto: "options": {"receipt": false, "own_hand": false, "reverse": true}.
+10. Search sem filtro de status
+MelhorEnvioClient.search() envia apenas ?q=query. A API suporta filtro adicional ?status=pending|released|posted|delivered|undelivered|suspended que poderia refinar buscas.
+🟢 Observações / Baixos
+11. Nome do User-Agent desatualizado — MelhorEnvioClient.java:22: "AtelieFilhosDeAruanda/1.0 (mundodearuanda@gmail.com)". O email de contato no .env é mundodearuanda@gmail.com mas o cadastro no Melhor Envio pode usar outro email — a documentação exige que o User-Agent contenha o nome da aplicação E um email de contato técnico válido.
+12. Validação de customerStateRegister sem coleta no checkout — MelhorEnvioPayloadBuilder.buildToFromOrder() linha 65 lê order.getCustomerStateRegister(). É incerto se esse campo é coletado durante o checkout do cliente (pessoa física geralmente não tem Inscrição Estadual). O fallback para "ISENTO" mitiga, mas se o checkout enviar state_register vazio/null, o campo será preenchido como "ISENTO" mesmo para pessoas jurídicas que deveriam ter IE.
+
+=====================
+
+o item apois passar o prazo do pix ou ter o pagamento recusado/ou cancelado o estoque retorna?

@@ -28,8 +28,7 @@ import { useToast } from '../context/ToastContext';
 
 interface CheckoutFormData {
     email: string;
-    nome: string;
-    sobrenome: string;
+    nomeCompleto: string;
     tipoDocumento: 'CPF' | 'CNPJ';
     documento: string;
     cep: string;
@@ -86,8 +85,7 @@ const CheckoutPage: React.FC = () => {
 
     const [formData, setFormData] = useState<CheckoutFormData>({
         email: user.email || '',
-        nome: user.name?.split(' ')[0] || '',
-        sobrenome: user.name?.split(' ').slice(1).join(' ') || '',
+        nomeCompleto: user.name || '',
         cep: cep || '',
         rua: '',
         numero: '',
@@ -249,12 +247,10 @@ const CheckoutPage: React.FC = () => {
         }
 
         if (checkoutUser.id) {
-            const nameParts = checkoutUser.name ? checkoutUser.name.split(' ') : [];
             setFormData(prev => ({
                 ...prev,
                 email: checkoutUser.email || prev.email,
-                nome: nameParts[0] || prev.nome,
-                sobrenome: nameParts.slice(1).join(' ') || prev.sobrenome,
+                nomeCompleto: checkoutUser.name || prev.nomeCompleto,
                 telefone: checkoutUser.cellphone || prev.telefone,
                 tipoDocumento: (checkoutUser.documentType as 'CPF' | 'CNPJ') || prev.tipoDocumento,
                 documento: checkoutUser.document || prev.documento
@@ -649,7 +645,7 @@ const handleRemoveCoupon = () => {
             const order: CreateOrderData = {
                 items: cart.map((cartItem) => ({ productId: cartItem.id, quantity: cartItem.quantity, variantId: cartItem.variantId })),
                 email: formData.email,
-                customerName: `${formData.nome} ${formData.sobrenome}`,
+                customerName: formData.nomeCompleto,
                 shippingAddress: {
                     street: formData.rua,
                     number: formData.numero,
@@ -874,23 +870,13 @@ const handleRemoveCoupon = () => {
                                         />
                                     </div>
                                 </div>
-                                <div className="md:col-span-6 space-y-1.5 group">
+                                <div className="md:col-span-12 space-y-1.5 group">
                                     <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">
-                                        Nome
+                                        Nome Completo
                                     </label>
                                     <input
-                                        type="text" name="nome" required placeholder="Seu nome"
-                                        value={formData.nome} onChange={handleInputChange}
-                                        className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
-                                    />
-                                </div>
-                                <div className="md:col-span-6 space-y-1.5 group">
-                                    <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">
-                                        Sobrenome
-                                    </label>
-                                    <input
-                                        type="text" name="sobrenome" required placeholder="Seu sobrenome"
-                                        value={formData.sobrenome} onChange={handleInputChange}
+                                        type="text" name="nomeCompleto" required placeholder="Seu nome completo"
+                                        value={formData.nomeCompleto} onChange={handleInputChange}
                                         className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
                                     />
                                 </div>
@@ -1460,7 +1446,7 @@ const handleRemoveCoupon = () => {
                                             loading ||
                                             !currentShipping ||
                                             !formData.email ||
-                                            !formData.nome ||
+                                            !formData.nomeCompleto ||
                                             !formData.documento ||
                                             Object.keys(formErrors).length > 0 ||
                                             (formData.metodoPagamento === 'card' && isAddingNewCard && !isConfigured)

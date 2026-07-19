@@ -22,7 +22,7 @@ O sistema de **Order Management** gerencia o ciclo de vida completo dos pedidos:
 5. Estorno via admin (refund)
 6. Consulta de pagamentos pelo admin
 7. Autorização por ownership (@orderAuthorizer.canAccess)
-8. Estoque decrementado apenas após payment approved
+8. Estoque decrementado no checkout (PENDING), restaurado no cancelamento
 
 ## Arquitetura / Fluxo
 
@@ -37,15 +37,21 @@ sequenceDiagram
     Note over C, B: Fluxo 1: Criação (Checkout)
     C->>B: POST /api/checkout
     B->>DB: Valida estoque + cupom
+    B->>DB: Decrementa estoque (PENDING)
     B->>DB: Cria Order (PENDING)
-    B->>MP: Cria pagamento
-    B-->>C: CheckoutResponse (orderId, paymentInfo)
+    B->>MP: Cria pagamento (PIX com 15min)
+    B-->>C: CheckoutResponse (orderId, paymentInfo, date_of_expiration)
 
     Note over MP, B: Fluxo 2: Webhook Pagamento
-    MP->>B: POST /api/webhooks/mercadopago
+    MP->>B: POST /api/webhooks/mercadopago (approved)
     B->>B: Valida HMAC
     B->>DB: Order → PAID
-    B->>DB: Decrementa estoque
+
+    Note over MP, B: Fluxo 2b: Webhook Rejeitado
+    MP->>B: POST /api/webhooks/mercadopago (rejected/cancelled)
+    B->>B: Valida HMAC
+    B->>DB: Order → CANCELED
+    B->>DB: Restaura estoque (IN)
 
     Note over C, B: Fluxo 3: Meus Pedidos
     C->>B: GET /api/orders/me
@@ -166,9 +172,9 @@ PAID → REFUNDED (via admin)
 
 ### 3. Estoque
 
-1. Decrementado apenas após payment approved (webhook)
-2. Webhook é a fonte da verdade
-3. Se webhook não recebido, job de reconciliation ajusta
+1. Decrementado no checkout (status PENDING) — `OrderService.createOrder()`
+2. Restaurado no cancelamento (webhook `rejected`/`cancelled` ou admin cancel) — usa `MovementType.IN`
+3. Sem job de reconciliation — fluxo orientado a eventos (webhook)
 
 ### 4. Autorização (OrderAuthorizer)
 

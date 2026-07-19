@@ -174,7 +174,8 @@ public class CheckoutService {
 				payment.metadata() != null ? payment.metadata().externalId() : null,
 				payment.metadata() != null ? payment.metadata().qrCode() : null,
 				payment.metadata() != null ? payment.metadata().qrCodeBase64() : null, null, null, null,
-				payment.paidAmount());
+				payment.paidAmount(),
+				payment.metadata() != null ? payment.metadata().dateOfExpiration() : null);
 		return new CheckoutResult(orderId, order.getStatus() != null ? order.getStatus().name() : "PENDING",
 				paymentInfo);
 	}

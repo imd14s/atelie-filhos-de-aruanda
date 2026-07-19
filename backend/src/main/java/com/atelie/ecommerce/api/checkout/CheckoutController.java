@@ -67,7 +67,7 @@ var cardMeta = paymentResult.cardLastDigits() != null
               paymentResult.cardLastDigits(), null, null, null)
           : null;
       var metadata = new com.atelie.ecommerce.application.dto.payment.PaymentMetadata(paymentResult.qrCode(), paymentResult.qrCodeUrl(),
-          null, paymentResult.externalId(), null, cardMeta);
+          null, paymentResult.externalId(), null, paymentResult.dateOfExpiration(), cardMeta);
       paymentResponse = new com.atelie.ecommerce.application.dto.payment.PaymentResponse(paymentResult.status(), paymentResult.provider(),
           null, paymentResult.paidAmount(), false, metadata);
 		}

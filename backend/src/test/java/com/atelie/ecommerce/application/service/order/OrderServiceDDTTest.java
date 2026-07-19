@@ -453,6 +453,11 @@ CreateOrderRequest request = CreateOrderRequest.create("WEB", "EXT-1", "Client",
 		when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
 
 		if (Boolean.TRUE.equals(scenario.inputData().get("melhorEnvio"))) {
+			doAnswer(invocation -> {
+				Order orderArg = invocation.getArgument(0);
+				orderArg.setLabelUrlMe("https://melhorenvio.com.br/label/test-label");
+				return null;
+			}).when(shippingAutomationService).automateShipping(any(Order.class), eq(false));
 			orderService.generateShippingLabel(UUID.fromString(order.getId()));
 		} else {
 			orderService.generateShippingLabel(UUID.fromString(order.getId()));

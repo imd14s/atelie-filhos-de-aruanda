@@ -41,23 +41,28 @@ sequenceDiagram
     Note over S, B: Fluxo 2: Checkout
     S->>B: POST /api/checkout
     B->>DB: Valida estoque + cupom
+    B->>DB: Decrementa estoque (PENDING)
     B->>DB: Cria Order (PENDING)
-    B->>MP: Cria pagamento (PIX/Card)
-    B-->>S: CheckoutResponse + qrCode/paymentId
+    B->>MP: Cria pagamento PIX com date_of_expiration=15min
+    B-->>S: CheckoutResponse (orderId, qrCode, date_of_expiration)
 
-    Note over S, MP: Fluxo 3: Pagamento
-    S->>MP: CardPaymentBrick (tokenize)
-    MP-->>S: CardToken
-    S->>B: Associa cardToken ao checkout
-    MP-->>S: Resultado pagamento
+    Note over S, MP: Fluxo 3: Pagamento (PIX)
+    S->>S: Inicia countdown timer (15min)
+    S->>MP: Abre app do banco via QR Code
+    MP-->>S: Confirmação assíncrona
 
     Note over MP, B: Fluxo 4: Webhook
     MP->>B: POST /api/webhooks/mercadopago
     B->>B: Valida HMAC X-Signature
     B->>DB: Atualiza Order (PAID)
-    B->>DB: Decrementa estoque
     B->>DB: Emite NF (se fiscal ativo)
     B-->>MP: 200 OK
+
+    Note over MP, B: Fluxo 4b: Webhook (Rejeitado)
+    MP->>B: POST /api/webhooks/mercadopago (status=rejected/cancelled)
+    B->>B: Valida HMAC
+    B->>DB: Atualiza Order (CANCELED)
+    B->>DB: Restaura estoque (IN)
 
     Note over S, B: Fluxo 5: Confirmação
     S->>B: GET /api/orders/me
@@ -124,6 +129,22 @@ sequenceDiagram
 | GET | `/api/config/public/mercado-pago/public-key` | Chave pública MP |
 | GET | `/api/config/public/mercado-pago/installments` | Configuração de parcelas |
 
+## Regras de Negócio
+
+### PIX - Tempo de Expiração
+
+- O PIX gerado tem **15 minutos de validade** (`date_of_expiration` setado no Mercado Pago)
+- O frontend exibe um **countdown timer** em tempo real no componente `PixPaymentDisplay.tsx`
+- Quando o timer expira, a UI mostra "PIX Expirado" visualmente
+- O backend é notificado via webhook Mercado Pago com status `rejected`/`cancelled` quando o PIX expira
+- O pedido é cancelado e o **estoque é restaurado** automaticamente
+
+### Campos do Response
+
+O `PaymentInfo` retornado no `CheckoutResponse` inclui:
+
+- `metadata.date_of_expiration` (ISO 8601): data/hora de expiração do PIX, usada pelo frontend para o countdown
+
 ### Webhook (`/api/webhooks/mercadopago`) - Público (HMAC validado)
 
 | Método | Endpoint | Descrição |
@@ -184,9 +205,9 @@ SHIPPED → DELIVERED (entregue)
 
 ### 5. Estoque
 
-- Estoque decrementado apenas após pagamento aprovado (webhook)
-- Webhook de pagamento é a fonte da verdade
-- Se webhook não recebido, job de reconciliation ajusta
+- Estoque decrementado no checkout (status PENDING) — `OrderService.createOrder()`
+- Estoque restaurado no cancelamento (webhook `rejected`/`cancelled` ou admin cancel) — `MovementType.IN`
+- Sem job de reconciliation — fluxo orientado a eventos (webhook)
 
 ### 6. Cartões Salvos
 

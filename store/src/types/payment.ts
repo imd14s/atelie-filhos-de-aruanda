@@ -35,6 +35,7 @@ export interface PaymentInfo {
         qr_code_base64?: string;
         external_id?: string;
         status_detail?: string;
+        date_of_expiration?: string;
         [key: string]: unknown;
     };
 }

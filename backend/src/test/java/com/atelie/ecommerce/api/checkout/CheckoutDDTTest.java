@@ -116,7 +116,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 		com.atelie.ecommerce.domain.payment.model.PaymentResponse mockPayment = new com.atelie.ecommerce.domain.payment.model.PaymentResponse(
 				expectedPaymentStatus, "MERCADOPAGO", new BigDecimal("100.00"), null, false,
 				new com.atelie.ecommerce.domain.payment.model.PaymentMetadata(method.equals("pix") ? "qr_pix" : null,
-						null, expectedPaymentStatus, null, null, null));
+						null, expectedPaymentStatus, null, null, null, null));
 
 		when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
 

@@ -160,8 +160,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
     fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
     fireEvent.change(screen.getByPlaceholderText('000.000.000-00'), { target: { value: '12345678909', name: 'documento' } });
-    fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
-    fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva', name: 'sobrenome' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu nome completo'), { target: { value: 'Maria Silva', name: 'nomeCompleto' } });
     fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
     fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
 
@@ -324,8 +323,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
     fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
     fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
-    fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
-    fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva', name: 'sobrenome' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu nome completo'), { target: { value: 'Maria Silva', name: 'nomeCompleto' } });
     fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
 
     await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
@@ -374,8 +372,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
 
     fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
     fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
-    fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
-    fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva', name: 'sobrenome' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu nome completo'), { target: { value: 'Maria Silva', name: 'nomeCompleto' } });
     fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
     fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
 

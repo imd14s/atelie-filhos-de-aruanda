@@ -58,7 +58,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua Teste", "123
 				null, null, "11999998888", null);
 
 		CheckoutResult.PaymentInfo paymentInfo = new CheckoutResult.PaymentInfo("pending", "MERCADOPAGO", "pay-123",
-				"pix-raw-data", null, null, null, 1, null);
+				"pix-raw-data", null, null, null, 1, null, null);
 		CheckoutResult result = new CheckoutResult(UUID.randomUUID(), "PENDING", paymentInfo);
 
 		when(checkoutService.processCheckout(any(com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.class),
