@@ -99,7 +99,9 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({
       ]
     : posts;
 
-  const slideWidth = viewportWidth > 0 ? viewportWidth / itemsPerView : 0;
+  const gapPx = 16;
+  const totalGap = gapPx * (itemsPerView - 1);
+  const slideWidth = viewportWidth > 0 ? (viewportWidth - totalGap) / itemsPerView : 0;
 
   const move = (direction: 1 | -1) => {
     if (!canLoop || movingRef.current) return;
@@ -119,10 +121,10 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({
   };
 
   return (
-    <div className="relative">
+    <div className="relative px-12 sm:px-14">
       <div ref={viewportRef} className="overflow-hidden">
         <div
-          className={`flex items-stretch ${canLoop ? "" : "justify-center"}`}
+          className={`flex items-stretch gap-4 ${canLoop ? "" : "justify-center"}`}
           style={{
             transform: `translate3d(${-index * slideWidth}px, 0, 0)`,
             transition: animate ? `transform ${TRANSITION_MS}ms ease` : "none",
@@ -132,7 +134,7 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({
           {slides.map((post, position) => (
             <div
               key={`${post.id}-${position}`}
-              className="shrink-0 px-4 py-2 flex"
+              className="shrink-0 py-2 flex"
               style={
                 slideWidth > 0
                   ? { width: slideWidth }
