@@ -96,7 +96,7 @@ const parentVariant = product.variants?.find(variantItem => variantItem.id === p
         };
 
         setTimeout(() => {
-            cartService.add(cartProduct, 1, parentVariant?.id ?? null);
+            cartService.add(cartProduct, 1, parentVariant?.id ?? null, parentVariant?.color ?? null, parentVariant?.size ?? null);
             
             // Analytics: Evento CART_ADD
         analyticsService.trackCartAdd(product.id, 1, {
