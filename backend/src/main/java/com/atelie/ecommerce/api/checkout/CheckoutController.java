@@ -47,7 +47,7 @@ public class CheckoutController {
 			var shippingRequest = request.shipping();
 		shipping = new com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.CheckoutShipping(shippingRequest.street(),
 			shippingRequest.number(), shippingRequest.complement(), shippingRequest.neighborhood(), shippingRequest.city(), shippingRequest.state(), shippingRequest.zipCode(), shippingRequest.price(),
-			shippingRequest.serviceId(), shippingRequest.providerCode(), shippingRequest.serviceName());
+			shippingRequest.serviceId(), shippingRequest.providerCode(), shippingRequest.serviceName(), shippingRequest.quoteId());
 		}
 
 		var domainRequest = com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.create(

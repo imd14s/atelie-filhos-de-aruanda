@@ -116,6 +116,8 @@ export const orderService = {
                 ? Number(response.data.freeShippingThreshold)
                 : null;
 
+            const quoteId: string | undefined = response.data.quoteId;
+
       if (response.data?.options) {
 		return {
           freeShippingThreshold,
@@ -127,7 +129,8 @@ export const orderService = {
             originalPrice: shippingOption.originalPrice,
             free: shippingOption.freeShipping,
             providerCode: shippingOption.providerCode,
-            name: shippingOption.name
+            name: shippingOption.name,
+            quoteId
           }))
         };
       }
@@ -138,7 +141,8 @@ export const orderService = {
           provider: response.data.provider,
           price: response.data.shippingCost,
           days: response.data.estimatedDays || 5,
-          free: response.data.freeShipping
+          free: response.data.freeShipping,
+          quoteId
         }]
       };
         } catch (error) {

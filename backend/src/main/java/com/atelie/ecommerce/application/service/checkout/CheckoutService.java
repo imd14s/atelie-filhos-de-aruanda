@@ -106,7 +106,10 @@ public class CheckoutService {
 				? request.shipping().price()
 				: BigDecimal.ZERO;
 
-		// 3. Criar o Pedido
+		// 3. Extrair quoteId do frete (se existir)
+		String quoteId = request.shipping() != null ? request.shipping().quoteId() : null;
+
+		// 4. Criar o Pedido
 		CreateOrderRequest orderRequest = new CreateOrderRequest("STOREFRONT", UUID.randomUUID().toString(),
 				request.customerName(), request.customerEmail(), items,
 				request.shipping() != null ? request.shipping().street() : null,
@@ -120,7 +123,8 @@ public class CheckoutService {
 		request.shipping() != null ? request.shipping().serviceName() : null,
 		request.shipping() != null ? request.shipping().providerCode() : null, request.paymentMethod(),
 				request.discount(), request.couponCode(), authenticatedUserId, request.utmSource(), request.utmMedium(),
-				request.utmCampaign(), request.customerDocument(), request.customerPhone(), request.installments());
+				request.utmCampaign(), request.customerDocument(), request.customerPhone(), request.installments(),
+				quoteId);
 
 		Order order = orderService.createOrder(orderRequest, principal);
 

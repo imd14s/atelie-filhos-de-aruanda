@@ -45,6 +45,7 @@ export interface CreateOrderData {
     providerCode?: string;
     price?: number;
     serviceName?: string;
+    quoteId?: string;
   };
     documentType?: string;
     documentNumber?: string;
@@ -69,6 +70,7 @@ export interface ShippingOption {
   free?: boolean;
   providerCode?: string;
   name?: string;
+  quoteId?: string;
 }
 
 export interface Order {

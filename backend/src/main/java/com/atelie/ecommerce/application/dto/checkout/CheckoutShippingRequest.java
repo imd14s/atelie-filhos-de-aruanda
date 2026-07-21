@@ -17,7 +17,7 @@ public record CheckoutShippingRequest(@NotBlank(message = "{address.street.requi
 		@NotBlank(message = "{address.zipcode.required}") @ValidCEP(message = "{address.zipcode.invalid}") String zipCode,
 		@NotNull(message = "{checkout.shipping.price.required}") BigDecimal price,
 	@NotBlank(message = "{checkout.shipping.service.required}") @JsonAlias("service") String serviceId,
-	String providerCode, String serviceName) {
+	String providerCode, String serviceName, String quoteId) {
 	public CheckoutShippingRequest {
 		if (price == null) {
 			price = BigDecimal.ZERO;

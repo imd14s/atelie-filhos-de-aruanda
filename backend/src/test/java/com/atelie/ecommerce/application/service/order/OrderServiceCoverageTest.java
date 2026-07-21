@@ -210,7 +210,7 @@ class OrderServiceCoverageTest {
 		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
 CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, "DESC10",
-                userId, null, null, null, null, null, 1);
+                userId, null, null, null, null, null, 1, null);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -236,7 +236,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", 
 		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
 CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-456", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, null,
-                userId, null, null, null, null, null, 1);
+                userId, null, null, null, null, null, 1, null);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -255,7 +255,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-456", "Client", 
 		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
 CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "card", BigDecimal.ZERO,
-                "DESC10", userId, null, null, null, null, null, 1);
+                "DESC10", userId, null, null, null, null, null, 1, null);
 
 		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
 		when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -279,7 +279,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", 
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-CAP", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, "BIG",
-                userId, null, null, null, null, null, 1);
+                userId, null, null, null, null, null, 1, null);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -299,7 +299,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", 
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 100);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, null,
-                userId, null, null, null, null, null, 1);
+                userId, null, null, null, null, null, 1, null);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -319,7 +319,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", 
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 1);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO,
-                "INVALID", userId, null, null, null, null, null, 1);
+                "INVALID", userId, null, null, null, null, null, 1, null);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -343,7 +343,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", 
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 1);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO,
-                "DESC10", userId, null, null, null, null, null, 1);
+                "DESC10", userId, null, null, null, null, null, 1, null);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));

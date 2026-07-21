@@ -659,7 +659,8 @@ const handleRemoveCoupon = () => {
         serviceId: currentShipping?.id ?? currentShipping?.provider,
         providerCode: currentShipping?.providerCode,
         price: currentShipping?.price,
-        serviceName: currentShipping?.name
+        serviceName: currentShipping?.name,
+        quoteId: currentShipping?.quoteId
       },
                 paymentMethod: formData.metodoPagamento,
                 saveCard: formData.saveCard,

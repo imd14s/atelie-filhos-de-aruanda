@@ -9,7 +9,7 @@ public record CreateOrderRequest(String source, String orderNumber, String custo
 	String shippingNeighborhood, String shippingCity, String shippingState, String shippingZipCode,
 	BigDecimal shippingCost, String shippingServiceId, String shippingServiceName, String shippingProvider, String paymentMethod,
 	BigDecimal discount, String couponCode, UUID userId, String utmSource, String utmMedium, String utmCampaign,
-	String customerDocument, String customerPhone, Integer installments) {
+	String customerDocument, String customerPhone, Integer installments, String shippingQuoteId) {
 public record OrderItem(UUID productId, UUID variantId, Integer quantity) {
 }
 
@@ -22,6 +22,6 @@ public record OrderItem(UUID productId, UUID variantId, Integer quantity) {
 	return new CreateOrderRequest(source, orderNumber, customerName, customerEmail, items, shippingStreet,
 	shippingNumber, shippingComplement, shippingNeighborhood, shippingCity, shippingState, shippingZipCode,
 	shippingCost, shippingServiceId, shippingServiceName, shippingProvider, paymentMethod, discount, couponCode, userId,
-	utmSource, utmMedium, utmCampaign, customerDocument, customerPhone, installments);
+	utmSource, utmMedium, utmCampaign, customerDocument, customerPhone, installments, null);
 	}
 }

@@ -50,7 +50,7 @@ import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
-import com.atelie.ecommerce.domain.shipping.model.ShippingItemVO;
+import com.atelie.ecommerce.domain.shipping.gateway.ShippingQuoteCache;
 
 @Service
 @org.springframework.transaction.annotation.Transactional(readOnly = true)
@@ -72,6 +72,7 @@ public class OrderService {
 	private final StaffNotificationService staffNotificationService;
 	private final ShippingService shippingService;
 	private final SecurityValidator securityValidator;
+	private final ShippingQuoteCache shippingQuoteCache;
 
 private final AffiliateCommissionService commissionService;
 private final AffiliateCouponService affiliateCouponService;
@@ -83,7 +84,8 @@ private final AffiliateService affiliateService;
 			InvoiceService invoiceService, ShippingAutomationService shippingAutomationService,
 			PaymentService paymentService, CouponService couponService,
 			StaffNotificationService staffNotificationService, ShippingService shippingService,
-SecurityValidator securityValidator, AffiliateCommissionService commissionService,
+SecurityValidator securityValidator, ShippingQuoteCache shippingQuoteCache,
+AffiliateCommissionService commissionService,
 AffiliateCouponService affiliateCouponService, AffiliateService affiliateService) {
 		this.orderRepository = orderRepository;
 		this.userRepository = userRepository;
@@ -99,6 +101,7 @@ AffiliateCouponService affiliateCouponService, AffiliateService affiliateService
 		this.staffNotificationService = staffNotificationService;
 		this.shippingService = shippingService;
 		this.securityValidator = securityValidator;
+		this.shippingQuoteCache = shippingQuoteCache;
 this.commissionService = commissionService;
 this.affiliateCouponService = affiliateCouponService;
 this.affiliateService = affiliateService;
@@ -199,42 +202,57 @@ this.affiliateService = affiliateService;
 
 		order.setTotalAmount(totalOrder);
 
-		// 1. RE-CÁLCULO DE FRETE (Zero Trust)
-		BigDecimal recalculatedShippingCost = BigDecimal.ZERO;
+		// 1. FRETE (via cache com fallback para valor do frontend)
+		BigDecimal finalShippingCost = BigDecimal.ZERO;
+		String resolvedServiceId = request.shippingServiceId();
+		String resolvedServiceName = request.shippingServiceName();
+
 		if (request.shippingZipCode() != null && !request.shippingZipCode().isBlank()) {
-			try {
-				var shippingItems = request.items().stream()
-						.map(orderItem -> (Object) new ShippingItemVO(orderItem.productId(), orderItem.quantity()))
-						.collect(java.util.stream.Collectors.toList());
-
-				var quoteResponse = shippingService.quote(request.shippingZipCode(), totalOrder,
-						request.shippingProvider(), shippingItems);
-
-				if (quoteResponse != null && quoteResponse.options() != null && !quoteResponse.options().isEmpty()) {
-					var matchedOption = quoteResponse.options().stream()
-							.filter(match -> match.id() != null && match.id().equals(request.shippingServiceId()))
-							.findFirst();
-
-					if (matchedOption.isPresent()) {
-						var option = matchedOption.get();
-						recalculatedShippingCost = option.price();
-						order.setShippingServiceId(option.id());
-						order.setShippingServiceName(option.name());
+			String quoteIdStr = request.shippingQuoteId();
+			if (quoteIdStr != null && !quoteIdStr.isBlank()) {
+				try {
+					UUID quoteId = UUID.fromString(quoteIdStr);
+					var cachedQuote = shippingQuoteCache.findById(quoteId);
+					if (cachedQuote.isPresent()) {
+						var quote = cachedQuote.get();
+						if (quote.eligible() && quote.options() != null && !quote.options().isEmpty()) {
+							var matchedOption = quote.options().stream()
+									.filter(match -> match.id() != null && match.id().equals(request.shippingServiceId()))
+									.findFirst();
+							if (matchedOption.isPresent()) {
+								var option = matchedOption.get();
+								finalShippingCost = option.price();
+								resolvedServiceId = option.id();
+								resolvedServiceName = option.name();
+							} else {
+								var firstOption = quote.options().get(0);
+								finalShippingCost = quote.shippingCost() != null
+										? quote.shippingCost()
+										: firstOption.price();
+								resolvedServiceId = firstOption.id();
+								resolvedServiceName = firstOption.name();
+							}
+							log.info("Frete resolvido via cache (quoteId: {}): R$ {}", quoteId, finalShippingCost);
+						} else {
+							finalShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+							log.info("Cache hit mas cotação não elegível. Usando valor do frontend: R$ {}", finalShippingCost);
+						}
 					} else {
-						var firstOption = quoteResponse.options().get(0);
-						recalculatedShippingCost = quoteResponse.shippingCost() != null
-								? quoteResponse.shippingCost()
-								: firstOption.price();
-						order.setShippingServiceId(firstOption.id());
-						order.setShippingServiceName(firstOption.name());
+						finalShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+						log.warn("Cache miss para quoteId {}. Usando valor do frontend: R$ {}", quoteId, finalShippingCost);
 					}
+				} catch (IllegalArgumentException exception) {
+					finalShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+					log.warn("quoteId inválido '{}'. Usando valor do frontend: R$ {}", quoteIdStr, finalShippingCost);
 				}
-			} catch (Exception exception) {
-				log.error("Erro ao re-calcular frete para pedido. Impedindo criação.", exception);
-				throw new RuntimeException("Falha no recálculo de frete — servidor não pode verificar valor.", exception);
+			} else {
+				finalShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+				log.info("quoteId não informado. Usando valor do frontend: R$ {}", finalShippingCost);
 			}
 		}
-		order.setShippingCost(recalculatedShippingCost);
+		order.setShippingCost(finalShippingCost);
+		order.setShippingServiceId(resolvedServiceId);
+		order.setShippingServiceName(resolvedServiceName);
 
 		// 2. RE-CÁLCULO DE DESCONTO (Zero Trust)
 		BigDecimal finalDiscount = BigDecimal.ZERO;
