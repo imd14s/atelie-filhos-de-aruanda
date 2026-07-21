@@ -79,7 +79,7 @@ describe('ProductCard Component', () => {
             name: mockProduct.name,
             price: mockProduct.price,
             images: mockProduct.images
-        }, 1, null);
+        }, 1, null, null, null);
         jest.useRealTimers();
     });
 

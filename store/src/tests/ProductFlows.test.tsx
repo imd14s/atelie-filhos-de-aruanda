@@ -102,7 +102,9 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
                         price: 90
                     }),
                     1,
-                    'v1'
+                    'v1',
+                    'Vermelho',
+                    null
                 );
             });
         });
@@ -157,7 +159,9 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
                     price: 110
                 }),
                 3,
-                'v2'
+                'v2',
+                'Azul',
+                null
             );
         });
 
