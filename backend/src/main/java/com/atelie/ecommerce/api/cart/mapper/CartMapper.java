@@ -25,6 +25,7 @@ public interface CartMapper {
 
 	@Mapping(target = "id", source = "productId")
 	@Mapping(target = "variantId", expression = "java(domain.getVariantId() != null ? domain.getVariantId().toString() : \"\")")
+	@Mapping(target = "slug", source = "slug")
 	@Mapping(target = "name", source = "productName")
 	@Mapping(target = "price", source = "price")
 	@Mapping(target = "quantity", source = "quantity")
