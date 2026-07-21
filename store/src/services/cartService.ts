@@ -83,7 +83,7 @@ export const cartService = {
         window.dispatchEvent(new Event('cart-updated'));
     },
 
-  add: async (product: Partial<Product> & { id: string; name?: string; title?: string; price: number }, quantity: number = 1, variantIdParam: string | null = null): Promise<CartItem[]> => {
+  add: async (product: Partial<Product> & { id: string; name?: string; title?: string; price: number }, quantity: number = 1, variantIdParam: string | null = null, colorParam: string | null = null, sizeParam: string | null = null): Promise<CartItem[]> => {
     if (product.price < 0) {
       throw new Error("Preço inválido.");
     }
@@ -113,7 +113,9 @@ export const cartService = {
         price: product.price,
         images: normalizedImage ? [normalizedImage] : [],
         quantity: quantity,
-        variantId: effectiveVariantId
+        variantId: effectiveVariantId,
+        color: colorParam || undefined,
+        size: sizeParam || undefined
       });
     }
 
