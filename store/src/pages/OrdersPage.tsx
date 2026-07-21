@@ -123,7 +123,7 @@ const OrdersPage: React.FC = () => {
                         name: productName,
                         price: price,
                         images: images
-                    }, 1);
+                    }, 1, null, item.color ?? null, item.size ?? null);
 
                     // Analytics: Evento CART_ADD
       analyticsService.trackCartAdd(productId, 1, {
