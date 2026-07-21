@@ -31,7 +31,7 @@ public class CommunicationService {
 	@Transactional
 	public void sendAutomation(AutomationType type, String recipient, EmailContext context) {
 		Map<String, Object> contextMap = emailContextToMap(context);
-		sendAutomation(type, recipient, contextMap, getDefaultPriority(type));
+		sendAutomation(type, recipient, contextMap, getDefaultPriority());
 	}
 
 	@Transactional
@@ -41,18 +41,8 @@ public class CommunicationService {
 		sendAutomation(type, recipient, contextMap, priority);
 	}
 
-	private EmailQueue.EmailPriority getDefaultPriority(AutomationType type) {
-		return (type == AutomationType.USER_VERIFY || type == AutomationType.PASSWORD_RESET
-				|| type == AutomationType.ORDER_CONFIRM || type == AutomationType.ORDER_SHIPPED
-				|| type == AutomationType.ORDER_OUT_FOR_DELIVERY || type == AutomationType.ORDER_PAYMENT_CONFIRMED
-				|| type == AutomationType.PAYMENT_REJECTED
-				|| type == AutomationType.ADMIN_NEW_CONTACT || type == AutomationType.STAFF_ORDER_PLACED
-				|| type == AutomationType.STAFF_ORDER_CANCELLED || type == AutomationType.STAFF_ORDER_PAYMENT_CONFIRMED
-				|| type == AutomationType.STAFF_ORDER_SHIPPED || type == AutomationType.STAFF_ORDER_OUT_FOR_DELIVERY
-				|| type == AutomationType.STAFF_ORDER_DELIVERED || type == AutomationType.STAFF_BLOG_COMMENT
-				|| type == AutomationType.STAFF_PRODUCT_REVIEW)
-						? EmailQueue.EmailPriority.HIGH
-						: EmailQueue.EmailPriority.MEDIUM;
+	private EmailQueue.EmailPriority getDefaultPriority() {
+		return EmailQueue.EmailPriority.HIGH;
 	}
 
 	private Map<String, Object> emailContextToMap(EmailContext context) {
@@ -106,7 +96,7 @@ public class CommunicationService {
 
 	@Transactional
 	public void sendAutomation(AutomationType type, String recipient, Map<String, Object> context) {
-		sendAutomation(type, recipient, context, getDefaultPriority(type));
+		sendAutomation(type, recipient, context, getDefaultPriority());
 	}
 
 	@Transactional
