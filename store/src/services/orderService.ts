@@ -7,6 +7,9 @@ import { normalizeProduct, RawProduct, TENANT_HEADER } from './productService';
  * Order creation, history and shipping calculation.
  */
 
+let cachedThreshold: number | null = null;
+let thresholdPromise: Promise<number | null> | null = null;
+
 export const orderService = {
     createOrder: async (orderData: CreateOrderData): Promise<CheckoutResponse> => {
         try {
@@ -149,6 +152,25 @@ export const orderService = {
   console.error("[orderService] Error calculating shipping:", error);
             return { options: [], freeShippingThreshold: null };
         }
+    },
+
+    /**
+     * Retorna o threshold de frete grátis com cache em módulo.
+     * Evita request repetido a cada renderização do FreeShippingBanner.
+     */
+    getFreeShippingThreshold: async (): Promise<number | null> => {
+        if (cachedThreshold !== null) return cachedThreshold;
+        if (thresholdPromise) return thresholdPromise;
+
+        thresholdPromise = orderService.calculateShipping('01001000', [])
+            .then(result => {
+                cachedThreshold = result.freeShippingThreshold;
+                return cachedThreshold;
+            })
+            .catch(() => null)
+            .finally(() => { thresholdPromise = null; });
+
+        return thresholdPromise;
     },
 
     // --- HISTORY ---

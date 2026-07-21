@@ -2,14 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Truck, ChevronRight } from 'lucide-react';
 import { orderService } from '../services/orderService';
 
-const J3_FLEX_CEP = '01001000';
-
 const FreeShippingBanner: React.FC = () => {
   const [threshold, setThreshold] = useState<number | null>(null);
 
   useEffect(() => {
-    orderService.calculateShipping(J3_FLEX_CEP, []).then((result) => {
-      setThreshold(result.freeShippingThreshold);
+    orderService.getFreeShippingThreshold().then((result) => {
+      setThreshold(result);
     }).catch(() => {
       setThreshold(null);
     });
