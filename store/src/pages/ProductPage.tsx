@@ -486,7 +486,7 @@ const ProductPage: React.FC = () => {
       images: variantImage ? [variantImage] : [],
     };
 
-    cartService.add(cartProduct, finalQuantity, currentVariant?.id ?? null);
+    cartService.add(cartProduct, finalQuantity, currentVariant?.id ?? null, currentVariant?.color ?? null, currentVariant?.size ?? null);
 
     // GA4: Evento add_to_cart
     trackAddToCart({
