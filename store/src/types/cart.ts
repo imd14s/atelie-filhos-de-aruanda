@@ -6,6 +6,8 @@ export interface CartItem {
     images: string[];
     quantity: number;
     variantId: string;
+    color?: string;
+    size?: string;
 }
 
 export interface Cart {
