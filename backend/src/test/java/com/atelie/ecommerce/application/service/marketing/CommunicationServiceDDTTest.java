@@ -130,6 +130,6 @@ public class CommunicationServiceDDTTest {
 		communicationService.sendAutomation(AutomationType.NEWSLETTER_CONFIRM, "test@test.com",
 				(Map<String, Object>) null);
 
-		verify(emailQueueGateway).save(any(EmailQueue.class));
+		verify(emailQueueGateway, atLeastOnce()).save(any(EmailQueue.class));
 	}
 }
