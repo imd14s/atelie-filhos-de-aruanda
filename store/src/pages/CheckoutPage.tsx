@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, User as UserIcon, Pencil, X } from 'lucide-react';
+import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, User as UserIcon, Pencil, X, Trash2 } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
@@ -158,6 +158,32 @@ const CheckoutPage: React.FC = () => {
   const totalWithInterest = total + installmentInterest;
 
     /**
+     * Atualiza a quantidade de um item no carrinho.
+     * Valida limites (1-99) e atualiza o estado local.
+     */
+    const updateCartItemQuantity = async (productId: string, newQty: number, variantId: string) => {
+        if (newQty < 1 || newQty > 99) return;
+        try {
+            const updated = await cartService.updateQuantity(productId, newQty, variantId);
+            setCart(updated);
+        } catch (error) {
+            console.error('[CheckoutPage] Error updating quantity:', error);
+        }
+    };
+
+    /**
+     * Remove um item do carrinho por productId e variantId.
+     */
+    const removeCartItem = async (productId: string, variantId: string) => {
+        try {
+            const updated = await cartService.remove(productId, variantId);
+            setCart(updated);
+        } catch (error) {
+            console.error('[CheckoutPage] Error removing item:', error);
+        }
+    };
+
+    /**
      * Calcula opções de frete para o CEP informado e ajusta o frete atualmente selecionado.
      * Espera: string CEP (>= 8 dígitos) e lê itens do cart via cartService.
      * Retorna: void (atualiza shippingOptions, currentShipping e configMissing.shipping).
@@ -261,12 +287,15 @@ const CheckoutPage: React.FC = () => {
                 setSavedAddresses(addresses);
                 if (addresses.length > 0) {
                     setIsAddingNewAddress(false);
-                    // Seleciona o padrão se existir, senão o primeiro
-                    const defaultAddress = addresses.find((addr) => addr.isDefault);
-                    if (defaultAddress) {
-                        handleSelectAddress(defaultAddress);
-                    } else {
-                        handleSelectAddress(addresses[0]);
+                    // Quando o CEP vem do CartDrawer via state, NÃO auto-seleciona
+                    // endereço salvo para evitar request duplicado de frete.
+                    if (!cep) {
+                        const defaultAddress = addresses.find((addr) => addr.isDefault);
+                        if (defaultAddress) {
+                            handleSelectAddress(defaultAddress);
+                        } else {
+                            handleSelectAddress(addresses[0]);
+                        }
                     }
                 }
 
@@ -1263,27 +1292,65 @@ const handleRemoveCoupon = () => {
                                 <div className="space-y-6">
                                     {cart.map((item, index) => (
                                         <div
-                                            key={index}
-                                            onClick={() => navigate(buildProductPath(item.slug))}
-                                            className="flex justify-between items-start gap-4 group cursor-pointer hover:bg-gray-50 p-2 -mx-2 rounded transition-colors"
+                                            key={`${item.id}-${item.variantId}-${index}`}
+                                            className="flex gap-4 group hover:bg-gray-50 p-2 -mx-2 rounded transition-colors"
                                         >
-                                            <div className="flex gap-4">
-                                                <div className="w-12 h-16 bg-[#F7F7F4] overflow-hidden flex-shrink-0 block">
-                                                    <img
-                                                        src={getImageUrl(resolveMainMedia({ images: item.images || [] }))}
-                                                        alt={item.name}
-                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                                        onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { event.currentTarget.src = '/images/default.webp'; }}
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <p className="font-lato text-[11px] font-bold text-[#0f2A44] uppercase line-clamp-2 group-hover:underline decoration-1 underline-offset-2">{item.name}</p>
-                                                    <p className="font-lato text-[10px] text-[#0f2A44]/40">Qtd: {item.quantity}</p>
+                                            <div
+                                                onClick={() => navigate(buildProductPath(item.slug))}
+                                                className="w-12 h-16 bg-[#F7F7F4] overflow-hidden flex-shrink-0 block cursor-pointer"
+                                            >
+                                                <img
+                                                    src={getImageUrl(resolveMainMedia({ images: item.images || [] }))}
+                                                    alt={item.name}
+                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                                    onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { event.currentTarget.src = '/images/default.webp'; }}
+                                                />
+                                            </div>
+                                            <div className="flex-1 flex flex-col min-w-0">
+                                                <p
+                                                    onClick={() => navigate(buildProductPath(item.slug))}
+                                                    className="font-lato text-[11px] font-bold text-[#0f2A44] uppercase line-clamp-2 group-hover:underline decoration-1 underline-offset-2 cursor-pointer"
+                                                >
+                                                    {item.name}
+                                                </p>
+                                                {(item.color || item.size) && (
+                                                    <p className="font-lato text-[10px] text-[#0f2A44]/50 mt-0.5">
+                                                        {item.color && <span>Cor: {item.color}</span>}
+                                                        {item.color && item.size && <span> &middot; </span>}
+                                                        {item.size && <span>Tam: {item.size}</span>}
+                                                    </p>
+                                                )}
+                                                <div className="flex items-center justify-between mt-auto pt-1">
+                                                    <div
+                                                        className="flex items-center border border-[#0f2A44]/10 bg-white"
+                                                        onClick={(event) => event.stopPropagation()}
+                                                    >
+                                                        <button
+                                                            onClick={() => updateCartItemQuantity(item.id, item.quantity - 1, item.variantId)}
+                                                            className="px-2 py-0.5 text-[#0f2A44] hover:bg-gray-100 transition-colors text-xs"
+                                                            aria-label={`Diminuir quantidade de ${item.name}`}
+                                                        >-</button>
+                                                        <span className="px-2 text-[10px] font-lato" aria-live="polite">{item.quantity}</span>
+                                                        <button
+                                                            onClick={() => updateCartItemQuantity(item.id, item.quantity + 1, item.variantId)}
+                                                            className="px-2 py-0.5 text-[#0f2A44] hover:bg-gray-100 transition-colors text-xs"
+                                                            aria-label={`Aumentar quantidade de ${item.name}`}
+                                                        >+</button>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="font-lato text-xs text-[#0f2A44] whitespace-nowrap">
+                                                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.price * item.quantity)}
+                                                        </span>
+                                                        <button
+                                                            onClick={(event) => { event.stopPropagation(); removeCartItem(item.id, item.variantId); }}
+                                                            className="text-[#0f2A44]/30 hover:text-red-800 transition-colors p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded"
+                                                            aria-label={`Remover ${item.name}`}
+                                                        >
+                                                            <Trash2 size={14} />
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             </div>
-                                            <span className="font-lato text-xs text-[#0f2A44] whitespace-nowrap pt-1">
-                                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.price * item.quantity)}
-                                            </span>
                                         </div>
                                     ))}
                                 </div>
