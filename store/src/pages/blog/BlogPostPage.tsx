@@ -266,7 +266,7 @@ if (!post) {
                       {citedProducts.map((productData) => (
                         <div
                           key={productData.id}
-                          className="flex-shrink-0 w-[70vw] sm:w-[45vw] md:w-[280px] snap-start transition-transform duration-300 hover:scale-[1.02]"
+                          className="flex-shrink-0 w-[240px] md:w-[280px] snap-start transition-transform duration-300 hover:scale-[1.02]"
                         >
                           <ProductCard product={productData} />
                         </div>
