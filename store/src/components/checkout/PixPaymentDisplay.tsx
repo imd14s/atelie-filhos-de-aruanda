@@ -7,8 +7,8 @@ interface PixPaymentDisplayProps {
     payment: PaymentInfo;
 }
 
-function formatTimeLeft(ms: number): string {
-    const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+function formatTimeLeft(millis: number): string {
+    const totalSeconds = Math.max(0, Math.floor(millis / 1000));
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
     return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
@@ -17,16 +17,16 @@ function formatTimeLeft(ms: number): string {
 const PixPaymentDisplay: React.FC<PixPaymentDisplayProps> = ({ payment }) => {
     const [copied, setCopied] = useState(false);
     const [timeLeft, setTimeLeft] = useState<number>(() => {
-        const expiresAt = payment.metadata.date_of_expiration;
+        const expiresAt = payment?.metadata?.date_of_expiration;
         if (!expiresAt) return 0;
         return new Date(expiresAt).getTime() - Date.now();
     });
-    const pixCode = payment.metadata.qr_code || '';
-    const qrCodeBase64 = payment.metadata.qr_code_base64 || '';
+    const pixCode = payment?.metadata?.qr_code || '';
+    const qrCodeBase64 = payment?.metadata?.qr_code_base64 || '';
     const isExpired = timeLeft <= 0;
 
     useEffect(() => {
-        const expiresAt = payment.metadata.date_of_expiration;
+        const expiresAt = payment?.metadata?.date_of_expiration;
         if (!expiresAt) return;
 
         const interval = setInterval(() => {
@@ -34,10 +34,8 @@ const PixPaymentDisplay: React.FC<PixPaymentDisplayProps> = ({ payment }) => {
             setTimeLeft(remaining <= 0 ? 0 : remaining);
         }, 1000);
 
-        setTimeLeft(new Date(expiresAt).getTime() - Date.now());
-
         return () => clearInterval(interval);
-    }, [payment.metadata.date_of_expiration]);
+    }, [payment?.metadata?.date_of_expiration]);
 
     const handleCopyCode = useCallback(async () => {
         try {
