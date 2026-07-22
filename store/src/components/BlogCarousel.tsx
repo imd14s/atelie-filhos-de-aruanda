@@ -99,9 +99,7 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({
       ]
     : posts;
 
-  const gapPx = 16;
-  const totalGap = gapPx * (itemsPerView - 1);
-  const slideWidth = viewportWidth > 0 ? (viewportWidth - totalGap) / itemsPerView : 0;
+  const slideWidth = viewportWidth > 0 ? viewportWidth / itemsPerView : 0;
 
   const move = (direction: 1 | -1) => {
     if (!canLoop || movingRef.current) return;
@@ -121,10 +119,10 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({
   };
 
   return (
-    <div className="relative px-12 sm:px-14">
+    <div className="relative">
       <div ref={viewportRef} className="overflow-hidden">
         <div
-          className={`flex items-stretch gap-4 ${canLoop ? "" : "justify-center"}`}
+          className={`flex items-stretch ${canLoop ? "" : "justify-center"}`}
           style={{
             transform: `translate3d(${-index * slideWidth}px, 0, 0)`,
             transition: animate ? `transform ${TRANSITION_MS}ms ease` : "none",
@@ -134,7 +132,7 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({
           {slides.map((post, position) => (
             <div
               key={`${post.id}-${position}`}
-              className="shrink-0 py-2 flex"
+              className="shrink-0 px-4 py-2 flex"
               style={
                 slideWidth > 0
                   ? { width: slideWidth }
@@ -159,7 +157,7 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({
             type="button"
             onClick={() => move(-1)}
             aria-label="Ver artigos anteriores"
-            className="absolute left-0 sm:-left-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors"
+            className="absolute -left-5 sm:-left-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors"
           >
             <ChevronLeft size={22} />
           </button>
@@ -167,7 +165,7 @@ const BlogCarousel: React.FC<BlogCarouselProps> = ({
             type="button"
             onClick={() => move(1)}
             aria-label="Ver próximos artigos"
-            className="absolute right-0 sm:-right-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors"
+            className="absolute -right-5 sm:-right-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors"
           >
             <ChevronRight size={22} />
           </button>
