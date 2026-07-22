@@ -90,9 +90,7 @@ const Carousel: React.FC<CarouselProps> = ({
       ]
     : products;
 
-  const gapPx = 16;
-  const totalGap = gapPx * (itemsPerView - 1);
-  const slideWidth = viewportWidth > 0 ? (viewportWidth - totalGap) / itemsPerView : 0;
+  const slideWidth = viewportWidth > 0 ? viewportWidth / itemsPerView : 0;
 
   const move = (direction: 1 | -1) => {
     if (!canLoop || movingRef.current) return;
@@ -112,10 +110,10 @@ const Carousel: React.FC<CarouselProps> = ({
   };
 
   return (
-    <div className="relative px-12 sm:px-14">
+    <div className="relative">
       <div ref={viewportRef} className="overflow-hidden">
         <div
-          className={`flex gap-4 ${canLoop ? "" : "justify-center"}`}
+          className={`flex ${canLoop ? "" : "justify-center"}`}
           style={{
             transform: `translate3d(${-index * slideWidth}px, 0, 0)`,
             transition: animate ? `transform ${TRANSITION_MS}ms ease` : "none",
@@ -125,7 +123,7 @@ const Carousel: React.FC<CarouselProps> = ({
           {slides.map((product, position) => (
             <div
               key={`${product.id}-${product.parentVariantId || "base"}-${position}`}
-              className="shrink-0 py-2"
+              className="shrink-0 px-4 py-2"
               style={
                 slideWidth > 0
                   ? { width: slideWidth }
@@ -144,7 +142,7 @@ const Carousel: React.FC<CarouselProps> = ({
             type="button"
             onClick={() => move(-1)}
             aria-label={`Ver ${ariaLabel} anteriores`}
-            className="absolute left-0 sm:-left-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors"
+            className="absolute -left-5 sm:-left-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors"
           >
             <ChevronLeft size={22} />
           </button>
@@ -152,7 +150,7 @@ const Carousel: React.FC<CarouselProps> = ({
             type="button"
             onClick={() => move(1)}
             aria-label={`Ver próximos ${ariaLabel}`}
-            className="absolute right-0 sm:-right-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors"
+            className="absolute -right-5 sm:-right-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors"
           >
             <ChevronRight size={22} />
           </button>
