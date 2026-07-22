@@ -79,6 +79,8 @@ const CheckoutPage: React.FC = () => {
     const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
     const [couponError, setCouponError] = useState<string>('');
     const [validatingCoupon, setValidatingCoupon] = useState<boolean>(false);
+    const [showCouponSuccess, setShowCouponSuccess] = useState<boolean>(false);
+    const couponSuccessTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
     // Simplificado para evitar parse repetitivo
     const user: Partial<User> = JSON.parse(localStorage.getItem('user') || '{}');
@@ -513,6 +515,26 @@ const handleRemoveCoupon = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subtotal, cart.length, appliedCoupon?.code, formData.metodoPagamento]);
+
+  // Auto-hide do banner de sucesso do cupom após 4 segundos
+  useEffect(() => {
+    if (appliedCoupon && !couponError) {
+      setShowCouponSuccess(true);
+      if (couponSuccessTimeoutRef.current) {
+        clearTimeout(couponSuccessTimeoutRef.current);
+      }
+      couponSuccessTimeoutRef.current = setTimeout(() => {
+        setShowCouponSuccess(false);
+      }, 4000);
+    } else {
+      setShowCouponSuccess(false);
+    }
+    return () => {
+      if (couponSuccessTimeoutRef.current) {
+        clearTimeout(couponSuccessTimeoutRef.current);
+      }
+    };
+  }, [appliedCoupon, couponError]);
 
     const handleInputChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = event.target;
@@ -1373,26 +1395,53 @@ const handleRemoveCoupon = () => {
                                         <span>{currentShipping ? (currentShipping.free ? <span className="text-green-600">Grátis</span> : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(currentShipping.price)) : '—'}</span>
                                     </div>
 
-                                    {appliedCoupon && (
-                                        <div className="flex flex-col gap-1 border-b border-[#0f2A44]/5 pb-3">
-                                            <div className="flex justify-between text-green-600 font-lato text-xs font-bold">
-                                                <span>Desconto ({appliedCoupon.code})</span>
-                                                <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(discount)}</span>
-                                            </div>
-                                            {appliedCoupon.validProductIds && appliedCoupon.validProductIds.length > 0 && (
-                                                <span className="text-[9px] text-[#C9A24D] uppercase tracking-wider font-bold">
-                                                    * Desconto aplicado a itens específicos
-                                                </span>
-                                            )}
-                                        </div>
-                                    )}
+                                    {(() => {
+                                        const hasCoupon = !!appliedCoupon;
+                                        const hasPix = !!user.id && effectivePixDiscountPercent > 0 && formData.metodoPagamento === 'pix';
 
-                                    {user.id && effectivePixDiscountPercent > 0 && formData.metodoPagamento === 'pix' && (
-                                        <div className="flex justify-between text-green-600 font-lato text-xs font-bold">
-                                            <span>Desconto Pix ({effectivePixDiscountPercent}%)</span>
-                                            <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pixDiscount)}</span>
-                                        </div>
-                                    )}
+                                        if (hasCoupon && hasPix) {
+                                            return (
+                                                <div className="flex flex-col gap-1 border-b border-[#0f2A44]/5 pb-3">
+                                                    <div className="flex justify-between text-green-600 font-lato text-xs font-bold">
+                                                        <span>Desconto ({appliedCoupon.code} + Pix ({effectivePixDiscountPercent}%))</span>
+                                                        <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(discount + pixDiscount)}</span>
+                                                    </div>
+                                                    {appliedCoupon.validProductIds && appliedCoupon.validProductIds.length > 0 && (
+                                                        <span className="text-[9px] text-[#C9A24D] uppercase tracking-wider font-bold">
+                                                            * Desconto aplicado a itens específicos
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            );
+                                        }
+
+                                        if (hasCoupon) {
+                                            return (
+                                                <div className="flex flex-col gap-1 border-b border-[#0f2A44]/5 pb-3">
+                                                    <div className="flex justify-between text-green-600 font-lato text-xs font-bold">
+                                                        <span>Desconto ({appliedCoupon.code})</span>
+                                                        <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(discount)}</span>
+                                                    </div>
+                                                    {appliedCoupon.validProductIds && appliedCoupon.validProductIds.length > 0 && (
+                                                        <span className="text-[9px] text-[#C9A24D] uppercase tracking-wider font-bold">
+                                                            * Desconto aplicado a itens específicos
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            );
+                                        }
+
+                                        if (hasPix) {
+                                            return (
+                                                <div className="flex justify-between text-green-600 font-lato text-xs font-bold">
+                                                    <span>Desconto Pix ({effectivePixDiscountPercent}%)</span>
+                                                    <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pixDiscount)}</span>
+                                                </div>
+                                            );
+                                        }
+
+                                        return null;
+                                    })()}
 
         <div className="flex justify-between text-[#0f2A44] font-lato text-lg font-bold pt-4 border-t border-[#0f2A44]/5">
           <span>Total</span>
@@ -1448,7 +1497,7 @@ const handleRemoveCoupon = () => {
 
 {/* Cupom */}
 <div className="pt-4 border-t border-[#0f2A44]/5">
-  {appliedCoupon && !couponError ? (
+  {appliedCoupon && !couponError && showCouponSuccess ? (
     <div className="flex items-center justify-between gap-3 bg-green-50 border border-green-200 px-4 py-3 animate-in fade-in">
       <div className="flex items-center gap-2 min-w-0">
         <CheckCircle size={14} className="text-green-600 shrink-0" />

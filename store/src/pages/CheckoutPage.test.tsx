@@ -200,7 +200,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     fireEvent.click(applyBtn);
 
     expect(await screen.findByTitle(/Remover cupom/i)).toBeInTheDocument();
-    expect(screen.getByText(/Desconto \(PROMO10\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Desconto \(PROMO10.*Pix/i)).toBeInTheDocument();
   });
 
     it('should show Pix discount when selected', async () => {

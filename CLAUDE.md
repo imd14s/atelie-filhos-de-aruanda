@@ -48,43 +48,85 @@
   - Apresente sugestões alternativas com prós e contras
 - Aguarde aprovação do usuário antes de executar
 
-### 3.4 Execução
+### 3.4 Fluxo Single-Agent (Trabalho Direto na dev)
 
-#### 3.4.1 Criação de Branch
-1. Crie uma **branch** a partir da `dev` com nome descritivo da task ou ação
-2. **Mude para a branch** antes de ler, modificar ou trabalhar no código
+Voce sempre ira trabalhar nesse fluxo exeto quando for explicitamente pedido outro Este fluxo é usado para tarefas simples, correções pontuais ou quando apenas um agente está atuando. O trabalho é feito diretamente na branch `dev`.
+
+#### 3.4.1 Preparação
+1. Certifique-se de estar na branch `dev`
+2. Garanta que a `dev` está atualizada com o repositório remoto
 
 #### 3.4.2 Regras de Branch
-- Branches só podem ser **mergeadas com `dev`** quando autorizado pelo usuário
-- O Tech Lead pode revisar, mas a **aprovação do merge é do usuário**
 - **Nunca** modifique ou trabalhe na branch `main`
 - **Nunca** faça merge com `main` sem autorização
 - Trabalhe sempre em `dev` e ramificações dela
+- Commits diretos na `dev` são permitidos neste fluxo
 
 #### 3.4.3 Validação
-1. Execute os **testes individualmente da task** dentro da branch
-2. Após todos os testes passarem, rode o **script de validação do projeto**:
-   - Exemplo: `./scripts/backend.sh` para o projeto backend
-3. Isso garante que as mudanças não quebraram outras partes do código
+1. Execute apenas os testes que foram impactados ou que possam ter sofrido com as mudanças
 
 #### 3.4.4 Commit
-- Faça commits atômicos e descritivos em inglês
-- Siga o padrão de mensagens do projeto
+- Faça **commits atômicos e pequenos** — cada mudança lógica separada recebe um commit próprio
+- Cada commit deve representar uma unidade coesa e independente (ex: "atualizar interface", "atualizar service", "atualizar teste")
+- Commits descritivos em inglês seguindo o padrão do projeto
+- Isso facilita reviews, rollbacks e identificação de regressões
 
-### 3.5 Code Review
-- Revise **todo o código modificado** de maneira crítica e cética
-- Verifique:
-  - Erros de lógica
-  - Problemas de segurança
-  - Violações de padrões do projeto (Clean Architecture, typing, etc.)
-  - Testes quebrados ou ausentes
-  - Documentação desatualizada
-- Baseie-se sempre no código existente e na arquitetura do projeto
+### 3.5 Fluxo Multi-Agent (Git Worktrees)
+
+Este fluxo é usado para funcionalidades maiores, features complexas ou quando múltiplos agentes trabajam em paralelo. Utiliza **git worktrees** para isolar o trabalho sem poluir a `dev`.
+
+#### 3.5.1 Criação do Worktree
+1. A partir da `dev`, crie um **worktree** com nome descritivo da feature/fix:
+   ```bash
+   git worktree add ../atelie-nome-da-feature -b nome-da-feature dev
+   ```
+2. O worktree é um diretório independente com a mesma história do repositório
+3. Cada worktree pode ser trabalhado por um agente diferente simultaneamente
+
+#### 3.5.2 Execução e Commits
+1. Mude para o diretório do worktree antes de trabalhar
+2. Siga o fluxo de Planejamento (3.1-3.3) dentro do worktree
+3. Faça **commits atômicos e pequenos** a cada mudança lógica
+4. Valide testes e typecheck/lint após cada grupo de commits relacionados
+
+#### 3.5.3 Code Review
+1. Antes de solicitar merge, revise **todo o código modificado** dentro do worktree
+2. Verifique:
+   - Erros de lógica
+   - Problemas de segurança
+   - Violações de padrões do projeto (Clean Architecture, typing, etc.)
+   - Testes quebrados ou ausentes
+3. Se encontrar problemas, corrija antes de prosseguir
+
+#### 3.5.4 Merge e Limpeza
+1. Solicite autorização do usuário para o merge
+2. Faça o merge do worktree na `dev`:
+   ```bash
+   cd /caminho/principal/atelie
+   git merge nome-da-feature
+   ```
+3. Resolva conflitos se necessário
+4. Delete o worktree após o merge:
+   ```bash
+   git worktree remove ../atelie-nome-da-feature
+   ```
+5. Delete a branch remota se aplicável:
+   ```bash
+   git branch -d nome-da-feature
+   ```
+
+### 3.6 Code Review (Aplicável a Ambos os Fluxos)
+
+Revise **todo o código modificado** de maneira crítica e cética:
+- Verifique erros de lógica, problemas de segurança e violações de padrões
+- Valide que testes existentes foram atualizados quando necessário
+- Baseie-se no código existente e na arquitetura do projeto
 - Opte sempre por **melhores práticas** e simplicidade
 - Se encontrar problemas, reporte e sugira correções antes de aprovar
 
-### 3.6 Finalização
-- Após o merge com `dev`, **delete a branch** criada para implementar a task
+### 3.7 Finalização
+- Após o merge com `dev`, **delete a branch** criada (se aplicável)
+- Delete o worktree utilizado (se aplicável)
 
 ## 4. Orquestração e Fluxo de Conhecimento (Cadeia de Leitura Obrigatória)
 
