@@ -187,7 +187,7 @@ const isOutOfStock = stockToConsider <= 0;
       role="article"
       data-testid="product-card"
       onClick={handleContainerClick}
-      className="product-card group relative flex flex-col h-full bg-white overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 rounded-sm border border-gray-100 w-full cursor-pointer"
+      className="product-card group relative flex flex-col h-full bg-white overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 rounded-sm border border-gray-100 max-w-[280px] mx-auto w-full cursor-pointer"
     >
       {/* Ícone de Favorito */}
       <button
