@@ -40,7 +40,7 @@ public class EmailTemplateController {
     private final EmailTemplateService templateService;
 
     @GetMapping
-    public Page<EmailTemplateResponse> listAll(@PageableDefault(size = 20) Pageable pageable) {
+    public Page<EmailTemplateResponse> listAll(@PageableDefault(size = 100) Pageable pageable) {
         return templateService.getAllTemplates(pageable).map(EmailTemplateResponse::fromDomain);
     }
 
