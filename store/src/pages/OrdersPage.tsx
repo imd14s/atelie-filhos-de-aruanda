@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { Search, Package, Zap, MessageCircle, Star, X } from 'lucide-react';
+import { Search, Package, Zap, MessageCircle, Star, X, ShoppingCart } from 'lucide-react';
 import SEO from '../components/SEO';
 import ReviewForm from '../components/ReviewForm';
 import Button from '../components/ui/Button';
@@ -109,7 +109,7 @@ const OrdersPage: React.FC = () => {
   };
 
      
-    const _HandleAddAllToCart = (dateOrders: Order[]) => {
+    const handleAddAllToCart = (dateOrders: Order[]) => {
         dateOrders.forEach(order => {
             (order.items || []).forEach(item => {
                 const productId = item.productId || item.product?.id;
@@ -327,6 +327,14 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                             </div>
 
                                             <div className="flex items-center gap-3">
+                                                {order.status === 'DELIVERED' && (
+                                                    <button
+                                                        onClick={() => handleAddAllToCart([order])}
+                                                        className="px-4 py-2 bg-green-600 text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-green-700 transition-all shadow-md active:scale-95 flex items-center gap-2"
+                                                    >
+                                                        <ShoppingCart size={12} /> Comprar Novamente
+                                                    </button>
+                                                )}
                                                 {order.status === 'SHIPPED' && (
                                                     <button
                                                         data-testid="confirm-delivery-button"
