@@ -32,8 +32,8 @@ const makeProduct = (overrides: Partial<Product> = {}): Product => ({
 const mockApiCalls = (handlers: Record<string, (filters: Record<string, unknown>) => { content: Product[]; totalElements: number; totalPages: number; size: number; number: number } | undefined>) => {
   (productService.getProducts as jest.Mock).mockImplementation((filters: Record<string, unknown>) => {
     const key = Object.entries(filters)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([k, v]) => `${k}=${v}`)
+      .sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
+      .map(([keyName, value]) => `${keyName}=${value}`)
       .join('&');
     const handler = handlers[key] || handlers.default;
     if (handler) {
@@ -53,8 +53,8 @@ describe('fetchRecommendations', () => {
   });
 
   it('retorna produtos da mesma categoria com score +10', async () => {
-    const products = Array.from({ length: 10 }, (_, i) =>
-      makeProduct({ id: String(i), categoryId: 'cat1', name: `Produto ${i}` }),
+    const products = Array.from({ length: 10 }, (_unused, index) =>
+      makeProduct({ id: String(index), categoryId: 'cat1', name: `Produto ${index}` }),
     );
 
     mockApiCalls({
@@ -293,8 +293,8 @@ describe('fetchRecommendations', () => {
   });
 
   it('garante mínimo de produtos do histórico na distribuição', async () => {
-    const categoryProducts = Array.from({ length: 21 }, (_, i) =>
-      makeProduct({ id: `cat-${i}`, categoryId: 'cat1', name: `Cat ${i}` }),
+    const categoryProducts = Array.from({ length: 21 }, (_unused, index) =>
+      makeProduct({ id: `cat-${index}`, categoryId: 'cat1', name: `Cat ${index}` }),
     );
 
     const historyProducts = [
@@ -323,18 +323,18 @@ describe('fetchRecommendations', () => {
       userId: 'user1',
     });
 
-    const historyInResult = result.filter(p => p.categoryId === 'cat2');
+    const historyInResult = result.filter(prod => prod.categoryId === 'cat2');
     expect(historyInResult.length).toBeGreaterThanOrEqual(5);
     expect(result.length).toBe(21);
   });
 
   it('garante mínimo de trending na distribuição', async () => {
-    const categoryProducts = Array.from({ length: 21 }, (_, i) =>
-      makeProduct({ id: `cat-${i}`, categoryId: 'cat1', name: `Cat ${i}`, averageRating: 3.0 }),
+    const categoryProducts = Array.from({ length: 21 }, (_unused, index) =>
+      makeProduct({ id: `cat-${index}`, categoryId: 'cat1', name: `Cat ${index}`, averageRating: 3.0 }),
     );
 
-    const trendingProducts = Array.from({ length: 5 }, (_, i) =>
-      makeProduct({ id: `trend-${i}`, categoryId: 'cat3', name: `Trend ${i}`, averageRating: 5.0, totalReviews: 50 }),
+    const trendingProducts = Array.from({ length: 5 }, (_unused, index) =>
+      makeProduct({ id: `trend-${index}`, categoryId: 'cat3', name: `Trend ${index}`, averageRating: 5.0, totalReviews: 50 }),
     );
 
     mockApiCalls({
@@ -348,7 +348,7 @@ describe('fetchRecommendations', () => {
       categoryId: 'cat1',
     });
 
-    const trendingInResult = result.filter(p => p.categoryId === 'cat3');
+    const trendingInResult = result.filter(prod => prod.categoryId === 'cat3');
     expect(trendingInResult.length).toBeGreaterThanOrEqual(3);
     expect(result.length).toBe(21);
   });

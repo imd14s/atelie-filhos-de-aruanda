@@ -47,6 +47,12 @@ export function EmailTemplatesPage() {
         loadData();
     }, []);
 
+    useEffect(() => {
+        if (showPreview && editingTemplate) {
+            loadPreview();
+        }
+    }, [editingTemplate?.id, showPreview]); // eslint-disable-line react-hooks/exhaustive-deps
+
 const loadData = async () => {
     try {
       const [templatesRes, signaturesRes] = await Promise.all([

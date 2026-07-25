@@ -17,6 +17,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
+import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
+import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailTemplateGateway;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
@@ -36,13 +38,21 @@ class EmailTemplateServiceTest {
     @Mock
     private EmailSignatureService signatureService;
 
+    @Mock
+    private ProductGateway productGateway;
+
+    @Mock
+    private UserGateway userGateway;
+
     private EmailTemplateService templateService;
 
     private static final UUID TEMPLATE_ID = UUID.randomUUID();
 
     @BeforeEach
     void setUp() {
-        templateService = new EmailTemplateService(templateGateway, mediaCleanupRegistrar, configService, signatureService);
+        templateService = new EmailTemplateService(
+                templateGateway, mediaCleanupRegistrar, configService,
+                signatureService, productGateway, userGateway);
     }
 
     @Test

@@ -17,6 +17,7 @@ import ProductCard from '../../components/ProductCard';
 import { Product } from '../../types/product';
 import { useUI } from '../../context/UIContext'; // [NEW] Adicionado contexto de UI
 import SEO from '../../components/SEO';
+import Breadcrumbs from '../../components/Breadcrumbs';
 
 
 export function BlogPostPage() {
@@ -185,9 +186,7 @@ if (!post) {
       />
       <div className="bg-[var(--branco-off-white)] min-h-screen pt-24 pb-12 font-lato" data-testid="blog-post-page">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Link to="/blog" className="inline-flex items-center text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 hover:text-[var(--dourado-suave)] mb-8 transition-colors" data-testid="blog-back-link">
-            <ChevronLeft className="w-4 h-4 mr-1" /> Voltar para o blog
-          </Link>
+          <Breadcrumbs />
 
         {/* Container centralizado para o conteúdo do post e comentários (Largura aumentada em ~14%) */}
         <div className="max-w-6xl mx-auto space-y-12 transition-all duration-500">

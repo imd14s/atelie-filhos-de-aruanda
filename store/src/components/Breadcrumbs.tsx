@@ -8,7 +8,7 @@ interface BreadcrumbsProps {
 
 const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ hideVisually = false }) => {
     const location = useLocation();
-    const pathnames = location.pathname.split('/').filter((value) => value);
+    const pathnames = location?.pathname?.split('/').filter((value) => value) ?? [];
 
     if (pathnames.length === 0) return null;
 

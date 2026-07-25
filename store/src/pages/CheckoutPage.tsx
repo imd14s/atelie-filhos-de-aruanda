@@ -15,6 +15,7 @@ import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
 import { renderCustomerReviewsOptIn, estimatedDeliveryDate } from '../utils/googleCustomerReviews';
 import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
+import Breadcrumbs from '../components/Breadcrumbs';
 import { useMercadoPago } from '../hooks/useMercadoPago';
 import CheckoutCardForm, { CheckoutCardFormHandle } from '../components/checkout/CheckoutCardForm';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
@@ -887,10 +888,7 @@ const handleRemoveCoupon = () => {
             )}
 
             <div className="max-w-7xl mx-auto">
-                <Link to="/" aria-label="Voltar para a página inicial" className="inline-flex items-center gap-2 text-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)] transition-colors mb-12">
-                    <ChevronLeft size={16} aria-hidden="true" />
-                    <span className="font-lato text-[10px] uppercase tracking-widest">Voltar</span>
-                </Link>
+                <Breadcrumbs />
 
                 <div className="flex flex-col lg:flex-row gap-16">
                     {/* Formulário */}

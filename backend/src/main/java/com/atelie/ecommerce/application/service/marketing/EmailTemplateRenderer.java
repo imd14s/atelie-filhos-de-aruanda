@@ -37,6 +37,32 @@ public final class EmailTemplateRenderer {
     /** Inner padding used inside the card sections */
     private static final String PAD = "32px 36px";
 
+    // -----------------------------------------------------------------------
+    // Social media SVG icons (data:image/svg+xml;utf8 — gold #C9A24D)
+    // -----------------------------------------------------------------------
+
+    private static final String SVG_INSTAGRAM =
+            "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
+            + "fill='none' stroke='%23C9A24D' stroke-width='2'%3E%3Crect x='2' y='2' width='20' "
+            + "height='20' rx='5'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Ccircle cx='17' cy='7' "
+            + "r='1.5'/%3E%3C/svg%3E";
+
+    private static final String SVG_TIKTOK =
+            "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
+            + "fill='none' stroke='%23C9A24D' stroke-width='2'%3E%3Cpath d='M9 18V5l12-2v13'/%3E"
+            + "%3Ccircle cx='6' cy='18' r='3'/%3E%3Ccircle cx='18' cy='16' r='3'/%3E%3C/svg%3E";
+
+    private static final String SVG_YOUTUBE =
+            "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
+            + "fill='none' stroke='%23C9A24D' stroke-width='2'%3E%3Cpolygon points='5 3 19 12 5 21' "
+            + "/%3E%3C/svg%3E";
+
+    private static final String SVG_ML =
+            "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
+            + "fill='none' stroke='%23C9A24D' stroke-width='2'%3E%3Cpath d='M6 2L3 6v14a2 2 0 0 0 2 "
+            + "2h14a2 2 0 0 0 2-2V6l-3-4z'/%3E%3Cline x1='3' y1='6' x2='21' y2='6'/%3E%3Cpath "
+            + "d='M16 10a4 4 0 0 1-8 0'/%3E%3C/svg%3E";
+
     private static final NumberFormat CURRENCY = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
 
     // -----------------------------------------------------------------------
@@ -121,7 +147,8 @@ public final class EmailTemplateRenderer {
                 .append("font-family:").append(FONT_SECONDARY).append(";font-size:11px;opacity:0.8;\">\n")
                 .append("Ateli\u00ea Filhos de Aruanda &mdash; Artesanato com Alma\n")
                 .append("</p>\n")
-                .append("<p style=\"margin:0;font-family:").append(FONT_SECONDARY).append(";font-size:11px;\">\n")
+                .append(buildSocialLinksRow())
+                .append("<p style=\"margin:12px 0 0;font-family:").append(FONT_SECONDARY).append(";font-size:11px;\">\n")
                 .append("<a href=\"").append(unsubscribeUrl).append("\" ")
                 .append("style=\"color:").append(DOURADO).append(";text-decoration:underline;\">")
                 .append("Cancelar inscri\u00e7\u00e3o</a>\n")
@@ -649,6 +676,40 @@ public final class EmailTemplateRenderer {
         return "<tr><td bgcolor=\"#ffffff\" style=\"background-color:#ffffff;padding:0 36px 24px;\">\n"
                 + signatureHtml + "\n"
                 + "</td></tr>\n";
+    }
+
+    /**
+     * Builds a row of social media icon links for the email footer.
+     * Uses inline SVG data URIs with gold stroke color to match the brand identity.
+     *
+     * @return HTML table row with Instagram, TikTok, YouTube and Mercado Livre icons
+     */
+    private static String buildSocialLinksRow() {
+        String iconStyle = "display:inline-block;margin:0 8px;text-decoration:none;";
+        String imgStyle  = "display:inline-block;width:20px;height:20px;";
+
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"center\" "
+                + "style=\"margin:8px auto 4px;\">\n"
+                + "<tr>\n"
+                + socialIconCell(BrandPalette.SOCIAL_INSTAGRAM, SVG_INSTAGRAM, "Instagram", iconStyle, imgStyle)
+                + socialIconCell(BrandPalette.SOCIAL_TIKTOK,    SVG_TIKTOK,    "TikTok",    iconStyle, imgStyle)
+                + socialIconCell(BrandPalette.SOCIAL_YOUTUBE,   SVG_YOUTUBE,   "YouTube",   iconStyle, imgStyle)
+                + socialIconCell(BrandPalette.SOCIAL_ML,        SVG_ML,        "Mercado Livre", iconStyle, imgStyle)
+                + "</tr>\n"
+                + "</table>\n";
+    }
+
+    /** Builds a single social icon cell with link and alt text */
+    private static String socialIconCell(
+            final String href, final String svgUri, final String altText,
+            final String linkStyle, final String imgStyle) {
+        return "<td style=\"padding:0 4px;\">\n"
+                + "<a href=\"" + href + "\" target=\"_blank\" rel=\"noopener noreferrer\" "
+                + "style=\"" + linkStyle + "\">"
+                + "<img src=\"" + svgUri + "\" alt=\"" + altText + "\" "
+                + "width=\"20\" height=\"20\" style=\"" + imgStyle + "\" "
+                + "border=\"0\"></a>\n"
+                + "</td>\n";
     }
 
     /**

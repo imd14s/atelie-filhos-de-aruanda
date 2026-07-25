@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ChevronLeft, ShieldCheck, Clock, Package, CheckCircle, Loader2, Heart, Sparkles, ShoppingBag } from 'lucide-react';
+import { ShieldCheck, Clock, Package, CheckCircle, Loader2, Heart, Sparkles, ShoppingBag } from 'lucide-react';
 import SEO from '../components/SEO';
+import Breadcrumbs from '../components/Breadcrumbs';
 import { frequencyLabel } from '../utils/subscriptionLabels';
 import subscriptionService from '../services/subscriptionService';
 import { authService } from '../services/authService';
@@ -103,20 +104,7 @@ return (
 
             <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 lg:py-12">
                 {/* Breadcrumb */}
-                <nav aria-label="Breadcrumb" className="mb-8" data-testid="breadcrumb-subs">
-                    <ol className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-gray-400">
-                        <li>
-                            <Link
-                                to="/assinaturas"
-                                className="group flex items-center gap-2 hover:text-[var(--azul-profundo)] transition-all"
-                                data-testid="back-to-plans"
-                            >
-                                <ChevronLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
-                                Voltar para planos
-                            </Link>
-                        </li>
-                    </ol>
-                </nav>
+                <Breadcrumbs />
 
                 <div className="flex flex-col lg:flex-row gap-12 xl:gap-24">
                     {/* Visual Side */}

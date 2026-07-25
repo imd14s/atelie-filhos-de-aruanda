@@ -11,6 +11,7 @@ import { cartService } from "../services/cartService";
 import { authService } from "../services/authService";
 import { orderService, configService } from "../services/orderService";
 import SEO from "../components/SEO";
+import Breadcrumbs from "../components/Breadcrumbs";
 import { useFavorites } from "../context/FavoritesContext";
 import {
   ShoppingBag,
@@ -807,29 +808,7 @@ const ProductPage: React.FC = () => {
 
       <div className="max-w-[1440px] mx-auto px-4 md:px-8 py-8 lg:py-12">
         <div className="mb-8">
-          <nav aria-label="Breadcrumb" className="mb-4">
-            <ol className="flex items-center gap-2 text-gray-400">
-              <li>
-                <Link
-                  to="/loja-de-artigos-religiosos"
-                  className="hover:text-[var(--azul-profundo)] font-lato text-[10px] uppercase tracking-widest flex items-center gap-2 transition-all group"
-                >
-                  <ChevronLeft
-                    size={14}
-                    className="group-hover:-translate-x-1 transition-transform"
-                  />{" "}
-                  Loja
-                </Link>
-              </li>
-              <li className="text-gray-300 px-1">•</li>
-              <li
-                className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60"
-                aria-current="page"
-              >
-                {product.name}
-              </li>
-            </ol>
-          </nav>
+          <Breadcrumbs />
         </div>
 
         <article className="flex flex-col lg:flex-row gap-12 xl:gap-24">

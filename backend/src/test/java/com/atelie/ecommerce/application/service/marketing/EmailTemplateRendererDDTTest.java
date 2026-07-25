@@ -95,7 +95,24 @@ class EmailTemplateRendererDDTTest {
                 () -> assertTrue(result.contains(scenario.frontendUrl() + "/privacidade"),
                         "Deve conter link para política de privacidade"),
                 () -> assertTrue(containsIgnoreWhitespace(result, scenario.bodyContent()),
-                        "Deve conter o conteúdo do body passado")
+                        "Deve conter o conteúdo do body passado"),
+                // Social media links
+                () -> assertTrue(result.contains(BrandPalette.SOCIAL_INSTAGRAM),
+                        "Deve conter link do Instagram no footer"),
+                () -> assertTrue(result.contains(BrandPalette.SOCIAL_TIKTOK),
+                        "Deve conter link do TikTok no footer"),
+                () -> assertTrue(result.contains(BrandPalette.SOCIAL_YOUTUBE),
+                        "Deve conter link do YouTube no footer"),
+                () -> assertTrue(result.contains(BrandPalette.SOCIAL_ML),
+                        "Deve conter link do Mercado Livre no footer"),
+                () -> assertTrue(result.contains("alt=\"Instagram\""),
+                        "Deve conter alt text do Instagram"),
+                () -> assertTrue(result.contains("alt=\"TikTok\""),
+                        "Deve conter alt text do TikTok"),
+                () -> assertTrue(result.contains("alt=\"YouTube\""),
+                        "Deve conter alt text do YouTube"),
+                () -> assertTrue(result.contains("alt=\"Mercado Livre\""),
+                        "Deve conter alt text do Mercado Livre")
         );
 
         // Quando tem signature, deve estar presente no resultado
@@ -319,6 +336,32 @@ class EmailTemplateRendererDDTTest {
         String result = EmailTemplateRenderer.renderBody(AutomationType.ORDER_CONFIRM, cleanCtx);
         assertFalse(result.contains("onerror="), "Body não deve conter onerror handler");
         assertFalse(result.contains("onclick="), "Body não deve conter onclick handler");
+    }
+
+    @Test
+    @DisplayName("SOC01: Footer contém ícones SVG das redes sociais com links corretos")
+    void renderLayout_SocialLinksPresent() {
+        String result = EmailTemplateRenderer.renderLayout(
+                "<p>Teste</p>", LOGO_URL, FRONTEND_URL, UNSUBSCRIBE_URL, null);
+
+        assertAll(
+                () -> assertTrue(result.contains("data:image/svg+xml;utf8,"),
+                        "Deve conter SVG data URI para ícones sociais"),
+                () -> assertTrue(result.contains("target=\"_blank\""),
+                        "Links sociais devem abrir em nova aba"),
+                () -> assertTrue(result.contains("rel=\"noopener noreferrer\""),
+                        "Links sociais devem ter relnoopener noreferrer"),
+                () -> assertTrue(result.contains("width=\"20\" height=\"20\""),
+                        "Ícones devem ter dimensões 20x20"),
+                () -> assertTrue(result.contains("Instagram"),
+                        "Deve conter alt text Instagram"),
+                () -> assertTrue(result.contains("TikTok"),
+                        "Deve conter alt text TikTok"),
+                () -> assertTrue(result.contains("YouTube"),
+                        "Deve conter alt text YouTube"),
+                () -> assertTrue(result.contains("Mercado Livre"),
+                        "Deve conter alt text Mercado Livre")
+        );
     }
 
     // ---------------------------------------------------------------------------------
