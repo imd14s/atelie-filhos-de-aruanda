@@ -46,6 +46,9 @@ private String orderNumber;
 	private String customerStateRegister;
 	private Integer installments;
 
+	// Data estimada de entrega (via cotação de frete)
+	private OffsetDateTime estimatedDeliveryDate;
+
 	// Devoluções e Cancelamento
 	private String cancelReason;
 	private String refundId;
@@ -144,6 +147,8 @@ private String orderNumber;
     public void setCustomerStateRegister(String customerStateRegister) { this.customerStateRegister = customerStateRegister; }
     public Integer getInstallments() { return installments; }
     public void setInstallments(Integer installments) { this.installments = installments; }
+    public OffsetDateTime getEstimatedDeliveryDate() { return estimatedDeliveryDate; }
+    public void setEstimatedDeliveryDate(OffsetDateTime estimatedDeliveryDate) { this.estimatedDeliveryDate = estimatedDeliveryDate; }
     public String getCancelReason() { return cancelReason; }
     public void setCancelReason(String cancelReason) { this.cancelReason = cancelReason; }
     public String getRefundId() { return refundId; }
@@ -164,7 +169,7 @@ private String orderNumber;
     public static OrderBuilder builder() { return new OrderBuilder(); }
 
     public static class OrderBuilder {
-        private String id; private String userId; private String customerName; private String customerEmail; private String customerPhone; private OrderStatus status; private BigDecimal totalAmount; private BigDecimal discount; private String paymentMethod; private String couponCode; private String source; private String orderNumber; private String utmSource; private String utmMedium; private String utmCampaign; private List<OrderItem> items; private OffsetDateTime createdAt; private OffsetDateTime updatedAt; private String shippingStreet; private String shippingNumber; private String shippingComplement; private String shippingNeighborhood; private String shippingCity; private String shippingState; private String shippingZipCode; private BigDecimal shippingCost; private String shippingProvider; private String shippingServiceId; private String shippingServiceName; private String trackingCode; private String shippingIdExternal; private String reverseTrackingCode; private String customerDocument; private String customerStateRegister; private Integer installments; private String cancelReason; private String refundId; private String paymentIdExternal; private BigDecimal paidAmount; private String invoiceUrl; private String labelUrlMe; private String labelUrlCustom; private OffsetDateTime documentExpiryDate;
+        private String id; private String userId; private String customerName; private String customerEmail; private String customerPhone; private OrderStatus status; private BigDecimal totalAmount; private BigDecimal discount; private String paymentMethod; private String couponCode; private String source; private String orderNumber; private String utmSource; private String utmMedium; private String utmCampaign; private List<OrderItem> items; private OffsetDateTime createdAt; private OffsetDateTime updatedAt; private String shippingStreet; private String shippingNumber; private String shippingComplement; private String shippingNeighborhood; private String shippingCity; private String shippingState; private String shippingZipCode; private BigDecimal shippingCost; private String shippingProvider; private String shippingServiceId; private String shippingServiceName; private String trackingCode; private String shippingIdExternal; private String reverseTrackingCode; private String customerDocument; private String customerStateRegister; private Integer installments; private OffsetDateTime estimatedDeliveryDate; private String cancelReason; private String refundId; private String paymentIdExternal; private BigDecimal paidAmount; private String invoiceUrl; private String labelUrlMe; private String labelUrlCustom; private OffsetDateTime documentExpiryDate;
 
         public OrderBuilder id(String id) { this.id = id; return this; }
         public OrderBuilder userId(String userId) { this.userId = userId; return this; }
@@ -202,6 +207,7 @@ private String orderNumber;
         public OrderBuilder customerDocument(String customerDocument) { this.customerDocument = customerDocument; return this; }
         public OrderBuilder customerStateRegister(String customerStateRegister) { this.customerStateRegister = customerStateRegister; return this; }
         public OrderBuilder installments(Integer installments) { this.installments = installments; return this; }
+        public OrderBuilder estimatedDeliveryDate(OffsetDateTime estimatedDeliveryDate) { this.estimatedDeliveryDate = estimatedDeliveryDate; return this; }
         public OrderBuilder cancelReason(String cancelReason) { this.cancelReason = cancelReason; return this; }
         public OrderBuilder refundId(String refundId) { this.refundId = refundId; return this; }
         public OrderBuilder paymentIdExternal(String paymentIdExternal) { this.paymentIdExternal = paymentIdExternal; return this; }
@@ -248,6 +254,7 @@ private String orderNumber;
             order.setCustomerDocument(customerDocument);
             order.setCustomerStateRegister(customerStateRegister);
             order.setInstallments(installments);
+            order.setEstimatedDeliveryDate(estimatedDeliveryDate);
             order.setCancelReason(cancelReason);
             order.setRefundId(refundId);
             order.setPaymentIdExternal(paymentIdExternal);

@@ -51,6 +51,8 @@ import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.atelie.ecommerce.domain.shipping.gateway.ShippingQuoteCache;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderStatusHistoryEntity;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderStatusHistoryRepository;
 
 @Service
 @org.springframework.transaction.annotation.Transactional(readOnly = true)
@@ -73,6 +75,7 @@ public class OrderService {
 	private final ShippingService shippingService;
 	private final SecurityValidator securityValidator;
 	private final ShippingQuoteCache shippingQuoteCache;
+	private final OrderStatusHistoryRepository orderStatusHistoryRepository;
 
 private final AffiliateCommissionService commissionService;
 private final AffiliateCouponService affiliateCouponService;
@@ -85,6 +88,7 @@ private final AffiliateService affiliateService;
 			PaymentService paymentService, CouponService couponService,
 			StaffNotificationService staffNotificationService, ShippingService shippingService,
 SecurityValidator securityValidator, ShippingQuoteCache shippingQuoteCache,
+OrderStatusHistoryRepository orderStatusHistoryRepository,
 AffiliateCommissionService commissionService,
 AffiliateCouponService affiliateCouponService, AffiliateService affiliateService) {
 		this.orderRepository = orderRepository;
@@ -102,6 +106,7 @@ AffiliateCouponService affiliateCouponService, AffiliateService affiliateService
 		this.shippingService = shippingService;
 		this.securityValidator = securityValidator;
 		this.shippingQuoteCache = shippingQuoteCache;
+		this.orderStatusHistoryRepository = orderStatusHistoryRepository;
 this.commissionService = commissionService;
 this.affiliateCouponService = affiliateCouponService;
 this.affiliateService = affiliateService;
@@ -254,6 +259,26 @@ this.affiliateService = affiliateService;
 		order.setShippingServiceId(resolvedServiceId);
 		order.setShippingServiceName(resolvedServiceName);
 
+		// Extrair data estimada de entrega da cotação real (se disponível)
+		if (request.shippingQuoteId() != null && !request.shippingQuoteId().isBlank()) {
+			try {
+				UUID quoteIdForDelivery = UUID.fromString(request.shippingQuoteId());
+				var cachedQuoteForDelivery = shippingQuoteCache.findById(quoteIdForDelivery);
+				if (cachedQuoteForDelivery.isPresent() && cachedQuoteForDelivery.get().options() != null) {
+					var matchedDeliveryOption = cachedQuoteForDelivery.get().options().stream()
+							.filter(option -> option.id() != null && option.id().equals(request.shippingServiceId()))
+							.findFirst();
+					if (matchedDeliveryOption.isPresent() && matchedDeliveryOption.get().deliveryTime() != null
+							&& matchedDeliveryOption.get().deliveryTime() > 0) {
+						order.setEstimatedDeliveryDate(
+								OffsetDateTime.now().plusDays(matchedDeliveryOption.get().deliveryTime()));
+					}
+				}
+			} catch (IllegalArgumentException exception) {
+				log.warn("Não foi possível extrair prazo de entrega do quoteId {}", request.shippingQuoteId());
+			}
+		}
+
 		// 2. RE-CÁLCULO DE DESCONTO (Zero Trust)
 		BigDecimal finalDiscount = BigDecimal.ZERO;
 
@@ -305,6 +330,8 @@ this.affiliateService = affiliateService;
 
 		Order saved = orderRepository.save(order);
 
+		recordStatusHistory(saved, "Pedido realizado com sucesso");
+
 		// Notificação Staff
 		Map<String, Object> staffCtx = new HashMap<>();
 		staffCtx.put("order_id", saved.getOrderNumber() != null ? saved.getOrderNumber() : saved.getId());
@@ -333,6 +360,15 @@ this.affiliateService = affiliateService;
 				"Order created for customer " + order.getCustomerName(), principal);
 
 		return saved;
+	}
+
+	private void recordStatusHistory(Order order, String description) {
+		OrderStatusHistoryEntity entity = new OrderStatusHistoryEntity();
+		entity.setOrderId(UUID.fromString(order.getId()));
+		entity.setStatus(order.getStatus());
+		entity.setCreatedAt(OffsetDateTime.now());
+		entity.setDescription(description);
+		orderStatusHistoryRepository.save(entity);
 	}
 
 	@Transactional
@@ -387,6 +423,8 @@ this.affiliateService = affiliateService;
 
 		order.setStatus(OrderStatus.PAID);
 		orderRepository.save(order);
+
+		recordStatusHistory(order, "Pagamento confirmado");
 
 		if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
 			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
@@ -461,6 +499,8 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		order.setStatus(OrderStatus.SHIPPED);
 		orderRepository.save(order);
 
+		recordStatusHistory(order, "Saiu para envio");
+
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(), "Order marked as SHIPPED",
 				principal);
@@ -491,6 +531,8 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		}
 		order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
 		orderRepository.save(order);
+
+		recordStatusHistory(order, "A caminho da sua casa");
 
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(),
@@ -526,6 +568,8 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 
 		order.setStatus(OrderStatus.DELIVERED);
 		orderRepository.save(order);
+
+		recordStatusHistory(order, "Pedido entregue com sucesso");
 
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(), "Order marked as DELIVERED",
@@ -584,6 +628,8 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		order.setStatus(OrderStatus.CANCELED);
 		order.setCancelReason(reason);
 		orderRepository.save(order);
+
+		recordStatusHistory(order, "Pedido cancelado" + (reason != null ? " — " + reason : ""));
 
 		if (wasPaid && order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
 			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
