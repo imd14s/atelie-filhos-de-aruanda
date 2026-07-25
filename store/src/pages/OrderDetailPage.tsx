@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useOutletContext } from 'react-router-dom';
-import { Package, Truck, CreditCard, MapPin, Clock, CheckCircle, Loader2, AlertCircle, LucideIcon, Star, X, Phone, ExternalLink, Calendar, MessageCircle } from 'lucide-react';
+import { Package, Truck, CreditCard, MapPin, Clock, CheckCircle, Loader2, AlertCircle, LucideIcon, Star, X, Phone, ExternalLink, Calendar, MessageCircle, Copy, CheckCircle2 } from 'lucide-react';
 import SEO from '../components/SEO';
 import ReviewForm from '../components/ReviewForm';
 import Button from '../components/ui/Button';
-import Breadcrumbs from '../components/Breadcrumbs';
 import OrderStepper from '../components/OrderStepper';
 import OrderTimeline from '../components/OrderTimeline';
 import { orderService } from '../services/orderService';
@@ -23,11 +22,12 @@ interface StatusConfig {
 }
 
 const statusMap: Record<string, StatusConfig> = {
-    PENDING: { label: 'Pendente', color: 'bg-yellow-100 text-yellow-700', icon: Clock },
-    PAID: { label: 'Pago', color: 'bg-blue-100 text-blue-700', icon: CreditCard },
-    SHIPPED: { label: 'Enviado', color: 'bg-indigo-100 text-indigo-700', icon: Truck },
-    DELIVERED: { label: 'Entregue', color: 'bg-green-100 text-green-700', icon: CheckCircle },
-    CANCELED: { label: 'Cancelado', color: 'bg-red-100 text-red-700', icon: AlertCircle },
+    PENDING:          { label: 'Pendente',   color: 'bg-yellow-100 text-yellow-700', icon: Clock },
+    PAID:             { label: 'Pago',       color: 'bg-blue-100 text-blue-700',     icon: CreditCard },
+    SHIPPED:          { label: 'Enviado',    color: 'bg-indigo-100 text-indigo-700', icon: Truck },
+    OUT_FOR_DELIVERY: { label: 'A Caminho',  color: 'bg-blue-100 text-blue-700',     icon: Truck },
+    DELIVERED:        { label: 'Entregue',   color: 'bg-green-100 text-green-700',   icon: CheckCircle },
+    CANCELED:         { label: 'Cancelado',  color: 'bg-red-100 text-red-700',       icon: AlertCircle },
 };
 
 const OrderDetailPage: React.FC = () => {
@@ -46,6 +46,7 @@ const OrderDetailPage: React.FC = () => {
     const [reviewedItems, setReviewedItems] = useState<Set<string>>(new Set());
     const [confirmingDelivery, setConfirmingDelivery] = useState(false);
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+    const [copiedTracking, setCopiedTracking] = useState(false);
 
     const fetchOrder = useCallback(() => {
         if (id) {
@@ -121,6 +122,17 @@ const OrderDetailPage: React.FC = () => {
         setReviewItem(null);
     };
 
+    const handleCopyTracking = async () => {
+        if (!order?.trackingCode) return;
+        try {
+            await navigator.clipboard.writeText(order.trackingCode);
+            setCopiedTracking(true);
+            setTimeout(() => setCopiedTracking(false), 2000);
+        } catch (error) {
+            console.error('Failed to copy tracking code:', error);
+        }
+    };
+
     if (!user) return null;
 
     if (loading) return (
@@ -149,12 +161,9 @@ const OrderDetailPage: React.FC = () => {
 
     return (
         <div className="w-full pb-12 font-lato">
-            <SEO title={`Pedido #${order.id?.slice(0, 8) || ''}`} />
+            <SEO title="Pedido" />
 
             <div className="max-w-4xl mx-auto px-4 pt-8">
-                {/* Breadcrumb */}
-                <Breadcrumbs />
-
                 {/* Header */}
                 <div className="bg-white rounded-md shadow-sm border border-gray-200 p-6 mb-6">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -163,9 +172,6 @@ const OrderDetailPage: React.FC = () => {
                                 Detalhes do Pedido
                             </h1>
                             <div className="flex flex-col gap-0.5">
-<p className="text-sm font-mono text-gray-500 uppercase">
-#{order.id?.toUpperCase() || order.orderNumber || '—'}
-</p>
                                 <p className="text-xs text-gray-400">{createdAt}</p>
                             </div>
                         </div>
@@ -185,6 +191,59 @@ const OrderDetailPage: React.FC = () => {
                             </strong></span>
                         </div>
                     )}
+
+                    {/* Rastreio — exibido no header junto ao stepper */}
+                    {order.trackingCode ? (
+                        <div className="mt-4">
+                            <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                                <Truck size={13} /> Código de Rastreio
+                            </p>
+                            <div className="flex items-center gap-2">
+                                <p className="flex-1 text-sm font-mono text-gray-800 bg-gray-50 px-3 py-2 rounded border border-gray-200 select-all">
+                                    {order.trackingCode}
+                                </p>
+                                <button
+                                    onClick={handleCopyTracking}
+                                    className="shrink-0 p-2 text-gray-500 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 rounded transition-colors"
+                                    aria-label="Copiar código de rastreio"
+                                    title={copiedTracking ? 'Copiado!' : 'Copiar código'}
+                                >
+                                    {copiedTracking ? <CheckCircle2 size={16} className="text-green-600" /> : <Copy size={16} />}
+                                </button>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {order.shippingProvider?.toLowerCase().includes('correios') && (
+                                    <a
+                                        href={`https://link.mercadolivre.com.br/tracking/${order.trackingCode}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-md border border-indigo-100"
+                                    >
+                                        <ExternalLink size={12} /> Rastrear nos Correios
+                                    </a>
+                                )}
+                                {order.shippingProvider?.toLowerCase().includes('jadlog') && (
+                                    <a
+                                        href={`https://www.jadlog.com.br/tracking?trackingCode=${order.trackingCode}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-md border border-indigo-100"
+                                    >
+                                        <ExternalLink size={12} /> Rastrear na Jadlog
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    ) : (order.status === 'SHIPPED' || order.status === 'OUT_FOR_DELIVERY') ? (
+                        <div className="mt-4">
+                            <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1 flex items-center gap-1.5">
+                                <Truck size={13} /> Rastreio
+                            </p>
+                            <p className="text-xs text-gray-400">
+                                O código será disponibilizado assim que a transportadora processar o envio.
+                            </p>
+                        </div>
+                    ) : null}
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -351,47 +410,6 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                 </div>
                             </div>
                         )}
-
-                        {/* Rastreio */}
-                        {order.trackingCode ? (
-                            <div className="bg-white rounded-md shadow-sm border border-gray-200 p-6">
-                                <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
-                                    <Truck size={14} /> Rastreio
-                                </h3>
-                                <p className="text-sm text-gray-600 font-mono bg-gray-50 px-3 py-2 rounded mb-3">{order.trackingCode}</p>
-                                <div className="flex flex-wrap gap-2">
-                                    {order.shippingProvider?.toLowerCase().includes('correios') && (
-                                        <a
-                                            href={`https://link.mercadolivre.com.br/tracking/${order.trackingCode}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-md border border-indigo-100"
-                                        >
-                                            <ExternalLink size={12} /> Rastrear nos Correios
-                                        </a>
-                                    )}
-                                    {order.shippingProvider?.toLowerCase().includes('jadlog') && (
-                                        <a
-                                            href={`https://www.jadlog.com.br/tracking?trackingCode=${order.trackingCode}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-md border border-indigo-100"
-                                        >
-                                            <ExternalLink size={12} /> Rastrear na Jadlog
-                                        </a>
-                                    )}
-                                </div>
-                            </div>
-                        ) : order.status === 'SHIPPED' ? (
-                            <div className="bg-gray-50 rounded-md border border-gray-200 p-6">
-                                <h3 className="text-sm font-bold text-gray-800 mb-2 flex items-center gap-2">
-                                    <Truck size={14} /> Rastreio
-                                </h3>
-                                <p className="text-sm text-gray-500">
-                                    O código de rastreio será disponibilizado assim que a transportadora processar o envio.
-                                </p>
-                            </div>
-                        ) : null}
 
                         {/* Rastreio de Devolução (Logística Reversa) */}
                         {order.reverseTrackingCode && (
