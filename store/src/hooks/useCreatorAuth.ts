@@ -26,6 +26,15 @@ export const useCreatorAuth = () => {
   const [isNotAffiliate, setIsNotAffiliate] = useState<boolean>(false);
 
   const fetchAffiliate = useCallback(async () => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setAffiliate(null);
+      setIsNotAffiliate(true);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setError(null);
     setIsNotAffiliate(false);
