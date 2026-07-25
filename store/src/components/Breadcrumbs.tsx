@@ -24,7 +24,19 @@ const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ hideVisually = false }) => {
         'favoritos': 'Favoritos',
         'faq': 'Dúvidas',
         'categoria': 'Categoria',
-        'produto': 'Produto'
+        'produto': 'Produto',
+        'compras': 'Compras',
+        'blog': 'Blog',
+        'endereco': 'Endereços',
+        'cartoes': 'Cartões',
+        'configuracoes': 'Configurações',
+    };
+
+    const formatSegment = (value: string): string => {
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+            return `#${value.slice(0, 8).toUpperCase()}`;
+        }
+        return routeNameMap[value] || value;
     };
 
     return (
@@ -43,7 +55,7 @@ const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ hideVisually = false }) => {
                 {pathnames.map((value, index) => {
                     const last = index === pathnames.length - 1;
     const target = `/${pathnames.slice(0, index + 1).join('/')}`;
-    const name = routeNameMap[value] || value;
+    const name = formatSegment(value);
 
     return (
       <li key={target} className="flex items-center">
