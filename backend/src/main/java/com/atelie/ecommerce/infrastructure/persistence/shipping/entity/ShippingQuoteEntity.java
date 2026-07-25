@@ -22,9 +22,6 @@ public class ShippingQuoteEntity {
     @Column(name = "items_hash", length = 64, nullable = false)
     private String itemsHash;
 
-    @Column(name = "response", columnDefinition = "jsonb", nullable = false)
-    private String response;
-
     @Column(name = "eligible", nullable = false)
     private boolean eligible;
 
@@ -48,8 +45,6 @@ public class ShippingQuoteEntity {
     public void setZipCode(String zipCode) { this.zipCode = zipCode; }
     public String getItemsHash() { return itemsHash; }
     public void setItemsHash(String itemsHash) { this.itemsHash = itemsHash; }
-    public String getResponse() { return response; }
-    public void setResponse(String response) { this.response = response; }
     public boolean isEligible() { return eligible; }
     public void setEligible(boolean eligible) { this.eligible = eligible; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
