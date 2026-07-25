@@ -82,6 +82,8 @@ class OrderServiceDDTTest {
 	private ShippingService shippingService;
 	@Mock
 	private SecurityValidator securityValidator;
+	@Mock
+	private com.atelie.ecommerce.infrastructure.persistence.order.OrderStatusHistoryRepository orderStatusHistoryRepository;
 
 	@InjectMocks
 	private OrderService orderService;
