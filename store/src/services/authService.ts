@@ -1,4 +1,4 @@
-import api from './api';
+import api, { resetSessionFlag } from './api';
 import { User, Address, LoginResponse, Product, Card } from '../types';
 import { TENANT_HEADER } from './productService';
 import { cartService } from './cartService';
@@ -72,6 +72,7 @@ export const authService = {
       const response = await api.post('/auth/login', { email, password });
       if (response.data) {
         authService.setSession(response.data);
+        resetSessionFlag();
 
         // Migrate guest cart to logged in user
         try {
@@ -109,6 +110,7 @@ export const authService = {
 
       if (response.data) {
         authService.setSession(response.data);
+        resetSessionFlag();
 
         try {
           await cartService.migrate(response.data.id);
@@ -158,6 +160,7 @@ export const authService = {
         const response = await api.get('/users/profile');
         if (response.data) {
           authService.setSession(response.data);
+          resetSessionFlag();
           isInitialized = true;
           window.dispatchEvent(new Event('auth-changed'));
           return currentUser;

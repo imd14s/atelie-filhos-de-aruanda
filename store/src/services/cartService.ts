@@ -24,6 +24,10 @@ export const cartService = {
         let cart = Array.isArray(cartData) ? cartData : (cartData.items || []);
 
         if (user) {
+            const storedToken = localStorage.getItem('token');
+            if (!storedToken) {
+                return cart;
+            }
             try {
                 const response = await api.get('/cart', {
                     headers: TENANT_HEADER
@@ -65,15 +69,20 @@ export const cartService = {
         localStorage.setItem(cartKey, JSON.stringify(cart));
 
         if (user) {
+            const storedToken = localStorage.getItem('token');
+            if (!storedToken) {
+                window.dispatchEvent(new Event('cart-updated'));
+                return;
+            }
             try {
                 const syncPayload = {
-        items: cart.map((item: CartItem) => ({
-          id: item.id,
-          variantId: item.variantId || '00000000-0000-0000-0000-000000000000',
-          quantity: item.quantity
-        }))
-      };
-      await api.put('/cart', syncPayload, {
+                    items: cart.map((item: CartItem) => ({
+                        id: item.id,
+                        variantId: item.variantId || '00000000-0000-0000-0000-000000000000',
+                        quantity: item.quantity
+                    }))
+                };
+                await api.put('/cart', syncPayload, {
                     headers: TENANT_HEADER
                 });
             } catch {
@@ -157,6 +166,11 @@ export const cartService = {
         localStorage.removeItem(cartKey);
 
         if (user) {
+            const storedToken = localStorage.getItem('token');
+            if (!storedToken) {
+                window.dispatchEvent(new Event('cart-updated'));
+                return;
+            }
             try {
                 await api.delete('/cart', {
                     headers: TENANT_HEADER

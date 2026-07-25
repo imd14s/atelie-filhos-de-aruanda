@@ -37,8 +37,8 @@ export const UIProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
 
     useEffect(() => {
         const init = async () => {
-            await refreshCart();
             await refreshUser();
+            await refreshCart();
         };
         init();
 
