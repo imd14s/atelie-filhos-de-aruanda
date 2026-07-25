@@ -63,5 +63,13 @@ jest.mock('./services/api', () => ({
     },
 }));
 
-
-
+// Mock IntersectionObserver
+class MockIntersectionObserver {
+    observe = jest.fn();
+    unobserve = jest.fn();
+    disconnect = jest.fn();
+}
+Object.defineProperty(globalThis, 'IntersectionObserver', {
+    writable: true,
+    value: MockIntersectionObserver,
+});

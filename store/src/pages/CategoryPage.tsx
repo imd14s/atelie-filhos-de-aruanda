@@ -1,8 +1,9 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import SEO from "../components/SEO";
-import { Loader2, ChevronLeft, Sparkles, Wind } from "lucide-react";
+import Breadcrumbs from "../components/Breadcrumbs";
+import { Loader2, Sparkles, Wind } from "lucide-react";
 import { productService } from '../services/productService';
 import { flattenProducts } from '../utils/productUtils';
 import EmptyState from "../components/ui/EmptyState";
@@ -18,6 +19,7 @@ const CategoryPage: React.FC = () => {
   const [hasMore, setHasMore] = useState<boolean>(true);
   const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const fetchCategoryData = async () => {
@@ -75,17 +77,21 @@ const CategoryPage: React.FC = () => {
     }, [collection, isLoadingMore, hasMore, isInitialLoading, page]);
 
     useEffect(() => {
-        const handleScroll = () => {
-            const { scrollTop, clientHeight, scrollHeight } = document.documentElement;
-            if (scrollHeight - scrollTop <= clientHeight + 50) {
-                if (!isLoadingMore && !isInitialLoading && hasMore) {
+        const sentinel = sentinelRef.current;
+        if (!sentinel) return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting && !isLoadingMore && !isInitialLoading && hasMore) {
                     loadMore();
                 }
-            }
-        };
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, [isLoadingMore, isInitialLoading, hasMore, page, loadMore]);
+            },
+            { rootMargin: '200px' }
+        );
+
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [isLoadingMore, isInitialLoading, hasMore, loadMore]);
 
     if (isInitialLoading) {
         return (
@@ -122,6 +128,8 @@ const CategoryPage: React.FC = () => {
                 image={collection.imageUrl || collection.media?.mainMedia?.image?.url}
             />
 
+            <Breadcrumbs />
+
             {/* HEADER DINÂMICO DA CATEGORIA */}
             <header className="relative h-[40vh] md:h-[50vh] flex items-center justify-center overflow-hidden bg-[var(--azul-profundo)]">
                 {(collection.imageUrl || collection.media?.mainMedia?.image?.url) ? (
@@ -138,19 +146,6 @@ const CategoryPage: React.FC = () => {
                 )}
 
                 <div className="relative z-10 text-center px-4 space-y-4">
-                    <nav data-testid="breadcrumb" aria-label="Breadcrumb" className="mb-4">
-                        <ol className="flex items-center justify-center gap-2 text-[var(--dourado-suave)] hover:text-[var(--branco-off-white)] transition-colors">
-                            <li>
-                                <Link to="/loja-de-artigos-religiosos" className="font-lato text-[10px] uppercase tracking-widest flex items-center gap-2">
-                                    <ChevronLeft size={16} /> Loja
-                                </Link>
-                            </li>
-                            <li className="text-[var(--branco-off-white)]/40 px-1">•</li>
-                            <li className="font-lato text-[10px] uppercase tracking-widest text-[var(--branco-off-white)]" aria-current="page">
-                                {collection.name}
-                            </li>
-                        </ol>
-                    </nav>
                     <h1 className="font-playfair text-5xl md:text-7xl text-[var(--branco-off-white)] capitalize italic">
                         {collection.name}
                     </h1>
@@ -183,6 +178,7 @@ const CategoryPage: React.FC = () => {
                                 </div>
                             ))}
                         </div>
+                        <div ref={sentinelRef} />
                         {isLoadingMore && (
                             <div className="flex justify-center py-8">
                                 <Loader2 className="animate-spin text-[var(--dourado-suave)]" size={24} />

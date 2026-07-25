@@ -23,6 +23,7 @@ const ShopPage: React.FC = () => {
     const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
 
     const fetchParamsRef = useRef<{ categoryId?: string; sort?: string }>({});
+    const sentinelRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const fetchInitial = async () => {
@@ -94,17 +95,21 @@ const ShopPage: React.FC = () => {
     }, [isLoadingMore, hasMore, isInitialLoading, page]);
 
     useEffect(() => {
-        const handleScroll = () => {
-            const { scrollTop, clientHeight, scrollHeight } = document.documentElement;
-            if (scrollHeight - scrollTop <= clientHeight + 50) {
-                if (!isLoadingMore && !isInitialLoading && hasMore) {
+        const sentinel = sentinelRef.current;
+        if (!sentinel) return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting && !isLoadingMore && !isInitialLoading && hasMore) {
                     loadMore();
                 }
-            }
-        };
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, [isLoadingMore, isInitialLoading, hasMore, page, loadMore]);
+            },
+            { rootMargin: '200px' }
+        );
+
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [isLoadingMore, isInitialLoading, hasMore, loadMore]);
 
     const shopSchema = useMemo(() => {
         if (!allProducts.length) return null;
@@ -202,6 +207,7 @@ const ShopPage: React.FC = () => {
                                 <ProductCard key={`${product.id}-${product.parentVariantId || 'base'}`} product={product} />
                             ))}
                         </div>
+                        <div ref={sentinelRef} />
                         {isLoadingMore && (
                             <div className="flex justify-center py-8">
                                 <Loader2 className="animate-spin text-[var(--dourado-suave)]" size={24} />
