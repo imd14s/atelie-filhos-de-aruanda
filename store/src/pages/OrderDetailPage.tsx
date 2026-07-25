@@ -177,24 +177,9 @@ const OrderDetailPage: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Stepper de Progresso */}
-                    <div className="mt-6 border-t border-gray-100 pt-6">
-                        <OrderStepper currentStatus={order.status} />
-                    </div>
-
-                    {/* Data Estimada de Entrega */}
-                    {order.estimatedDeliveryDate && (order.status === 'SHIPPED' || order.status === 'OUT_FOR_DELIVERY') && (
-                        <div className="mt-4 flex items-center gap-2 text-sm text-gray-600">
-                            <Calendar size={16} className="text-blue-500" />
-                            <span>Previsão de entrega: <strong className="text-gray-800">
-                                {new Date(order.estimatedDeliveryDate).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}
-                            </strong></span>
-                        </div>
-                    )}
-
-                    {/* Rastreio — exibido no header junto ao stepper */}
+                    {/* Rastreio — acima do stepper */}
                     {order.trackingCode ? (
-                        <div className="mt-4">
+                        <div className="mt-4 pt-4 border-t border-gray-100">
                             <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
                                 <Truck size={13} /> Código de Rastreio
                             </p>
@@ -235,7 +220,7 @@ const OrderDetailPage: React.FC = () => {
                             </div>
                         </div>
                     ) : (order.status === 'SHIPPED' || order.status === 'OUT_FOR_DELIVERY') ? (
-                        <div className="mt-4">
+                        <div className="mt-4 pt-4 border-t border-gray-100">
                             <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1 flex items-center gap-1.5">
                                 <Truck size={13} /> Rastreio
                             </p>
@@ -244,6 +229,21 @@ const OrderDetailPage: React.FC = () => {
                             </p>
                         </div>
                     ) : null}
+
+                    {/* Stepper de Progresso */}
+                    <div className="mt-6 pt-6 border-t border-gray-100">
+                        <OrderStepper currentStatus={order.status} />
+                    </div>
+
+                    {/* Data Estimada de Entrega */}
+                    {order.estimatedDeliveryDate && (order.status === 'SHIPPED' || order.status === 'OUT_FOR_DELIVERY') && (
+                        <div className="mt-4 flex items-center gap-2 text-sm text-gray-600">
+                            <Calendar size={16} className="text-blue-500" />
+                            <span>Previsão de entrega: <strong className="text-gray-800">
+                                {new Date(order.estimatedDeliveryDate).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}
+                            </strong></span>
+                        </div>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
