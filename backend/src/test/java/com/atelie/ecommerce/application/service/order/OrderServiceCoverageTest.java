@@ -20,12 +20,17 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.application.service.shipping.ShippingService;
+import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
@@ -40,6 +45,8 @@ import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+import com.atelie.ecommerce.domain.shipping.gateway.ShippingQuoteCache;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderStatusHistoryRepository;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceCoverageTest {
@@ -68,6 +75,20 @@ class OrderServiceCoverageTest {
 	private StaffNotificationService staffNotificationService;
 	@Mock
 	private com.atelie.ecommerce.domain.common.validation.SecurityValidator securityValidator;
+	@Mock
+	private UserRepository userRepository;
+	@Mock
+	private ShippingService shippingService;
+	@Mock
+	private ShippingQuoteCache shippingQuoteCache;
+	@Mock
+	private OrderStatusHistoryRepository orderStatusHistoryRepository;
+	@Mock
+	private AffiliateCommissionService commissionService;
+	@Mock
+	private AffiliateCouponService affiliateCouponService;
+	@Mock
+	private AffiliateService affiliateService;
 
 	@InjectMocks
 	private OrderService orderService;
