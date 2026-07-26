@@ -61,6 +61,7 @@ jest.mock('./services/api', () => ({
             response: { use: jest.fn(), eject: jest.fn() },
         },
     },
+    resetSessionFlag: jest.fn(),
 }));
 
 // Mock IntersectionObserver

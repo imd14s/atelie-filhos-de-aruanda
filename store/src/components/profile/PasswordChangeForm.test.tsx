@@ -4,13 +4,6 @@ import PasswordChangeForm from './PasswordChangeForm';
 import api from '../../services/api';
 
 
-// jest.jest.Mock the api module
-jest.mock('../../services/api', () => ({
-    default: {
-        post: jest.fn()
-    }
-}));
-
 // Mock the authService module
 jest.mock('../../services/authService', () => ({
     authService: {

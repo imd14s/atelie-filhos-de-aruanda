@@ -1,14 +1,6 @@
 import api from './api';
 import marketingService from './marketingService';
 
-jest.mock('./api', () => ({
-  default: {
-    post: jest.fn(),
-    get: jest.fn(),
-    delete: jest.fn(),
-  },
-}));
-
 jest.mock('./productService', () => ({
   TENANT_HEADER: { 'X-Tenant-ID': 'default' },
 }));

@@ -199,7 +199,9 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     fireEvent.change(couponInput, { target: { value: 'PROMO10' } });
     fireEvent.click(applyBtn);
 
-    expect(await screen.findByTitle(/Remover cupom/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Remover', { selector: 'button' })).toBeInTheDocument();
+    }, { timeout: 10000 });
     expect(screen.getByText(/Desconto \(PROMO10.*Pix/i)).toBeInTheDocument();
   });
 
@@ -422,6 +424,14 @@ jest.mocked(useLocation).mockReturnValue({
   });
 
   describe('Remove Coupon - DDT', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     interface RemoveCouponScenario {
       scenarioId: string;
       description: string;
@@ -477,7 +487,7 @@ jest.mocked(useLocation).mockReturnValue({
         await screen.findByText(/Item/i, {}, { timeout: 10000 });
 
         if (scenario.expectedResult === 'no_crash') {
-          expect(screen.queryByTitle(/Remover cupom/i)).not.toBeInTheDocument();
+          expect(screen.queryByRole('button', { name: 'Remover' })).not.toBeInTheDocument();
           return;
         }
 
@@ -493,12 +503,20 @@ jest.mocked(useLocation).mockReturnValue({
         fireEvent.change(couponInput, { target: { value: 'PROMO10' } });
         fireEvent.click(screen.getByText(/Aplicar/i));
 
-        const removeButton = await screen.findByTitle(/Remover cupom/i);
-        expect(removeButton).toBeInTheDocument();
+        await waitFor(() => {
+          expect(screen.getByText(/Cupom aplicado!/i)).toBeInTheDocument();
+        }, { timeout: 10000 });
+
+        jest.advanceTimersByTime(4001);
+
+        await waitFor(() => {
+          expect(screen.getByRole('button', { name: 'Remover' })).toBeInTheDocument();
+        });
+        const removeButton = screen.getByRole('button', { name: 'Remover' });
         fireEvent.click(removeButton);
 
         await waitFor(() => {
-          expect(screen.queryByTitle(/Remover cupom/i)).not.toBeInTheDocument();
+          expect(screen.queryByRole('button', { name: 'Remover' })).not.toBeInTheDocument();
           expect(screen.queryByText(/Desconto \(PROMO10\)/i)).not.toBeInTheDocument();
         });
 

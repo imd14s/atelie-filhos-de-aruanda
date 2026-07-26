@@ -1,19 +1,10 @@
 import { creatorService, affiliatePublicService } from './creatorService';
 import api from './api';
 
-// Mock do api
-jest.mock('./api', () => ({
-  __esModule: true,
-  default: {
-    get: jest.fn(),
-    post: jest.fn(),
-    patch: jest.fn(),
-  },
-}));
-
 describe('creatorService', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
+    localStorage.setItem('token', 'fake-token');
   });
 
   describe('getProfile', () => {
@@ -132,7 +123,7 @@ describe('creatorService', () => {
 
 describe('affiliatePublicService', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
   });
 
   describe('applyForAffiliate', () => {
