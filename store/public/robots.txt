@@ -1,9 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /admin
-Disallow: /perfil
-Disallow: /redefinir-senha
-Disallow: /verify-newsletter
-Disallow: /unsubscribe
-
-Sitemap: https://mundodearuanda.com.br/sitemap.xml
