@@ -87,8 +87,8 @@ export function FiscalSettings() {
     const normalizeAddressField = (value: unknown): string => {
         if (typeof value === 'string') return value;
         if (value && typeof value === 'object') {
-            const obj = value as Record<string, unknown>;
-            return String(obj.city ?? obj.name ?? value);
+            const valueObj = value as Record<string, unknown>;
+            return String(valueObj.city ?? valueObj.name ?? value);
         }
         return String(value ?? '');
     };
@@ -168,7 +168,7 @@ export function FiscalSettings() {
     const handleSalvar = async () => {
         setSaving(true);
         try {
-            await OrderService.saveSellerConfig(config);
+            await OrderService.saveSellerConfig(config as unknown as Record<string, unknown>);
             addToast('Confieldção fiscal salva com sucesso!', 'success');
         } catch {
             addToast('Erro ao salvar confieldção fiscal.', 'error');

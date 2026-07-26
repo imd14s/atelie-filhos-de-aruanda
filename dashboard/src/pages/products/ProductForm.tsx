@@ -547,7 +547,7 @@ const loadCategories = useCallback(async () => {
 
     try {
       await ProductService.deleteVariant(id, variantId);
-    } catch (error) {
+    } catch {
       if (removedVariant) {
         setVariants(prev => [...prev, removedVariant]);
         setOriginalVariants(prev => [...prev, { ...removedVariant }]);
@@ -683,7 +683,7 @@ const buildVariantPatchPayload = (
  */
 const syncVariantsToBackend = async (
   productId: string,
-  original: ProductVariant[],
+  _original: ProductVariant[],
   current: ProductVariant[],
   rawParentId: string | undefined,
   resolveUrl: (url: string) => string,

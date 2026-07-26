@@ -1,6 +1,6 @@
 import type { Order } from '../../types/order';
 import BaseModal from '../../components/ui/BaseModal';
-import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, RefreshCcw, CheckCircle, AlertTriangle, Loader2, User, Mail, Hash, MapPin, XCircle, Ban, Phone, Wallet, Printer, Eye, Download, ChevronDown } from 'lucide-react';
+import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, RefreshCcw, CheckCircle, AlertTriangle, Loader2, User, Mail, Hash, MapPin, XCircle, Ban, Phone, Printer, Eye, Download } from 'lucide-react';
 import { getImageUrl } from '../../utils/imageUtils';
 import { useState, useEffect } from 'react';
 import { OrderService } from '../../services/OrderService';
@@ -77,7 +77,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
         const loadMeData = async () => {
             setMeBalanceLoading(true);
             try {
-                const balanceResult = await OrderService.getBalance(order.id);
+                const balanceResult = await OrderService.getBalance();
                 setMeBalance(balanceResult.balance);
             } finally {
                 setMeBalanceLoading(false);
@@ -560,11 +560,11 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                             <input
                                                 type="text"
                                                 value={manualTracking}
-                                                onChange={e => setManualTracking(e.target.value)}
+                                                onChange={event => setManualTracking(event.target.value)}
                                                 placeholder="Código de Rastreio"
                                                 className="flex-1 text-sm border border-indigo-200 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none bg-white"
                                                 autoFocus
-                                                onKeyDown={e => { if (e.key === 'Enter') { handleSaveTracking(); setEditingTrackingCode(false); } }}
+                                                onKeyDown={event => { if (event.key === 'Enter') { handleSaveTracking(); setEditingTrackingCode(false); } }}
                                             />
                                             <button onClick={() => { handleSaveTracking(); setEditingTrackingCode(false); }} className="text-xs bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors">
                                                 Salvar
@@ -695,7 +695,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                 <div className="p-3 bg-blue-50 rounded-xl border border-blue-100">
                                     <div className="flex items-center justify-between">
                                         <span className="text-[10px] uppercase font-black text-blue-400 tracking-widest">Saldo da Carteira</span>
-                                        <button onClick={() => OrderService.getBalance(order.id).then(r => setMeBalance(r.balance)).catch(() => {})} disabled={meBalanceLoading} className="text-xs text-blue-600 hover:text-blue-800 disabled:opacity-50">
+                                        <button onClick={() => OrderService.getBalance().then(result => setMeBalance(result.balance)).catch(() => {})} disabled={meBalanceLoading} className="text-xs text-blue-600 hover:text-blue-800 disabled:opacity-50">
                                             {meBalanceLoading ? '...' : 'Atualizar'}
                                         </button>
                                     </div>
@@ -735,7 +735,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                         <input
                                             type="url"
                                             value={manualLabelUrl}
-                                            onChange={e => setManualLabelUrl(e.target.value)}
+                                            onChange={event => setManualLabelUrl(event.target.value)}
                                             placeholder="URL da Etiqueta Custom"
                                             className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none"
                                         />
@@ -895,7 +895,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
             {/* Tracking Prompt */}
             {showTrackingPrompt && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={() => setShowTrackingPrompt(false)}>
-                    <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4 space-y-4" onClick={e => e.stopPropagation()}>
+                    <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4 space-y-4" onClick={event => event.stopPropagation()}>
                         <div className="flex items-center gap-2 text-amber-600">
                             <Package size={20} />
                             <h3 className="text-sm font-black uppercase tracking-tight">Marcar como Enviado</h3>
@@ -906,7 +906,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                         <input
                             type="text"
                             value={trackingPromptCode}
-                            onChange={e => setTrackingPromptCode(e.target.value)}
+                            onChange={event => setTrackingPromptCode(event.target.value)}
                             placeholder="Código de Rastreio"
                             className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none"
                         />
