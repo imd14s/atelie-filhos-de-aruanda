@@ -87,7 +87,7 @@ class ProductManagementControllerIntegrationTest {
 
 		Page<Product> page = new PageImpl<>(List.of(testProduct), PageRequest.of(0, 10), 1);
 
-		when(productService.findAll(any(Pageable.class))).thenReturn(page);
+		when(productService.searchAndFilterProducts(any(), any(), any(), eq(false), any(Pageable.class))).thenReturn(page);
 		lenient().when(productResponseMapper.toResponse(any())).thenReturn(response);
 		lenient().when(productResponseMapper.toResponse(eq(testProduct))).thenReturn(response);
 
@@ -153,7 +153,7 @@ class ProductManagementControllerIntegrationTest {
 
 		Page<Product> page = new PageImpl<>(List.of(testProduct), PageRequest.of(1, 5), 20);
 
-		when(productService.findAll(any(Pageable.class))).thenReturn(page);
+		when(productService.searchAndFilterProducts(any(), any(), any(), eq(false), any(Pageable.class))).thenReturn(page);
 		when(productResponseMapper.toResponse(any())).thenReturn(response);
 
 		mockMvc.perform(get("/api/dashboard/products").param("page", "1").param("size", "5")).andExpect(status().isOk())
