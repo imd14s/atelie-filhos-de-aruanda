@@ -45,6 +45,8 @@ extends
     @Query("SELECT p FROM ProductEntity p WHERE p.category.id = :categoryId")
     Page<ProductEntity> findByCategoryId(@org.springframework.data.repository.query.Param("categoryId") UUID categoryId, Pageable pageable);
 
+    Page<ProductEntity> findByActiveTrueAndCategoryId(UUID categoryId, Pageable pageable);
+
 @Query("SELECT p FROM ProductEntity p JOIN p.variants v WHERE LOWER(v.title) LIKE LOWER(CONCAT('%', :variantName, '%'))")
 Page<ProductEntity> findByNameContainingIgnoreCase(
 @org.springframework.data.repository.query.Param("variantName") String variantName, Pageable pageable);
