@@ -81,7 +81,7 @@ export const ProductService = {
       sort: stockSort && stockSort !== 'none' ? `stock,${stockSort}` : undefined
     };
 
-    const endpoint = displayMode === 'variant' ? '/products/variants' : '/products';
+    const endpoint = displayMode === 'variant' ? '/products/variants' : '/dashboard/products';
   const { data } = await api.get<Record<string, unknown>>(endpoint, { params: finalParams });
 
   const isArray = Array.isArray(data);
