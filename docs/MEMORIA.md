@@ -5724,3 +5724,55 @@ Manter o comportamento atual (estoque decrementado no PENDING) porque:
 
 ### Docs Atualizados
 - `docs/spec/checkout-payment.md`, `docs/spec/inventory-stock.md`, `docs/spec/orders.md` — corrigidos para refletir o comportamento real
+
+---
+
+## Fix - Store.sh quebrava em 4 suítes: jest.mock local vs. moduleNameMapper manual de api (2026-07-25)
+
+### Problema Identificado
+`bash scripts/store.sh` falhou com 15 testes em 4 suítes após alterações recentes:
+- `marketingService.test.ts` — 8 falhas (`Cannot read properties of undefined (reading 'mockResolvedValue')`)
+- `orderService.installments.test.ts` — 3 falhas (mesma causa)
+- `PasswordChangeForm.test.tsx` — 2 falhas (mesma causa)
+- `CheckoutPage.test.tsx` — 2 falhas em "Remove Coupon DDT" (`Unable to find an accessible element with the role "button" and name "Remover"`)
+
+### Causa Raiz
+**Dois erros independentes combinados:**
+
+1. **`jest.mock('./api', factory)` local é sobrescrito pelo moduleNameMapper → manual mock**.
+   O `jest.config.ts` foi alterado de `moduleNameMapper: { 'api$': '<rootDir>/src/services/__mocks__/api.ts' }` para `^\.{1,2}\/(.*\/)?api$`. Como existe `src/services/__mocks__/api.ts` (manual mock), Jest o carrega **independentemente** do `jest.mock('./api', factory)` declarado no teste — mas o moduleNameMapper força o caminho `./api` para o manual mock. O `import api from './api'` no topo do teste, então, vinha duas referências: o manual mock (default export válido com `get/post/...`) E o factory override (namespace sem unwrap). Resultado: `api.post` ficava `undefined`. O fix: **remover o `jest.mock('./api', factory)` local** — o mock global via `setupTests.ts` + manual mock já cobre.
+
+2. **UX do cupom mudou (banner verde em vez de input+botão "Remover")** mas o teste DDT em `CheckoutPage.test.tsx` ainda esperava `getByRole('button', { name: 'Remover' })` após aplicar. O `showCouponSuccess` esconde o input por 4s. Solução: usar `jest.useFakeTimers()` no `describe('Remove Coupon - DDT')` e avançar `4001ms` para que o banner suma e o input+botão reapareçam — fiel à UX real (botão "Remover" só fica visível após o auto-hide do banner).
+
+- **Mocks de `api` na Store DEVEM ser globais** (`src/services/__mocks__/api.ts` + setupTests), não factories locais. Misturar os dois cria namespaces com `default` e quebra `(api.post as jest.Mock)`.
+- **Quando UX muda (banner substitui controles), testes DDT devem refletir o caminho real do usuário**, não o DOM esperado em uma versão antiga. Para transições baseadas em tempo, `jest.useFakeTimers()` é a forma determinística de avançar.
+- **Lint catch**: a suíte também tinha `act` importado mas não usado em `CheckoutPage.test.tsx` — removido para passar o typecheck/lint.
+
+---
+
+## Fix - dashboard.sh quebrava no build: 4 erros de TS em 3 arquivos modificados (2026-07-25)
+
+### Problema Identificado
+`bash scripts/dashboard.sh` (typecheck verde, lint verde, **399 testes verdes**) quebrava no **build** com 4 erros:
+
+1. `OrderDetailModal.tsx:80` — `OrderService.getBalance(order.id)` → serviço é `getBalance(): Promise<{balance, currency}>` (sem parâmetro). TS2554.
+2. `OrderDetailModal.tsx:698` — idem no botão "Atualizar saldo".
+3. `ProductForm.tsx:686` — `syncVariantsToBackend(productId, original, current, …)` declara `original: ProductVariant[]` mas nunca usa. TS6133.
+4. `FiscalSettings.tsx:171` — `saveSellerConfig(config)` espera `Record<string, unknown>` mas `config` é `SellerConfig` (interface sem index signature). TS2345.
+
+### Causa Raiz
+Alterações recentes no dashboard referenciaram o método `OrderService.getBalance` passando `order.id` (incoerente com a assinatura sem parâmetro) e o `syncVariantsToBackend` tinha herdado o parâmetro `original` de uma versão em que o diff era usado (refator posterior passou a usar só `current`, mas o parâmetro ficou). No `FiscalSettings`, o método `saveSellerConfig` foi tipado no service como `Record<string, unknown>` (genérico) e a interface `SellerConfig` do front é fortemente tipada — sem ponto de conversão.
+
+### Correção
+- `OrderDetailModal.tsx`: chamadas passam a `OrderService.getBalance()` (sem argumento).
+- `ProductForm.tsx`: parâmetro `original` renomeado para `_original` (convenção `argsIgnorePattern: '^_'` do eslint); contrato preservado para o call site já existente.
+- `FiscalSettings.tsx`: cast explícito no call site `OrderService.saveSellerConfig(config as unknown as Record<string, unknown>)`. Manter o contrato do service (genérico) evita refactor em cascata no back/spreadsheet e funciona dentro do padrão DTO que já vem como JSON livre.
+
+### Validação
+- Scripts rodados: typecheck ✓, lint ✓, **399 testes verdes** (1 skipped, 0 falhas), build ✓ (`✅ TUDO LIMPO! Dashboard validado com sucesso.`).
+- Aviso do Vite sobre `OrderService.ts` ser dinâmico + estático e chunks >500kB é informativo, não trava o build.
+
+### Lição
+- **Mantenha o `getBalance` (e semelhantes) genuinamente sem parâmetro** — se futuramente exigir contexto (ex: tenant), crie um método explícito em vez de inflar a assinatura. Builders/regras de tipo são honestos quando o tipo acompanha o domínio.
+- **Lint não pega `noUnusedParameters` para function declarations** sem `@typescript-eslint/no-unused-vars` ativado (a config aqui só pega `vars`/`args` com prefixo `^_`, não `TS6133` puro). O build (`tsc --noEmit` em `tsc -b`) é a rede final — não confie só no lint.
+- **Quando um DTO do front tem shape forte e o service é tipado como `Record<string, unknown>`** (padrão de campos JSON livres), o custo de conversão é um cast no call site. Não tente fortalecer o service só para economizar 1 cast — pode quebrar integrações que adicionam chaves novas dinamicamente.
