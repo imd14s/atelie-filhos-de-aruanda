@@ -65,6 +65,28 @@ public final class EmailTemplateRenderer {
 
     private static final NumberFormat CURRENCY = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
 
+    /** Responsive style block with @media queries and web fonts */
+    private static final String EMAIL_STYLE_BLOCK =
+            "<link href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&amp;family=Lato:wght@400;700&amp;display=swap\" rel=\"stylesheet\">\n"
+            + "<style type=\"text/css\">\n"
+            + "@media only screen and (max-width:600px) {\n"
+            + "  .email-container { width:100% !important; }\n"
+            + "  .email-header { padding:24px 20px !important; }\n"
+            + "  .email-body { padding:24px 20px !important; }\n"
+            + "  .email-footer { padding:16px 20px !important; }\n"
+            + "  .email-logo { width:48px !important; height:48px !important; }\n"
+            + "  .email-heading { font-size:20px !important; }\n"
+            + "  .email-item-img { width:48px !important; height:48px !important; }\n"
+            + "}\n"
+            + "@media only screen and (max-width:400px) {\n"
+            + "  .email-header { padding:16px 14px !important; }\n"
+            + "  .email-body { padding:16px 14px !important; }\n"
+            + "  .email-footer { padding:12px 14px !important; }\n"
+            + "  .email-logo { width:40px !important; height:40px !important; }\n"
+            + "  .email-heading { font-size:18px !important; }\n"
+            + "}\n"
+            + "</style>\n";
+
     // -----------------------------------------------------------------------
     // renderLayout — outer card
     // -----------------------------------------------------------------------
@@ -85,10 +107,33 @@ public final class EmailTemplateRenderer {
             final String frontendUrl,
             final String unsubscribeUrl,
             final String signatureHtml) {
+        return renderLayout(bodyContent, logoUrl, frontendUrl, unsubscribeUrl, signatureHtml, null);
+    }
+
+    /**
+     * Builds the complete email HTML with brand card layout and preheader.
+     *
+     * @param bodyContent    Inner body HTML (placeholders may already be substituted)
+     * @param logoUrl        Absolute URL of the brand logo
+     * @param frontendUrl    Base URL of the store frontend
+     * @param unsubscribeUrl Full unsubscribe URL
+     * @param signatureHtml  Optional signature block (may be null or empty)
+     * @param preheaderText  Optional preheader text (null/blank to skip)
+     * @return Full HTML document with inline styles
+     */
+    public static String renderLayout(
+            final String bodyContent,
+            final String logoUrl,
+            final String frontendUrl,
+            final String unsubscribeUrl,
+            final String signatureHtml,
+            final String preheaderText) {
 
         String safeBody   = bodyContent != null ? bodyContent : "";
         String safeSig    = signatureHtml != null ? signatureHtml : "";
         String sigSection = safeSig.isEmpty() ? "" : buildSignatureRow(safeSig);
+        String preheader  = preheaderText != null && !preheaderText.isBlank()
+                ? buildPreheader(preheaderText) : "";
 
         return new StringBuilder()
                 .append("<!DOCTYPE html>\n")
@@ -96,10 +141,13 @@ public final class EmailTemplateRenderer {
                 .append("<head>\n")
                 .append("<meta charset=\"UTF-8\">\n")
                 .append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\">\n")
+                .append("<meta name=\"x-apple-disable-message-reformatting\">\n")
                 .append("<title>Ateli\u00ea Filhos de Aruanda</title>\n")
+                .append(EMAIL_STYLE_BLOCK)
                 .append("</head>\n")
                 .append("<body style=\"margin:0;padding:0;background-color:").append(OFF_WHITE).append(";")
                 .append("font-family:").append(FONT_SECONDARY).append(";\">\n")
+                .append(preheader)
 
                 // Outer container
                 .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" ")
@@ -109,20 +157,24 @@ public final class EmailTemplateRenderer {
 
                 // Inner card
                 .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" ")
+                .append("class=\"email-container\" ")
                 .append("style=\"max-width:600px;background-color:#ffffff;border-radius:6px;overflow:hidden;\">\n")
 
                 // ---- Header ----
                 .append("<tr><td bgcolor=\"").append(AZUL).append("\" ")
+                .append("class=\"email-header\" ")
                 .append("style=\"background-color:").append(AZUL).append(";padding:").append(PAD).append(";\">\n")
                 .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\">\n")
                 .append("<tr>\n")
                 .append("<td width=\"56\" valign=\"middle\" style=\"padding-right:16px;\">\n")
                 .append("<img src=\"").append(logoUrl).append("\" ")
-                .append("alt=\"Ateli\u00ea Filhos de Aruanda\" width=\"56\" height=\"56\" ")
+                .append("alt=\"Logo Ateli\u00ea Filhos de Aruanda \u2014 Artesanato com Alma\" ")
+                .append("width=\"56\" height=\"56\" ")
+                .append("class=\"email-logo\" ")
                 .append("style=\"display:block;border-radius:50%;border:2px solid ").append(DOURADO).append(";\">\n")
                 .append("</td>\n")
                 .append("<td valign=\"middle\">\n")
-                .append("<h1 style=\"margin:0;color:").append(DOURADO).append(";")
+                .append("<h1 class=\"email-heading\" style=\"margin:0;color:").append(DOURADO).append(";")
                 .append("font-family:").append(FONT_PRIMARY).append(";font-size:22px;font-weight:normal;")
                 .append("letter-spacing:0.5px;\">")
                 .append("Ateli\u00ea Filhos de Aruanda</h1>\n")
@@ -132,7 +184,8 @@ public final class EmailTemplateRenderer {
                 .append("</td></tr>\n")
 
                 // ---- Body ----
-                .append("<tr><td bgcolor=\"#ffffff\" style=\"background-color:#ffffff;padding:").append(PAD).append(";\">\n")
+                .append("<tr><td bgcolor=\"#ffffff\" class=\"email-body\" ")
+                .append("style=\"background-color:#ffffff;padding:").append(PAD).append(";\">\n")
                 .append(safeBody)
                 .append("</td></tr>\n")
 
@@ -141,12 +194,14 @@ public final class EmailTemplateRenderer {
 
                 // ---- Footer ----
                 .append("<tr><td bgcolor=\"").append(AZUL).append("\" ")
+                .append("class=\"email-footer\" ")
                 .append("style=\"background-color:").append(AZUL).append(";padding:20px 36px;text-align:center;\" ")
                 .append("align=\"center\">\n")
                 .append("<p style=\"margin:0 0 6px;color:").append(OFF_WHITE).append(";")
                 .append("font-family:").append(FONT_SECONDARY).append(";font-size:11px;opacity:0.8;\">\n")
                 .append("Ateli\u00ea Filhos de Aruanda &mdash; Artesanato com Alma\n")
                 .append("</p>\n")
+                .append(buildSupportSection())
                 .append(buildSocialLinksRow())
                 .append("<p style=\"margin:12px 0 0;font-family:").append(FONT_SECONDARY).append(";font-size:11px;\">\n")
                 .append("<a href=\"").append(unsubscribeUrl).append("\" ")
@@ -182,7 +237,7 @@ public final class EmailTemplateRenderer {
      */
     public static String renderBody(final AutomationType type, final Map<String, Object> context) {
         return switch (type) {
-            case ORDER_CONFIRM          -> orderConfirmBody();
+            case ORDER_CONFIRM          -> orderConfirmBody(context);
             case ORDER_PAYMENT_CONFIRMED -> paymentConfirmedBody();
             case ORDER_OUT_FOR_DELIVERY -> outForDeliveryBody(context);
             case ORDER_SHIPPED          -> shippedBody(context);
@@ -214,7 +269,13 @@ public final class EmailTemplateRenderer {
     // Order bodies
     // -----------------------------------------------------------------------
 
-    private static String orderConfirmBody() {
+    private static String orderConfirmBody(final Map<String, Object> context) {
+        String trackingNote = "";
+        if (hasTracking(context)) {
+            trackingNote = italicNote(
+                    "Seu c\u00f3digo de rastreio estar\u00e1 dispon\u00edvel aqui " +
+                    "assim que o pedido for postado.");
+        }
         return greeting("{{{customer_name}}}") +
                 paragraph("Recebemos o seu pedido <strong>#{{{order_id}}}</strong> " +
                         "— <strong>{{{product_name}}}</strong> com sucesso! " +
@@ -222,6 +283,7 @@ public final class EmailTemplateRenderer {
                         "iniciaremos o preparo com todo carinho.") +
                 orderItemsSection() +
                 orderDetailsBox() +
+                trackingNote +
                 signatureLine();
     }
 
@@ -360,7 +422,11 @@ public final class EmailTemplateRenderer {
     private static String priceDropBody() {
         return paragraph("Ol\u00e1 {{{customer_name}}}!<br><br>" +
                 "O item que voc\u00ea favoritou, <strong>{{{product_name}}}</strong>, " +
-                "agora est\u00e1 saindo por apenas <strong>{{{new_price}}}</strong>!") +
+                "agora est\u00e1 saindo por apenas " +
+                "{{{discount_percentage}}}% OFF" +
+                "<br><br>" +
+                "<span style=\"font-size:18px;color:" + DOURADO + ";font-weight:bold;\">{{{new_price}}}</span>" +
+                "&nbsp;<span style=\"color:#888888;text-decoration:line-through;font-size:13px;\">{{{old_price}}}</span>") +
                 linkButton("{{{product_link}}}", "Aproveite Agora");
     }
 
@@ -514,8 +580,34 @@ public final class EmailTemplateRenderer {
                 + ";border-radius:4px;margin:20px 0;\">\n"
                 + "<tr><td style=\"padding:12px 16px;font-family:" + FONT_SECONDARY
                 + ";font-size:13px;color:" + AZUL + ";line-height:1.5;\">"
-                + "<strong>\u26a0\ufe0f " + text + "</strong>"
+                + "<strong>! " + text + "</strong>"
                 + "</td></tr>\n"
+                + "</table>\n";
+    }
+
+    /** Hidden preheader span for inbox preview text */
+    private static String buildPreheader(final String text) {
+        String escaped = escapeHtml(text);
+        return "<div style=\"display:none;font-size:1px;color:" + OFF_WHITE
+                + ";line-height:1px;max-height:0px;max-width:0px;opacity:0;"
+                + "overflow:hidden;mso-hide:all;\">"
+                + escaped
+                + "</div>\n";
+    }
+
+    /** Customer support section for footer */
+    private static String buildSupportSection() {
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"center\" "
+                + "style=\"margin:8px auto 8px;\">\n"
+                + "<tr>\n"
+                + "<td style=\"font-family:" + FONT_SECONDARY + ";font-size:11px;"
+                + "color:" + OFF_WHITE + ";opacity:0.85;text-align:center;\">\n"
+                + "Precisa de ajuda?<br>\n"
+                + "<a href=\"mailto:contato@ateliefilhosdearuanda.com.br\" "
+                + "style=\"color:" + DOURADO + ";text-decoration:underline;\">"
+                + "contato@ateliefilhosdearuanda.com.br</a>\n"
+                + "</td>\n"
+                + "</tr>\n"
                 + "</table>\n";
     }
 

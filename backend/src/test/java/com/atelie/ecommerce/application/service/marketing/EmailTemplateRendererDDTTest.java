@@ -88,6 +88,22 @@ class EmailTemplateRendererDDTTest {
                         "Deve usar dourado suave como cor de destaque"),
                 () -> assertTrue(result.contains("Ateli\u00ea Filhos de Aruanda"),
                         "Deve conter o nome da marca"),
+                // Header improvements
+                () -> assertTrue(result.contains("x-apple-disable-message-reformatting"),
+                        "Deve conter meta tag Apple Mail"),
+                () -> assertTrue(result.contains("fonts.googleapis.com"),
+                        "Deve conter link para Google Fonts"),
+                () -> assertTrue(result.contains("class=\"email-container\""),
+                        "Deve conter classe CSS responsive email-container"),
+                () -> assertTrue(result.contains("class=\"email-heading\""),
+                        "Deve conter classe CSS email-heading"),
+                () -> assertTrue(result.contains("class=\"email-logo\""),
+                        "Deve conter classe CSS email-logo"),
+                () -> assertTrue(result.contains("Alt=") || result.contains("alt="),
+                        "Deve conter alt text na logo"),
+                // Style / responsive
+                () -> assertTrue(result.contains("@media only screen and (max-width:600px)"),
+                        "Deve conter media query para mobile"),
                 () -> assertTrue(result.contains("Cancelar inscri\u00e7\u00e3o"),
                         "Deve conter link de cancelamento de inscrição"),
                 () -> assertTrue(result.contains(scenario.unsubscribeUrl()),
@@ -96,6 +112,11 @@ class EmailTemplateRendererDDTTest {
                         "Deve conter link para política de privacidade"),
                 () -> assertTrue(containsIgnoreWhitespace(result, scenario.bodyContent()),
                         "Deve conter o conteúdo do body passado"),
+                // Footer support section
+                () -> assertTrue(result.contains("contato@ateliefilhosdearuanda.com.br"),
+                        "Deve conter e-mail de suporte no footer"),
+                () -> assertTrue(result.contains("Precisa de ajuda?"),
+                        "Deve conter texto de ajuda no footer"),
                 // Social media links
                 () -> assertTrue(result.contains(BrandPalette.SOCIAL_INSTAGRAM),
                         "Deve conter link do Instagram no footer"),
@@ -120,6 +141,46 @@ class EmailTemplateRendererDDTTest {
             assertTrue(containsIgnoreWhitespace(result, scenario.signatureHtml()),
                     "Deve conter a assinatura HTML quando fornecida");
         }
+    }
+
+    @Test
+    @DisplayName("PH01: renderLayout com preheaderText — deve gerar span invisível")
+    void renderLayout_WithPreheader() {
+        String preheader = "Confira seu pedido #123 - Recebemos com sucesso!";
+        String result = EmailTemplateRenderer.renderLayout(
+                "<p>Conte\u00fado</p>", LOGO_URL, FRONTEND_URL, UNSUBSCRIBE_URL, null, preheader);
+
+        assertAll(
+                () -> assertTrue(result.contains("display:none"),
+                        "Preheader deve estar escondido via display:none"),
+                () -> assertTrue(result.contains("mso-hide:all"),
+                        "Preheader deve ter mso-hide para Outlook"),
+                () -> assertTrue(result.contains(preheader),
+                        "Texto do preheader deve estar presente no HTML"),
+                () -> assertTrue(result.indexOf("display:none") < result.indexOf("<table"),
+                        "Preheader deve vir antes do conteudo visivel")
+        );
+    }
+
+    @Test
+    @DisplayName("PH02: renderLayout com preheaderText null — sem span preheader")
+    void renderLayout_NullPreheader() {
+        String result = EmailTemplateRenderer.renderLayout(
+                "<p>Conte\u00fado</p>", LOGO_URL, FRONTEND_URL, UNSUBSCRIBE_URL, null, null);
+        // Should NOT contain the preheader hidden div
+        int firstBody = result.indexOf("<body");
+        String afterBody = result.substring(firstBody);
+        assertFalse(afterBody.startsWith("<div"),
+                "Body nao deve comecar com div preheader quando preheader null");
+    }
+
+    @Test
+    @DisplayName("PH03: renderLayout com preheaderText vazio — sem span preheader")
+    void renderLayout_BlankPreheader() {
+        String result = EmailTemplateRenderer.renderLayout(
+                "<p>Conte\u00fado</p>", LOGO_URL, FRONTEND_URL, UNSUBSCRIBE_URL, null, "");
+        assertFalse(result.contains("mso-hide:all"),
+                "Nao deve conter preheader quando texto vazio");
     }
 
     @Test
@@ -152,6 +213,13 @@ class EmailTemplateRendererDDTTest {
         orderCtx.put("product_name", "Vela Artesanal");
         orderCtx.put("total_amount", "R$ 89,90");
 
+        Map<String, Object> orderCtxWithTracking = new HashMap<>();
+        orderCtxWithTracking.put("customer_name", "Maria");
+        orderCtxWithTracking.put("order_id", "ORD-001");
+        orderCtxWithTracking.put("product_name", "Vela Artesanal");
+        orderCtxWithTracking.put("total_amount", "R$ 89,90");
+        orderCtxWithTracking.put("tracking_url", "https://rastreio.com.br/ORD-001");
+
         Map<String, Object> trackingCtx = new HashMap<>();
         trackingCtx.put("customer_name", "João");
         trackingCtx.put("order_id", "ORD-002");
@@ -176,14 +244,30 @@ class EmailTemplateRendererDDTTest {
         verifyCtx.put("name", "Pedro");
         verifyCtx.put("code", "ABC123");
 
+        Map<String, Object> priceDropCtx = new HashMap<>();
+        priceDropCtx.put("customer_name", "João");
+        priceDropCtx.put("product_name", "Vela Decorativa");
+        priceDropCtx.put("new_price", "R$ 59,90");
+        priceDropCtx.put("old_price", "R$ 89,90");
+        priceDropCtx.put("discount_percentage", "33");
+        priceDropCtx.put("product_link", "https://loja.com/produto/123");
+
         return Stream.of(
-                // --- Order confirm ---
+                // --- Order confirm without tracking ---
                 Arguments.of(new BodyScenario(
-                        "CF05: ORDER_CONFIRM — corpo com detalhes do pedido",
+                        "CF05: ORDER_CONFIRM — corpo com detalhes do pedido, sem tracking",
                         AutomationType.ORDER_CONFIRM, orderCtx,
                         new String[]{"{{{order_id}}}", "{{{product_name}}}", "{{{total_amount}}}"},
-                        new String[]{"Olá"},
-                        new String[]{"Rastrear", "Tentar novamente"})),
+                        new String[]{"Ol\u00e1"},
+                        new String[]{"Rastrear", "c\u00f3digo de rastreio", "Tentar novamente"})),
+
+                // --- Order confirm WITH tracking ---
+                Arguments.of(new BodyScenario(
+                        "CF05b: ORDER_CONFIRM — com tracking_url, nota de rastreio visivel",
+                        AutomationType.ORDER_CONFIRM, orderCtxWithTracking,
+                        new String[]{"{{{order_id}}}", "{{{product_name}}}", "c\u00f3digo de rastreio", "postado"},
+                        new String[]{},
+                        new String[]{})),
 
                 // --- Payment confirmed ---
                 Arguments.of(new BodyScenario(
@@ -256,6 +340,16 @@ class EmailTemplateRendererDDTTest {
                         Map.of("name", "Pedro", "reset_link", "https://loja.com/reset/token123"),
                         new String[]{"{{{reset_link}}}", "{{{name}}}"},
                         new String[]{"senha", "redefinir"},
+                        new String[]{"Pedido"})),
+
+                // --- Price drop ---
+                Arguments.of(new BodyScenario(
+                        "CF15a: PRODUCT_PRICE_DROP — corpo com badge de desconto e precos",
+                        AutomationType.PRODUCT_PRICE_DROP, priceDropCtx,
+                        new String[]{"{{{customer_name}}}", "{{{product_name}}}",
+                                "{{{new_price}}}", "{{{old_price}}}",
+                                "{{{discount_percentage}}}", "OFF"},
+                        new String[]{"Aproveite"},
                         new String[]{"Pedido"})),
 
                 // --- Newsletter confirm ---

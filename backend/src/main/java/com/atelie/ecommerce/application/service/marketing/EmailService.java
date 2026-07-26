@@ -15,100 +15,140 @@ import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.core.util.PiiMaskingUtil;
+import com.atelie.ecommerce.core.util.UnsubscribeTokenUtil;
 import com.atelie.ecommerce.domain.marketing.model.EmailConfig;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 
 @Service
 public class EmailService {
 
-	private static final Logger log = LoggerFactory.getLogger(EmailService.class);
-	private final DynamicConfigService configService;
-	private final EmailSignatureService signatureService;
-	private final EmailConfigService emailConfigService;
+    private static final Logger log = LoggerFactory.getLogger(EmailService.class);
+    private static final String UNSUBSCRIBE_SECRET_KEY = "app.email.unsubscribe-secret";
+    private static final int PREHEADER_MAX_LENGTH = 120;
 
-	public EmailService(DynamicConfigService configService, EmailSignatureService signatureService,
-			EmailConfigService emailConfigService) {
-		this.configService = configService;
-		this.signatureService = signatureService;
-		this.emailConfigService = emailConfigService;
-	}
+    private final DynamicConfigService configService;
+    private final EmailSignatureService signatureService;
+    private final EmailConfigService emailConfigService;
 
-	private JavaMailSender createDynamicMailSender() {
-		EmailConfig config = emailConfigService.getConfig();
-		if (config == null) {
-			throw new IllegalStateException("SMTP Configuration not found in database.");
-		}
+    public EmailService(DynamicConfigService configService, EmailSignatureService signatureService,
+            EmailConfigService emailConfigService) {
+        this.configService = configService;
+        this.signatureService = signatureService;
+        this.emailConfigService = emailConfigService;
+    }
 
-		JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
+    private JavaMailSender createDynamicMailSender() {
+        EmailConfig config = emailConfigService.getConfig();
+        if (config == null) {
+            throw new IllegalStateException("SMTP Configuration not found in database.");
+        }
 
-        // Host e Porta vêm do Banco de Dados (Configuração Dinâmica)
+        JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
+
         mailSender.setHost(config.getMailHost());
         mailSender.setPort(config.getMailPort());
 
-        // Username e Password vêm exclusivamente do Ambiente (.env / System Property)
-        // por segurança — não salvamos credenciais no banco de dados.
         mailSender.setUsername(configService.get("spring.mail.username", ""));
         mailSender.setPassword(configService.get("spring.mail.password", ""));
 
-		Properties props = mailSender.getJavaMailProperties();
-		props.put("mail.transport.protocol", "smtp");
-		props.put("mail.smtp.auth", "true");
-		props.put("mail.smtp.starttls.enable", "true");
-		props.put("mail.debug", "false");
+        Properties props = mailSender.getJavaMailProperties();
+        props.put("mail.transport.protocol", "smtp");
+        props.put("mail.smtp.auth", "true");
+        props.put("mail.smtp.starttls.enable", "true");
+        props.put("mail.debug", "false");
 
-		return mailSender;
-	}
+        return mailSender;
+    }
 
-	public void sendEmail(EmailQueue email) throws MessagingException {
-		JavaMailSender mailSender = createDynamicMailSender();
-		EmailConfig emailSettings = emailConfigService.getConfig();
+    public void sendEmail(EmailQueue email) throws MessagingException {
+        JavaMailSender mailSender = createDynamicMailSender();
+        EmailConfig emailSettings = emailConfigService.getConfig();
 
-		log.info("Sending email to {} - Subject: {}", PiiMaskingUtil.maskEmail(email.getRecipient()), email.getSubject());
+        log.info("Sending email to {} - Subject: {}", PiiMaskingUtil.maskEmail(email.getRecipient()), email.getSubject());
 
-		MimeMessage message = mailSender.createMimeMessage();
-		MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
-		String senderEmail = emailSettings.getMailSenderAddress();
-		String senderName = emailSettings.getMailSenderName();
-		String frontendUrl = configService.requireString("app.frontend-url");
+        String senderEmail = emailSettings.getMailSenderAddress();
+        String senderName = emailSettings.getMailSenderName();
+        String frontendUrl = configService.requireString("app.frontend-url");
 
-		try {
-			helper.setFrom(senderEmail, senderName);
+        try {
+            helper.setFrom(senderEmail, senderName);
         } catch (UnsupportedEncodingException exception) {
-			helper.setFrom(senderEmail);
-		}
+            helper.setFrom(senderEmail);
+        }
 
-		helper.setTo(email.getRecipient());
-		helper.setSubject(email.getSubject());
+        helper.setTo(email.getRecipient());
+        helper.setSubject(email.getSubject());
 
-		String bodyContent = email.getContent();
-		String signatureHtml = "";
-		String signatureLogoUrl = null;
-		if (email.getSignatureId() != null) {
-			try {
-				var signature = signatureService.findById(email.getSignatureId());
-				if (signature != null) {
-					signatureHtml = signatureService.generateHtml(signature);
-					signatureLogoUrl = signature.getLogoUrl();
-				}
-			} catch (Exception exception) {
+        String bodyContent = email.getContent();
+        String signatureHtml = "";
+        String signatureLogoUrl = null;
+        if (email.getSignatureId() != null) {
+            try {
+                var signature = signatureService.findById(email.getSignatureId());
+                if (signature != null) {
+                    signatureHtml = signatureService.generateHtml(signature);
+                    signatureLogoUrl = signature.getLogoUrl();
+                }
+            } catch (Exception exception) {
             log.warn("Could not load signature {}: {}", email.getSignatureId(), exception.getMessage());
-			}
-		}
+            }
+        }
 
-		String logoUrl = (signatureLogoUrl != null && !signatureLogoUrl.isBlank())
-				? signatureLogoUrl
-				: frontendUrl + "/logo.png";
-		String unsubscribeLink = frontendUrl + "/unsubscribe";
+        String logoUrl = (signatureLogoUrl != null && !signatureLogoUrl.isBlank())
+                ? signatureLogoUrl
+                : frontendUrl + "/logo.png";
 
-		String cardHtml = EmailTemplateRenderer.renderLayout(
-				bodyContent, logoUrl, frontendUrl, unsubscribeLink, signatureHtml);
+        // Generate tokenized unsubscribe URL
+        String unsubscribeSecret = configService.getString(UNSUBSCRIBE_SECRET_KEY);
+        String unsubscribeToken = UnsubscribeTokenUtil.generateToken(email.getRecipient(), unsubscribeSecret);
+        String unsubscribeLink;
+        if (!unsubscribeToken.isEmpty()) {
+            unsubscribeLink = frontendUrl + "/unsubscribe?token=" + unsubscribeToken
+                    + "&email=" + email.getRecipient();
+        } else {
+            log.warn("Unsubscribe secret not configured ({}). Using basic unsubscribe URL without token.",
+                    UNSUBSCRIBE_SECRET_KEY);
+            unsubscribeLink = frontendUrl + "/unsubscribe";
+        }
 
-		helper.setText(cardHtml, true); // true = HTML
+        // Extract preheader text from body content
+        String preheaderText = extractPreheader(bodyContent);
 
-		// Add List-Unsubscribe header dynamically
-		message.addHeader("List-Unsubscribe", "<" + unsubscribeLink + ">");
+        String cardHtml = EmailTemplateRenderer.renderLayout(
+                bodyContent, logoUrl, frontendUrl, unsubscribeLink, signatureHtml, preheaderText);
 
-		mailSender.send(message);
-	}
+        helper.setText(cardHtml, true);
+
+        message.addHeader("List-Unsubscribe", "<" + unsubscribeLink + ">");
+        message.addHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+
+        mailSender.send(message);
+    }
+
+    /**
+     * Extracts a preview text from HTML body content for use as email preheader.
+     * Strips HTML tags, normalizes whitespace, and truncates to PREHEADER_MAX_LENGTH.
+     *
+     * @param htmlContent raw HTML content (may be null)
+     * @return clean plain-text preview, or empty string
+     */
+    private static String extractPreheader(final String htmlContent) {
+        if (htmlContent == null || htmlContent.isBlank()) {
+            return "";
+        }
+        String text = htmlContent
+                .replaceAll("<[^>]*>", " ")
+                .replaceAll("&[a-zA-Z]+;", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+        if (text.isEmpty()) {
+            return "";
+        }
+        return text.length() <= PREHEADER_MAX_LENGTH
+                ? text
+                : text.substring(0, PREHEADER_MAX_LENGTH) + "\u2026";
+    }
 }

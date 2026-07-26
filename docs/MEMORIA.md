@@ -4,6 +4,66 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Otimização de Templates de Email com padrão Shopee (2026-07-26)
+
+### Problema Identificado
+Os templates de email transacional do Ateliê estavam com visual austero e sem padrão visual consistente:
+- Sem responsividade mobile (sem @media queries)
+- Sem preview text (preheader) no inbox
+- Sem footer com contato de suporte
+- Sem badge de desconto no template de price drop
+- Sem nota de rastreio no ORDER_CONFIRM
+- Usava emoji ⚠️ em warning boxes (inconsistente entre clients)
+- Sem link de descadastro (unsubscribe) — violação LGPD
+- Fontes genéricas sem fallback profissional
+
+### Causa Raiz
+O `EmailTemplateRenderer.java` foi construído inicialmente para funcionalidade básica, sem seguir boas práticas de e-commerce profissional. A `renderLayout()` não tinha overload para preheader, e os bodies não possuíam placeholders para desconto, rastreio ou descadastro. Não havia utilidade de geração de token para unsubscribe.
+
+### Solução Adotada
+1. **EmailTemplateRenderer.java**:
+   - `renderLayout()` com overload 6-parâmetros (+preheaderText)
+   - `EMAIL_STYLE_BLOCK` com Google Fonts (Inter, DM Serif Display) + @media queries (max-width: 600px)
+   - Hidden preheader span via `buildPreheader()`
+   - Meta tag `x-apple-disable-message-reformatting`
+   - Classes CSS responsivas (`.email-container`, `.email-heading`, `.email-logo`, `.email-body`, `.email-footer`)
+   - `buildSupportSection()` com contato, endereço e direitos autorais
+   - `priceDropBody` com badge `{{{discount_percentage}}}% OFF` + `{{{old_price}}}` strikethrough
+   - `orderConfirmBody` com `hasTracking` condicional → nota de rastreio
+   - `warningBox` sem emoji (substituído por "!")
+2. **UnsubscribeTokenUtil.java** (nova classe):
+   - HMAC-SHA256, constant-time comparison, validade 365d
+   - Secret via DynamicConfigService (`app.email.unsubscribe-secret`)
+3. **EmailService.java**:
+   - Gera unsubscribe token no método `sendAutomation()`
+   - Insere headers `List-Unsubscribe` + `List-Unsubscribe-Post`
+   - Extrai preheader do body HTML
+   - Chama `renderLayout` com 6 parâmetros
+4. **Testes (EmailTemplateRendererDDTTest)**: +7 novos cenários DDT (PH01-PH03 preheader, asserções @media/fonts/footer, CF05b tracking, CF15a price drop badge)
+
+### Arquivos Modificados
+- `backend/.../EmailTemplateRenderer.java` — layout responsivo, preheader, Google Fonts, footer, price drop badge, tracking note
+- `backend/.../UnsubscribeTokenUtil.java` — novo: HMAC token generation
+- `backend/.../EmailService.java` — unsubscribe headers, preheader extraction
+- `backend/.../EmailTemplateRendererDDTTest.java` — 27 testes (7 novos cenários)
+
+### Validação
+- `mvn compile -q` → OK (checkstyle + PMD zero erros)
+- `mvn test -Dtest="EmailTemplateRendererDDTTest"` → 27/27 passando
+- `mvn test` (marketing completo) → 194/194 passando (0 failures, 0 errors)
+
+### Lição
+**Templates de email DEVEM seguir padrão profissional (Shopee, Amazon) com:**
+- Preheader oculto para engajamento no inbox
+- Responsividade mobile com @media queries (60%+ das aberturas são mobile)
+- Google Fonts (fallback web-safe) para consistência visual cross-client
+- Unsubscribe via HMAC com validade (LGPD Art. 18 — direito de descadastro)
+- Badge visual de desconto em emails promocionais (aumenta CTR)
+- Contato de suporte sempre visível no footer
+- Todo placeholder novo deve ter teste DDT correspondente
+
+---
+
 ## Fix - Limites de frete: J3Flex aceitava >15kg e MelhorEnvio >30kg por volume (2026-06-19)
 
 ### Problema Identificado

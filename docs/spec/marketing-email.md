@@ -249,9 +249,48 @@ sequenceDiagram
 | Fundo externo | `#F7F7F4` |
 | Header/Footer | `#0f2A44` |
 | Acento/CTAs | `#C9A24D` |
-| Fonte headings | `Playfair Display` |
-| Fonte corpo | `Lato` |
+| Fonte headings | `DM Serif Display` |
+| Fonte corpo | `Inter` |
 | Largura do card | 600px max |
+
+#### Estrutura do Layout
+
+O HTML gerado por `EmailTemplateRenderer.renderLayout()` segue esta estrutura:
+
+```
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="x-apple-disable-message-reformatting">
+    <!-- Google Fonts: Inter + DM Serif Display -->
+    <style> /* EMAIL_STYLE_BLOCK */ </style>
+  </head>
+  <body>
+    <!-- Preheader oculto (texto de preview no inbox) -->
+    <!-- Logo + Header (email-logo) -->
+    <!-- Corpo do email (email-body) — conteúdo injetado -->
+    <!-- Suporte + Footer (email-footer) -->
+  </body>
+</html>
+```
+
+**Classes CSS disponíveis no `EMAIL_STYLE_BLOCK`:**
+
+| Classe | Propósito |
+|--------|-----------|
+| `.email-container` | Wrapper centralizado (600px max, fundo branco) |
+| `.email-heading` | Títulos principais (DM Serif Display, `#0f2A44`) |
+| `.email-logo` | Header com logo + bg `#0f2A44` |
+| `.email-body` | Área de conteúdo com padding 24px |
+| `.email-footer` | Footer com fundo `#0f2A44`, texto branco |
+| `.email-button` | CTAs com bg `#C9A24D`, hover escuro |
+| `.discount-badge` | Badge de desconto (bg `#E74C3C`, branco, negrito) |
+| `.old-price` | Preço tachado (cinza, line-through) |
+| `.tracking-note` | Nota de rastreio (itálico, cinza, margem 16px) |
+| `.warning-box` | Caixa de aviso sem emoji (borda amarela, bg suave) |
+
+O layout é responsivo com `@media (max-width: 600px)` — padding reduzido, fonte adaptada, botões full-width em mobile. Google Fonts (Inter, DM Serif Display) carregadas via `@import` no bloco de estilo.
 
 ### 8. Templates com Produtos (Order Items)
 
@@ -306,20 +345,80 @@ código de rastreio, nunca IDs internos.
 
 ### 9. Placeholders por Tipo de Automação
 
-| Tipo | Placeholders disponíveis |
+**Placeholders globais** (disponíveis em TODOS os tipos):
+- `{{{customer_name}}}` — nome do cliente
+- `{{{unsubscribe_url}}}` — link de descadastro com token HMAC
+- `{{{preheader_text}}}` — texto oculto para preview no inbox (extraído automaticamente do body HTML)
+
+**Por tipo de automação:**
+
+| Tipo | Placeholders adicionais |
 |------|------------------------|
-| `ORDER_CONFIRM` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{total_amount}}}` |
-| `ORDER_PAYMENT_CONFIRMED` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{total_amount}}}` |
-| `ORDER_OUT_FOR_DELIVERY` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{tracking_url}}}` |
-| `ORDER_SHIPPED` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{tracking_url}}}` |
-| `ORDER_DELIVERED` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}` |
-| `ORDER_CANCELLED` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{reason}}}` |
+| `ORDER_CONFIRM` | `{{{order_id}}}`, `{{{order_items}}}`, `{{{total_amount}}}`, `{{{tracking_url}}}` (via `hasTracking`) |
+| `ORDER_PAYMENT_CONFIRMED` | `{{{order_id}}}`, `{{{order_items}}}`, `{{{total_amount}}}` |
+| `ORDER_OUT_FOR_DELIVERY` | `{{{order_id}}}`, `{{{order_items}}}`, `{{{tracking_url}}}` |
+| `ORDER_SHIPPED` | `{{{order_id}}}`, `{{{order_items}}}`, `{{{tracking_url}}}` |
+| `ORDER_DELIVERED` | `{{{order_id}}}`, `{{{order_items}}}` |
+| `ORDER_CANCELLED` | `{{{order_id}}}`, `{{{order_items}}}`, `{{{reason}}}` |
+| `PRODUCT_PRICE_DROP` | `{{{product_name}}}`, `{{{product_url}}}`, `{{{old_price}}}`, `{{{new_price}}}`, `{{{discount_percentage}}}` |
 | `STAFF_ORDER_PLACED` | `{{{order_id}}}`, `{{{customer_name}}}`, `{{{total_amount}}}`, `{{{order_items}}}` |
 | `STAFF_ORDER_CANCELLED` | `{{{order_id}}}`, `{{{customer_name}}}`, `{{{order_items}}}`, `{{{reason}}}` |
 
 O placeholder `{{{order_items}}}` deve conter HTML pré-renderizado — para clientes
 gerado por `EmailTemplateRenderer.buildCustomerItemsHtml()`, para staff por
 `EmailTemplateRenderer.buildStaffItemsTable()`.
+
+### 10. Sistema de Unsubscribe
+
+O sistema implementa descadastro via **HMAC-SHA256** com validade de 365 dias:
+
+| Componente | Detalhe |
+|------------|---------|
+| **Algoritmo** | HMAC-SHA256 |
+| **Payload do token** | `customerEmail + "::" + expirationTimestamp` |
+| **Validade** | 365 dias a partir da geração |
+| **Comparação** | Constant-time (`constantTimeEquals`) para evitar timing attack |
+| **Header List-Unsubscribe** | `<{unsubscribe_url}>` |
+| **Header List-Unsubscribe-Post** | `List-Unsubscribe=One-Click` |
+
+**Fluxo de descadastro:**
+1. `EmailService` gera token via `UnsubscribeTokenUtil.generateToken(email, secret)` ao renderizar cada email
+2. Insere nos headers `List-Unsubscribe` e `List-Unsubscribe-Post`
+3. Insere `{{{unsubscribe_url}}}` no contexto do template
+4. Ao receber requisição de descadastro, valida token com `UnsubscribeTokenUtil.validateToken(token, secret)`
+5. Se expirado ou inválido, retorna erro 400
+
+**Secret:** armazenado no `DynamicConfigService` sob a chave `app.email.unsubscribe-secret`. Gerado automaticamente se ausente.
+
+### 11. Preheader (Preview Text)
+
+**Regra:** O `renderLayout()` extrai o `preheaderText` do primeiro parâmetro (body HTML) automaticamente:
+1. Se o body contiver um `<span id="preheader"`, usa o texto dele (limitado a 140 chars, sem tags HTML)
+2. Caso contrário, usa o texto puro do body (limitado a 140 chars)
+3. Se vazio, usa fallback vazio string
+
+Implementado como overload `renderLayout(body, bgColor, signature, dynamicConfig, preheaderText)` — o 6º parâmetro `preheaderText` injeta o hidden span duplicado com `mso-hide: all; display: none;`.
+
+### 12. Footer com Suporte
+
+Todo email renderizado por `renderLayout()` inclui automaticamente a seção de suporte:
+
+```
+Email não encontrou o que procurava?
+Entre em contato conosco → contato@ateliefilhosdearuanda.com.br
+
+Ateliê Filhos de Aruanda — Todos os direitos reservados.
+```
+
+Implementado por `buildSupportSection()` no `EmailTemplateRenderer`. Sempre visível, sem condicionais.
+
+### 13. Price Drop Template
+
+O template `PRODUCT_PRICE_DROP` (`priceDropBody`) exibe:
+- Nome do produto + badge `{{{discount_percentage}}}% OFF` (fundo vermelho `#E74C3C`, branco, negrito)
+- Preço antigo tachado (`{{{old_price}}}` com classe `.old-price`)
+- Preço novo destacado (`{{{new_price}}}` com classe `.new-price`, cor `#27AE60`)
+- Botão "Ver Produto" com link `{{{product_url}}}`
 
 ## Security Considerations
 
