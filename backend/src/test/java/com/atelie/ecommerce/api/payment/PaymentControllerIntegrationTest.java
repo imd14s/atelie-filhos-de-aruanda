@@ -51,14 +51,14 @@ public class PaymentControllerIntegrationTest {
 
 		CheckoutItemRequest item = new CheckoutItemRequest(productId, variantId, 1);
 CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua Teste", "123", null, "Bairro", "Cidade",
-                "SP", "01000-000", new BigDecimal("15.00"), "correios", "MELHOR_ENVIO", "SEDEX");
+                "SP", "01000-000", new BigDecimal("15.00"), "correios", "MELHOR_ENVIO", "SEDEX", null);
 
 		CheckoutProcessRequest request = new CheckoutProcessRequest("Test User", "test@test.com", "pix", null, null,
 				null, "12345678909", "CPF", 1, List.of(item), shipping, null, BigDecimal.ZERO, false, null, null, null,
 				null, null, "11999998888", null);
 
 		CheckoutResult.PaymentInfo paymentInfo = new CheckoutResult.PaymentInfo("pending", "MERCADOPAGO", "pay-123",
-				"pix-raw-data", null, null, null, 1, null);
+				"pix-raw-data", null, null, null, 1, null, null);
 		CheckoutResult result = new CheckoutResult(UUID.randomUUID(), "PENDING", paymentInfo);
 
 		when(checkoutService.processCheckout(any(com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.class),

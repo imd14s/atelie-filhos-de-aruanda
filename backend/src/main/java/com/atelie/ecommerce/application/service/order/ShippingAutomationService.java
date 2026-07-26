@@ -3,40 +3,70 @@ package com.atelie.ecommerce.application.service.order;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 import com.atelie.ecommerce.domain.shipping.gateway.ShippingGateway;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Service
+@Transactional
 public class ShippingAutomationService {
 
 	private static final Logger log = LoggerFactory.getLogger(ShippingAutomationService.class);
+	private static final ObjectMapper MAPPER = new ObjectMapper();
 
 	private final ShippingGateway shippingGateway;
 	private final DynamicConfigService configService;
 	private final OrderRepository orderRepository;
+	private final ServiceProviderConfigGateway providerConfigGateway;
+
+	@Value("${app.melhorenvio.seller-cep:}")
+	private String defaultSellerCep;
 
 	public ShippingAutomationService(ShippingGateway shippingGateway, DynamicConfigService configService,
-			OrderRepository orderRepository) {
+			OrderRepository orderRepository, ServiceProviderConfigGateway providerConfigGateway) {
 		this.shippingGateway = shippingGateway;
 		this.configService = configService;
 		this.orderRepository = orderRepository;
+		this.providerConfigGateway = providerConfigGateway;
 	}
 
+	/**
+	 * Convenience method for backward compatibility. Defaults to automatic mode
+	 * (post-payment invocation).
+	 */
 	public void automateShipping(Order order) {
+		automateShipping(order, true);
+	}
+
+	/**
+	 * Executes the shipping automation pipeline (addToCart → checkout → generate
+	 * → print → fetchTracking). Called both automatically (post-payment) and
+	 * manually (admin button).
+	 *
+	 * @param order       the order to process
+	 * @param isAutomatic true when called automatically after payment;
+	 *                    false when called manually by the admin
+	 */
+	public void automateShipping(Order order, boolean isAutomatic) {
 		if (com.atelie.ecommerce.domain.order.model.OrderStatus.PAID != order.getStatus()) {
 			log.info("Pedido {} com status {}. Automação de frete aguardando confirmação de pagamento.", order.getId(),
 					order.getStatus());
 			return;
 		}
 
-		if (!"Melhor Envio".equalsIgnoreCase(order.getShippingProvider())) {
+		if (!"MELHOR_ENVIO".equalsIgnoreCase(order.getShippingProvider())) {
 			log.info("Provedor de frete {} não suporta automação automática.", order.getShippingProvider());
 			return;
 		}
@@ -51,10 +81,14 @@ public class ShippingAutomationService {
 			return;
 		}
 
-		boolean automationEnabled = configService.getBoolean("MELHOR_ENVIO_AUTOMATION_ENABLED", false);
-		if (!automationEnabled) {
-			log.info("Automação de frete desativada por configuração (MELHOR_ENVIO_AUTOMATION_ENABLED=false).");
-			return;
+		// Only check autoGenerateLabel flag when called from the automatic
+		// post-payment flow. Manual generation (admin button) always proceeds.
+		if (isAutomatic) {
+			boolean autoGenerateLabel = isAutoGenerateLabelEnabled();
+			if (!autoGenerateLabel) {
+				log.info("Automação de frete desativada (autoGenerateLabel=false).");
+				return;
+			}
 		}
 
 		try {
@@ -66,7 +100,17 @@ public class ShippingAutomationService {
 				Map<String, Object> defaultSeller = new HashMap<>();
 				defaultSeller.put("name", "Ateliê Filhos de Aruanda");
 				defaultSeller.put("email", "contato@ateliefilhosdearuanda.com.br");
-				defaultSeller.put("cep", "");
+				defaultSeller.put("cep", defaultSellerCep);
+				defaultSeller.put("phone", "");
+				defaultSeller.put("document", "");
+				defaultSeller.put("address", "");
+				defaultSeller.put("number", "");
+				defaultSeller.put("district", "");
+				defaultSeller.put("city", "");
+				defaultSeller.put("state", "");
+				defaultSeller.put("company_document", "");
+				defaultSeller.put("state_register", "ISENTO");
+				defaultSeller.put("shippingModel", "DCE");
 
 				var sellerData = configService.getMap("MELHOR_ENVIO_SELLER", defaultSeller);
 				
@@ -93,12 +137,18 @@ public class ShippingAutomationService {
 				if (success) {
 					log.info("Etiqueta comprada para o pedido {}", order.getId());
 
-					// 2. Gerar Impressão / PDF
+					// 3. Gerar etiqueta (passo obrigatório antes da impressão)
+					shippingGateway.generateLabel(order.getShippingIdExternal());
+
+					// 4. Gerar URL de impressão
 					shippingGateway.generateLabelUrl(order.getShippingIdExternal()).ifPresent(order::setLabelUrlMe);
+
+					// 5. Capturar tracking code
+					shippingGateway.fetchTrackingCode(order.getShippingIdExternal()).ifPresent(order::setTrackingCode);
 				}
 			}
 
-			// 3. Definir expiração conforme política (Default 30 dias)
+			// 6. Definir expiração conforme política (Default 30 dias)
 			long retentionDays = configService.getLong("DOCUMENT_RETENTION_DAYS", 30L);
 			order.setDocumentExpiryDate(OffsetDateTime.now().plusDays(retentionDays));
 
@@ -106,6 +156,33 @@ public class ShippingAutomationService {
 
 		} catch (Exception exception) {
 			log.error("Falha na automação de frete para o pedido {}: {}", order.getId(), exception.getMessage());
+			if (!isAutomatic) {
+				throw exception;
+			}
+		}
+	}
+
+	private boolean isAutoGenerateLabelEnabled() {
+		try {
+			Optional<String> configJson = providerConfigGateway.findConfigJson("MELHOR_ENVIO", "PRODUCTION");
+			if (configJson.isEmpty()) {
+				log.info("Config do Melhor Envio não encontrada. Automação desativada.");
+				return false;
+			}
+			Map<String, Object> config = MAPPER.readValue(configJson.get(),
+					new TypeReference<Map<String, Object>>() {});
+			Object value = config.get("autoGenerateLabel");
+			if (value instanceof Boolean boolValue) {
+				return boolValue;
+			}
+			if (value instanceof String strValue) {
+				return Boolean.parseBoolean(strValue);
+			}
+			log.info("autoGenerateLabel não configurado no provider config. Automação desativada.");
+			return false;
+		} catch (Exception exception) {
+			log.error("Erro ao ler autoGenerateLabel do provider config: {}", exception.getMessage());
+			return false;
 		}
 	}
 }

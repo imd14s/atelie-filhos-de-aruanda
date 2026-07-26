@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, User as UserIcon, Pencil, X } from 'lucide-react';
+import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, User as UserIcon, Pencil, Trash2 } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
@@ -15,6 +15,7 @@ import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
 import { renderCustomerReviewsOptIn, estimatedDeliveryDate } from '../utils/googleCustomerReviews';
 import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
+import Breadcrumbs from '../components/Breadcrumbs';
 import { useMercadoPago } from '../hooks/useMercadoPago';
 import CheckoutCardForm, { CheckoutCardFormHandle } from '../components/checkout/CheckoutCardForm';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
@@ -28,8 +29,7 @@ import { useToast } from '../context/ToastContext';
 
 interface CheckoutFormData {
     email: string;
-    nome: string;
-    sobrenome: string;
+    nomeCompleto: string;
     tipoDocumento: 'CPF' | 'CNPJ';
     documento: string;
     cep: string;
@@ -80,14 +80,15 @@ const CheckoutPage: React.FC = () => {
     const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
     const [couponError, setCouponError] = useState<string>('');
     const [validatingCoupon, setValidatingCoupon] = useState<boolean>(false);
+    const [showCouponSuccess, setShowCouponSuccess] = useState<boolean>(false);
+    const couponSuccessTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
     // Simplificado para evitar parse repetitivo
     const user: Partial<User> = JSON.parse(localStorage.getItem('user') || '{}');
 
     const [formData, setFormData] = useState<CheckoutFormData>({
         email: user.email || '',
-        nome: user.name?.split(' ')[0] || '',
-        sobrenome: user.name?.split(' ').slice(1).join(' ') || '',
+        nomeCompleto: user.name || '',
         cep: cep || '',
         rua: '',
         numero: '',
@@ -160,6 +161,32 @@ const CheckoutPage: React.FC = () => {
   const totalWithInterest = total + installmentInterest;
 
     /**
+     * Atualiza a quantidade de um item no carrinho.
+     * Valida limites (1-99) e atualiza o estado local.
+     */
+    const updateCartItemQuantity = async (productId: string, newQty: number, variantId: string) => {
+        if (newQty < 1 || newQty > 99) return;
+        try {
+            const updated = await cartService.updateQuantity(productId, newQty, variantId);
+            setCart(updated);
+        } catch (error) {
+            console.error('[CheckoutPage] Error updating quantity:', error);
+        }
+    };
+
+    /**
+     * Remove um item do carrinho por productId e variantId.
+     */
+    const removeCartItem = async (productId: string, variantId: string) => {
+        try {
+            const updated = await cartService.remove(productId, variantId);
+            setCart(updated);
+        } catch (error) {
+            console.error('[CheckoutPage] Error removing item:', error);
+        }
+    };
+
+    /**
      * Calcula opções de frete para o CEP informado e ajusta o frete atualmente selecionado.
      * Espera: string CEP (>= 8 dígitos) e lê itens do cart via cartService.
      * Retorna: void (atualiza shippingOptions, currentShipping e configMissing.shipping).
@@ -187,7 +214,7 @@ const CheckoutPage: React.FC = () => {
 
             setCurrentShipping(prevShipping => {
                 if (prevShipping) {
-                    const stillAvailable = displayOptions.find(order => order.provider === prevShipping.provider);
+                    const stillAvailable = displayOptions.find(order => order.id === prevShipping.id);
                     return stillAvailable ?? null;
                 }
                 return displayOptions.length > 0 ? displayOptions[0] : null;
@@ -249,12 +276,10 @@ const CheckoutPage: React.FC = () => {
         }
 
         if (checkoutUser.id) {
-            const nameParts = checkoutUser.name ? checkoutUser.name.split(' ') : [];
             setFormData(prev => ({
                 ...prev,
                 email: checkoutUser.email || prev.email,
-                nome: nameParts[0] || prev.nome,
-                sobrenome: nameParts.slice(1).join(' ') || prev.sobrenome,
+                nomeCompleto: checkoutUser.name || prev.nomeCompleto,
                 telefone: checkoutUser.cellphone || prev.telefone,
                 tipoDocumento: (checkoutUser.documentType as 'CPF' | 'CNPJ') || prev.tipoDocumento,
                 documento: checkoutUser.document || prev.documento
@@ -265,12 +290,15 @@ const CheckoutPage: React.FC = () => {
                 setSavedAddresses(addresses);
                 if (addresses.length > 0) {
                     setIsAddingNewAddress(false);
-                    // Seleciona o padrão se existir, senão o primeiro
-                    const defaultAddress = addresses.find((addr) => addr.isDefault);
-                    if (defaultAddress) {
-                        handleSelectAddress(defaultAddress);
-                    } else {
-                        handleSelectAddress(addresses[0]);
+                    // Quando o CEP vem do CartDrawer via state, NÃO auto-seleciona
+                    // endereço salvo para evitar request duplicado de frete.
+                    if (!cep) {
+                        const defaultAddress = addresses.find((addr) => addr.isDefault);
+                        if (defaultAddress) {
+                            handleSelectAddress(defaultAddress);
+                        } else {
+                            handleSelectAddress(addresses[0]);
+                        }
                     }
                 }
 
@@ -489,6 +517,26 @@ const handleRemoveCoupon = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subtotal, cart.length, appliedCoupon?.code, formData.metodoPagamento]);
 
+  // Auto-hide do banner de sucesso do cupom após 4 segundos
+  useEffect(() => {
+    if (appliedCoupon && !couponError) {
+      setShowCouponSuccess(true);
+      if (couponSuccessTimeoutRef.current) {
+        clearTimeout(couponSuccessTimeoutRef.current);
+      }
+      couponSuccessTimeoutRef.current = setTimeout(() => {
+        setShowCouponSuccess(false);
+      }, 4000);
+    } else {
+      setShowCouponSuccess(false);
+    }
+    return () => {
+      if (couponSuccessTimeoutRef.current) {
+        clearTimeout(couponSuccessTimeoutRef.current);
+      }
+    };
+  }, [appliedCoupon, couponError]);
+
     const handleInputChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = event.target;
 
@@ -649,7 +697,7 @@ const handleRemoveCoupon = () => {
             const order: CreateOrderData = {
                 items: cart.map((cartItem) => ({ productId: cartItem.id, quantity: cartItem.quantity, variantId: cartItem.variantId })),
                 email: formData.email,
-                customerName: `${formData.nome} ${formData.sobrenome}`,
+                customerName: formData.nomeCompleto,
                 shippingAddress: {
                     street: formData.rua,
                     number: formData.numero,
@@ -663,7 +711,8 @@ const handleRemoveCoupon = () => {
         serviceId: currentShipping?.id ?? currentShipping?.provider,
         providerCode: currentShipping?.providerCode,
         price: currentShipping?.price,
-        serviceName: currentShipping?.name
+        serviceName: currentShipping?.name,
+        quoteId: currentShipping?.quoteId
       },
                 paymentMethod: formData.metodoPagamento,
                 saveCard: formData.saveCard,
@@ -839,10 +888,7 @@ const handleRemoveCoupon = () => {
             )}
 
             <div className="max-w-7xl mx-auto">
-                <Link to="/" aria-label="Voltar para a página inicial" className="inline-flex items-center gap-2 text-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)] transition-colors mb-12">
-                    <ChevronLeft size={16} aria-hidden="true" />
-                    <span className="font-lato text-[10px] uppercase tracking-widest">Voltar</span>
-                </Link>
+                <Breadcrumbs />
 
                 <div className="flex flex-col lg:flex-row gap-16">
                     {/* Formulário */}
@@ -874,23 +920,13 @@ const handleRemoveCoupon = () => {
                                         />
                                     </div>
                                 </div>
-                                <div className="md:col-span-6 space-y-1.5 group">
+                                <div className="md:col-span-12 space-y-1.5 group">
                                     <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">
-                                        Nome
+                                        Nome Completo
                                     </label>
                                     <input
-                                        type="text" name="nome" required placeholder="Seu nome"
-                                        value={formData.nome} onChange={handleInputChange}
-                                        className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
-                                    />
-                                </div>
-                                <div className="md:col-span-6 space-y-1.5 group">
-                                    <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">
-                                        Sobrenome
-                                    </label>
-                                    <input
-                                        type="text" name="sobrenome" required placeholder="Seu sobrenome"
-                                        value={formData.sobrenome} onChange={handleInputChange}
+                                        type="text" name="nomeCompleto" required placeholder="Seu nome completo"
+                                        value={formData.nomeCompleto} onChange={handleInputChange}
                                         className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
                                     />
                                 </div>
@@ -1276,27 +1312,65 @@ const handleRemoveCoupon = () => {
                                 <div className="space-y-6">
                                     {cart.map((item, index) => (
                                         <div
-                                            key={index}
-                                            onClick={() => navigate(buildProductPath(item.slug))}
-                                            className="flex justify-between items-start gap-4 group cursor-pointer hover:bg-gray-50 p-2 -mx-2 rounded transition-colors"
+                                            key={`${item.id}-${item.variantId}-${index}`}
+                                            className="flex gap-4 group hover:bg-gray-50 p-2 -mx-2 rounded transition-colors"
                                         >
-                                            <div className="flex gap-4">
-                                                <div className="w-12 h-16 bg-[#F7F7F4] overflow-hidden flex-shrink-0 block">
-                                                    <img
-                                                        src={getImageUrl(resolveMainMedia({ images: item.images || [] }))}
-                                                        alt={item.name}
-                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                                        onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { event.currentTarget.src = '/images/default.webp'; }}
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <p className="font-lato text-[11px] font-bold text-[#0f2A44] uppercase line-clamp-2 group-hover:underline decoration-1 underline-offset-2">{item.name}</p>
-                                                    <p className="font-lato text-[10px] text-[#0f2A44]/40">Qtd: {item.quantity}</p>
+                                            <div
+                                                onClick={() => navigate(buildProductPath(item.slug))}
+                                                className="w-12 h-16 bg-[#F7F7F4] overflow-hidden flex-shrink-0 block cursor-pointer"
+                                            >
+                                                <img
+                                                    src={getImageUrl(resolveMainMedia({ images: item.images || [] }))}
+                                                    alt={item.name}
+                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                                    onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { event.currentTarget.src = '/images/default.webp'; }}
+                                                />
+                                            </div>
+                                            <div className="flex-1 flex flex-col min-w-0">
+                                                <p
+                                                    onClick={() => navigate(buildProductPath(item.slug))}
+                                                    className="font-lato text-[11px] font-bold text-[#0f2A44] uppercase line-clamp-2 group-hover:underline decoration-1 underline-offset-2 cursor-pointer"
+                                                >
+                                                    {item.name}
+                                                </p>
+                                                {(item.color || item.size) && (
+                                                    <p className="font-lato text-[10px] text-[#0f2A44]/50 mt-0.5">
+                                                        {item.color && <span>Cor: {item.color}</span>}
+                                                        {item.color && item.size && <span> &middot; </span>}
+                                                        {item.size && <span>Tam: {item.size}</span>}
+                                                    </p>
+                                                )}
+                                                <div className="flex items-center justify-between mt-auto pt-1">
+                                                    <div
+                                                        className="flex items-center border border-[#0f2A44]/10 bg-white"
+                                                        onClick={(event) => event.stopPropagation()}
+                                                    >
+                                                        <button
+                                                            onClick={() => updateCartItemQuantity(item.id, item.quantity - 1, item.variantId)}
+                                                            className="px-2 py-0.5 text-[#0f2A44] hover:bg-gray-100 transition-colors text-xs"
+                                                            aria-label={`Diminuir quantidade de ${item.name}`}
+                                                        >-</button>
+                                                        <span className="px-2 text-[10px] font-lato" aria-live="polite">{item.quantity}</span>
+                                                        <button
+                                                            onClick={() => updateCartItemQuantity(item.id, item.quantity + 1, item.variantId)}
+                                                            className="px-2 py-0.5 text-[#0f2A44] hover:bg-gray-100 transition-colors text-xs"
+                                                            aria-label={`Aumentar quantidade de ${item.name}`}
+                                                        >+</button>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="font-lato text-xs text-[#0f2A44] whitespace-nowrap">
+                                                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.price * item.quantity)}
+                                                        </span>
+                                                        <button
+                                                            onClick={(event) => { event.stopPropagation(); removeCartItem(item.id, item.variantId); }}
+                                                            className="text-[#0f2A44]/30 hover:text-red-800 transition-colors p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded"
+                                                            aria-label={`Remover ${item.name}`}
+                                                        >
+                                                            <Trash2 size={14} />
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             </div>
-                                            <span className="font-lato text-xs text-[#0f2A44] whitespace-nowrap pt-1">
-                                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.price * item.quantity)}
-                                            </span>
                                         </div>
                                     ))}
                                 </div>
@@ -1319,26 +1393,53 @@ const handleRemoveCoupon = () => {
                                         <span>{currentShipping ? (currentShipping.free ? <span className="text-green-600">Grátis</span> : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(currentShipping.price)) : '—'}</span>
                                     </div>
 
-                                    {appliedCoupon && (
-                                        <div className="flex flex-col gap-1 border-b border-[#0f2A44]/5 pb-3">
-                                            <div className="flex justify-between text-green-600 font-lato text-xs font-bold">
-                                                <span>Desconto ({appliedCoupon.code})</span>
-                                                <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(discount)}</span>
-                                            </div>
-                                            {appliedCoupon.validProductIds && appliedCoupon.validProductIds.length > 0 && (
-                                                <span className="text-[9px] text-[#C9A24D] uppercase tracking-wider font-bold">
-                                                    * Desconto aplicado a itens específicos
-                                                </span>
-                                            )}
-                                        </div>
-                                    )}
+                                    {(() => {
+                                        const hasCoupon = !!appliedCoupon;
+                                        const hasPix = !!user.id && effectivePixDiscountPercent > 0 && formData.metodoPagamento === 'pix';
 
-                                    {user.id && effectivePixDiscountPercent > 0 && formData.metodoPagamento === 'pix' && (
-                                        <div className="flex justify-between text-green-600 font-lato text-xs font-bold">
-                                            <span>Desconto Pix ({effectivePixDiscountPercent}%)</span>
-                                            <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pixDiscount)}</span>
-                                        </div>
-                                    )}
+                                        if (hasCoupon && hasPix) {
+                                            return (
+                                                <div className="flex flex-col gap-1 border-b border-[#0f2A44]/5 pb-3">
+                                                    <div className="flex justify-between text-green-600 font-lato text-xs font-bold">
+                                                        <span>Desconto ({appliedCoupon.code} + Pix ({effectivePixDiscountPercent}%))</span>
+                                                        <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(discount + pixDiscount)}</span>
+                                                    </div>
+                                                    {appliedCoupon.validProductIds && appliedCoupon.validProductIds.length > 0 && (
+                                                        <span className="text-[9px] text-[#C9A24D] uppercase tracking-wider font-bold">
+                                                            * Desconto aplicado a itens específicos
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            );
+                                        }
+
+                                        if (hasCoupon) {
+                                            return (
+                                                <div className="flex flex-col gap-1 border-b border-[#0f2A44]/5 pb-3">
+                                                    <div className="flex justify-between text-green-600 font-lato text-xs font-bold">
+                                                        <span>Desconto ({appliedCoupon.code})</span>
+                                                        <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(discount)}</span>
+                                                    </div>
+                                                    {appliedCoupon.validProductIds && appliedCoupon.validProductIds.length > 0 && (
+                                                        <span className="text-[9px] text-[#C9A24D] uppercase tracking-wider font-bold">
+                                                            * Desconto aplicado a itens específicos
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            );
+                                        }
+
+                                        if (hasPix) {
+                                            return (
+                                                <div className="flex justify-between text-green-600 font-lato text-xs font-bold">
+                                                    <span>Desconto Pix ({effectivePixDiscountPercent}%)</span>
+                                                    <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pixDiscount)}</span>
+                                                </div>
+                                            );
+                                        }
+
+                                        return null;
+                                    })()}
 
         <div className="flex justify-between text-[#0f2A44] font-lato text-lg font-bold pt-4 border-t border-[#0f2A44]/5">
           <span>Total</span>
@@ -1394,43 +1495,31 @@ const handleRemoveCoupon = () => {
 
 {/* Cupom */}
 <div className="pt-4 border-t border-[#0f2A44]/5">
-  {appliedCoupon && !couponError ? (
-    <div className="flex items-center justify-between gap-3 bg-green-50 border border-green-200 px-4 py-3 animate-in fade-in">
-      <div className="flex items-center gap-2 min-w-0">
-        <CheckCircle size={14} className="text-green-600 shrink-0" />
-        <span className="text-[10px] text-green-700 font-bold uppercase tracking-wider truncate">
-          {appliedCoupon.code}
-        </span>
-        <span className="text-[10px] text-green-600 font-lato">
-          — {appliedCoupon.type === 'PERCENTAGE' || appliedCoupon.discountType === 'PERCENTAGE'
-            ? `${appliedCoupon.value}% off`
-            : `R$ ${appliedCoupon.value.toFixed(2)} off`}
-        </span>
-      </div>
-      <button
-        onClick={handleRemoveCoupon}
-        aria-label="Remover cupom"
-        title="Remover cupom"
-        className="text-green-600 hover:text-red-500 transition-colors shrink-0 p-1"
-      >
-        <X size={16} />
-      </button>
+  {appliedCoupon && !couponError && showCouponSuccess ? (
+    <div className="flex items-center gap-2 bg-green-50 border border-green-200 px-4 py-3 animate-in fade-in">
+      <CheckCircle size={14} className="text-green-600 shrink-0" />
+      <span className="text-[11px] text-green-700 font-bold">
+        Cupom aplicado! {appliedCoupon.type === 'PERCENTAGE' || appliedCoupon.discountType === 'PERCENTAGE'
+          ? `${appliedCoupon.value}% de desconto no seu pedido.`
+          : `R$ ${appliedCoupon.value.toFixed(2)} de desconto no seu pedido.`}
+      </span>
     </div>
   ) : (
     <div className="flex gap-2">
       <input
         type="text"
         placeholder="CUPOM DE DESCONTO"
-        value={couponCode}
+        value={appliedCoupon ? appliedCoupon.code : couponCode}
         onChange={(event) => setCouponCode(event.target.value.toUpperCase())}
-        className="flex-1 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-[10px] outline-none focus:border-[var(--dourado-suave)] uppercase"
+        disabled={!!appliedCoupon}
+        className="flex-1 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-[10px] outline-none focus:border-[var(--dourado-suave)] uppercase disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed"
       />
       <button
-        onClick={handleApplyCoupon}
-        disabled={validatingCoupon || !couponCode}
+        onClick={appliedCoupon ? handleRemoveCoupon : handleApplyCoupon}
+        disabled={appliedCoupon ? validatingCoupon : validatingCoupon || !couponCode}
         className="bg-[var(--azul-profundo)] text-white px-4 py-3 font-lato text-[10px] uppercase tracking-widest hover:bg-[var(--dourado-suave)] transition-all disabled:opacity-30"
       >
-        {validatingCoupon ? <Loader2 size={14} className="animate-spin" /> : 'Aplicar'}
+        {validatingCoupon ? <Loader2 size={14} className="animate-spin" /> : appliedCoupon ? 'Remover' : 'Aplicar'}
       </button>
     </div>
   )}
@@ -1460,7 +1549,7 @@ const handleRemoveCoupon = () => {
                                             loading ||
                                             !currentShipping ||
                                             !formData.email ||
-                                            !formData.nome ||
+                                            !formData.nomeCompleto ||
                                             !formData.documento ||
                                             Object.keys(formErrors).length > 0 ||
                                             (formData.metodoPagamento === 'card' && isAddingNewCard && !isConfigured)

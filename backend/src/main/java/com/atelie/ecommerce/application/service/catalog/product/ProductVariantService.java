@@ -17,12 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
 import com.atelie.ecommerce.application.dto.catalog.product.UpdateVariantRequest;
-import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
@@ -42,7 +40,6 @@ public class ProductVariantService {
 	private final JpaProductRepository productRepository;
 	private final JpaProductVariantRepository variantRepository;
 	private final GtinGeneratorService gtinGenerator;
-	private final InventoryService inventoryService;
 	private final ProductPersistenceMapper persistenceMapper;
 	private final SecurityValidator securityValidator;
 	private final MediaCleanupRegistrar mediaCleanupRegistrar;
@@ -97,18 +94,29 @@ public class ProductVariantService {
 				.sku(variantSku)
 				.gtin(gtin)
 				.price(price)
+				.originalPrice(request.originalPrice())
 				.stock(stock)
 				.color(request.color())
 				.size(request.size())
+				.title(request.title())
+				.description(request.description())
+				.weight(request.weight())
+				.height(request.height())
+				.width(request.width())
+				.length(request.length())
 				.active(true)
 				.build();
 		variant.setSlug(slugGenerator.generate(variant.getTitle(), request.color(), request.size(), null, null));
 
 		ProductVariantEntity saved = variantRepository.save(variant);
 
-		if (stock > 0) {
-			inventoryService.addMovement(saved.getId(), MovementType.IN, stock, "Estoque inicial da variante",
-					"ProductVariantService");
+		// Sincroniza mídia se fornecida na criação
+		if (request.media() != null && !request.media().isEmpty()) {
+			List<UpdateVariantRequest.MediaItem> updateMedia = request.media().stream()
+					.map(item -> new UpdateVariantRequest.MediaItem(item.url(), item.type(), item.isCover(), item.sortOrder()))
+					.toList();
+			syncMedia(saved, updateMedia);
+			variantRepository.save(saved);
 		}
 
 		return persistenceMapper.toDomainVariant(saved);
@@ -142,7 +150,7 @@ public class ProductVariantService {
    */
   @Transactional
   public ProductVariant update(UUID productId, UUID variantId, UpdateVariantRequest request) {
-    productRepository.findById(productId)
+    ProductEntity product = productRepository.findById(productId)
         .orElseThrow(() -> new NotFoundException("Product not found"));
 
     ProductVariantEntity variant = variantRepository.findByIdWithLock(variantId)
@@ -164,6 +172,7 @@ public class ProductVariantService {
     if (Boolean.TRUE.equals(request.isMain())) {
       variantRepository.resetMainVariant(productId);
       variant.setIsMain(true);
+      product.setParentVariantId(variantId);
     }
 
     if (request.title() != null) {
@@ -174,6 +183,9 @@ public class ProductVariantService {
     }
     if (request.price() != null) {
       variant.setPrice(request.price());
+    }
+    if (request.originalPrice() != null) {
+      variant.setOriginalPrice(request.originalPrice());
     }
     if (request.stock() != null) {
       variant.setStock(request.stock());
@@ -357,14 +369,28 @@ public class ProductVariantService {
 			productVariants.stream()
 					.filter(remaining -> !remaining.getId().equals(variantId))
 					.findFirst()
-					.ifPresent(nextMain -> nextMain.setIsMain(true));
+					.ifPresent(nextMain -> {
+						nextMain.setIsMain(true);
+						product.setParentVariantId(nextMain.getId());
+					});
 		}
 
 		List<String> mediaUrls = variantEntity.getMedia().stream()
 				.map(ProductMediaEntity::getUrl)
 				.toList();
 
-		variantRepository.delete(variantEntity);
+		// Direct SQL DELETE bypassing the persistence context. Using
+		// em.remove() + flush() here caused the row to stay in the DB because
+		// ProductEntity.variants has cascade=ALL, orphanRemoval=true and is
+		// LAZY. When flush() ran, Hibernate initialized the lazy collection
+		// from the DB and conflicted with the pending em.remove(), silently
+		// dropping the DELETE statement while still returning 204. A direct
+		// @Modifying @Query avoids the persistence context entirely and
+		// executes the DELETE SQL immediately against the database. The
+		// product_media rows linked to this variant are handled by the DB FK
+		// (ON DELETE SET NULL) and media files are removed after commit via
+		// mediaCleanupRegistrar.
+		variantRepository.deleteVariantById(variantId);
 
 		mediaCleanupRegistrar.scheduleCleanup(mediaUrls);
 	}

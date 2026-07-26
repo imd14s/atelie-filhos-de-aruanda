@@ -54,7 +54,7 @@ export function BlogListPage() {
         </div>
 
         <div className="flex flex-col lg:flex-row gap-8">
-          <div className="flex-1">
+          <div className="flex-1 order-2 lg:order-none">
             {loading ? (
               <div className="flex justify-center items-center h-64" data-testid="blog-loading">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--dourado-suave)]"></div>
@@ -81,7 +81,7 @@ export function BlogListPage() {
             )}
           </div>
 
-          <div className="w-full lg:w-80 space-y-8">
+          <div className="w-full lg:w-80 space-y-8 order-1 lg:order-none">
             <div className="bg-white p-6 rounded-sm shadow-sm border border-gray-100" data-testid="blog-categories-sidebar">
               <h3 className="text-lg font-playfair font-bold text-[var(--azul-profundo)] mb-5 flex items-center border-b border-gray-50 pb-2 uppercase tracking-wide" data-testid="blog-categories-title">
                 <Search className="w-4 h-4 mr-2 text-[var(--dourado-suave)]" /> Categorias

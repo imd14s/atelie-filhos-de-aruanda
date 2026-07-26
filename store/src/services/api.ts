@@ -93,7 +93,11 @@ const attemptRefresh = async (): Promise<boolean> => {
  * without an explicit user action is a UX anti-pattern (and was the bug
  * that produced the 401 loop in the first place).
  */
+let sessionAlreadyCleared = false;
+
 const clearLocalSessionAndNotify = (): void => {
+  if (sessionAlreadyCleared) return;
+  sessionAlreadyCleared = true;
   localStorage.removeItem('user');
   localStorage.removeItem('token');
   window.dispatchEvent(new Event('auth-changed'));
@@ -103,6 +107,14 @@ const clearLocalSessionAndNotify = (): void => {
       message: 'Sua sessão expirou. Faça login novamente quando quiser continuar.',
     },
   }));
+};
+
+/**
+ * Resets the session-cleared flag. Called after a successful token refresh
+ * or when the user logs in again.
+ */
+export const resetSessionFlag = (): void => {
+  sessionAlreadyCleared = false;
 };
 
 api.interceptors.response.use(
@@ -118,6 +130,7 @@ api.interceptors.response.use(
       originalRequest._retriedAfterRefresh = true;
       const refreshed = await attemptRefresh();
       if (refreshed) {
+        resetSessionFlag();
         return api.request(originalRequest);
       }
       clearLocalSessionAndNotify();

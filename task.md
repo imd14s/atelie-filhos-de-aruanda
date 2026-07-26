@@ -1,210 +1,1021 @@
-#  Feature aruanda_versão_0.4
+# mobile
 
-# fase 1 (CONCLUÍDA ✅)
-todas essas atualizações voce tem permissão para atualizar os tests.
-[x] caso a variavel não contenha cor ou tamanho, o tamanho default, unico, cor não tem default pois o produto não tem cor predominante logo é um campo descartado, o slug fica com titulo + tamanho, é imposivel produtos cor, tamaho e tituros iguais, verificar se a logica do projeto condiz com isso.
-[x] corrigir as url para padrão portugues manter em ingles apenas palaves que ja foram adotadas como login, cookies, etc.
-[x] busca urls que não estão usando slog como caminho e corrigir ex: categorias esta usando id na url.
-[x] melhorar a busca serch para encontra produtos quando digitado saia roza, encontra mesmo que não contenho roza no titulo porem tem na cor mesma logica pelo tamanho, em outras paravras adicionar o titulo da variavel, cor e tamanho no include da busca do heard.
-[x] na fita e em todos os lugares que fala do frete gratis e informa o servico de frete, J3 Flex remova o nome J3 flex exemplo: de:Frete Grátis para regiões selecionadas com J3 Flex . para: Frete Grátis para regiões selecionadas.
+Diagnosticar problemas de desempenho
+69
+Desempenho
+93
+Acessibilidade
+77
+Práticas recomendadas
+100
+SEO
+2/3
+Navegação agêntica
+69
+FCP
++9
+LCP
++0
+TBT
++30
+CLS
++25
+SI
++5
+Desempenho
+Os valores são estimados e podem variar. O índice de desempenho é calculado diretamente por essas métricas.Ver calculadora.
+0–49
+50–89
+90–100
+Final Screenshot
 
-[x] o carrinho deve conte a mesma logica de frete gratis. quando tiver disponibilidade da j3 flex exibir a barra de progresso caso não tenha chegado na meta, exibir com a mensagem, caso tenha chegado exibr o valor correto gratis, não o valor 0,00, quando o valor total alterar devido adicionar ou remover produto o frete deve ser recaulculado.
+Métricas
+Abrir visualização
+First Contentful Paint
+1,7 s
+Largest Contentful Paint
+22,6 s
+Total Blocking Time
+0 ms
+Cumulative Layout Shift
+0
+Speed Index
+5,8 s
+Captured at 24 de jul. de 2026, 14:49 BRT
+Moto G Power emulado with Lighthouse 13.4.0
+Sessão de uma única página
+Carregamento inicial da página
+Limitação lenta de 4G
+Using HeadlessChromium 149.0.7827.155 with lr
+Ver Treemap
+Screenshot
+Screenshot
+Screenshot
+Screenshot
+Screenshot
+Screenshot
+Screenshot
+Screenshot
+Mostrar auditorias relevantes para:
 
+All
 
-[x] as url das categorias devem ser montadas com slug não com id.
+FCP
 
-[x] iniciar uma auditoria nos tests referente aos cupoms para identificar se ha tests com falso possitios, tests com construção fraca, tests que mockan muitos dados e não valida a logica e conta. (achados na seção "Auditoria de cupom — achados" abaixo)
+LCP
 
-[x] modificar o metodo de cobra disconto agora os discontos devem ser somados para poder ser discontado, ex: pix 5% bemvindo 25% disconto de 30%. (branch fix/desconto-aditivo — backend.sh + FE jest/tsc verdes; aguardando merge)
-    - Hoje o desconto é COMPOSTO, não somado: PIX incide sobre (subtotal − cupom). `CouponDiscountPolicy` define `MAX_TOTAL_DISCOUNT_PERCENT = 0.2875` (0.25 + 0.05*0.75) e o FE (`store/src/utils/checkoutCalculations.ts:calculatePixDiscount`) usa `base = subtotal − couponDiscount`.
-    - Novo comportamento: descontos ADITIVOS → cupom 25% + PIX 5% = 30% sobre o subtotal cheio.
-    - Pontos a alterar (fonte de verdade = backend): (1) `CouponDiscountPolicy.MAX_TOTAL_DISCOUNT_PERCENT` 0.2875 → 0.30 e `calculateEffectiveCap` (PIX deixa de multiplicar por 0.75); (2) `formatCapPercent` "28,75%" → "30%"; (3) a conta de cobrança real em `OrderService.createOrder` (PIX sobre subtotal, não sobre subtotal−cupom); (4) FE `calculatePixDiscount` (base = subtotal cheio); (5) atualizar testes que travam 28,75%: `CouponServiceDDTTest.DiscountCapDDT` e `checkoutCalculations.test.ts`.
+TBT
 
-# Auditoria de cupom — achados (2026-06-09)
-Crivo: (a) falso positivo — passa pelo motivo errado; (b) construção fraca — assere pouco/tautologia; (c) over-mock — a regra real nunca roda; (d) rótulo falso — [SI]/[SA] sem o ataque correspondente.
-> Todos os 12 corrigidos na branch `fix/coupon-tests-audit` (125/125 nas 7 classes tocadas; backend.sh verde; mergeada na dev em 2026-06-10).
-
-## 🔴 Crítico — a regra real nunca executa / conta não validada
-[x] C1. `backend/.../api/marketing/CouponDDTTest.java:49-91` — controller test com regras de negócio INVENTADAS ("Desconto não pode ser maior que 100%", "Cupom expirado", "Valor mínimo de compra não atingido"…) que não existem no `CouponService`; o serviço é `@MockBean` devolvendo os resultados fabricados → assere que o mock devolve o que mandaram. `expectedHttpStatus` sempre 200 (decorativo); `$.discountAmount` só `.exists()`.
-[x] C2. `backend/.../service/subscription/SubscriptionCouponServiceDDTTest.java:69-73` — o teste calcula `isValid` no próprio corpo e faz `when(coupon.isValid()).thenReturn(isValid)`; o `SubscriptionCouponEntity.isValid()` de produção nunca executa (lógica reimplementada no teste).
-[x] C3. Desconto de cupom de AFILIADO sem asserção de valor — `AffiliateCouponServiceImpl.validate` calcula `cartTotal*%/100` (5% de 100 = 5,00); `AffiliateCouponServiceDDTTest.java:179-184` chama 5x e assere só `valid()`, nunca `discountAmount()`.
-[x] C4. `backend/.../service/marketing/CouponServiceTest.java:96-106` (`validate_Ddt`) — monta o cupom sem `type`/`value` → `calculateDiscount` retorna ZERO em todos os 15 cenários; o teste só checa `valid()`/`message()`, nunca a conta.
-
-## 🟡 Construção fraca — smoke test disfarçado de DDT
-[x] W1. `backend/.../api/marketing/CouponControllerTest.java:90-112` — mocka `CouponValidationResult` e o mapper, assere só `status().isOk()` + `verify`; não checa corpo (valid/discount/finalTotal). Os 3 cenários têm asserções idênticas.
-[x] W2. `backend/.../persistence/marketing/CouponRepositoryTest.java:62-70` — casos de erro esperam `Exception.class` (tipo mais amplo); passaria por qualquer falha, não prova que foi a CHECK constraint de valor.
-[x] W3. `SubscriptionCouponServiceDDTTest.java:249-263` (`generateCoupons`) — assere só `result.size()`; desconto (10%) e validade (30d) do plano nunca conferidos nos cupons gerados.
-
-## 🟠 Rótulo de segurança falso / tautologia
-[x] S1. `backend/.../domain/affiliate/model/AffiliateCouponDDTTest.java:143-152` ([SI]) — "teste XSS" com `code("TESTCODE")`, sem payload e sem asserção de XSS.
-[x] S2. `SubscriptionCouponServiceDDTTest.java:127-130` ([SI]) — SQLi/XSS com `couponExists=false` → só "não encontrado", igual a typo; repositório mockado, nenhuma defesa de injeção roda.
-[x] S3. `SubscriptionCouponServiceDDTTest.java:191-192` (T04 [SA]) — nome diz "bloquear cupom de outra assinatura" mas o teste espera sucesso (`isValid=true`).
-[x] S4. Campos decorativos nunca aseridos — `securityLevel`/`expectedErrorType` em `CouponServiceTest.java:90` e enum `SecurityLevel` em `SubscriptionCouponServiceDDTTest.java:38`. Efeito: em `CouponServiceTest`, "Dono diferente" (l.156) e "Cupom exclusivo" (l.170) têm inputs idênticos → duplicata.
-[x] S5. `AffiliateCouponDDTTest` T01–T04 e T21–T23 — tautologias de builder (`builder().x(v)` → `assertEquals(v, getX())`).
-
-## 🟢 Bem construídos (referência do que está certo — não mexer)
-- `CouponServiceDDTTest.validateDDT:576-587` (discountAmount exato) e `DiscountCapDDT:1462-1584` (cap PIX/não-PIX, boundaries, replay FRETE15).
-- `CouponEntityTest` (defaults `onCreate`), `checkoutCalculations.test.ts` (money math FE), `marketingService.test.ts` (normalização de contrato), `CouponModal.test.tsx` (boundary 25%/R$15), auth de controller (401 anônimo).
-
-# fase 2
-
-[x] adicionar um editor de imagem para mudar o formato para webp e adicionar uma marca dagua no canto INFERIOR direito. (branch feat/product-image-watermark-webp — backend.sh verde; mergeada na dev)
-    - ImageProcessingService: recebe a imagem do produto/variante, aplica o logo (classpath:logo.png) como marca d'água no canto inferior direito com opacidade 80% ANTES de converter para WebP (mais leve, qualidade preservada).
-    - Implementado com Scrimage (já no pom) em vez de Thumbnailator — Thumbnailator não escreve WebP; Scrimage faz watermark + encode WebP nativo (cwebp/dwebp).
-    - Escopo: só imagens de produto/variante via MediaStorageProvider.uploadProductImage(); vídeos e demais mídias (review/blog/perfil) seguem upload() cru. Decisão pelo MIME (shouldProcess).
-    - Posição definida como inferior direito (a spec original dizia superior; ajustado por decisão do usuário em 2026-06-10).
-    - Removidos os fallbacks de localhost de application.yml/@Value (env vars obrigatórias; .env provê os valores em dev/prod).
-    - Testes: ImageProcessingServiceDDTTest (magic bytes WebP, posição, dimensões, resiliência); MediaStorageIntegrationTest passou a usar JPEG real no fixture (o upload agora decodifica a imagem).
-
-# fase 3
-
-[x] correção do pagamento uma compra de 129 frete 8,89, desconto cupom 32,25, desconto pix 6,45.  total: 99,19, como gerol uma conta de 100,80, todos os tests referentes a processo de pagamento estão comprometidos, é inaceitavel ter tests verdes com esse erro grotesco de logica, isso é pagamento os valores devem ser extritamente verdadeiros, os tests devem ser restritivos para garantir funcionalidade. os tests devem garantir que os calculos estão sendo feito com precisão estamos trabalhando com dinheiro prioridade maxima, todos os tests de ecosistema do pagamento devem ser revisto com olhar de um profissional.
-    (branch fix/payment-tests-money-audit — mergeada na dev; trava do cálculo aditivo com dente + corte de 53 testes redundantes)
-
-## Diagnóstico (Fase 3)
-- O bug do dinheiro JÁ estava corrigido na `dev`: a lógica é ADITIVA (merge `e713b4cd`). O caminho atual gera **99,19**, não 100,80. O 100,80 era o cálculo COMPOSTO anterior (PIX 5% sobre `subtotal − cupom`).
-  - Fonte de verdade: `OrderService.createOrder` (PIX sobre `totalOrder` cheio), `Order.getFinalTotal` = `subtotal + frete − desconto`, `CouponService.calculateDiscount` (percentual), `CheckoutService` envia `getFinalTotal` ao gateway. FE: `checkoutCalculations.ts`.
-- O problema real eram **testes frouxos**: ficavam verdes durante o bug porque mockavam a camada da conta e/ou nunca travavam o valor EXATO quando cupom PERCENTUAL e PIX se combinam.
-
-## Correções aplicadas (endurecimento com "dente")
-- [x] `OrderServiceTest.MoneyScenario` — novo **M07** (cupom 25% = 32,25 + PIX 5% sobre 129 cheio = 6,45 → desc 38,70 / final 99,19). Dente: mutação para PIX composto quebra M02/M06/M07 com 100,80. 38,70 = teto PIX (30% de 129) → cobre a fronteira do cap.
-- [x] `CheckoutFlowIntegrationDDTTest.pixWithPercentageCoupon_chargesAdditiveFinalTotal_notCompound` — integração REAL (Checkout+Order+Payment); assere `saved.getFinalTotal()` E captura o `PaymentRequest` para travar que o valor REALMENTE cobrado no gateway == 99,19 (Zero-Trust de valor).
-- [x] FE `checkoutCalculations.test.ts` — caso numérico exato do incidente (subtotal 129, frete 8,89, cupom 25%, PIX 5% → 99,19).
-- [x] `PaymentServiceDDTTest` (W → corrigido) — happy-path PIX e cartão agora travam, via ArgumentCaptor, que o gateway é cobrado EXATAMENTE o valor solicitado (`getAmount()`).
-
-## Auditoria quantitativa (por que a suíte ficava verde com o bug)
-- **~950 testes de pagamento; só ~26 verificavam a aritmética do dinheiro** (valor exato de desconto/finalTotal/valor cobrado). O resto valida entrada inválida, exceções, segurança, boundary e plumbing — nada disso pega 100,80 vs 99,19.
-- Provas: `CouponServiceDDTTest` (130 testes, só ~4 asseram `discountAmount` exato); `PaymentServiceDDTTest` (50) + `PaymentProcessingDDTTest` (50) testavam o MESMO `PaymentService` sem travar o valor cobrado; 73 linhas `assertThrows`; `AffiliateCouponDDTTest` com tautologias de Lombok.
-
-## Consolidação (corte de redundância — autorizado)
-- [x] **Removido `PaymentProcessingDDTTest` (50 testes)** — matriz paralela e mais fraca do mesmo `PaymentService`; cobertura subsumida por `PaymentServiceDDTTest` + `MercadoPagoGatewayAdapterDDTTest`/`MercadoPagoPaymentWebhookDDTTest`. Nenhuma cobertura real perdida.
-- [x] **`AffiliateCouponDDTTest`**: removido bloco `BasicMethods` (builder/toString/equals — testavam Lombok). Mantida a validação real de desconto máximo (5%).
-- Validação final: backend **4148 → 4095 testes (−53), 0 falhas**; checkstyle/PMD limpos; FE jest/typecheck/lint limpos. **Nenhuma alteração de produção.**
-
-## Achados registrados — over-mock aceito como ORQUESTRAÇÃO (não validam dinheiro; conta real coberta acima)
-- (O) `CheckoutServiceDDTTest` — mocka `orderService.createOrder`; testa orquestração e só assere `status`. Cenários `[SI]/[SA]` tautológicos (`doThrow` → `assertThrows(Exception)`). Recomendação futura: mover defesas de injeção para teste real de `CheckoutValidationService`.
-- (O) controllers de checkout/payment — mockam serviços (apropriado para teste de controller). (W) FE `CheckoutPage.test.tsx` — `createOrder` mockado; math coberto em `checkoutCalculations.test.ts`.
-
-# fase 4
-
-## Tarefa 1
-
-> Status: IMPLEMENTADO (mergeado na dev — feat/dashboard-bg-removal) — aguardando validação visual no browser.
-> - Remoção **client-side** no browser do admin (`@imgly/background-removal`, ONNX/WASM) → zero custo de CPU/RAM no VPS. Escopo: **Auto IA + pincel de refino** (apagar/restaurar) com rastro azul, desfazer e aprovar.
-> - `MediaEditorModal.tsx` (novo): clique na miniatura abre modal; vídeo só reproduz; imagem tem ações (Definir Capa, Remover Fundo) + editor. Resultado (fundo branco) substitui `file` e sobe pelo pipeline existente (watermark+WebP da Fase 2). **Sem alteração de backend.**
-> - `backgroundRemoval.ts` (util novo) + integração no `MediaGallery.tsx`; stub `MediaService.removeBackground` aposentado.
-> - Runtime ONNX/wasm em chunk lazy (baixa só ao abrir o editor; cache no browser); modelo via CDN do @imgly.
-> - Gate verde: typecheck + lint + jest (383) + build. Falta: validar a qualidade real do recorte/pincel no navegador (modelo baixa na 1ª vez).
-
-[x] precisamos adicionar a funcionalidade de remoção de fundo da imagen, com ou sem IA, no projeto dashboard no momento da criação ou edição do produto ao clickar no elemento <div class="relative group rounded-lg overflow-hidden border h-40 bg-gray-100"><img src="http://localhost:8000/api/local-media/0c6c631f-24e5-49bc-84e5-9fd4b7f58174.webp" alt="Media Preview" class="w-full h-full object-cover transition-all duration-300 ring-4 ring-amber-500 ring-offset-2 scale-[0.98] rounded-lg shadow-xl shadow-amber-500/20"><div class="absolute top-0 left-0 bg-gradient-to-r from-amber-600 to-amber-400 text-white text-[10px] font-bold px-2 py-1 rounded-br-lg shadow-md z-20 flex items-center gap-1 uppercase tracking-wider"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wand-sparkles" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg>Capa Principal</div><div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2 pointer-events-none group-hover:pointer-events-auto"><div class="flex justify-end"><button type="button" title="Remover" class="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition shadow-lg hover:bg-red-600 z-30"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div class="flex gap-2"><button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white">Capa</button><button type="button" title="Remover Fundo (IA)" class="bg-purple-600 text-white p-1 rounded hover:bg-purple-700"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wand-sparkles" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg></button></div></div></div>.
-
-ele deve abrir a imagen em um modal para visualização dela inteira, caso click em video deve abrir o video para reprodução apenas isso, para imagen o modal deve conter os botoes que ja existe como torna capa, o label informativo de imagem capa caso seja, e botão de remover fundo, ao clicak deve aparecel o icone de loade como aparece no momento de salvando o produto, apois deve aparecer a imagem com fundo removido, (em outras palavras o produto com fundo branco), seria ideal ter opção de selecionar o produto antes de iniciar a remoção de fundo, ex: um botão de varinha magina que ao selecionar eu posso manter o botão de click presionada e por onde eu passar vai deixando um rastro azul transparente para facilitar a identificação do objeto(produto) que devera ter seu fundo removido e passara a ser um fundo branco, apois a remoção do fundo deve ter opção de desfazer ou aprovar.
-
-quero opções para realização dessa tarefa levando em consideração o local de produção uma vps Núcleo da CPU 1 Memória 4 GB Espaço em disco 50 GB Largura de banda 4 TB, essa função é somente para inserção e edição de fotos do produto.
-
-## Tarefa 2
-
-[x] quero conectar a ia para gerar e melhorar titulo e descrição, ao clickar no elemento: <button type="button" class="flex items-center gap-1.5 px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:bg-indigo-100 disabled:opacity-50 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wand-sparkles" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg> Gerar via IA</button>.
-
-ele deve pega a imagem capa, o titulo e descrição, temos um modelo parão de descrição e titulo que devem ser respeitado, a melhora de descrição não pode remover as imagens da descrição caso tenha, e deve ser possivel desfazer caso a modificação não seja adequada, para essa conexão tenho vertex ia da google possivel encontra informações do funcionamento dela no diretorio ~/workspace/N8N/ .
-
-quero sugestões para a ultilização de modelos como fazer a ia respeitar esse modelos, como fazer a integração. não quero subir um sistema n8n, devido a limitação da vps Núcleo da CPU 1 Memória 4 GB Espaço em disco 50 GB Largura de banda 4 TB. 
-
-ação esperada.
-
-adicione a foto do produto.
-escrevo o titulo: Saia de Cetim
-
-descrição: Roda (Largura total) 3,00 metros
-Altura (Comprimento)
-90 cm a 95 cm
-Cintura (Elástico)
-70 cm a 140 cm (repouso ao estiramento máximo)
-Veste (Manequim)
-36 ao 52
-
-ele entrega:
-sem autera a imagem capa.
-titulo:
+CLS
+Insights
+Melhorar a entrega de imagens Economia estimada de 36.154 KiB
+Reduzir o tempo de download das imagens pode melhorar o tempo de carregamento percebido da página e a LCP. Saiba mais sobre como otimizar o tamanho da imagemLCPFCPFora da pontuação
+URL
+Tamanho do recurso
+Economia estimada
+hstgr.cloud
+35.652,2 KiB	35.409,1 KiB
+O Mistério das Águas Doces: A Força da Fartura, do Amor e do Axé de Oxum na Umb…
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/a997aacc-832b-4361-8b54…" alt="O Mistério das Águas Doces: A Força da Fartura, do Amor e do Axé de Oxum n…" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-ce5fbda3-bb11-4f63-9f83-2ff84304e9e5">
+…local-media/a997aacc-832b-4361-8b54-e5fea53eee83.png(api.srv1710396.hstgr.cloud)
+7.853,4 KiB
+7.819,9 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+7.204,1 KiB
+Este arquivo de imagem é maior do que precisa ser (2680x1488) para as dimensões exibidas (606x340). Use imagens responsivas para reduzir o tamanho do download da imagem.
+7.448,3 KiB
+O Trono do Conhecimento na Umbanda: A Força da Mata, da Fartura e o Axé de Oxós…
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/8ea951b1-532b-430a-a26d…" alt="O Trono do Conhecimento na Umbanda: A Força da Mata, da Fartura e o Axé de…" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-5546723c-768e-4cde-b3bd-74b25e3c35f5">
+…local-media/8ea951b1-532b-430a-a26d-5be840ef33f3.png(api.srv1710396.hstgr.cloud)
+7.701,2 KiB
+7.667,9 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+7.049,0 KiB
+Este arquivo de imagem é maior do que precisa ser (2692x1488) para as dimensões exibidas (606x338). Use imagens responsivas para reduzir o tamanho do download da imagem.
+7.307,6 KiB
+O Fogo da Justiça e a Fogueira de São João: O Poder, o Equilíbrio e o Axé de Pa…
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/a4113763-332f-48a7-9f38…" alt="O Fogo da Justiça e a Fogueira de São João: O Poder, o Equilíbrio e o Axé …" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-75044b5d-b3c9-4f07-af7a-8325c72187ce">
+…local-media/a4113763-332f-48a7-9f38-c45681ecccdb.png(api.srv1710396.hstgr.cloud)
+7.316,4 KiB
+7.282,0 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+6.672,8 KiB
+Este arquivo de imagem é maior do que precisa ser (2668x1482) para as dimensões exibidas (606x349). Use imagens responsivas para reduzir o tamanho do download da imagem.
+6.925,8 KiB
+O Que é a Umbanda? História, Fundamentos e a Beleza do Axé de Terreiro
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/b5e2d0af-cb02-4ed2-a780…" alt="O Que é a Umbanda? História, Fundamentos e a Beleza do Axé de Terreiro" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-b65b7e54-440d-4cd3-8c65-748dbb2ba8b6">
+…local-media/b5e2d0af-cb02-4ed2-a780-8e3e7d25d6d7.png(api.srv1710396.hstgr.cloud)
+6.096,2 KiB
+6.061,9 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+5.452,7 KiB
+Este arquivo de imagem é maior do que precisa ser (2668x1482) para as dimensões exibidas (606x349). Use imagens responsivas para reduzir o tamanho do download da imagem.
+5.770,8 KiB
+A Sabedoria do Tempo e o Colo de Aruanda: A Humildade, a Cura e o Axé de Preto …
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/84f52353-123a-4a77-8e08…" alt="A Sabedoria do Tempo e o Colo de Aruanda: A Humildade, a Cura e o Axé de P…" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-fd0f1407-f46c-4d37-94dc-8bcdaa564104">
+…local-media/84f52353-123a-4a77-8e08-3a8eb318f610.png(api.srv1710396.hstgr.cloud)
+4.231,8 KiB
+4.198,5 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+4.060,7 KiB
+Este arquivo de imagem é maior do que precisa ser (1376x764) para as dimensões exibidas (606x338). Use imagens responsivas para reduzir o tamanho do download da imagem.
+3.408,1 KiB
+O Trono da Justiça na Umbanda: O Equilíbrio Divino e a Força do Fogo Sagrado
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/6c572265-3eda-4636-ae5f…" alt="O Trono da Justiça na Umbanda: O Equilíbrio Divino e a Força do Fogo Sagra…" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-99ac6e48-7dfb-4694-91ff-d380a42e63d1">
+…local-media/6c572265-3eda-4636-ae5f-ac38a2604252.png(api.srv1710396.hstgr.cloud)
+1.706,4 KiB
+1.673,0 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+1.543,6 KiB
+Este arquivo de imagem é maior do que precisa ser (1344x744) para as dimensões exibidas (606x339). Use imagens responsivas para reduzir o tamanho do download da imagem.
+1.356,4 KiB
+Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/58f85eb4-4b40-487e-b298…" alt="Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/58f85eb4-4b40-487e-b298-02e0726d3f7a.webp(api.srv1710396.hstgr.cloud)
+217,5 KiB
+210,6 KiB
+Este arquivo de imagem é maior do que precisa ser (2416x2416) para as dimensões exibidas (431x431). Use imagens responsivas para reduzir o tamanho do download da imagem.
+210,6 KiB
+Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/8e6bf253-a75d-48f1-9e27…" alt="Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/8e6bf253-a75d-48f1-9e27-d342117bf5e9.webp(api.srv1710396.hstgr.cloud)
+192,8 KiB
+186,7 KiB
+Este arquivo de imagem é maior do que precisa ser (2416x2416) para as dimensões exibidas (431x431). Use imagens responsivas para reduzir o tamanho do download da imagem.
+186,7 KiB
 Saia de Cetim 3m de Roda Umbanda Candomblé Ateliê Filhos de Aruanda
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/954b36e2-bc1e-475d-ab9a…" alt="Saia de Cetim 3m de Roda Umbanda Candomblé Ateliê Filhos de Aruanda" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/954b36e2-bc1e-475d-ab9a-1da31577572e.webp(api.srv1710396.hstgr.cloud)
+167,7 KiB
+160,3 KiB
+Este arquivo de imagem é maior do que precisa ser (2048x2048) para as dimensões exibidas (431x431). Use imagens responsivas para reduzir o tamanho do download da imagem.
+160,3 KiB
+Kit Cristais Naturais Selenita e Quartzo Rosa: Amor, Limpeza Energética e Harmo…
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/05481a3a-2d0a-4576-8f0f…" alt="Kit Cristais Naturais Selenita e Quartzo Rosa: Amor, Limpeza Energética e …" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/05481a3a-2d0a-4576-8f0f-d7bfcf84d77f.webp(api.srv1710396.hstgr.cloud)
+147,0 KiB
+142,3 KiB
+Este arquivo de imagem é maior do que precisa ser (1536x2732) para as dimensões exibidas (274x487). Use imagens responsivas para reduzir o tamanho do download da imagem.
+142,3 KiB
+Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/ba90c98e-ab94-4156-b9ff…" alt="Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/ba90c98e-ab94-4156-b9ff-464acd44abac.webp(api.srv1710396.hstgr.cloud)
+21,9 KiB
+6,1 KiB
+Este arquivo de imagem é maior do que precisa ser (507x439) para as dimensões exibidas (431x373). Use imagens responsivas para reduzir o tamanho do download da imagem.
+6,1 KiB
+mundodearuanda.com.br Própria
+816,5 KiB	745,0 KiB
+Velas artesanais e ervas
+<img src="/images/fe.webp" alt="Velas artesanais e ervas" fetchpriority="high" width="1920" height="1080" class="w-full h-full object-cover scale-105 animate-slow-zoom">
+/images/fe.webp(mundodearuanda.com.br)
+816,5 KiB
+745,0 KiB
+Aumentar o fator de compactação da imagem pode aprimorar o tamanho de download dela.
+717,0 KiB
+Este arquivo de imagem é maior do que precisa ser (1118x547) para as dimensões exibidas (721x609). Use imagens responsivas para reduzir o tamanho do download da imagem.
+230,3 KiB
+Use ciclos de vida eficientes de cache Economia estimada de 25 KiB
+Um cache com ciclo de vida longo pode acelerar visitas repetidas à sua página. Saiba mais sobre o armazenamento em cache.LCPFCPFora da pontuação
+Solicitação
+Cache TTL
+Tamanho da transferência
+mercadopago.com
+62 KiB
+/js/v2(sdk.mercadopago.com)
+1 dia
+62 KiB
+Descoberta de solicitações de LCP
+Otimize a LCP tornando a imagem LCP detectável no HTML imediatamente e evitando o carregamento lentoLCPFora da pontuação
+Os recursos do LCP não devem usar loading=lazy.
+Propriedade fetchpriority=high aplicada
+A solicitação é detectável no documento inicial
+Velas artesanais e ervas
+<img src="/images/fe.webp" alt="Velas artesanais e ervas" fetchpriority="high" width="1920" height="1080" class="w-full h-full object-cover scale-105 animate-slow-zoom">
+Árvore de dependência da rede
+Evite encadear solicitações críticas reduzindo o tamanho das cadeias, o tamanho do download de recursos ou adiando o download de recursos desnecessários para melhorar o carregamento da página.LCPFora da pontuação
+Latência máxima do caminho crítico: 269 ms
+Navegação inicial
+https://mundodearuanda.com.br - 184 ms, 1,51 KiB
+/assets/index-PrTMB6uI.css(mundodearuanda.com.br) - 263 ms, 16,15 KiB
+/registerSW.js(mundodearuanda.com.br) - 225 ms, 0,64 KiB
+/assets/index-ByMvWQ1Q.js(mundodearuanda.com.br) - 269 ms, 51,52 KiB
+Origens pré-conectadas
+As dicas de pré-conexão ajudam o navegador a estabelecer uma conexão mais cedo durante o carregamento da página, poupando tempo quando a primeira solicitação para essa origem é feita. A página fez a pré-conexão com as seguintes origens:
+Origem
+Fonte
+https://res.cloudinary.com/
+head > link
+<link rel="preconnect" href="https://res.cloudinary.com">
+Pré-conexão não usada. Use preconnect apenas para origens que a página provavelmente vai solicitar.
+https://www.google-analytics.com/
+head > link
+<link rel="preconnect" href="https://www.google-analytics.com">
+https://sdk.mercadopago.com/
+head > link
+<link rel="preconnect" href="https://sdk.mercadopago.com">
+https://www.transparenttextures.com/
+head > link
+<link rel="preconnect" href="https://www.transparenttextures.com">
+Pré-conexão não usada. Use preconnect apenas para origens que a página provavelmente vai solicitar.
+Candidatos à pré-conexão
+Adicione dicas de pré-conexão às suas origens mais importantes, mas tente não usar mais que 4.
+Nenhuma outra origem é uma boa candidata para a pré-conexão
+Solicitações que bloquearam a renderização
+As solicitações estão bloqueando a renderização inicial da página, o que pode atrasar a LCP. Essas solicitações de rede podem ser deferidas ou colocadas inline para que fiquem fora do caminho crítico.LCPFCPFora da pontuação
+URL
+Tamanho da transferência
+Duração
+mundodearuanda.com.br Própria
+16,8 KiB	1.290 ms
+/assets/index-PrTMB6uI.css(mundodearuanda.com.br)
+16,1 KiB
+640 ms
+/registerSW.js(mundodearuanda.com.br)
+0,6 KiB
+640 ms
+JavaScript legado Economia estimada de 7 KiB
+Polyfills e transformações permitem que navegadores mais antigos usem novos recursos do JavaScript. No entanto, muitos não são necessários para navegadores mais recentes. Considere mudar seu processo de criação do JavaScript para não transpilar os recursos do Baseline, a menos que você precise da compatibilidade com navegadores mais antigos. Entenda por que a maioria dos sites pode implantar código ES6+ sem transpilaçãoLCPFCPFora da pontuação
+URL
+Bytes desperdiçados
+mercadopago.com
+7,5 KiB
+/js/v2(sdk.mercadopago.com)
+7,5 KiB
+/js/v2:1:46710(sdk.mercadopago.com)
+Array.prototype.includes
+/js/v2:1:54097(sdk.mercadopago.com)
+Math.asinh
+/js/v2:1:54548(sdk.mercadopago.com)
+Math.cbrt
+/js/v2:1:54684(sdk.mercadopago.com)
+Math.cosh
+/js/v2:1:54479(sdk.mercadopago.com)
+Math.expm1
+/js/v2:1:54332(sdk.mercadopago.com)
+Math.log1p
+/js/v2:1:54616(sdk.mercadopago.com)
+Math.sinh
+/js/v2:1:54752(sdk.mercadopago.com)
+Math.tanh
+Detalhamento da LCP
+Terceiros
+Esses insights também estão disponíveis no painel de desempenho do Chrome DevTools. Grave um rastro para ver informações mais detalhadas.
+Diagnóstico
+Reduza o JavaScript não usado Economia estimada de 213 KiB
+Para diminuir o consumo de bytes da atividade da rede, reduza o JavaScript não usado e adie o carregamento de scripts até que eles sejam necessários. Aprenda a reduzir o JavaScript não usado.LCPFCPFora da pontuação
+URL
+Tamanho da transferência
+Economia estimada
+Other Google APIs/SDKs utility 
+95,8 KiB	79,8 KiB
+/gsi/client(accounts.google.com)
+95,8 KiB
+79,8 KiB
+Google Tag Manager tag-manager 
+180,3 KiB	67,8 KiB
+/gtag/js?id=G-PV88B2GK4R(www.googletagmanager.com)
+180,3 KiB
+67,8 KiB
+mercadopago.com
+60,6 KiB	43,5 KiB
+/js/v2(sdk.mercadopago.com)
+60,6 KiB
+43,5 KiB
+mundodearuanda.com.br Própria
+50,9 KiB	21,5 KiB
+/assets/index-ByMvWQ1Q.js(mundodearuanda.com.br)
+50,9 KiB
+21,5 KiB
+Os elementos de imagem não têm width e height explícitas
+Defina uma largura e altura explícitas em elementos de imagem para reduzir mudanças de layout e melhorar a CLS. Aprenda a definir as dimensões de uma imagem.CLSFora da pontuação
+URL
+Visa
+<img src="" alt="Visa" class="h-3" loading="lazy">
+Mastercard
+<img src="" alt="Mastercard" class="h-6" loading="lazy">
+Pix
+<img src="" alt="Pix" class="h-4" loading="lazy">
+Mercado Pago
+<img src="" alt="Mercado Pago" class="h-10" loading="lazy">
+Evite payloads de rede muito grandes O tamanho total foi de 42.919 KiB
+Grandes payloads de rede geram custos para o usuário e estão diretamente relacionados a tempos de carregamento maiores. Aprenda a reduzir o tamanho dos payloads.Fora da pontuação
+URL
+Tamanho da transferência
+hstgr.cloud
+40.575,0 KiB
+…local-media/a997aacc-832b-4361-8b54-e5fea53eee83.png(api.srv1710396.hstgr.cloud)
+7.854,2 KiB
+…local-media/8ea951b1-532b-430a-a26d-5be840ef33f3.png(api.srv1710396.hstgr.cloud)
+7.702,1 KiB
+…local-media/a4113763-332f-48a7-9f38-c45681ecccdb.png(api.srv1710396.hstgr.cloud)
+7.317,2 KiB
+…local-media/b5e2d0af-cb02-4ed2-a780-8e3e7d25d6d7.png(api.srv1710396.hstgr.cloud)
+6.097,1 KiB
+…local-media/84f52353-123a-4a77-8e08-3a8eb318f610.png(api.srv1710396.hstgr.cloud)
+4.232,6 KiB
+…local-media/882c68b8-0952-40b5-bc02-eafe0ae2fdeb.png(api.srv1710396.hstgr.cloud)
+2.705,4 KiB
+…local-media/a6bbbc6b-2336-4d32-a279-b36feb955240.png(api.srv1710396.hstgr.cloud)
+2.705,4 KiB
+…local-media/6c572265-3eda-4636-ae5f-ac38a2604252.png(api.srv1710396.hstgr.cloud)
+1.707,2 KiB
+/api/products(api.srv1710396.hstgr.cloud)
+253,9 KiB
+mundodearuanda.com.br Própria
+817,0 KiB
+/images/fe.webp(mundodearuanda.com.br)
+817,0 KiB
+Evitar tarefas longas da linha de execução principal 1 tarefa longa encontrada
+Mais informações sobre o desempenho do seu aplicativo. Esses números não afetam diretamente o índice de desempenho.
+Auditorias aprovadas (15)
+Mostrar
+93
+Acessibilidade
+Essas verificações destacam oportunidades para melhorar a acessibilidade do seu app da Web. A detecção automática só detecta um subconjunto de problemas e não garante a acessibilidade do seu app da Web. Portanto, também recomendamos o teste manual.
+Contraste
+As cores de primeiro e segundo plano não têm uma taxa de contraste suficiente.
+Para muitos usuários, é difícil ou impossível ler textos com baixo contraste. Aprenda a fornecer contraste de cor suficiente.
+Elementos com falha
+FILHOS DE ARUANDA
+<span class="block text-[10px] md:text-sm font-lato tracking-[0.2em] uppercase text-[va…">
+Ateliê FILHOS DE ARUANDA HOME CATEGORIAS ASSINATURAS NOSSA HISTÓRIA BLOG AXÉ & …
+<header class="w-full bg-[var(--branco-off-white)] border-b border-[var(--azul-profundo)]…">
+ATELIÊ FILHOS DE ARUANDA
+<span class="font-lato text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--dour…">
+SOB ENCOMENDA ATELIÊ FILHOS DE ARUANDA Chapéu Boiadeiro Umbanda Camurça Marrom …
+<div role="article" data-testid="product-card" class="product-card group relative flex flex-col h-full bg-white overflow-hidden …">
+FAZER ENCOMENDA
+<span>
+FAZER ENCOMENDA
+<button type="button" class="relative flex items-center justify-center gap-2 disabled:opacity-50 disabl…" data-testid="order-via-whatsapp-quick" aria-label="Fazer Encomenda Chapéu Boiadeiro Umbanda Camurça Marrom Unissex | Ateliê F…">
+Entidades da Linha da Direita
+<button class="text-[var(--dourado-suave)] hover:text-[var(--azul-profundo)] transition-c…" data-testid="category-badge-fd0f1407-f46c-4d37-94dc-8bcdaa564104">
+Entidades da Linha da Direita 24 DE JUNHO DE 2026 A Sabedoria do Tempo e o Colo…
+<article class="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md trans…" data-testid="blog-card-fd0f1407-f46c-4d37-94dc-8bcdaa564104">
+24 DE JUNHO DE 2026
+<time datetime="2026-06-24T20:53:38.607818" class="font-lato" data-testid="blog-date-fd0f1407-f46c-4d37-94dc-8bcdaa564104">
+Entidades da Linha da Direita 24 DE JUNHO DE 2026 A Sabedoria do Tempo e o Colo…
+<article class="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md trans…" data-testid="blog-card-fd0f1407-f46c-4d37-94dc-8bcdaa564104">
+LER ARTIGO COMPLETO
+<div class="flex items-center text-[var(--dourado-suave)] font-bold text-[10px] upperc…">
+Entidades da Linha da Direita 24 DE JUNHO DE 2026 A Sabedoria do Tempo e o Colo…
+<article class="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md trans…" data-testid="blog-card-fd0f1407-f46c-4d37-94dc-8bcdaa564104">
+* Exclusivo para membros logados
+<p class="text-[9px] font-lato text-[var(--branco-off-white)]/40 mt-2 text-center it…" data-testid="newsletter-login-required">
+Quer ganhar descontos? RECEBA NOVIDADES & CUPONS! QUERO NOVIDADES E CUPONS *…
+<div class="pt-2 bg-[var(--azul-profundo)]/40 p-4 rounded-lg border border-[var(--dour…" data-testid="newsletter-section">
+Ateliê FILHOS DE ARUANDA Espiritualidade com axé, cuidado e propósito. Produto…
+<footer class="bg-[var(--azul-profundo)] text-[var(--branco-off-white)] pt-16 pb-8 border…">
+© 2026 ATELIÊ FILHOS DE ARUANDA. CNPJ: 36.720.385/0001-09
+<p class="font-lato text-[11px] text-[var(--branco-off-white)]/30 tracking-[0.1em] t…">
+Ateliê FILHOS DE ARUANDA Espiritualidade com axé, cuidado e propósito. Produto…
+<footer class="bg-[var(--azul-profundo)] text-[var(--branco-off-white)] pt-16 pb-8 border…">
+FEITO COM PARA ILUMINAR CAMINHOS.
+<div class="flex items-center gap-1 font-lato text-[10px] text-[var(--branco-off-white…">
+Ateliê FILHOS DE ARUANDA Espiritualidade com axé, cuidado e propósito. Produto…
+<footer class="bg-[var(--azul-profundo)] text-[var(--branco-off-white)] pt-16 pb-8 border…">
+ACEITAR TODOS
+<span class="flex items-center justify-center gap-2">
+ACEITAR TODOS
+<button type="button" class="relative flex items-center justify-center gap-2 font-lato text-xs uppercas…" data-testid="cookie-accept-all">
+Veja aqui oportunidades de melhorar a legibilidade do seu conteúdo.
+Práticas recomendadas
+As áreas de toque não têm tamanho ou espaçamento suficiente.
+Áreas de toque com tamanho e espaçamento suficientes ajudam usuários que talvez tivessem dificuldade em tocar em áreas pequenas. Saiba mais sobre áreas de toque.
+Elementos com falha
+Buscar
+<button data-testid="search-button" type="submit" aria-label="Buscar" class="absolute right-3 top-1/2 -translate-y-1/2 transition-all duration-300 text…">
+Campo de busca
+<input data-testid="search-input" type="text" placeholder="O QUE VOCÊ BUSCA?" class="w-full bg-white border border-[#0f2A44]/10 rounded-none py-3 pl-4 pr-12 fo…" aria-label="Campo de busca" value="">
+Esses itens destacam as práticas recomendadas comuns para acessibilidade.
+Outros itens para verificação manual (10)
+Mostrar
+Esses itens se referem a áreas que uma ferramenta de teste automatizada não pode cobrir. Saiba mais no nosso guia sobre como realizar uma avaliação de acessibilidade.
+Auditorias aprovadas (24)
+Mostrar
+Não aplicável (37)
+Mostrar
+77
+Práticas recomendadas
+Garantia e segurança
+Não utiliza HTTPS 6 solicitações não seguras encontradas
+Todos os sites precisam ser protegidos com HTTPS, mesmo aqueles que não lidam com dados confidenciais. Por isso, evite conteúdo misto, em que alguns recursos são carregados por HTTP mesmo quando o pedido inicial é exibido por HTTPS. O HTTPS evita que invasores falsifiquem ou escutem passivamente a comunicação entre o app e o usuário, além de ser um pré-requisito para HTTP/2 e várias novas APIs para plataforma da Web. Saiba mais sobre o HTTPS.
+URL não seguro
+Resolução da solicitação
+…local-media/8ea951b1-532b-430a-a26d-5be840ef33f3.png(api.srv1710396.hstgr.cloud)
+Upgrade automático para HTTPS
+…local-media/a997aacc-832b-4361-8b54-e5fea53eee83.png(api.srv1710396.hstgr.cloud)
+Upgrade automático para HTTPS
+…local-media/b5e2d0af-cb02-4ed2-a780-8e3e7d25d6d7.png(api.srv1710396.hstgr.cloud)
+Upgrade automático para HTTPS
+…local-media/6c572265-3eda-4636-ae5f-ac38a2604252.png(api.srv1710396.hstgr.cloud)
+Upgrade automático para HTTPS
+…local-media/a4113763-332f-48a7-9f38-c45681ecccdb.png(api.srv1710396.hstgr.cloud)
+Upgrade automático para HTTPS
+…local-media/954b36e2-bc1e-475d-ab9a-1da31577572e.webp(api.srv1710396.hstgr.cloud)
+Upgrade automático para HTTPS
+Conferir se a CSP é eficaz contra ataques de XSS
+Usar uma política HSTS forte
+Garantir o isolamento adequado da origem com COOP
+Mitigar clickjacking com XFO ou CSP
+Mitigar XSS baseado em DOM com Tipos Confiáveis
+Geral
+Os problemas foram registrados no painel Issues do Chrome Devtools
+Os problemas registrados no painel Issues do Chrome Devtools indicam problemas não resolvidos. Eles podem ser causados por falhas de solicitações da rede, controles de segurança insuficientes e outros problemas do navegador. Abra o painel "Issues" do Chrome DevTools para ver mais detalhes sobre cada problema.
+Tipo de problema
+Mixed content
+…local-media/8ea951b1-532b-430a-a26d-5be840ef33f3.png(api.srv1710396.hstgr.cloud)
+…local-media/a997aacc-832b-4361-8b54-e5fea53eee83.png(api.srv1710396.hstgr.cloud)
+…local-media/b5e2d0af-cb02-4ed2-a780-8e3e7d25d6d7.png(api.srv1710396.hstgr.cloud)
+…local-media/6c572265-3eda-4636-ae5f-ac38a2604252.png(api.srv1710396.hstgr.cloud)
+…local-media/a4113763-332f-48a7-9f38-c45681ecccdb.png(api.srv1710396.hstgr.cloud)
+…local-media/954b36e2-bc1e-475d-ab9a-1da31577572e.webp(api.srv1710396.hstgr.cloud)
+Bibliotecas JavaScript detectadas
+Compatibilidade de navegadores
+Recursos de referência
+Auditorias aprovadas (11)
+Mostrar
+Não aplicável (1)
+Mostrar
+100
+SEO
+Essas verificações garantem que sua página siga orientações básicas para otimização de mecanismos de pesquisa. Há muitos outros fatores não avaliados pelo Lighthouse que ainda podem afetar sua classificação na pesquisa, como a performance nas Core Web Vitals. Saiba mais sobre os Fundamentos da Pesquisa Google.
+Outros itens para verificação manual (1)
+Ocultar
+Os dados estruturados são válidos
+Execute estes validadores adicionais no seu site para verificar mais práticas recomendadas de SEO.
+Auditorias aprovadas (10)
+Mostrar
+2/3
+Navegação agêntica
+Essas verificações garantem sites navegáveis e de alta qualidade para agentes de IA, além de validarem a exatidão das integrações do WebMCP. Esta categoria ainda está em desenvolvimento e sujeita a mudanças.
+Acessibilidade do agente
+O arquivo llms.txt não segue as recomendações
+Se o arquivo llms.txt não seguir as recomendações, talvez os modelos de linguagem grandes não entendam como você quer que seu site seja rastreado ou usado para treinamento. O llms.txt precisa ser um arquivo Markdown que contenha pelo menos um cabeçalho H1.
+Error
+O arquivo não tem um cabeçalho H1 obrigatório (por exemplo, "# Título").
+O arquivo não parece conter links.
+Essas auditorias destacam as práticas recomendadas para melhorar a acessibilidade do site para agentes de IA.
+Auditorias aprovadas (2)
+Mostrar
+Não aplicável (3)
+Mostrar
 
-descrição:
-SEJA BEM-VINDO(A) AO ATELIÊ FILHOS DE ARUANDA, MUITO AXÉ!
-
-Apresentamos nossa saia de cetim para Umbanda e Candomblé, uma peça desenvolvida para garantir elegância, movimento e respeito aos fundamentos litúrgicos. Se você busca comprar saia de cetim dourada , comprar saia de cetim amarela de alta qualidade, com excelente caimento e acabamento refinado, esta peça é a escolha ideal para suas giras, festas e obrigações.
-
-Confeccionada com todo o cuidado artesanal, nossa saia une o brilho do tecido à praticidade necessária para o dia a dia religioso, sendo um dos itens mais procurados em nosso catálogo de artigos religiosos de matriz africana.
-
-Diferenciais e Qualidade Premium 
-
-Movimento Incrível: Com 3 metros de roda, esta saia proporciona o movimento amplo e fluido necessário para as danças ritualísticas, trazendo imponência e beleza ao seu trabalho espiritual.
-
-Ajuste Inteligente: O cós conta com a combinação de elástico reforçado e cordão, permitindo um ajuste perfeito ao corpo. Isso garante conforto e segurança durante toda a gira.
-
-Versatilidade de Tamanhos: Desenvolvida em tamanho único, a peça atende confortavelmente do manequim 38 ao 52, adaptando-se perfeitamente à sua necessidade.
-Acabamento Artesanal: Possui um delicado detalhe na barra, conferindo um toque de sofisticação e zelo que só uma peça feita à mão pode oferecer.
-
-Especificações Técnicas 
-
-Especificação
-Medida Aproximada
-Roda (Largura total)
-3,00 metros
-Altura (Comprimento)
-90 cm a 95 cm
-Cintura (Elástico)
-70 cm a 140 cm (repouso ao estiramento máximo)
-Veste (Manequim)
-36 ao 52
-Tecido
-Cetim de alta qualidade
-
-Cuidados e Recomendações 
-
-Lavagem: Por ser um tecido delicado, recomendamos a lavagem à mão para preservar a integridade do cetim e dos detalhes da barra.
-Nota de Exclusividade: Este é um produto artesanal, feito com muita dedicação, carinho e axé. Pequenas variações entre uma peça e outra podem ocorrer, garantindo a exclusividade do seu produto.
-
-Atenção: Imagens meramente ilustrativas. A cor real do produto pode variar conforme o brilho e as configurações do seu dispositivo de visualização.
-Ficou com alguma dúvida sobre o tamanho ou cores disponíveis? Estamos sempre à disposição no campo de perguntas abaixo para ajudar você a levar o melhor axé para a sua vida!
-
-Esta cor é amplamente utilizada para honrar Oxum, Iansã (em qualidades como Oyá Bagán), a Pombagira Cigana do Ouro, , e é essencial para a falange das Ciganas da Linha do Oriente e das Baianas da Linha de Oxum.
-
-## Tarefa 3
-
-[x] analise o sistema de descrição do produto, colo uma descrição nela com a quantidade de espações e formatação correta, porem no site store a formatação se quebra com mais saltos de linha, as vezes volto no produto entro na edição apago um salto de linha salvo novamente e os erros são corrigos, investigue, todos para identificar erros compare um com outro para verificar se esta passando alguma coisa neles.
-
-antes de propor mudanças me traga o relatorio.
-
-## Tarefa 4
-
-[x] vamos remover a opção de clientes adicionar fotos ou videos nas avaliações, no projeto dashboard que faz a avaliação mock e store que contem a avaliação feita pelo clientes.
+# desktop
 
 
-# Feaature aruanda_versão_1.0
+Diagnosticar problemas de desempenho
+83
+Desempenho
+93
+Acessibilidade
+77
+Práticas recomendadas
+100
+SEO
+1/3
+Navegação agêntica
+83
+FCP
++10
+LCP
++18
+TBT
++30
+CLS
++15
+SI
++10
+Desempenho
+Os valores são estimados e podem variar. O índice de desempenho é calculado diretamente por essas métricas.Ver calculadora.
+0–49
+50–89
+90–100
+Final Screenshot
 
-usu dos cupons
-cupons publico
-cupons exclusivo de produtos publico ou não
-cupons exclusivo para assinantes
+Métricas
+Abrir visualização
+First Contentful Paint
+0,4 s
+Largest Contentful Paint
+1,7 s
+Total Blocking Time
+80 ms
+Cumulative Layout Shift
+0.201
+Speed Index
+1,0 s
+Captured at 24 de jul. de 2026, 14:49 BRT
+Área de trabalho emulada with Lighthouse 13.4.0
+Sessão de uma única página
+Carregamento inicial da página
+Limitação personalizada
+Using HeadlessChromium 149.0.7827.155 with lr
+Ver Treemap
+Screenshot
+Screenshot
+Screenshot
+Screenshot
+Screenshot
+Screenshot
+Screenshot
+Screenshot
+Mostrar auditorias relevantes para:
 
-assinatura
-produtos definido pelo admin
-cliente escolhe os produtos pre-definido pelo admin - com desconto referente a rotatividade, ex: a cada 7 dias 30% de desconto, a cada 14 dias 15% a cada mês 5% 
+All
 
-[] corrigir criação de cupon ligado a um produto.
-[] corrigir painel de analise para reporta o valor da venda não valor do produto sem desconto, entender melhor o ideal.
-[] Ajuste de tests E2E.
-[] correção de wornigs backend
-[] processo manual de pagamento de comisção para afiliado
-[] Melhorar visualização de historico de vendas do afiliado, melhorar visualização de ganhos disponiveis.
-[] identifica como historico de comissõe é exibido.
-[] adicionar filtros para exibir clientes com asinatura newsletter ativas.
+FCP
 
-[] melhora a logica de recomendação dos produtos.
-[] auditora todos os tests para identificar amadorismo e possibilidade de falso possitivo.
-[] corrigir filtros ordenação de produtos/variavel projeto dashboard
+LCP
 
-[] adicionar opção de de gegar etiqueta automatica ou manual, conexão com impressora para imprimir direto.
-[] adicionar opção de gerar Nota Fiscal automatica ou manual, envio para email ou impressão.
+TBT
 
-[] entender a ligação de googel analytics e google ads com dashboard.
+CLS
+Insights
+Melhorar a entrega de imagens Economia estimada de 42.061 KiB
+Reduzir o tempo de download das imagens pode melhorar o tempo de carregamento percebido da página e a LCP. Saiba mais sobre como otimizar o tamanho da imagemLCPFCPFora da pontuação
+URL
+Tamanho do recurso
+Economia estimada
+hstgr.cloud
+41.492,7 KiB	41.365,3 KiB
+O Mistério das Águas Doces: A Força da Fartura, do Amor e do Axé de Oxum na Umb…
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/a997aacc-832b-4361-8b54…" alt="O Mistério das Águas Doces: A Força da Fartura, do Amor e do Axé de Oxum n…" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-ce5fbda3-bb11-4f63-9f83-2ff84304e9e5">
+…local-media/a997aacc-832b-4361-8b54-e5fea53eee83.png(api.srv1710396.hstgr.cloud)
+7.853,4 KiB
+7.840,0 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+7.267,5 KiB
+Este arquivo de imagem é maior do que precisa ser (2680x1343) para as dimensões exibidas (382x214). Use imagens responsivas para reduzir o tamanho do download da imagem.
+7.674,7 KiB
+O Trono do Conhecimento na Umbanda: A Força da Mata, da Fartura e o Axé de Oxós…
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/8ea951b1-532b-430a-a26d…" alt="O Trono do Conhecimento na Umbanda: A Força da Mata, da Fartura e o Axé de…" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-5546723c-768e-4cde-b3bd-74b25e3c35f5">
+…local-media/8ea951b1-532b-430a-a26d-5be840ef33f3.png(api.srv1710396.hstgr.cloud)
+7.701,2 KiB
+7.688,0 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+7.107,2 KiB
+Este arquivo de imagem é maior do que precisa ser (2692x1356) para as dimensões exibidas (382x213). Use imagens responsivas para reduzir o tamanho do download da imagem.
+7.529,2 KiB
+O Fogo da Justiça e a Fogueira de São João: O Poder, o Equilíbrio e o Axé de Pa…
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/a4113763-332f-48a7-9f38…" alt="O Fogo da Justiça e a Fogueira de São João: O Poder, o Equilíbrio e o Axé …" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-75044b5d-b3c9-4f07-af7a-8325c72187ce">
+…local-media/a4113763-332f-48a7-9f38-c45681ecccdb.png(api.srv1710396.hstgr.cloud)
+7.316,4 KiB
+7.302,7 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+6.731,6 KiB
+Este arquivo de imagem é maior do que precisa ser (2668x1347) para as dimensões exibidas (382x220). Use imagens responsivas para reduzir o tamanho do download da imagem.
+7.145,3 KiB
+O Que é a Umbanda? História, Fundamentos e a Beleza do Axé de Terreiro
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/b5e2d0af-cb02-4ed2-a780…" alt="O Que é a Umbanda? História, Fundamentos e a Beleza do Axé de Terreiro" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-b65b7e54-440d-4cd3-8c65-748dbb2ba8b6">
+…local-media/b5e2d0af-cb02-4ed2-a780-8e3e7d25d6d7.png(api.srv1710396.hstgr.cloud)
+6.096,2 KiB
+6.082,5 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+5.511,5 KiB
+Este arquivo de imagem é maior do que precisa ser (2668x1347) para as dimensões exibidas (382x220). Use imagens responsivas para reduzir o tamanho do download da imagem.
+5.953,7 KiB
+A Sabedoria do Tempo e o Colo de Aruanda: A Humildade, a Cura e o Axé de Preto …
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/84f52353-123a-4a77-8e08…" alt="A Sabedoria do Tempo e o Colo de Aruanda: A Humildade, a Cura e o Axé de P…" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-fd0f1407-f46c-4d37-94dc-8bcdaa564104">
+…local-media/84f52353-123a-4a77-8e08-3a8eb318f610.png(api.srv1710396.hstgr.cloud)
+4.231,8 KiB
+4.218,5 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+4.076,8 KiB
+Este arquivo de imagem é maior do que precisa ser (1376x692) para as dimensões exibidas (382x213). Use imagens responsivas para reduzir o tamanho do download da imagem.
+3.870,0 KiB
+Os Fundamentos do Candomblé: Preservação Ancestral, a Força do Axé e o Culto ao…
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/a6bbbc6b-2336-4d32-a279…" alt="Os Fundamentos do Candomblé: Preservação Ancestral, a Força do Axé e o Cul…" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-afdb9a33-6314-461f-b6f1-8f53a1a72ca5">
+…local-media/a6bbbc6b-2336-4d32-a279-b36feb955240.png(api.srv1710396.hstgr.cloud)
+2.704,5 KiB
+2.691,2 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+2.552,0 KiB
+Este arquivo de imagem é maior do que precisa ser (1367x686) para as dimensões exibidas (382x215). Use imagens responsivas para reduzir o tamanho do download da imagem.
+2.468,1 KiB
+Umbanda e Candomblé: Conheça as Principais Diferenças e Semelhanças das Duas Fo…
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/882c68b8-0952-40b5-bc02…" alt="Umbanda e Candomblé: Conheça as Principais Diferenças e Semelhanças das Du…" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-a5ee7fc6-d91b-41bd-b8f0-6f4dabe846b5">
+…local-media/882c68b8-0952-40b5-bc02-eafe0ae2fdeb.png(api.srv1710396.hstgr.cloud)
+2.704,5 KiB
+2.691,2 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+2.552,0 KiB
+Este arquivo de imagem é maior do que precisa ser (1367x686) para as dimensões exibidas (382x215). Use imagens responsivas para reduzir o tamanho do download da imagem.
+2.468,1 KiB
+O Trono da Justiça na Umbanda: O Equilíbrio Divino e a Força do Fogo Sagrado
+<img src="https://api.srv1710396.hstgr.cloud/api/local-media/6c572265-3eda-4636-ae5f…" alt="O Trono da Justiça na Umbanda: O Equilíbrio Divino e a Força do Fogo Sagra…" class="w-full h-full object-cover group-hover:scale-105 transition-transform dura…" data-testid="blog-image-99ac6e48-7dfb-4694-91ff-d380a42e63d1">
+…local-media/6c572265-3eda-4636-ae5f-ac38a2604252.png(api.srv1710396.hstgr.cloud)
+1.706,4 KiB
+1.693,1 KiB
+Usar um formato de imagem moderno (WebP, AVIF) ou aumentar a compactação da imagem pode aprimorar o tamanho do download da imagem.
+1.558,1 KiB
+Este arquivo de imagem é maior do que precisa ser (1344x678) para as dimensões exibidas (382x214). Use imagens responsivas para reduzir o tamanho do download da imagem.
+1.553,4 KiB
+Cachimbo de Jurema Sagrado em Madeira | Umbanda e Candomblé | Ateliê Filhos de …
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/044396ab-a65f-4037-bd77…" alt="Cachimbo de Jurema Sagrado em Madeira | Umbanda e Candomblé | Ateliê Filho…" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/044396ab-a65f-4037-bd77-b26b97df372a.webp(api.srv1710396.hstgr.cloud)
+274,0 KiB
+271,2 KiB
+Este arquivo de imagem é maior do que precisa ser (1536x2732) para as dimensões exibidas (156x278). Use imagens responsivas para reduzir o tamanho do download da imagem.
+271,2 KiB
+Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/58f85eb4-4b40-487e-b298…" alt="Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/58f85eb4-4b40-487e-b298-02e0726d3f7a.webp(api.srv1710396.hstgr.cloud)
+217,5 KiB
+215,2 KiB
+Este arquivo de imagem é maior do que precisa ser (2416x2416) para as dimensões exibidas (246x246). Use imagens responsivas para reduzir o tamanho do download da imagem.
+215,2 KiB
+Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/8e6bf253-a75d-48f1-9e27…" alt="Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/8e6bf253-a75d-48f1-9e27-d342117bf5e9.webp(api.srv1710396.hstgr.cloud)
+192,8 KiB
+190,8 KiB
+Este arquivo de imagem é maior do que precisa ser (2416x2416) para as dimensões exibidas (246x246). Use imagens responsivas para reduzir o tamanho do download da imagem.
+190,8 KiB
+Saia de Cetim 3m de Roda Umbanda Candomblé Ateliê Filhos de Aruanda
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/954b36e2-bc1e-475d-ab9a…" alt="Saia de Cetim 3m de Roda Umbanda Candomblé Ateliê Filhos de Aruanda" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/954b36e2-bc1e-475d-ab9a-1da31577572e.webp(api.srv1710396.hstgr.cloud)
+167,7 KiB
+165,3 KiB
+Este arquivo de imagem é maior do que precisa ser (2048x2048) para as dimensões exibidas (246x246). Use imagens responsivas para reduzir o tamanho do download da imagem.
+165,3 KiB
+Kit Cristais Naturais Selenita e Quartzo Rosa: Amor, Limpeza Energética e Harmo…
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/05481a3a-2d0a-4576-8f0f…" alt="Kit Cristais Naturais Selenita e Quartzo Rosa: Amor, Limpeza Energética e …" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/05481a3a-2d0a-4576-8f0f-d7bfcf84d77f.webp(api.srv1710396.hstgr.cloud)
+147,0 KiB
+145,4 KiB
+Este arquivo de imagem é maior do que precisa ser (1536x2732) para as dimensões exibidas (156x278). Use imagens responsivas para reduzir o tamanho do download da imagem.
+145,4 KiB
+Kit Cristais Naturais Selenita e Quartzo Rosa: Amor, Limpeza Energética e Harmo…
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/e0509350-841c-481f-a927…" alt="Kit Cristais Naturais Selenita e Quartzo Rosa: Amor, Limpeza Energética e …" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/e0509350-841c-481f-a927-cf6b26ee11cb.webp(api.srv1710396.hstgr.cloud)
+146,2 KiB
+144,7 KiB
+Este arquivo de imagem é maior do que precisa ser (1536x2732) para as dimensões exibidas (156x278). Use imagens responsivas para reduzir o tamanho do download da imagem.
+144,7 KiB
+Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/ba90c98e-ab94-4156-b9ff…" alt="Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/ba90c98e-ab94-4156-b9ff-464acd44abac.webp(api.srv1710396.hstgr.cloud)
+21,9 KiB
+16,8 KiB
+Este arquivo de imagem é maior do que precisa ser (507x439) para as dimensões exibidas (246x213). Use imagens responsivas para reduzir o tamanho do download da imagem.
+16,8 KiB
+Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda
+<img data-testid="product-image" src="https://api.srv1710396.hstgr.cloud/api/local-media/410aaa94-5eb4-4421-98d2…" alt="Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Filhos de Aruanda" loading="lazy" width="280" height="280" class="h-full w-full object-contain object-center transition-transform duration-7…">
+…local-media/410aaa94-5eb4-4421-98d2-1b98b101edc7.webp(api.srv1710396.hstgr.cloud)
+11,2 KiB
+8,7 KiB
+Este arquivo de imagem é maior do que precisa ser (520x429) para as dimensões exibidas (246x203). Use imagens responsivas para reduzir o tamanho do download da imagem.
+8,7 KiB
+mundodearuanda.com.br Própria
+816,5 KiB	695,2 KiB
+Velas artesanais e ervas
+<img src="/images/fe.webp" alt="Velas artesanais e ervas" fetchpriority="high" width="1920" height="1080" class="w-full h-full object-cover scale-105 animate-slow-zoom">
+/images/fe.webp(mundodearuanda.com.br)
+816,5 KiB
+695,2 KiB
+Aumentar o fator de compactação da imagem pode aprimorar o tamanho de download dela.
+695,2 KiB
+Causas da troca de layout
+As mudanças de layout ocorrem quando os elementos se movem sem qualquer interação do usuário. Investigue as causas de mudanças no layout, como elementos adicionados, removidos ou com fontes alteradas durante o carregamento da página.CLSFora da pontuação
+Elemento
+Pontuação da troca de layout
+Total
+0,201
+Ateliê FILHOS DE ARUANDA Espiritualidade com axé, cuidado e propósito. Produto…
+<footer class="bg-[var(--azul-profundo)] text-[var(--branco-off-white)] pt-16 pb-8 border…">
+0,179
+ARTESANIA & ESPIRITUALIDADE Energia que ilumina o seu caminhar. Descubra nossa…
+<section class="relative w-full h-[80vh] md:h-[85vh] overflow-hidden bg-[var(--branco-off-…">
+0,022
+Descoberta de solicitações de LCP
+Otimize a LCP tornando a imagem LCP detectável no HTML imediatamente e evitando o carregamento lentoLCPFora da pontuação
+Os recursos do LCP não devem usar loading=lazy.
+Propriedade fetchpriority=high aplicada
+A solicitação é detectável no documento inicial
+Velas artesanais e ervas
+<img src="/images/fe.webp" alt="Velas artesanais e ervas" fetchpriority="high" width="1920" height="1080" class="w-full h-full object-cover scale-105 animate-slow-zoom">
+Árvore de dependência da rede
+Evite encadear solicitações críticas reduzindo o tamanho das cadeias, o tamanho do download de recursos ou adiando o download de recursos desnecessários para melhorar o carregamento da página.LCPFora da pontuação
+Latência máxima do caminho crítico: 91 ms
+Navegação inicial
+https://mundodearuanda.com.br - 47 ms, 1,51 KiB
+/assets/index-PrTMB6uI.css(mundodearuanda.com.br) - 81 ms, 16,15 KiB
+/registerSW.js(mundodearuanda.com.br) - 91 ms, 0,64 KiB
+/assets/index-ByMvWQ1Q.js(mundodearuanda.com.br) - 90 ms, 51,52 KiB
+Origens pré-conectadas
+As dicas de pré-conexão ajudam o navegador a estabelecer uma conexão mais cedo durante o carregamento da página, poupando tempo quando a primeira solicitação para essa origem é feita. A página fez a pré-conexão com as seguintes origens:
+Origem
+Fonte
+https://res.cloudinary.com/
+head > link
+<link rel="preconnect" href="https://res.cloudinary.com">
+Pré-conexão não usada. Use preconnect apenas para origens que a página provavelmente vai solicitar.
+https://www.google-analytics.com/
+head > link
+<link rel="preconnect" href="https://www.google-analytics.com">
+https://sdk.mercadopago.com/
+head > link
+<link rel="preconnect" href="https://sdk.mercadopago.com">
+https://www.transparenttextures.com/
+head > link
+<link rel="preconnect" href="https://www.transparenttextures.com">
+Pré-conexão não usada. Use preconnect apenas para origens que a página provavelmente vai solicitar.
+Candidatos à pré-conexão
+Adicione dicas de pré-conexão às suas origens mais importantes, mas tente não usar mais que 4.
+Nenhuma outra origem é uma boa candidata para a pré-conexão
+Use ciclos de vida eficientes de cache Economia estimada de 25 KiB
+Um cache com ciclo de vida longo pode acelerar visitas repetidas à sua página. Saiba mais sobre o armazenamento em cache.LCPFCPFora da pontuação
+Solicitação
+Cache TTL
+Tamanho da transferência
+mercadopago.com
+62 KiB
+/js/v2(sdk.mercadopago.com)
+1 dia
+62 KiB
+Solicitações que bloquearam a renderização
+As solicitações estão bloqueando a renderização inicial da página, o que pode atrasar a LCP. Essas solicitações de rede podem ser deferidas ou colocadas inline para que fiquem fora do caminho crítico.LCPFCPFora da pontuação
+URL
+Tamanho da transferência
+Duração
+mundodearuanda.com.br Própria
+16,8 KiB	200 ms
+/registerSW.js(mundodearuanda.com.br)
+0,6 KiB
+120 ms
+/assets/index-PrTMB6uI.css(mundodearuanda.com.br)
+16,1 KiB
+80 ms
+JavaScript legado Economia estimada de 7 KiB
+Polyfills e transformações permitem que navegadores mais antigos usem novos recursos do JavaScript. No entanto, muitos não são necessários para navegadores mais recentes. Considere mudar seu processo de criação do JavaScript para não transpilar os recursos do Baseline, a menos que você precise da compatibilidade com navegadores mais antigos. Entenda por que a maioria dos sites pode implantar código ES6+ sem transpilaçãoLCPFCPFora da pontuação
+URL
+Bytes desperdiçados
+mercadopago.com
+7,4 KiB
+/js/v2(sdk.mercadopago.com)
+7,4 KiB
+/js/v2:1:46710(sdk.mercadopago.com)
+Array.prototype.includes
+/js/v2:1:54097(sdk.mercadopago.com)
+Math.asinh
+/js/v2:1:54548(sdk.mercadopago.com)
+Math.cbrt
+/js/v2:1:54684(sdk.mercadopago.com)
+Math.cosh
+/js/v2:1:54479(sdk.mercadopago.com)
+Math.expm1
+/js/v2:1:54332(sdk.mercadopago.com)
+Math.log1p
+/js/v2:1:54616(sdk.mercadopago.com)
+Math.sinh
+/js/v2:1:54752(sdk.mercadopago.com)
+Math.tanh
+Detalhamento da LCP
+Terceiros
+Esses insights também estão disponíveis no painel de desempenho do Chrome DevTools. Grave um rastro para ver informações mais detalhadas.
+Diagnóstico
+Reduza o JavaScript não usado Economia estimada de 212 KiB
+Para diminuir o consumo de bytes da atividade da rede, reduza o JavaScript não usado e adie o carregamento de scripts até que eles sejam necessários. Aprenda a reduzir o JavaScript não usado.LCPFCPFora da pontuação
+URL
+Tamanho da transferência
+Economia estimada
+Other Google APIs/SDKs utility 
+95,8 KiB	79,8 KiB
+/gsi/client(accounts.google.com)
+95,8 KiB
+79,8 KiB
+Google Tag Manager tag-manager 
+180,3 KiB	67,9 KiB
+/gtag/js?id=G-PV88B2GK4R(www.googletagmanager.com)
+180,3 KiB
+67,9 KiB
+mercadopago.com
+60,6 KiB	43,5 KiB
+/js/v2(sdk.mercadopago.com)
+60,6 KiB
+43,5 KiB
+mundodearuanda.com.br Própria
+50,9 KiB	21,2 KiB
+/assets/index-ByMvWQ1Q.js(mundodearuanda.com.br)
+50,9 KiB
+21,2 KiB
+Evite payloads de rede muito grandes O tamanho total foi de 43.354 KiB
+Grandes payloads de rede geram custos para o usuário e estão diretamente relacionados a tempos de carregamento maiores. Aprenda a reduzir o tamanho dos payloads.Fora da pontuação
+URL
+Tamanho da transferência
+hstgr.cloud
+40.595,9 KiB
+…local-media/a997aacc-832b-4361-8b54-e5fea53eee83.png(api.srv1710396.hstgr.cloud)
+7.854,2 KiB
+…local-media/8ea951b1-532b-430a-a26d-5be840ef33f3.png(api.srv1710396.hstgr.cloud)
+7.702,1 KiB
+…local-media/a4113763-332f-48a7-9f38-c45681ecccdb.png(api.srv1710396.hstgr.cloud)
+7.317,2 KiB
+…local-media/b5e2d0af-cb02-4ed2-a780-8e3e7d25d6d7.png(api.srv1710396.hstgr.cloud)
+6.097,1 KiB
+…local-media/84f52353-123a-4a77-8e08-3a8eb318f610.png(api.srv1710396.hstgr.cloud)
+4.232,6 KiB
+…local-media/882c68b8-0952-40b5-bc02-eafe0ae2fdeb.png(api.srv1710396.hstgr.cloud)
+2.705,4 KiB
+…local-media/a6bbbc6b-2336-4d32-a279-b36feb955240.png(api.srv1710396.hstgr.cloud)
+2.705,4 KiB
+…local-media/6c572265-3eda-4636-ae5f-ac38a2604252.png(api.srv1710396.hstgr.cloud)
+1.707,2 KiB
+…local-media/044396ab-a65f-4037-bd77-b26b97df372a.webp(api.srv1710396.hstgr.cloud)
+274,8 KiB
+mundodearuanda.com.br Própria
+817,0 KiB
+/images/fe.webp(mundodearuanda.com.br)
+817,0 KiB
+Evitar tarefas longas da linha de execução principal 3 tarefas longas encontradas
+Mais informações sobre o desempenho do seu aplicativo. Esses números não afetam diretamente o índice de desempenho.
+Auditorias aprovadas (15)
+Mostrar
+93
+Acessibilidade
+Essas verificações destacam oportunidades para melhorar a acessibilidade do seu app da Web. A detecção automática só detecta um subconjunto de problemas e não garante a acessibilidade do seu app da Web. Portanto, também recomendamos o teste manual.
+Contraste
+As cores de primeiro e segundo plano não têm uma taxa de contraste suficiente.
+Para muitos usuários, é difícil ou impossível ler textos com baixo contraste. Aprenda a fornecer contraste de cor suficiente.
+Elementos com falha
+FILHOS DE ARUANDA
+<span class="block text-[10px] md:text-sm font-lato tracking-[0.2em] uppercase text-[va…">
+Ateliê FILHOS DE ARUANDA ENTRAR CARRINHO HOME CATEGORIAS ASSINATURAS NOSSA HIST…
+<header class="w-full bg-[var(--branco-off-white)] border-b border-[var(--azul-profundo)]…">
+HOME
+<a class="font-lato text-[10px] uppercase tracking-[0.2em] transition-all duration-3…" href="/" data-discover="true">
+HOME CATEGORIAS ASSINATURAS NOSSA HISTÓRIA BLOG AXÉ & ÉTICA CONTATO
+<nav aria-label="Menu Principal" class="hidden md:block border-t border-[var(--azul-profundo)]/5 bg-[var(--branco-…">
+Ateliê FILHOS DE ARUANDA ENTRAR CARRINHO HOME CATEGORIAS ASSINATURAS NOSSA HIST…
+<header class="w-full bg-[var(--branco-off-white)] border-b border-[var(--azul-profundo)]…">
+ATELIÊ FILHOS DE ARUANDA
+<span class="font-lato text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--dour…">
+SOB ENCOMENDA ATELIÊ FILHOS DE ARUANDA Chapéu Boiadeiro Umbanda Camurça Marrom …
+<div role="article" data-testid="product-card" class="product-card group relative flex flex-col h-full bg-white overflow-hidden …">
+FAZER ENCOMENDA
+<span>
+FAZER ENCOMENDA
+<button type="button" class="relative flex items-center justify-center gap-2 disabled:opacity-50 disabl…" data-testid="order-via-whatsapp-quick" aria-label="Fazer Encomenda Chapéu Boiadeiro Umbanda Camurça Marrom Unissex | Ateliê F…">
+ATELIÊ FILHOS DE ARUANDA
+<span class="font-lato text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--dour…">
+SOB ENCOMENDA ATELIÊ FILHOS DE ARUANDA Chapéu Boiadeiro Umbanda Camurça Claro U…
+<div role="article" data-testid="product-card" class="product-card group relative flex flex-col h-full bg-white overflow-hidden …">
+FAZER ENCOMENDA
+<span>
+FAZER ENCOMENDA
+<button type="button" class="relative flex items-center justify-center gap-2 disabled:opacity-50 disabl…" data-testid="order-via-whatsapp-quick" aria-label="Fazer Encomenda Chapéu Boiadeiro Umbanda Camurça Claro Unissex | Ateliê Fi…">
+ATELIÊ FILHOS DE ARUANDA
+<span class="font-lato text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--dour…">
+SOB ENCOMENDA ATELIÊ FILHOS DE ARUANDA Chapéu Boiadeiro Umbanda Camurça Bege Un…
+<div role="article" data-testid="product-card" class="product-card group relative flex flex-col h-full bg-white overflow-hidden …">
+FAZER ENCOMENDA
+<span>
+FAZER ENCOMENDA
+<button type="button" class="relative flex items-center justify-center gap-2 disabled:opacity-50 disabl…" data-testid="order-via-whatsapp-quick" aria-label="Fazer Encomenda Chapéu Boiadeiro Umbanda Camurça Bege Unissex | Ateliê Fil…">
+ATELIÊ FILHOS DE ARUANDA
+<span class="font-lato text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--dour…">
+SOB ENCOMENDA ATELIÊ FILHOS DE ARUANDA Chapéu Boiadeiro Umbanda Camurça Preto U…
+<div role="article" data-testid="product-card" class="product-card group relative flex flex-col h-full bg-white overflow-hidden …">
+FAZER ENCOMENDA
+<span>
+FAZER ENCOMENDA
+<button type="button" class="relative flex items-center justify-center gap-2 disabled:opacity-50 disabl…" data-testid="order-via-whatsapp-quick" aria-label="Fazer Encomenda Chapéu Boiadeiro Umbanda Camurça Preto Unissex | Ateliê Fi…">
+Entidades da Linha da Direita
+<button class="text-[var(--dourado-suave)] hover:text-[var(--azul-profundo)] transition-c…" data-testid="category-badge-fd0f1407-f46c-4d37-94dc-8bcdaa564104">
+Entidades da Linha da Direita 24 DE JUNHO DE 2026 A Sabedoria do Tempo e o Colo…
+<article class="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md trans…" data-testid="blog-card-fd0f1407-f46c-4d37-94dc-8bcdaa564104">
+24 DE JUNHO DE 2026
+<time datetime="2026-06-24T20:53:38.607818" class="font-lato" data-testid="blog-date-fd0f1407-f46c-4d37-94dc-8bcdaa564104">
+Entidades da Linha da Direita 24 DE JUNHO DE 2026 A Sabedoria do Tempo e o Colo…
+<article class="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md trans…" data-testid="blog-card-fd0f1407-f46c-4d37-94dc-8bcdaa564104">
+LER ARTIGO COMPLETO
+<div class="flex items-center text-[var(--dourado-suave)] font-bold text-[10px] upperc…">
+Entidades da Linha da Direita 24 DE JUNHO DE 2026 A Sabedoria do Tempo e o Colo…
+<article class="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md trans…" data-testid="blog-card-fd0f1407-f46c-4d37-94dc-8bcdaa564104">
+Cosmologia e Orixás
+<button class="text-[var(--dourado-suave)] hover:text-[var(--azul-profundo)] transition-c…" data-testid="category-badge-ce5fbda3-bb11-4f63-9f83-2ff84304e9e5">
+Cosmologia e Orixás 5 DE JUNHO DE 2026 O Mistério das Águas Doces: A Força da F…
+<article class="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md trans…" data-testid="blog-card-ce5fbda3-bb11-4f63-9f83-2ff84304e9e5">
+5 DE JUNHO DE 2026
+<time datetime="2026-06-05T16:32:30.993944" class="font-lato" data-testid="blog-date-ce5fbda3-bb11-4f63-9f83-2ff84304e9e5">
+Cosmologia e Orixás 5 DE JUNHO DE 2026 O Mistério das Águas Doces: A Força da F…
+<article class="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md trans…" data-testid="blog-card-ce5fbda3-bb11-4f63-9f83-2ff84304e9e5">
+LER ARTIGO COMPLETO
+<div class="flex items-center text-[var(--dourado-suave)] font-bold text-[10px] upperc…">
+Cosmologia e Orixás 5 DE JUNHO DE 2026 O Mistério das Águas Doces: A Força da F…
+<article class="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md trans…" data-testid="blog-card-ce5fbda3-bb11-4f63-9f83-2ff84304e9e5">
+História da Umbanda
+<button class="text-[var(--dourado-suave)] hover:text-[var(--azul-profundo)] transition-c…" data-testid="category-badge-b65b7e54-440d-4cd3-8c65-748dbb2ba8b6">
+História da Umbanda 31 DE MAIO DE 2026 O Que é a Umbanda? História, Fundamentos…
+<article class="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md trans…" data-testid="blog-card-b65b7e54-440d-4cd3-8c65-748dbb2ba8b6">
+31 DE MAIO DE 2026
+<time datetime="2026-05-31T23:58:54.289069" class="font-lato" data-testid="blog-date-b65b7e54-440d-4cd3-8c65-748dbb2ba8b6">
+História da Umbanda 31 DE MAIO DE 2026 O Que é a Umbanda? História, Fundamentos…
+<article class="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md trans…" data-testid="blog-card-b65b7e54-440d-4cd3-8c65-748dbb2ba8b6">
+LER ARTIGO COMPLETO
+<div class="flex items-center text-[var(--dourado-suave)] font-bold text-[10px] upperc…">
+História da Umbanda 31 DE MAIO DE 2026 O Que é a Umbanda? História, Fundamentos…
+<article class="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md trans…" data-testid="blog-card-b65b7e54-440d-4cd3-8c65-748dbb2ba8b6">
+* Exclusivo para membros logados
+<p class="text-[9px] font-lato text-[var(--branco-off-white)]/40 mt-2 text-center it…" data-testid="newsletter-login-required">
+Quer ganhar descontos? RECEBA NOVIDADES & CUPONS! QUERO NOVIDADES E CUPONS *…
+<div class="pt-2 bg-[var(--azul-profundo)]/40 p-4 rounded-lg border border-[var(--dour…" data-testid="newsletter-section">
+Ateliê FILHOS DE ARUANDA Espiritualidade com axé, cuidado e propósito. Produto…
+<footer class="bg-[var(--azul-profundo)] text-[var(--branco-off-white)] pt-16 pb-8 border…">
+© 2026 ATELIÊ FILHOS DE ARUANDA. CNPJ: 36.720.385/0001-09
+<p class="font-lato text-[11px] text-[var(--branco-off-white)]/30 tracking-[0.1em] t…">
+Ateliê FILHOS DE ARUANDA Espiritualidade com axé, cuidado e propósito. Produto…
+<footer class="bg-[var(--azul-profundo)] text-[var(--branco-off-white)] pt-16 pb-8 border…">
+FEITO COM PARA ILUMINAR CAMINHOS.
+<div class="flex items-center gap-1 font-lato text-[10px] text-[var(--branco-off-white…">
+Ateliê FILHOS DE ARUANDA Espiritualidade com axé, cuidado e propósito. Produto…
+<footer class="bg-[var(--azul-profundo)] text-[var(--branco-off-white)] pt-16 pb-8 border…">
+ACEITAR TODOS
+<span class="flex items-center justify-center gap-2">
+ACEITAR TODOS
+<button type="button" class="relative flex items-center justify-center gap-2 font-lato text-xs uppercas…" data-testid="cookie-accept-all">
+Veja aqui oportunidades de melhorar a legibilidade do seu conteúdo.
+Práticas recomendadas
+As áreas de toque não têm tamanho ou espaçamento suficiente.
+Áreas de toque com tamanho e espaçamento suficientes ajudam usuários que talvez tivessem dificuldade em tocar em áreas pequenas. Saiba mais sobre áreas de toque.
+Elementos com falha
+Buscar
+<button data-testid="search-button" type="submit" aria-label="Buscar" class="absolute right-3 top-1/2 -translate-y-1/2 transition-all duration-300 text…">
+Campo de busca
+<input data-testid="search-input" type="text" placeholder="Busque por axé e energia..." class="w-full bg-transparent border-b border-[#0f2A44]/20 py-2 pl-2 pr-10 font-la…" aria-label="Campo de busca" value="">
+Esses itens destacam as práticas recomendadas comuns para acessibilidade.
+Outros itens para verificação manual (10)
+Mostrar
+Esses itens se referem a áreas que uma ferramenta de teste automatizada não pode cobrir. Saiba mais no nosso guia sobre como realizar uma avaliação de acessibilidade.
+Auditorias aprovadas (24)
+Mostrar
+Não aplicável (37)
+Mostrar
+77
+Práticas recomendadas
+Garantia e segurança
+Não utiliza HTTPS 6 solicitações não seguras encontradas
+Todos os sites precisam ser protegidos com HTTPS, mesmo aqueles que não lidam com dados confidenciais. Por isso, evite conteúdo misto, em que alguns recursos são carregados por HTTP mesmo quando o pedido inicial é exibido por HTTPS. O HTTPS evita que invasores falsifiquem ou escutem passivamente a comunicação entre o app e o usuário, além de ser um pré-requisito para HTTP/2 e várias novas APIs para plataforma da Web. Saiba mais sobre o HTTPS.
+URL não seguro
+Resolução da solicitação
+…local-media/6c572265-3eda-4636-ae5f-ac38a2604252.png(api.srv1710396.hstgr.cloud)
+Upgrade automático para HTTPS
+…local-media/a4113763-332f-48a7-9f38-c45681ecccdb.png(api.srv1710396.hstgr.cloud)
+Upgrade automático para HTTPS
+…local-media/8ea951b1-532b-430a-a26d-5be840ef33f3.png(api.srv1710396.hstgr.cloud)
+Upgrade automático para HTTPS
+…local-media/a997aacc-832b-4361-8b54-e5fea53eee83.png(api.srv1710396.hstgr.cloud)
+Upgrade automático para HTTPS
+…local-media/b5e2d0af-cb02-4ed2-a780-8e3e7d25d6d7.png(api.srv1710396.hstgr.cloud)
+Upgrade automático para HTTPS
+…local-media/954b36e2-bc1e-475d-ab9a-1da31577572e.webp(api.srv1710396.hstgr.cloud)
+Upgrade automático para HTTPS
+Conferir se a CSP é eficaz contra ataques de XSS
+Usar uma política HSTS forte
+Garantir o isolamento adequado da origem com COOP
+Mitigar clickjacking com XFO ou CSP
+Mitigar XSS baseado em DOM com Tipos Confiáveis
+Geral
+Os problemas foram registrados no painel Issues do Chrome Devtools
+Os problemas registrados no painel Issues do Chrome Devtools indicam problemas não resolvidos. Eles podem ser causados por falhas de solicitações da rede, controles de segurança insuficientes e outros problemas do navegador. Abra o painel "Issues" do Chrome DevTools para ver mais detalhes sobre cada problema.
+Tipo de problema
+Mixed content
+…local-media/6c572265-3eda-4636-ae5f-ac38a2604252.png(api.srv1710396.hstgr.cloud)
+…local-media/a4113763-332f-48a7-9f38-c45681ecccdb.png(api.srv1710396.hstgr.cloud)
+…local-media/8ea951b1-532b-430a-a26d-5be840ef33f3.png(api.srv1710396.hstgr.cloud)
+…local-media/a997aacc-832b-4361-8b54-e5fea53eee83.png(api.srv1710396.hstgr.cloud)
+…local-media/b5e2d0af-cb02-4ed2-a780-8e3e7d25d6d7.png(api.srv1710396.hstgr.cloud)
+…local-media/954b36e2-bc1e-475d-ab9a-1da31577572e.webp(api.srv1710396.hstgr.cloud)
+Bibliotecas JavaScript detectadas
+Compatibilidade de navegadores
+Recursos de referência
+Auditorias aprovadas (11)
+Mostrar
+Não aplicável (1)
+Mostrar
+100
+SEO
+Essas verificações garantem que sua página siga orientações básicas para otimização de mecanismos de pesquisa. Há muitos outros fatores não avaliados pelo Lighthouse que ainda podem afetar sua classificação na pesquisa, como a performance nas Core Web Vitals. Saiba mais sobre os Fundamentos da Pesquisa Google.
+Outros itens para verificação manual (1)
+Ocultar
+Os dados estruturados são válidos
+Execute estes validadores adicionais no seu site para verificar mais práticas recomendadas de SEO.
+Auditorias aprovadas (10)
+Mostrar
+1/3
+Navegação agêntica
+Essas verificações garantem sites navegáveis e de alta qualidade para agentes de IA, além de validarem a exatidão das integrações do WebMCP. Esta categoria ainda está em desenvolvimento e sujeita a mudanças.
+Cumulative Layout Shift 0.201
+"Cumulative Layout Shift" mede o movimento de elementos visíveis na janela de visualização. Saiba mais sobre a métrica "Cumulative Layout Shift".
+Acessibilidade do agente
+O arquivo llms.txt não segue as recomendações
+Se o arquivo llms.txt não seguir as recomendações, talvez os modelos de linguagem grandes não entendam como você quer que seu site seja rastreado ou usado para treinamento. O llms.txt precisa ser um arquivo Markdown que contenha pelo menos um cabeçalho H1.
+Error
+O arquivo não tem um cabeçalho H1 obrigatório (por exemplo, "# Título").
+O arquivo não parece conter links.
+Essas auditorias destacam as práticas recomendadas para melhorar a acessibilidade do site para agentes de IA.
+Auditorias aprovadas (1)
+Mostrar
+Não aplicável (3)

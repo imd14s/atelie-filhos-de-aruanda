@@ -1,120 +1,141 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
-import Hero from '../components/Hero';
-import FeaturedCarousel from '../components/FeaturedCarousel';
-import BlogCarousel from '../components/BlogCarousel';
-import SEO from '../components/SEO';
-import { productService } from '../services/productService';
-import { BlogService, BlogPost, BlogCategory } from '../services/blog.service';
-import { flattenProducts } from '../utils/productUtils';
-import { Product } from '../types';
+import React, { useEffect, useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import { Loader2 } from "lucide-react";
+import Hero from "../components/Hero";
+import Carousel from "../components/Carousel";
+import BlogCarousel from "../components/BlogCarousel";
+import SEO from "../components/SEO";
+import { productService } from "../services/productService";
+import { BlogService, BlogPost, BlogCategory } from "../services/blog.service";
+import { flattenProducts } from "../utils/productUtils";
+import { Product } from "../types";
 
 const Home: React.FC = () => {
-    const navigate = useNavigate();
-    const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [latestPosts, setLatestPosts] = useState<BlogPost[]>([]);
-    const [blogCategories, setBlogCategories] = useState<BlogCategory[]>([]);
-    const [loadingPosts, setLoadingPosts] = useState<boolean>(true);
+  const navigate = useNavigate();
+  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [latestPosts, setLatestPosts] = useState<BlogPost[]>([]);
+  const [blogCategories, setBlogCategories] = useState<BlogCategory[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState<boolean>(true);
 
-    useEffect(() => {
-        const loadProducts = async () => {
-            try {
-                const items = await productService.getProducts();
-                setFeaturedProducts(flattenProducts(items).slice(0, 8));
-            } catch (error) {
-                console.error("Erro ao carregar destaques:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        loadProducts();
-    }, []);
+  useEffect(() => {
+    const loadProducts = async () => {
+      try {
+        const response = await productService.getProducts();
+        setFeaturedProducts(flattenProducts(response.content).slice(0, 8));
+      } catch (error) {
+        console.error("Erro ao carregar destaques:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadProducts();
+  }, []);
 
-    useEffect(() => {
-        const loadPosts = async () => {
-            try {
-                const [postsData, categoriesData] = await Promise.all([
-                    BlogService.getPosts(0, 8),
-                    BlogService.getCategories(),
-                ]);
-                setLatestPosts(postsData.content);
-                setBlogCategories(categoriesData);
-            } catch (error) {
-                console.error("Erro ao carregar artigos do blog:", error);
-            } finally {
-                setLoadingPosts(false);
-            }
-        };
-        loadPosts();
-    }, []);
+  useEffect(() => {
+    const loadPosts = async () => {
+      try {
+        const [postsData, categoriesData] = await Promise.all([
+          BlogService.getPosts(0, 8),
+          BlogService.getCategories(),
+        ]);
+        setLatestPosts(postsData.content);
+        setBlogCategories(categoriesData);
+      } catch (error) {
+        console.error("Erro ao carregar artigos do blog:", error);
+      } finally {
+        setLoadingPosts(false);
+      }
+    };
+    loadPosts();
+  }, []);
 
-    const homeSchema = useMemo(() => {
-        return JSON.stringify({
-            "@context": "https://schema.org",
-            "@graph": [
-                {
-                    "@type": "Organization",
-      "@id": "https://mundodearuanda.com.br/#organization",
-      "name": "Ateliê Filhos de Aruanda",
-      "url": "https://mundodearuanda.com.br",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "https://mundodearuanda.com.br/images/logo.png"
-      },
-                    "description": "Artesanato afro-brasileiro, umbanda e candomblé. Velas, guias e ervas consagradas com muito axé.",
-                    "sameAs": [
-                        "https://www.instagram.com/atelie_filhosdearuanda/",
-                        "https://www.tiktok.com/@atelie_filhos_de_aruanda",
-                        "https://www.youtube.com/@MundodeAruanda",
-                        "https://lista.mercadolivre.com.br/_CustId_53072959"
-                    ]
-                },
-                {
-                    "@type": "WebSite",
-      "@id": "https://mundodearuanda.com.br/#website",
-      "url": "https://mundodearuanda.com.br",
-                    "name": "Ateliê Filhos de Aruanda",
-                    "publisher": {
-                        "@id": "https://mundodearuanda.com.br/#organization"
-                    }
-                }
-            ]
-        });
-    }, []);
+  const homeSchema = useMemo(() => {
+    return JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://mundodearuanda.com.br/#organization",
+          name: "Ateliê Filhos de Aruanda",
+          url: "https://mundodearuanda.com.br",
+          logo: {
+            "@type": "ImageObject",
+            url: "https://mundodearuanda.com.br/images/logo.png",
+          },
+          description:
+            "Artesanato afro-brasileiro, umbanda e candomblé. Velas, guias e ervas consagradas com muito axé.",
+          sameAs: [
+            "https://www.instagram.com/atelie_filhosdearuanda/",
+            "https://www.tiktok.com/@atelie_filhos_de_aruanda",
+            "https://www.youtube.com/@MundodeAruanda",
+            "https://lista.mercadolivre.com.br/_CustId_53072959",
+          ],
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://mundodearuanda.com.br/#website",
+          url: "https://mundodearuanda.com.br",
+          name: "Ateliê Filhos de Aruanda",
+          publisher: {
+            "@id": "https://mundodearuanda.com.br/#organization",
+          },
+        },
+      ],
+    });
+  }, []);
 
   return (
     <div className="bg-[var(--branco-off-white)] min-h-screen" role="main">
       <SEO
-      title="Bem-vindo ao Axé"
-      description="Velas artesanais, guias personalizadas e ervas sagradas. O melhor do artesanato religioso com a qualidade do Ateliê Filhos de Aruanda."
-      schemaString={homeSchema}
+        title="Bem-vindo ao Axé"
+        description="Velas artesanais, guias personalizadas e ervas sagradas. O melhor do artesanato religioso com a qualidade do Ateliê Filhos de Aruanda."
+        schemaString={homeSchema}
       />
       <Hero />
 
-      <section data-testid="featured-products-section" className="bg-white py-24 border-y border-[var(--azul-profundo)]/5">
+      <section
+        data-testid="featured-products-section"
+        className="bg-white py-24 border-y border-[var(--azul-profundo)]/5"
+      >
         <div className="max-w-7xl mx-auto px-4">
-          <h2 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-16 text-center">Destaques do Ateliê</h2>
+          <h2 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-16 text-center">
+            Destaques do Ateliê
+          </h2>
           {loading ? (
-            <div className="flex justify-center py-20"><Loader2 className="animate-spin text-[var(--dourado-suave)]" size={32} /></div>
+            <div className="flex justify-center py-20">
+              <Loader2
+                className="animate-spin text-[var(--dourado-suave)]"
+                size={32}
+              />
+            </div>
           ) : (
-            <FeaturedCarousel products={featuredProducts} />
+            <Carousel products={featuredProducts} />
           )}
         </div>
       </section>
 
       {(loadingPosts || latestPosts.length > 0) && (
-        <section data-testid="blog-section" className="bg-[var(--branco-off-white)] py-24">
+        <section
+          data-testid="blog-section"
+          className="bg-[var(--branco-off-white)] py-24"
+        >
           <div className="max-w-7xl mx-auto px-4">
             <div className="text-center mb-16">
-              <h2 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Blog do Ateliê</h2>
+              <h2 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">
+                Blog do Ateliê
+              </h2>
               <p className="font-lato text-gray-600 max-w-2xl mx-auto">
                 Dicas, conhecimentos e reflexões para sua jornada espiritual.
               </p>
             </div>
             {loadingPosts ? (
-              <div className="flex justify-center py-20"><Loader2 className="animate-spin text-[var(--dourado-suave)]" size={32} /></div>
+              <div className="flex justify-center py-20">
+                <Loader2
+                  className="animate-spin text-[var(--dourado-suave)]"
+                  size={32}
+                />
+              </div>
             ) : (
               <>
                 <BlogCarousel
@@ -125,7 +146,7 @@ const Home: React.FC = () => {
                 <div className="text-center mt-16">
                   <button
                     type="button"
-                    onClick={() => navigate('/blog')}
+                    onClick={() => navigate("/blog")}
                     className="inline-flex items-center gap-2 font-lato text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--azul-profundo)] border border-[var(--azul-profundo)]/20 px-8 py-3 rounded-sm hover:bg-[var(--azul-profundo)] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dourado-suave)]"
                   >
                     Ver todos os artigos

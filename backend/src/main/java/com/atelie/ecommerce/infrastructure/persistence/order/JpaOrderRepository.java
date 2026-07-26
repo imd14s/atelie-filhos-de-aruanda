@@ -90,6 +90,14 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
 
 	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
 			"items.variant.media", "user"})
+	java.util.Optional<OrderEntity> findByShippingIdExternal(String shippingIdExternal);
+
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
+			"items.variant.media", "user"})
+	java.util.Optional<OrderEntity> findByTrackingCode(String trackingCode);
+
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
+			"items.variant.media", "user"})
 	@Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.user.name LIKE %:name% ORDER BY o.createdAt DESC")
 	java.util.List<OrderEntity> findDistinctByUserNameContainingOrderByCreatedAtDesc(String name);
 

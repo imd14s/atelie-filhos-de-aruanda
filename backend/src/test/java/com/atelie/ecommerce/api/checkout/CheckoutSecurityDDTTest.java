@@ -268,7 +268,7 @@ public class CheckoutSecurityDDTTest {
 			String paymentType) {
 		CheckoutItemRequest item = new CheckoutItemRequest(UUID.randomUUID(), null, 1);
 CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
-                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX", null);
 
         return new CheckoutProcessRequest(name, email, paymentMethod, paymentType, "token_123", null, "12345678909",
                 "CPF", 1, List.of(item), shipping, null, BigDecimal.ZERO, false, null, null, null, null, null,
@@ -278,7 +278,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 	private CheckoutProcessRequest createCheckoutWithQuantity(String name, String email, int quantity) {
 		CheckoutItemRequest item = new CheckoutItemRequest(UUID.randomUUID(), null, quantity);
 CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
-                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX", null);
 
         return new CheckoutProcessRequest(name, email, "pix", "pix", "token_123", null, "12345678909", "CPF", 1,
                 List.of(item), shipping, null, BigDecimal.ZERO, false, null, null, null, null, null, "11999998888",
@@ -288,7 +288,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 	private CheckoutProcessRequest createCheckoutWithItemPrice(String name, String email, BigDecimal price) {
 		CheckoutItemRequest item = new CheckoutItemRequest(UUID.randomUUID(), null, 1);
 CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
-                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX", null);
 
         return new CheckoutProcessRequest(name, email, "pix", "pix", "token_123", null, "12345678909", "CPF", 1,
                 List.of(item), shipping, null, price, false, null, null, null, null, null, "11999998888", null);

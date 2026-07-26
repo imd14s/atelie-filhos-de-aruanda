@@ -63,7 +63,7 @@ class CheckoutControllerIntegrationTest {
 		UUID productId = UUID.randomUUID();
 		CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
 CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
-                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX", null);
         CheckoutProcessRequest request = new CheckoutProcessRequest("João", "joao@test.com", "pix", "pix", null, null,
                 "12345678909", "CPF", 1, List.of(item), shipping, null, BigDecimal.ZERO, false, null, null, null, null,
                 null, "11999998888", null);
@@ -73,7 +73,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 				.items(java.util.List.of()).shippingCost(BigDecimal.ZERO).discount(BigDecimal.ZERO).build();
 
 		PaymentResponse mockPayment = new PaymentResponse("pending", "MERCADOPAGO", new BigDecimal("100.00"), null, false,
-				new com.atelie.ecommerce.domain.payment.model.PaymentMetadata("000201...", null, "pending", null, null,
+				new com.atelie.ecommerce.domain.payment.model.PaymentMetadata("000201...", null, "pending", null, null, null,
 						new com.atelie.ecommerce.domain.payment.model.PaymentMetadata.CardMetadata(null, null, null,
 								null, null)));
 
@@ -94,7 +94,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 		UUID productId = UUID.randomUUID();
 		CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
 CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
-                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX", null);
         CheckoutProcessRequest request = new CheckoutProcessRequest("João", "joao@test.com", "card", "visa",
                 "token_123", null, "12345678909", "CPF", 1, List.of(item), shipping, null, BigDecimal.ZERO, false, null,
 				null, null, null, null, "11999998888", null);
@@ -104,7 +104,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 				.discount(BigDecimal.ZERO).build();
 
 		PaymentResponse mockPayment = new PaymentResponse("approved", "MERCADOPAGO", new BigDecimal("100.00"), null, false,
-				new com.atelie.ecommerce.domain.payment.model.PaymentMetadata(null, null, "approved", null, null,
+				new com.atelie.ecommerce.domain.payment.model.PaymentMetadata(null, null, "approved", null, null, null,
 						new com.atelie.ecommerce.domain.payment.model.PaymentMetadata.CardMetadata(null, null, null,
 								null, null)));
 
@@ -123,7 +123,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 		UUID productId = UUID.randomUUID();
 		CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
 		CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
-				"12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+				"12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX", null);
 		CheckoutProcessRequest request = new CheckoutProcessRequest("João", "joao@test.com", "card", "visa",
 				"token_123", null, "12345678909", "CPF", 2, List.of(item), shipping, null, BigDecimal.ZERO, false, null,
 				null, null, null, null, "11999998888", null);
@@ -135,7 +135,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 		// MP cobra com juros: base 100,00 → paidAmount 110,00 em 2x.
 		PaymentResponse mockPayment = new PaymentResponse("approved", "MERCADOPAGO", new BigDecimal("100.00"),
 				new BigDecimal("110.00"), false,
-				new com.atelie.ecommerce.domain.payment.model.PaymentMetadata(null, null, "approved", "ext-1", null,
+				new com.atelie.ecommerce.domain.payment.model.PaymentMetadata(null, null, "approved", "ext-1", null, null,
 						null));
 
 		when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");

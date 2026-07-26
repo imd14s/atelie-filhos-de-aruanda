@@ -23,6 +23,8 @@ public interface OrderMapper {
 	@Mapping(target = "id", source = "domain", qualifiedByName = "mapOrderId")
 	@Mapping(target = "shippingAddress", source = "domain", qualifiedByName = "formatAddress")
 	@Mapping(target = "paymentStatus", source = "domain", qualifiedByName = "derivePaymentStatus")
+	@Mapping(target = "finalTotal", expression = "java(domain.getFinalTotal())")
+	@Mapping(target = "statusHistory", ignore = true)
 	OrderResponse toResponse(Order domain);
 
 	@Mapping(target = "productImage", source = "productImage", qualifiedByName = "formatImageUrl")

@@ -11,6 +11,19 @@ jest.mock('../services/cartService', () => ({
     },
 }));
 
+jest.mock('../context/PaymentContext', () => ({
+    ...jest.requireActual('../context/PaymentContext'),
+    usePayment: () => ({
+        settings: {
+            mercadoPago: {
+                methods: {
+                    pix: { active: false, discountPercent: 0 },
+                },
+            },
+        },
+    }),
+}));
+
 // Observa a navegação sem perder o restante do react-router-dom (MemoryRouter etc.).
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({
@@ -66,7 +79,7 @@ describe('ProductCard Component', () => {
             name: mockProduct.name,
             price: mockProduct.price,
             images: mockProduct.images
-        }, 1, null);
+        }, 1, null, null, null);
         jest.useRealTimers();
     });
 

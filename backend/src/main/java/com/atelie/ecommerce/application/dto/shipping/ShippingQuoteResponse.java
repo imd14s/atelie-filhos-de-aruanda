@@ -16,6 +16,7 @@ public class ShippingQuoteResponse {
 	private BigDecimal shippingCost;
 	private BigDecimal freeShippingThreshold;
 	private List<ShippingOptionResponse> options = new ArrayList<>();
+	private String quoteId;
 
 	public ShippingQuoteResponse() {
 	}
@@ -78,6 +79,14 @@ public class ShippingQuoteResponse {
 		this.options = options;
 	}
 
+	public String getQuoteId() {
+		return quoteId;
+	}
+
+	public void setQuoteId(String quoteId) {
+		this.quoteId = quoteId;
+	}
+
 	public static ShippingQuoteResponseBuilder builder() {
 		return new ShippingQuoteResponseBuilder();
 	}
@@ -89,6 +98,7 @@ public class ShippingQuoteResponse {
 		private BigDecimal shippingCost;
 		private BigDecimal freeShippingThreshold;
 		private List<ShippingOptionResponse> options = new ArrayList<>();
+		private String quoteId;
 
 		public ShippingQuoteResponseBuilder provider(String provider) {
 			this.provider = provider;
@@ -120,9 +130,16 @@ public class ShippingQuoteResponse {
 			return this;
 		}
 
+		public ShippingQuoteResponseBuilder quoteId(String quoteId) {
+			this.quoteId = quoteId;
+			return this;
+		}
+
 		public ShippingQuoteResponse build() {
-			return new ShippingQuoteResponse(provider, eligible, freeShippingApplied, shippingCost,
+			ShippingQuoteResponse response = new ShippingQuoteResponse(provider, eligible, freeShippingApplied, shippingCost,
 					freeShippingThreshold, options);
+			response.setQuoteId(quoteId);
+			return response;
 		}
 	}
 }

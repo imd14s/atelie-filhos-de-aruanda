@@ -56,4 +56,21 @@ public interface JpaProductVariantRepository
     @Query("UPDATE ProductVariantEntity v SET v.isMain = false WHERE v.product.id = :productId")
     void resetMainVariant(@Param("productId") UUID productId);
 
+    /**
+     * Deletes a variant directly via JPQL, bypassing the persistence context.
+     * <p>This avoids the conflict between {@code em.remove()} and
+     * {@code orphanRemoval=true} on the parent's lazy {@code variants}
+     * collection which caused the DELETE to be silently dropped during
+     * {@code flush()} while the endpoint still returned 204.
+     * <p>The DB FK {@code ON DELETE SET NULL} on {@code product_media}
+     * nullifies the {@code variant_id} column; media files are cleaned up
+     * asynchronously by {@code MediaCleanupRegistrar}.
+     *
+     * @param variantId the UUID of the variant to delete
+     * @return the number of rows deleted (0 or 1)
+     */
+    @Modifying
+    @Query("DELETE FROM ProductVariantEntity v WHERE v.id = :variantId")
+    int deleteVariantById(@Param("variantId") UUID variantId);
+
 }

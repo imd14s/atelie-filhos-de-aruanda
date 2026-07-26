@@ -23,6 +23,7 @@ import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 @Slf4j
 public class CommunicationService {
 
+	private final EmailQueueService emailQueueService;
 	private final EmailQueueGateway emailQueueGateway;
 	private final EmailTemplateService templateService;
 	private final EmailService emailService;
@@ -30,7 +31,7 @@ public class CommunicationService {
 	@Transactional
 	public void sendAutomation(AutomationType type, String recipient, EmailContext context) {
 		Map<String, Object> contextMap = emailContextToMap(context);
-		sendAutomation(type, recipient, contextMap, getDefaultPriority(type));
+		sendAutomation(type, recipient, contextMap, getDefaultPriority());
 	}
 
 	@Transactional
@@ -40,13 +41,8 @@ public class CommunicationService {
 		sendAutomation(type, recipient, contextMap, priority);
 	}
 
-	private EmailQueue.EmailPriority getDefaultPriority(AutomationType type) {
-		return (type == AutomationType.USER_VERIFY || type == AutomationType.PASSWORD_RESET
-				|| type == AutomationType.ORDER_CONFIRM || type == AutomationType.ORDER_SHIPPED
-				|| type == AutomationType.ORDER_OUT_FOR_DELIVERY || type == AutomationType.ORDER_PAYMENT_CONFIRMED
-				|| type == AutomationType.PAYMENT_REJECTED)
-						? EmailQueue.EmailPriority.HIGH
-						: EmailQueue.EmailPriority.MEDIUM;
+	private EmailQueue.EmailPriority getDefaultPriority() {
+		return EmailQueue.EmailPriority.HIGH;
 	}
 
 	private Map<String, Object> emailContextToMap(EmailContext context) {
@@ -100,13 +96,7 @@ public class CommunicationService {
 
 	@Transactional
 	public void sendAutomation(AutomationType type, String recipient, Map<String, Object> context) {
-		EmailQueue.EmailPriority priority = (type == AutomationType.USER_VERIFY || type == AutomationType.PASSWORD_RESET
-				|| type == AutomationType.ORDER_CONFIRM || type == AutomationType.ORDER_SHIPPED
-				|| type == AutomationType.ORDER_OUT_FOR_DELIVERY || type == AutomationType.ORDER_PAYMENT_CONFIRMED
-				|| type == AutomationType.PAYMENT_REJECTED)
-						? EmailQueue.EmailPriority.HIGH
-						: EmailQueue.EmailPriority.MEDIUM;
-		sendAutomation(type, recipient, context, priority);
+		sendAutomation(type, recipient, context, getDefaultPriority());
 	}
 
 	@Transactional
@@ -126,7 +116,7 @@ public class CommunicationService {
 			signatureId = template.getSignatureId();
 		} else {
 			log.info("Caindo no fallback (padrão) para o tipo de automação: {}", type);
-			DefaultTemplate defaultTpl = getDefaultTemplate(type);
+			DefaultTemplate defaultTpl = getDefaultTemplate(type, context);
 			if (defaultTpl == null) {
 				log.warn(
 						"Nenhum template ativo e NENHUM FALLBACK encontrado para a automação: {}. O e-mail não será enviado.",
@@ -165,7 +155,7 @@ public class CommunicationService {
 						: EmailQueue.EmailStatus.PENDING)
 				.type(type.name()).signatureId(signatureId).build();
 
-		EmailQueue savedEmail = emailQueueGateway.save(email);
+		EmailQueue savedEmail = emailQueueService.save(email);
 
 		log.info("E-mail de automação {} enfileirado para {} com ID {}", type, PiiMaskingUtil.maskEmail(recipient), savedEmail.getId());
 
@@ -193,50 +183,37 @@ public class CommunicationService {
 	private record DefaultTemplate(String subject, String content) {
 	}
 
-	private DefaultTemplate getDefaultTemplate(AutomationType type) {
+	private DefaultTemplate getDefaultTemplate(AutomationType type, Map<String, Object> context) {
+		String body = EmailTemplateRenderer.renderBody(type, context);
+		if (body == null) {
+			return null;
+		}
 		return switch (type) {
-			case USER_VERIFY -> new DefaultTemplate("Bem-vindo! Verifique seu e-mail",
-					"Olá {{{name}}},<br><br>Obrigado por se cadastrar no Ateliê Filhos de Aruanda!<br><br>Seu código de verificação é: <b>{{{code}}}</b><br><br>Insira este código no site para ativar sua conta.<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case ORDER_CONFIRM -> new DefaultTemplate("Pedido Recebido: #{{{order_id}}}",
-					"Olá {{{customer_name}}},<br><br>Recebemos o seu pedido <b>#{{{order_id}}}</b> com sucesso!<br><br><b>Itens:</b> {{{product_name}}}<br><b>Total:</b> {{{total_amount}}}<br><br>Assim que o pagamento for confirmado, iniciaremos o preparo para envio.<br><br>Obrigado por comprar conosco!<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case ORDER_PAYMENT_CONFIRMED -> new DefaultTemplate("Pagamento Confirmado: Pedido #{{{order_id}}}",
-					"Olá {{{customer_name}}},<br><br>Seu pagamento para o pedido <b>#{{{order_id}}}</b> foi confirmado com sucesso!<br><br><b>Itens:</b> {{{product_name}}}<br><b>Total:</b> {{{total_amount}}}<br><br>Já estamos preparando tudo com muito carinho e você receberá atualizações sobre o envio em breve.<br><br>Obrigado por escolher o Ateliê Filhos de Aruanda!");
-			case PASSWORD_RESET -> new DefaultTemplate("Recuperação de Acesso",
-					"Olá {{{name}}},<br><br>Recebemos uma solicitação para redefinir a senha da sua conta.<br><br>Clique no link abaixo para escolher uma nova senha:<br><a href=\"{{{reset_link}}}\">Redefinir Minha Senha</a><br><br>Este link é válido por 2 horas.<br><br>Se você não solicitou esta alteração, ignore este e-mail.<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case AFFILIATE_INVITE -> new DefaultTemplate("Bem-vindo ao Programa de Afiliados!",
-					"Olá {{{name}}},<br><br>Ficamos muito felizes em ter você como parte do nosso time de parceiros do Ateliê Filhos de Aruanda!<br><br>Para começar, você precisa definir uma senha para acessar seu painel exclusivo de afiliado. Clique no link abaixo:<br><br><a href=\"{{{reset_link}}}\" style=\"display: inline-block; padding: 10px 20px; background-color: #4F46E5; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;\">Ativar Minha Conta</a><br><br><i>O seu código de afiliado para cupons é: <b>{{{code}}}</b></i><br><br>Seja bem-vindo(a)!<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case PASSWORD_CHANGE -> new DefaultTemplate("Segurança: Sua senha foi alterada com sucesso",
-					"Olá {{{name}}},<br><br>Este é um aviso de segurança para informar que a senha da sua conta no Ateliê Filhos de Aruanda foi alterada recentemente.<br><br>Se foi você quem realizou esta alteração, não é necessário tomar nenhuma ação.<br><br><b>Caso você não tenha solicitado esta mudança, entre em contato imediatamente com nosso suporte.</b><br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case NEWSLETTER_CONFIRM -> new DefaultTemplate("Bem-vindo à nossa Newsletter!",
-					"Olá {{{name}}},<br><br>Ficamos felizes em ter você conosco! Agora você receberá em primeira mão nossas novidades, promoções e conteúdos exclusivos.<br><br>Fique de olho na sua caixa de entrada!<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case ORDER_OUT_FOR_DELIVERY -> new DefaultTemplate("Seu pedido está saindo para entrega!",
-					"Olá {{{customer_name}}},<br><br>Ótimas notícias! Seu pedido <b>#{{{order_id}}}</b> está saindo para entrega e deve chegar em breve.<br><br>Prepare o coração (e o espaço na estante)!<br><br>Se houver um código de rastreio atualizado, você pode acompanhá-lo aqui: {{{tracking_url}}}<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case ORDER_SHIPPED -> new DefaultTemplate("Pedido Enviado: #{{{order_id}}}",
-					"Olá {{{customer_name}}},<br><br>Seu pedido <b>#{{{order_id}}}</b> foi postado e já está a caminho!<br><br>Você pode acompanhar a entrega através do código de rastreio: <b>{{{tracking_url}}}</b><br><br>Obrigado por comprar conosco!<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case PRODUCT_PRICE_DROP -> new DefaultTemplate(
-					"O preço baixou! {{{product_name}}} com {{{discount_percentage}}}% OFF",
-					"<h1>O preço baixou!</h1><p>Olá {{{customer_name}}},</p><p>O item que você favoritou, <strong>{{{product_name}}}</strong>, agora está saindo por apenas <strong>{{{new_price}}}</strong>!</p><p><a href=\"{{{product_link}}}\">Aproveite agora clicando aqui!</a></p><p>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda</p>");
-			case ORDER_DELIVERED -> new DefaultTemplate("Pedido Entregue: #{{{order_id}}}",
-					"Olá {{{customer_name}}},<br><br>Seu pedido <b>#{{{order_id}}}</b> foi entregue com sucesso!<br><br>Esperamos que você ame sua nova aquisição. Se puder, nos conte o que achou!<br><br>Obrigado por comprar conosco!<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case ORDER_CANCELLED -> new DefaultTemplate("Pedido Cancelado: #{{{order_id}}}",
-					"Olá {{{customer_name}}},<br><br>Informamos que o seu pedido <b>#{{{order_id}}}</b> foi cancelado.<br><br><b>Motivo:</b> {{{reason}}}<br><br>Se você tiver alguma dúvida ou acredita que houve um erro, entre em contato conosco.<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case CRM_REPLY -> new DefaultTemplate("Resposta ao seu contato: {{{subject}}}",
-					"Olá {{{customer_name}}},<br><br>Recebemos sua mensagem e aqui está nossa resposta:<br><br><b>Sua Mensagem:</b><br>\"{{{customer_message}}}\"<br><br><b>Nossa Resposta:</b><br>{{{reply_content}}}<br><br>Esperamos ter ajudado! Se precisar de mais alguma coisa, estamos à disposição.<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case PAYMENT_REJECTED -> new DefaultTemplate("Problema com o Pagamento: Pedido #{{{order_id}}}",
-					"Olá {{{customer_name}}},<br><br>Gostaríamos de informar que houve um problema com o processamento do pagamento do seu pedido <b>#{{{order_id}}}</b>.<br><br><b>Status:</b> {{{status_message}}}<br><br>Não se preocupe! Seu pedido ainda está reservado, mas você precisará tentar realizar o pagamento novamente ou utilizar outro método.<br><br><a href=\"{{{checkout_link}}}\" style=\"display: inline-block; padding: 10px 20px; background-color: #C9A24D; color: white; text-decoration: none; border-radius: 5px;\">Tentar Novamente</a><br><br>Se precisar de ajuda, entre em contato com nosso suporte.<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case BLOG_COMMENT_REPLY -> new DefaultTemplate("Ateliê Filhos de Aruanda: Resposta ao seu comentário!",
-					"Olá {{{user_name}}},<br><br>Recebemos uma resposta ao seu comentário no post <b>{{{article_title}}}</b>!<br><br><b>Seu Comentário:</b><br>\"{{{comment_content}}}\"<br><br><b>Nossa Resposta:</b><br>{{{reply_content}}}<br><br>Ficamos felizes com sua interação! Confira o post completo aqui: <a href=\"{{{article_link}}}\">{{{article_title}}}</a><br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda");
-			case STAFF_ORDER_PLACED -> new DefaultTemplate("Alerta de Equipe: Novo Pedido Realizado",
-					"Olá,<br><br>Um novo pedido foi realizado no Ateliê Filhos de Aruanda.<br><br><b>ID do Pedido:</b> #{{{order_id}}}<br><b>Cliente:</b> {{{customer_name}}}<br><b>Total:</b> {{{total_amount}}}<br><br>Este é um e-mail informativo automático.");
-			case STAFF_ORDER_CANCELLED -> new DefaultTemplate("Alerta de Equipe: Pedido Cancelado",
-					"Olá,<br><br>O pedido <b>#{{{order_id}}}</b> foi cancelado no sistema.<br><br><b>Cliente:</b> {{{customer_name}}}<br><b>Motivo do Cancelamento:</b> {{{reason}}}<br><br>Este é um e-mail informativo automático.");
-			case STAFF_BLOG_COMMENT -> new DefaultTemplate("Alerta de Equipe: Novo Comentário no Blog",
-					"Olá,<br><br>Um novo comentário foi recebido no blog.<br><br><b>Artigo:</b> {{{article_title}}}<br><b>Autor:</b> {{{author_name}}}<br><b>Comentário:</b><br>\"{{{comment_content}}}\"<br><br>Este comentário está pendente de moderação no dashboard.<br><br>Este é um e-mail informativo automático.");
-	case STAFF_PRODUCT_REVIEW -> new DefaultTemplate("Alerta de Equipe: Nova Avaliação de Produto",
-	"Olá,<br><br>Uma nova avaliação de produto foi recebida.<br><br><b>Produto:</b> {{{product_name}}}<br><b>Cliente:</b> {{{customer_name}}}<br><b>Nota:</b> {{{rating}}} estrelas<br><b>Comentário:</b><br>\"{{{comment_content}}}\"<br><br>Este é um e-mail informativo automático.");
-	case ADMIN_NEW_CONTACT -> new DefaultTemplate("Alerta de Equipe: Nova Mensagem de Contato",
-	"Olá,<br><br>Uma nova mensagem foi recebida pelo formulário de contato.<br><br><b>Nome:</b> {{{customer_name}}}<br><b>Assunto:</b> {{{subject}}}<br><b>Mensagem:</b><br>\"{{{customer_message}}}\"<br><br>Acesse o dashboard para responder.<br><br>Este é um e-mail informativo automático.");
-	default -> null;
+			case USER_VERIFY -> new DefaultTemplate("Bem-vindo ao nosso Ateli\u00ea!", body);
+			case ORDER_CONFIRM -> new DefaultTemplate("Recebemos seu pedido #{{{order_id}}}", body);
+			case ORDER_PAYMENT_CONFIRMED -> new DefaultTemplate("Pagamento aprovado! Pedido #{{{order_id}}}", body);
+			case PASSWORD_RESET -> new DefaultTemplate("Redefini\u00e7\u00e3o de senha solicitada", body);
+			case AFFILIATE_INVITE -> new DefaultTemplate("Seja bem-vindo ao time!", body);
+			case PASSWORD_CHANGE -> new DefaultTemplate("Sua senha foi alterada", body);
+			case NEWSLETTER_CONFIRM -> new DefaultTemplate("Bem-vindo \u00e0 nossa lista!", body);
+			case ORDER_OUT_FOR_DELIVERY -> new DefaultTemplate("Seu pedido #{{{order_id}}} est\u00e1 a caminho!", body);
+			case ORDER_SHIPPED -> new DefaultTemplate("Pedido #{{{order_id}}} foi enviado!", body);
+			case PRODUCT_PRICE_DROP -> new DefaultTemplate("O pre\u00e7o baixou! {{{product_name}}} com {{{discount_percentage}}}% OFF", body);
+			case ORDER_DELIVERED -> new DefaultTemplate("Sua encomenda #{{{order_id}}} chegou!", body);
+			case ORDER_CANCELLED -> new DefaultTemplate("Pedido #{{{order_id}}} cancelado", body);
+			case CRM_REPLY -> new DefaultTemplate("Temos uma resposta para voc\u00ea!", body);
+			case PAYMENT_REJECTED -> new DefaultTemplate("Pagamento n\u00e3o aprovado - Pedido #{{{order_id}}}", body);
+			case BLOG_COMMENT_REPLY -> new DefaultTemplate("Respondemos seu coment\u00e1rio!", body);
+			case STAFF_ORDER_PLACED -> new DefaultTemplate("Novo pedido realizado - #{{{order_id}}}", body);
+			case STAFF_ORDER_PAYMENT_CONFIRMED -> new DefaultTemplate("Pagamento confirmado - Pedido #{{{order_id}}}", body);
+			case STAFF_ORDER_SHIPPED -> new DefaultTemplate("Pedido #{{{order_id}}} foi enviado", body);
+			case STAFF_ORDER_OUT_FOR_DELIVERY -> new DefaultTemplate("Pedido #{{{order_id}}} saiu para entrega", body);
+			case STAFF_ORDER_DELIVERED -> new DefaultTemplate("Pedido #{{{order_id}}} foi entregue", body);
+			case STAFF_ORDER_CANCELLED -> new DefaultTemplate("Pedido #{{{order_id}}} cancelado no sistema", body);
+			case STAFF_BLOG_COMMENT -> new DefaultTemplate("Novo coment\u00e1rio no blog", body);
+			case STAFF_PRODUCT_REVIEW -> new DefaultTemplate("Nova avalia\u00e7\u00e3o de produto", body);
+			case ADMIN_NEW_CONTACT -> new DefaultTemplate("Nova mensagem de contato", body);
+			default -> new DefaultTemplate("Ateli\u00ea Filhos de Aruanda", body);
 		};
 	}
 }

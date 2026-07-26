@@ -22,7 +22,7 @@ const SearchPage: React.FC = () => {
           productService.getProducts({ search: query }),
           productService.getCategories()
         ]);
-        setResults(flattenProducts(items, query));
+        setResults(flattenProducts(items.content, query));
         setCategories(cats);
       } catch (error) {
         console.error(error);

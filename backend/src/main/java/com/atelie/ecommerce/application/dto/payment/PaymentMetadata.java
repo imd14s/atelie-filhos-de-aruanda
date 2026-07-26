@@ -9,6 +9,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public record PaymentMetadata(@JsonProperty("qr_code") String qrCode,
 		@JsonProperty("qr_code_base64") String qrCodeBase64, @JsonProperty("status_detail") String statusDetail,
 		@JsonProperty("external_id") String externalId, @JsonProperty("mp_public_key_used") String mpPublicKeyUsed,
+		@JsonProperty("date_of_expiration") String dateOfExpiration,
 		@JsonProperty("card") CardMetadata card) {
 	public record CardMetadata(@JsonProperty("id") String id, @JsonProperty("last_four_digits") String lastFourDigits,
 			@JsonProperty("expiration_month") Integer expirationMonth,

@@ -13,8 +13,9 @@ import jakarta.validation.constraints.PositiveOrZero;
  * @param description variant description
  * @param sku         stock keeping unit code
  * @param gtin        global trade item number
- * @param price       selling price (must be zero or positive if provided)
- * @param stock       available stock count (must be zero or positive if provided)
+ * @param originalPrice  original (full) price before discount; nullable — null means do not touch
+ * @param price          selling price (must be zero or positive if provided)
+ * @param stock          available stock count (must be zero or positive if provided)
  * @param weight      package weight in kg
  * @param height      package height in cm
  * @param width       package width in cm
@@ -31,6 +32,7 @@ public record UpdateVariantRequest(
         String description,
         String sku,
         String gtin,
+        @PositiveOrZero BigDecimal originalPrice,
         @PositiveOrZero BigDecimal price,
         @PositiveOrZero Integer stock,
         BigDecimal weight,

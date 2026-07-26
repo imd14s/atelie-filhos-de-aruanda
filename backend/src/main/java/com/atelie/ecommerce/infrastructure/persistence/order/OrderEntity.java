@@ -166,6 +166,9 @@ public class OrderEntity {
 	@Column(name = "coupon_code")
 	private String couponCode;
 
+	@Column(name = "estimated_delivery_date")
+	private OffsetDateTime estimatedDeliveryDate;
+
 	public OrderEntity() {
 	}
 
@@ -178,7 +181,8 @@ public class OrderEntity {
 			String shippingServiceName,
 			String labelUrlMe, String labelUrlCustom, String invoiceUrl, String trackingCode, String shippingIdExternal,
 			OffsetDateTime documentExpiryDate, String cancelReason, String paymentExternalId, String refundId,
-			String reverseTrackingCode, String customerDocument, Integer installments, String couponCode) {
+			String reverseTrackingCode, String customerDocument, Integer installments, String couponCode,
+			OffsetDateTime estimatedDeliveryDate) {
 		this.id = id;
 		this.customerName = customerName;
 		this.customerEmail = customerEmail;
@@ -220,6 +224,7 @@ public class OrderEntity {
 		this.customerDocument = customerDocument;
 		this.installments = installments;
 		this.couponCode = couponCode;
+		this.estimatedDeliveryDate = estimatedDeliveryDate;
 	}
 
 	public UUID getId() {
@@ -569,6 +574,14 @@ public class OrderEntity {
 		this.couponCode = couponCode;
 	}
 
+	public OffsetDateTime getEstimatedDeliveryDate() {
+		return estimatedDeliveryDate;
+	}
+
+	public void setEstimatedDeliveryDate(OffsetDateTime estimatedDeliveryDate) {
+		this.estimatedDeliveryDate = estimatedDeliveryDate;
+	}
+
 	@PrePersist
 	protected void onCreate() {
 		ZoneId zone = ZoneId.of("America/Sao_Paulo");
@@ -631,6 +644,7 @@ public class OrderEntity {
 		private String customerDocument;
 		private Integer installments;
 		private String couponCode;
+		private OffsetDateTime estimatedDeliveryDate;
 
 		public OrderEntityBuilder id(UUID id) {
 			this.id = id;
@@ -837,13 +851,19 @@ public class OrderEntity {
 			return this;
 		}
 
+		public OrderEntityBuilder estimatedDeliveryDate(OffsetDateTime estimatedDeliveryDate) {
+			this.estimatedDeliveryDate = estimatedDeliveryDate;
+			return this;
+		}
+
 		public OrderEntity build() {
 			return new OrderEntity(id, customerName, customerEmail, customerPhone, user, status, totalAmount,
 					paymentMethod, discount, source, orderNumber, utmSource, utmMedium, utmCampaign, items, createdAt,
 					updatedAt, shippingStreet, shippingNumber, shippingComplement, shippingNeighborhood, shippingCity,
 		shippingState, shippingZipCode, shippingCost, shippingProvider, shippingServiceId, shippingServiceName, labelUrlMe,
 		labelUrlCustom, invoiceUrl, trackingCode, shippingIdExternal, documentExpiryDate, cancelReason,
-					paymentExternalId, refundId, reverseTrackingCode, customerDocument, installments, couponCode);
+					paymentExternalId, refundId, reverseTrackingCode, customerDocument, installments, couponCode,
+					estimatedDeliveryDate);
 		}
 	}
 }

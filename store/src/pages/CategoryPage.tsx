@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import SEO from "../components/SEO";
-import { Loader2, ChevronLeft, Sparkles, Wind } from "lucide-react";
+import Breadcrumbs from "../components/Breadcrumbs";
+import { Loader2, Sparkles, Wind } from "lucide-react";
 import { productService } from '../services/productService';
 import { flattenProducts } from '../utils/productUtils';
 import EmptyState from "../components/ui/EmptyState";
@@ -11,15 +12,22 @@ import { Product, Category } from "../types";
 const CategoryPage: React.FC = () => {
     const { slug } = useParams<{ slug: string }>();
     const navigate = useNavigate();
-  const [products, setProducts] = useState<Product[]>([]);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [collection, setCollection] = useState<Category | null>(null);
   const [allCategories, setAllCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [page, setPage] = useState<number>(0);
+  const [hasMore, setHasMore] = useState<boolean>(true);
+  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
+  const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const fetchCategoryData = async () => {
             if (!slug) return;
-            setLoading(true);
+            setIsInitialLoading(true);
+            setAllProducts([]);
+            setPage(0);
+            setHasMore(true);
             try {
         const categories = await productService.getCategories();
         setAllCategories(categories);
@@ -29,21 +37,63 @@ const CategoryPage: React.FC = () => {
 
                 if (currentCollection) {
                     setCollection(currentCollection);
-                    const allProducts = await productService.getProducts({ category: currentCollection.id });
-                    setProducts(flattenProducts(allProducts));
+                    const response = await productService.getProducts({
+                        category: currentCollection.id,
+                        page: 0,
+                        size: 20,
+                    });
+                    setAllProducts(flattenProducts(response.content));
+                    setHasMore(response.number + 1 < response.totalPages);
                 } else {
                     setCollection(null);
                 }
             } catch (error) {
   console.error("Erro ao carregar categoria:", error);
             } finally {
-                setLoading(false);
+                setIsInitialLoading(false);
             }
         };
         fetchCategoryData();
     }, [slug]);
 
-    if (loading) {
+    const loadMore = useCallback(async () => {
+        if (!collection || isLoadingMore || !hasMore || isInitialLoading) return;
+        setIsLoadingMore(true);
+        const nextPage = page + 1;
+        try {
+            const response = await productService.getProducts({
+                category: collection.id,
+                page: nextPage,
+                size: 20,
+            });
+            setAllProducts(prev => [...prev, ...flattenProducts(response.content)]);
+            setHasMore(response.number + 1 < response.totalPages);
+            setPage(nextPage);
+        } catch (error) {
+            console.error('Error loading more products:', error);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    }, [collection, isLoadingMore, hasMore, isInitialLoading, page]);
+
+    useEffect(() => {
+        const sentinel = sentinelRef.current;
+        if (!sentinel) return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting && !isLoadingMore && !isInitialLoading && hasMore) {
+                    loadMore();
+                }
+            },
+            { rootMargin: '200px' }
+        );
+
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [isLoadingMore, isInitialLoading, hasMore, loadMore]);
+
+    if (isInitialLoading) {
         return (
             <div className="min-h-[70vh] flex flex-col items-center justify-center bg-[var(--branco-off-white)] gap-4">
                 <Loader2 className="animate-spin text-[var(--dourado-suave)]" size={32} />
@@ -78,6 +128,8 @@ const CategoryPage: React.FC = () => {
                 image={collection.imageUrl || collection.media?.mainMedia?.image?.url}
             />
 
+            <Breadcrumbs />
+
             {/* HEADER DINÂMICO DA CATEGORIA */}
             <header className="relative h-[40vh] md:h-[50vh] flex items-center justify-center overflow-hidden bg-[var(--azul-profundo)]">
                 {(collection.imageUrl || collection.media?.mainMedia?.image?.url) ? (
@@ -94,19 +146,6 @@ const CategoryPage: React.FC = () => {
                 )}
 
                 <div className="relative z-10 text-center px-4 space-y-4">
-                    <nav data-testid="breadcrumb" aria-label="Breadcrumb" className="mb-4">
-                        <ol className="flex items-center justify-center gap-2 text-[var(--dourado-suave)] hover:text-[var(--branco-off-white)] transition-colors">
-                            <li>
-                                <Link to="/loja-de-artigos-religiosos" className="font-lato text-[10px] uppercase tracking-widest flex items-center gap-2">
-                                    <ChevronLeft size={16} /> Loja
-                                </Link>
-                            </li>
-                            <li className="text-[var(--branco-off-white)]/40 px-1">•</li>
-                            <li className="font-lato text-[10px] uppercase tracking-widest text-[var(--branco-off-white)]" aria-current="page">
-                                {collection.name}
-                            </li>
-                        </ol>
-                    </nav>
                     <h1 className="font-playfair text-5xl md:text-7xl text-[var(--branco-off-white)] capitalize italic">
                         {collection.name}
                     </h1>
@@ -130,14 +169,22 @@ const CategoryPage: React.FC = () => {
                 )}
 
                 {/* GRID DE PRODUTOS */}
-                {products.length > 0 ? (
-                    <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
-                        {products.map((product) => (
-                            <div key={`${product.id}-${product.parentVariantId || 'base'}`} className="animate-fade-in">
-                                <ProductCard product={product} />
+                {allProducts.length > 0 ? (
+                    <>
+                        <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
+                            {allProducts.map((product) => (
+                                <div key={`${product.id}-${product.parentVariantId || 'base'}`} className="animate-fade-in">
+                                    <ProductCard product={product} />
+                                </div>
+                            ))}
+                        </div>
+                        <div ref={sentinelRef} />
+                        {isLoadingMore && (
+                            <div className="flex justify-center py-8">
+                                <Loader2 className="animate-spin text-[var(--dourado-suave)]" size={24} />
                             </div>
-                        ))}
-                    </div>
+                        )}
+                    </>
                 ) : (
                     <EmptyState
                         icon={<Wind size={48} />}

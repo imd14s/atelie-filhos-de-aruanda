@@ -568,6 +568,58 @@ Emails de notificação de novo contato (`ADMIN_NEW_CONTACT`) nunca chegavam ao 
 
 ---
 
+## Fix - Auditoria Melhor Envio: 4 falhas críticas + 1 alta corrigidas (2026-07-18)
+
+### Problemas Identificados (Auditoria)
+
+1. **[CRÍTICO] Webhook: nomes de eventos errados** — Código esperava `tracking_updated`, `label_generated`, `label_canceled`. API envia `order.created`, `order.generated`, `order.posted`, `order.delivered`, `order.cancelled`, `order.undelivered`, etc. (prefixo `order.`). Webhooks chegavam mas caíam no `default` (apenas log) — nenhum status de pedido era atualizado.
+
+2. **[CRÍTICO] Base URL de produção com `www.`** — Código usava `https://www.melhorenvio.com.br`. Documentação oficial: `https://melhorenvio.com.br` (sem `www.`). Todas as requisições de produção iam para domínio potencialmente incorreto.
+
+3. **[CRÍTICO] Cancelamento: `reason_id` variável** — Código mapeava descrição para reason_ids 1-5. Documentação exige `reason_id` **sempre 2**.
+
+4. **[CRÍTICO] HMAC Signature: hex vs base64** — Código convertia HMAC-SHA256 para hex string. API envia assinatura em **base64** (`X-ME-Signature`). Toda validação de webhook falhava se `webhookSecret` estivesse configurado.
+
+5. **[ALTO] Cotação enviava volumes consolidados como `products`** — O driver consolidava múltiplos produtos em volumes (pacotes) e enviava no campo `products` da API. A API espera itens individuais com dimensões unitárias no modo "Cotação por Produtos". Resultava em preço incorreto.
+
+### Causa Raiz
+
+Falta de alinhamento entre implementação e documentação oficial da API Melhor Envio. Nenhum dos endpoints foi validado contratualmente contra a spec oficial durante o desenvolvimento original.
+
+### Correção
+
+1. **MelhorEnvioWebhookService.java** — Switch-case substituído para eventos `order.created`, `order.generated`, `order.posted`, `order.delivered`, `order.cancelled`, `order.undelivered`, `order.pending`, `order.suspended`, `order.paused`. Cada evento mapeia para o status correto do pedido.
+
+2. **MelhorEnvioAuthService.java** — Base URL de produção: removido `www.`.
+
+3. **MelhorEnvioAdminService.java** — Cancelamento: `reason_id` fixo em 2. Removido `CANCEL_REASONS` map e `resolveCancelReasonId()`.
+
+4. **MelhorEnvioWebhookController.java** — `validateHmac()`: substituído `bytesToHex()` por `Base64.getEncoder().encodeToString()`. Removido método `bytesToHex()` (apenas para HMAC; `sha256Hex` para idempotency mantido com hex inline).
+
+5. **MelhorEnvioDriver.java** — `executeCalculate()`: removida consolidação em volumes (`consolidateIntoVolumes()`). Agora envia `products` como lista de itens individuais com dimensões unitárias. Validação de peso máximo (30kg) mantida por item. Métodos não utilizados (`consolidateIntoVolumes`, `safeInsuranceValue`, `estimateBoxDimensions`, `estimateMixedBoxDimensions`) removidos.
+
+### Arquivos Modificados
+
+- `backend/.../application/service/webhook/MelhorEnvioWebhookService.java`
+- `backend/.../api/webhook/MelhorEnvioWebhookController.java`
+- `backend/.../application/service/shipping/MelhorEnvioAuthService.java`
+- `backend/.../application/service/shipping/MelhorEnvioAdminService.java`
+- `backend/.../infrastructure/service/shipping/MelhorEnvioDriver.java`
+- `backend/.../test/.../webhook/MelhorEnvioWebhookServiceDDTTest.java`
+- `backend/.../test/.../webhook/MelhorEnvioWebhookControllerDDTTest.java`
+
+### Validação
+
+- Compilação: `mvn compile` — OK
+- PMD: `mvn pmd:check` — 0 violações
+- Testes de shipping: `MelhorEnvio*DDTTest, MelhorEnvio*ValidationTest, Shipping*DDTTest, ShippingAutomation*DDTTest` — **178/178 testes, 0 falhas**
+
+### Lição
+
+Documentação de API de terceiros deve ser a **fonte de verdade** para nomes de eventos, formatos de assinatura, parâmetros de payload e URLs. Sempre extrair um fixture de contrato (ex: webhook payload real, HMAC em base64) durante o desenvolvimento e usá-lo nos testes. Nunca assumir formato de valores como hex vs base64 — a documentação explícita ou um exemplo real são a única fonte confiável.
+
+---
+
 ## Chore - Configuração de proteção npm contra ataques na cadeia de suprimentos (2026-05-29)
 
 ### Problema Identificado
@@ -5510,3 +5562,217 @@ Substituído `Math.cbrt()` por algoritmo de **grid arrangement** (`estimateBoxDi
 
 ### Lição Aprendida
 **Raiz cúbica de volume total não modela empacotamento real.** Itens físicos têm dimensões discretas e não preenchem um cubo perfeito. O algoritmo de grid arrangement (colunas × fileiras × camadas, testando múltiplas orientações) produz dimensões de caixa realistas para o caso mais comum (um tipo de produto por volume). Para volumes mistos, a aproximação pelo produto dominante é um fallback aceitável — o case de uso principal (um produto por pedido) fica correto.
+
+---
+
+## Rodando o projeto localmente (dev)
+
+### Pré-requisitos
+
+| Ferramenta | Versão | Onde obter |
+|------------|--------|-----------|
+| Docker Engine | 29.1.5+ | `docker.com` |
+| Docker Compose | v2 plugin | incluso no Docker Desktop |
+| Node.js | LTS | `nodejs.org` |
+| Java 21 (opcional, só para testes) | 21 LTS | SDKMAN ou `adoptium.net` |
+| Maven 3.9.6 (opcional) | 3.9.6 | `maven.apache.org` |
+
+### Arquivos `.env` criados (já existem na branch)
+
+| Arquivo | Finalidade |
+|---------|-----------|
+| `.env` (raiz) | Lido pelo **docker-compose.yml** (`env_file: .env`) para o backend |
+| `store/.env` | Lido pelo Vite (`npm run dev` na store) |
+| `dashboard/.env` | Lido pelo Vite (`npm run dev` no dashboard) |
+
+> ⚠️ Os segredos de terceiros (Mercado Pago, Google OAuth, Gmail, Gemini, FocusNFE)
+> estão **comentados** no `.env` da raiz. O app sobe sem eles, mas as features
+> correspondentes (pagamento, login Google, e-mail, IA, nota fiscal) falharão
+> sob demanda. Descomente e preencha para ativar.
+
+### Passo a passo
+
+#### 1. Criar rede dummy para o Docker Compose
+
+O `docker-compose.yml` declara a rede `traefik-public` como `external: true`
+(linha 73-74) — usada apenas em produção com Traefik. Localmente ela não existe:
+
+```bash
+docker network create traefik-public
+```
+
+#### 2. Subir banco + backend
+
+```bash
+cd /home/dias/workspace/AtelieFilhosDeAruanda-
+docker compose up -d
+```
+
+O que sobe:
+- **db** — PostgreSQL 16 Alpine na `127.0.0.1:5432`
+- **backend** — Spring Boot na `127.0.0.1:8000`
+
+Valide:
+```bash
+curl -i http://localhost:8000/actuator/health          # Esperado: 200 {"status":"UP"}
+curl -i 'http://localhost:8000/api/products/feed/google-shopping'  # Smoke test
+```
+
+Swagger UI: http://localhost:8000/swagger-ui.html (ativado via `SPRING_DOC_ENABLED=true`)
+
+#### 3. Subir store (loja)
+
+```bash
+cd store
+npm ci
+npm run dev
+```
+
+Vite dev server em http://localhost:5173
+
+#### 4. Subir dashboard (admin)
+
+```bash
+cd dashboard
+npm ci
+npm run dev
+```
+
+Vite dev server em http://localhost:3000 (porta forçada em `vite.config.ts:8`)
+
+### Notas importantes
+
+- **Frontends rodam fora do Docker**, direto no host com Vite. As portas 5173
+  (store) e 3000 (dashboard) já estão configuradas no `CORS_ALLOWED_ORIGINS`
+  do `.env`.
+- **`STORAGE_LOCAL_PATH` NÃO deve ir no `.env`** — o `docker-compose.yml` hardcoda
+  `/uploads` (linha 48) e faz bind-mount com `./backend/uploads:/uploads`. Mexer
+  nisso já causou perda de uploads em produção (seção "Fix - Imagens 404" acima).
+- **Recarregar `.env`:** `docker compose up -d` precisa ser re-executado após
+  alterar `.env` — `docker compose restart` **não** relê o arquivo (doc
+  oficial + empiricamente verificado).
+- **Rodar backend sem Docker** (ex: `mvn spring-boot:run`): nesse caso crie
+  `backend/.env` com os mesmos valores, e ajuste `DB_URL` para
+  `jdbc:postgresql://localhost:5432/atelie_db` (host muda de `db` para `localhost`).
+
+### Validação completa (pré-push)
+
+```bash
+# Backend (precisa Java 21 + Maven 3.9.x no PATH)
+./scripts/backend.sh
+
+# Store
+./scripts/store.sh
+
+# Dashboard
+./scripts/dashboard.sh
+```
+
+Os scripts usam `application-test.yml` (H2 em memória), portanto **não precisam
+de `.env`** nem de banco PostgreSQL rodando.
+
+---
+
+## Decisão - PIX 15 minutos + countdown timer (2026-07-19)
+
+### Problema
+O PIX estava configurado com expiração de 3 dias (`plusDays(3)`), o que não faz sentido para PIX — o ideal é minutos. Além disso, o frontend não exibia um countdown, deixando o cliente sem noção do tempo restante.
+
+### Decisão
+1. **Expiração alterada para 15 minutos** em `MercadoPagoPaymentDriver.java` usando `plusMinutes(15)`
+2. O campo `date_of_expiration` (ISO 8601) retornado pelo Mercado Pago é extraído e propagado:
+   - `MercadoPagoPaymentDriver` → retorna no mapa `rawPayload`
+   - `PaymentService` → extrai do rawPayload e insere no `PaymentMetadata` domain
+   - `CheckoutResult.PaymentInfo` → campo `dateOfExpiration`
+   - `CheckoutService` → propaga do domain para o DTO de response
+   - `CheckoutController` → inclui no JSON de resposta
+3. **Frontend** (`PixPaymentDisplay.tsx`): countdown timer em tempo real usando `setInterval` de 1s, com cálculo de `timeLeft` baseado em `payment.metadata.date_of_expiration`
+4. Estados visuais: contagem regressiva (`Expira em MM:SS`), expirado (`PIX Expirado` com `AlertTriangle`)
+
+### Por que não scheduler?
+Não há job agendado para expirar PIX — o Mercado Pago envia webhook com status `rejected`/`cancelled` quando o PIX expira, e o backend trata o cancelamento com restauro de estoque.
+
+### Arquivos Modificados
+- `backend/.../MercadoPagoPaymentDriver.java` — `plusDays(3)` → `plusMinutes(15)`, `date_of_expiration` no result map
+- `backend/.../domain/payment/model/PaymentMetadata.java` — campo `dateOfExpiration`
+- `backend/.../domain/checkout/dto/CheckoutResult.java` — campo `dateOfExpiration` em `PaymentInfo`
+- `backend/.../application/dto/payment/PaymentMetadata.java` — `@JsonProperty date_of_expiration`
+- `backend/.../application/service/payment/PaymentService.java` — extração do rawPayload
+- `backend/.../application/service/checkout/CheckoutService.java` — propagação
+- `backend/.../api/checkout/CheckoutController.java` — inclusão no DTO response
+- `store/src/components/checkout/PixPaymentDisplay.tsx` — countdown timer
+- `store/src/types/payment.ts` — `date_of_expiration?: string`
+
+### Validação
+- 49 testes do checkout rodados com sucesso (0 failures)
+- `Store` typecheck: 0 errors
+- `Store` linter: apenas erros pré-existentes (não relacionados)
+
+---
+
+## Decisão - Estoque decrementado no PENDING, não no PAID (2026-07-19)
+
+### Problema
+As specs documentavam que o estoque era decrementado "apenas após pagamento aprovado (webhook)", mas o código sempre fez o decremento em `createOrder` (PENDING). Isso gerava risco de "over-selling" se muitos pedidos PENDING fossem criados simultaneamente.
+
+### Decisão
+Manter o comportamento atual (estoque decrementado no PENDING) porque:
+1. O estoque baixo já trava o checkout (validação antes de criar o pedido)
+2. O cancelamento via webhook (rejected/cancelled) restaura o estoque imediatamente
+3. Sem job de reconciliation — fluxo puramente orientado a eventos
+4. A alternativa (decrementar só no PAID) exigiria reserva de estoque com expiração, complexidade desnecessária para o volume atual
+
+### Docs Atualizados
+- `docs/spec/checkout-payment.md`, `docs/spec/inventory-stock.md`, `docs/spec/orders.md` — corrigidos para refletir o comportamento real
+
+---
+
+## Fix - Store.sh quebrava em 4 suítes: jest.mock local vs. moduleNameMapper manual de api (2026-07-25)
+
+### Problema Identificado
+`bash scripts/store.sh` falhou com 15 testes em 4 suítes após alterações recentes:
+- `marketingService.test.ts` — 8 falhas (`Cannot read properties of undefined (reading 'mockResolvedValue')`)
+- `orderService.installments.test.ts` — 3 falhas (mesma causa)
+- `PasswordChangeForm.test.tsx` — 2 falhas (mesma causa)
+- `CheckoutPage.test.tsx` — 2 falhas em "Remove Coupon DDT" (`Unable to find an accessible element with the role "button" and name "Remover"`)
+
+### Causa Raiz
+**Dois erros independentes combinados:**
+
+1. **`jest.mock('./api', factory)` local é sobrescrito pelo moduleNameMapper → manual mock**.
+   O `jest.config.ts` foi alterado de `moduleNameMapper: { 'api$': '<rootDir>/src/services/__mocks__/api.ts' }` para `^\.{1,2}\/(.*\/)?api$`. Como existe `src/services/__mocks__/api.ts` (manual mock), Jest o carrega **independentemente** do `jest.mock('./api', factory)` declarado no teste — mas o moduleNameMapper força o caminho `./api` para o manual mock. O `import api from './api'` no topo do teste, então, vinha duas referências: o manual mock (default export válido com `get/post/...`) E o factory override (namespace sem unwrap). Resultado: `api.post` ficava `undefined`. O fix: **remover o `jest.mock('./api', factory)` local** — o mock global via `setupTests.ts` + manual mock já cobre.
+
+2. **UX do cupom mudou (banner verde em vez de input+botão "Remover")** mas o teste DDT em `CheckoutPage.test.tsx` ainda esperava `getByRole('button', { name: 'Remover' })` após aplicar. O `showCouponSuccess` esconde o input por 4s. Solução: usar `jest.useFakeTimers()` no `describe('Remove Coupon - DDT')` e avançar `4001ms` para que o banner suma e o input+botão reapareçam — fiel à UX real (botão "Remover" só fica visível após o auto-hide do banner).
+
+- **Mocks de `api` na Store DEVEM ser globais** (`src/services/__mocks__/api.ts` + setupTests), não factories locais. Misturar os dois cria namespaces com `default` e quebra `(api.post as jest.Mock)`.
+- **Quando UX muda (banner substitui controles), testes DDT devem refletir o caminho real do usuário**, não o DOM esperado em uma versão antiga. Para transições baseadas em tempo, `jest.useFakeTimers()` é a forma determinística de avançar.
+- **Lint catch**: a suíte também tinha `act` importado mas não usado em `CheckoutPage.test.tsx` — removido para passar o typecheck/lint.
+
+---
+
+## Fix - dashboard.sh quebrava no build: 4 erros de TS em 3 arquivos modificados (2026-07-25)
+
+### Problema Identificado
+`bash scripts/dashboard.sh` (typecheck verde, lint verde, **399 testes verdes**) quebrava no **build** com 4 erros:
+
+1. `OrderDetailModal.tsx:80` — `OrderService.getBalance(order.id)` → serviço é `getBalance(): Promise<{balance, currency}>` (sem parâmetro). TS2554.
+2. `OrderDetailModal.tsx:698` — idem no botão "Atualizar saldo".
+3. `ProductForm.tsx:686` — `syncVariantsToBackend(productId, original, current, …)` declara `original: ProductVariant[]` mas nunca usa. TS6133.
+4. `FiscalSettings.tsx:171` — `saveSellerConfig(config)` espera `Record<string, unknown>` mas `config` é `SellerConfig` (interface sem index signature). TS2345.
+
+### Causa Raiz
+Alterações recentes no dashboard referenciaram o método `OrderService.getBalance` passando `order.id` (incoerente com a assinatura sem parâmetro) e o `syncVariantsToBackend` tinha herdado o parâmetro `original` de uma versão em que o diff era usado (refator posterior passou a usar só `current`, mas o parâmetro ficou). No `FiscalSettings`, o método `saveSellerConfig` foi tipado no service como `Record<string, unknown>` (genérico) e a interface `SellerConfig` do front é fortemente tipada — sem ponto de conversão.
+
+### Correção
+- `OrderDetailModal.tsx`: chamadas passam a `OrderService.getBalance()` (sem argumento).
+- `ProductForm.tsx`: parâmetro `original` renomeado para `_original` (convenção `argsIgnorePattern: '^_'` do eslint); contrato preservado para o call site já existente.
+- `FiscalSettings.tsx`: cast explícito no call site `OrderService.saveSellerConfig(config as unknown as Record<string, unknown>)`. Manter o contrato do service (genérico) evita refactor em cascata no back/spreadsheet e funciona dentro do padrão DTO que já vem como JSON livre.
+
+### Validação
+- Scripts rodados: typecheck ✓, lint ✓, **399 testes verdes** (1 skipped, 0 falhas), build ✓ (`✅ TUDO LIMPO! Dashboard validado com sucesso.`).
+- Aviso do Vite sobre `OrderService.ts` ser dinâmico + estático e chunks >500kB é informativo, não trava o build.
+
+### Lição
+- **Mantenha o `getBalance` (e semelhantes) genuinamente sem parâmetro** — se futuramente exigir contexto (ex: tenant), crie um método explícito em vez de inflar a assinatura. Builders/regras de tipo são honestos quando o tipo acompanha o domínio.
+- **Lint não pega `noUnusedParameters` para function declarations** sem `@typescript-eslint/no-unused-vars` ativado (a config aqui só pega `vars`/`args` com prefixo `^_`, não `TS6133` puro). O build (`tsc --noEmit` em `tsc -b`) é a rede final — não confie só no lint.
+- **Quando um DTO do front tem shape forte e o service é tipado como `Record<string, unknown>`** (padrão de campos JSON livres), o custo de conversão é um cast no call site. Não tente fortalecer o service só para economizar 1 cast — pode quebrar integrações que adicionam chaves novas dinamicamente.

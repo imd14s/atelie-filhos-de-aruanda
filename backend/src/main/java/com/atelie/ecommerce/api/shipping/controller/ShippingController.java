@@ -2,6 +2,7 @@ package com.atelie.ecommerce.api.shipping.controller;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import jakarta.validation.Valid;
@@ -15,6 +16,7 @@ import com.atelie.ecommerce.application.dto.shipping.ShippingOptionResponse;
 import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest;
 import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteResponse;
 import com.atelie.ecommerce.application.service.shipping.ShippingService;
+import com.atelie.ecommerce.domain.shipping.gateway.ShippingQuoteCache;
 import com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO;
 import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
 
@@ -25,9 +27,11 @@ public class ShippingController {
 	private static final Logger log = LoggerFactory.getLogger(ShippingController.class);
 
 	private final ShippingService shippingService;
+	private final ShippingQuoteCache shippingQuoteCache;
 
-	public ShippingController(ShippingService shippingService) {
+	public ShippingController(ShippingService shippingService, ShippingQuoteCache shippingQuoteCache) {
 		this.shippingService = shippingService;
+		this.shippingQuoteCache = shippingQuoteCache;
 	}
 
 	@PostMapping("/quotes")
@@ -42,9 +46,29 @@ public class ShippingController {
 				quoteRequest.getItems() != null ? (List<Object>) (List<?>) quoteRequest.getItems() : null);
 
 		ShippingQuoteResponse response = toResponse(shippingQuote);
-		log.info("Cálculo de frete concluído em {}ms", (System.currentTimeMillis() - startTime));
+
+		String quoteId = null;
+		if (shippingQuote.eligible() && shippingQuote.options() != null && !shippingQuote.options().isEmpty()) {
+			String itemsHash = buildItemsHash(quoteRequest);
+			UUID savedId = shippingQuoteCache.save(cep, itemsHash, shippingQuote.eligible(),
+					shippingQuote.shippingCost(), shippingQuote.options());
+			if (savedId != null) {
+				quoteId = savedId.toString();
+				response.setQuoteId(quoteId);
+			}
+		}
+
+		log.info("Cálculo de frete concluído em {}ms (quoteId: {})", (System.currentTimeMillis() - startTime), quoteId);
 
 		return ResponseEntity.ok(response);
+	}
+
+	private String buildItemsHash(ShippingQuoteRequest request) {
+		if (request.getItems() == null) return "";
+		return request.getItems().stream()
+				.map(item -> item.getProductId() + ":" + item.getQuantity())
+				.sorted()
+				.collect(Collectors.joining("|"));
 	}
 
 	private ShippingQuoteResponse toResponse(ShippingQuoteVO quote) {

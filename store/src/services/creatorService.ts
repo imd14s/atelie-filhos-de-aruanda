@@ -20,6 +20,13 @@ export const creatorService = {
    * @returns Promise<Affiliate> - Complete affiliate data
    */
   getProfile: async (): Promise<Affiliate> => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      throw Object.assign(new Error('Usuário não autenticado'), {
+        response: { status: 401 },
+        isAxiosError: true,
+      });
+    }
     try {
       const response = await api.get('/affiliate/profile', { headers: TENANT_HEADER });
       return response.data;

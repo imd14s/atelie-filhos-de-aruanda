@@ -47,7 +47,7 @@ public class CheckoutController {
 			var shippingRequest = request.shipping();
 		shipping = new com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.CheckoutShipping(shippingRequest.street(),
 			shippingRequest.number(), shippingRequest.complement(), shippingRequest.neighborhood(), shippingRequest.city(), shippingRequest.state(), shippingRequest.zipCode(), shippingRequest.price(),
-			shippingRequest.serviceId(), shippingRequest.providerCode(), shippingRequest.serviceName());
+			shippingRequest.serviceId(), shippingRequest.providerCode(), shippingRequest.serviceName(), shippingRequest.quoteId());
 		}
 
 		var domainRequest = com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.create(
@@ -67,7 +67,7 @@ var cardMeta = paymentResult.cardLastDigits() != null
               paymentResult.cardLastDigits(), null, null, null)
           : null;
       var metadata = new com.atelie.ecommerce.application.dto.payment.PaymentMetadata(paymentResult.qrCode(), paymentResult.qrCodeUrl(),
-          null, paymentResult.externalId(), null, cardMeta);
+          null, paymentResult.externalId(), null, paymentResult.dateOfExpiration(), cardMeta);
       paymentResponse = new com.atelie.ecommerce.application.dto.payment.PaymentResponse(paymentResult.status(), paymentResult.provider(),
           null, paymentResult.paidAmount(), false, metadata);
 		}

@@ -15,5 +15,6 @@ String orderNumber, // Opcional - backend gera automaticamente
 		String shippingCity, String shippingState, String shippingZipCode, java.math.BigDecimal shippingCost,
 		String shippingProvider, String shippingServiceId, String shippingServiceName, String paymentMethod, java.math.BigDecimal discount,
 		String couponCode, java.util.UUID userId, String utmSource, String utmMedium, String utmCampaign,
-		String customerDocument, String customerPhone, Integer installments) {
+		String customerDocument, String customerPhone, Integer installments,
+		String shippingQuoteId) {
 }

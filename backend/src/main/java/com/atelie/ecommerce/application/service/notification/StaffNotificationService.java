@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.notification;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -27,9 +28,36 @@ public class StaffNotificationService {
 	private final UserRepository userRepository;
 	private final CommunicationService communicationService;
 
-	@Transactional(readOnly = true)
 	public void notifyStaff(StaffNotificationType type, EmailContext context) {
 		log.info("Processando notificação de staff para evento: {}", type);
+
+		List<StaffNotificationConfig> configs = repository.findByEventTypeAndEnabled(type, true);
+
+		AutomationType automationType = mapToAutomationType(type);
+		if (automationType == null) {
+			log.warn("Tipo de automação não encontrado para o evento de staff: {}", type);
+			return;
+		}
+
+		for (StaffNotificationConfig config : configs) {
+			userRepository.findById(config.getUserId()).ifPresent(user -> {
+				String recipientEmail = user.getEmail();
+				log.debug("Enviando alerta de staff para: {}", PiiMaskingUtil.maskEmail(recipientEmail));
+				communicationService.sendAutomation(automationType, recipientEmail, context);
+			});
+		}
+	}
+
+	/**
+	 * Sends a staff notification using a raw context map. Allows
+	 * additional keys such as {@code order_items} to be passed for
+	 * richer email templates.
+	 *
+	 * @param type    staff notification event type
+	 * @param context context map (supports all keys used by {@link CommunicationService})
+	 */
+	public void notifyStaff(StaffNotificationType type, Map<String, Object> context) {
+		log.info("Processando notificação de staff para evento: {} (map context)", type);
 
 		List<StaffNotificationConfig> configs = repository.findByEventTypeAndEnabled(type, true);
 
@@ -69,6 +97,10 @@ public class StaffNotificationService {
 		return switch (type) {
 		case ORDER_PLACED -> AutomationType.STAFF_ORDER_PLACED;
 		case ORDER_CANCELLED -> AutomationType.STAFF_ORDER_CANCELLED;
+		case ORDER_PAYMENT_CONFIRMED -> AutomationType.STAFF_ORDER_PAYMENT_CONFIRMED;
+		case ORDER_SHIPPED -> AutomationType.STAFF_ORDER_SHIPPED;
+		case ORDER_OUT_FOR_DELIVERY -> AutomationType.STAFF_ORDER_OUT_FOR_DELIVERY;
+		case ORDER_DELIVERED -> AutomationType.STAFF_ORDER_DELIVERED;
 		case NEW_BLOG_COMMENT -> AutomationType.STAFF_BLOG_COMMENT;
 		case NEW_PRODUCT_REVIEW -> AutomationType.STAFF_PRODUCT_REVIEW;
 		case NEW_CONTACT_MESSAGE -> AutomationType.ADMIN_NEW_CONTACT;

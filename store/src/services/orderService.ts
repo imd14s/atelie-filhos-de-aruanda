@@ -1,17 +1,20 @@
 import api from './api';
 import { CreateOrderData, ShippingOption, CartItem, Order, Product, MercadoPagoConfig, CheckoutResponse, PaymentInstallmentsResponse } from '../types';
-import { TENANT_HEADER } from './productService';
+import { normalizeProduct, RawProduct, TENANT_HEADER } from './productService';
 
 /**
  * Ateliê Filhos de Aruanda - Order & Shipping Service
  * Order creation, history and shipping calculation.
  */
 
+let cachedThreshold: number | null = null;
+let thresholdPromise: Promise<number | null> | null = null;
+
 export const orderService = {
     createOrder: async (orderData: CreateOrderData): Promise<CheckoutResponse> => {
         try {
             const payload = {
-                customerName: orderData.customerName || `${orderData.nome || ''} ${orderData.sobrenome || ''}`.trim(),
+                customerName: orderData.customerName || '',
                 customerEmail: orderData.customerEmail || orderData.email,
                 items: (orderData.items || []).map(orderItem => ({
                     productId: orderItem.productId,
@@ -116,6 +119,8 @@ export const orderService = {
                 ? Number(response.data.freeShippingThreshold)
                 : null;
 
+            const quoteId: string | undefined = response.data.quoteId;
+
       if (response.data?.options) {
 		return {
           freeShippingThreshold,
@@ -127,7 +132,8 @@ export const orderService = {
             originalPrice: shippingOption.originalPrice,
             free: shippingOption.freeShipping,
             providerCode: shippingOption.providerCode,
-            name: shippingOption.name
+            name: shippingOption.name,
+            quoteId
           }))
         };
       }
@@ -138,13 +144,33 @@ export const orderService = {
           provider: response.data.provider,
           price: response.data.shippingCost,
           days: response.data.estimatedDays || 5,
-          free: response.data.freeShipping
+          free: response.data.freeShipping,
+          quoteId
         }]
       };
         } catch (error) {
   console.error("[orderService] Error calculating shipping:", error);
             return { options: [], freeShippingThreshold: null };
         }
+    },
+
+    /**
+     * Retorna o threshold de frete grátis com cache em módulo.
+     * Evita request repetido a cada renderização do FreeShippingBanner.
+     */
+    getFreeShippingThreshold: async (): Promise<number | null> => {
+        if (cachedThreshold !== null) return cachedThreshold;
+        if (thresholdPromise) return thresholdPromise;
+
+        thresholdPromise = orderService.calculateShipping('01001000', [])
+            .then(result => {
+                cachedThreshold = result.freeShippingThreshold;
+                return cachedThreshold;
+            })
+            .catch(() => null)
+            .finally(() => { thresholdPromise = null; });
+
+        return thresholdPromise;
     },
 
     // --- HISTORY ---
@@ -155,8 +181,10 @@ export const orderService = {
                     headers: TENANT_HEADER
                 });
                 return (response.data.content || [])
-                    .map((historyItem: { product: Product }) => historyItem?.product)
-                    .filter((productItem: Product | undefined) => productItem !== null && productItem !== undefined);
+                    .map((historyItem: { product: RawProduct }) =>
+                        historyItem?.product ? normalizeProduct(historyItem.product) : null,
+                    )
+                    .filter((productItem: Product | null): productItem is Product => productItem !== null);
             } catch (error) {
   console.error("[orderService] Error fetching history from API", error);
                 return [];

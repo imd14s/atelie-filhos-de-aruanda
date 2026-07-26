@@ -38,7 +38,6 @@ import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
-import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.domain.order.model.Order;
@@ -83,6 +82,8 @@ class OrderServiceDDTTest {
 	private ShippingService shippingService;
 	@Mock
 	private SecurityValidator securityValidator;
+	@Mock
+	private com.atelie.ecommerce.infrastructure.persistence.order.OrderStatusHistoryRepository orderStatusHistoryRepository;
 
 	@InjectMocks
 	private OrderService orderService;
@@ -262,7 +263,7 @@ CreateOrderRequest request = CreateOrderRequest.create("WEB", "EXT-1", "Client",
 		orderService.approveOrder(UUID.fromString(order.getId()), principal);
 		assertEquals(OrderStatus.PAID, order.getStatus());
 		if (Boolean.TRUE.equals(scenario.inputData().get("hasEmail")))
-			verify(communicationService, atLeastOnce()).sendAutomation(any(), anyString(), any(EmailContext.class));
+			verify(communicationService, atLeastOnce()).sendAutomation(any(), anyString(), any(Map.class));
 	}
 
 	private void testMarkAsShipped(OrderScenario scenario) {
@@ -449,11 +450,16 @@ CreateOrderRequest request = CreateOrderRequest.create("WEB", "EXT-1", "Client",
 	private void testGenerateShippingLabel(OrderScenario scenario) {
 		Order order = createTestOrder(scenario);
 		order.setShippingProvider(Boolean.TRUE.equals(scenario.inputData().get("melhorEnvio"))
-				? "Melhor Envio"
+				? "MELHOR_ENVIO"
 				: "Other Provider");
 		when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
 
 		if (Boolean.TRUE.equals(scenario.inputData().get("melhorEnvio"))) {
+			doAnswer(invocation -> {
+				Order orderArg = invocation.getArgument(0);
+				orderArg.setLabelUrlMe("https://melhorenvio.com.br/label/test-label");
+				return null;
+			}).when(shippingAutomationService).automateShipping(any(Order.class), eq(false));
 			orderService.generateShippingLabel(UUID.fromString(order.getId()));
 		} else {
 			orderService.generateShippingLabel(UUID.fromString(order.getId()));

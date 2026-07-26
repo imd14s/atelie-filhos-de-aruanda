@@ -8,12 +8,10 @@ interface VariantsManagerProps {
   onEdit?: (_variant: ProductVariant) => void;
   onSetParent?: (_id: string) => void;
   parentVariantId?: string | null;
+  onRemove?: (_variantId: string) => void;
 }
 
-export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetParent, parentVariantId }: VariantsManagerProps) {
-  const removeVariant = (id: string) => {
-        onChange(variants.filter(variant => variant.id !== id));
-    };
+export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetParent, parentVariantId, onRemove }: VariantsManagerProps) {
 
     if (variants.length === 0) {
         return <div className="p-6 text-center text-gray-400 text-sm border rounded bg-gray-50 border-dashed">Nenhuma variante adicionada ainda. Preencha os dados acima e clique em "Adicionar".</div>;
@@ -109,7 +107,13 @@ export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetPare
                         {variants.length > 1 && (
                             <button
                                 type="button"
-                                onClick={() => removeVariant(variant.id!)}
+                                onClick={() => {
+                                    if (onRemove) {
+                                        onRemove(variant.id!);
+                                    } else {
+                                        onChange(variants.filter(variantItem => variantItem.id !== variant.id!));
+                                    }
+                                }}
                                 className="text-red-500 hover:bg-red-50 p-2 rounded transition-colors"
                                 aria-label="Remover variante"
                                 title="Remover variante"

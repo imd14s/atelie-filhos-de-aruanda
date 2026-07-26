@@ -142,7 +142,7 @@ class CheckoutServiceDDTTest {
 				when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
 
 				PaymentResponse paymentResponse = new PaymentResponse(scenario.paymentStatus(), "MERCADO_PAGO",
-						BigDecimal.valueOf(110), null, false, new PaymentMetadata(null, null, null, "ext-123", null, null));
+						BigDecimal.valueOf(110), null, false, new PaymentMetadata(null, null, null, "ext-123", null, null, null));
 				when(paymentService.processPayment(any())).thenReturn(paymentResponse);
 				when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
 
@@ -251,7 +251,7 @@ class CheckoutServiceDDTTest {
                 null, "12345678901", "CPF", "11988887777", scenario.paymentMethod().equals("card") ? 12 : 1,
                 List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
 new CheckoutProcessRequest.CheckoutShipping(street, "123", null, "Centro", "Cidade", "SP", "12345678",
-                BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX"),
+                BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX", null),
                 scenario.couponCode(), scenario.discount(), false, null, null, null, null, null, null);
     }
 
@@ -280,8 +280,8 @@ new CheckoutProcessRequest.CheckoutShipping(street, "123", null, "Centro", "Cida
             CheckoutProcessRequest request = new CheckoutProcessRequest("Joao", "joao@test.com", "pix", "method_id",
                     "token", null, "12345678901", "CPF", "11988887777", 1,
                     List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), variantId, 2)),
-new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
-                        "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX"),
+                    new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
+                            "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX", null),
                 "DESC10", clientDiscount, false, null, null, null, null, null, null);
 
             // Mock calculateCartSubtotal to return the REAL subtotal
@@ -298,7 +298,7 @@ new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cid
             when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
 
             PaymentResponse paymentResponse = new PaymentResponse("pending", "MERCADO_PAGO",
-                    BigDecimal.valueOf(210), null, false, new PaymentMetadata(null, null, null, "ext-123", null, null));
+                    BigDecimal.valueOf(210), null, false, new PaymentMetadata(null, null, null, "ext-123", null, null, null));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
 
@@ -408,7 +408,7 @@ new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cid
                     scenario.paymentMethod().equals("card") ? 1 : 1,
                     List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
 new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
-                "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX"),
+                "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX", null),
                 scenario.couponCode(), scenario.discount(), saveCardFlag, null, null, null, null, null, null);
         }
 
@@ -420,7 +420,7 @@ new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cid
 
             PaymentResponse paymentResponse = new PaymentResponse(scenario.paymentStatus(), "MERCADO_PAGO",
                     BigDecimal.valueOf(110), null, false,
-                    new PaymentMetadata(null, null, null, "ext-123", null, cardMetadata));
+                    new PaymentMetadata(null, null, null, "ext-123", null, null, cardMetadata));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
         }
@@ -579,7 +579,7 @@ verify(savedCardRepository, never()).findByUserIdAndGatewayCardId(any(), any());
                     "12345678901", "CPF", "11988887777", 1,
                     List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
                     new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
-                            "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX"),
+                            "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX", null),
                     null, BigDecimal.ZERO, saveCard, null, null, null, null, null, null);
         }
 
@@ -589,7 +589,7 @@ verify(savedCardRepository, never()).findByUserIdAndGatewayCardId(any(), any());
                     .items(List.of()).build();
             when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
             PaymentResponse paymentResponse = new PaymentResponse("approved", "MERCADO_PAGO", BigDecimal.valueOf(110),
-                    null, false, new PaymentMetadata(null, null, null, "ext-123", null, cardMetadata));
+                    null, false, new PaymentMetadata(null, null, null, "ext-123", null, null, cardMetadata));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
         }
@@ -616,7 +616,7 @@ verify(savedCardRepository, never()).findByUserIdAndGatewayCardId(any(), any());
                     "token", null, "12345678901", "CPF", "11988887777", 2,
                     List.of(new CheckoutProcessRequest.CheckoutItem(UUID.randomUUID(), null, 1)),
                     new CheckoutProcessRequest.CheckoutShipping("Rua A", "123", null, "Centro", "Cidade", "SP",
-                            "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX"),
+                            "12345678", BigDecimal.TEN, "correios", "MELHOR_ENVIO", "SEDEX", null),
                     null, BigDecimal.ZERO, false, null, null, null, null, null, null);
 
             String orderId = UUID.randomUUID().toString();
@@ -629,7 +629,7 @@ verify(savedCardRepository, never()).findByUserIdAndGatewayCardId(any(), any());
             BigDecimal paidWithInterest = new BigDecimal("75.53");
             PaymentResponse paymentResponse = new PaymentResponse("approved", "MERCADO_PAGO",
                     BigDecimal.valueOf(68.89), paidWithInterest, false,
-                    new PaymentMetadata(null, null, null, "ext-999", null, null));
+                    new PaymentMetadata(null, null, null, "ext-999", null, null, null));
             when(paymentService.processPayment(any())).thenReturn(paymentResponse);
             when(paymentService.getOrCreateCustomerId(any())).thenReturn("mp-customer-123");
 

@@ -65,7 +65,13 @@ beforeEach(() => {
         const result = categoryId
             ? ALL_PRODUCTS.filter(product => product.categoryId === categoryId)
             : ALL_PRODUCTS;
-        return Promise.resolve(result);
+        return Promise.resolve({
+            content: result,
+            totalElements: result.length,
+            totalPages: 1,
+            size: 20,
+            number: 0,
+        });
     });
 });
 

@@ -1,15 +1,6 @@
-
 import { authService } from './authService';
 import api from './api';
 import { cartService } from './cartService';
-
-// jest.jest.Mock api and cartService
-jest.mock('./api', () => ({
-    default: {
-        post: jest.fn(),
-        get: jest.fn(),
-    },
-}));
 
 jest.mock('./cartService', () => ({
     cartService: {
@@ -19,7 +10,7 @@ jest.mock('./cartService', () => ({
 
 describe('authService', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
     localStorage.clear();
     (authService as unknown as { __resetState: () => void }).__resetState();
   });
@@ -59,10 +50,9 @@ describe('authService', () => {
     });
 
     it('should handle fetchMe success and update session', async () => {
-        // Simula cenário real: usuário com sessão prévia (localStorage.user
-        // persistido após login). force=true revalida o perfil via API.
         const previousUser = { id: 'previous', email: 'test@example.com', name: 'Previous', role: 'USER', emailVerified: true };
         localStorage.setItem('user', JSON.stringify(previousUser));
+        localStorage.setItem('token', 'valid-token-for-fetch-me');
 
         const userData = { id: 'user-123', email: 'test@example.com', name: 'Test', role: 'USER', emailVerified: true };
         (api.get as jest.Mock).mockResolvedValueOnce({ data: userData });

@@ -58,7 +58,7 @@ class CheckoutControllerTest {
 
 		if (expectedStatus == 201) {
 			CheckoutResult mockResult = new CheckoutResult(UUID.randomUUID(), "PENDING",
-					new CheckoutResult.PaymentInfo("pending", "MERCADO_PAGO", "ext-1", null, null, null, null, null, null));
+					new CheckoutResult.PaymentInfo("pending", "MERCADO_PAGO", "ext-1", null, null, null, null, null, null, null));
 			when(checkoutService.processCheckout(any(), any())).thenReturn(mockResult);
 		}
 
@@ -78,7 +78,7 @@ class CheckoutControllerTest {
 				"pix_id", "token", "card_id", "11144477735", "CPF", 1,
 				List.of(new CheckoutItemRequest(UUID.randomUUID(), null, 1)),
 new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "SP", "12345678", BigDecimal.TEN,
-                "serv_1", "MELHOR_ENVIO", "SEDEX"),
+                "serv_1", "MELHOR_ENVIO", "SEDEX", null),
 				null, BigDecimal.ZERO, false, null, "src", "med", "cmp", "dev", "11999998888", "123");
 	}
 

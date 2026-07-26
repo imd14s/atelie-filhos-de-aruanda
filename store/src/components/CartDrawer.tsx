@@ -88,7 +88,10 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
     // `subtotal` para evitar loops; a cotação não altera o subtotal.
     useEffect(() => {
         if (cepCode.length >= 9 && shippingOptions.length > 0) {
-            calculateShippingForItems(cepCode, cartItems);
+            const timer = setTimeout(() => {
+                calculateShippingForItems(cepCode, cartItems);
+            }, 500);
+            return () => clearTimeout(timer);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [subtotal]);
@@ -306,7 +309,7 @@ value={cepCode}
                                 data-testid="checkout-button"
                                 onClick={() => {
                                     onClose();
-                                    navigate('/checkout', { state: { shippingSelected, cepCode } });
+                                    navigate('/checkout', { state: { shippingSelected, cep: cepCode } });
                                 }}
                                 className="w-full py-4 group"
                                 aria-label="Ir para o checkout e finalizar compra"

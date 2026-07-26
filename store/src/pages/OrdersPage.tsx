@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { Search, Package, Zap, MessageCircle, Star, X } from 'lucide-react';
+import { Search, Package, Zap, MessageCircle, Star, X, ShoppingCart } from 'lucide-react';
 import SEO from '../components/SEO';
 import ReviewForm from '../components/ReviewForm';
 import Button from '../components/ui/Button';
@@ -109,7 +109,7 @@ const OrdersPage: React.FC = () => {
   };
 
      
-    const _HandleAddAllToCart = (dateOrders: Order[]) => {
+    const handleAddAllToCart = (dateOrders: Order[]) => {
         dateOrders.forEach(order => {
             (order.items || []).forEach(item => {
                 const productId = item.productId || item.product?.id;
@@ -123,7 +123,7 @@ const OrdersPage: React.FC = () => {
                         name: productName,
                         price: price,
                         images: images
-                    }, 1);
+                    }, 1, null, item.color ?? null, item.size ?? null);
 
                     // Analytics: Evento CART_ADD
       analyticsService.trackCartAdd(productId, 1, {
@@ -306,27 +306,40 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                 <div className="flex flex-col">
                                                     <span className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Status</span>
                                                     <span data-testid="order-status" className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-sm ${
-                                                        order.status === 'DELIVERED' ? 'bg-green-50 text-green-700 border border-green-100' :
-                                                        order.status === 'CANCELED' ? 'bg-red-50 text-red-600 border border-red-100' :
-                                                        order.status === 'SHIPPED' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' :
-                                                        order.status === 'PAID' ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-yellow-50 text-yellow-700 border border-yellow-100'
+                                                        order.status === 'DELIVERED'        ? 'bg-green-50 text-green-700 border border-green-100' :
+                                                        order.status === 'CANCELED'         ? 'bg-red-50 text-red-600 border border-red-100' :
+                                                        order.status === 'SHIPPED'          ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' :
+                                                        order.status === 'OUT_FOR_DELIVERY' ? 'bg-blue-50 text-blue-700 border border-blue-100' :
+                                                        order.status === 'PAID'             ? 'bg-blue-50 text-blue-600 border border-blue-100' :
+                                                                                              'bg-yellow-50 text-yellow-700 border border-yellow-100'
                                                     }`}>
-                                                        {order.status === 'DELIVERED' ? 'Entregue' :
-                                                            order.status === 'SHIPPED' ? 'Enviado' :
-                                                                order.status === 'PAID' ? 'Pago' : 
-                                                                    order.status === 'CANCELED' ? 'Cancelado' : 'Pendente'}
+                                                        {order.status === 'DELIVERED'        ? 'Entregue' :
+                                                         order.status === 'SHIPPED'          ? 'Enviado' :
+                                                         order.status === 'OUT_FOR_DELIVERY' ? 'A Caminho' :
+                                                         order.status === 'PAID'             ? 'Pago' :
+                                                         order.status === 'CANCELED'         ? 'Cancelado' : 'Pendente'}
                                                     </span>
                                                 </div>
                                                 <div className="w-px h-8 bg-gray-100 hidden sm:block"></div>
                                                 <div className="flex flex-col">
                                                     <span className="text-[9px] uppercase tracking-widest text-[#C9A24D] font-bold mb-0.5">Total</span>
                                                     <span className="text-xs font-bold text-[var(--azul-profundo)]">
-                                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format((order.totalAmount || order.total || 0) + (order.shippingCost || 0) - (order.discount || 0))}
+                                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+                                                            order.finalTotal ?? ((order.totalAmount || order.total || 0) + (order.shippingCost || 0) - (order.discount || 0))
+                                                        )}
                                                     </span>
                                                 </div>
                                             </div>
 
                                             <div className="flex items-center gap-3">
+                                                {order.status === 'DELIVERED' && (
+                                                    <button
+                                                        onClick={() => handleAddAllToCart([order])}
+                                                        className="px-4 py-2 bg-green-600 text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-green-700 transition-all shadow-md active:scale-95 flex items-center gap-2"
+                                                    >
+                                                        <ShoppingCart size={12} /> Comprar Novamente
+                                                    </button>
+                                                )}
                                                 {order.status === 'SHIPPED' && (
                                                     <button
                                                         data-testid="confirm-delivery-button"

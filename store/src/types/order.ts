@@ -30,8 +30,6 @@ export interface OrderItem {
 export interface CreateOrderData {
     customerName?: string;
     customerEmail?: string;
-    nome?: string;
-    sobrenome?: string;
     email?: string;
     userId?: string;
     items: OrderItem[];
@@ -47,6 +45,7 @@ export interface CreateOrderData {
     providerCode?: string;
     price?: number;
     serviceName?: string;
+    quoteId?: string;
   };
     documentType?: string;
     documentNumber?: string;
@@ -71,17 +70,27 @@ export interface ShippingOption {
   free?: boolean;
   providerCode?: string;
   name?: string;
+  quoteId?: string;
+}
+
+export interface OrderStatusHistoryItem {
+  status: string;
+  description?: string;
+  createdAt: string;
 }
 
 export interface Order {
   id: string;
   number?: string;
-  orderNumber?: string; // Número do pedido (hash Base36 de 13 caracteres dos últimos 16 hex do UUID)
+  orderNumber?: string;
   status: string;
   total: number;
   totalAmount?: number;
   shippingCost?: number;
   discount?: number;
+  finalTotal?: number;
+  estimatedDeliveryDate?: string;
+  statusHistory?: OrderStatusHistoryItem[];
   createdAt: string;
   updatedAt?: string;
   items: OrderItem[];
@@ -96,8 +105,8 @@ export interface Order {
   customerDocument?: string;
   customerName?: string;
   paymentId?: string;
-	installments?: number;
-	paidAmount?: number;
-	shippingProvider?: string;
+  installments?: number;
+  paidAmount?: number;
+  shippingProvider?: string;
   shippingServiceName?: string;
 }

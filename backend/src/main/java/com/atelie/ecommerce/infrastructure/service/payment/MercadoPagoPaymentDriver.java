@@ -140,7 +140,7 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
           coerceToString(shippingMap.get("neighborhood")), coerceToString(shippingMap.get("city")),
           coerceToString(shippingMap.get("state")), coerceToString(shippingMap.get("zipCode")),
 		coerceToBigDecimal(shippingMap.get("price")), coerceToString(shippingMap.get("serviceId")),
-		coerceToString(shippingMap.get("providerCode")), coerceToString(shippingMap.get("serviceName")));
+		coerceToString(shippingMap.get("providerCode")), 		coerceToString(shippingMap.get("serviceName")), coerceToString(shippingMap.get("quoteId")));
 			}
 
 			log.info("[MP-PAYMENT] Iniciando processamento de pagamento em modo: {}", mode.toUpperCase());
@@ -316,6 +316,7 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 				mpRequest.put("payment_method_id", paymentMethodId);
 			}
 
+		String formattedExpiration = null;
 		if (isCardPayment) {
 			if (token != null && !token.isBlank()) {
 				mpRequest.put("token", token);
@@ -350,17 +351,15 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 				}
 			} else {
 
-				// PIX Expiration: 3 dias a partir de agora com offset numérico (evitar literal
-				// 'Z')
-				// Recomendação MP: Pelo menos 3 dias para garantir tempo de creditamento (até
-				// 2h úteis)
+				// PIX Expiration: 15 minutos para alinhar com o timeout de checkout.
+				// Após esse período o pedido PENDING é cancelado e o estoque liberado.
 				java.time.ZonedDateTime expiration = java.time.ZonedDateTime
-						.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(3)
+						.now(java.time.ZoneId.of("America/Sao_Paulo")).plusMinutes(15)
 						.truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
 
 				// Formato rigoroso da API MP: yyyy-MM-dd'T'HH:mm:ss.SSSxxx (Ex:
 				// 2026-03-19T05:44:49.000-03:00)
-				String formattedExpiration = expiration
+				formattedExpiration = expiration
 						.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSxxx"));
 				mpRequest.put("date_of_expiration", formattedExpiration);
 				log.info("[MP-PAYMENT] Definindo expiração PIX (Offset): {}", formattedExpiration);
@@ -440,6 +439,8 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 
             result.put("installments", mpResponse.get("installments"));
         }
+
+            result.put("date_of_expiration", formattedExpiration);
 			return result;
     } catch (IllegalArgumentException exception) {
       throw exception;

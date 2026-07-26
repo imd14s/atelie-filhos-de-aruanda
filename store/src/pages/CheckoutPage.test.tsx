@@ -160,8 +160,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
     fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
     fireEvent.change(screen.getByPlaceholderText('000.000.000-00'), { target: { value: '12345678909', name: 'documento' } });
-    fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
-    fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva', name: 'sobrenome' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu nome completo'), { target: { value: 'Maria Silva', name: 'nomeCompleto' } });
     fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
     fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
 
@@ -200,8 +199,10 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     fireEvent.change(couponInput, { target: { value: 'PROMO10' } });
     fireEvent.click(applyBtn);
 
-    expect(await screen.findByTitle(/Remover cupom/i)).toBeInTheDocument();
-    expect(screen.getByText(/Desconto \(PROMO10\)/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Remover', { selector: 'button' })).toBeInTheDocument();
+    }, { timeout: 10000 });
+    expect(screen.getByText(/Desconto \(PROMO10.*Pix/i)).toBeInTheDocument();
   });
 
     it('should show Pix discount when selected', async () => {
@@ -324,8 +325,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
     fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
     fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
-    fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
-    fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva', name: 'sobrenome' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu nome completo'), { target: { value: 'Maria Silva', name: 'nomeCompleto' } });
     fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
 
     await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
@@ -374,8 +374,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
 
     fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
     fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
-    fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
-    fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva', name: 'sobrenome' } });
+    fireEvent.change(screen.getByPlaceholderText('Seu nome completo'), { target: { value: 'Maria Silva', name: 'nomeCompleto' } });
     fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
     fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
 
@@ -425,6 +424,14 @@ jest.mocked(useLocation).mockReturnValue({
   });
 
   describe('Remove Coupon - DDT', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     interface RemoveCouponScenario {
       scenarioId: string;
       description: string;
@@ -480,7 +487,7 @@ jest.mocked(useLocation).mockReturnValue({
         await screen.findByText(/Item/i, {}, { timeout: 10000 });
 
         if (scenario.expectedResult === 'no_crash') {
-          expect(screen.queryByTitle(/Remover cupom/i)).not.toBeInTheDocument();
+          expect(screen.queryByRole('button', { name: 'Remover' })).not.toBeInTheDocument();
           return;
         }
 
@@ -496,12 +503,20 @@ jest.mocked(useLocation).mockReturnValue({
         fireEvent.change(couponInput, { target: { value: 'PROMO10' } });
         fireEvent.click(screen.getByText(/Aplicar/i));
 
-        const removeButton = await screen.findByTitle(/Remover cupom/i);
-        expect(removeButton).toBeInTheDocument();
+        await waitFor(() => {
+          expect(screen.getByText(/Cupom aplicado!/i)).toBeInTheDocument();
+        }, { timeout: 10000 });
+
+        jest.advanceTimersByTime(4001);
+
+        await waitFor(() => {
+          expect(screen.getByRole('button', { name: 'Remover' })).toBeInTheDocument();
+        });
+        const removeButton = screen.getByRole('button', { name: 'Remover' });
         fireEvent.click(removeButton);
 
         await waitFor(() => {
-          expect(screen.queryByTitle(/Remover cupom/i)).not.toBeInTheDocument();
+          expect(screen.queryByRole('button', { name: 'Remover' })).not.toBeInTheDocument();
           expect(screen.queryByText(/Desconto \(PROMO10\)/i)).not.toBeInTheDocument();
         });
 

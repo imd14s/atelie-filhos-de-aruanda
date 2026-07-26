@@ -1,14 +1,6 @@
 import { configService } from './orderService';
 import api from './api';
 
-// Mock do módulo API (mesmo padrão de cartService.test.ts)
-jest.mock('./api', () => ({
-    default: {
-        get: jest.fn(),
-        post: jest.fn(),
-        delete: jest.fn()
-    }
-}));
 
 /**
  * Regressão: o backend (InstallmentsResponse.java) devolve { options: [...] } em

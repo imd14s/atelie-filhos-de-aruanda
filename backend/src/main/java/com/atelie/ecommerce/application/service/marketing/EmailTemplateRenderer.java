@@ -1,0 +1,759 @@
+package com.atelie.ecommerce.application.service.marketing;
+
+import java.text.NumberFormat;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.order.model.OrderItem;
+
+/**
+ * Pure static utility that generates HTML email templates with brand identity.
+ * <p>
+ * Two responsibilities:
+ * <ul>
+ *   <li>{@link #renderLayout(String, String, String, String, String)} —
+ *       wraps any body content in the brand card (header, body, footer).</li>
+ *   <li>{@link #renderBody(AutomationType, Map)} — generates the inner body
+ *       HTML specific to each automation type, using {{{placeholders}}} that
+ *       {@code CommunicationService} substitutes later.</li>
+ * </ul>
+ */
+public final class EmailTemplateRenderer {
+
+    private EmailTemplateRenderer() {}
+
+    // -----------------------------------------------------------------------
+    // Brand constants (mirrors store/src/index.css)
+    // -----------------------------------------------------------------------
+
+    private static final String AZUL        = BrandPalette.AZUL_PROFUNDO;
+    private static final String DOURADO     = BrandPalette.DOURADO_SUAVE;
+    private static final String OFF_WHITE   = BrandPalette.OFF_WHITE;
+    private static final String FONT_PRIMARY  = BrandPalette.PRIMARY_FONT;
+    private static final String FONT_SECONDARY = BrandPalette.SECONDARY_FONT;
+
+    /** Inner padding used inside the card sections */
+    private static final String PAD = "32px 36px";
+
+    // -----------------------------------------------------------------------
+    // Social media SVG icons (data:image/svg+xml;utf8 — gold #C9A24D)
+    // -----------------------------------------------------------------------
+
+    private static final String SVG_INSTAGRAM =
+            "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
+            + "fill='none' stroke='%23C9A24D' stroke-width='2'%3E%3Crect x='2' y='2' width='20' "
+            + "height='20' rx='5'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Ccircle cx='17' cy='7' "
+            + "r='1.5'/%3E%3C/svg%3E";
+
+    private static final String SVG_TIKTOK =
+            "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
+            + "fill='none' stroke='%23C9A24D' stroke-width='2'%3E%3Cpath d='M9 18V5l12-2v13'/%3E"
+            + "%3Ccircle cx='6' cy='18' r='3'/%3E%3Ccircle cx='18' cy='16' r='3'/%3E%3C/svg%3E";
+
+    private static final String SVG_YOUTUBE =
+            "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
+            + "fill='none' stroke='%23C9A24D' stroke-width='2'%3E%3Cpolygon points='5 3 19 12 5 21' "
+            + "/%3E%3C/svg%3E";
+
+    private static final String SVG_ML =
+            "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
+            + "fill='none' stroke='%23C9A24D' stroke-width='2'%3E%3Cpath d='M6 2L3 6v14a2 2 0 0 0 2 "
+            + "2h14a2 2 0 0 0 2-2V6l-3-4z'/%3E%3Cline x1='3' y1='6' x2='21' y2='6'/%3E%3Cpath "
+            + "d='M16 10a4 4 0 0 1-8 0'/%3E%3C/svg%3E";
+
+    private static final NumberFormat CURRENCY = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
+
+    // -----------------------------------------------------------------------
+    // renderLayout — outer card
+    // -----------------------------------------------------------------------
+
+    /**
+     * Builds the complete email HTML with brand card layout.
+     *
+     * @param bodyContent    Inner body HTML (placeholders may already be substituted)
+     * @param logoUrl        Absolute URL of the brand logo
+     * @param frontendUrl    Base URL of the store frontend
+     * @param unsubscribeUrl Full unsubscribe URL
+     * @param signatureHtml  Optional signature block (may be null or empty)
+     * @return Full HTML document with inline styles
+     */
+    public static String renderLayout(
+            final String bodyContent,
+            final String logoUrl,
+            final String frontendUrl,
+            final String unsubscribeUrl,
+            final String signatureHtml) {
+
+        String safeBody   = bodyContent != null ? bodyContent : "";
+        String safeSig    = signatureHtml != null ? signatureHtml : "";
+        String sigSection = safeSig.isEmpty() ? "" : buildSignatureRow(safeSig);
+
+        return new StringBuilder()
+                .append("<!DOCTYPE html>\n")
+                .append("<html lang=\"pt-BR\">\n")
+                .append("<head>\n")
+                .append("<meta charset=\"UTF-8\">\n")
+                .append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\">\n")
+                .append("<title>Ateli\u00ea Filhos de Aruanda</title>\n")
+                .append("</head>\n")
+                .append("<body style=\"margin:0;padding:0;background-color:").append(OFF_WHITE).append(";")
+                .append("font-family:").append(FONT_SECONDARY).append(";\">\n")
+
+                // Outer container
+                .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" ")
+                .append("bgcolor=\"").append(OFF_WHITE).append("\" ")
+                .append("style=\"background-color:").append(OFF_WHITE).append(";padding:30px 10px;\">\n")
+                .append("<tr><td align=\"center\" style=\"padding:30px 10px;\">\n")
+
+                // Inner card
+                .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" ")
+                .append("style=\"max-width:600px;background-color:#ffffff;border-radius:6px;overflow:hidden;\">\n")
+
+                // ---- Header ----
+                .append("<tr><td bgcolor=\"").append(AZUL).append("\" ")
+                .append("style=\"background-color:").append(AZUL).append(";padding:").append(PAD).append(";\">\n")
+                .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\">\n")
+                .append("<tr>\n")
+                .append("<td width=\"56\" valign=\"middle\" style=\"padding-right:16px;\">\n")
+                .append("<img src=\"").append(logoUrl).append("\" ")
+                .append("alt=\"Ateli\u00ea Filhos de Aruanda\" width=\"56\" height=\"56\" ")
+                .append("style=\"display:block;border-radius:50%;border:2px solid ").append(DOURADO).append(";\">\n")
+                .append("</td>\n")
+                .append("<td valign=\"middle\">\n")
+                .append("<h1 style=\"margin:0;color:").append(DOURADO).append(";")
+                .append("font-family:").append(FONT_PRIMARY).append(";font-size:22px;font-weight:normal;")
+                .append("letter-spacing:0.5px;\">")
+                .append("Ateli\u00ea Filhos de Aruanda</h1>\n")
+                .append("</td>\n")
+                .append("</tr>\n")
+                .append("</table>\n")
+                .append("</td></tr>\n")
+
+                // ---- Body ----
+                .append("<tr><td bgcolor=\"#ffffff\" style=\"background-color:#ffffff;padding:").append(PAD).append(";\">\n")
+                .append(safeBody)
+                .append("</td></tr>\n")
+
+                // ---- Signature (optional) ----
+                .append(sigSection)
+
+                // ---- Footer ----
+                .append("<tr><td bgcolor=\"").append(AZUL).append("\" ")
+                .append("style=\"background-color:").append(AZUL).append(";padding:20px 36px;text-align:center;\" ")
+                .append("align=\"center\">\n")
+                .append("<p style=\"margin:0 0 6px;color:").append(OFF_WHITE).append(";")
+                .append("font-family:").append(FONT_SECONDARY).append(";font-size:11px;opacity:0.8;\">\n")
+                .append("Ateli\u00ea Filhos de Aruanda &mdash; Artesanato com Alma\n")
+                .append("</p>\n")
+                .append(buildSocialLinksRow())
+                .append("<p style=\"margin:12px 0 0;font-family:").append(FONT_SECONDARY).append(";font-size:11px;\">\n")
+                .append("<a href=\"").append(unsubscribeUrl).append("\" ")
+                .append("style=\"color:").append(DOURADO).append(";text-decoration:underline;\">")
+                .append("Cancelar inscri\u00e7\u00e3o</a>\n")
+                .append("<span style=\"color:").append(DOURADO).append(";\">&nbsp;|&nbsp;</span>\n")
+                .append("<a href=\"").append(frontendUrl).append("/privacidade\" ")
+                .append("style=\"color:").append(DOURADO).append(";text-decoration:underline;\">")
+                .append("Pol\u00edtica de Privacidade</a>\n")
+                .append("</p>\n")
+                .append("</td></tr>\n")
+
+                .append("</table>\n")
+                .append("</td></tr>\n")
+                .append("</table>\n")
+                .append("</body>\n")
+                .append("</html>\n")
+                .toString();
+    }
+
+    // -----------------------------------------------------------------------
+    // renderBody — type-specific inner content
+    // -----------------------------------------------------------------------
+
+    /**
+     * Generates the inner body HTML for a given automation type.
+     * Returns HTML with {{{placeholder}}} patterns that
+     * {@code CommunicationService#sendAutomation(...)} resolves later.
+     *
+     * @param type    automation type
+     * @param context context map (used to conditionally include elements such as tracking buttons)
+     * @return body HTML (without the outer card wrapper)
+     */
+    public static String renderBody(final AutomationType type, final Map<String, Object> context) {
+        return switch (type) {
+            case ORDER_CONFIRM          -> orderConfirmBody();
+            case ORDER_PAYMENT_CONFIRMED -> paymentConfirmedBody();
+            case ORDER_OUT_FOR_DELIVERY -> outForDeliveryBody(context);
+            case ORDER_SHIPPED          -> shippedBody(context);
+            case ORDER_DELIVERED        -> deliveredBody();
+            case ORDER_CANCELLED        -> cancelledBody();
+            case PAYMENT_REJECTED       -> paymentRejectedBody();
+            case USER_VERIFY            -> userVerifyBody();
+            case PASSWORD_RESET         -> passwordResetBody();
+            case PASSWORD_CHANGE        -> passwordChangeBody();
+            case NEWSLETTER_CONFIRM     -> newsletterConfirmBody();
+            case AFFILIATE_INVITE       -> affiliateInviteBody();
+            case CRM_REPLY              -> crmReplyBody();
+            case BLOG_COMMENT_REPLY     -> blogCommentReplyBody();
+            case PRODUCT_PRICE_DROP     -> priceDropBody();
+            case STAFF_ORDER_PLACED              -> staffOrderPlacedBody();
+            case STAFF_ORDER_PAYMENT_CONFIRMED   -> staffOrderPaymentConfirmedBody();
+            case STAFF_ORDER_SHIPPED             -> staffOrderShippedBody();
+            case STAFF_ORDER_OUT_FOR_DELIVERY    -> staffOrderOutForDeliveryBody();
+            case STAFF_ORDER_DELIVERED           -> staffOrderDeliveredBody();
+            case STAFF_ORDER_CANCELLED           -> staffOrderCancelledBody();
+            case STAFF_BLOG_COMMENT              -> staffBlogCommentBody();
+            case STAFF_PRODUCT_REVIEW   -> staffProductReviewBody();
+            case ADMIN_NEW_CONTACT      -> adminNewContactBody();
+            default -> fallbackBody();
+        };
+    }
+
+    // -----------------------------------------------------------------------
+    // Order bodies
+    // -----------------------------------------------------------------------
+
+    private static String orderConfirmBody() {
+        return greeting("{{{customer_name}}}") +
+                paragraph("Recebemos o seu pedido <strong>#{{{order_id}}}</strong> " +
+                        "— <strong>{{{product_name}}}</strong> com sucesso! " +
+                        "Assim que o pagamento for confirmado, " +
+                        "iniciaremos o preparo com todo carinho.") +
+                orderItemsSection() +
+                orderDetailsBox() +
+                signatureLine();
+    }
+
+    private static String paymentConfirmedBody() {
+        return greeting("{{{customer_name}}}") +
+                paragraph("Seu pagamento para o pedido <strong>#{{{order_id}}}</strong> " +
+                        "foi confirmado com sucesso!") +
+                orderItemsSection() +
+                orderDetailsBox() +
+                italicNote("J\u00e1 estamos preparando tudo com muito carinho. " +
+                        "Voc\u00ea receber\u00e1 atualiza\u00e7\u00f5es sobre o envio em breve.");
+    }
+
+    private static String outForDeliveryBody(final Map<String, Object> context) {
+        String body = greeting("{{{customer_name}}}") +
+                paragraph("\u00d3timas not\u00edcias! Seu pedido <strong>#{{{order_id}}}</strong> " +
+                        "est\u00e1 saindo para entrega e deve chegar em breve. " +
+                        "Prepare o cora\u00e7\u00e3o (e o espa\u00e7o na estante)!") +
+                orderItemsSection();
+        if (hasTracking(context)) {
+            body += trackingButton();
+        }
+        return body;
+    }
+
+    private static String shippedBody(final Map<String, Object> context) {
+        String body = greeting("{{{customer_name}}}") +
+                paragraph("Seu pedido <strong>#{{{order_id}}}</strong> foi postado " +
+                        "e j\u00e1 est\u00e1 a caminho!") +
+                orderItemsSection();
+        if (hasTracking(context)) {
+            body += trackingButton();
+        }
+        return body;
+    }
+
+    private static String deliveredBody() {
+        return greeting("{{{customer_name}}}") +
+                paragraph("Seu pedido <strong>#{{{order_id}}}</strong> " +
+                        "foi entregue com sucesso!") +
+                orderItemsSection() +
+                paragraph("Esperamos que voc\u00ea ame sua nova aquisi\u00e7\u00e3o. " +
+                        "Se puder, nos conte o que achou!");
+    }
+
+    private static String cancelledBody() {
+        return greeting("{{{customer_name}}}") +
+                paragraph("Informamos que o seu pedido <strong>#{{{order_id}}}</strong> " +
+                        "foi cancelado.") +
+                orderItemsSection() +
+                paragraph("<strong>Motivo:</strong> {{{reason}}}<br><br>" +
+                        "Se voc\u00ea tiver alguma d\u00favida ou acredita " +
+                        "que houve um erro, entre em contato conosco.");
+    }
+
+    private static String paymentRejectedBody() {
+        return greeting("{{{customer_name}}}") +
+                paragraph("Gostar\u00edamos de informar que houve um problema " +
+                        "com o processamento do pagamento do seu pedido " +
+                        "<strong>#{{{order_id}}}</strong>.") +
+                paragraph("<strong>Status:</strong> {{{status_message}}}<br><br>" +
+                        "N\u00e3o se preocupe! Seu pedido ainda est\u00e1 reservado, " +
+                        "mas voc\u00ea precisar\u00e1 tentar realizar o pagamento novamente " +
+                        "ou utilizar outro m\u00e9todo.") +
+                retryButton("{{{checkout_link}}}") +
+                italicNote("Se precisar de ajuda, entre em contato com nosso suporte.");
+    }
+
+    // -----------------------------------------------------------------------
+    // Non-order bodies
+    // -----------------------------------------------------------------------
+
+    private static String userVerifyBody() {
+        return greeting("{{{name}}}") +
+                paragraph("Obrigado por se cadastrar no Ateli\u00ea Filhos de Aruanda!") +
+                paragraph("Seu c\u00f3digo de verifica\u00e7\u00e3o \u00e9: " +
+                        "<strong style=\"font-size:24px;color:" + DOURADO + ";\">{{{code}}}</strong>" +
+                        "<br><br>Insira este c\u00f3digo no site para ativar sua conta.");
+    }
+
+    private static String passwordResetBody() {
+        return greeting("{{{name}}}") +
+                paragraph("Recebemos uma solicita\u00e7\u00e3o para redefinir " +
+                        "a senha da sua conta.") +
+                paragraph("Clique no bot\u00e3o abaixo para escolher uma nova senha:") +
+                linkButton("{{{reset_link}}}", "Redefinir Minha Senha") +
+                italicNote("Este link \u00e9 v\u00e1lido por 2 horas. " +
+                        "Se voc\u00ea n\u00e3o solicitou esta altera\u00e7\u00e3o, ignore este e-mail.");
+    }
+
+    private static String passwordChangeBody() {
+        return greeting("{{{name}}}") +
+                paragraph("Este \u00e9 um aviso de seguran\u00e7a para informar " +
+                        "que a senha da sua conta foi alterada recentemente.") +
+                paragraph("Se foi voc\u00ea quem realizou esta altera\u00e7\u00e3o, " +
+                        "n\u00e3o \u00e9 necess\u00e1rio tomar nenhuma a\u00e7\u00e3o.") +
+                warningBox("Caso voc\u00ea n\u00e3o tenha solicitado esta mudan\u00e7a, " +
+                        "entre em contato imediatamente com nosso suporte.");
+    }
+
+    private static String newsletterConfirmBody() {
+        return greeting("{{{name}}}") +
+                paragraph("Ficamos felizes em ter voc\u00ea conosco! Agora voc\u00ea " +
+                        "receber\u00e1 em primeira m\u00e3o nossas novidades, " +
+                        "promo\u00e7\u00f5es e conte\u00fados exclusivos.") +
+                paragraph("Fique de olho na sua caixa de entrada!");
+    }
+
+    private static String affiliateInviteBody() {
+        return greeting("{{{name}}}") +
+                paragraph("Ficamos muito felizes em ter voc\u00ea como parte " +
+                        "do nosso time de parceiros!") +
+                paragraph("Para come\u00e7ar, voc\u00ea precisa definir uma senha " +
+                        "para acessar seu painel exclusivo de afiliado:") +
+                linkButton("{{{reset_link}}}", "Ativar Minha Conta") +
+                italicNote("O seu c\u00f3digo de afiliado para cupons \u00e9: " +
+                        "<strong>{{{code}}}</strong>");
+    }
+
+    private static String crmReplyBody() {
+        return greeting("{{{customer_name}}}") +
+                paragraph("<strong>Sua Mensagem:</strong><br>\"{{{customer_message}}}\"") +
+                paragraph("<strong>Nossa Resposta:</strong><br>{{{reply_content}}}") +
+                paragraph("Esperamos ter ajudado! Se precisar de mais alguma coisa, " +
+                        "estamos \u00e0 disposi\u00e7\u00e3o.");
+    }
+
+    private static String blogCommentReplyBody() {
+        return greeting("{{{user_name}}}") +
+                paragraph("Recebemos uma resposta ao seu coment\u00e1rio no post " +
+                        "<strong>{{{article_title}}}</strong>!") +
+                paragraph("<strong>Seu Coment\u00e1rio:</strong><br>\"{{{comment_content}}}\"") +
+                paragraph("<strong>Nossa Resposta:</strong><br>{{{reply_content}}}");
+    }
+
+    private static String priceDropBody() {
+        return paragraph("Ol\u00e1 {{{customer_name}}}!<br><br>" +
+                "O item que voc\u00ea favoritou, <strong>{{{product_name}}}</strong>, " +
+                "agora est\u00e1 saindo por apenas <strong>{{{new_price}}}</strong>!") +
+                linkButton("{{{product_link}}}", "Aproveite Agora");
+    }
+
+    // -----------------------------------------------------------------------
+    // Staff bodies
+    // -----------------------------------------------------------------------
+
+    private static String staffOrderPlacedBody() {
+        return paragraph("Um novo pedido foi realizado no " +
+                "Ateli\u00ea Filhos de Aruanda.") +
+                paragraph("<strong>ID do Pedido:</strong> #{{{order_id}}}<br>" +
+                        "<strong>Cliente:</strong> {{{customer_name}}}<br>" +
+                        "<strong>Total:</strong> {{{total_amount}}}") +
+                staffOrderItemsSection() +
+                italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    private static String staffOrderPaymentConfirmedBody() {
+        return paragraph("O pagamento do pedido foi confirmado no " +
+                "Ateli\u00ea Filhos de Aruanda.") +
+                paragraph("<strong>ID do Pedido:</strong> #{{{order_id}}}<br>" +
+                        "<strong>Cliente:</strong> {{{customer_name}}}") +
+                italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    private static String staffOrderShippedBody() {
+        return paragraph("O pedido foi enviado ao cliente.") +
+                paragraph("<strong>ID do Pedido:</strong> #{{{order_id}}}<br>" +
+                        "<strong>Cliente:</strong> {{{customer_name}}}") +
+                italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    private static String staffOrderOutForDeliveryBody() {
+        return paragraph("O pedido saiu para entrega ao cliente.") +
+                paragraph("<strong>ID do Pedido:</strong> #{{{order_id}}}<br>" +
+                        "<strong>Cliente:</strong> {{{customer_name}}}") +
+                italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    private static String staffOrderDeliveredBody() {
+        return paragraph("O pedido foi entregue ao cliente.") +
+                paragraph("<strong>ID do Pedido:</strong> #{{{order_id}}}<br>" +
+                        "<strong>Cliente:</strong> {{{customer_name}}}") +
+                italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    private static String staffOrderCancelledBody() {
+        return paragraph("O pedido <strong>#{{{order_id}}}</strong> foi cancelado no sistema.") +
+                paragraph("<strong>Cliente:</strong> {{{customer_name}}}<br>" +
+                        "<strong>Motivo do Cancelamento:</strong> {{{reason}}}") +
+                staffOrderItemsSection() +
+                italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    private static String staffBlogCommentBody() {
+        return paragraph("Um novo coment\u00e1rio foi recebido no blog.") +
+                paragraph("<strong>Artigo:</strong> {{{article_title}}}<br>" +
+                        "<strong>Autor:</strong> {{{author_name}}}<br>" +
+                        "<strong>Coment\u00e1rio:</strong><br>\"{{{comment_content}}}\"") +
+                italicNote("Este coment\u00e1rio est\u00e1 pendente de modera\u00e7\u00e3o no dashboard.");
+    }
+
+    private static String staffProductReviewBody() {
+        return paragraph("Uma nova avalia\u00e7\u00e3o de produto foi recebida.") +
+                paragraph("<strong>Produto:</strong> {{{product_name}}}<br>" +
+                        "<strong>Cliente:</strong> {{{customer_name}}}<br>" +
+                        "<strong>Nota:</strong> {{{rating}}} estrelas<br>" +
+                        "<strong>Coment\u00e1rio:</strong><br>\"{{{comment_content}}}\"") +
+                italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    private static String adminNewContactBody() {
+        return paragraph("Uma nova mensagem foi recebida pelo formul\u00e1rio de contato.") +
+                paragraph("<strong>Nome:</strong> {{{customer_name}}}<br>" +
+                        "<strong>Assunto:</strong> {{{subject}}}<br>" +
+                        "<strong>Mensagem:</strong><br>\"{{{customer_message}}}\"") +
+                paragraph("Acesse o dashboard para responder.");
+    }
+
+    private static String fallbackBody() {
+        return paragraph("Ol\u00e1 {{{name}}}!<br><br>" +
+                "Este \u00e9 um e-mail autom\u00e1tico do " +
+                "Ateli\u00ea Filhos de Aruanda.");
+    }
+
+    // -----------------------------------------------------------------------
+    // Reusable building blocks
+    // -----------------------------------------------------------------------
+
+    /** Greeting line in primary font */
+    private static String greeting(final String name) {
+        return "<p style=\"margin:0 0 20px;font-family:" + FONT_PRIMARY + ";color:" + AZUL
+                + ";font-size:18px;\">Ol\u00e1, " + name + "!</p>\n";
+    }
+
+    /** Standard body paragraph */
+    private static String paragraph(final String text) {
+        return "<p style=\"margin:0 0 20px;font-family:" + FONT_SECONDARY + ";color:#333333;"
+                + "font-size:14px;line-height:1.6;\">" + text + "</p>\n";
+    }
+
+    /** Italic/gray note */
+    private static String italicNote(final String text) {
+        return "<p style=\"margin:20px 0 0;font-family:" + FONT_SECONDARY + ";color:#888888;"
+                + "font-size:12px;line-height:1.5;font-style:italic;\">" + text + "</p>\n";
+    }
+
+    /** Golden CTA link styled as a button (table-based for email clients) */
+    private static String linkButton(final String url, final String label) {
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:24px 0;\" align=\"center\">\n"
+                + "<tr>\n"
+                + "<td align=\"center\" bgcolor=\"" + DOURADO + "\" "
+                + "style=\"border-radius:4px;background-color:" + DOURADO + ";\">\n"
+                + "<a href=\"" + url + "\" target=\"_blank\" "
+                + "style=\"display:inline-block;padding:12px 32px;"
+                + "font-family:" + FONT_SECONDARY + ";font-size:14px;font-weight:bold;"
+                + "color:#ffffff;text-decoration:none;border-radius:4px;\">"
+                + label + "</a>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "</table>\n";
+    }
+
+    /** Tracking CTA — same as linkButton but with fixed label */
+    private static String trackingButton() {
+        return linkButton("{{{tracking_url}}}", "Rastrear Pedido");
+    }
+
+    /** Retry payment CTA */
+    private static String retryButton(final String checkoutUrl) {
+        return linkButton(checkoutUrl, "Tentar Novamente");
+    }
+
+    /** Order details box with gold left border */
+    private static String orderDetailsBox() {
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" "
+                + "style=\"background-color:" + OFF_WHITE + ";border-left:3px solid " + DOURADO
+                + ";margin:20px 0 24px;\">\n"
+                + "<tr><td style=\"padding:16px 20px;font-family:" + FONT_SECONDARY
+                + ";font-size:13px;color:" + AZUL + ";\">\n"
+                + "<strong>Pedido:</strong> #{{{order_id}}}<br>\n"
+                + "<strong>Total:</strong> {{{total_amount}}}\n"
+                + "</td></tr>\n"
+                + "</table>\n";
+    }
+
+    /** Warning/info box for important notices */
+    private static String warningBox(final String text) {
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" "
+                + "style=\"background-color:#fff8e6;border:1px solid " + DOURADO
+                + ";border-radius:4px;margin:20px 0;\">\n"
+                + "<tr><td style=\"padding:12px 16px;font-family:" + FONT_SECONDARY
+                + ";font-size:13px;color:" + AZUL + ";line-height:1.5;\">"
+                + "<strong>\u26a0\ufe0f " + text + "</strong>"
+                + "</td></tr>\n"
+                + "</table>\n";
+    }
+
+    /** Signature line for order emails */
+    private static String signatureLine() {
+        return paragraph("Obrigado por comprar conosco!<br><br>" +
+                "Atenciosamente,<br>Equipe Ateli\u00ea Filhos de Aruanda");
+    }
+
+    // -----------------------------------------------------------------------
+    // Order items — product cards for customer emails
+    // -----------------------------------------------------------------------
+
+    /**
+     * Builds a list of visual product cards for customer-facing emails,
+     * mirroring the "Produtos Adquiridos" section on the order detail page.
+     * Each card shows the product image, name, color/size, quantity, and price.
+     *
+     * @param items order items to render
+     * @return HTML table-based product cards (empty string if items is null or empty)
+     */
+    public static String buildCustomerItemsHtml(final List<OrderItem> items) {
+        if (items == null || items.isEmpty()) {
+            return "";
+        }
+        StringBuilder html = new StringBuilder();
+        for (OrderItem item : items) {
+            html.append(buildCustomerItemCard(item));
+        }
+        return html.toString();
+    }
+
+    /** Builds a single product card row for customer emails */
+    private static String buildCustomerItemCard(final OrderItem item) {
+        String itemImage = item.getProductImage() != null ? item.getProductImage() : "";
+        String itemName = item.getProductTitle() != null ? item.getProductTitle() : "Produto";
+        String itemDetails = itemDetailsLabel(item);
+        int itemQty = item.getQuantity() != null ? item.getQuantity() : 0;
+        String subtotal = formatCurrency(
+                item.getPrice() != null ? item.getPrice().multiply(java.math.BigDecimal.valueOf(itemQty)) : null);
+
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" "
+                + "style=\"margin:0 0 8px;border:1px solid #eeeeee;border-radius:6px;\">\n"
+                + "<tr>\n"
+                + "<td width=\"80\" style=\"padding:10px;\" valign=\"middle\" align=\"center\">\n"
+                + "<img src=\"" + escapeHtml(itemImage) + "\" "
+                + "alt=\"" + escapeHtml(itemName) + "\" "
+                + "width=\"64\" height=\"64\" "
+                + "style=\"display:block;border:1px solid #eeeeee;border-radius:4px;object-fit:contain;\">\n"
+                + "</td>\n"
+                + "<td style=\"padding:10px 8px;\" valign=\"middle\">\n"
+                + "<strong style=\"font-size:14px;color:#333333;display:block;margin-bottom:2px;\">"
+                + escapeHtml(itemName) + "</strong>\n"
+                + "<span style=\"font-size:12px;color:#888888;\">" + escapeHtml(itemDetails) + "</span><br>\n"
+                + "<span style=\"font-size:12px;color:#888888;\">Qtd: " + itemQty + "</span>\n"
+                + "</td>\n"
+                + "<td width=\"100\" style=\"padding:10px;text-align:right;\" valign=\"middle\">\n"
+                + "<strong style=\"font-size:14px;color:#333333;\">" + subtotal + "</strong>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "</table>\n";
+    }
+
+    // -----------------------------------------------------------------------
+    // Order items — technical table for staff emails
+    // -----------------------------------------------------------------------
+
+    /**
+     * Builds a technical items table for staff-facing emails with SKU,
+     * product ID, quantity, unit price, and subtotal for each item.
+     *
+     * @param items order items to render
+     * @return HTML table with striped rows (empty string if items is null or empty)
+     */
+    public static String buildStaffItemsTable(final List<OrderItem> items) {
+        if (items == null || items.isEmpty()) {
+            return "";
+        }
+        StringBuilder html = new StringBuilder();
+        html.append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" ")
+                .append("style=\"margin:16px 0;border-collapse:collapse;font-size:13px;\">\n")
+                .append("<thead>\n")
+                .append("<tr style=\"background-color:").append(AZUL).append(";\">\n")
+                .append("<th style=\"padding:8px 12px;color:#ffffff;text-align:left;font-weight:bold;\">Produto</th>\n")
+                .append("<th style=\"padding:8px 12px;color:#ffffff;text-align:left;font-weight:bold;\">SKU</th>\n")
+                .append("<th style=\"padding:8px 12px;color:#ffffff;text-align:center;font-weight:bold;\">Qtd</th>\n")
+                .append("<th style=\"padding:8px 12px;color:#ffffff;text-align:right;font-weight:bold;\">Unit\u00e1rio</th>\n")
+                .append("<th style=\"padding:8px 12px;color:#ffffff;text-align:right;font-weight:bold;\">Subtotal</th>\n")
+                .append("</tr>\n")
+                .append("</thead>\n")
+                .append("<tbody>\n");
+
+        for (OrderItem item : items) {
+            html.append(buildStaffItemRow(item));
+        }
+
+        html.append("</tbody>\n")
+                .append("</table>\n");
+        return html.toString();
+    }
+
+    /** Builds a single item row for the staff table */
+    private static String buildStaffItemRow(final OrderItem item) {
+        String itemName = item.getProductTitle() != null ? item.getProductTitle() : "Produto";
+        String sku = item.getSku() != null ? item.getSku() : "-";
+        String productId = item.getProductId() != null ? item.getProductId() : "-";
+        int rowQty = item.getQuantity() != null ? item.getQuantity() : 0;
+        String unitPrice = formatCurrency(item.getPrice());
+        String subtotal = formatCurrency(
+                item.getPrice() != null ? item.getPrice().multiply(java.math.BigDecimal.valueOf(rowQty)) : null);
+
+        return "<tr style=\"border-bottom:1px solid #eeeeee;\">\n"
+                + "<td style=\"padding:8px 12px;color:#333333;\">\n"
+                + "<strong>" + escapeHtml(itemName) + "</strong>\n"
+                + "<br><span style=\"color:#888888;font-size:11px;\">ID: " + escapeHtml(productId) + "</span>\n"
+                + "</td>\n"
+                + "<td style=\"padding:8px 12px;color:#666666;font-family:monospace;font-size:12px;\">"
+                + escapeHtml(sku) + "</td>\n"
+                + "<td style=\"padding:8px 12px;text-align:center;color:#333333;\">" + rowQty + "</td>\n"
+                + "<td style=\"padding:8px 12px;text-align:right;color:#333333;\">" + unitPrice + "</td>\n"
+                + "<td style=\"padding:8px 12px;text-align:right;color:#333333;font-weight:bold;\">"
+                + subtotal + "</td>\n"
+                + "</tr>\n";
+    }
+
+    // -----------------------------------------------------------------------
+    // Order items — placeholder sections for renderBody
+    // -----------------------------------------------------------------------
+
+    /**
+     * Section wrapper for customer order items. Renders a "Produtos Adquiridos"
+     * heading and the {{{order_items}}} placeholder that CommunicationService
+     * substitutes with the HTML from {@link #buildCustomerItemsHtml(List)}.
+     */
+    private static String orderItemsSection() {
+        return "<h3 style=\"margin:20px 0 12px;font-family:" + FONT_PRIMARY + ";color:" + AZUL
+                + ";font-size:16px;font-weight:normal;\">Produtos Adquiridos</h3>\n"
+                + "<div>{{{order_items}}}</div>\n";
+    }
+
+    /**
+     * Section wrapper for staff order items. Renders an "Itens do Pedido"
+     * heading and the {{{order_items}}} placeholder that CommunicationService
+     * substitutes with the HTML from {@link #buildStaffItemsTable(List)}.
+     */
+    private static String staffOrderItemsSection() {
+        return "<h3 style=\"margin:20px 0 12px;font-family:" + FONT_PRIMARY + ";color:" + AZUL
+                + ";font-size:16px;font-weight:normal;\">Itens do Pedido</h3>\n"
+                + "<div>{{{order_items}}}</div>\n";
+    }
+
+    // -----------------------------------------------------------------------
+    // Helpers
+    // -----------------------------------------------------------------------
+
+    /** Builds an optional signature row that sits between body and footer */
+    private static String buildSignatureRow(final String signatureHtml) {
+        return "<tr><td bgcolor=\"#ffffff\" style=\"background-color:#ffffff;padding:0 36px 24px;\">\n"
+                + signatureHtml + "\n"
+                + "</td></tr>\n";
+    }
+
+    /**
+     * Builds a row of social media icon links for the email footer.
+     * Uses inline SVG data URIs with gold stroke color to match the brand identity.
+     *
+     * @return HTML table row with Instagram, TikTok, YouTube and Mercado Livre icons
+     */
+    private static String buildSocialLinksRow() {
+        String iconStyle = "display:inline-block;margin:0 8px;text-decoration:none;";
+        String imgStyle  = "display:inline-block;width:20px;height:20px;";
+
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"center\" "
+                + "style=\"margin:8px auto 4px;\">\n"
+                + "<tr>\n"
+                + socialIconCell(BrandPalette.SOCIAL_INSTAGRAM, SVG_INSTAGRAM, "Instagram", iconStyle, imgStyle)
+                + socialIconCell(BrandPalette.SOCIAL_TIKTOK,    SVG_TIKTOK,    "TikTok",    iconStyle, imgStyle)
+                + socialIconCell(BrandPalette.SOCIAL_YOUTUBE,   SVG_YOUTUBE,   "YouTube",   iconStyle, imgStyle)
+                + socialIconCell(BrandPalette.SOCIAL_ML,        SVG_ML,        "Mercado Livre", iconStyle, imgStyle)
+                + "</tr>\n"
+                + "</table>\n";
+    }
+
+    /** Builds a single social icon cell with link and alt text */
+    private static String socialIconCell(
+            final String href, final String svgUri, final String altText,
+            final String linkStyle, final String imgStyle) {
+        return "<td style=\"padding:0 4px;\">\n"
+                + "<a href=\"" + href + "\" target=\"_blank\" rel=\"noopener noreferrer\" "
+                + "style=\"" + linkStyle + "\">"
+                + "<img src=\"" + svgUri + "\" alt=\"" + altText + "\" "
+                + "width=\"20\" height=\"20\" style=\"" + imgStyle + "\" "
+                + "border=\"0\"></a>\n"
+                + "</td>\n";
+    }
+
+    /**
+     * Checks whether the context contains a non-null tracking_url.
+     * Used to conditionally include the tracking CTA button.
+     */
+    private static boolean hasTracking(final Map<String, Object> context) {
+        return context != null && context.containsKey("tracking_url")
+                && context.get("tracking_url") != null
+                && !context.get("tracking_url").toString().isBlank();
+    }
+
+    /** Formats a BigDecimal as Brazilian currency (R$ 99,90) */
+    private static String formatCurrency(final java.math.BigDecimal value) {
+        if (value == null) {
+            return CURRENCY.format(java.math.BigDecimal.ZERO);
+        }
+        return CURRENCY.format(value);
+    }
+
+    /** Builds a label with color and/or size details if present */
+    private static String itemDetailsLabel(final OrderItem item) {
+        StringBuilder label = new StringBuilder();
+        if (item.getColor() != null && !item.getColor().isBlank()) {
+            label.append(item.getColor());
+        }
+        if (item.getSize() != null && !item.getSize().isBlank()) {
+            if (!label.isEmpty()) {
+                label.append(" / ");
+            }
+            label.append(item.getSize());
+        }
+        return label.toString();
+    }
+
+    /** Minimal HTML escaping to prevent injection in email content */
+    private static String escapeHtml(final String value) {
+        if (value == null) {
+            return "";
+        }
+        return value
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;");
+    }
+}

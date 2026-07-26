@@ -104,7 +104,7 @@ public class CheckoutDDTTest {
 		UUID productId = UUID.randomUUID();
 		List<CheckoutItemRequest> items = List.of(new CheckoutItemRequest(productId, null, 1));
 CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
-                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX", null);
         CheckoutProcessRequest request = new CheckoutProcessRequest(name, email, method,
 				method.equals("pix") ? "pix" : "visa", "token_123", "card_123", document, "CPF", 1, items, shipping,
 				null, BigDecimal.ZERO, false, "issuer_123", "google", "cpc", "campaign", "device_123", phone, "123");
@@ -116,7 +116,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 		com.atelie.ecommerce.domain.payment.model.PaymentResponse mockPayment = new com.atelie.ecommerce.domain.payment.model.PaymentResponse(
 				expectedPaymentStatus, "MERCADOPAGO", new BigDecimal("100.00"), null, false,
 				new com.atelie.ecommerce.domain.payment.model.PaymentMetadata(method.equals("pix") ? "qr_pix" : null,
-						null, expectedPaymentStatus, null, null, null));
+						null, expectedPaymentStatus, null, null, null, null));
 
 		when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
 
@@ -148,7 +148,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", n
 		UUID productId = UUID.randomUUID();
 		CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
 CheckoutShippingRequest shipping = new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "ST",
-                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX");
+                "12345678", BigDecimal.ZERO, "Correios", "MELHOR_ENVIO", "SEDEX", null);
         CheckoutProcessRequest request = new CheckoutProcessRequest("João", "joao@test.com", "pix", "pix", null, null,
 				"19128543087", "CPF", 1, List.of(item), shipping, null, BigDecimal.ZERO, false, null, null, null, null,
 				null, "(11) 99999-8888", null);

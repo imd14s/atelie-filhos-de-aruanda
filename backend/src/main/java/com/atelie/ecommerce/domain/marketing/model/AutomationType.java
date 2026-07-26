@@ -21,8 +21,12 @@ public enum AutomationType {
 																													"Alerta de nova mensagem recebida no formulário de contato."), PAYMENT_REJECTED(
 																															"Notificação de que o pagamento foi rejeitado."), AFFILIATE_INVITE(
 																																	"Convite para ativação de conta de afiliado."), STAFF_ORDER_PLACED(
-																																			"Alerta para equipe: Novo pedido realizado."), STAFF_ORDER_CANCELLED(
-																																					"Alerta para equipe: Pedido cancelado."), STAFF_BLOG_COMMENT(
+																																			"Alerta para equipe: Novo pedido realizado."), STAFF_ORDER_PAYMENT_CONFIRMED(
+																																					"Alerta para equipe: Pagamento confirmado."), STAFF_ORDER_SHIPPED(
+																																							"Alerta para equipe: Pedido enviado."), STAFF_ORDER_OUT_FOR_DELIVERY(
+																																									"Alerta para equipe: Pedido saiu para entrega."), STAFF_ORDER_DELIVERED(
+																																											"Alerta para equipe: Pedido entregue."), STAFF_ORDER_CANCELLED(
+																																													"Alerta para equipe: Pedido cancelado."), STAFF_BLOG_COMMENT(
 																																							"Alerta para equipe: Novo comentário pendente no blog."), STAFF_PRODUCT_REVIEW(
 																																									"Alerta para equipe: Nova avaliação de produto recebida.");
 

@@ -20,12 +20,17 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.application.service.shipping.ShippingService;
+import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
@@ -40,6 +45,8 @@ import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+import com.atelie.ecommerce.domain.shipping.gateway.ShippingQuoteCache;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderStatusHistoryRepository;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceCoverageTest {
@@ -68,6 +75,20 @@ class OrderServiceCoverageTest {
 	private StaffNotificationService staffNotificationService;
 	@Mock
 	private com.atelie.ecommerce.domain.common.validation.SecurityValidator securityValidator;
+	@Mock
+	private UserRepository userRepository;
+	@Mock
+	private ShippingService shippingService;
+	@Mock
+	private ShippingQuoteCache shippingQuoteCache;
+	@Mock
+	private OrderStatusHistoryRepository orderStatusHistoryRepository;
+	@Mock
+	private AffiliateCommissionService commissionService;
+	@Mock
+	private AffiliateCouponService affiliateCouponService;
+	@Mock
+	private AffiliateService affiliateService;
 
 	@InjectMocks
 	private OrderService orderService;
@@ -210,7 +231,7 @@ class OrderServiceCoverageTest {
 		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
 CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, "DESC10",
-                userId, null, null, null, null, null, 1);
+                userId, null, null, null, null, null, 1, null);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -236,7 +257,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", 
 		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
 CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-456", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, null,
-                userId, null, null, null, null, null, 1);
+                userId, null, null, null, null, null, 1, null);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -255,7 +276,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-456", "Client", 
 		CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
 CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "card", BigDecimal.ZERO,
-                "DESC10", userId, null, null, null, null, null, 1);
+                "DESC10", userId, null, null, null, null, null, 1, null);
 
 		when(productRepository.findById(productId)).thenReturn(Optional.of(product));
 		when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -279,7 +300,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", 
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-CAP", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, "BIG",
-                userId, null, null, null, null, null, 1);
+                userId, null, null, null, null, null, 1, null);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -299,7 +320,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", 
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 100);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO, null,
-                userId, null, null, null, null, null, 1);
+                userId, null, null, null, null, null, 1, null);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -319,7 +340,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", 
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 1);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO,
-                "INVALID", userId, null, null, null, null, null, 1);
+                "INVALID", userId, null, null, null, null, null, 1, null);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -343,7 +364,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", 
         CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 1);
         CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, null, "PIX", BigDecimal.ZERO,
-                "DESC10", userId, null, null, null, null, null, 1);
+                "DESC10", userId, null, null, null, null, null, 1, null);
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -390,7 +411,7 @@ CreateOrderRequest request = new CreateOrderRequest("WEB", "EXT-789", "Client", 
 
 		assertEquals(OrderStatus.SHIPPED, order.getStatus());
 		verify(communicationService).sendAutomation(eq(AutomationType.ORDER_SHIPPED), anyString(),
-				any(com.atelie.ecommerce.domain.marketing.dto.EmailContext.class));
+				any(Map.class));
 	}
 
 	@Test

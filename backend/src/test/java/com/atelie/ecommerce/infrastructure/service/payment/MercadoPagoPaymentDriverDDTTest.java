@@ -903,7 +903,7 @@ class MercadoPagoPaymentDriverDDTTest {
                         "unit_price", new BigDecimal("150.00"), "category", "art")));
         CheckoutShippingRequest shipping = new CheckoutShippingRequest(
                 "Rua das Flores", "123", "Apto 4B", "Centro", "Sao Paulo", "SP", "01001000",
-                new BigDecimal("15.00"), "PAC", "MELHOR_ENVIO", "SEDEX");
+                new BigDecimal("15.00"), "PAC", "MELHOR_ENVIO", "SEDEX", null);
         request.put("shipping", shipping);
         return request;
     }
@@ -921,7 +921,7 @@ class MercadoPagoPaymentDriverDDTTest {
 CheckoutShippingRequest shipping = new CheckoutShippingRequest(
                 s.street(), s.number(), s.complement(), s.neighborhood(),
                 s.city(), s.state(), s.zipCode(),
-                new BigDecimal("20.00"), "SEDEX", "MELHOR_ENVIO", "SEDEX");
+                new BigDecimal("20.00"), "SEDEX", "MELHOR_ENVIO", "SEDEX", null);
             request.put("shipping", shipping);
         }
         return request;
@@ -1024,7 +1024,7 @@ CheckoutShippingRequest shipping = new CheckoutShippingRequest(
             request.put("customerDocument", "12345678909");
 request.put("customerDocumentType", "CPF");
                 request.put("shipping", new CheckoutShippingRequest("Rua das Flores", "100", "Apto 5",
-                "Centro", "Sao Paulo", "SP", "01001000", new BigDecimal("15.00"), "SEDEX", "MELHOR_ENVIO", "SEDEX"));
+                "Centro", "Sao Paulo", "SP", "01001000", new BigDecimal("15.00"), "SEDEX", "MELHOR_ENVIO", "SEDEX", null));
                 return request;
         }
 
@@ -1041,7 +1041,7 @@ request.put("customerDocumentType", "CPF");
             request.put("customerDocument", "12345678909");
 request.put("customerDocumentType", "CPF");
                 request.put("shipping", new CheckoutShippingRequest("Rua das Flores", "100", "Apto 5",
-                "Centro", "Sao Paulo", "SP", "01001000", new BigDecimal("15.00"), "SEDEX", "MELHOR_ENVIO", "SEDEX"));
+                "Centro", "Sao Paulo", "SP", "01001000", new BigDecimal("15.00"), "SEDEX", "MELHOR_ENVIO", "SEDEX", null));
                 return request;
         }
 }

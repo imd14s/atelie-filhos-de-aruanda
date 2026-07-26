@@ -30,7 +30,8 @@ class OrderDtoTest {
 		OrderResponse response = new OrderResponse(UUID.randomUUID(), OrderStatus.PAID, "SITE", "EXT-123", "Customer",
 				new BigDecimal("100.00"), new BigDecimal("15.00"), "Address", "Provider", "ServiceId", "ServiceName", "PIX", "approved",
 				BigDecimal.ZERO, null, OffsetDateTime.now(), List.of(), null, null, null, null, null, null, null,
-				"cust@test.com", "123456789", "11999999999", 1, null);
+				"cust@test.com", "123456789", "11999999999", 1, null,
+				new BigDecimal("115.00"), List.of(), null);
 
 		var json = responseTester.write(response);
 

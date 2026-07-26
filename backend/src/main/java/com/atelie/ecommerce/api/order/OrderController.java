@@ -21,12 +21,14 @@ import com.atelie.ecommerce.api.order.mapper.OrderMapper;
 import com.atelie.ecommerce.application.dto.order.CreateOrderRequest;
 import com.atelie.ecommerce.application.dto.order.OrderResponse;
 import com.atelie.ecommerce.application.dto.order.OrderReverseLabelResponse;
+import com.atelie.ecommerce.application.dto.order.OrderStatusHistoryItem;
 import com.atelie.ecommerce.application.dto.order.OrderStatusUpdateRequest;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.order.ReverseLogisticsService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderStatusHistoryRepository;
 
 /**
  * Controller for managing customer orders. Aligned with Clean Architecture:
@@ -39,12 +41,14 @@ public class OrderController {
 	private final OrderService orderService;
 	private final ReverseLogisticsService reverseLogisticsService;
 	private final OrderMapper orderMapper;
+	private final OrderStatusHistoryRepository orderStatusHistoryRepository;
 
 	public OrderController(OrderService orderService, ReverseLogisticsService reverseLogisticsService,
-			OrderMapper orderMapper) {
+			OrderMapper orderMapper, OrderStatusHistoryRepository orderStatusHistoryRepository) {
 		this.orderService = orderService;
 		this.reverseLogisticsService = reverseLogisticsService;
 		this.orderMapper = orderMapper;
+		this.orderStatusHistoryRepository = orderStatusHistoryRepository;
 	}
 
 	@PostMapping
@@ -93,7 +97,22 @@ com.atelie.ecommerce.domain.order.dto.CreateOrderRequest domainRequest = com.ate
 	public ResponseEntity<OrderResponse> getOrder(@PathVariable UUID id,
 			@AuthenticationPrincipal UserPrincipal principal) {
 		Order order = orderService.getOrderById(id, principal);
-		return ResponseEntity.ok(orderMapper.toResponse(order));
+		OrderResponse response = orderMapper.toResponse(order);
+		List<OrderStatusHistoryItem> history = orderStatusHistoryRepository
+				.findByOrderIdOrderByCreatedAtAsc(id).stream()
+				.map(entity -> new OrderStatusHistoryItem(entity.getStatus(), entity.getDescription(),
+						entity.getCreatedAt()))
+				.toList();
+		return ResponseEntity.ok(new OrderResponse(response.id(), response.status(), response.source(),
+				response.orderNumber(), response.customerName(), response.totalAmount(), response.shippingCost(),
+				response.shippingAddress(), response.shippingProvider(), response.shippingServiceId(),
+				response.shippingServiceName(), response.paymentMethod(), response.paymentStatus(),
+				response.discount(), response.couponCode(), response.createdAt(), response.items(),
+				response.invoiceUrl(), response.labelUrlMe(), response.labelUrlCustom(), response.trackingCode(),
+				response.shippingIdExternal(), response.cancelReason(), response.reverseTrackingCode(),
+				response.customerEmail(), response.customerDocument(), response.customerPhone(),
+				response.installments(), response.paidAmount(), response.finalTotal(), history,
+				response.estimatedDeliveryDate()));
 	}
 
 	@PatchMapping("/{id}/status")

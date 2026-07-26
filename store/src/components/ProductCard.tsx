@@ -14,6 +14,7 @@ import { computeThreeXInstallmentAmount } from '../utils/installmentUtils';
 import analyticsService from '../services/analyticsService';
 import { buildWhatsAppOrderUrl } from '../utils/whatsappUtils';
 import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from '../config/contacts';
+import { usePayment } from '../context/PaymentContext';
 
 interface ProductCardProps {
   product: Product;
@@ -27,6 +28,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const [added, setAdded] = useState<boolean>(false);
   const { addToast } = useToast();
   const { rate3x } = useInstallmentRate();
+  const { settings: paymentSettings, loading: paymentLoading } = usePayment();
 
   const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = favoritesContext || {};
   const selectedVariant = product.variants?.find(variant => variant.id === product.parentVariantId) || product.variants?.[0];
@@ -89,12 +91,13 @@ const parentVariant = product.variants?.find(variantItem => variantItem.id === p
         const cartProduct = {
             id: product.id,
             name: displayName,
+            slug: parentVariant?.slug,
             price: parentVariant?.price ?? product.price ?? 0,
             images: [mainImage].filter(Boolean) as string[],
         };
 
         setTimeout(() => {
-            cartService.add(cartProduct, 1, parentVariant?.id ?? null);
+            cartService.add(cartProduct, 1, parentVariant?.id ?? null, parentVariant?.color ?? null, parentVariant?.size ?? null);
             
             // Analytics: Evento CART_ADD
         analyticsService.trackCartAdd(product.id, 1, {
@@ -166,6 +169,19 @@ const isOutOfStock = stockToConsider <= 0;
         ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(installment3xAmount)
         : null;
 
+    // Valor do PIX com desconto configurado no Dashboard Admin (MercadoPago).
+    const pixDiscountPercent = !paymentLoading
+        ? (paymentSettings?.mercadoPago?.methods?.pix?.discountPercent ?? 0)
+        : 0;
+    const pixActive = !paymentLoading
+        ? (paymentSettings?.mercadoPago?.methods?.pix?.active ?? false)
+        : false;
+    const hasPix = pixActive && pixDiscountPercent > 0;
+    const pixPrice = hasPix ? currentPrice * (1 - pixDiscountPercent / 100) : null;
+    const pixPriceFormatted = pixPrice !== null
+        ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pixPrice)
+        : null;
+
   return (
     <div
       role="article"
@@ -206,13 +222,13 @@ const isOutOfStock = stockToConsider <= 0;
 
             <div className="p-4 flex flex-col flex-1">
                 {/* Marca em Dourado */}
-                <span className="font-lato text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--dourado-suave)] mb-3 text-center block">
+                <span className="font-lato text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--dourado-suave)] mb-2 text-center block">
                     Ateliê Filhos de Aruanda
                 </span>
 
                 <div className="mb-1 block">
                     <h3
-                        className="font-playfair text-base text-[var(--azul-profundo)] line-clamp-1 h-6 leading-6 text-center group-hover:text-[var(--dourado-suave)] transition-colors duration-300"
+                        className="font-lato text-sm text-[var(--azul-profundo)] font-bold line-clamp-1 leading-5 text-left group-hover:text-[var(--dourado-suave)] transition-colors duration-300"
                         title={product.name || ''}
                     >
                         {product.name || 'Produto'}
@@ -222,44 +238,41 @@ const isOutOfStock = stockToConsider <= 0;
                 <div className="mt-auto">
                     <div className="flex flex-col mb-4">
                         {hasDiscount && (
-                            <span className="text-xs text-gray-400 line-through font-lato mb-0.5">
-                                {originalPriceFormatted}
-                            </span>
-                        )}
-                        {installment3xFormatted ? (
-                            <>
-                                {/* Parcela em destaque (herói): atrai o olhar primeiro para o menor valor. */}
-                                <span data-testid="installment-3x" className="font-lato leading-tight text-gray-500">
-                                    <span className="text-xs">3x de </span>
-                                    <span className="text-xl font-black text-gray-600">
-                                        {installment3xFormatted}
-                                    </span>
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs text-gray-400 line-through font-lato">
+                                    {originalPriceFormatted}
                                 </span>
-                                {/* Valor à vista: menor destaque (tamanho), mas mantém a cor azul. */}
-                                <div className="flex items-center gap-2 mt-0.5">
-                                    <span className="font-lato text-sm font-bold text-[var(--azul-profundo)]">
-                                        {priceFormatted}
-                                    </span>
-                                    {hasDiscount && (
-                                        <span className="text-[var(--verde-musgo)] font-lato text-xs font-bold tracking-tight">
-                                            {discountPercentage}% OFF
-                                        </span>
-                                    )}
-                                </div>
-                            </>
-                        ) : (
-                            /* Sem parcela disponível: o valor à vista volta a ser o herói. */
-                            <div className="flex items-center gap-3">
-                                <span className="font-lato text-xl font-black text-[var(--azul-profundo)]">
-                                    {priceFormatted}
+                                <span className="text-[10px] font-lato font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-sm">
+                                    -{discountPercentage}%
                                 </span>
-                                {hasDiscount && (
-                                    <span className="text-[var(--verde-musgo)] font-lato text-xs font-bold tracking-tight">
-                                        {discountPercentage}% OFF
-                                    </span>
-                                )}
                             </div>
                         )}
+                        <div className="flex items-baseline gap-3 mt-0.5">
+                            <span className="font-lato text-lg text-[var(--azul-profundo)] font-bold leading-none">
+                                {priceFormatted}
+                            </span>
+                        </div>
+                        <div className="flex flex-col">
+                            {hasPix && pixPriceFormatted && (
+                                <div className="flex items-center gap-2 mt-0.5">
+                                    <span className="font-lato text-green-600 font-bold text-sm">
+                                        {pixPriceFormatted}
+                                    </span>
+                                    <span className="text-[10px] font-lato text-gray-400 font-medium uppercase tracking-widest">
+                                        no PIX ({pixDiscountPercent}% OFF)
+                                    </span>
+                                </div>
+                            )}
+                            {installment3xFormatted && (
+                                <div className="flex flex-col">
+                                    <div className="flex items-center gap-2 mt-0.5">
+                                        <span data-testid="installment-3x" className="font-lato text-gray-500 text-xs">
+                                            ou 3x de {installment3xFormatted}
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </div>
 
 {isOutOfStock ? (

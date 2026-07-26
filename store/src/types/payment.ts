@@ -30,11 +30,15 @@ export interface PaymentInfo {
     // pagamentos ainda não liquidados (ex.: PIX pendente).
     paidAmount?: number;
     sandbox: boolean;
-    metadata: {
+    // O campo metadata pode ser null/ausente quando o pagamento ainda não foi
+    // processado pelo MercadoPago ou quando CheckoutResult.PaymentInfo é nulo.
+    // Documentação oficial: https://www.mercadopago.com.br/developers/en/reference/online-payments/checkout-api-payments/get-payment/get
+    metadata?: {
         qr_code?: string;
         qr_code_base64?: string;
         external_id?: string;
         status_detail?: string;
+        date_of_expiration?: string;
         [key: string]: unknown;
     };
 }

@@ -371,7 +371,7 @@ class ProductServiceDDTTest {
 			new ServiceScenario("S_UPDATE_SURGICAL", "Update cirúrgico e estoque", "UPDATE", 
 					Product.builder().id(id1).variants(List.of(
 						ProductVariant.builder().id(UUID.randomUUID()).sku("V1").stock(20).build()
-					)).build(), null, null, null, 1),
+					)).build(), null, null, null, 0),
 
 			// --- PATCH ---
 			new ServiceScenario("S_PATCH_ALL", "Patch de múltiplos campos", "PATCH", null, 

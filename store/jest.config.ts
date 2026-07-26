@@ -9,7 +9,7 @@ const config: Config = {
     '\\.(svg|png|jpe?g|gif|webp|avif)$': '<rootDir>/src/__mocks__/fileMock.ts',
     '^@/(.*)$': '<rootDir>/src/$1',
     'imageUtils$': '<rootDir>/src/utils/__mocks__/imageUtils.ts',
-    'api$': '<rootDir>/src/services/__mocks__/api.ts',
+    '^\.{1,2}\/(.*\/)?api$': '<rootDir>/src/services/__mocks__/api.ts',
   },
   collectCoverage: false,
   coverageDirectory: 'coverage',

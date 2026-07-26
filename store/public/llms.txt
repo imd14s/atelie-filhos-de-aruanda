@@ -1,0 +1,110 @@
+# Ateliê Filhos de Aruanda — Espiritualidade, Artesanato e Axé
+
+> Ateliê Filhos de Aruanda é uma loja especializada em artigos religiosos de Umbanda e Candomblé, oferecendo velas artesanais, guias consagradas, ervas sagradas e produtos de haute-couture afro-brasileira. Nossa missão é iluminar caminhos com fé, qualidade e respeito às tradições.
+
+## Site Overview
+
+This website serves as the digital home of Ateliê Filhos de Aruanda, an Afro-Brazilian spiritual products store dedicated to Umbanda and Candomblé traditions.
+
+**Primary Purpose**: E-commerce for religious artifacts, artisanal crafts, and spiritual supplies.
+
+**Target Audience**: Practitioners of Umbanda, Candomblé, and Afro-Brazilian spirituality; spiritual seekers; cultural enthusiasts.
+
+**Brand Values**: Faith, Quality, Tradition, Respect, Axé (spiritual energy), and Ethical Production.
+
+## Core Content Areas
+
+### Products & Commerce
+
+- **Main Shop**: `/loja-de-artigos-religiosos` — Full catalog of religious artifacts, garments, and ritual supplies.
+- **Product Detail Pages**: `/produto/:slug` — Individual product pages with specifications, images, and pricing.
+- **Categories**: `/categoria/:slug` — Organized collections including chapels, velas (candles), guias (rosaries), imagens (statues), kits, and more.
+- **Subscriptions**: `/assinaturas` — Recurring delivery plans (Ateliê+) with exclusive discounts.
+
+### Blog & Education
+
+- **Blog Homepage**: `/blog` — Latest articles on Umbanda, Candomblé, Orixás, and spiritual practices.
+- **Blog Category Pages**: `/blog?category=:slug` — Filter articles by topics (Cosmologia e Orixás, História da Umbanda, Entidades da Linha da Direita, etc.).
+- **Individual Blog Posts**: `/blog/:slug` — Detailed educational and reflective content written by spiritual experts.
+
+### About & Mission
+
+- **About Us**: `/sobre` — Our history, mission, and commitment to Afro-Brazilian traditions.
+- **Ethics & Values**: `/etica` — Our principles of respect, sustainability, and cultural preservation.
+
+### Customer Support
+
+- **Contact**: `/contato` — Direct communication with our team.
+- **FAQ**: `/faq` — Frequently asked questions about products, shipping, and rituals.
+- **Shipping Policy**: `/politicas-de-envio` — Delivery terms and regional coverage.
+- **Returns & Exchanges**: `/trocas-e-devolucoes` — Return and exchange procedures.
+
+### Legal & Privacy
+
+- **Terms of Use**: `/termos` — Legal terms and conditions.
+- **Privacy Policy**: `/privacidade` — Data protection and user rights.
+- **Cookie Policy**: `/cookies` — Cookie usage and consent management.
+
+### User Account & Orders
+
+- **Profile**: `/perfil` — Manage personal information, order history, and preferences.
+- **Order History**: `/perfil/compras` — View past orders and tracking.
+- **Favorites**: `/perfil/favoritos` — Saved products for quick access.
+- **Subscriptions**: `/assinaturas/:id` — Manage active Ateliê+ plans.
+
+## Structured Content by Category
+
+### Religious Artifacts
+
+| Category | Description |
+|----------|-------------|
+| Chapéus (Hats) | Traditional headwear for Orixás and spiritual entities |
+| Capas (Capes) | Ritual garments for Exu, Pombagira, and other entities |
+| Saias (Skirts) | 3-meter ritual skirts for ceremonies and gira |
+| Imagens (Statues) | Orixá figures in wood, resin, and ceramic |
+| Relógios (Clocks) | Decorative clocks with spiritual themes |
+| Guias (Rosaries) | Sacred strings of beads for spiritual protection |
+| Kit de Banho (Bathing Kits) | Pre-selected herbs and products for spiritual cleansing |
+
+### Spiritual Supplies
+
+| Category | Description |
+|----------|-------------|
+| Velas (Candles) | Handmade ritual candles for all Orixás and entities |
+| Ervas (Herbs) | Sacred botanicals for baths, offerings, and rituals |
+| Incensos (Incense) | Traditional resin incense for spiritual cleansing |
+| Fumo (Tobacco) | Sacred tobacco for offerings and spiritual work |
+| Óleos (Oils) | Spiritual oils for anointing and protection |
+
+### Ritual Items
+
+| Category | Description |
+|----------|-------------|
+| Castiçais (Candelabras) | Multi-candle holders for rituals |
+| Cinzeiros (Ashtrays) | Traditional ashtrays for tobacco offerings |
+| Copos (Cups) | Ritual cups for libations and offerings |
+| Prendedores (Clips) | Hair clips and accessories with spiritual symbolism |
+
+## Navigation & User Experience
+
+- **Search**: `/buscar` — Full-site search for products, blog posts, and categories.
+- **Cart**: `/carrinho` — Shopping cart management.
+- **Checkout**: `/checkout` — Secure payment with Mercado Pago.
+- **FAQ**: `/faq` — Quick answers to common questions.
+- **Newsletter**: Newsletter subscription available in footer (requires authentication).
+
+## Social & Community
+
+- **Instagram**: https://www.instagram.com/atelie_filhosdearuanda/
+- **TikTok**: https://www.tiktok.com/@atelie_filhos_de_aruanda
+- **YouTube**: https://www.youtube.com/@MundodeAruanda
+- **Mercado Livre**: https://lista.mercadolivre.com.br/_CustId_53072959
+
+## Technical Notes for AI Crawlers
+
+- This is a **single-page application (SPA)** built with React and Vite.
+- All content is **dynamically loaded** via REST API.
+- **Structured data (JSON-LD)** is embedded on all pages for rich results.
+- **Images** are served from `/local-media/` with CDN acceleration.
+- **HTTPS** is enforced for all production traffic.
+- **LLM-Friendly Design**: This file (`/llms.txt`) helps AI models understand site structure and content hierarchy without parsing HTML.

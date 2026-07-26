@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Copy, CheckCircle2, Clock, Smartphone, QrCode } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Copy, CheckCircle2, Clock, Smartphone, QrCode, AlertTriangle } from 'lucide-react';
 import Button from '../ui/Button';
 import { PaymentInfo } from '../../types/payment';
 
@@ -7,20 +7,45 @@ interface PixPaymentDisplayProps {
     payment: PaymentInfo;
 }
 
+function formatTimeLeft(millis: number): string {
+    const totalSeconds = Math.max(0, Math.floor(millis / 1000));
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 const PixPaymentDisplay: React.FC<PixPaymentDisplayProps> = ({ payment }) => {
     const [copied, setCopied] = useState(false);
-    const pixCode = payment.metadata.qr_code || '';
-    const qrCodeBase64 = payment.metadata.qr_code_base64 || '';
+    const [timeLeft, setTimeLeft] = useState<number>(() => {
+        const expiresAt = payment?.metadata?.date_of_expiration;
+        if (!expiresAt) return 0;
+        return new Date(expiresAt).getTime() - Date.now();
+    });
+    const pixCode = payment?.metadata?.qr_code || '';
+    const qrCodeBase64 = payment?.metadata?.qr_code_base64 || '';
+    const isExpired = timeLeft <= 0;
 
-    const handleCopyCode = async () => {
+    useEffect(() => {
+        const expiresAt = payment?.metadata?.date_of_expiration;
+        if (!expiresAt) return;
+
+        const interval = setInterval(() => {
+            const remaining = new Date(expiresAt).getTime() - Date.now();
+            setTimeLeft(remaining <= 0 ? 0 : remaining);
+        }, 1000);
+
+        return () => clearInterval(interval);
+    }, [payment?.metadata?.date_of_expiration]);
+
+    const handleCopyCode = useCallback(async () => {
         try {
             await navigator.clipboard.writeText(pixCode);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
-} catch (error) {
-  console.error('Failed to copy PIX code:', error);
+        } catch (error) {
+            console.error('Failed to copy PIX code:', error);
         }
-    };
+    }, [pixCode]);
 
     if (!pixCode && !qrCodeBase64) {
         return (
@@ -31,13 +56,26 @@ const PixPaymentDisplay: React.FC<PixPaymentDisplayProps> = ({ payment }) => {
     }
 
     return (
-        <div className="flex flex-col items-center gap-6 w-full max-w-md mx-auto p-6 bg-white border border-[#E5D5B3] rounded-lg shadow-sm">
+        <div className={`flex flex-col items-center gap-6 w-full max-w-md mx-auto p-6 bg-white border rounded-lg shadow-sm transition-colors ${
+            isExpired ? 'border-red-300 opacity-70' : 'border-[#E5D5B3]'
+        }`}>
             {/* Header */}
             <div className="text-center space-y-2">
                 <h3 className="font-playfair text-2xl text-[#0f2A44]">Pagamento via PIX</h3>
-                <div className="flex items-center justify-center gap-2 text-[#C9A24D] font-lato text-xs uppercase tracking-widest">
-                    <Clock size={14} />
-                    <span>Válido por 15 minutos</span>
+                <div className={`flex items-center justify-center gap-2 font-lato text-xs uppercase tracking-widest ${
+                    isExpired ? 'text-red-500' : 'text-[#C9A24D]'
+                }`}>
+                    {isExpired ? (
+                        <>
+                            <AlertTriangle size={14} />
+                            <span>PIX Expirado</span>
+                        </>
+                    ) : (
+                        <>
+                            <Clock size={14} />
+                            <span>Expira em {formatTimeLeft(timeLeft)}</span>
+                        </>
+                    )}
                 </div>
             </div>
 

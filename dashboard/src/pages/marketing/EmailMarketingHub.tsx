@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
     LayoutDashboard, Mail, PenTool, Settings,
     RefreshCcw, AlertCircle, CheckCircle, Clock,
@@ -101,7 +100,11 @@ const AUTOMATION_TYPES = [
     { id: 'STAFF_ORDER_PLACED', label: 'Equipe: Novo Pedido', icon: '👥', isStaff: true },
     { id: 'STAFF_ORDER_CANCELLED', label: 'Equipe: Pedido Cancelado', icon: '🚫', isStaff: true },
     { id: 'STAFF_BLOG_COMMENT', label: 'Equipe: Novo Comentário', icon: '💬', isStaff: true },
-    { id: 'STAFF_PRODUCT_REVIEW', label: 'Equipe: Nova Avaliação', icon: '⭐', isStaff: true }
+    { id: 'STAFF_PRODUCT_REVIEW', label: 'Equipe: Nova Avaliação', icon: '⭐', isStaff: true },
+    { id: 'STAFF_ORDER_PAYMENT_CONFIRMED', label: 'Equipe: Pagamento Confirmado', icon: '🛒', isStaff: true },
+    { id: 'STAFF_ORDER_SHIPPED', label: 'Equipe: Pedido Enviado', icon: '📬', isStaff: true },
+    { id: 'STAFF_ORDER_OUT_FOR_DELIVERY', label: 'Equipe: Saiu p/ Entrega', icon: '🚚', isStaff: true },
+    { id: 'STAFF_ORDER_DELIVERED', label: 'Equipe: Pedido Entregue', icon: '✅', isStaff: true }
 ];
 
 const DEFAULT_TEMPLATES: Record<string, { subject: string, content: string }> = {
@@ -336,6 +339,122 @@ const DEFAULT_TEMPLATES: Record<string, { subject: string, content: string }> = 
                 </div>
             </div>
         `
+    },
+    STAFF_ORDER_PLACED: {
+        subject: '🆕 Novo Pedido: #{{{order_id}}}',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Novo Pedido Recebido</h2>
+                <p>Um novo pedido foi realizado no site e está aguardando processamento.</p>
+                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <p><strong>Pedido:</strong> #{{{order_id}}}</p>
+                    <p><strong>Cliente:</strong> {{{customer_name}}}</p>
+                    <p><strong>Valor Total:</strong> {{{total_amount}}}</p>
+                </div>
+                <p style="font-size: 12px; color: #777;">Acesse o dashboard para ver os detalhes completos do pedido.</p>
+            </div>
+        `
+    },
+    STAFF_ORDER_CANCELLED: {
+        subject: '🚫 Pedido Cancelado: #{{{order_id}}}',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #e53e3e;">Pedido Cancelado</h2>
+                <p>O pedido abaixo foi cancelado:</p>
+                <div style="background: #fff5f5; padding: 20px; border-radius: 8px; border: 1px solid #fed7d7;">
+                    <p><strong>Pedido:</strong> #{{{order_id}}}</p>
+                    <p><strong>Cliente:</strong> {{{customer_name}}}</p>
+                    <p><strong>Valor:</strong> {{{total_amount}}}</p>
+                    <p><strong>Motivo:</strong> {{{reason}}}</p>
+                </div>
+            </div>
+        `
+    },
+    STAFF_ORDER_PAYMENT_CONFIRMED: {
+        subject: '💰 Pagamento Confirmado - Pedido #{{{order_id}}}',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #38a169;">Pagamento Confirmado</h2>
+                <p>O pagamento do pedido abaixo foi confirmado:</p>
+                <div style="background: #f0fff4; padding: 20px; border-radius: 8px; border: 1px solid #c6f6d5;">
+                    <p><strong>Pedido:</strong> #{{{order_id}}}</p>
+                    <p><strong>Cliente:</strong> {{{customer_name}}}</p>
+                    <p><strong>Valor Pago:</strong> {{{total_amount}}}</p>
+                </div>
+                <p style="font-size: 12px; color: #777;">O pedido já pode ser separado para envio.</p>
+            </div>
+        `
+    },
+    STAFF_ORDER_SHIPPED: {
+        subject: '📦 Pedido Enviado: #{{{order_id}}}',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Pedido Enviado</h2>
+                <p>O pedido abaixo foi postado e está a caminho do cliente:</p>
+                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <p><strong>Pedido:</strong> #{{{order_id}}}</p>
+                    <p><strong>Cliente:</strong> {{{customer_name}}}</p>
+                    <p><strong>Código de Rastreio:</strong> {{{tracking_code}}}</p>
+                </div>
+            </div>
+        `
+    },
+    STAFF_ORDER_OUT_FOR_DELIVERY: {
+        subject: '🚚 Saiu para Entrega: #{{{order_id}}}',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Pedido Saiu para Entrega</h2>
+                <p>O pedido abaixo saiu para entrega ao cliente:</p>
+                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <p><strong>Pedido:</strong> #{{{order_id}}}</p>
+                    <p><strong>Cliente:</strong> {{{customer_name}}}</p>
+                </div>
+            </div>
+        `
+    },
+    STAFF_ORDER_DELIVERED: {
+        subject: '✅ Pedido Entregue: #{{{order_id}}}',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #38a169;">Pedido Entregue</h2>
+                <p>O cliente recebeu o pedido abaixo:</p>
+                <div style="background: #f0fff4; padding: 20px; border-radius: 8px; border: 1px solid #c6f6d5;">
+                    <p><strong>Pedido:</strong> #{{{order_id}}}</p>
+                    <p><strong>Cliente:</strong> {{{customer_name}}}</p>
+                </div>
+            </div>
+        `
+    },
+    STAFF_BLOG_COMMENT: {
+        subject: '💬 Novo Comentário no Blog',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Novo Comentário no Blog</h2>
+                <p>Um novo comentário foi publicado no blog e precisa de moderação:</p>
+                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <p><strong>Autor:</strong> {{{author}}}</p>
+                    <p><strong>Post:</strong> {{{post_title}}}</p>
+                    <hr style="border: 0; border-top: 1px solid #edf2f7; margin: 15px 0;" />
+                    <p><em>{{{comment_content}}}</em></p>
+                </div>
+                <p style="font-size: 12px; color: #777;">Acesse o dashboard para moderar este comentário.</p>
+            </div>
+        `
+    },
+    STAFF_PRODUCT_REVIEW: {
+        subject: '⭐ Nova Avaliação de Produto',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Nova Avaliação Recebida</h2>
+                <p>Um cliente avaliou um produto:</p>
+                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <p><strong>Produto:</strong> {{{product_name}}}</p>
+                    <p><strong>Avaliação:</strong> {{{rating}}}/5 estrelas</p>
+                    <hr style="border: 0; border-top: 1px solid #edf2f7; margin: 15px 0;" />
+                    <p><em>{{{review_comment}}}</em></p>
+                </div>
+            </div>
+        `
     }
 };
 
@@ -352,7 +471,6 @@ const SMTP_PROVIDERS = [
 import { getImageUrl } from '../../utils/imageUtils';
 
 export default function EmailMarketingHub() {
-    const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<'analytics' | 'design' | 'config'>('analytics');
     const [activeDesignSubTab, setActiveDesignSubTab] = useState<'templates' | 'signatures' | 'campaigns' | 'automations'>('templates');
 
@@ -423,6 +541,11 @@ const [smtpConfig, setSmtpConfig] = useState<SMTPConfig>({
   mailSenderName: ''
 });
     const [isSavingSMTP, setIsSavingSMTP] = useState(false);
+
+    // --- State: Template Preview ---
+    const [showPreview, setShowPreview] = useState(false);
+    const [previewHtml, setPreviewHtml] = useState<string>('');
+    const [isLoadingPreview, setIsLoadingPreview] = useState(false);
 
     // --- Utils ---
     const formatPhone = (value: string) => {
@@ -561,6 +684,24 @@ const templatesContent = templatesRes.data.content || [];
             alert(`Erro ao salvar template: ${axiosError.response?.data?.detail || axiosError.response?.data?.message || 'Erro desconhecido'}`);
         } finally {
             setIsSavingTemplate(false);
+        }
+    };
+
+    const loadPreview = async () => {
+        if (!editingTemplate) return;
+        setIsLoadingPreview(true);
+        setShowPreview(true);
+        try {
+            const response = await api.get(`/marketing/email-templates/${editingTemplate.id}/preview`, {
+                responseType: 'text'
+            });
+            setPreviewHtml(response.data);
+        } catch (error) {
+            console.error('Error loading preview:', error);
+            alert('Erro ao carregar preview.');
+            setShowPreview(false);
+        } finally {
+            setIsLoadingPreview(false);
         }
     };
 
@@ -1291,6 +1432,37 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                             onChange={event => setEditingTemplate(prev => prev ? ({ ...prev, subject: event.target.value }) : null)}
                                         />
                                     </div>
+
+                                    <div className="space-y-2">
+                                        <div className="flex justify-between items-center">
+                                            <label className="text-[10px] font-bold text-gray-400 uppercase">Preview</label>
+                                            <button
+                                                onClick={() => showPreview ? setShowPreview(false) : loadPreview()}
+                                                disabled={isLoadingPreview}
+                                                className="flex items-center gap-1 px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition disabled:opacity-50"
+                                            >
+                                                {isLoadingPreview ? (
+                                                    <div className="w-3 h-3 border border-indigo-300 border-t-indigo-600 rounded-full animate-spin" />
+                                                ) : (
+                                                    <Eye className="w-3 h-3" />
+                                                )}
+                                                {showPreview ? 'Ocultar Preview' : 'Ver como Cliente'}
+                                            </button>
+                                        </div>
+                                        {showPreview && (
+                                            <div className="border rounded-xl overflow-hidden bg-gray-50">
+                                                <div className="max-h-[350px] overflow-auto">
+                                                    <iframe
+                                                        srcDoc={previewHtml}
+                                                        title="Email Preview"
+                                                        className="w-full min-h-[300px] border-0"
+                                                        sandbox="allow-same-origin"
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
                                             <label className="text-[10px] font-bold text-gray-400 uppercase">Assinatura no E-mail</label>
@@ -1555,26 +1727,20 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                     </div>
                                                 </td>
                                                 <td className="px-6 py-4">
-                                                    {isStaffType ? (
-                                                        <span className="text-xs text-gray-400 italic">Template de Segurança Fixo</span>
-                                                    ) : (
-                                                        <select
-                                                            data-testid={`trigger-select-${type.id}`}
-                                                            value={currentTpl?.id || ''}
-                                                            onChange={event => handleAssignTemplateToTrigger(event.target.value, type.id)}
-                                                            className="text-xs px-2 py-1 rounded-lg border border-gray-200 bg-white font-medium text-gray-700 focus:border-indigo-500 outline-none"
-                                                        >
-                                                            <option value="">— Padrão do sistema —</option>
-                                                            {eligibleTemplates.map(template => (
-                                                                <option key={template.id} value={template.id}>{template.name}</option>
-                                                            ))}
-                                                        </select>
-                                                    )}
+                                                    <select
+                                                        data-testid={`trigger-select-${type.id}`}
+                                                        value={currentTpl?.id || ''}
+                                                        onChange={event => handleAssignTemplateToTrigger(event.target.value, type.id)}
+                                                        className="text-xs px-2 py-1 rounded-lg border border-gray-200 bg-white font-medium text-gray-700 focus:border-indigo-500 outline-none"
+                                                    >
+                                                        <option value="">— Padrão do sistema —</option>
+                                                        {eligibleTemplates.map(template => (
+                                                            <option key={template.id} value={template.id}>{template.name}</option>
+                                                        ))}
+                                                    </select>
                                                 </td>
                                                 <td className="px-6 py-4">
-                                                    {isStaffType ? (
-                                                        <span className="text-xs text-gray-300">-</span>
-                                                    ) : currentTpl?.signatureId ? (
+                                                    {currentTpl?.signatureId ? (
                                                         <span className="text-xs font-bold text-gray-700">
                                                             {signatures.find(_sig => _sig.id === currentTpl.signatureId)?.name || 'Carregando...'}
                                                         </span>
@@ -1585,16 +1751,12 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                 <td className="px-6 py-4 text-center">
                                                     <div className={clsx(
                                                         "w-2 h-2 rounded-full mx-auto",
-                                                        isStaffType ? "bg-amber-400" : (currentTpl ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]" : "bg-gray-300")
+                                                        currentTpl ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]" : "bg-gray-300"
                                                     )} />
                                                 </td>
                                                 <td className="px-6 py-4 text-right">
                                                     <button
                                                         onClick={() => {
-                                                            if (isStaffType) {
-                                                                navigate('/marketing/staff-notifications');
-                                                                return;
-                                                            }
                                                             if (currentTpl) {
                                                                 setEditingTemplate(currentTpl);
                                                                 setActiveDesignSubTab('templates');
@@ -1612,10 +1774,10 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                         }}
                                                         className={clsx(
                                                             "px-4 py-2 text-xs font-black rounded-lg transition shadow-sm",
-                                                            isStaffType ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-gray-100 text-indigo-600 hover:bg-indigo-600 hover:text-white"
+                                                            "bg-gray-100 text-indigo-600 hover:bg-indigo-600 hover:text-white"
                                                         )}
                                                     >
-                                                        {isStaffType ? 'GERENCIAR EQUIPE' : (currentTpl ? 'EDITAR TEMPLATE' : 'CRIAR NOVO')}
+                                                        {currentTpl ? 'EDITAR TEMPLATE' : 'CRIAR NOVO'}
                                                     </button>
                                                 </td>
                                             </tr>

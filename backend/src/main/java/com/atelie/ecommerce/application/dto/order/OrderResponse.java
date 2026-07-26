@@ -13,5 +13,6 @@ public record OrderResponse(UUID id, OrderStatus status, String source, String o
 		OffsetDateTime createdAt, List<OrderItemResponse> items, String invoiceUrl, String labelUrlMe,
 		String labelUrlCustom, String trackingCode, String shippingIdExternal, String cancelReason,
 		String reverseTrackingCode, String customerEmail, String customerDocument, String customerPhone,
-		Integer installments, BigDecimal paidAmount) {
+		Integer installments, BigDecimal paidAmount,
+		BigDecimal finalTotal, List<OrderStatusHistoryItem> statusHistory, OffsetDateTime estimatedDeliveryDate) {
 }

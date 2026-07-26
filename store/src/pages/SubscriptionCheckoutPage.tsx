@@ -97,8 +97,8 @@ const SubscriptionCheckoutPage: React.FC = () => {
             setSearching(true);
             const timer = setTimeout(async () => {
                 try {
-                    const results = await productService.getProducts({ search: searchTerm });
-                    setSearchResults(results.slice(0, 5));
+                    const response = await productService.getProducts({ search: searchTerm });
+                    setSearchResults(response.content.slice(0, 5));
                 } finally {
                     setSearching(false);
                 }

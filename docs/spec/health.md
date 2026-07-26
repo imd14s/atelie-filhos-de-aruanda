@@ -2,127 +2,129 @@
 
 ## Visão Geral e Objetivo de Negócio
 
-O sistema de **Health & System** é responsável pelo monitoramento de saúde da aplicação, verification de dependências externas (banco, serviços), caching e cleanup de dados. Fornece endpoints de healthcheck para load balancers e监控系统.
+O sistema de **Health & System** é responsável pelo monitoramento de saúde da aplicação, verificação de dependências (banco de dados), cache refresh, cleanup de mídia órfã e validação de documentos (CPF/CNPJ). Fornece endpoints de healthcheck para load balancers e ferramentas de monitoramento.
 
 ### Problemas Resolvidos
 
-- Sem verificação de saúde da aplicação
-- Dificuldade em diagnosticar falhas
-- Cache não gerenciado
-- Dados temporários não removidos
-- Sem status de dependências
+- Sem verificação de saúde da aplicação para load balancers
+- Dificuldade em diagnosticar falhas em dependências
+- Cache desatualizado sem mecanismo de refresh
+- Mídia órfã acumulada sem cleanup
+- Sem validação de documentos (CPF/CNPJ)
 
 ### Objetivos
 
-1. Healthcheck da aplicação
-2. Verificação de dependências
-3. Gestão de cache
-4. Jobs de cleanup
-5. Métricas do sistema
+1. Healthcheck público da aplicação
+2. Verificação de dependências (database, serviços externos)
+3. Cache refresh via endpoint ADMIN
+4. Cleanup de mídia órfã via endpoint ADMIN
+5. Validação de CPF/CNPJ (document validation)
+
+## Arquitetura / Fluxo
+
+```mermaid
+sequenceDiagram
+    participant L as Load Balancer
+    participant C as Cliente
+    participant B as Backend API
+    participant DB as Banco de Dados
+    participant A as Admin Dashboard
+
+    Note over L, B: Healthcheck
+    L->>B: GET /api/health
+    B->>DB: Ping database
+    B-->>L: 200 OK (ou 503 DEGRADED)
+
+    Note over A, B: Cache Refresh
+    A->>B: POST /api/admin/cache/refresh
+    B->>B: Limpa todos os caches
+    B-->>A: 200 OK
+
+    Note over A, B: Media Cleanup
+    A->>B: POST /api/admin/media/cleanup-orphans
+    B->>DB: Busca mídia sem referência
+    B->>B: Remove arquivos órfãos
+    B-->>A: 200 OK + contagem
+
+    Note over C, B: Document Validation
+    C->>B: POST /api/documents/validate
+    B->>B: Valida CPF/CNPJ (módulo 11)
+    B-->>C: { valid: true/false }
+```
+
+## Projetos Envolvidos
+
+| Projeto | Responsabilidade |
+|---------|------------------|
+| **backend** | HealthService, CacheService, CleanupJob, DocumentValidationService |
+| **dashboard (admin)** | Cache refresh, media cleanup triggers |
 
 ## APIs REST
 
-### Health (`/api/health`) - RBAC: PUBLIC
+### Health (`/api/health`) - Público
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/health` | Healthcheck simples |
-| GET | `/api/health/detailed` | Healthcheck detalhado |
+| GET | `/api/health` | Healthcheck simples da aplicação |
 
-### Cache (`/api/admin/cache`) - RBAC: ADMIN
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | `/api/admin/cache` | Listar caches |
-| DELETE | `/api/admin/cache/{name}` | Limpar cache específico |
-| DELETE | `/api/admin/cache` | Limpar todos os caches |
-
-### Document Validation (`/api/documents`) - RBAC: PUBLIC
+### Cache Admin (`/api/admin/cache`) - ADMIN
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| POST | `/api/documents/validate` | Validar CPF/CNPJ |
+| POST | `/api/admin/cache/refresh` | Refrescar todos os caches |
+
+### Media Admin (`/api/admin/media`) - ADMIN
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| POST | `/api/admin/media/cleanup-orphans` | Limpar mídia órfã (sem referência) |
+
+### Document Validation (`/api/documents/validate`) - Público
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| POST | `/api/documents/validate` | Validar CPF ou CNPJ |
 
 ## Services
 
 | Service | Responsabilidade |
 |---------|------------------|
-| `HealthService` | Verificação de saúde |
-| `CleanupJob` | Jobs de limpeza |
-| `CacheService` | Gestão de cache |
+| `HealthService` | Verificação de saúde (database ping) |
+| `CacheService` | Gestão e refresh de cache |
+| `CleanupJob` | Jobs de limpeza (mídia órfã) |
+| `DocumentValidationService` | Validação de CPF/CNPJ |
 
 ## Regras de Negócio
 
 ### 1. Healthcheck
 
-- Verifica banco de dados
-- Verifica serviços externos
-- Retorna status: OK, DEGRADED, DOWN
+- Verifica conectividade com banco de dados (ping)
+- Retorna HTTP 200 se OK, 503 se degradado
+- Sem autenticação (público para load balancers)
 
-### 2. Detailed Health
+### 2. Cache Refresh
 
-```json
-{
-  "status": "OK",
-  "timestamp": "2026-04-16T10:00:00Z",
-  "uptime": "24h 30m",
-  "dependencies": {
-    "database": "OK",
-    "redis": "OK",
-    "externalApi": "OK"
-  },
-  "metrics": {
-    "memory": "45%",
-    "cpu": "12%"
-  }
-}
-```
+- Limpa todos os caches do sistema (products, categories, config, sessions)
+- Apenas ADMIN pode executar
+- Usado após alterações em configurações ou dados mestres
 
-### 3. Cache
+### 3. Media Cleanup
 
-| Cache | Descrição |
-|-------|-----------|
-| `products` | Cache de produtos |
-| `categories` | Cache de categorias |
-| `config` | Cache de configurações |
-| `user_sessions` | Sessions de usuário |
+- Remove arquivos de mídia que não possuem referência em produtos, blog, etc.
+- Apenas ADMIN pode executar
+- Retorna contagem de itens removidos
 
-### 4. Cleanup Jobs
+### 4. Document Validation
 
-- Remove dados temporários
-- Limpa logs antigos
-- Remove sessões expiradas
-- Executado diariamente
+- CPF: validação por módulo 11
+- CNPJ: validação por módulo 11
+- Endpoint público, útil para formulários de cadastro
 
-### 5. Document Validation
-
-- Validação de CPF (módulos 11)
-- Validação de CNPJ (módulos 11)
-- Retorna se válido/inválido
-
-## Request/Response Examples
+## Request / Response Examples
 
 ### GET /api/health
 ```
 OK
-```
-
-### GET /api/health/detailed
-```json
-{
-  "status": "OK",
-  "version": "1.0.0",
-  "environment": "production",
-  "database": {
-    "status": "OK",
-    "latency": "15ms"
-  },
-  "memory": {
-    "used": "512MB",
-    "total": "1024MB",
-    "percentage": 50
-  }
-}
 ```
 
 ### POST /api/documents/validate
@@ -140,24 +142,26 @@ OK
 }
 ```
 
-## Variáveis de Ambiente
+## Frontend Components
+
+### Dashboard Admin
+
+- **SystemHealthPage**: Botões para cache refresh e media cleanup
+- **DocumentValidationTool**: Utilitário de validação de documentos
+
+## Security Considerations
+
+- Healthcheck público (necessário para load balancers)
+- Cache refresh e media cleanup protegidos por role ADMIN
+- Document validation é público mas rate limited
+
+## Environment Variables
 
 | Variável | Descrição | Obrigatório |
 |----------|-----------|-------------|
 | `HEALTH_CHECK_INTERVAL` | Intervalo de check (segundos) | Não |
 | `CACHE_TTL_MINUTES` | TTL do cache (minutos) | Não |
-| `CLEANUP_SCHEDULE` | Cron de cleanup | Não |
-
-## Testes DDT
-
-### Cenários de Sucesso
-- [CF] Healthcheck retorna OK
-- [CF] Database OK
-- [CF] Limpar cache específico
-
-### Cenários de Falha
-- [FI] Database indisponível → DEGRADED
-- [FI] Serviço externo falhou → DEGRADED
+| `CLEANUP_SCHEDULE` | Cron de cleanup automático | Não |
 
 ---
 
@@ -167,5 +171,5 @@ OK
 ### 🏥 Health & System
 - **Arquivo:** `docs/spec/health.md`
 - **Domínio:** Infrastructure
-- **Descrição:** Healthcheck, cache, cleanup e validação de documentos
+- **Descrição:** Healthcheck, cache refresh, media cleanup e validação de documentos
 ```

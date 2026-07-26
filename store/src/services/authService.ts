@@ -1,4 +1,4 @@
-import api from './api';
+import api, { resetSessionFlag } from './api';
 import { User, Address, LoginResponse, Product, Card } from '../types';
 import { TENANT_HEADER } from './productService';
 import { cartService } from './cartService';
@@ -72,6 +72,7 @@ export const authService = {
       const response = await api.post('/auth/login', { email, password });
       if (response.data) {
         authService.setSession(response.data);
+        resetSessionFlag();
 
         // Migrate guest cart to logged in user
         try {
@@ -109,6 +110,7 @@ export const authService = {
 
       if (response.data) {
         authService.setSession(response.data);
+        resetSessionFlag();
 
         try {
           await cartService.migrate(response.data.id);
@@ -141,13 +143,10 @@ export const authService = {
       return currentUser;
     }
 
-    // Sem evidência de auth no localStorage (nem user nem token), tratamos como
-    // anônimo e evitamos uma chamada para /users/profile que sempre retornaria
-    // 401 e poluiria o console. Trade-off conhecido: usuário com cookie
-    // HttpOnly válido mas localStorage apagado precisa logar de novo via UI
-    // (caso raro — limpeza manual via DevTools/extensão).
+    // Sem token no localStorage, tratamos como anônimo e evitamos uma
+    // chamada para /users/profile que sempre retornaria 401 e poluiria o console.
     const storedToken = localStorage.getItem('token');
-    if (!storedUser && !storedToken) {
+    if (!storedToken) {
       currentUser = null;
       isInitialized = true;
       return null;
@@ -158,6 +157,7 @@ export const authService = {
         const response = await api.get('/users/profile');
         if (response.data) {
           authService.setSession(response.data);
+          resetSessionFlag();
           isInitialized = true;
           window.dispatchEvent(new Event('auth-changed'));
           return currentUser;

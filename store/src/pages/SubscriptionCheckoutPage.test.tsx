@@ -83,7 +83,7 @@ describe('SubscriptionCheckoutPage - Full Coverage Suite', () => {
         (useParams as jest.Mock).mockReturnValue({ id: 'p1' });
         (useLocation as jest.Mock).mockReturnValue({ state: {}, search: '?frequency=MONTHLY' });
         (subscriptionService.getPlan as jest.Mock).mockResolvedValue(mockPlan);
-        (productService.getProducts as jest.Mock).mockResolvedValue([mockProd]);
+        (productService.getProducts as jest.Mock).mockResolvedValue({ content: [mockProd], totalElements: 1, totalPages: 1, size: 20, number: 0 });
         (addressService.list as jest.Mock).mockResolvedValue([{ id: 'a1', street: 'Rua Axé', isDefault: true }]);
     });
 

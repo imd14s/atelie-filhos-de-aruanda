@@ -110,23 +110,25 @@ public class MelhorEnvioDriver implements ServiceDriver {
 				return product;
 			}).collect(Collectors.toList()));
 
-			// Ajustar volumes para KG e dimensões mínimas
+			// Consolidar volumes em um único pacote
 			List<Map<String, Object>> volumes = (List<Map<String, Object>>) request.get("volumes");
-			if (volumes != null) {
-				volumes = volumes.stream().map(volume -> {
-					Map<String, Object> newVolume = new HashMap<>(volume);
+			if (volumes != null && !volumes.isEmpty()) {
+				double totalWeightKg = 0;
+				double maxHeight = 0;
+				double maxWidth = 0;
+				double maxLength = 0;
+				for (Map<String, Object> volume : volumes) {
 					BigDecimal weightGrams = toBigDecimal(volume.get("weight"));
-					BigDecimal weightKg = weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP);
-					if (weightKg.compareTo(new BigDecimal("0.100")) < 0)
-						weightKg = new BigDecimal("0.100");
-
-					newVolume.put("weight", weightKg);
-					newVolume.put("height", Math.max(toBigDecimal(volume.get("height")).doubleValue(), 16.0));
-					newVolume.put("width", Math.max(toBigDecimal(volume.get("width")).doubleValue(), 16.0));
-					newVolume.put("length", Math.max(toBigDecimal(volume.get("length")).doubleValue(), 16.0));
-					return newVolume;
-				}).collect(Collectors.toList());
-				payload.put("volumes", volumes);
+					totalWeightKg += weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP).doubleValue();
+					maxHeight = Math.max(maxHeight, toBigDecimal(volume.get("height")).doubleValue());
+					maxWidth = Math.max(maxWidth, toBigDecimal(volume.get("width")).doubleValue());
+					maxLength = Math.max(maxLength, toBigDecimal(volume.get("length")).doubleValue());
+				}
+				payload.put("volumes", List.of(Map.of(
+						"weight", Math.max(totalWeightKg, 0.1),
+						"height", maxHeight,
+						"width", maxWidth,
+						"length", maxLength)));
 			}
 
 			payload.put("options", Map.of("receipt", false, "own_hand", false));
@@ -162,60 +164,67 @@ public class MelhorEnvioDriver implements ServiceDriver {
 						"Dados insuficientes para gerar logística reversa (seller, customer, items ou serviceId ausentes)");
 			}
 
-			// Para Logística Reversa:
-			// FROM = Customer (Remetente original virou destinatário, mas na reversa ele é
-			// o remetente)
-			// TO = Seller (Ateliê)
+			BigDecimal insuranceTotal = items.stream()
+					.map(item -> {
+						Object itemPrice = item.get("price");
+						Object itemQuantity = item.get("quantity");
+						if (itemPrice instanceof Number priceNum && itemQuantity instanceof Number quantityNum) {
+							return BigDecimal.valueOf(priceNum.doubleValue() * quantityNum.doubleValue());
+						}
+						return BigDecimal.ZERO;
+					})
+					.reduce(BigDecimal.ZERO, BigDecimal::add);
+
 			Map<String, Object> payload = new HashMap<>();
 			payload.put("service", serviceId);
 			payload.put("agency", request.get("agency"));
+			payload.put("new_sender_mail", customer.get("email"));
+			payload.put("new_sender_phone", customer.get("phone"));
+			payload.put("insurance_value", insuranceTotal.doubleValue());
 
-			// Remetente (Cliente)
+			// Remetente (Cliente — quem devolve)
 			payload.put("from",
 					Map.of("name", customer.get("name"), "email", customer.get("email"), "phone", customer.get("phone"),
 							"document", customer.get("document"), "address", customer.get("address"), "number",
 							customer.get("number"), "district", customer.get("district"), "city", customer.get("city"),
 							"state_abbr", customer.get("state"), "postal_code", customer.get("cep")));
 
-			// Destinatário (Vendedor/Ateliê)
+			// Destinatário (Vendedor/Ateliê — quem recebe a devolução)
 			payload.put("to",
 					Map.of("name", seller.get("name"), "email", seller.get("email"), "phone", seller.get("phone"),
 							"document", seller.get("document"), "address", seller.get("address"), "number",
 							seller.get("number"), "district", seller.get("district"), "city", seller.get("city"),
-							"case_abbr", seller.get("state"), "postal_code", seller.get("cep")));
+							"state_abbr", seller.get("state"), "postal_code", seller.get("cep")));
 
 			payload.put("products", items.stream().map(item -> {
 				Map<String, Object> product = new HashMap<>(item);
-				BigDecimal weightGrams = toBigDecimal(item.get("weight"));
-				product.put("weight", weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP));
+				product.put("unitary_value", toBigDecimal(item.get("price")));
 				return product;
 			}).collect(Collectors.toList()));
 
-			// Ajustar volumes para Logística Reversa (KG e dimensões mínimas)
+			// A doc da API exige "package" (objeto único, não array) em vez de "volumes"
 			List<Map<String, Object>> volumesRev = (List<Map<String, Object>>) request.get("volumes");
-			if (volumesRev != null) {
-				volumesRev = volumesRev.stream().map(volume -> {
-					Map<String, Object> newVolume = new HashMap<>(volume);
-					BigDecimal weightGrams = toBigDecimal(volume.get("weight"));
-					BigDecimal weightKg = weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP);
-					if (weightKg.compareTo(new BigDecimal("0.100")) < 0)
-						weightKg = new BigDecimal("0.100");
-
-					newVolume.put("weight", weightKg);
-					newVolume.put("height", Math.max(toBigDecimal(volume.get("height")).doubleValue(), 16.0));
-					newVolume.put("width", Math.max(toBigDecimal(volume.get("width")).doubleValue(), 16.0));
-					newVolume.put("length", Math.max(toBigDecimal(volume.get("length")).doubleValue(), 16.0));
-					return newVolume;
-				}).collect(Collectors.toList());
-				payload.put("volumes", volumesRev);
+			if (volumesRev != null && !volumesRev.isEmpty()) {
+				Map<String, Object> firstVolume = volumesRev.get(0);
+				BigDecimal weightGrams = toBigDecimal(firstVolume.get("weight"));
+				BigDecimal weightKg = weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP);
+				if (weightKg.compareTo(new BigDecimal("0.100")) < 0) {
+					weightKg = new BigDecimal("0.100");
+				}
+				payload.put("package", Map.of(
+						"weight", weightKg.doubleValue(),
+						"height", toBigDecimal(firstVolume.get("height")).doubleValue(),
+						"width", toBigDecimal(firstVolume.get("width")).doubleValue(),
+						"length", toBigDecimal(firstVolume.get("length")).doubleValue()));
 			}
+
 			payload.put("options", Map.of("receipt", false, "own_hand", false, "reverse", true));
 
-			Map<String, Object> cartResponse = melhorEnvioClient.addToCart(baseUrl, token, payload);
+			Map<String, Object> cartResponse = melhorEnvioClient.addReverseToCart(baseUrl, token, payload);
 			String labelId = (String) cartResponse.get("id");
 
 			if (labelId == null) {
-				return error("Falha ao adicionar etiqueta ao carrinho Melhor Envio");
+				return error("Falha ao adicionar etiqueta de reversa ao carrinho Melhor Envio");
 			}
 
 			Map<String, Object> checkoutPayload = Map.of("orders", List.of(labelId));
@@ -235,7 +244,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			String baseUrl = authService.getBaseUrl(providerName);
 
 			String originZipCode = DriverConfigReader.requireString(config, "zipCode");
-			log.info("[DEBUG] Melhor Envio - CEP de origem: {}", originZipCode);
+			log.info(" Melhor Envio - CEP de origem: {}", originZipCode);
 
 			String destinationZipCode = (String) request.get("cep");
 			List<Map<String, Object>> items = (List<Map<String, Object>>) request.getOrDefault("items",
@@ -300,34 +309,61 @@ public class MelhorEnvioDriver implements ServiceDriver {
 						productEntry.put("quantity", quantity);
 						productsPayload.add(productEntry);
 
-						log.info("[DEBUG] Item: {}, Peso Unit (kg): {}, Dimensoes (cm): {}x{}x{}, Qtd: {}",
+						log.info(" Item: {}, Peso Unit (kg): {}, Dimensoes (cm): {}x{}x{}, Qtd: {}",
 								product.getTitle(), weightKg, width, height, length, quantity);
 					} else {
-						log.warn("[DEBUG] Produto ID {} nao encontrado para calculo de frete.", productId);
+						log.warn(" Produto ID {} nao encontrado para calculo de frete.", productId);
 					}
 				}
 			}
 
-			log.info("[DEBUG] Total de produtos individuais: {}, Peso Total (g): {}",
+			log.info(" Total de produtos individuais: {}, Peso Total (g): {}",
 					productsPayload.size(), totalWeightGrams);
 
-			List<Map<String, Object>> consolidatedVolumes;
-			try {
-				consolidatedVolumes = consolidateIntoVolumes(productsPayload);
-			} catch (IllegalStateException weightException) {
-				// Peso excede limite de 30kg por volume
-				return error(weightException.getMessage());
+			// Validate max weight per item (30kg per Melhor Envio API limit)
+			for (Map<String, Object> prod : productsPayload) {
+				BigDecimal itemWeight = toBigDecimal(prod.get("weight"));
+				Object qtyObj = prod.get("quantity");
+				int itemQty = qtyObj instanceof Number qtyNum ? qtyNum.intValue() : 1;
+				BigDecimal totalItemWeight = itemWeight.multiply(BigDecimal.valueOf(itemQty));
+				if (totalItemWeight.compareTo(new BigDecimal("30.0")) > 0) {
+					return error("Peso do item (" + totalItemWeight.setScale(1, BigDecimal.ROUND_HALF_UP)
+							+ "kg) excede limite de 30kg por volume");
+				}
 			}
 
 			Map<String, Object> apiRequest = new HashMap<>();
 			apiRequest.put("from", Map.of("postal_code", originZipCode));
 			apiRequest.put("to", Map.of("postal_code", destinationZipCode));
-			apiRequest.put("products", consolidatedVolumes);
+			apiRequest.put("products", productsPayload);
 
-			log.info("[DEBUG] Melhor Envio - Volumes consolidados ({}) para API: {}", consolidatedVolumes.size(), apiRequest);
+			// M1 — Filter by specific service IDs if provided in the request
+			if (request.containsKey("services")) {
+				Object services = request.get("services");
+				if (services instanceof String) {
+					apiRequest.put("services", services);
+				} else if (services instanceof List) {
+					apiRequest.put("services", String.join(",",
+							((List<?>) services).stream().map(Object::toString).collect(Collectors.toList())));
+				}
+			}
+
+			// M2 — Pass receipt/own_hand options from request if present
+			Map<String, Object> calcOptions = new HashMap<>();
+			if (request.containsKey("receipt")) {
+				calcOptions.put("receipt", request.get("receipt"));
+			}
+			if (request.containsKey("own_hand")) {
+				calcOptions.put("own_hand", request.get("own_hand"));
+			}
+			if (!calcOptions.isEmpty()) {
+				apiRequest.put("options", calcOptions);
+			}
+
+			log.info(" Melhor Envio - Products ({}) para API: {}", productsPayload.size(), apiRequest);
 
 			List<Map<String, Object>> responses = melhorEnvioClient.calculate(baseUrl, token, apiRequest);
-			log.info("[DEBUG] Melhor Envio - Respostas recebidas ({}): {}", responses.size(),
+			log.info(" Melhor Envio - Respostas recebidas ({}): {}", responses.size(),
 					responses.stream().map(apiResponse -> apiResponse.get("name")).collect(Collectors.toList()));
 
 			BigDecimal subtotal = DriverConfigReader.requireMoney(request.get("subtotal"), "subtotal");
@@ -349,20 +385,33 @@ public class MelhorEnvioDriver implements ServiceDriver {
                 }
             }
 
-            BigDecimal originalPrice = toBigDecimal(apiResponse.get("price"));
+            BigDecimal originalPrice = toBigDecimal(
+                apiResponse.getOrDefault("custom_price", apiResponse.get("price")));
+            Object rawDeliveryTime = apiResponse.getOrDefault(
+                "custom_delivery_time", apiResponse.get("delivery_time"));
 
-						boolean isFree = false;
-						if (rules != null && !rules.isEmpty()) {
-							RouteContext routeCtx = new RouteContext("BR", destinationZipCode, subtotal, request);
-							isFree = rules.values().stream().map(Object::toString)
-									.anyMatch(spel -> ruleMatcher.matches(routeCtx, spel).matched());
-						}
+            // Generate deterministic fallback id when API returns null
+            String optionId;
+            Object rawId = apiResponse.get("id");
+            if (rawId == null || rawId.toString().isBlank()) {
+                optionId = "hash_" + Integer.toHexString(name.hashCode());
+            } else {
+                optionId = rawId.toString();
+            }
 
-						option.put("name", name);
-						option.put("price", isFree ? BigDecimal.ZERO : originalPrice);
-						option.put("original_price", originalPrice);
-      option.put("delivery_time", apiResponse.get("delivery_time"));
-						option.put("free_shipping", isFree);
+            boolean isFree = false;
+            if (rules != null && !rules.isEmpty()) {
+                RouteContext routeCtx = new RouteContext("BR", destinationZipCode, subtotal, request);
+                isFree = rules.values().stream().map(Object::toString)
+                    .anyMatch(spel -> ruleMatcher.matches(routeCtx, spel).matched());
+            }
+
+            option.put("name", name);
+            option.put("price", isFree ? BigDecimal.ZERO : originalPrice);
+            option.put("original_price", originalPrice);
+            option.put("delivery_time", rawDeliveryTime);
+            option.put("id", optionId);
+            option.put("free_shipping", isFree);
 						return option;
 					}).collect(Collectors.toList());
 
@@ -380,144 +429,12 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			return result;
 
         } catch (Exception exception) {
-            log.error("[DEBUG] Erro no calculo de frete Melhor Envio: {}", exception.getMessage(), exception);
+            log.error(" Erro no calculo de frete Melhor Envio: {}", exception.getMessage(), exception);
             return error(exception.getMessage());
         }
 	}
 
-	/**
-	 * Splits products into volumes respecting the API max weight per volume (30kg).
-	 * Each volume is filled greedily until adding the next item would exceed
-	 * the limit. If a single item already exceeds 30kg alone, it goes in its own volume.
-	 *
-	 * @param productsPayload product entries with weight, dimensions, insurance
-	 * @return list of volume entries with id, dimensions, weight, insurance_value
-	 */
-	private List<Map<String, Object>> consolidateIntoVolumes(List<Map<String, Object>> productsPayload) {
-		final BigDecimal maxKgPerVolume = new BigDecimal("30.0");
 
-		List<Map<String, Object>> volumes = new java.util.ArrayList<>();
-		List<Map<String, Object>> remaining = new java.util.ArrayList<>(productsPayload);
-
-		while (!remaining.isEmpty()) {
-			BigDecimal volWeight = BigDecimal.ZERO;
-			BigDecimal volInsurance = BigDecimal.ZERO;
-			List<Map<String, Object>> volItems = new java.util.ArrayList<>();
-
-			java.util.Iterator<Map<String, Object>> iter = remaining.iterator();
-			while (iter.hasNext()) {
-				Map<String, Object> product = iter.next();
-				BigDecimal unitWeight = (BigDecimal) product.get("weight");
-				int quantity = ((Number) product.get("quantity")).intValue();
-				BigDecimal itemTotalWeight = unitWeight.multiply(new BigDecimal(quantity));
-
-				if (volWeight.add(itemTotalWeight).compareTo(maxKgPerVolume) <= 0) {
-					volWeight = volWeight.add(itemTotalWeight);
-					volInsurance = volInsurance.add(safeInsuranceValue(product, quantity));
-					Map<String, Object> itemCopy = new HashMap<>(product);
-					volItems.add(itemCopy);
-					iter.remove();
-				}
-			}
-
-			if (volItems.isEmpty() && !remaining.isEmpty()) {
-				// Nenhum item coube no volume atual.
-				// Verifica se o primeiro item sozinho excede 30kg.
-				Map<String, Object> product = remaining.get(0);
-				BigDecimal unitWeight = (BigDecimal) product.get("weight");
-				int quantity = ((Number) product.get("quantity")).intValue();
-				BigDecimal itemTotalWeight = unitWeight.multiply(new BigDecimal(quantity));
-				
-				if (itemTotalWeight.compareTo(maxKgPerVolume) > 0) {
-					// Item sozinho excede 30kg -> lanca excecao para propagar erro
-					throw new IllegalStateException("Peso do item (" + itemTotalWeight.setScale(1, BigDecimal.ROUND_HALF_UP) + "kg) excede limite de 30kg por volume");
-				}
-				
-				// Item cabe sozinho (<=30kg), mas nao coube no volume anterior
-				// Forca adicao em volume proprio
-				product = remaining.remove(0);
-				volWeight = itemTotalWeight;
-				volInsurance = safeInsuranceValue(product, quantity);
-				volItems.add(product);
-			}
-
-			if (volWeight.signum() == 0)
-				continue;
-
-			int bagW, bagH, bagL;
-			int firstW = Integer.parseInt(String.valueOf(volItems.get(0).get("width")));
-			int firstH = Integer.parseInt(String.valueOf(volItems.get(0).get("height")));
-			int firstL = Integer.parseInt(String.valueOf(volItems.get(0).get("length")));
-
-			boolean sameDimensions = true;
-			for (Map<String, Object> item : volItems) {
-				int itemW = Integer.parseInt(String.valueOf(item.get("width")));
-				int itemH = Integer.parseInt(String.valueOf(item.get("height")));
-				int itemL = Integer.parseInt(String.valueOf(item.get("length")));
-				if (itemW != firstW || itemH != firstH || itemL != firstL) {
-					sameDimensions = false;
-					break;
-				}
-			}
-
-			if (sameDimensions) {
-				int totalQty = volItems.stream()
-						.mapToInt(item -> ((Number) item.get("quantity")).intValue())
-						.sum();
-				int[] dims = estimateBoxDimensions(totalQty, firstW, firstH, firstL);
-				bagW = dims[0];
-				bagH = dims[1];
-				bagL = dims[2];
-			} else {
-				int[] dims = estimateMixedBoxDimensions(volItems);
-				bagW = dims[0];
-				bagH = dims[1];
-				bagL = dims[2];
-			}
-
-			Map<String, Object> volumeEntry = new HashMap<>();
-			volumeEntry.put("id", "volume-" + (volumes.size() + 1));
-			volumeEntry.put("width", bagW);
-			volumeEntry.put("height", bagH);
-			volumeEntry.put("length", bagL);
-			volumeEntry.put("weight", volWeight.setScale(3, BigDecimal.ROUND_HALF_UP));
-			volumeEntry.put("insurance_value", volInsurance.doubleValue());
-			volumeEntry.put("quantity", 1);
-			volumes.add(volumeEntry);
-
-			log.info("[DEBUG] Volume {}: {}kg, dimensoes: {}x{}x{}cm",
-					(volumes.size()), volWeight.setScale(1, BigDecimal.ROUND_HALF_UP), bagW, bagH, bagL);
-		}
-
-		return volumes;
-	}
-
-	/**
-	 * Safely extracts insurance value. Returns zero if null, blank, or unparseable.
-	 *
-	 * @param product   product map with optional "insurance_value" key
-	 * @param quantity  item quantity
-	 * @return insurance value multiplied by quantity, or BigDecimal.ZERO
-	 */
-	private BigDecimal safeInsuranceValue(Map<String, Object> product, int quantity) {
-		Object rawValue = product.get("insurance_value");
-		if (rawValue == null || rawValue.toString().isBlank()) {
-			return BigDecimal.ZERO;
-		}
-		try {
-			return new BigDecimal(rawValue.toString()).multiply(new BigDecimal(quantity));
-		} catch (NumberFormatException exception) {
-			return BigDecimal.ZERO;
-		}
-	}
-
-	private int[] estimateBoxDimensions(int quantity, int width, int height, int length) {
-		return BoxDimensionCalculator.estimateBoxDimensions(quantity, width, height, length);
-	}
-
-	private int[] estimateMixedBoxDimensions(List<Map<String, Object>> items) {
-		return BoxDimensionCalculator.estimateMixedBoxDimensions(items);
-	}
 
 	private BigDecimal toBigDecimal(Object value) {
 		if (value == null)

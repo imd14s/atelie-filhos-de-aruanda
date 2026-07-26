@@ -1,16 +1,6 @@
-
 import { cartService } from './cartService';
 import { Product, CartItem } from '../types';
 import api from './api';
-
-// jest.jest.Mock do módulo API
-jest.mock('./api', () => ({
-    default: {
-        get: jest.fn(),
-        post: jest.fn(),
-        delete: jest.fn()
-    }
-}));
 
 describe('cartService', () => {
     const mockProduct: Product = {
@@ -30,10 +20,11 @@ describe('cartService', () => {
 
 beforeEach(() => {
   localStorage.clear();
-  jest.clearAllMocks();
+  jest.resetAllMocks();
   // jest.jest.Mock default for api calls
   (api.get as jest.Mock).mockResolvedValue({ data: { items: [] } });
   (api.post as jest.Mock).mockResolvedValue({ data: {} });
+  (api.put as jest.Mock).mockResolvedValue({ data: {} });
   (api.delete as jest.Mock).mockResolvedValue({ data: {} });
 });
 
@@ -71,6 +62,7 @@ beforeEach(() => {
     it('should sync with API when user is logged in', async () => {
         const user = { id: 'user123', email: 'test@test.com' };
         localStorage.setItem('user', JSON.stringify(user));
+        localStorage.setItem('token', 'fake-token');
         
         const remoteItems: CartItem[] = [
             { id: '1', name: 'Remote', price: 10, images: [], quantity: 5, variantId: '' }
@@ -90,6 +82,7 @@ beforeEach(() => {
   it('should call sync API on save if user is logged in', async () => {
     const user = { id: 'user123' };
     localStorage.setItem('user', JSON.stringify(user));
+    localStorage.setItem('token', 'fake-token');
 
     const items: CartItem[] = [{ id: '1', name: 'Item', price: 10, images: [], quantity: 1, variantId: '' }];
     await cartService.save(items);
@@ -132,6 +125,7 @@ beforeEach(() => {
     it('should clear cart and call API (user)', async () => {
         const user = { id: 'user123' };
         localStorage.setItem('user', JSON.stringify(user));
+        localStorage.setItem('token', 'fake-token');
         localStorage.setItem('cart_user_user123', JSON.stringify([{ id: '1' }]));
 
         await cartService.clear();
@@ -146,6 +140,7 @@ beforeEach(() => {
 
     // Simular login
     localStorage.setItem('user', JSON.stringify({ id: 'user123' }));
+    localStorage.setItem('token', 'fake-token');
 
     await cartService.migrate('user123');
 

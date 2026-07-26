@@ -27,7 +27,6 @@ import { ActiveSubscriptionsPage } from './pages/subscriptions/ActiveSubscriptio
 import { SubscribersPage } from './pages/marketing/SubscribersPage';
 import EmailMarketingHub from './pages/marketing/EmailMarketingHub';
 import EmailQueuePage from './pages/marketing/EmailQueuePage';
-import { EmailTemplatesPage } from './pages/marketing/EmailTemplatesPage';
 import ProductFavoritesRanking from './pages/marketing/ProductFavoritesRanking';
 import { ClientsPage } from './pages/settings/ClientsPage';
 import { FiscalSettings } from './pages/settings/FiscalSettings';
@@ -70,7 +69,6 @@ return (
   <Route path="/marketing/abandoned-cart" element={<AbandonedCartPage />} />
   <Route path="/marketing/email" element={<EmailMarketingHub />} />
   <Route path="/marketing/email-queue" element={<EmailQueuePage />} />
-  <Route path="/marketing/email-templates" element={<EmailTemplatesPage />} />
   <Route path="/marketing/favorites" element={<ProductFavoritesRanking />} />
   <Route path="/marketing/subscribers" element={<SubscribersPage />} />
 

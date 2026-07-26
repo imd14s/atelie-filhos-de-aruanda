@@ -24,6 +24,10 @@ export const cartService = {
         let cart = Array.isArray(cartData) ? cartData : (cartData.items || []);
 
         if (user) {
+            const storedToken = localStorage.getItem('token');
+            if (!storedToken) {
+                return cart;
+            }
             try {
                 const response = await api.get('/cart', {
                     headers: TENANT_HEADER
@@ -65,15 +69,20 @@ export const cartService = {
         localStorage.setItem(cartKey, JSON.stringify(cart));
 
         if (user) {
+            const storedToken = localStorage.getItem('token');
+            if (!storedToken) {
+                window.dispatchEvent(new Event('cart-updated'));
+                return;
+            }
             try {
                 const syncPayload = {
-        items: cart.map((item: CartItem) => ({
-          id: item.id,
-          variantId: item.variantId || '00000000-0000-0000-0000-000000000000',
-          quantity: item.quantity
-        }))
-      };
-      await api.put('/cart', syncPayload, {
+                    items: cart.map((item: CartItem) => ({
+                        id: item.id,
+                        variantId: item.variantId || '00000000-0000-0000-0000-000000000000',
+                        quantity: item.quantity
+                    }))
+                };
+                await api.put('/cart', syncPayload, {
                     headers: TENANT_HEADER
                 });
             } catch {
@@ -83,7 +92,7 @@ export const cartService = {
         window.dispatchEvent(new Event('cart-updated'));
     },
 
-  add: async (product: Partial<Product> & { id: string; name?: string; title?: string; price: number }, quantity: number = 1, variantIdParam: string | null = null): Promise<CartItem[]> => {
+  add: async (product: Partial<Product> & { id: string; name?: string; title?: string; price: number }, quantity: number = 1, variantIdParam: string | null = null, colorParam: string | null = null, sizeParam: string | null = null): Promise<CartItem[]> => {
     if (product.price < 0) {
       throw new Error("Preço inválido.");
     }
@@ -113,7 +122,9 @@ export const cartService = {
         price: product.price,
         images: normalizedImage ? [normalizedImage] : [],
         quantity: quantity,
-        variantId: effectiveVariantId
+        variantId: effectiveVariantId,
+        color: colorParam || undefined,
+        size: sizeParam || undefined
       });
     }
 
@@ -155,6 +166,11 @@ export const cartService = {
         localStorage.removeItem(cartKey);
 
         if (user) {
+            const storedToken = localStorage.getItem('token');
+            if (!storedToken) {
+                window.dispatchEvent(new Event('cart-updated'));
+                return;
+            }
             try {
                 await api.delete('/cart', {
                     headers: TENANT_HEADER

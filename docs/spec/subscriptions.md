@@ -2,177 +2,241 @@
 
 ## Visão Geral e Objetivo de Negócio
 
-O sistema de **Subscriptions** permite a criação e gestão de assinaturas recorrentes (caixas mensais, planos de produtos). Suporta múltiplas frequências (semanal, quinzenal, mensal), gestão de cupons por assinatura, e integração com Mercado Pago para cobranças automática.
+O sistema de **Subscriptions** permite a criação e gestão de assinaturas recorrentes (caixas mensais, planos de produtos). Suporta múltiplas frequências (semanal, quinzenal, mensal), personalização de produtos por ciclo, gestão de cupons por assinatura e integração com Mercado Pago para cobranças automáticas.
 
 ### Problemas Resolvidos
 
 - Gestão manual de assinaturas recorrentes
 - Dificuldade em rastrear histórico de cobranças
-- Falta de flexibilidade em mudar produtos da caixa
-- Perda de clientes por falha em pagamentos
+- Falta de flexibilidade para cliente personalizar produtos da caixa
+- Perda de clientes por falha em pagamentos recorrentes
+- Sem cupons exclusivos para assinantes
 
 ### Objetivos
 
-1. Criar assinaturas com diferentes frequências
-2. Gerenciar status (ativa, pausada, cancelada)
-3. Gerar cupons mensais para assinantes
-4. Processar cobranças automaticamente via Mercado Pago
-5. Permitir personalização de produtos por caixa
+1. CRUD de planos de assinatura (ADMIN)
+2. Templates de produtos por plano (ADMIN)
+3. Criação de assinatura pelo cliente (authenticated)
+4. Gestão de status (ACTIVE, PAUSED, CANCELLED)
+5. Cupons exclusivos por assinatura (validação e uso)
+6. Personalização de produtos por ciclo
+7. ADMIN visualiza assinaturas ativas
 
-## Fluxo de Integração
+## Arquitetura / Fluxo
 
 ```mermaid
 sequenceDiagram
-    participant F as Frontend (Loja)
+    participant S as Store Frontend
     participant D as Dashboard Admin
     participant B as Backend API
     participant MP as Mercado Pago
     participant DB as Banco de Dados
 
-    Note over F, B: Fluxo 1: Criar Assinatura
-    F->>B: POST /api/subscriptions
-    B->>MP: Cria customer + registra cartão
+    Note over D, B: Fluxo 1: Gestão de Planos (ADMIN)
+    D->>B: POST /api/subscription-plans
+    B->>DB: Cria plano
+    D->>B: POST /api/subscription-plans/{planId}/templates
+    B->>DB: Adiciona template de produtos
+
+    Note over S, B: Fluxo 2: Visualização
+    S->>B: GET /api/subscription-plans
+    B-->>S: Planos disponíveis
+    S->>B: GET /api/subscription-plans/{id}
+    B-->>S: Detalhes do plano
+
+    Note over S, B: Fluxo 3: Criação de Assinatura
+    S->>B: POST /api/subscriptions
     B->>DB: Cria Subscription (PENDING)
-    B->>MP: Cria preapproval (pagamento recorrente)
-    B-->>F: SubscriptionResponse
+    B->>MP: Cria pagamento inicial
+    B-->>S: SubscriptionResponse
 
-    Note over F, B: Fluxo 2: Gestão Usuário
-    F->>B: GET /api/subscriptions/my
-    B-->>F: Lista de assinaturas
-    F->>B: PATCH /api/subscriptions/{id}/status?status=PAUSE
-    B->>DB: Subscription → PAUSED
+    Note over S, B: Fluxo 4: Gestão do Usuário
+    S->>B: GET /api/subscriptions/my
+    B-->>S: Lista de assinaturas
+    S->>B: PATCH /api/subscriptions/{id}/status
+    B->>DB: Atualiza status
 
-    Note over MP, B: Fluxo 3: Cobrança Recorrente
-    MP->>B: POST /api/webhooks/mercado-pago/subscription
-    B->>DB: Subscription.payment_status = PAID
-    B->>DB: Cria SubscriptionOrder para próxima entrega
-    B->>F: Notifica usuário (email/push)
+    Note over S, B: Fluxo 5: Cupons
+    S->>B: GET /api/subscriptions/{id}/coupons
+    B-->>S: Cupons disponíveis
+    S->>B: POST /api/subscriptions/{id}/coupons/validate
+    B-->>S: Cupom válido
+    S->>B: POST /api/subscriptions/{id}/coupons/{code}/use
+    B->>DB: Marca como usado
 
-    Note over D, B: Fluxo 4: Gestão Admin
-    D->>B: GET /api/admin/subscriptions
-    D->>B: PATCH /api/admin/subscriptions/{id}
-    D->>B: GET /api/admin/subscription-plans
+    Note over S, B: Fluxo 6: Personalização
+    S->>B: POST /api/subscription-customizations/{id}/customize
+    B->>DB: Salva personalização
+
+    Note over D, B: Fluxo 7: Admin
+    D->>B: GET /api/admin/subscriptions/active
+    B-->>D: Assinaturas ativas
 ```
 
 ## Projetos Envolvidos
 
 | Projeto | Responsabilidade |
 |---------|------------------|
-| **backend** | UserSubscriptionService, SubscriptionPlanService, SubscriptionRenewalService |
-| **frontend (loja)** | Página de assinaturas, gestão de planos |
-| **dashboard-admin** | Gestão de planos, listagem de assinantes |
+| **backend** | SubscriptionPlanService, UserSubscriptionService, SubscriptionCouponService, SubscriptionCustomizationService |
+| **store (frontend)** | Página de planos, criação e gestão de assinatura, personalização |
+| **dashboard (admin)** | CRUD de planos e templates, visualização de assinantes ativos |
 
 ## APIs REST
 
-### User Subscription (`/api/subscriptions`) - RBAC: CUSTOMER
+### Subscription Plans (`/api/subscription-plans`) - Público (GET) / ADMIN (CRUD)
+
+| Método | Endpoint | Descrição | Acesso |
+|--------|----------|-----------|--------|
+| GET | `/api/subscription-plans` | Listar planos disponíveis | Público |
+| GET | `/api/subscription-plans/{id}` | Detalhes do plano | Público |
+| POST | `/api/subscription-plans` | Criar plano | ADMIN |
+| PUT | `/api/subscription-plans/{id}` | Atualizar plano | ADMIN |
+| DELETE | `/api/subscription-plans/{id}` | Remover plano | ADMIN |
+
+### Plan Templates (`/api/subscription-plans/{planId}/templates`) - ADMIN
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/subscriptions/my` | Listar minhas assinaturas |
+| GET | `/api/subscription-plans/{planId}/templates` | Listar templates do plano |
+| POST | `/api/subscription-plans/{planId}/templates` | Criar template |
+| PUT | `/api/subscription-plans/{planId}/templates/{id}` | Atualizar template |
+| DELETE | `/api/subscription-plans/{planId}/templates/{id}` | Remover template |
+
+### User Subscriptions (`/api/subscriptions`) - Authenticated
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/subscriptions/my` | Listar assinaturas do usuário |
 | POST | `/api/subscriptions` | Criar nova assinatura |
-| PATCH | `/api/subscriptions/{id}/status` | Pausar/Ativar/Cancelar |
+| PATCH | `/api/subscriptions/{id}/status` | Atualizar status (ACTIVE/PAUSED/CANCELLED) |
 
-### Subscription Coupons (`/api/subscription-coupons`) - RBAC: CUSTOMER
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | `/api/subscription-coupons/{subscriptionId}` | Listar cupons |
-| POST | `/api/subscription-coupons/{subscriptionId}/validate` | Validar cupom |
-| POST | `/api/subscription-coupons/{subscriptionId}/{code}/use` | Usar cupom |
-
-### Subscription Plans (`/api/subscription-plans`) - RBAC: PUBLIC (read), ADMIN (write)
+### Subscription Coupons (`/api/subscriptions/{subscriptionId}/coupons`) - Authenticated
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/subscription-plans` | Listar planos disponíveis |
-| POST | `/api/subscription-plans` | Criar plano (ADMIN) |
-| PUT | `/api/subscription-plans/{id}` | Atualizar plano (ADMIN) |
-| DELETE | `/api/subscription-plans/{id}` | Remover plano (ADMIN) |
+| GET | `/api/subscriptions/{subscriptionId}/coupons` | Listar cupons da assinatura |
+| POST | `/api/subscriptions/{subscriptionId}/coupons/validate` | Validar cupom |
+| POST | `/api/subscriptions/{subscriptionId}/coupons/{code}/use` | Usar cupom |
 
-### Subscription Admin (`/api/admin/subscriptions`) - RBAC: ADMIN
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | `/api/admin/subscriptions` | Listar todas assinaturas |
-| GET | `/api/admin/subscriptions/{id}` | Detalhes da assinatura |
-| PATCH | `/api/admin/subscriptions/{id}` | Atualizar assinatura |
-
-### Subscription Customization (`/api/subscription-customizations`) - RBAC: CUSTOMER
+### Subscription Customizations (`/api/subscription-customizations/{subscriptionId}`) - Authenticated
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/subscription-customizations/{subscriptionId}/customization` | Opções de personalização |
-| POST | `/api/subscription-customizations/{subscriptionId}/customize` | Personalizar produtos |
+| GET | `/api/subscription-customizations/{subscriptionId}/templates` | Templates disponíveis |
+| GET | `/api/subscription-customizations/{subscriptionId}/calculate` | Calcular preço personalizado |
+| POST | `/api/subscription-customizations/{subscriptionId}/customize` | Salvar personalização |
+| POST | `/api/subscription-customizations/{subscriptionId}/confirm` | Confirmar personalização |
+
+### Admin Subscriptions (`/api/admin/subscriptions`) - ADMIN
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/admin/subscriptions/active` | Listar assinaturas ativas |
 
 ## Services
 
 | Service | Responsabilidade |
 |---------|------------------|
-| `UserSubscriptionService` | Gestão do ciclo de vida da assinatura |
-| `SubscriptionPlanService` | Gestão de planos de assinatura |
+| `SubscriptionPlanService` | CRUD de planos de assinatura |
+| `UserSubscriptionService` | Ciclo de vida da assinatura do usuário |
+| `SubscriptionCouponService` | Geração e gestão de cupons por assinatura |
+| `SubscriptionCustomizationService` | Personalização de produtos por ciclo |
+| `SubscriptionPriceCalculator` | Cálculo de preços com frequência e personalização |
 | `SubscriptionRenewalService` | Processamento de renovações |
-| `SubscriptionCouponService` | Geração e gestão de cupons |
-| `SubscriptionCustomizationService` | Personalização de produtos |
-| `SubscriptionPriceCalculator` | Cálculo de preços com frequência |
 
 ## Regras de Negócio
 
 ### 1. Status da Assinatura
 
 ```
-PENDING → ACTIVE (após primeiro pagamento)
-        → PAUSED (pelo usuário)
-        → CANCELLED (pelo usuário ou admin)
-
+PENDING → ACTIVE (após confirmação)
 ACTIVE → PAUSED → ACTIVE
-       → CANCELLED
+ACTIVE → CANCELLED
 ```
 
-### 2. Frequência e Descontos
+| Status | Descrição |
+|--------|-----------|
+| `PENDING` | Aguardando confirmação/pagamento inicial |
+| `ACTIVE` | Ativa, cobranças recorrentes normais |
+| `PAUSED` | Pausada pelo usuário, sem cobranças |
+| `CANCELLED` | Cancelada (não retornável a ACTIVE) |
 
-| Frequência | Intervalo | Desconto |
-|------------|-----------|----------|
-| WEEKLY | 7 dias | 5% |
-| BIWEEKLY | 15 dias | 10% |
-| MONTHLY | 30 dias | 15% |
+### 2. Planos
 
-### 3. Cupons por Assinatura
+- Cada plano tem: nome, descrição, frequência, valor base
+- Frequências: WEEKLY, BIWEEKLY, MONTHLY
+- Planos podem ter templates de produtos (itens padrão)
 
-- Planos do tipo `COUPON_PACK` geram cupons mensais automaticamente
-- Cupons têm validade de 30 dias
-- Desconto pode ser percentual ou fixo
+### 3. Templates
 
-### 4. Personalização
+- Templates definem os produtos padrão de um plano
+- ADMIN gerencia templates por plano
+- Usuário pode personalizar substituindo produtos
 
-- Usuário pode selecionar produtos da lista do plano
+### 4. Cupons por Assinatura
+
+- Planos do tipo `COUPON_PACK` geram cupons mensais
+- Cupons têm validade configurável
+- Apenas um uso por cupom
+- Desconto percentual ou fixo
+
+### 5. Personalização
+
+- Usuário seleciona produtos da lista do plano
 - Deadline de personalização: 3 dias antes do billing
-- Se não personalizado, itens padrão são enviados
+- Se não personalizado, itens padrão (template) são enviados
+- Preço recalculado com base nos produtos selecionados
 
-### 5. Endereço
+## Request / Response Examples
 
-- Suporta endereço fixo ou dinâmico (atualiza do perfil)
-- Validação de CEP via J3Flex
+### POST /api/subscriptions
+```json
+{
+  "planId": "uuid-plano",
+  "paymentMethodId": "card-token-ou-pix",
+  "addressId": "uuid-endereco",
+  "customization": {
+    "productIds": ["uuid-prod1", "uuid-prod2"]
+  }
+}
+```
 
-## Variáveis de Ambiente
+### PATCH /api/subscriptions/{id}/status
+```json
+{
+  "status": "PAUSED"
+}
+```
+
+## Frontend Components
+
+### Store (Frontend)
+
+- **PlansPage**: Lista de planos disponíveis
+- **PlanDetailPage**: Detalhes do plano, botão de assinar
+- **SubscriptionListPage**: Minhas assinaturas
+- **SubscriptionDetailPage**: Detalhes, pause/cancel, cupons
+- **SubscriptionCustomizationPage**: Personalização de produtos
+- **subscriptionService**: getPlans, getPlan, getUserSubscriptions, calculatePrice, subscribe, pause/resume/cancel
+
+### Dashboard Admin
+
+- **PlansManagementPage**: CRUD de planos e templates
+- **ActiveSubscriptionsPage**: Lista de assinaturas ativas
+
+## Security Considerations
+
+- Usuário só acessa próprias assinaturas (GET /api/subscriptions/my)
+- Status update validado (CANCELLED não retorna a ACTIVE)
+- ADMIN visualiza apenas assinaturas ativas via endpoint específico
+- Cupons validados contra expiração e uso duplicado
+
+## Environment Variables
 
 | Variável | Descrição | Obrigatório |
 |----------|-----------|-------------|
 | `MERCADO_PAGO_ACCESS_TOKEN` | Token acesso MP | Sim |
 | `SUBSCRIPTION_DEFAULT_FREQUENCY` | Frequência padrão | Não |
-
-## Testes DDT
-
-### Cenários de Sucesso
-- [CF] Criar assinatura com dados válidos
-- [CF] Listar assinaturas do usuário
-- [CF] Pausar e reativar assinatura
-- [CF] Validar e usar cupom
-
-### Cenários de Falha
-- [FE] CardToken inválido
-- [FE] CEP fora da área de entrega
-- [FE] Plano inativo
-- [SA] Usuário tenta acessar assinatura de outro
 
 ---
 
@@ -182,5 +246,5 @@ ACTIVE → PAUSED → ACTIVE
 ### 🔄 Subscriptions
 - **Arquivo:** `docs/spec/subscriptions.md`
 - **Domínio:** Subscription
-- **Descrição:** Gestão de assinaturas recorrentes, planos, cupons e personalização
+- **Descrição:** Gestão de assinaturas recorrentes, planos, templates, cupons e personalização de produtos
 ```

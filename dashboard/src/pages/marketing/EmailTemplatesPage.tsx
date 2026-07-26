@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Mail, Save, PenTool, Edit2, Plus, Trash2 } from 'lucide-react';
+import { Mail, Save, PenTool, Edit2, Plus, Trash2, Eye } from 'lucide-react';
 
 import { api } from '../../api/axios';
 import { RichTextEditor } from '../../components/common/RichTextEditor';
@@ -39,10 +39,19 @@ export function EmailTemplatesPage() {
         signatureId: '',
         active: true
     });
+    const [showPreview, setShowPreview] = useState(false);
+    const [previewHtml, setPreviewHtml] = useState<string>('');
+    const [isLoadingPreview, setIsLoadingPreview] = useState(false);
 
     useEffect(() => {
         loadData();
     }, []);
+
+    useEffect(() => {
+        if (showPreview && editingTemplate) {
+            loadPreview();
+        }
+    }, [editingTemplate?.id, showPreview]); // eslint-disable-line react-hooks/exhaustive-deps
 
 const loadData = async () => {
     try {
@@ -117,6 +126,24 @@ const loadData = async () => {
         } catch (error) {
             console.error('Error deleting template:', error);
             addToast('Erro ao excluir template.', 'error');
+        }
+    };
+
+    const loadPreview = async () => {
+        if (!editingTemplate) return;
+        setIsLoadingPreview(true);
+        setShowPreview(true);
+        try {
+            const response = await api.get(`/marketing/email-templates/${editingTemplate.id}/preview`, {
+                responseType: 'text'
+            });
+            setPreviewHtml(response.data);
+        } catch (error) {
+            console.error('Error loading preview:', error);
+            addToast('Erro ao carregar preview.', 'error');
+            setShowPreview(false);
+        } finally {
+            setIsLoadingPreview(false);
         }
     };
 
@@ -302,6 +329,36 @@ const loadData = async () => {
                                         onChange={event => setEditingTemplate({ ...editingTemplate, subject: event.target.value })}
                                         className="w-full px-4 py-2 rounded-lg border focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                                     />
+                                </div>
+
+                                <div>
+                                    <div className="flex justify-between items-center mb-1">
+                                        <label className="block text-sm font-medium text-gray-700">Preview</label>
+                                        <button
+                                            onClick={() => showPreview ? setShowPreview(false) : loadPreview()}
+                                            disabled={isLoadingPreview}
+                                            className="flex items-center gap-1 px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition disabled:opacity-50"
+                                        >
+                                            {isLoadingPreview ? (
+                                                <div className="w-3 h-3 border border-indigo-300 border-t-indigo-600 rounded-full animate-spin" />
+                                            ) : (
+                                                <Eye className="w-3 h-3" />
+                                            )}
+                                            {showPreview ? 'Ocultar Preview' : 'Ver como Cliente'}
+                                        </button>
+                                    </div>
+                                    {showPreview && (
+                                        <div className="border rounded-lg overflow-hidden bg-gray-50">
+                                            <div className="max-h-[400px] overflow-auto">
+                                                <iframe
+                                                    srcDoc={previewHtml}
+                                                    title="Email Preview"
+                                                    className="w-full min-h-[350px] border-0"
+                                                    sandbox="allow-same-origin"
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div>

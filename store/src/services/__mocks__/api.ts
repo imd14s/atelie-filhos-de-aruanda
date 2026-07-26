@@ -1,17 +1,15 @@
-import axios from 'axios';
-
-const api = axios.create({
-    baseURL: 'http://localhost:8000/api',
-    headers: {
-        'Content-Type': 'application/json',
-        'X-App-ID': 'store',
+const mockApi = {
+    get: jest.fn(),
+    post: jest.fn(),
+    put: jest.fn(),
+    patch: jest.fn(),
+    delete: jest.fn(),
+    interceptors: {
+        request: { use: jest.fn() },
+        response: { use: jest.fn() },
     },
-    withCredentials: true,
-});
+};
 
-api.interceptors.response.use(
-    (response) => response,
-    (error) => Promise.reject(error)
-);
+export const resetSessionFlag = jest.fn();
 
-export default api;
+export default mockApi;

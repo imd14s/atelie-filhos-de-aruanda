@@ -18,6 +18,10 @@ public interface OrderRepository {
 
 	Optional<Order> findByOrderNumberAndSource(String orderNumber, String source);
 
+	Optional<Order> findByShippingIdExternal(String shippingIdExternal);
+
+	Optional<Order> findByTrackingCode(String trackingCode);
+
 	List<Order> findByUserId(String userId);
 
 	List<Order> findByUserIdOrderByCreatedAtDesc(String userId);

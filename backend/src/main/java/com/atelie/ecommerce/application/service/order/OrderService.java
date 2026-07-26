@@ -3,7 +3,9 @@ package com.atelie.ecommerce.application.service.order;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -23,6 +25,7 @@ import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
+import com.atelie.ecommerce.application.service.marketing.EmailTemplateRenderer;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.shipping.ShippingService;
@@ -47,6 +50,9 @@ import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+import com.atelie.ecommerce.domain.shipping.gateway.ShippingQuoteCache;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderStatusHistoryEntity;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderStatusHistoryRepository;
 
 @Service
 @org.springframework.transaction.annotation.Transactional(readOnly = true)
@@ -68,6 +74,8 @@ public class OrderService {
 	private final StaffNotificationService staffNotificationService;
 	private final ShippingService shippingService;
 	private final SecurityValidator securityValidator;
+	private final ShippingQuoteCache shippingQuoteCache;
+	private final OrderStatusHistoryRepository orderStatusHistoryRepository;
 
 private final AffiliateCommissionService commissionService;
 private final AffiliateCouponService affiliateCouponService;
@@ -79,7 +87,9 @@ private final AffiliateService affiliateService;
 			InvoiceService invoiceService, ShippingAutomationService shippingAutomationService,
 			PaymentService paymentService, CouponService couponService,
 			StaffNotificationService staffNotificationService, ShippingService shippingService,
-SecurityValidator securityValidator, AffiliateCommissionService commissionService,
+SecurityValidator securityValidator, ShippingQuoteCache shippingQuoteCache,
+OrderStatusHistoryRepository orderStatusHistoryRepository,
+AffiliateCommissionService commissionService,
 AffiliateCouponService affiliateCouponService, AffiliateService affiliateService) {
 		this.orderRepository = orderRepository;
 		this.userRepository = userRepository;
@@ -95,6 +105,8 @@ AffiliateCouponService affiliateCouponService, AffiliateService affiliateService
 		this.staffNotificationService = staffNotificationService;
 		this.shippingService = shippingService;
 		this.securityValidator = securityValidator;
+		this.shippingQuoteCache = shippingQuoteCache;
+		this.orderStatusHistoryRepository = orderStatusHistoryRepository;
 this.commissionService = commissionService;
 this.affiliateCouponService = affiliateCouponService;
 this.affiliateService = affiliateService;
@@ -195,30 +207,77 @@ this.affiliateService = affiliateService;
 
 		order.setTotalAmount(totalOrder);
 
-		// 1. RE-CÁLCULO DE FRETE (Zero Trust)
-		BigDecimal recalculatedShippingCost = BigDecimal.ZERO;
+		// 1. FRETE (via cache com fallback para valor do frontend)
+		BigDecimal finalShippingCost = BigDecimal.ZERO;
+		String resolvedServiceId = request.shippingServiceId();
+		String resolvedServiceName = request.shippingServiceName();
+
 		if (request.shippingZipCode() != null && !request.shippingZipCode().isBlank()) {
-			try {
-				var shippingItems = request.items().stream().map(orderItem -> (Object) orderItem)
-						.collect(java.util.stream.Collectors.toList());
-
-				var quoteResponse = shippingService.quote(request.shippingZipCode(), totalOrder,
-						request.shippingProvider(), shippingItems);
-
-				if (quoteResponse != null && quoteResponse.options() != null && !quoteResponse.options().isEmpty()) {
-					recalculatedShippingCost = quoteResponse.options().stream().filter(optionalStock -> {
-						String optId = optionalStock.id();
-						return optId != null && optId.equals(request.shippingServiceId());
-					}).map(option -> option.price()).findFirst().orElse(
-							quoteResponse.shippingCost() != null ? quoteResponse.shippingCost() : BigDecimal.ZERO);
+			String quoteIdStr = request.shippingQuoteId();
+			if (quoteIdStr != null && !quoteIdStr.isBlank()) {
+				try {
+					UUID quoteId = UUID.fromString(quoteIdStr);
+					var cachedQuote = shippingQuoteCache.findById(quoteId);
+					if (cachedQuote.isPresent()) {
+						var quote = cachedQuote.get();
+						if (quote.eligible() && quote.options() != null && !quote.options().isEmpty()) {
+							var matchedOption = quote.options().stream()
+									.filter(match -> match.id() != null && match.id().equals(request.shippingServiceId()))
+									.findFirst();
+							if (matchedOption.isPresent()) {
+								var option = matchedOption.get();
+								finalShippingCost = option.price();
+								resolvedServiceId = option.id();
+								resolvedServiceName = option.name();
+							} else {
+								var firstOption = quote.options().get(0);
+								finalShippingCost = quote.shippingCost() != null
+										? quote.shippingCost()
+										: firstOption.price();
+								resolvedServiceId = firstOption.id();
+								resolvedServiceName = firstOption.name();
+							}
+							log.info("Frete resolvido via cache (quoteId: {}): R$ {}", quoteId, finalShippingCost);
+						} else {
+							finalShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+							log.info("Cache hit mas cotação não elegível. Usando valor do frontend: R$ {}", finalShippingCost);
+						}
+					} else {
+						finalShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+						log.warn("Cache miss para quoteId {}. Usando valor do frontend: R$ {}", quoteId, finalShippingCost);
+					}
+				} catch (IllegalArgumentException exception) {
+					finalShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+					log.warn("quoteId inválido '{}'. Usando valor do frontend: R$ {}", quoteIdStr, finalShippingCost);
 				}
-			} catch (Exception exception) {
-				log.error("Erro ao re-calcular frete para pedido. Usando valor do request como fallback (PERIGO), ou zero.",
-						exception);
-				recalculatedShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+			} else {
+				finalShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+				log.info("quoteId não informado. Usando valor do frontend: R$ {}", finalShippingCost);
 			}
 		}
-		order.setShippingCost(recalculatedShippingCost);
+		order.setShippingCost(finalShippingCost);
+		order.setShippingServiceId(resolvedServiceId);
+		order.setShippingServiceName(resolvedServiceName);
+
+		// Extrair data estimada de entrega da cotação real (se disponível)
+		if (request.shippingQuoteId() != null && !request.shippingQuoteId().isBlank()) {
+			try {
+				UUID quoteIdForDelivery = UUID.fromString(request.shippingQuoteId());
+				var cachedQuoteForDelivery = shippingQuoteCache.findById(quoteIdForDelivery);
+				if (cachedQuoteForDelivery.isPresent() && cachedQuoteForDelivery.get().options() != null) {
+					var matchedDeliveryOption = cachedQuoteForDelivery.get().options().stream()
+							.filter(option -> option.id() != null && option.id().equals(request.shippingServiceId()))
+							.findFirst();
+					if (matchedDeliveryOption.isPresent() && matchedDeliveryOption.get().deliveryTime() != null
+							&& matchedDeliveryOption.get().deliveryTime() > 0) {
+						order.setEstimatedDeliveryDate(
+								OffsetDateTime.now().plusDays(matchedDeliveryOption.get().deliveryTime()));
+					}
+				}
+			} catch (IllegalArgumentException exception) {
+				log.warn("Não foi possível extrair prazo de entrega do quoteId {}", request.shippingQuoteId());
+			}
+		}
 
 		// 2. RE-CÁLCULO DE DESCONTO (Zero Trust)
 		BigDecimal finalDiscount = BigDecimal.ZERO;
@@ -271,18 +330,45 @@ this.affiliateService = affiliateService;
 
 		Order saved = orderRepository.save(order);
 
+		recordStatusHistory(saved, "Pedido realizado com sucesso");
+
 		// Notificação Staff
-		String orderIdStr = saved.getOrderNumber() != null ? saved.getOrderNumber() : saved.getId();
-		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(orderIdStr,
-				saved.getCustomerName(),
-				saved.getTotalAmount().add(saved.getShippingCost()).subtract(saved.getDiscount()), null);
-		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_PLACED, emailContext);
+		Map<String, Object> staffCtx = new HashMap<>();
+		staffCtx.put("order_id", saved.getOrderNumber() != null ? saved.getOrderNumber() : saved.getId());
+		staffCtx.put("customer_name", saved.getCustomerName());
+		staffCtx.put("total_amount", saved.getTotalAmount()
+				.add(saved.getShippingCost() != null ? saved.getShippingCost() : BigDecimal.ZERO)
+				.subtract(saved.getDiscount() != null ? saved.getDiscount() : BigDecimal.ZERO).toString());
+		staffCtx.put("order_items",
+				EmailTemplateRenderer.buildStaffItemsTable(saved.getItems()));
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_PLACED, staffCtx);
+
+		if (saved.getCustomerEmail() != null) {
+			Map<String, Object> customerCtx = new HashMap<>();
+			customerCtx.put("customer_name", saved.getCustomerName());
+			customerCtx.put("order_id", saved.getOrderNumber() != null ? saved.getOrderNumber() : saved.getId());
+			customerCtx.put("total_amount", saved.getTotalAmount()
+					.add(saved.getShippingCost() != null ? saved.getShippingCost() : BigDecimal.ZERO)
+					.subtract(saved.getDiscount() != null ? saved.getDiscount() : BigDecimal.ZERO).toString());
+			customerCtx.put("order_items",
+					EmailTemplateRenderer.buildCustomerItemsHtml(saved.getItems()));
+			communicationService.sendAutomation(AutomationType.ORDER_CONFIRM, saved.getCustomerEmail(), customerCtx);
+		}
 
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.CREATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, saved.getId(),
 				"Order created for customer " + order.getCustomerName(), principal);
 
 		return saved;
+	}
+
+	private void recordStatusHistory(Order order, String description) {
+		OrderStatusHistoryEntity entity = new OrderStatusHistoryEntity();
+		entity.setOrderId(UUID.fromString(order.getId()));
+		entity.setStatus(order.getStatus());
+		entity.setCreatedAt(OffsetDateTime.now());
+		entity.setDescription(description);
+		orderStatusHistoryRepository.save(entity);
 	}
 
 	@Transactional
@@ -312,6 +398,14 @@ this.affiliateService = affiliateService;
 			orderRepository.save(order);
 			this.approveOrder(orderId, systemPrincipal);
 		} else if ("rejected".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status)) {
+			if (order.getCustomerEmail() != null) {
+				Map<String, Object> rejectCtx = new HashMap<>();
+				rejectCtx.put("customer_name", order.getCustomerName());
+				rejectCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+				rejectCtx.put("status_message", "Pagamento " + status);
+				rejectCtx.put("checkout_link", "");
+				communicationService.sendAutomation(AutomationType.PAYMENT_REJECTED, order.getCustomerEmail(), rejectCtx);
+			}
 			UserPrincipal systemPrincipal = UserPrincipal.create("SYSTEM", "Order System", "system@atelie.com", null,
 					List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")),
 					false);
@@ -330,6 +424,8 @@ this.affiliateService = affiliateService;
 		order.setStatus(OrderStatus.PAID);
 		orderRepository.save(order);
 
+		recordStatusHistory(order, "Pagamento confirmado");
+
 		if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
 			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
 			couponService.incrementUsage(order.getCouponCode(), userId, UUID.fromString(order.getId()));
@@ -347,16 +443,20 @@ this.affiliateService = affiliateService;
 				"Order marked as PAID (Approved)", principal);
 
 		if (order.getCustomerEmail() != null) {
-			String productNames = order.getItems() != null ? order.getItems().stream()
-					.map(item -> item.getProductName() != null ? item.getProductName() : "Produto")
-					.collect(Collectors.joining(", ")) : "Pedido";
-
-			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderConfirmation(
-					order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(), order.getCustomerName(),
-					productNames, order.getTotalAmount());
+			Map<String, Object> emailCtx = new HashMap<>();
+			emailCtx.put("customer_name", order.getCustomerName());
+			emailCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+			emailCtx.put("total_amount", order.getTotalAmount() != null ? order.getTotalAmount().toString() : "0");
+			emailCtx.put("order_items",
+					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
 			communicationService.sendAutomation(AutomationType.ORDER_PAYMENT_CONFIRMED, order.getCustomerEmail(),
-					emailContext);
+					emailCtx);
 		}
+
+		Map<String, Object> payStaffCtx = new HashMap<>();
+		payStaffCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+		payStaffCtx.put("customer_name", order.getCustomerName());
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_PAYMENT_CONFIRMED, payStaffCtx);
 
 		invoiceService.emitInvoiceForOrder(UUID.fromString(order.getId()));
 		shippingAutomationService.automateShipping(order);
@@ -399,16 +499,26 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		order.setStatus(OrderStatus.SHIPPED);
 		orderRepository.save(order);
 
+		recordStatusHistory(order, "Saiu para envio");
+
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(), "Order marked as SHIPPED",
 				principal);
 
 		if (order.getCustomerEmail() != null) {
-			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderShipped(
-					order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(), order.getCustomerName(),
-					order.getTrackingCode() != null ? order.getTrackingCode() : "Disponível no site");
-			communicationService.sendAutomation(AutomationType.ORDER_SHIPPED, order.getCustomerEmail(), emailContext);
+			Map<String, Object> emailCtx = new HashMap<>();
+			emailCtx.put("customer_name", order.getCustomerName());
+			emailCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+			emailCtx.put("tracking_url", order.getTrackingCode() != null ? order.getTrackingCode() : "Disponível no site");
+			emailCtx.put("order_items",
+					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
+			communicationService.sendAutomation(AutomationType.ORDER_SHIPPED, order.getCustomerEmail(), emailCtx);
 		}
+
+		Map<String, Object> shipStaffCtx = new HashMap<>();
+		shipStaffCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+		shipStaffCtx.put("customer_name", order.getCustomerName());
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_SHIPPED, shipStaffCtx);
 	}
 
 	@Transactional
@@ -422,17 +532,27 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
 		orderRepository.save(order);
 
+		recordStatusHistory(order, "A caminho da sua casa");
+
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(),
 				"Order marked as OUT_FOR_DELIVERY", principal);
 
 		if (order.getCustomerEmail() != null) {
-			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderShipped(
-					order.getOrderNumber() != null ? order.getOrderNumber() : order.getId(), order.getCustomerName(),
-					null);
+			Map<String, Object> emailCtx = new HashMap<>();
+			emailCtx.put("customer_name", order.getCustomerName());
+			emailCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+			emailCtx.put("tracking_url", order.getTrackingCode());
+			emailCtx.put("order_items",
+					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
 			communicationService.sendAutomation(AutomationType.ORDER_OUT_FOR_DELIVERY, order.getCustomerEmail(),
-					emailContext);
+					emailCtx);
 		}
+
+		Map<String, Object> outStaffCtx = new HashMap<>();
+		outStaffCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+		outStaffCtx.put("customer_name", order.getCustomerName());
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_OUT_FOR_DELIVERY, outStaffCtx);
 	}
 
 	@Transactional
@@ -449,9 +569,25 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		order.setStatus(OrderStatus.DELIVERED);
 		orderRepository.save(order);
 
+		recordStatusHistory(order, "Pedido entregue com sucesso");
+
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(), "Order marked as DELIVERED",
 				principal);
+
+		if (order.getCustomerEmail() != null) {
+			Map<String, Object> emailCtx = new HashMap<>();
+			emailCtx.put("customer_name", order.getCustomerName());
+			emailCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+			emailCtx.put("order_items",
+					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
+			communicationService.sendAutomation(AutomationType.ORDER_DELIVERED, order.getCustomerEmail(), emailCtx);
+		}
+
+		Map<String, Object> deliverStaffCtx = new HashMap<>();
+		deliverStaffCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+		deliverStaffCtx.put("customer_name", order.getCustomerName());
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_DELIVERED, deliverStaffCtx);
 	}
 
 	@Transactional
@@ -493,6 +629,8 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		order.setCancelReason(reason);
 		orderRepository.save(order);
 
+		recordStatusHistory(order, "Pedido cancelado" + (reason != null ? " — " + reason : ""));
+
 		if (wasPaid && order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
 			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
 			try {
@@ -504,10 +642,23 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		}
 
 		// Notificação Staff
-		String orderIdStr = order.getOrderNumber() != null ? order.getOrderNumber() : order.getId();
-		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(orderIdStr,
-				order.getCustomerName(), null, reason != null ? reason : "Não especificado");
-		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_CANCELLED, emailContext);
+		Map<String, Object> staffCtx = new HashMap<>();
+		staffCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+		staffCtx.put("customer_name", order.getCustomerName());
+		staffCtx.put("reason", reason != null ? reason : "Não especificado");
+		staffCtx.put("order_items",
+				EmailTemplateRenderer.buildStaffItemsTable(order.getItems()));
+		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_CANCELLED, staffCtx);
+
+		if (order.getCustomerEmail() != null) {
+			Map<String, Object> cancelCtx = new HashMap<>();
+			cancelCtx.put("customer_name", order.getCustomerName());
+			cancelCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+			cancelCtx.put("reason", reason != null ? reason : "Não especificado");
+			cancelCtx.put("order_items",
+					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
+			communicationService.sendAutomation(AutomationType.ORDER_CANCELLED, order.getCustomerEmail(), cancelCtx);
+		}
 	}
 
 	@Transactional(readOnly = true)
@@ -639,14 +790,70 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 	}
 
 	@Transactional
-	public void generateShippingLabel(UUID orderId) {
+	public String generateShippingLabel(UUID orderId) {
 		Order order = orderRepository.findById(orderId.toString()).orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
-		if (!"Melhor Envio".equalsIgnoreCase(order.getShippingProvider())) {
+		if (!"MELHOR_ENVIO".equalsIgnoreCase(order.getShippingProvider())) {
 			throw new IllegalStateException("Pedido não utiliza Melhor Envio");
 		}
 
-		shippingAutomationService.automateShipping(order);
+		shippingAutomationService.automateShipping(order, false);
+
+		String labelUrl = order.getLabelUrlMe();
+		orderRepository.save(order);
+
+		if (labelUrl == null || labelUrl.isBlank()) {
+			log.error("Falha ao gerar etiqueta para o pedido {}. LabelUrl não foi gerada. Verifique se o CEP do vendedor está configurado e se os produtos têm dimensões.", orderId);
+			throw new com.atelie.ecommerce.domain.exception.ShippingException(
+					"Falha ao gerar etiqueta para o pedido " + order.getId() + ". "
+					+ "A URL da etiqueta não foi retornada. Verifique os logs do servidor.");
+		}
+
+		return labelUrl;
+	}
+
+	@Transactional
+	public void clearLabelFields(UUID orderId) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+		order.setLabelUrlMe(null);
+		order.setTrackingCode(null);
+		order.setShippingIdExternal(null);
+		order.setDocumentExpiryDate(null);
+		orderRepository.save(order);
+	}
+
+	/**
+	 * Retrieves the external shipping ID (Melhor Envio ID) for an order.
+	 *
+	 * @param orderId the internal order UUID
+	 * @return the Melhor Envio external shipping ID
+	 * @throws NotFoundException if order not found
+	 * @throws IllegalStateException if order has no external shipping ID
+	 */
+	@Transactional(readOnly = true)
+	public String getShippingExternalId(UUID orderId) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+		if (order.getShippingIdExternal() == null || order.getShippingIdExternal().isBlank()) {
+			throw new IllegalStateException("Pedido sem ID externo de frete. Gere a etiqueta primeiro.");
+		}
+		return order.getShippingIdExternal();
+	}
+
+	@Transactional
+	public Order updateOrderShipping(UUID orderId, String trackingCode, String labelUrlCustom) {
+		Order order = orderRepository.findById(orderId.toString())
+				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+		if (trackingCode != null) {
+			order.setTrackingCode(trackingCode);
+		}
+		if (labelUrlCustom != null) {
+			order.setLabelUrlCustom(labelUrlCustom);
+		}
+
+		return orderRepository.save(order);
 	}
 
 	/**
