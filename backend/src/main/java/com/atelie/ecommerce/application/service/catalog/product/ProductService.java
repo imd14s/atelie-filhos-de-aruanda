@@ -1066,19 +1066,30 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 
 	public Page<Product> searchAndFilterProducts(String searchQuery, UUID categoryIdentifier, String stockFilter,
 			Pageable pageable) {
-		log.debug("Searching and filtering products: query={}, categoryId={}, stockFilter={}", searchQuery,
-				categoryIdentifier, stockFilter);
+		return searchAndFilterProducts(searchQuery, categoryIdentifier, stockFilter, true, pageable);
+	}
 
-		if (searchQuery != null && !searchQuery.trim().isEmpty() && categoryIdentifier == null && stockFilter == null) {
+	public Page<Product> searchAndFilterProducts(String searchQuery, UUID categoryIdentifier, String stockFilter,
+			Boolean active, Pageable pageable) {
+		log.debug("Searching and filtering products: query={}, categoryId={}, stockFilter={}, active={}", searchQuery,
+				categoryIdentifier, stockFilter, active);
+
+		boolean useStorefrontDefault = active == null || active;
+
+		if (useStorefrontDefault && searchQuery != null && !searchQuery.trim().isEmpty()
+				&& categoryIdentifier == null && stockFilter == null) {
 			return productGateway.fullTextSearch(searchQuery, pageable);
 		}
 
 		if (categoryIdentifier != null && (searchQuery == null || searchQuery.trim().isEmpty())
 				&& stockFilter == null) {
+			if (useStorefrontDefault) {
+				return productGateway.findByActiveTrueAndCategoryId(categoryIdentifier, pageable);
+			}
 			return productGateway.findByCategoryId(categoryIdentifier, pageable);
 		}
 
-		return productGateway.searchAndFilter(searchQuery, categoryIdentifier, null, null, null, stockFilter, pageable);
+		return productGateway.searchAndFilter(searchQuery, categoryIdentifier, null, null, active, stockFilter, pageable);
 	}
 
 	@SuppressWarnings("PMD.UnusedPrivateMethod")
