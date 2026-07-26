@@ -5813,6 +5813,64 @@ Os 4 arquivos de descoberta do site estavam em estados conflitantes:
 - Build: npm run build gera ambos os arquivos em public/ — PENDENTE
 - Curl endpoints: GET /llms.txt, /robots.txt, /sitemap.xml, /manifest.json — PENDENTE
 
+---
+
+## Fix - Produtos inativos aparecendo na loja: endpoint público não filtava `active=true` (2026-07-26)
+
+### Problema Identificado
+Produtos marcados como "inativo" (`active=false`) no Dashboard continuavam sendo exibidos na Loja (listagem, busca, categoria), no Sitemap XML e no Google Shopping Feed. Apenas o Dashboard estava correto.
+
+### Causa Raiz
+Todos os consumidores do catálogo — Loja, Sitemap, Busca — usavam o mesmo endpoint (`GET /api/products`). O `ProductService.searchAndFilterProducts()` tinha 3 caminhos de delegação que **nenhum** aplicava o filtro `p.active = true`:
+
+1. **`filterProducts` (Specification)**: sem parâmetro `active`, retornava todos os produtos. Comentário dizia "Por padrão, admin vê tudo".
+2. **`storefrontSearch` (Specification)**: tokenizava e buscava mas não adicionava `active=true`.
+3. **`findByCategoryId` (Repository)**: derivada do Spring Data, não tinha cláusula `WHERE active = true`.
+4. **`ProductController.getAll()`**: o mesmo endpoint era compartilhado entre Loja (público) e Dashboard (admin), sem diferenciação.
+
+### Correção
+
+**1. `ProductSpecification.filterProducts()`** — novo parâmetro `Boolean active`. Quando `null` ou `true`, adiciona `predicates.add(criteriaBuilder.equal(root.get("active"), true))`. Admin passa `false` para pular o filtro.
+
+**2. `ProductSpecification.storefrontSearch()`** — adicionado `criteriaBuilder.equal(root.get("active"), true)` fixo (busca da loja sempre filtra ativos).
+
+**3. `JpaProductRepository`** — novo método derivado `findByActiveTrueAndCategoryId(UUID, Pageable)`.
+
+**4. `ProductPersistenceGateway.searchAndFilter()`** — agora repassa o parâmetro `active` recebido para a Specification.
+
+**5. `ProductPersistenceGateway`** — novo método `findByActiveTrueAndCategoryId` delegando para o repositório.
+
+**6. `ProductGateway` (interface)** — novo método `findByActiveTrueAndCategoryId`.
+
+**7. `ProductService.searchAndFilterProducts()`** — novo overload com `Boolean active` (5 params). O overload original (4 params) delega com `active=true`. Path da categoria: quando `active=true`, usa `findByActiveTrueAndCategoryId` em vez de `findByCategoryId`. Path do search puro: só passa pelo shortcut `fullTextSearch` quando `active=true`.
+
+**8. `ProductManagementController.listAll()`** — agora aceita `q` e `stockFilter` como parâmetros, e chama `searchAndFilterProducts(q, null, stockFilter, false, pageable)` — `active=false` para ver todos.
+
+**9. Dashboard frontend `ProductService.ts`** — mudou endpoint de listagem de `/products` para `/dashboard/products`, passando a usar o controller admin que retorna tudo.
+
+### Arquivos Modificados
+- `backend/.../ProductSpecification.java` — filtro active em filterProducts + storefrontSearch
+- `backend/.../JpaProductRepository.java` — findByActiveTrueAndCategoryId
+- `backend/.../ProductPersistenceGateway.java` — active param + nova query
+- `backend/.../ProductGateway.java` — nova interface method
+- `backend/.../ProductService.java` — novo overload com active
+- `backend/.../ProductManagementController.java` — q/stockFilter suportados
+- `dashboard/.../ProductService.ts` — endpoint alterado para /dashboard/products
+- `backend/.../ProductSpecificationTest.java` — DDT atualizado (active field no record)
+- `backend/.../ProductServiceDDTTest.java` — mock ajustado
+- `backend/.../ProductManagementControllerIntegrationTest.java` — mock ajustado
+
+### Validação
+- Backend: 78 testes impactados, 0 falhas
+- Dashboard: typecheck 0 erros
+- Store: typecheck 0 erros
+- Google Shopping Feed: testes não afetados
+
+### Lição
+**Endpoints públicos de catálogo DEVEM filtrar `active=true` por padrão.** O administrador precisa de um endpoint separado (`/dashboard/products`) para ver todos os produtos (ativos e inativos). Nunca compartilhe o mesmo endpoint público entre Loja e Dashboard sem diferenciar por parâmetro ou rota. A Spec deve ser a única fonte de verdade do contrato de active — não confiar no caller para lembrar de filtrar.
+
+---
+
 ### Lição
 
 **Arquivos de descoberta (sitemap, robots.txt, llms.txt) DEVEM ter fonte única de verdade.** A abordagem híbrida (estático + SSR) cria divergência silenciosa entre ambientes. Para PWAs, o `<link rel="manifest">` é obrigatório — sem ele, o manifesto não é lido. A spec llmstxt.org é estrita quanto ao formato das listas de links: usar `###` em vez de `##` quebra o parsing automático.

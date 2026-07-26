@@ -196,6 +196,7 @@ sequenceDiagram
 4. Mídia pertence a variantes via `product_media`
 5. Preço é definido por variante (não por produto)
 6. Produto pode ser ativado/desativado sem perder dados
+7. Endpoint público `GET /api/products` retorna apenas produtos `active=true`. Dashboard administrativo usa `GET /api/dashboard/products` para visualizar e gerenciar todos (ativos e inativos). Produtos inativos não devem aparecer na loja, busca, sitemap nem Google Shopping Feed.
 
 ### 2. Busca (ProductSpecification)
 
