@@ -5772,6 +5772,56 @@ Alterações recentes no dashboard referenciaram o método `OrderService.getBala
 - Scripts rodados: typecheck ✓, lint ✓, **399 testes verdes** (1 skipped, 0 falhas), build ✓ (`✅ TUDO LIMPO! Dashboard validado com sucesso.`).
 - Aviso do Vite sobre `OrderService.ts` ser dinâmico + estático e chunks >500kB é informativo, não trava o build.
 
+---
+
+## [Auditoria/Arquitetura] Padronização Discovery Files — SSR para sitemap, robots.txt, llms.txt, manifest.json (2026-07-26)
+
+### Problema Identificado
+
+Os 4 arquivos de descoberta do site estavam em estados conflitantes:
+
+| Arquivo | Problema | Severidade |
+|---------|----------|------------|
+| `store/public/sitemap.xml` | Conflito entre estático (Docker) e SSR (Vercel) — duas fontes de verdade | Alta |
+| `store/public/llms.txt` | Não conforme spec oficial llmstxt.org (usa H3 em vez de H2, formato de link errado, sem `## Optional`); Lighthouse penaliza com "O arquivo não parece conter links" | Alta |
+| `store/public/robots.txt` | Estático, sem divergência crítica mas não gerado dinamicamente; faltava cobertura de `/carrinho`, `/checkout`, `/cancelar-inscricao`; não permitia AI crawlers explicitamente | Média |
+| `store/public/manifest.json` | Ausência de `<link rel="manifest">` no `index.html` (PWA não instalável); `icons[]` usava o mesmo `/logo.png` para 4 tamanhos sem arquivos dedicados; faltava campo `id` | Alta |
+
+### Causa Raiz
+
+- O sitemap foi implementado como híbrido (task de 2026-07-15) mas o arquivo estático continuou sendo versionado, criando dupla fonte de verdade.
+- O `llms.txt` foi criado sem conhecer a especificação oficial (era uma versão livre em Markdown que não seguia o formato estrito de "file lists" exigido pelos parsers).
+- O `manifest.json` foi criado e esquecido — o `<link rel="manifest">` nunca foi adicionado ao HTML, tornando o manifesto inócuo.
+
+### Solução Adotada
+
+1. **Removidos** os arquivos estáticos `public/sitemap.xml`, `public/llms.txt`, `public/robots.txt`.
+2. **Criados** SSR endpoints:
+   - `api/sitemap.xml.ts` → `scripts/generate-sitemap.ts` (já existia)
+   - `api/llms.txt.ts` → `scripts/generate-llms.ts` (novo, spec-compliant)
+   - `api/robots.txt.ts` (novo, inline com AI crawlers)
+3. **Configurado** `vercel.json`: rewrites para `/llms.txt` e `/robots.txt` apontando para suas serverless functions.
+4. **Ajustado** `package.json`: `prebuild` agora gera tanto `public/sitemap.xml` quanto `public/llms.txt` em ambientes não-Vercel (Docker/Nginx).
+5. **Corrigido** `manifest.json`: adicionado `id`, gerados PNGs dedicados (144, 152, 192, 512) via sharp, `icons[].src` apontando para arquivos distintos.
+6. **Adicionado** `<link rel="manifest" href="/manifest.json">` no `index.html`.
+7. **Atualizado** `.gitignore` para ignorar `public/llms.txt` (já ignorava `public/sitemap.xml`).
+
+### Validação
+
+- Typecheck: npm run typecheck (0 erros) — PENDENTE (executar após merge)
+- Lint: npm run lint (0 warnings) — PENDENTE
+- Build: npm run build gera ambos os arquivos em public/ — PENDENTE
+- Curl endpoints: GET /llms.txt, /robots.txt, /sitemap.xml, /manifest.json — PENDENTE
+
+### Lição
+
+**Arquivos de descoberta (sitemap, robots.txt, llms.txt) DEVEM ter fonte única de verdade.** A abordagem híbrida (estático + SSR) cria divergência silenciosa entre ambientes. Para PWAs, o `<link rel="manifest">` é obrigatório — sem ele, o manifesto não é lido. A spec llmstxt.org é estrita quanto ao formato das listas de links: usar `###` em vez de `##` quebra o parsing automático.
+
+### Dívida Técnica Registrada
+
+- **Testes E2E**: `store/tests-e2e/seo-complete.spec.ts` cobre apenas `robots.txt` e `sitemap.xml`. Não cobre `llms.txt` nem `manifest.json`. Necessário estender em task dedicada.
+- **Ícones PWA**: gerados por script one-shot com sharp. Em futuras mudanças de logo, regenerar via `npm run prebuild` (ou script dedicado `scripts/generate-icons.ts`).
+
 ### Lição
 - **Mantenha o `getBalance` (e semelhantes) genuinamente sem parâmetro** — se futuramente exigir contexto (ex: tenant), crie um método explícito em vez de inflar a assinatura. Builders/regras de tipo são honestos quando o tipo acompanha o domínio.
 - **Lint não pega `noUnusedParameters` para function declarations** sem `@typescript-eslint/no-unused-vars` ativado (a config aqui só pega `vars`/`args` com prefixo `^_`, não `TS6133` puro). O build (`tsc --noEmit` em `tsc -b`) é a rede final — não confie só no lint.

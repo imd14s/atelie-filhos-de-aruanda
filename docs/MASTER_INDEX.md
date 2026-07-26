@@ -151,7 +151,7 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 ### 🌐 SEO & Structured Data
 - **Arquivo:** `spec/seo.md`
 - **Domínio:** SEO / Marketing
-- **Descrição:** Meta tags, JSON-LD, Google Shopping Feed, GA4, cookie consent LGPD, Web Vitals
+- **Descrição:** Meta tags, JSON-LD, Google Shopping Feed, discovery files SSR (sitemap.xml, robots.txt, llms.txt), PWA manifest.json, GA4, cookie consent LGPD, Web Vitals
 
 ### ⚙️ Settings & Configuration
 - **Arquivo:** `spec/settings.md`
