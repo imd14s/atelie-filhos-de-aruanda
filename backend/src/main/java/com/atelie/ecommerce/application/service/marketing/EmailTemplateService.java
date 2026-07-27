@@ -155,7 +155,15 @@ public class EmailTemplateService {
     public String getDefaultContentForType(AutomationType type) {
         Map<String, String> previewContext = getPreviewContext(type);
         Map<String, Object> bodyContext = new HashMap<>(previewContext);
-        return EmailTemplateRenderer.renderBody(type, bodyContext);
+        String html = EmailTemplateRenderer.renderBody(type, bodyContext);
+        for (Map.Entry<String, String> entry : previewContext.entrySet()) {
+            String value = entry.getValue();
+            if ("order_items".equals(entry.getKey())) {
+                value = buildEditorSafeOrderItemsHtml(previewContext);
+            }
+            html = html.replace("{{{" + entry.getKey() + "}}}", value);
+        }
+        return html;
     }
 
     /**
@@ -168,9 +176,9 @@ public class EmailTemplateService {
         Product product = fetchFirstActiveProduct();
         User admin = fetchFirstAdminUser();
 
-        String productName = "Produto Exemplo";
-        BigDecimal productPrice = BigDecimal.valueOf(189.90);
-        String productImageUrl = "";
+        String productName = "Vela de Ogum 18cm com Ervas - Força, Defesa e Caminhos Abertos | Kit 3 Unidades para Proteção Espiritual";
+        BigDecimal productPrice = BigDecimal.valueOf(25.47);
+        String productImageUrl = "/images/default.webp";
 
         if (product != null) {
             productName = product.getTitle() != null ? product.getTitle() : productName;
@@ -314,6 +322,34 @@ public class EmailTemplateService {
         };
     }
 
+    private String buildEditorSafeOrderItemsHtml(Map<String, String> previewValues) {
+        String productName = previewValues.getOrDefault("product_name", "Produto");
+        String imageUrl = previewValues.getOrDefault("product_image", "/images/default.webp");
+        String itemDetails = "Branca / Médio";
+        String itemQty = "1";
+        String subtotal = previewValues.getOrDefault("total_amount", "R$ 25,47");
+        return "<p>\n"
+                + "<img src=\"" + escapeHtml(imageUrl) + "\" "
+                + "width=\"56\" height=\"56\" "
+                + "alt=\"" + escapeHtml(productName) + "\" "
+                + "style=\"vertical-align:middle;margin-right:12px;"
+                + "border:1px solid #eeeeee;border-radius:4px;padding:4px;\">\n"
+                + "<strong>" + escapeHtml(productName) + "</strong><br>\n"
+                + "<span style=\"color:#888888;font-size:12px;\">"
+                + escapeHtml(itemDetails) + " | Qtd: " + itemQty
+                + " | <strong>" + subtotal + "</strong></span>\n"
+                + "</p>\n";
+    }
+
+    private static String escapeHtml(String value) {
+        if (value == null) return "";
+        return value
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;");
+    }
+
     private Product fetchFirstActiveProduct() {
         try {
             Page<Product> page = productGateway.findByActiveTrue(PageRequest.of(0, 1));
@@ -345,8 +381,8 @@ public class EmailTemplateService {
                 .sku("SKU-" + generateRandomInt(10000, 99999))
                 .quantity(1)
                 .price(price)
-                .color("Natural")
-                .size("Único")
+                .color("Branca")
+                .size("Médio")
                 .build());
         return items;
     }
