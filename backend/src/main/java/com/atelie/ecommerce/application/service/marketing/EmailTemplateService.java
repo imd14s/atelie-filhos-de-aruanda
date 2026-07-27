@@ -237,14 +237,17 @@ public class EmailTemplateService {
                     "comment_content", "Artigo maravilhoso!",
                     "reply_content", "Obrigada pelo carinho!"
             );
-            case PRODUCT_PRICE_DROP -> Map.of(
-                    "customer_name", customerName,
-                    "product_name", productName,
-                    "new_price", "R$ " + formatPrice(productPrice.multiply(BigDecimal.valueOf(0.80))),
-                    "discount_percentage", "20",
-                    "product_link", "https://ateliefilhosdearuanda.com.br/produto/"
-                            + generateRandomInt(1000, 9999)
-            );
+            case PRODUCT_PRICE_DROP -> {
+                contextMap.put("customer_name", customerName);
+                contextMap.put("product_name", productName);
+                contextMap.put("new_price", "R$ " + formatPrice(productPrice.multiply(BigDecimal.valueOf(0.80))));
+                contextMap.put("old_price", "R$ " + formatPrice(productPrice));
+                contextMap.put("discount_percentage", "20");
+                contextMap.put("product_image", productImageUrl);
+                contextMap.put("product_link", "https://ateliefilhosdearuanda.com.br/produto/"
+                        + generateRandomInt(1000, 9999));
+                yield contextMap;
+            }
             case STAFF_ORDER_PLACED -> {
                 contextMap.put("order_id", orderId);
                 contextMap.put("customer_name", customerName);
@@ -280,12 +283,15 @@ public class EmailTemplateService {
                     "author_name", customerName,
                     "comment_content", "Artigo incrível!"
             );
-            case STAFF_PRODUCT_REVIEW -> Map.of(
-                    "product_name", productName,
-                    "customer_name", customerName,
-                    "rating", "5",
-                    "comment_content", "Adorei o produto!"
-            );
+            case STAFF_PRODUCT_REVIEW -> {
+                contextMap.put("product_name", productName);
+                contextMap.put("product_image", productImageUrl);
+                contextMap.put("product_sku", "SKU-" + generateRandomInt(10000, 99999));
+                contextMap.put("customer_name", customerName);
+                contextMap.put("rating", "5");
+                contextMap.put("comment_content", "Adorei o produto!");
+                yield contextMap;
+            }
             case ADMIN_NEW_CONTACT -> Map.of(
                     "name", customerName,
                     "email", customerEmail,

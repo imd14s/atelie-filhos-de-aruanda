@@ -2,7 +2,9 @@ package com.atelie.ecommerce.application.service.marketing;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -13,6 +15,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.order.model.OrderItem;
 
 @DisplayName("DDT: EmailTemplateRenderer — Card Layout & Body Generation")
 class EmailTemplateRendererDDTTest {
@@ -344,13 +347,16 @@ class EmailTemplateRendererDDTTest {
 
                 // --- Price drop ---
                 Arguments.of(new BodyScenario(
-                        "CF15a: PRODUCT_PRICE_DROP — corpo com badge de desconto e precos",
+                        "CF15a: PRODUCT_PRICE_DROP — corpo com card de produto, badge e precos",
                         AutomationType.PRODUCT_PRICE_DROP, priceDropCtx,
                         new String[]{"{{{customer_name}}}", "{{{product_name}}}",
+                                "{{{product_image}}}", "{{{product_link}}}",
                                 "{{{new_price}}}", "{{{old_price}}}",
-                                "{{{discount_percentage}}}", "OFF"},
-                        new String[]{"Aproveite"},
-                        new String[]{"Pedido"})),
+                                "{{{discount_percentage}}}", "OFF",
+                                "background-color:#E74C3C",
+                                "Aproveite Agora"},
+                        new String[]{},
+                        new String[]{"Pedido", "strong>Produto"})),
 
                 // --- Newsletter confirm ---
                 Arguments.of(new BodyScenario(
@@ -359,7 +365,24 @@ class EmailTemplateRendererDDTTest {
                         Map.of("name", "Ana"),
                         new String[]{"{{{name}}}"},
                         new String[]{"novidades"},
-                        new String[]{"Pedido", "Rastrear"}))
+                        new String[]{"Pedido", "Rastrear"})),
+
+                // --- Staff product review ---
+                Arguments.of(new BodyScenario(
+                        "SPR01: STAFF_PRODUCT_REVIEW — corpo com card minimalista de produto",
+                        AutomationType.STAFF_PRODUCT_REVIEW,
+                        Map.of("product_name", "Vela Artesanal",
+                                "product_image", "https://img.com/vela.jpg",
+                                "product_sku", "ARU-12345",
+                                "customer_name", "Maria",
+                                "rating", "4",
+                                "comment_content", "Muito bonita!"),
+                        new String[]{"{{{product_image}}}", "{{{product_sku}}}",
+                                "SKU:", "font-family:monospace",
+                                "{{{rating}}}", "estrelas",
+                                "{{{comment_content}}}", "{{{customer_name}}}"},
+                        new String[]{},
+                        new String[]{"Aproveite", "Tentar novamente"}))
         );
     }
 
@@ -386,6 +409,160 @@ class EmailTemplateRendererDDTTest {
             assertFalse(result.contains(element),
                     () -> "Elemento proibido presente para " + scenario.type() + ": " + element);
         }
+    }
+
+    // ---------------------------------------------------------------------------------
+    // buildCustomerItemsHtml — OrderDetailPage-style product rows
+    // ---------------------------------------------------------------------------------
+
+    private record CustomerItemsScenario(
+            String description,
+            List<OrderItem> items,
+            int expectedItemCount,
+            String[] requiredElements,
+            String[] absentElements
+    ) {}
+
+    private static Stream<Arguments> provideCustomerItemsScenarios() {
+        OrderItem item1 = OrderItem.builder()
+                .productTitle("Vela Artesanal")
+                .productImage("https://img.com/vela.jpg")
+                .price(new BigDecimal("89.90"))
+                .quantity(2)
+                .color("Dourada")
+                .size("M\u00e9dio")
+                .build();
+        OrderItem item2 = OrderItem.builder()
+                .productTitle("Incenso Natural")
+                .productImage("https://img.com/incenso.jpg")
+                .price(new BigDecimal("29.90"))
+                .quantity(1)
+                .color("Lavanda")
+                .build();
+
+        return Stream.of(
+                Arguments.of(new CustomerItemsScenario(
+                        "CI01: Lista com 2 items — divisor entre eles",
+                        List.of(item1, item2), 2,
+                        new String[]{"Vela Artesanal", "Incenso Natural",
+                                "Dourada / M\u00e9dio", "Lavanda",
+                                "Qtd: 2", "Qtd: 1",
+                                "179,80", "29,90",
+                                "max-width:56px", "max-height:56px",
+                                "border-bottom:1px solid #f0f0f0",
+                                "font-weight:600", "border:1px solid #eeeeee"},
+                        new String[]{})),
+                Arguments.of(new CustomerItemsScenario(
+                        "CI02: Lista vazia — string vazia",
+                        List.of(), 0,
+                        new String[]{},
+                        new String[]{"font-weight:600"})),
+                Arguments.of(new CustomerItemsScenario(
+                        "CI03: Lista null — string vazia",
+                        null, 0,
+                        new String[]{},
+                        new String[]{"font-weight:600"})),
+                Arguments.of(new CustomerItemsScenario(
+                        "CI04: Single item — sem divisor",
+                        List.of(item1), 1,
+                        new String[]{"Vela Artesanal", "Qtd: 2", "179,80"},
+                        new String[]{"#f0f0f0"}))
+        );
+    }
+
+    @ParameterizedTest(name = "{index} — {0}")
+    @MethodSource("provideCustomerItemsScenarios")
+    @DisplayName("buildCustomerItemsHtml — estilo OrderDetailPage")
+    void buildCustomerItemsHtml_OrderDetailPage(CustomerItemsScenario scenario) {
+        String result = EmailTemplateRenderer.buildCustomerItemsHtml(scenario.items());
+
+        if (scenario.expectedItemCount() == 0) {
+            assertTrue(result.isEmpty(), "Deve retornar string vazia para lista vazia/null");
+            return;
+        }
+
+        assertAll(
+                () -> assertTrue(result.contains("<table"),
+                        "Deve conter tabela wrapper"),
+                () -> assertTrue(result.contains("border:1px solid #eeeeee"),
+                        "Deve usar borda cinza no container da imagem"),
+                () -> assertTrue(result.contains("max-width:56px"),
+                        "Imagem deve ter max-width:56px (64sq com padding)"),
+                () -> assertTrue(result.contains("font-weight:600"),
+                        "Nome do produto deve ter font-weight:600")
+        );
+
+        for (String element : scenario.requiredElements()) {
+            assertTrue(result.contains(element),
+                    () -> "Elemento obrigatório ausente: " + element);
+        }
+        for (String element : scenario.absentElements()) {
+            assertFalse(result.contains(element),
+                    () -> "Elemento proibido presente: " + element);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------
+    // buildPriceDropCard — single product card with discount badge
+    // ---------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("PD01: buildPriceDropCard tem badge, imagem, precos")
+    void buildPriceDropCard_HasBadgeAndImage() {
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("customer_name", "Jo\u00e3o");
+        ctx.put("product_name", "Vela Decorativa");
+        ctx.put("product_image", "https://img.com/vela.jpg");
+        ctx.put("new_price", "R$ 59,90");
+        ctx.put("old_price", "R$ 89,90");
+        ctx.put("discount_percentage", "33");
+        ctx.put("product_link", "https://loja.com/produto/123");
+
+        String result = EmailTemplateRenderer.renderBody(AutomationType.PRODUCT_PRICE_DROP, ctx);
+
+        assertAll(
+                () -> assertTrue(result.contains("{{{product_image}}}"),
+                        "Deve conter placeholder product_image"),
+                () -> assertTrue(result.contains("{{{discount_percentage}}}"),
+                        "Deve conter placeholder discount_percentage"),
+                () -> assertTrue(result.contains("background-color:#E74C3C"),
+                        "Badge deve ter fundo vermelho"),
+                () -> assertTrue(result.contains("max-width:72px"),
+                        "Imagem do card PRICE_DROP deve ser 80x80"),
+                () -> assertTrue(result.contains("Aproveite Agora"),
+                        "Deve conter CTA Aproveite Agora"),
+                () -> assertTrue(result.contains("text-decoration:line-through"),
+                        "Preco antigo deve estar tachado")
+        );
+    }
+
+    @Test
+    @DisplayName("PD02: buildStaffProductCard tem imagem e SKU")
+    void buildStaffProductCard_HasImageAndSku() {
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("customer_name", "Admin");
+        ctx.put("product_name", "Vela Artesanal");
+        ctx.put("product_image", "https://img.com/vela.jpg");
+        ctx.put("product_sku", "ARU-12345");
+        ctx.put("rating", "5");
+        ctx.put("comment_content", "Adorei!");
+
+        String result = EmailTemplateRenderer.renderBody(AutomationType.STAFF_PRODUCT_REVIEW, ctx);
+
+        assertAll(
+                () -> assertTrue(result.contains("{{{product_image}}}"),
+                        "Deve conter placeholder product_image"),
+                () -> assertTrue(result.contains("{{{product_sku}}}"),
+                        "Deve conter placeholder product_sku"),
+                () -> assertTrue(result.contains("SKU:"),
+                        "Deve conter label SKU:"),
+                () -> assertTrue(result.contains("font-family:monospace"),
+                        "SKU deve usar fonte monospace"),
+                () -> assertTrue(result.contains("Uma nova avalia\u00e7\u00e3o"),
+                        "Deve manter texto de introducao"),
+                () -> assertTrue(result.contains("estrelas"),
+                        "Deve conter campo rating")
+        );
     }
 
     @Test

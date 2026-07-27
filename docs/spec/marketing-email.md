@@ -294,33 +294,61 @@ O layout é responsivo com `@media (max-width: 600px)` — padding reduzido, fon
 
 ### 8. Templates com Produtos (Order Items)
 
-Os templates de e-mail de pedido agora incluem **cards de produto** com imagem, nome,
-cor/tamanho, quantidade e valor, espelhando a seção "Produtos Adquiridos" da página
-de detalhes da compra.
+Os templates de e-mail de pedido incluem **cards de produto** no formato do
+`OrderDetailPage` da loja: imagem quadrada, nome, cor/tamanho, quantidade e valor.
+Itens são listados verticalmente com divisor entre eles.
 
-**Placeholder novo:** `{{{order_items}}}` — substituído com HTML pré-renderizado dos
+**Placeholder:** `{{{order_items}}}` — substituído com HTML pré-renderizado dos
 itens. Funciona tanto em templates salvos no banco quanto no fallback inline.
+
+**Visual do card (padrão OrderDetailPage):**
+- Container de imagem: 64×64px, `border: 1px solid #eeeeee`, `border-radius: 4px`, `padding: 4px`
+- Imagem: `max-width: 56px; max-height: 56px; display: block; object-fit: contain`
+- Nome: Lato 14px, `font-weight: 600`, cor `#333333`
+- Detalhes (cor/tamanho): Lato 12px, cor `#888888`, separador ` / `
+- Quantidade: Lato 12px, cor `#888888`
+- Preço (subtotal): Lato 14px, `font-weight: 700`, cor `#333333`, alinhado à direita
+- Divisor entre itens: `1px solid #f0f0f0`
+- Layout: lista vertical (stack), não grid
+- Padding do item: `16px 20px`
+
+**Card de único produto (PRICE_DROP):**
+- Badge `– XX% OFF` topo-esquerda (bg `#E74C3C`, branco, negrito 12px, pill `border-radius: 4px`)
+- Imagem 80×80px (container 80×80, padding 4px, border-radius 4px)
+- Nome do produto abaixo do badge
+- Preço antigo tachado (`#888888`, `text-decoration: line-through`)
+- Preço novo em destaque (dourado `#C9A24D`, 18px, bold)
+- CTA "Aproveite Agora" abaixo do card
+
+**Card minimalista (staff — reviews, etc.):**
+- Imagem 48×48px quadrada com border `#eeeeee`
+- Nome em bold 14px
+- SKU em `font-family: monospace`, 11px, `#888888`
 
 **Métodos no `EmailTemplateRenderer`:**
 
 | Método | Público-alvo | Conteúdo |
 |--------|-------------|----------|
-| `buildCustomerItemsHtml(List<OrderItem>)` | Cliente | Cards visuais com imagem 64x64, nome, cor/size, Qtd preço total |
+| `buildCustomerItemsHtml(List<OrderItem>)` | Cliente | Lista vertical de itens com imagem 64×64, nome, cor/size, Qtd, subtotal |
 | `buildStaffItemsTable(List<OrderItem>)` | Staff | Tabela técnica com Produto, SKU, ID, Qtd, Unitário, Subtotal |
+| `buildPriceDropCard()` (privado) | Cliente | Card de único produto com badge de desconto, imagem 80×80, preços |
+| `buildStaffProductCard()` (privado) | Staff | Card minimalista com imagem 48×48, nome e SKU inline |
 
 **E-mails atualizados (customer):**
-- `ORDER_CONFIRM` — greeting + msg + **cards produtos** + resumo pedido
-- `ORDER_PAYMENT_CONFIRMED` — greeting + msg + **cards produtos** + resumo pedido
-- `ORDER_OUT_FOR_DELIVERY` — greeting + msg + **cards produtos** + tracking
-- `ORDER_SHIPPED` — greeting + msg + **cards produtos** + tracking
-- `ORDER_DELIVERED` — greeting + msg + **cards produtos**
-- `ORDER_CANCELLED` — greeting + msg + **cards produtos** + motivo
+- `ORDER_CONFIRM` — greeting + msg + **lista produtos** + resumo pedido
+- `ORDER_PAYMENT_CONFIRMED` — greeting + msg + **lista produtos** + resumo pedido
+- `ORDER_OUT_FOR_DELIVERY` — greeting + msg + **lista produtos** + tracking
+- `ORDER_SHIPPED` — greeting + msg + **lista produtos** + tracking
+- `ORDER_DELIVERED` — greeting + msg + **lista produtos**
+- `ORDER_CANCELLED` — greeting + msg + **lista produtos** + motivo
+- `PRODUCT_PRICE_DROP` — greeting + **card único com badge** + CTA (NOVO)
 
 **E-mails atualizados (staff):**
 - `STAFF_ORDER_PLACED` — info pedido + **tabela técnica items** (SKU, ID, Qtd)
 - `STAFF_ORDER_CANCELLED` — info pedido + **tabela técnica items** + motivo
+- `STAFF_PRODUCT_REVIEW` — info + **card minimalista** (imagem + SKU) + rating/comentário (NOVO)
 
-**Nota:** Product ID só é exibido em e-mails de staff. O cliente vê apenas
+**Nota:** Product ID só é exibido em e-mails de staff (tabela técnica). O cliente vê apenas
 código de rastreio, nunca IDs internos.
 
 ## Frontend Components

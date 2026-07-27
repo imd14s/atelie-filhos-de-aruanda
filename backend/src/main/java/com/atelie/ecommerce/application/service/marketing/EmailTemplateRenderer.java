@@ -420,14 +420,53 @@ public final class EmailTemplateRenderer {
     }
 
     private static String priceDropBody() {
-        return paragraph("Ol\u00e1 {{{customer_name}}}!<br><br>" +
-                "O item que voc\u00ea favoritou, <strong>{{{product_name}}}</strong>, " +
-                "agora est\u00e1 saindo por apenas " +
-                "{{{discount_percentage}}}% OFF" +
-                "<br><br>" +
-                "<span style=\"font-size:18px;color:" + DOURADO + ";font-weight:bold;\">{{{new_price}}}</span>" +
-                "&nbsp;<span style=\"color:#888888;text-decoration:line-through;font-size:13px;\">{{{old_price}}}</span>") +
+        return paragraph("Ol\u00e1 {{{customer_name}}}!") +
+                buildPriceDropCard() +
                 linkButton("{{{product_link}}}", "Aproveite Agora");
+    }
+
+    /**
+     * Builds a product card for the PRICE_DROP template with image, name,
+     * old/new prices and a discount badge at top-left.
+     * Uses {{{placeholders}}} that CommunicationService resolves later.
+     */
+    private static String buildPriceDropCard() {
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" "
+                + "style=\"margin:0 0 20px;border:1px solid #eeeeee;border-collapse:collapse;\">\n"
+                // Badge
+                + "<tr>\n"
+                + "<td style=\"padding:12px 16px 0;\">\n"
+                + "<span style=\"display:inline-block;background-color:#E74C3C;color:#ffffff;"
+                + "font-size:12px;font-weight:bold;padding:4px 10px;border-radius:4px;\">"
+                + "&ndash; {{{discount_percentage}}}% OFF</span>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                // Image + Name + Prices
+                + "<tr>\n"
+                + "<td style=\"padding:8px 16px 16px;\">\n"
+                + "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\">\n"
+                + "<tr>\n"
+                + "<td width=\"96\" style=\"padding:0 16px 0 0;vertical-align:middle;text-align:center;\">\n"
+                + "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"80\" height=\"80\" "
+                + "style=\"table-layout:fixed;border:1px solid #eeeeee;border-radius:4px;padding:4px;\">\n"
+                + "<tr><td align=\"center\" valign=\"middle\" style=\"font-size:0;line-height:0;\">\n"
+                + "<img src=\"{{{product_image}}}\" "
+                + "alt=\"{{{product_name}}}\" "
+                + "width=\"auto\" height=\"auto\" "
+                + "style=\"max-width:72px;max-height:72px;display:block;\">\n"
+                + "</td></tr>\n"
+                + "</table>\n"
+                + "</td>\n"
+                + "<td style=\"padding:0;vertical-align:middle;\">\n"
+                + "<p style=\"margin:0 0 4px;font-size:14px;font-weight:600;color:#333333;\">{{{product_name}}}</p>\n"
+                + "<span style=\"font-size:13px;color:#888888;text-decoration:line-through;display:block;margin-bottom:2px;\">{{{old_price}}}</span>\n"
+                + "<span style=\"font-size:18px;color:" + DOURADO + ";font-weight:bold;\">{{{new_price}}}</span>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "</table>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "</table>\n";
     }
 
     // -----------------------------------------------------------------------
@@ -491,11 +530,44 @@ public final class EmailTemplateRenderer {
 
     private static String staffProductReviewBody() {
         return paragraph("Uma nova avalia\u00e7\u00e3o de produto foi recebida.") +
-                paragraph("<strong>Produto:</strong> {{{product_name}}}<br>" +
-                        "<strong>Cliente:</strong> {{{customer_name}}}<br>" +
+                buildStaffProductCard() +
+                paragraph("<strong>Cliente:</strong> {{{customer_name}}}<br>" +
                         "<strong>Nota:</strong> {{{rating}}} estrelas<br>" +
                         "<strong>Coment\u00e1rio:</strong><br>\"{{{comment_content}}}\"") +
                 italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    /**
+     * Builds a minimal product card for staff emails with square product image,
+     * name and SKU inline. Smaller format (48px image) to keep staff emails compact.
+     */
+    private static String buildStaffProductCard() {
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" "
+                + "style=\"margin:0 0 16px;border:1px solid #eeeeee;border-collapse:collapse;\">\n"
+                + "<tr>\n"
+                + "<td style=\"padding:12px 16px;\">\n"
+                + "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\">\n"
+                + "<tr>\n"
+                + "<td width=\"64\" style=\"padding:0 12px 0 0;vertical-align:middle;\">\n"
+                + "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"48\" height=\"48\" "
+                + "style=\"table-layout:fixed;border:1px solid #eeeeee;border-radius:4px;padding:4px;\">\n"
+                + "<tr><td align=\"center\" valign=\"middle\" style=\"font-size:0;line-height:0;\">\n"
+                + "<img src=\"{{{product_image}}}\" "
+                + "alt=\"{{{product_name}}}\" "
+                + "width=\"auto\" height=\"auto\" "
+                + "style=\"max-width:40px;max-height:40px;display:block;\">\n"
+                + "</td></tr>\n"
+                + "</table>\n"
+                + "</td>\n"
+                + "<td style=\"padding:0;vertical-align:middle;\">\n"
+                + "<p style=\"margin:0 0 2px;font-size:14px;font-weight:600;color:#333333;\">{{{product_name}}}</p>\n"
+                + "<span style=\"font-size:11px;font-family:monospace;color:#888888;\">SKU: {{{product_sku}}}</span>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "</table>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "</table>\n";
     }
 
     private static String adminNewContactBody() {
@@ -618,30 +690,37 @@ public final class EmailTemplateRenderer {
     }
 
     // -----------------------------------------------------------------------
-    // Order items — product cards for customer emails
+    // Order items — customer product cards (OrderDetailPage-style)
     // -----------------------------------------------------------------------
 
     /**
-     * Builds a list of visual product cards for customer-facing emails,
-     * mirroring the "Produtos Adquiridos" section on the order detail page.
-     * Each card shows the product image, name, color/size, quantity, and price.
+     * Builds a vertical list of customer-facing product rows matching the
+     * "Produtos Adquiridos" section on OrderDetailPage.
+     * Each row shows: square product image, name, color/size, qty, and price.
      *
      * @param items order items to render
-     * @return HTML table-based product cards (empty string if items is null or empty)
+     * @return HTML table with item rows (empty string if items is null or empty)
      */
     public static String buildCustomerItemsHtml(final List<OrderItem> items) {
         if (items == null || items.isEmpty()) {
             return "";
         }
         StringBuilder html = new StringBuilder();
-        for (OrderItem item : items) {
-            html.append(buildCustomerItemCard(item));
+        html.append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" ")
+                .append("style=\"border-collapse:collapse;\">\n");
+        int size = items.size();
+        for (int itemIndex = 0; itemIndex < size; itemIndex++) {
+            html.append(buildCustomerItemRow(items.get(itemIndex)));
+            if (itemIndex < size - 1) {
+                html.append("<tr><td style=\"padding:0;border-bottom:1px solid #f0f0f0;\"></td></tr>\n");
+            }
         }
+        html.append("</table>\n");
         return html.toString();
     }
 
-    /** Builds a single product card row for customer emails */
-    private static String buildCustomerItemCard(final OrderItem item) {
+    /** Builds a single item row matching OrderDetailPage style */
+    private static String buildCustomerItemRow(final OrderItem item) {
         String itemImage = item.getProductImage() != null ? item.getProductImage() : "";
         String itemName = item.getProductTitle() != null ? item.getProductTitle() : "Produto";
         String itemDetails = itemDetailsLabel(item);
@@ -649,26 +728,35 @@ public final class EmailTemplateRenderer {
         String subtotal = formatCurrency(
                 item.getPrice() != null ? item.getPrice().multiply(java.math.BigDecimal.valueOf(itemQty)) : null);
 
-        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" "
-                + "style=\"margin:0 0 8px;border:1px solid #eeeeee;border-radius:6px;\">\n"
+        return "<tr>\n"
+                + "<td style=\"padding:16px 20px;\">\n"
+                + "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\">\n"
                 + "<tr>\n"
-                + "<td width=\"80\" style=\"padding:10px;\" valign=\"middle\" align=\"center\">\n"
+                + "<td width=\"80\" style=\"padding:0 16px 0 0;vertical-align:middle;\">\n"
+                + "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"64\" height=\"64\" "
+                + "style=\"table-layout:fixed;border:1px solid #eeeeee;border-radius:4px;padding:4px;\">\n"
+                + "<tr><td align=\"center\" valign=\"middle\" style=\"font-size:0;line-height:0;\">\n"
                 + "<img src=\"" + escapeHtml(itemImage) + "\" "
                 + "alt=\"" + escapeHtml(itemName) + "\" "
-                + "width=\"64\" height=\"64\" "
-                + "style=\"display:block;border:1px solid #eeeeee;border-radius:4px;object-fit:contain;\">\n"
+                + "width=\"auto\" height=\"auto\" "
+                + "style=\"max-width:56px;max-height:56px;display:block;\">\n"
+                + "</td></tr>\n"
+                + "</table>\n"
                 + "</td>\n"
-                + "<td style=\"padding:10px 8px;\" valign=\"middle\">\n"
-                + "<strong style=\"font-size:14px;color:#333333;display:block;margin-bottom:2px;\">"
-                + escapeHtml(itemName) + "</strong>\n"
-                + "<span style=\"font-size:12px;color:#888888;\">" + escapeHtml(itemDetails) + "</span><br>\n"
+                + "<td style=\"padding:0 8px;vertical-align:middle;\">\n"
+                + "<p style=\"margin:0 0 2px;font-size:14px;font-weight:600;color:#333333;\">"
+                + escapeHtml(itemName) + "</p>\n"
+                + "<span style=\"font-size:12px;color:#888888;\">" + escapeHtml(itemDetails) + "</span>"
+                + "<br>\n"
                 + "<span style=\"font-size:12px;color:#888888;\">Qtd: " + itemQty + "</span>\n"
                 + "</td>\n"
-                + "<td width=\"100\" style=\"padding:10px;text-align:right;\" valign=\"middle\">\n"
-                + "<strong style=\"font-size:14px;color:#333333;\">" + subtotal + "</strong>\n"
+                + "<td width=\"100\" style=\"padding:0 0 0 8px;vertical-align:middle;text-align:right;\">\n"
+                + "<p style=\"margin:0;font-size:14px;font-weight:700;color:#333333;\">" + subtotal + "</p>\n"
                 + "</td>\n"
                 + "</tr>\n"
-                + "</table>\n";
+                + "</table>\n"
+                + "</td>\n"
+                + "</tr>\n";
     }
 
     // -----------------------------------------------------------------------
