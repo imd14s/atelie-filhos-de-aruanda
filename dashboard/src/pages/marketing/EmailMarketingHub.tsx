@@ -1144,7 +1144,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                         srcDoc={previewHtml}
                                                         title="Email Preview"
                                                         className="w-full min-h-[300px] border-0"
-                                                        sandbox="allow-same-origin"
+                                                        sandbox="allow-same-origin allow-scripts"
                                                     />
                                                 </div>
                                             </div>
