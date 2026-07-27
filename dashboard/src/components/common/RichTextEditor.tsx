@@ -143,7 +143,6 @@ export function RichTextEditor({ value, onChange, placeholder, testId }: RichTex
                 value={value}
                 onChange={(content: string) => {
                     const cleaned = content
-                        .replace(/&nbsp;/g, ' ')
                         .replace(/[\u200B-\u200D\uFEFF]/g, '')
                         .replace(/\u00A0/g, ' ');
                     onChange(cleaned);
