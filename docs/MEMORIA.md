@@ -5944,3 +5944,39 @@ Todos os consumidores do catálogo — Loja, Sitemap, Busca — usavam o mesmo e
 - **Mantenha o `getBalance` (e semelhantes) genuinamente sem parâmetro** — se futuramente exigir contexto (ex: tenant), crie um método explícito em vez de inflar a assinatura. Builders/regras de tipo são honestos quando o tipo acompanha o domínio.
 - **Lint não pega `noUnusedParameters` para function declarations** sem `@typescript-eslint/no-unused-vars` ativado (a config aqui só pega `vars`/`args` com prefixo `^_`, não `TS6133` puro). O build (`tsc --noEmit` em `tsc -b`) é a rede final — não confie só no lint.
 - **Quando um DTO do front tem shape forte e o service é tipado como `Record<string, unknown>`** (padrão de campos JSON livres), o custo de conversão é um cast no call site. Não tente fortalecer o service só para economizar 1 cast — pode quebrar integrações que adicionam chaves novas dinamicamente.
+
+---
+
+## Fix — Preview de email não re-hidrata ao trocar template (2026-07-26)
+
+### Problema Identificado
+No `EmailMarketingHub.tsx`, ao clicar em um template diferente na lista lateral, o iframe de preview (`srcDoc`) não atualizava — o HTML do template anterior permanecia visível.
+
+### Causa Raiz
+O componente `EmailMarketingHub.tsx` implementou o mesmo padrão de UI de preview (showPreview, previewHtml, loadPreview) que `EmailTemplatesPage.tsx`, mas **esqueceu de portar o `useEffect` gatilho** que escuta `editingTemplate?.id` e `showPreview`. Sem o hook, `loadPreview()` só era chamado no clique do botão "Ver como Cliente", nunca na troca de template.
+
+```
+clica no template B → setEditingTemplate(B) → nada mais acontece → previewHtml continua do template A
+```
+
+### Correção
+Adicionado `useEffect` em `EmailMarketingHub.tsx` entre o polling effect e a seção de renders (linha 1104):
+
+```typescript
+useEffect(() => {
+    if (showPreview && editingTemplate) {
+        loadPreview();
+    }
+}, [editingTemplate?.id, showPreview]);
+```
+
+### Arquivo Modificado
+- `dashboard/src/pages/marketing/EmailMarketingHub.tsx`
+
+### Validação
+- `npm run typecheck`: 0 erros
+- `npm run lint`: 0 erros
+- `npx jest EmailMarketingHub`: 7/7 testes passando (0 regressões)
+
+### Lição Aprendida
+**Importar padrão de componente exige importar também seus hooks gatilho.** O `EmailMarketingHub.tsx` copiou o template visual do `EmailTemplatesPage.tsx` (showPreview, previewHtml, loadPreview, iframe srcDoc) mas não copiou o `useEffect` que orquestra a reação a mudanças de estado. Sempre que um padrão de interação (preview, auto-refresh, debounce) é portado entre componentes, verificar se todos os hooks de efeito colateral foram portados junto.

@@ -1101,6 +1101,12 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
         return () => clearInterval(interval);
     }, [activeTab, loadAnalytics]);
 
+    useEffect(() => {
+        if (showPreview && editingTemplate) {
+            loadPreview();
+        }
+    }, [editingTemplate?.id, showPreview]); // eslint-disable-line react-hooks/exhaustive-deps
+
     // --- RENDERS ---
 
     const renderAnalytics = () => (
