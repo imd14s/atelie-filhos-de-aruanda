@@ -147,6 +147,18 @@ public class EmailTemplateService {
     }
 
     /**
+     * Returns the default body HTML for a given automation type, with mock
+     * placeholders (no real DB data needed). Called from the frontend when
+     * the user clicks "CRIAR NOVO" so the editor starts with the correct
+     * branded template instead of a generic empty/stale DEFAULT_TEMPLATES.
+     */
+    public String getDefaultContentForType(AutomationType type) {
+        Map<String, String> previewContext = getPreviewContext(type);
+        Map<String, Object> bodyContext = new HashMap<>(previewContext);
+        return EmailTemplateRenderer.renderBody(type, bodyContext);
+    }
+
+    /**
      * Builds preview context using real DB data (product, admin) and random mock values.
      * Only called from renderPreview - never used in real email sending.
      */

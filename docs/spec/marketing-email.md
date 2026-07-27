@@ -82,6 +82,8 @@ sequenceDiagram
 | POST | `/api/marketing/email-templates` | Criar template |
 | PUT | `/api/marketing/email-templates/{id}` | Atualizar template |
 | DELETE | `/api/marketing/email-templates/{id}` | Remover template |
+| GET | `/api/marketing/email-templates/{id}/preview` | Preview completo com layout visual |
+| GET | `/api/marketing/email-templates/default-html/{type}` | HTML padrão para criação de template |
 
 ### Email Signatures (`/api/marketing/signatures`) - ADMIN/EMPLOYEE
 
@@ -363,13 +365,17 @@ código de rastreio, nunca IDs internos.
 
 ### Dashboard Admin
 
-- **EmailTemplatesPage**: CRUD de templates
-- **EmailSignaturesPage**: CRUD de assinaturas
-- **CampaignsPage**: CRUD e disparo de campanhas
+- **EmailMarketingHub** (`/marketing/email`): Página principal com abas:
+  - **Templates**: CRUD de templates + preview visual com brand card
+  - **Assinaturas**: CRUD de assinaturas (nome, logo, contato)
+  - **Campanhas**: Criação e disparo de campanhas
+  - **Automações**: Associação de triggers de automação a templates
 - **EmailQueuePage**: Visualização e gestão da fila
-- **AbandonedCartConfigPage**: Configuração de carrinho abandonado
+- **AbandonedCartPage**: Configuração de carrinho abandonado
 - **CouponsPage**: CRUD de cupons promocionais
-- **NewsletterSubscribersPage**: Lista de assinantes
+- **SubscribersPage**: Lista de assinantes da newsletter
+
+> **Nota:** `EmailTemplatesPage.tsx` foi removida (era código órfão). A página ativa de templates é o `EmailMarketingHub.tsx` sob a rota `/marketing/email`.
 
 ### 9. Placeholders por Tipo de Automação
 

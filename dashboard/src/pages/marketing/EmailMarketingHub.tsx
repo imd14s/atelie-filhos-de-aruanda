@@ -107,356 +107,7 @@ const AUTOMATION_TYPES = [
     { id: 'STAFF_ORDER_DELIVERED', label: 'Equipe: Pedido Entregue', icon: '✅', isStaff: true }
 ];
 
-const DEFAULT_TEMPLATES: Record<string, { subject: string, content: string }> = {
-    USER_VERIFY: {
-        subject: 'Seu código de verificação: {{{code}}}',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Olá, {{{name}}}!</h2>
-                <p>Use o código abaixo para verificar seu cadastro no Ateliê:</p>
-                <div style="background: #f7f7f4; padding: 20px; border-radius: 12px; text-align: center; margin: 20px 0;">
-                    <h1 style="letter-spacing: 8px; color: #C9A24D; margin: 0;">{{{code}}}</h1>
-                </div>
-                <p style="font-size: 12px; color: #777;">O código expira em 15 minutos.</p>
-            </div>
-        `
-    },
-    ORDER_CONFIRM: {
-        subject: 'Pedido Recebido! - {{{product_name}}}',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Obrigado pelo seu pedido, {{{customer_name}}}!</h2>
-                <p>Recebemos seu pedido do produto <strong>{{{product_name}}}</strong> e ele já está sendo processado.</p>
-                <p>Assim que o pagamento for confirmado, iniciaremos a preparação com todo carinho.</p>
-                <div style="margin-top: 30px; border-top: 1px solid #eee; pt: 20px;">
-                    <p style="font-size: 12px; color: #777;">Acompanhe o status na sua área do cliente.</p>
-                </div>
-            </div>
-        `
-    },
-    ORDER_PAYMENT_CONFIRMED: {
-        subject: 'Pagamento Confirmado! - {{{product_name}}}',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Seu pagamento foi confirmado, {{{customer_name}}}!</h2>
-                <p>O pagamento do produto <strong>{{{product_name}}}</strong> foi processado com sucesso.</p>
-                <p>Já estamos preparando sua encomenda para o envio!</p>
-                <div style="margin-top: 30px; border-top: 1px solid #eee; pt: 20px;">
-                    <p style="font-size: 12px; color: #777;">Você receberá um novo aviso assim que o objeto for postado.</p>
-                </div>
-            </div>
-        `
-    },
-    PASSWORD_RESET: {
-        subject: 'Recuperação de Senha - Ateliê Filhos de Aruanda',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Olá, {{{name}}}!</h2>
-                <p>Recebemos uma solicitação para redefinir a senha da sua conta.</p>
-                <p>Clique no botão abaixo para escolher uma nova senha:</p>
-                <div style="text-align: center; margin: 30px 0;">
-                    <a href="{{{reset_link}}}" style="background: #C9A24D; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold;">REDEFINIR MINHA SENHA</a>
-                </div>
-                <p style="font-size: 12px; color: #777;">Se você não solicitou isso, pode ignorar este e-mail.</p>
-            </div>
-        `
-    },
-    PASSWORD_CHANGE: {
-        subject: 'Segurança: Sua senha foi alterada com sucesso',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Aviso de Segurança</h2>
-                <p>Olá, {{{name}}}! Informamos que a senha da sua conta foi alterada recentemente.</p>
-                <p>Se foi você quem fez a alteração, não é necessário agir.</p>
-                <p style="background: #fff5f5; padding: 15px; border-radius: 8px; border-left: 4px solid #f56565; color: #c53030;">
-                    Caso não tenha solicitado esta mudança, entre em contato imediatamente com nosso suporte.
-                </p>
-            </div>
-        `
-    },
-    ORDER_OUT_FOR_DELIVERY: {
-        subject: 'Seu pedido está saindo para entrega! 🚚',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Ótimas notícias, {{{customer_name}}}!</h2>
-                <p>Seu pedido <strong>#{{{order_id}}}</strong> está saindo para entrega e deve chegar em breve.</p>
-                <div style="text-align: center; margin: 30px 0;">
-                    <a href="{{{tracking_url}}}" style="background: #0f2A44; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold;">ACOMPANHAR ENTREGA</a>
-                </div>
-            </div>
-        `
-    },
-    ORDER_SHIPPED: {
-        subject: 'Pedido Enviado: #{{{order_id}}} 📦',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Oba! Seu pedido já está a caminho!</h2>
-                <p>Olá, {{{customer_name}}}. Passamos para avisar que o seu pedido <strong>#{{{order_id}}}</strong> foi postado.</p>
-                <p>Você pode acompanhar o trajeto clicando no link abaixo:</p>
-                <p>Código/Rastreio: <strong>{{{tracking_url}}}</strong></p>
-            </div>
-        `
-    },
-    PRODUCT_PRICE_DROP: {
-        subject: 'O preço baixou! {{{product_name}}} com {{{discount_percentage}}}% OFF',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #C9A24D;">Uma oferta que você vai amar!</h2>
-                <p>Olá! O produto que você favoritou, <strong>{{{product_name}}}</strong>, acabou de baixar de preço!</p>
-                <div style="text-align: center; margin: 30px 0;">
-                    <p style="text-decoration: line-through; color: #999; margin: 0;">De: R$ {{{old_price}}}</p>
-                    <p style="font-size: 24px; font-weight: bold; color: #C9A24D; margin: 5px 0;">Por: R$ {{{new_price}}}</p>
-                    <a href="{{{product_link}}}" style="background: #0f2A44; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; margin-top: 15px;">APROVEITAR AGORA</a>
-                </div>
-            </div>
-        `
-    },
-    NEWSLETTER_CONFIRM: {
-        subject: '✨ Bem-vindo ao Ateliê Filhos de Aruanda!',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Seja muito bem-vindo(a)!</h2>
-                <p>É uma alegria ter você em nossa lista de novidades.</p>
-                <p>A partir de agora, você receberá em primeira mão:</p>
-                <ul style="color: #555;">
-                    <li>Lançamentos exclusivos de guias e ferramentas</li>
-                    <li>Cupons de desconto para assinantes</li>
-                    <li>Conteúdos sobre espiritualidade e arte</li>
-                </ul>
-                <p>Fique de olho na sua caixa de entrada!</p>
-            </div>
-        `
-    },
-    ORDER_DELIVERED: {
-        subject: 'Pedido Entregue: #{{{order_id}}} ✅',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Seu pedido chegou!</h2>
-                <p>Olá, {{{customer_name}}}. Informamos que seu pedido <strong>#{{{order_id}}}</strong> foi entregue.</p>
-                <p>Esperamos que você ame cada detalhe. Se puder, nos conte o que achou nas redes sociais!</p>
-            </div>
-        `
-    },
-    ORDER_CANCELLED: {
-        subject: 'Pedido Cancelado: #{{{order_id}}} ❌',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Aviso de Cancelamento</h2>
-                <p>Olá, {{{customer_name}}}. Informamos que o seu pedido <strong>#{{{order_id}}}</strong> foi cancelado.</p>
-                <p><strong>Motivo:</strong> {{{reason}}}</p>
-                <p>Se tiver dúvidas, entre em contato com nosso suporte.</p>
-            </div>
-        `
-    },
-    PAYMENT_REJECTED: {
-        subject: 'Problema com o Pagamento: Pedido #{{{order_id}}} 💳',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Ops! Tivemos um problema com seu pagamento</h2>
-                <p>Olá, {{{customer_name}}}. Informamos que houve um problema no processamento do pagamento do seu pedido <strong>#{{{order_id}}}</strong>.</p>
-                <div style="background: #fff5f5; padding: 15px; border-radius: 8px; border-left: 4px solid #f56565; color: #c53030; margin: 20px 0;">
-                    <strong>Status:</strong> {{{status_message}}}
-                </div>
-                <p>Mas não se preocupe, seu pedido ainda está reservado! Você pode tentar realizar o pagamento novamente clicando no botão abaixo:</p>
-                <div style="text-align: center; margin: 30px 0;">
-                    <a href="{{{checkout_link}}}" style="background: #C9A24D; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">TENTAR NOVAMENTE</a>
-                </div>
-                <p style="font-size: 12px; color: #777;">Se precisar de ajuda, responda a este e-mail ou entre em contato com nosso suporte.</p>
-            </div>
-        `
-    },
-    CRM_REPLY: {
-        subject: 'Resposta ao seu contato: {{{subject}}}',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Olá, {{{customer_name}}}!</h2>
-                <p>Temos uma resposta para a sua mensagem sobre: <strong>{{{subject}}}</strong></p>
-                <div style="background: #fdfaf3; padding: 20px; border-radius: 12px; border: 1px solid #eee; margin: 20px 0;">
-                    <p style="font-style: italic;">“{{{reply_content}}}”</p>
-                </div>
-                <p>Qualquer outra dúvida, estamos à disposição!</p>
-            </div>
-        `
-    },
-    CAMPAIGN: {
-        subject: 'Novidade especial do Ateliê Filhos de Aruanda!',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Temos algo novo para você!</h2>
-                <p>Olá! Passamos para compartilhar as últimas novidades e ofertas especiais do nosso Ateliê.</p>
-                <div style="background: #fdfaf3; padding: 20px; border-radius: 12px; border: 1px dashed #C9A24D; margin: 20px 0;">
-                    <p style="text-align: center; font-style: italic;">Escreva sua mensagem de campanha aqui...</p>
-                </div>
-                <p>Clique no botão abaixo para conferir tudo:</p>
-                <div style="text-align: center; margin: 30px 0;">
-                    <a href="https://AtelieFilhosDeAruanda-.com.br" style="background: #0f2A44; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">VER NO SITE</a>
-                </div>
-            </div>
-        `
-    },
-    BLOG_COMMENT_REPLY: {
-        subject: 'Seu comentário no Blog foi respondido! ✍️',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Olá! Seu comentário recebeu uma resposta.</h2>
-                <p>Ficamos felizes com sua interação em nosso blog. Confira o que responderam:</p>
-                <div style="background: #f7f7f4; padding: 20px; border-radius: 12px; border: 1px solid #eee; margin: 20px 0;">
-                    <p style="font-style: italic; color: #555;">“{{{reply_content}}}”</p>
-                </div>
-                <div style="text-align: center; margin: 30px 0;">
-                    <a href="{{{post_link}}}" style="background: #C9A24D; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold;">VER NO BLOG</a>
-                </div>
-            </div>
-        `
-    },
-    AFFILIATE_INVITE: {
-        subject: 'Convite Especial: Seja um Afiliado do Ateliê! 🤝',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Olá, {{{name}}}!</h2>
-                <p>Você foi convidado para participar do nosso programa de parceiros exclusivos.</p>
-                <p>Como afiliado, você terá acesso a cupons personalizados e comissões especiais em cada venda.</p>
-                <div style="background: #fdfaf3; padding: 20px; border-radius: 12px; border: 1px solid #C9A24D; text-align: center; margin: 30px 0;">
-                    <p>Clique no link abaixo para ativar sua conta e começar agora:</p>
-                    <a href="{{{invite_link}}}" style="background: #0f2A44; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; margin-top: 10px;">ATIVAR MINHA CONTA</a>
-                </div>
-            </div>
-        `
-    },
-    ADMIN_NEW_CONTACT: {
-        subject: '🔔 Nova Mensagem de Contato: {{{subject}}}',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #e53e3e;">Nova Mensagem Recebida</h2>
-                <p>Um novo contato foi enviado pelo formulário do site:</p>
-                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                    <p><strong>Nome:</strong> {{{name}}}</p>
-                    <p><strong>E-mail:</strong> {{{email}}}</p>
-                    <p><strong>Assunto:</strong> {{{subject}}}</p>
-                    <hr style="border: 0; border-top: 1px solid #edf2f7; margin: 15px 0;" />
-                    <p><strong>Mensagem:</strong></p>
-                    <p>{{{message}}}</p>
-                </div>
-            </div>
-        `
-    },
-    STAFF_ORDER_PLACED: {
-        subject: '🆕 Novo Pedido: #{{{order_id}}}',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Novo Pedido Recebido</h2>
-                <p>Um novo pedido foi realizado no site e está aguardando processamento.</p>
-                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                    <p><strong>Pedido:</strong> #{{{order_id}}}</p>
-                    <p><strong>Cliente:</strong> {{{customer_name}}}</p>
-                    <p><strong>Valor Total:</strong> {{{total_amount}}}</p>
-                </div>
-                <p style="font-size: 12px; color: #777;">Acesse o dashboard para ver os detalhes completos do pedido.</p>
-            </div>
-        `
-    },
-    STAFF_ORDER_CANCELLED: {
-        subject: '🚫 Pedido Cancelado: #{{{order_id}}}',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #e53e3e;">Pedido Cancelado</h2>
-                <p>O pedido abaixo foi cancelado:</p>
-                <div style="background: #fff5f5; padding: 20px; border-radius: 8px; border: 1px solid #fed7d7;">
-                    <p><strong>Pedido:</strong> #{{{order_id}}}</p>
-                    <p><strong>Cliente:</strong> {{{customer_name}}}</p>
-                    <p><strong>Valor:</strong> {{{total_amount}}}</p>
-                    <p><strong>Motivo:</strong> {{{reason}}}</p>
-                </div>
-            </div>
-        `
-    },
-    STAFF_ORDER_PAYMENT_CONFIRMED: {
-        subject: '💰 Pagamento Confirmado - Pedido #{{{order_id}}}',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #38a169;">Pagamento Confirmado</h2>
-                <p>O pagamento do pedido abaixo foi confirmado:</p>
-                <div style="background: #f0fff4; padding: 20px; border-radius: 8px; border: 1px solid #c6f6d5;">
-                    <p><strong>Pedido:</strong> #{{{order_id}}}</p>
-                    <p><strong>Cliente:</strong> {{{customer_name}}}</p>
-                    <p><strong>Valor Pago:</strong> {{{total_amount}}}</p>
-                </div>
-                <p style="font-size: 12px; color: #777;">O pedido já pode ser separado para envio.</p>
-            </div>
-        `
-    },
-    STAFF_ORDER_SHIPPED: {
-        subject: '📦 Pedido Enviado: #{{{order_id}}}',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Pedido Enviado</h2>
-                <p>O pedido abaixo foi postado e está a caminho do cliente:</p>
-                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                    <p><strong>Pedido:</strong> #{{{order_id}}}</p>
-                    <p><strong>Cliente:</strong> {{{customer_name}}}</p>
-                    <p><strong>Código de Rastreio:</strong> {{{tracking_code}}}</p>
-                </div>
-            </div>
-        `
-    },
-    STAFF_ORDER_OUT_FOR_DELIVERY: {
-        subject: '🚚 Saiu para Entrega: #{{{order_id}}}',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Pedido Saiu para Entrega</h2>
-                <p>O pedido abaixo saiu para entrega ao cliente:</p>
-                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                    <p><strong>Pedido:</strong> #{{{order_id}}}</p>
-                    <p><strong>Cliente:</strong> {{{customer_name}}}</p>
-                </div>
-            </div>
-        `
-    },
-    STAFF_ORDER_DELIVERED: {
-        subject: '✅ Pedido Entregue: #{{{order_id}}}',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #38a169;">Pedido Entregue</h2>
-                <p>O cliente recebeu o pedido abaixo:</p>
-                <div style="background: #f0fff4; padding: 20px; border-radius: 8px; border: 1px solid #c6f6d5;">
-                    <p><strong>Pedido:</strong> #{{{order_id}}}</p>
-                    <p><strong>Cliente:</strong> {{{customer_name}}}</p>
-                </div>
-            </div>
-        `
-    },
-    STAFF_BLOG_COMMENT: {
-        subject: '💬 Novo Comentário no Blog',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Novo Comentário no Blog</h2>
-                <p>Um novo comentário foi publicado no blog e precisa de moderação:</p>
-                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                    <p><strong>Autor:</strong> {{{author}}}</p>
-                    <p><strong>Post:</strong> {{{post_title}}}</p>
-                    <hr style="border: 0; border-top: 1px solid #edf2f7; margin: 15px 0;" />
-                    <p><em>{{{comment_content}}}</em></p>
-                </div>
-                <p style="font-size: 12px; color: #777;">Acesse o dashboard para moderar este comentário.</p>
-            </div>
-        `
-    },
-    STAFF_PRODUCT_REVIEW: {
-        subject: '⭐ Nova Avaliação de Produto',
-        content: `
-            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-                <h2 style="color: #0f2A44;">Nova Avaliação Recebida</h2>
-                <p>Um cliente avaliou um produto:</p>
-                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                    <p><strong>Produto:</strong> {{{product_name}}}</p>
-                    <p><strong>Avaliação:</strong> {{{rating}}}/5 estrelas</p>
-                    <hr style="border: 0; border-top: 1px solid #edf2f7; margin: 15px 0;" />
-                    <p><em>{{{review_comment}}}</em></p>
-                </div>
-            </div>
-        `
-    }
-};
+
 
 const SMTP_PROVIDERS = [
   { name: 'Gmail', host: 'smtp.gmail.com', port: 587 },
@@ -494,6 +145,7 @@ export default function EmailMarketingHub() {
         signatureId: null as string | null,
         active: true
     });
+    const [isLoadingDefaultContent, setIsLoadingDefaultContent] = useState(false);
 
     // --- State: Campaigns ---
     const [campaigns, setCampaigns] = useState<EmailCampaign[]>([]);
@@ -684,6 +336,28 @@ const templatesContent = templatesRes.data.content || [];
             alert(`Erro ao salvar template: ${axiosError.response?.data?.detail || axiosError.response?.data?.message || 'Erro desconhecido'}`);
         } finally {
             setIsSavingTemplate(false);
+        }
+    };
+
+    /**
+     * Fetches default body HTML for a given automation type from the backend.
+     * Used when the user creates a new template — replaces the old
+     * hardcoded DEFAULT_TEMPLATES with the actual renderBody() output.
+     */
+    const fetchDefaultContent = async (typeId: string) => {
+        if (!typeId) return { subject: '', content: '' };
+        setIsLoadingDefaultContent(true);
+        try {
+            const response = await api.get(`/marketing/email-templates/default-html/${typeId}`, {
+                responseType: 'text'
+            });
+            const selected = AUTOMATION_TYPES.find(_type => _type.id === typeId);
+            return { subject: selected?.label || '', content: response.data };
+        } catch (error) {
+            console.error('Error loading default content:', error);
+            return { subject: '', content: '' };
+        } finally {
+            setIsLoadingDefaultContent(false);
         }
     };
 
@@ -1314,10 +988,9 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                 id="automation-type-select"
                                                 className="w-full p-4 border-2 rounded-xl bg-gray-50 outline-none focus:border-indigo-600 font-bold text-sm text-gray-700 transition-all"
                                                 value={newTemplate.automationType || ""}
-                                                onChange={event => {
+                                                onChange={async event => {
                                                     const typeId = event.target.value;
                                                     const selected = AUTOMATION_TYPES.find(_type => _type.id === typeId);
-                                                    const defaults = DEFAULT_TEMPLATES[typeId] || { subject: '', content: '' };
 
                                                     if (newTemplate.automationType && newTemplate.content && newTemplate.content.length > 50) {
                                                         if (!confirm('Trocar o tipo de automação irá carregar o modelo padrão e substituir seu texto atual. Continuar?')) return;
@@ -1327,9 +1000,18 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                         ...prev,
                                                         automationType: typeId,
                                                         name: selected?.label || '',
-                                                        subject: defaults.subject,
-                                                        content: defaults.content
+                                                        subject: selected?.label || '',
+                                                        content: ''
                                                     }));
+
+                                                    if (typeId) {
+                                                        const defaults = await fetchDefaultContent(typeId);
+                                                        setNewTemplate(prev => ({
+                                                            ...prev,
+                                                            subject: defaults.subject,
+                                                            content: defaults.content
+                                                        }));
+                                                    }
 
                                                     event.target.setCustomValidity("");
                                                 }}
@@ -1762,7 +1444,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                 </td>
                                                 <td className="px-6 py-4 text-right">
                                                     <button
-                                                        onClick={() => {
+                                                        onClick={async () => {
                                                             if (currentTpl) {
                                                                 setEditingTemplate(currentTpl);
                                                                 setActiveDesignSubTab('templates');
@@ -1772,8 +1454,14 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                                     ...prev,
                                                                     automationType: type.id,
                                                                     name: type.label,
-                                                                    subject: DEFAULT_TEMPLATES[type.id]?.subject || '',
-                                                                    content: DEFAULT_TEMPLATES[type.id]?.content || ''
+                                                                    subject: type.label,
+                                                                    content: ''
+                                                                }));
+                                                                const defaults = await fetchDefaultContent(type.id);
+                                                                setNewTemplate(prev => ({
+                                                                    ...prev,
+                                                                    subject: defaults.subject,
+                                                                    content: defaults.content
                                                                 }));
                                                                 setActiveDesignSubTab('templates');
                                                             }

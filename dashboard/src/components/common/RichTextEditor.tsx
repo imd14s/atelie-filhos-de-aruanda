@@ -141,7 +141,13 @@ export function RichTextEditor({ value, onChange, placeholder, testId }: RichTex
                 ref={quillRef}
                 theme="snow"
                 value={value}
-                onChange={onChange}
+                onChange={(content: string) => {
+                    const cleaned = content
+                        .replace(/&nbsp;/g, ' ')
+                        .replace(/[\u200B-\u200D\uFEFF]/g, '')
+                        .replace(/\u00A0/g, ' ');
+                    onChange(cleaned);
+                }}
                 modules={modules}
                 formats={formats}
                 placeholder={placeholder || 'Escreva seu conteúdo aqui...'}
