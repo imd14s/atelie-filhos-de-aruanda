@@ -14,16 +14,20 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 
 public class ProductSpecification {
 
-	public static Specification<ProductEntity> filterProducts(String query, UUID categoryId, String stockFilter) {
+	public static Specification<ProductEntity> filterProducts(String query, UUID categoryId, String stockFilter,
+			Boolean active) {
 		return (root, criteriaQuery, criteriaBuilder) -> {
 			criteriaQuery.distinct(true);
 
 			List<Predicate> predicates = new ArrayList<>();
 
+			if (active == null || active) {
+				predicates.add(criteriaBuilder.equal(root.get("active"), true));
+			}
+
 			Join<ProductEntity, ProductVariantEntity> variantsJoin = null;
 
 			if ((query != null && !query.isBlank()) || (stockFilter != null && !stockFilter.isBlank())) {
-				// Se temos filtro de estoque, precisamos de um INNER JOIN para garantir que o produto tenha ao menos uma variante válida
 				JoinType joinType = (stockFilter != null && !stockFilter.isBlank()) ? JoinType.INNER : JoinType.LEFT;
 				variantsJoin = root.join("variants", joinType);
 			}
@@ -60,7 +64,6 @@ String escapedToken = SearchNormalizer.escapeLikePattern(token);
 			}
 
 			if (stockFilter != null && !stockFilter.isBlank()) {
-				// Apenas produtos com ao menos uma variante ativa contam para filtros de estoque
 				predicates.add(criteriaBuilder.equal(variantsJoin.get("active"), true));
 
 				if (stockFilter.equalsIgnoreCase("out")) {
@@ -72,10 +75,6 @@ String escapedToken = SearchNormalizer.escapeLikePattern(token);
 					));
 				}
 			}
-			
-			// Por padrão, admin vê tudo, mas podemos filtrar aqui se necessário. 
-			// Como o Dashboard Admin é o principal consumidor, vamos manter a visibilidade total 
-			// mas garantir que os filtros de estoque sejam precisos.
 
 			return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
 		};
@@ -103,6 +102,8 @@ String escapedToken = SearchNormalizer.escapeLikePattern(token);
 		return (root, criteriaQuery, criteriaBuilder) -> {
 			criteriaQuery.distinct(true);
 			List<Predicate> predicates = new ArrayList<>();
+
+			predicates.add(criteriaBuilder.equal(root.get("active"), true));
 
 			if (term != null && !term.isBlank()) {
 				List<String> tokens = SearchNormalizer.tokenize(term);

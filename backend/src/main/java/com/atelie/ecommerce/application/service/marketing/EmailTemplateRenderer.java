@@ -65,6 +65,28 @@ public final class EmailTemplateRenderer {
 
     private static final NumberFormat CURRENCY = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
 
+    /** Responsive style block with @media queries and web fonts */
+    private static final String EMAIL_STYLE_BLOCK =
+            "<link href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&amp;family=Lato:wght@400;700&amp;display=swap\" rel=\"stylesheet\">\n"
+            + "<style type=\"text/css\">\n"
+            + "@media only screen and (max-width:600px) {\n"
+            + "  .email-container { width:100% !important; }\n"
+            + "  .email-header { padding:24px 20px !important; }\n"
+            + "  .email-body { padding:24px 20px !important; }\n"
+            + "  .email-footer { padding:16px 20px !important; }\n"
+            + "  .email-logo { width:48px !important; height:48px !important; }\n"
+            + "  .email-heading { font-size:20px !important; }\n"
+            + "  .email-item-img { width:48px !important; height:48px !important; }\n"
+            + "}\n"
+            + "@media only screen and (max-width:400px) {\n"
+            + "  .email-header { padding:16px 14px !important; }\n"
+            + "  .email-body { padding:16px 14px !important; }\n"
+            + "  .email-footer { padding:12px 14px !important; }\n"
+            + "  .email-logo { width:40px !important; height:40px !important; }\n"
+            + "  .email-heading { font-size:18px !important; }\n"
+            + "}\n"
+            + "</style>\n";
+
     // -----------------------------------------------------------------------
     // renderLayout — outer card
     // -----------------------------------------------------------------------
@@ -85,10 +107,33 @@ public final class EmailTemplateRenderer {
             final String frontendUrl,
             final String unsubscribeUrl,
             final String signatureHtml) {
+        return renderLayout(bodyContent, logoUrl, frontendUrl, unsubscribeUrl, signatureHtml, null);
+    }
+
+    /**
+     * Builds the complete email HTML with brand card layout and preheader.
+     *
+     * @param bodyContent    Inner body HTML (placeholders may already be substituted)
+     * @param logoUrl        Absolute URL of the brand logo
+     * @param frontendUrl    Base URL of the store frontend
+     * @param unsubscribeUrl Full unsubscribe URL
+     * @param signatureHtml  Optional signature block (may be null or empty)
+     * @param preheaderText  Optional preheader text (null/blank to skip)
+     * @return Full HTML document with inline styles
+     */
+    public static String renderLayout(
+            final String bodyContent,
+            final String logoUrl,
+            final String frontendUrl,
+            final String unsubscribeUrl,
+            final String signatureHtml,
+            final String preheaderText) {
 
         String safeBody   = bodyContent != null ? bodyContent : "";
         String safeSig    = signatureHtml != null ? signatureHtml : "";
         String sigSection = safeSig.isEmpty() ? "" : buildSignatureRow(safeSig);
+        String preheader  = preheaderText != null && !preheaderText.isBlank()
+                ? buildPreheader(preheaderText) : "";
 
         return new StringBuilder()
                 .append("<!DOCTYPE html>\n")
@@ -96,10 +141,13 @@ public final class EmailTemplateRenderer {
                 .append("<head>\n")
                 .append("<meta charset=\"UTF-8\">\n")
                 .append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\">\n")
+                .append("<meta name=\"x-apple-disable-message-reformatting\">\n")
                 .append("<title>Ateli\u00ea Filhos de Aruanda</title>\n")
+                .append(EMAIL_STYLE_BLOCK)
                 .append("</head>\n")
                 .append("<body style=\"margin:0;padding:0;background-color:").append(OFF_WHITE).append(";")
                 .append("font-family:").append(FONT_SECONDARY).append(";\">\n")
+                .append(preheader)
 
                 // Outer container
                 .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" ")
@@ -109,20 +157,24 @@ public final class EmailTemplateRenderer {
 
                 // Inner card
                 .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" ")
+                .append("class=\"email-container\" ")
                 .append("style=\"max-width:600px;background-color:#ffffff;border-radius:6px;overflow:hidden;\">\n")
 
                 // ---- Header ----
                 .append("<tr><td bgcolor=\"").append(AZUL).append("\" ")
+                .append("class=\"email-header\" ")
                 .append("style=\"background-color:").append(AZUL).append(";padding:").append(PAD).append(";\">\n")
                 .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\">\n")
                 .append("<tr>\n")
                 .append("<td width=\"56\" valign=\"middle\" style=\"padding-right:16px;\">\n")
                 .append("<img src=\"").append(logoUrl).append("\" ")
-                .append("alt=\"Ateli\u00ea Filhos de Aruanda\" width=\"56\" height=\"56\" ")
+                .append("alt=\"Logo Ateli\u00ea Filhos de Aruanda \u2014 Artesanato com Alma\" ")
+                .append("width=\"56\" height=\"56\" ")
+                .append("class=\"email-logo\" ")
                 .append("style=\"display:block;border-radius:50%;border:2px solid ").append(DOURADO).append(";\">\n")
                 .append("</td>\n")
                 .append("<td valign=\"middle\">\n")
-                .append("<h1 style=\"margin:0;color:").append(DOURADO).append(";")
+                .append("<h1 class=\"email-heading\" style=\"margin:0;color:").append(DOURADO).append(";")
                 .append("font-family:").append(FONT_PRIMARY).append(";font-size:22px;font-weight:normal;")
                 .append("letter-spacing:0.5px;\">")
                 .append("Ateli\u00ea Filhos de Aruanda</h1>\n")
@@ -132,7 +184,8 @@ public final class EmailTemplateRenderer {
                 .append("</td></tr>\n")
 
                 // ---- Body ----
-                .append("<tr><td bgcolor=\"#ffffff\" style=\"background-color:#ffffff;padding:").append(PAD).append(";\">\n")
+                .append("<tr><td bgcolor=\"#ffffff\" class=\"email-body\" ")
+                .append("style=\"background-color:#ffffff;padding:").append(PAD).append(";\">\n")
                 .append(safeBody)
                 .append("</td></tr>\n")
 
@@ -141,21 +194,70 @@ public final class EmailTemplateRenderer {
 
                 // ---- Footer ----
                 .append("<tr><td bgcolor=\"").append(AZUL).append("\" ")
-                .append("style=\"background-color:").append(AZUL).append(";padding:20px 36px;text-align:center;\" ")
+                .append("class=\"email-footer\" ")
+                .append("style=\"background-color:").append(AZUL).append(";padding:32px 36px;text-align:center;\" ")
                 .append("align=\"center\">\n")
-                .append("<p style=\"margin:0 0 6px;color:").append(OFF_WHITE).append(";")
-                .append("font-family:").append(FONT_SECONDARY).append(";font-size:11px;opacity:0.8;\">\n")
-                .append("Ateli\u00ea Filhos de Aruanda &mdash; Artesanato com Alma\n")
+
+                // Brand name (h3) — visual hierarchy first
+                .append("<p style=\"margin:0 0 4px;color:").append(OFF_WHITE).append(";")
+                .append("font-family:").append(FONT_PRIMARY).append(";font-size:16px;font-weight:normal;")
+                .append("letter-spacing:0.5px;\">\n")
+                .append("Ateli\u00ea Filhos de Aruanda\n")
+                .append("</p>\n")
+                .append("<p style=\"margin:0 0 24px;color:").append(OFF_WHITE).append(";")
+                .append("font-family:").append(FONT_SECONDARY).append(";font-size:11px;opacity:0.7;")
+                .append("letter-spacing:0.3px;\">\n")
+                .append("Artesanato com Alma\n")
+                .append("</p>\n")
+
+                // ---- Section divider ----
+                .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"60%\" ")
+                .append("align=\"center\" style=\"margin:0 auto 20px;\">\n")
+                .append("<tr><td style=\"border-top:1px solid rgba(247,247,244,0.2);font-size:0;line-height:0;\">&nbsp;</td></tr>\n")
+                .append("</table>\n")
+
+                // Support section — clear label
+                .append("<p style=\"margin:0 0 8px;color:").append(OFF_WHITE).append(";")
+                .append("font-family:").append(FONT_SECONDARY).append(";font-size:10px;font-weight:bold;")
+                .append("letter-spacing:1.2px;text-transform:uppercase;opacity:0.6;\">\n")
+                .append("Precisa de Ajuda?\n")
+                .append("</p>\n")
+                .append(buildSupportSection())
+                .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"60%\" ")
+                .append("align=\"center\" style=\"margin:20px auto 20px;\">\n")
+                .append("<tr><td style=\"border-top:1px solid rgba(247,247,244,0.2);font-size:0;line-height:0;\">&nbsp;</td></tr>\n")
+                .append("</table>\n")
+
+                // Social section — clear label
+                .append("<p style=\"margin:0 0 12px;color:").append(OFF_WHITE).append(";")
+                .append("font-family:").append(FONT_SECONDARY).append(";font-size:10px;font-weight:bold;")
+                .append("letter-spacing:1.2px;text-transform:uppercase;opacity:0.6;\">\n")
+                .append("Siga-nos\n")
                 .append("</p>\n")
                 .append(buildSocialLinksRow())
-                .append("<p style=\"margin:12px 0 0;font-family:").append(FONT_SECONDARY).append(";font-size:11px;\">\n")
+
+                .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"60%\" ")
+                .append("align=\"center\" style=\"margin:20px auto 16px;\">\n")
+                .append("<tr><td style=\"border-top:1px solid rgba(247,247,244,0.2);font-size:0;line-height:0;\">&nbsp;</td></tr>\n")
+                .append("</table>\n")
+
+                // Legal links — center with separators
+                .append("<p style=\"margin:0;font-family:").append(FONT_SECONDARY).append(";font-size:11px;\">\n")
                 .append("<a href=\"").append(unsubscribeUrl).append("\" ")
-                .append("style=\"color:").append(DOURADO).append(";text-decoration:underline;\">")
+                .append("style=\"color:").append(OFF_WHITE).append(";opacity:0.7;text-decoration:underline;\">")
                 .append("Cancelar inscri\u00e7\u00e3o</a>\n")
-                .append("<span style=\"color:").append(DOURADO).append(";\">&nbsp;|&nbsp;</span>\n")
+                .append("<span style=\"color:").append(OFF_WHITE).append(";opacity:0.4;\">&nbsp;&bull;&nbsp;</span>\n")
                 .append("<a href=\"").append(frontendUrl).append("/privacidade\" ")
-                .append("style=\"color:").append(DOURADO).append(";text-decoration:underline;\">")
+                .append("style=\"color:").append(OFF_WHITE).append(";opacity:0.7;text-decoration:underline;\">")
                 .append("Pol\u00edtica de Privacidade</a>\n")
+                .append("<span style=\"color:").append(OFF_WHITE).append(";opacity:0.4;\">&nbsp;&bull;&nbsp;</span>\n")
+                .append("<a href=\"").append(frontendUrl).append("/contato\" ")
+                .append("style=\"color:").append(OFF_WHITE).append(";opacity:0.7;text-decoration:underline;\">")
+                .append("Contato</a>\n")
+                .append("</p>\n")
+                .append("<p style=\"margin:12px 0 0;color:").append(OFF_WHITE).append(";opacity:0.5;")
+                .append("font-family:").append(FONT_SECONDARY).append(";font-size:10px;\">\n")
+                .append("\u00a9 2026 Ateli\u00ea Filhos de Aruanda. Todos os direitos reservados.\n")
                 .append("</p>\n")
                 .append("</td></tr>\n")
 
@@ -182,12 +284,12 @@ public final class EmailTemplateRenderer {
      */
     public static String renderBody(final AutomationType type, final Map<String, Object> context) {
         return switch (type) {
-            case ORDER_CONFIRM          -> orderConfirmBody();
-            case ORDER_PAYMENT_CONFIRMED -> paymentConfirmedBody();
+            case ORDER_CONFIRM          -> orderConfirmBody(context);
+            case ORDER_PAYMENT_CONFIRMED -> paymentConfirmedBody(context);
             case ORDER_OUT_FOR_DELIVERY -> outForDeliveryBody(context);
             case ORDER_SHIPPED          -> shippedBody(context);
-            case ORDER_DELIVERED        -> deliveredBody();
-            case ORDER_CANCELLED        -> cancelledBody();
+            case ORDER_DELIVERED        -> deliveredBody(context);
+            case ORDER_CANCELLED        -> cancelledBody(context);
             case PAYMENT_REJECTED       -> paymentRejectedBody();
             case USER_VERIFY            -> userVerifyBody();
             case PASSWORD_RESET         -> passwordResetBody();
@@ -214,23 +316,30 @@ public final class EmailTemplateRenderer {
     // Order bodies
     // -----------------------------------------------------------------------
 
-    private static String orderConfirmBody() {
+    private static String orderConfirmBody(final Map<String, Object> context) {
+        String trackingNote = "";
+        if (hasTracking(context)) {
+            trackingNote = italicNote(
+                    "Seu c\u00f3digo de rastreio estar\u00e1 dispon\u00edvel aqui " +
+                    "assim que o pedido for postado.");
+        }
         return greeting("{{{customer_name}}}") +
                 paragraph("Recebemos o seu pedido <strong>#{{{order_id}}}</strong> " +
                         "— <strong>{{{product_name}}}</strong> com sucesso! " +
                         "Assim que o pagamento for confirmado, " +
                         "iniciaremos o preparo com todo carinho.") +
+                orderFinancialSummary(context) +
                 orderItemsSection() +
-                orderDetailsBox() +
+                trackingNote +
                 signatureLine();
     }
 
-    private static String paymentConfirmedBody() {
+    private static String paymentConfirmedBody(final Map<String, Object> context) {
         return greeting("{{{customer_name}}}") +
                 paragraph("Seu pagamento para o pedido <strong>#{{{order_id}}}</strong> " +
                         "foi confirmado com sucesso!") +
+                orderFinancialSummary(context) +
                 orderItemsSection() +
-                orderDetailsBox() +
                 italicNote("J\u00e1 estamos preparando tudo com muito carinho. " +
                         "Voc\u00ea receber\u00e1 atualiza\u00e7\u00f5es sobre o envio em breve.");
     }
@@ -240,6 +349,7 @@ public final class EmailTemplateRenderer {
                 paragraph("\u00d3timas not\u00edcias! Seu pedido <strong>#{{{order_id}}}</strong> " +
                         "est\u00e1 saindo para entrega e deve chegar em breve. " +
                         "Prepare o cora\u00e7\u00e3o (e o espa\u00e7o na estante)!") +
+                orderFinancialSummary(context) +
                 orderItemsSection();
         if (hasTracking(context)) {
             body += trackingButton();
@@ -251,6 +361,7 @@ public final class EmailTemplateRenderer {
         String body = greeting("{{{customer_name}}}") +
                 paragraph("Seu pedido <strong>#{{{order_id}}}</strong> foi postado " +
                         "e j\u00e1 est\u00e1 a caminho!") +
+                orderFinancialSummary(context) +
                 orderItemsSection();
         if (hasTracking(context)) {
             body += trackingButton();
@@ -258,19 +369,21 @@ public final class EmailTemplateRenderer {
         return body;
     }
 
-    private static String deliveredBody() {
+    private static String deliveredBody(final Map<String, Object> context) {
         return greeting("{{{customer_name}}}") +
                 paragraph("Seu pedido <strong>#{{{order_id}}}</strong> " +
                         "foi entregue com sucesso!") +
+                orderFinancialSummary(context) +
                 orderItemsSection() +
                 paragraph("Esperamos que voc\u00ea ame sua nova aquisi\u00e7\u00e3o. " +
                         "Se puder, nos conte o que achou!");
     }
 
-    private static String cancelledBody() {
+    private static String cancelledBody(final Map<String, Object> context) {
         return greeting("{{{customer_name}}}") +
                 paragraph("Informamos que o seu pedido <strong>#{{{order_id}}}</strong> " +
                         "foi cancelado.") +
+                orderFinancialSummary(context) +
                 orderItemsSection() +
                 paragraph("<strong>Motivo:</strong> {{{reason}}}<br><br>" +
                         "Se voc\u00ea tiver alguma d\u00favida ou acredita " +
@@ -358,10 +471,53 @@ public final class EmailTemplateRenderer {
     }
 
     private static String priceDropBody() {
-        return paragraph("Ol\u00e1 {{{customer_name}}}!<br><br>" +
-                "O item que voc\u00ea favoritou, <strong>{{{product_name}}}</strong>, " +
-                "agora est\u00e1 saindo por apenas <strong>{{{new_price}}}</strong>!") +
+        return paragraph("Ol\u00e1 {{{customer_name}}}!") +
+                buildPriceDropCard() +
                 linkButton("{{{product_link}}}", "Aproveite Agora");
+    }
+
+    /**
+     * Builds a product card for the PRICE_DROP template with image, name,
+     * old/new prices and a discount badge at top-left.
+     * Uses {{{placeholders}}} that CommunicationService resolves later.
+     */
+    private static String buildPriceDropCard() {
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" "
+                + "style=\"margin:0 0 20px;border:1px solid #e5e7eb;border-collapse:collapse;\">\n"
+                // Badge
+                + "<tr>\n"
+                + "<td style=\"padding:12px 16px 0;\">\n"
+                + "<span style=\"display:inline-block;background-color:#E74C3C;color:#ffffff;"
+                + "font-size:12px;font-weight:bold;padding:4px 10px;border-radius:4px;\">"
+                + "&ndash; {{{discount_percentage}}}% OFF</span>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                // Image + Name + Prices
+                + "<tr>\n"
+                + "<td style=\"padding:8px 16px 16px;\">\n"
+                + "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\">\n"
+                + "<tr>\n"
+                + "<td width=\"96\" style=\"padding:0 16px 0 0;vertical-align:middle;text-align:center;\">\n"
+                + "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"80\" height=\"80\" "
+                + "style=\"table-layout:fixed;border:1px solid #e5e7eb;border-radius:4px;padding:4px;background-color:#f9fafb;\">\n"
+                + "<tr><td align=\"center\" valign=\"middle\" style=\"font-size:0;line-height:0;\">\n"
+                + "<img src=\"{{{product_image}}}\" "
+                + "alt=\"{{{product_name}}}\" "
+                + "width=\"auto\" height=\"auto\" "
+                + "style=\"max-width:72px;max-height:72px;display:block;\">\n"
+                + "</td></tr>\n"
+                + "</table>\n"
+                + "</td>\n"
+                + "<td style=\"padding:0;vertical-align:middle;\">\n"
+                + "<p style=\"margin:0 0 4px;font-size:14px;font-weight:600;color:#333333;\">{{{product_name}}}</p>\n"
+                + "<span style=\"font-size:13px;color:#888888;text-decoration:line-through;display:block;margin-bottom:2px;\">{{{old_price}}}</span>\n"
+                + "<span style=\"font-size:18px;color:" + DOURADO + ";font-weight:bold;\">{{{new_price}}}</span>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "</table>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "</table>\n";
     }
 
     // -----------------------------------------------------------------------
@@ -425,11 +581,44 @@ public final class EmailTemplateRenderer {
 
     private static String staffProductReviewBody() {
         return paragraph("Uma nova avalia\u00e7\u00e3o de produto foi recebida.") +
-                paragraph("<strong>Produto:</strong> {{{product_name}}}<br>" +
-                        "<strong>Cliente:</strong> {{{customer_name}}}<br>" +
+                buildStaffProductCard() +
+                paragraph("<strong>Cliente:</strong> {{{customer_name}}}<br>" +
                         "<strong>Nota:</strong> {{{rating}}} estrelas<br>" +
                         "<strong>Coment\u00e1rio:</strong><br>\"{{{comment_content}}}\"") +
                 italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
+    }
+
+    /**
+     * Builds a minimal product card for staff emails with square product image,
+     * name and SKU inline. Smaller format (48px image) to keep staff emails compact.
+     */
+    private static String buildStaffProductCard() {
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" "
+                + "style=\"margin:0 0 16px;border:1px solid #e5e7eb;border-collapse:collapse;\">\n"
+                + "<tr>\n"
+                + "<td style=\"padding:12px 16px;\">\n"
+                + "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\">\n"
+                + "<tr>\n"
+                + "<td width=\"64\" style=\"padding:0 12px 0 0;vertical-align:middle;\">\n"
+                + "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"48\" height=\"48\" "
+                + "style=\"table-layout:fixed;border:1px solid #e5e7eb;border-radius:4px;padding:4px;background-color:#f9fafb;\">\n"
+                + "<tr><td align=\"center\" valign=\"middle\" style=\"font-size:0;line-height:0;\">\n"
+                + "<img src=\"{{{product_image}}}\" "
+                + "alt=\"{{{product_name}}}\" "
+                + "width=\"auto\" height=\"auto\" "
+                + "style=\"max-width:40px;max-height:40px;display:block;\">\n"
+                + "</td></tr>\n"
+                + "</table>\n"
+                + "</td>\n"
+                + "<td style=\"padding:0;vertical-align:middle;\">\n"
+                + "<p style=\"margin:0 0 2px;font-size:14px;font-weight:600;color:#1f2937;\">{{{product_name}}}</p>\n"
+                + "<span style=\"font-size:11px;font-family:monospace;color:#9ca3af;\">SKU: {{{product_sku}}}</span>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "</table>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "</table>\n";
     }
 
     private static String adminNewContactBody() {
@@ -495,16 +684,106 @@ public final class EmailTemplateRenderer {
     }
 
     /** Order details box with gold left border */
+    @SuppressWarnings("unused")
     private static String orderDetailsBox() {
-        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" "
-                + "style=\"background-color:" + OFF_WHITE + ";border-left:3px solid " + DOURADO
-                + ";margin:20px 0 24px;\">\n"
-                + "<tr><td style=\"padding:16px 20px;font-family:" + FONT_SECONDARY
-                + ";font-size:13px;color:" + AZUL + ";\">\n"
-                + "<strong>Pedido:</strong> #{{{order_id}}}<br>\n"
-                + "<strong>Total:</strong> {{{total_amount}}}\n"
-                + "</td></tr>\n"
-                + "</table>\n";
+        return orderFinancialSummary(null);
+    }
+
+    /**
+     * Financial summary card matching the OrderDetailPage "Resumo" sidebar:
+     * white background, light gray border, rows separated by spacing,
+     * subtotal/shipping/discount conditional, total emphasized with top divider,
+     * payment method, shipping provider, and green-box estimated delivery.
+     *
+     * <p>Order id is rendered ONCE in the greeting paragraph — not duplicated here.
+     */
+    private static String orderFinancialSummary(final Map<String, Object> context) {
+        boolean hasDiscount = hasContextValue(context, "discount_amount");
+        boolean hasShipping = hasContextValue(context, "shipping_amount");
+        boolean hasPayment = hasContextValue(context, "payment_method_label");
+        boolean hasDelivery = hasContextValue(context, "estimated_delivery");
+        boolean hasProvider = hasContextValue(context, "shipping_provider_detail");
+
+        StringBuilder html = new StringBuilder();
+        // Card container — same visual language as OrderDetailPage Resumo sidebar
+        html.append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" ")
+                .append("style=\"background-color:#ffffff;border:1px solid #e5e7eb;")
+                .append("border-radius:6px;margin:24px 0;\">\n")
+                // Header — matches store "Resumo" sidebar: text-sm font-bold text-gray-800
+                .append("<tr><td style=\"padding:16px 24px;background-color:#f9fafb;")
+                .append("border-bottom:1px solid #e5e7eb;\">\n")
+                .append("<h3 style=\"margin:0;font-family:").append(FONT_SECONDARY)
+                .append(";color:#1f2937;font-size:14px;font-weight:bold;\">")
+                .append("Resumo</h3>\n")
+                .append("</td></tr>\n")
+                // Body rows
+                .append("<tr><td style=\"padding:16px 24px;\">\n")
+                .append("<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" ")
+                .append("style=\"border-collapse:collapse;font-family:").append(FONT_SECONDARY)
+                .append(";font-size:14px;\">\n");
+
+                // Subtotal — text-gray-600 (#4b5563) to match store
+        html.append("<tr><td style=\"padding:6px 0;color:#4b5563;\">Subtotal</td>")
+                .append("<td align=\"right\" style=\"padding:6px 0;color:#4b5563;\">")
+                .append("{{{subtotal_amount}}}</td></tr>\n");
+
+        // Shipping (only if present in context) — text-gray-600
+        if (hasShipping) {
+            html.append("<tr><td style=\"padding:6px 0;color:#4b5563;\">")
+                    .append("Frete{{{shipping_service_detail}}}</td>")
+                    .append("<td align=\"right\" style=\"padding:6px 0;color:#4b5563;\">")
+                    .append("{{{shipping_amount}}}</td></tr>\n");
+        }
+
+        // Discount (only if present in context) — text-green-600 font-bold (#059669)
+        if (hasDiscount) {
+            html.append("<tr><td style=\"padding:6px 0;color:#059669;font-weight:bold;\">")
+                    .append("Desconto</td>")
+                    .append("<td align=\"right\" style=\"padding:6px 0;color:#059669;font-weight:bold;\">")
+                    .append("&minus; {{{discount_amount}}}</td></tr>\n");
+        }
+
+        // Total — emphasized with top border: text-gray-800 font-bold text-base (#1f2937 16px bold)
+        html.append("<tr><td colspan=\"2\" style=\"padding:12px 0 0;border-top:1px solid #f3f4f6;\"></td></tr>\n")
+                .append("<tr><td style=\"padding:4px 0;color:#1f2937;font-weight:bold;font-size:16px;\">")
+                .append("Total</td>")
+                .append("<td align=\"right\" style=\"padding:4px 0;color:#1f2937;")
+                .append("font-weight:bold;font-size:16px;\">")
+                .append("{{{total_amount}}}</td></tr>\n")
+                .append("</table>\n");
+
+        // Payment method — text-indigo-600 text-xs (#4f46e5 12px) to match store
+        if (hasPayment) {
+            html.append("<p style=\"margin:16px 0 0;padding:12px 0 0;border-top:1px solid #f3f4f6;")
+                    .append("font-family:").append(FONT_SECONDARY)
+                    .append(";font-size:12px;color:#4f46e5;\">")
+                    .append("<span>Pagamento</span>")
+                    .append("<span style=\"float:right;\">{{{payment_method_label}}}</span></p>\n");
+        }
+
+        // Shipping provider + service — text-gray-500 text-xs (#6b7280 12px) to match store
+        if (hasProvider) {
+            html.append("<p style=\"margin:8px 0 0;font-family:").append(FONT_SECONDARY)
+                    .append(";font-size:12px;color:#6b7280;\">")
+                    .append("<span>Transportadora</span>")
+                    .append("<span style=\"float:right;\">{{{shipping_provider_detail}}}</span></p>\n");
+        }
+
+        html.append("</td></tr>\n</table>\n");
+
+        // Estimated delivery date — green accent box OUTSIDE the card for emphasis
+        if (hasDelivery) {
+            html.append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" ")
+                    .append("style=\"background-color:#f0fdf4;border:1px solid #bbf7d0;")
+                    .append("border-radius:6px;margin:0 0 24px;\">\n")
+                    .append("<tr><td style=\"padding:12px 16px;font-family:").append(FONT_SECONDARY)
+                    .append(";font-size:13px;color:#166534;\">")
+                    .append("\ud83d\ude9a <strong>Previs\u00e3o de entrega:</strong> ")
+                    .append("<strong style=\"font-size:14px;\">{{{estimated_delivery}}}</strong>")
+                    .append("</td></tr></table>\n");
+        }
+
+        return html.toString();
     }
 
     /** Warning/info box for important notices */
@@ -514,8 +793,34 @@ public final class EmailTemplateRenderer {
                 + ";border-radius:4px;margin:20px 0;\">\n"
                 + "<tr><td style=\"padding:12px 16px;font-family:" + FONT_SECONDARY
                 + ";font-size:13px;color:" + AZUL + ";line-height:1.5;\">"
-                + "<strong>\u26a0\ufe0f " + text + "</strong>"
+                + "<strong>! " + text + "</strong>"
                 + "</td></tr>\n"
+                + "</table>\n";
+    }
+
+    /** Hidden preheader span for inbox preview text */
+    private static String buildPreheader(final String text) {
+        String escaped = escapeHtml(text);
+        return "<div style=\"display:none;font-size:1px;color:" + OFF_WHITE
+                + ";line-height:1px;max-height:0px;max-width:0px;opacity:0;"
+                + "overflow:hidden;mso-hide:all;\">"
+                + escaped
+                + "</div>\n";
+    }
+
+    /** Customer support section for footer */
+    private static String buildSupportSection() {
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"center\" "
+                + "style=\"margin:8px auto 8px;\">\n"
+                + "<tr>\n"
+                + "<td style=\"font-family:" + FONT_SECONDARY + ";font-size:11px;"
+                + "color:" + OFF_WHITE + ";opacity:0.85;text-align:center;\">\n"
+                + "Precisa de ajuda?<br>\n"
+                + "<a href=\"mailto:mundodearuanda@gmail.com\" "
+                + "style=\"color:" + DOURADO + ";text-decoration:underline;\">"
+                + "mundodearuanda@gmail.com</a>\n"
+                + "</td>\n"
+                + "</tr>\n"
                 + "</table>\n";
     }
 
@@ -526,30 +831,41 @@ public final class EmailTemplateRenderer {
     }
 
     // -----------------------------------------------------------------------
-    // Order items — product cards for customer emails
+    // Order items — customer product cards (OrderDetailPage-style)
     // -----------------------------------------------------------------------
 
     /**
-     * Builds a list of visual product cards for customer-facing emails,
-     * mirroring the "Produtos Adquiridos" section on the order detail page.
-     * Each card shows the product image, name, color/size, quantity, and price.
+     * Builds a vertical list of customer-facing product rows matching the
+     * "Produtos Adquiridos" section on OrderDetailPage.
+     * Each row shows: square product image, name, color/size, qty, and price.
      *
      * @param items order items to render
-     * @return HTML table-based product cards (empty string if items is null or empty)
+     * @return HTML table with item rows (empty string if items is null or empty)
      */
     public static String buildCustomerItemsHtml(final List<OrderItem> items) {
         if (items == null || items.isEmpty()) {
             return "";
         }
         StringBuilder html = new StringBuilder();
-        for (OrderItem item : items) {
-            html.append(buildCustomerItemCard(item));
+        html.append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" ")
+                .append("style=\"border-collapse:collapse;\">\n");
+        int size = items.size();
+        for (int itemIndex = 0; itemIndex < size; itemIndex++) {
+            html.append(buildCustomerItemRow(items.get(itemIndex)));
+            if (itemIndex < size - 1) {
+                html.append("<tr><td style=\"padding:0;border-bottom:1px solid #f3f4f6;\"></td></tr>\n");
+            }
         }
+        html.append("</table>\n");
         return html.toString();
     }
 
-    /** Builds a single product card row for customer emails */
-    private static String buildCustomerItemCard(final OrderItem item) {
+    /** Builds a single item row matching OrderDetailPage visual model:
+     * image 64x64 with bg #f9fafb and border #e5e7eb, padding 4px around image,
+     * title 14px semibold text-gray-800, details/qty 12px text-gray-400, price 14px bold text-gray-800.
+     * Uses exact Tailwind colors: gray-800 = #1f2937, gray-400 = #9ca3af.
+     */
+    private static String buildCustomerItemRow(final OrderItem item) {
         String itemImage = item.getProductImage() != null ? item.getProductImage() : "";
         String itemName = item.getProductTitle() != null ? item.getProductTitle() : "Produto";
         String itemDetails = itemDetailsLabel(item);
@@ -557,26 +873,44 @@ public final class EmailTemplateRenderer {
         String subtotal = formatCurrency(
                 item.getPrice() != null ? item.getPrice().multiply(java.math.BigDecimal.valueOf(itemQty)) : null);
 
-        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" "
-                + "style=\"margin:0 0 8px;border:1px solid #eeeeee;border-radius:6px;\">\n"
+        return "<tr>\n"
+                + "<td style=\"padding:24px;\">\n"
+                + "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\">\n"
                 + "<tr>\n"
-                + "<td width=\"80\" style=\"padding:10px;\" valign=\"middle\" align=\"center\">\n"
+                + "<td width=\"80\" style=\"padding:0 16px 0 0;vertical-align:middle;\">\n"
+                + "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"64\" height=\"64\" "
+                + "style=\"table-layout:fixed;border:1px solid #e5e7eb;border-radius:4px;"
+                + "background-color:#f9fafb;\">\n"
+                + "<tr><td align=\"center\" valign=\"middle\" "
+                + "style=\"padding:4px;font-size:0;line-height:0;\">\n"
                 + "<img src=\"" + escapeHtml(itemImage) + "\" "
                 + "alt=\"" + escapeHtml(itemName) + "\" "
-                + "width=\"64\" height=\"64\" "
-                + "style=\"display:block;border:1px solid #eeeeee;border-radius:4px;object-fit:contain;\">\n"
+                + "width=\"56\" height=\"56\" "
+                + "style=\"display:block;width:56px;height:56px;object-fit:contain;"
+                + "max-width:56px;max-height:56px;\">\n"
+                + "</td></tr>\n"
+                + "</table>\n"
                 + "</td>\n"
-                + "<td style=\"padding:10px 8px;\" valign=\"middle\">\n"
-                + "<strong style=\"font-size:14px;color:#333333;display:block;margin-bottom:2px;\">"
-                + escapeHtml(itemName) + "</strong>\n"
-                + "<span style=\"font-size:12px;color:#888888;\">" + escapeHtml(itemDetails) + "</span><br>\n"
-                + "<span style=\"font-size:12px;color:#888888;\">Qtd: " + itemQty + "</span>\n"
+                + "<td style=\"padding:0 8px;vertical-align:middle;\">\n"
+                + "<p style=\"margin:0 0 2px;font-family:" + FONT_SECONDARY + ";"
+                + "font-size:14px;font-weight:600;color:#1f2937;line-height:1.3;\">"
+                + escapeHtml(itemName) + "</p>\n"
+                + (itemDetails != null && !itemDetails.isBlank()
+                        ? "<p style=\"margin:0 0 2px;font-family:" + FONT_SECONDARY + ";"
+                                + "font-size:12px;color:#9ca3af;line-height:1.3;\">"
+                                + escapeHtml(itemDetails) + "</p>\n"
+                        : "")
+                + "<p style=\"margin:0;font-family:" + FONT_SECONDARY + ";"
+                + "font-size:12px;color:#9ca3af;line-height:1.3;\">Qtd: " + itemQty + "</p>\n"
                 + "</td>\n"
-                + "<td width=\"100\" style=\"padding:10px;text-align:right;\" valign=\"middle\">\n"
-                + "<strong style=\"font-size:14px;color:#333333;\">" + subtotal + "</strong>\n"
+                + "<td width=\"100\" style=\"padding:0 0 0 8px;vertical-align:middle;text-align:right;\">\n"
+                + "<p style=\"margin:0;font-family:" + FONT_SECONDARY + ";"
+                + "font-size:14px;font-weight:700;color:#1f2937;\">" + subtotal + "</p>\n"
                 + "</td>\n"
                 + "</tr>\n"
-                + "</table>\n";
+                + "</table>\n"
+                + "</td>\n"
+                + "</tr>\n";
     }
 
     // -----------------------------------------------------------------------
@@ -627,7 +961,7 @@ public final class EmailTemplateRenderer {
         String subtotal = formatCurrency(
                 item.getPrice() != null ? item.getPrice().multiply(java.math.BigDecimal.valueOf(rowQty)) : null);
 
-        return "<tr style=\"border-bottom:1px solid #eeeeee;\">\n"
+        return "<tr style=\"border-bottom:1px solid #e5e7eb;\">\n"
                 + "<td style=\"padding:8px 12px;color:#333333;\">\n"
                 + "<strong>" + escapeHtml(itemName) + "</strong>\n"
                 + "<br><span style=\"color:#888888;font-size:11px;\">ID: " + escapeHtml(productId) + "</span>\n"
@@ -646,14 +980,27 @@ public final class EmailTemplateRenderer {
     // -----------------------------------------------------------------------
 
     /**
-     * Section wrapper for customer order items. Renders a "Produtos Adquiridos"
-     * heading and the {{{order_items}}} placeholder that CommunicationService
-     * substitutes with the HTML from {@link #buildCustomerItemsHtml(List)}.
+     * Section wrapper for customer order items. Renders a card container with
+     * "Produtos Adquiridos" heading and the {{{order_items}}} placeholder that
+     * CommunicationService substitutes with the HTML from
+     * {@link #buildCustomerItemsHtml(List)}.
      */
     private static String orderItemsSection() {
-        return "<h3 style=\"margin:20px 0 12px;font-family:" + FONT_PRIMARY + ";color:" + AZUL
-                + ";font-size:16px;font-weight:normal;\">Produtos Adquiridos</h3>\n"
-                + "<div>{{{order_items}}}</div>\n";
+        return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" "
+                + "style=\"margin:20px 0;border:1px solid #e5e7eb;border-collapse:separate;"
+                + "border-radius:6px;overflow:hidden;\">\n"
+                + "<tr>\n"
+                + "<td style=\"padding:16px 24px;background-color:#f9fafb;border-bottom:1px solid #e5e7eb;\">\n"
+                + "<h3 style=\"margin:0;font-family:" + FONT_SECONDARY + ";color:#1f2937;"
+                + "font-size:14px;font-weight:bold;\">\ud83d\udce6 Produtos Adquiridos</h3>\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "<tr>\n"
+                + "<td style=\"padding:0;background-color:#ffffff;\">\n"
+                + "{{{order_items}}}\n"
+                + "</td>\n"
+                + "</tr>\n"
+                + "</table>\n";
     }
 
     /**
@@ -717,17 +1064,33 @@ public final class EmailTemplateRenderer {
      * Used to conditionally include the tracking CTA button.
      */
     private static boolean hasTracking(final Map<String, Object> context) {
-        return context != null && context.containsKey("tracking_url")
-                && context.get("tracking_url") != null
-                && !context.get("tracking_url").toString().isBlank();
+        return hasContextValue(context, "tracking_url");
+    }
+
+    /**
+     * Checks whether the context map contains a non-blank value for the given key.
+     * Safely handles null context and null values.
+     */
+    private static boolean hasContextValue(final Map<String, Object> context, final String contextKey) {
+        return context != null && context.containsKey(contextKey)
+                && context.get(contextKey) != null
+                && !context.get(contextKey).toString().isBlank();
     }
 
     /** Formats a BigDecimal as Brazilian currency (R$ 99,90) */
-    private static String formatCurrency(final java.math.BigDecimal value) {
+    public static String formatCurrency(final java.math.BigDecimal value) {
         if (value == null) {
             return CURRENCY.format(java.math.BigDecimal.ZERO);
         }
         return CURRENCY.format(value);
+    }
+
+    /** Formats a BigDecimal to Brazilian price string without R$ prefix (25,47) */
+    public static String formatPriceWithoutSymbol(final java.math.BigDecimal value) {
+        if (value == null) {
+            return "0,00";
+        }
+        return String.format("%,.2f", value).replace(",", "X").replace(".", ",").replace("X", ".");
     }
 
     /** Builds a label with color and/or size details if present */

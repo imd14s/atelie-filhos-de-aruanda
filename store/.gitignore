@@ -32,5 +32,6 @@ audit_results_*.json
 lint-results*.json
 typecheck_output*.txt
 
-# sitemap (gerado no build)
+# sitemap e llms.txt (gerados no build)
 public/sitemap.xml
+public/llms.txt

@@ -299,7 +299,7 @@ class ProductServiceDDTTest {
 			when(productGateway.fullTextSearch(eq(query), any())).thenReturn(Page.empty());
 			productService.searchProducts(query, p);
 		} else if (catId != null) {
-			when(productGateway.findByCategoryId(eq(catId), any())).thenReturn(Page.empty());
+			when(productGateway.findByActiveTrueAndCategoryId(eq(catId), any())).thenReturn(Page.empty());
 			productService.searchAndFilterProducts(null, catId, null, p);
 		} else {
 			when(productGateway.findByActiveTrue(p)).thenReturn(Page.empty());

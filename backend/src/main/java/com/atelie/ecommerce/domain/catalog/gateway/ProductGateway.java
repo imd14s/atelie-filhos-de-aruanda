@@ -47,6 +47,8 @@ public interface ProductGateway {
 
 	Page<Product> findByCategoryId(UUID categoryId, Pageable pageable);
 
+	Page<Product> findByActiveTrueAndCategoryId(UUID categoryId, Pageable pageable);
+
 	Page<Product> searchAndFilter(String searchTerm, UUID categoryId, BigDecimal minPrice, BigDecimal maxPrice,
 			Boolean active, String stockFilter, Pageable pageable);
 

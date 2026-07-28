@@ -105,8 +105,13 @@ public class ProductPersistenceGateway implements ProductGateway {
 			Boolean active, String stockFilter, Pageable pageable) {
 		return repository
 				.findAll(com.atelie.ecommerce.infrastructure.persistence.product.ProductSpecification
-						.filterProducts(searchTerm, categoryId, stockFilter), pageable)
+						.filterProducts(searchTerm, categoryId, stockFilter, active), pageable)
 				.map(mapper::toDomain);
+	}
+
+	@Override
+	public Page<Product> findByActiveTrueAndCategoryId(UUID categoryId, Pageable pageable) {
+		return repository.findByActiveTrueAndCategoryId(categoryId, pageable).map(mapper::toDomain);
 	}
 
 	@Override

@@ -32,7 +32,7 @@ export function SignaturesPage() {
         storeName: 'Ateliê Filhos de Aruanda',
         whatsapp: '',
         email: '',
-        storeUrl: 'https://www.atelie.com.br',
+        storeUrl: 'https://mundodearuanda.com.br',
         logoUrl: 'https://via.placeholder.com/150',
         motto: 'Arte e Espiritualidade guiando nossos caminhos.'
     });
@@ -73,7 +73,7 @@ const loadSignatures = useCallback(async () => {
             storeName: 'Ateliê Filhos de Aruanda',
             whatsapp: '',
             email: '',
-            storeUrl: 'https://www.atelie.com.br',
+            storeUrl: 'https://mundodearuanda.com.br',
             logoUrl: 'https://via.placeholder.com/150',
             motto: ''
         });

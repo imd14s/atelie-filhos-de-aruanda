@@ -27,7 +27,9 @@ import com.atelie.ecommerce.application.dto.marketing.EmailTemplateRequest;
 import com.atelie.ecommerce.application.dto.marketing.EmailTemplateRequest.Create;
 import com.atelie.ecommerce.application.dto.marketing.EmailTemplateRequest.Update;
 import com.atelie.ecommerce.application.dto.marketing.EmailTemplateResponse;
+import com.atelie.ecommerce.application.dto.marketing.PreviewDraftRequest;
 import com.atelie.ecommerce.application.service.marketing.EmailTemplateService;
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 
 /** Controller para gerenciamento de templates de e-mail de marketing e automacao. */
@@ -54,6 +56,18 @@ public class EmailTemplateController {
             @PathVariable UUID id,
             @RequestParam(required = false) Map<String, String> allParams) {
         String html = templateService.renderPreview(id, allParams);
+        return ResponseEntity.ok(html);
+    }
+
+    @GetMapping(value = "/default-html/{type}", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> getDefaultHtml(@PathVariable AutomationType type) {
+        String html = templateService.getDefaultContentForType(type);
+        return ResponseEntity.ok(html);
+    }
+
+    @PostMapping(value = "/preview-draft", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> previewDraft(@Validated @RequestBody PreviewDraftRequest request) {
+        String html = templateService.renderDraft(request.automationType(), request.content(), request.signatureId());
         return ResponseEntity.ok(html);
     }
 

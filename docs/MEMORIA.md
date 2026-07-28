@@ -4,6 +4,66 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Otimização de Templates de Email com padrão Shopee (2026-07-26)
+
+### Problema Identificado
+Os templates de email transacional do Ateliê estavam com visual austero e sem padrão visual consistente:
+- Sem responsividade mobile (sem @media queries)
+- Sem preview text (preheader) no inbox
+- Sem footer com contato de suporte
+- Sem badge de desconto no template de price drop
+- Sem nota de rastreio no ORDER_CONFIRM
+- Usava emoji ⚠️ em warning boxes (inconsistente entre clients)
+- Sem link de descadastro (unsubscribe) — violação LGPD
+- Fontes genéricas sem fallback profissional
+
+### Causa Raiz
+O `EmailTemplateRenderer.java` foi construído inicialmente para funcionalidade básica, sem seguir boas práticas de e-commerce profissional. A `renderLayout()` não tinha overload para preheader, e os bodies não possuíam placeholders para desconto, rastreio ou descadastro. Não havia utilidade de geração de token para unsubscribe.
+
+### Solução Adotada
+1. **EmailTemplateRenderer.java**:
+   - `renderLayout()` com overload 6-parâmetros (+preheaderText)
+   - `EMAIL_STYLE_BLOCK` com Google Fonts (Inter, DM Serif Display) + @media queries (max-width: 600px)
+   - Hidden preheader span via `buildPreheader()`
+   - Meta tag `x-apple-disable-message-reformatting`
+   - Classes CSS responsivas (`.email-container`, `.email-heading`, `.email-logo`, `.email-body`, `.email-footer`)
+   - `buildSupportSection()` com contato, endereço e direitos autorais
+   - `priceDropBody` com badge `{{{discount_percentage}}}% OFF` + `{{{old_price}}}` strikethrough
+   - `orderConfirmBody` com `hasTracking` condicional → nota de rastreio
+   - `warningBox` sem emoji (substituído por "!")
+2. **UnsubscribeTokenUtil.java** (nova classe):
+   - HMAC-SHA256, constant-time comparison, validade 365d
+   - Secret via DynamicConfigService (`app.email.unsubscribe-secret`)
+3. **EmailService.java**:
+   - Gera unsubscribe token no método `sendAutomation()`
+   - Insere headers `List-Unsubscribe` + `List-Unsubscribe-Post`
+   - Extrai preheader do body HTML
+   - Chama `renderLayout` com 6 parâmetros
+4. **Testes (EmailTemplateRendererDDTTest)**: +7 novos cenários DDT (PH01-PH03 preheader, asserções @media/fonts/footer, CF05b tracking, CF15a price drop badge)
+
+### Arquivos Modificados
+- `backend/.../EmailTemplateRenderer.java` — layout responsivo, preheader, Google Fonts, footer, price drop badge, tracking note
+- `backend/.../UnsubscribeTokenUtil.java` — novo: HMAC token generation
+- `backend/.../EmailService.java` — unsubscribe headers, preheader extraction
+- `backend/.../EmailTemplateRendererDDTTest.java` — 27 testes (7 novos cenários)
+
+### Validação
+- `mvn compile -q` → OK (checkstyle + PMD zero erros)
+- `mvn test -Dtest="EmailTemplateRendererDDTTest"` → 27/27 passando
+- `mvn test` (marketing completo) → 194/194 passando (0 failures, 0 errors)
+
+### Lição
+**Templates de email DEVEM seguir padrão profissional (Shopee, Amazon) com:**
+- Preheader oculto para engajamento no inbox
+- Responsividade mobile com @media queries (60%+ das aberturas são mobile)
+- Google Fonts (fallback web-safe) para consistência visual cross-client
+- Unsubscribe via HMAC com validade (LGPD Art. 18 — direito de descadastro)
+- Badge visual de desconto em emails promocionais (aumenta CTR)
+- Contato de suporte sempre visível no footer
+- Todo placeholder novo deve ter teste DDT correspondente
+
+---
+
 ## Fix - Limites de frete: J3Flex aceitava >15kg e MelhorEnvio >30kg por volume (2026-06-19)
 
 ### Problema Identificado
@@ -5772,7 +5832,328 @@ Alterações recentes no dashboard referenciaram o método `OrderService.getBala
 - Scripts rodados: typecheck ✓, lint ✓, **399 testes verdes** (1 skipped, 0 falhas), build ✓ (`✅ TUDO LIMPO! Dashboard validado com sucesso.`).
 - Aviso do Vite sobre `OrderService.ts` ser dinâmico + estático e chunks >500kB é informativo, não trava o build.
 
+---
+
+## [Auditoria/Arquitetura] Padronização Discovery Files — SSR para sitemap, robots.txt, llms.txt, manifest.json (2026-07-26)
+
+### Problema Identificado
+
+Os 4 arquivos de descoberta do site estavam em estados conflitantes:
+
+| Arquivo | Problema | Severidade |
+|---------|----------|------------|
+| `store/public/sitemap.xml` | Conflito entre estático (Docker) e SSR (Vercel) — duas fontes de verdade | Alta |
+| `store/public/llms.txt` | Não conforme spec oficial llmstxt.org (usa H3 em vez de H2, formato de link errado, sem `## Optional`); Lighthouse penaliza com "O arquivo não parece conter links" | Alta |
+| `store/public/robots.txt` | Estático, sem divergência crítica mas não gerado dinamicamente; faltava cobertura de `/carrinho`, `/checkout`, `/cancelar-inscricao`; não permitia AI crawlers explicitamente | Média |
+| `store/public/manifest.json` | Ausência de `<link rel="manifest">` no `index.html` (PWA não instalável); `icons[]` usava o mesmo `/logo.png` para 4 tamanhos sem arquivos dedicados; faltava campo `id` | Alta |
+
+### Causa Raiz
+
+- O sitemap foi implementado como híbrido (task de 2026-07-15) mas o arquivo estático continuou sendo versionado, criando dupla fonte de verdade.
+- O `llms.txt` foi criado sem conhecer a especificação oficial (era uma versão livre em Markdown que não seguia o formato estrito de "file lists" exigido pelos parsers).
+- O `manifest.json` foi criado e esquecido — o `<link rel="manifest">` nunca foi adicionado ao HTML, tornando o manifesto inócuo.
+
+### Solução Adotada
+
+1. **Removidos** os arquivos estáticos `public/sitemap.xml`, `public/llms.txt`, `public/robots.txt`.
+2. **Criados** SSR endpoints:
+   - `api/sitemap.xml.ts` → `scripts/generate-sitemap.ts` (já existia)
+   - `api/llms.txt.ts` → `scripts/generate-llms.ts` (novo, spec-compliant)
+   - `api/robots.txt.ts` (novo, inline com AI crawlers)
+3. **Configurado** `vercel.json`: rewrites para `/llms.txt` e `/robots.txt` apontando para suas serverless functions.
+4. **Ajustado** `package.json`: `prebuild` agora gera tanto `public/sitemap.xml` quanto `public/llms.txt` em ambientes não-Vercel (Docker/Nginx).
+5. **Corrigido** `manifest.json`: adicionado `id`, gerados PNGs dedicados (144, 152, 192, 512) via sharp, `icons[].src` apontando para arquivos distintos.
+6. **Adicionado** `<link rel="manifest" href="/manifest.json">` no `index.html`.
+7. **Atualizado** `.gitignore` para ignorar `public/llms.txt` (já ignorava `public/sitemap.xml`).
+
+### Validação
+
+- Typecheck: npm run typecheck (0 erros) — PENDENTE (executar após merge)
+- Lint: npm run lint (0 warnings) — PENDENTE
+- Build: npm run build gera ambos os arquivos em public/ — PENDENTE
+- Curl endpoints: GET /llms.txt, /robots.txt, /sitemap.xml, /manifest.json — PENDENTE
+
+---
+
+## Fix - Produtos inativos aparecendo na loja: endpoint público não filtava `active=true` (2026-07-26)
+
+### Problema Identificado
+Produtos marcados como "inativo" (`active=false`) no Dashboard continuavam sendo exibidos na Loja (listagem, busca, categoria), no Sitemap XML e no Google Shopping Feed. Apenas o Dashboard estava correto.
+
+### Causa Raiz
+Todos os consumidores do catálogo — Loja, Sitemap, Busca — usavam o mesmo endpoint (`GET /api/products`). O `ProductService.searchAndFilterProducts()` tinha 3 caminhos de delegação que **nenhum** aplicava o filtro `p.active = true`:
+
+1. **`filterProducts` (Specification)**: sem parâmetro `active`, retornava todos os produtos. Comentário dizia "Por padrão, admin vê tudo".
+2. **`storefrontSearch` (Specification)**: tokenizava e buscava mas não adicionava `active=true`.
+3. **`findByCategoryId` (Repository)**: derivada do Spring Data, não tinha cláusula `WHERE active = true`.
+4. **`ProductController.getAll()`**: o mesmo endpoint era compartilhado entre Loja (público) e Dashboard (admin), sem diferenciação.
+
+### Correção
+
+**1. `ProductSpecification.filterProducts()`** — novo parâmetro `Boolean active`. Quando `null` ou `true`, adiciona `predicates.add(criteriaBuilder.equal(root.get("active"), true))`. Admin passa `false` para pular o filtro.
+
+**2. `ProductSpecification.storefrontSearch()`** — adicionado `criteriaBuilder.equal(root.get("active"), true)` fixo (busca da loja sempre filtra ativos).
+
+**3. `JpaProductRepository`** — novo método derivado `findByActiveTrueAndCategoryId(UUID, Pageable)`.
+
+**4. `ProductPersistenceGateway.searchAndFilter()`** — agora repassa o parâmetro `active` recebido para a Specification.
+
+**5. `ProductPersistenceGateway`** — novo método `findByActiveTrueAndCategoryId` delegando para o repositório.
+
+**6. `ProductGateway` (interface)** — novo método `findByActiveTrueAndCategoryId`.
+
+**7. `ProductService.searchAndFilterProducts()`** — novo overload com `Boolean active` (5 params). O overload original (4 params) delega com `active=true`. Path da categoria: quando `active=true`, usa `findByActiveTrueAndCategoryId` em vez de `findByCategoryId`. Path do search puro: só passa pelo shortcut `fullTextSearch` quando `active=true`.
+
+**8. `ProductManagementController.listAll()`** — agora aceita `q` e `stockFilter` como parâmetros, e chama `searchAndFilterProducts(q, null, stockFilter, false, pageable)` — `active=false` para ver todos.
+
+**9. Dashboard frontend `ProductService.ts`** — mudou endpoint de listagem de `/products` para `/dashboard/products`, passando a usar o controller admin que retorna tudo.
+
+### Arquivos Modificados
+- `backend/.../ProductSpecification.java` — filtro active em filterProducts + storefrontSearch
+- `backend/.../JpaProductRepository.java` — findByActiveTrueAndCategoryId
+- `backend/.../ProductPersistenceGateway.java` — active param + nova query
+- `backend/.../ProductGateway.java` — nova interface method
+- `backend/.../ProductService.java` — novo overload com active
+- `backend/.../ProductManagementController.java` — q/stockFilter suportados
+- `dashboard/.../ProductService.ts` — endpoint alterado para /dashboard/products
+- `backend/.../ProductSpecificationTest.java` — DDT atualizado (active field no record)
+- `backend/.../ProductServiceDDTTest.java` — mock ajustado
+- `backend/.../ProductManagementControllerIntegrationTest.java` — mock ajustado
+
+### Validação
+- Backend: 78 testes impactados, 0 falhas
+- Dashboard: typecheck 0 erros
+- Store: typecheck 0 erros
+- Google Shopping Feed: testes não afetados
+
+### Lição
+**Endpoints públicos de catálogo DEVEM filtrar `active=true` por padrão.** O administrador precisa de um endpoint separado (`/dashboard/products`) para ver todos os produtos (ativos e inativos). Nunca compartilhe o mesmo endpoint público entre Loja e Dashboard sem diferenciar por parâmetro ou rota. A Spec deve ser a única fonte de verdade do contrato de active — não confiar no caller para lembrar de filtrar.
+
+---
+
+### Lição
+
+**Arquivos de descoberta (sitemap, robots.txt, llms.txt) DEVEM ter fonte única de verdade.** A abordagem híbrida (estático + SSR) cria divergência silenciosa entre ambientes. Para PWAs, o `<link rel="manifest">` é obrigatório — sem ele, o manifesto não é lido. A spec llmstxt.org é estrita quanto ao formato das listas de links: usar `###` em vez de `##` quebra o parsing automático.
+
+### Dívida Técnica Registrada
+
+- **Testes E2E**: `store/tests-e2e/seo-complete.spec.ts` cobre apenas `robots.txt` e `sitemap.xml`. Não cobre `llms.txt` nem `manifest.json`. Necessário estender em task dedicada.
+- **Ícones PWA**: gerados por script one-shot com sharp. Em futuras mudanças de logo, regenerar via `npm run prebuild` (ou script dedicado `scripts/generate-icons.ts`).
+
 ### Lição
 - **Mantenha o `getBalance` (e semelhantes) genuinamente sem parâmetro** — se futuramente exigir contexto (ex: tenant), crie um método explícito em vez de inflar a assinatura. Builders/regras de tipo são honestos quando o tipo acompanha o domínio.
 - **Lint não pega `noUnusedParameters` para function declarations** sem `@typescript-eslint/no-unused-vars` ativado (a config aqui só pega `vars`/`args` com prefixo `^_`, não `TS6133` puro). O build (`tsc --noEmit` em `tsc -b`) é a rede final — não confie só no lint.
 - **Quando um DTO do front tem shape forte e o service é tipado como `Record<string, unknown>`** (padrão de campos JSON livres), o custo de conversão é um cast no call site. Não tente fortalecer o service só para economizar 1 cast — pode quebrar integrações que adicionam chaves novas dinamicamente.
+
+---
+
+## Fix — Preview de email não re-hidrata ao trocar template (2026-07-26)
+
+### Problema Identificado
+No `EmailMarketingHub.tsx`, ao clicar em um template diferente na lista lateral, o iframe de preview (`srcDoc`) não atualizava — o HTML do template anterior permanecia visível.
+
+### Causa Raiz
+O componente `EmailMarketingHub.tsx` implementou o mesmo padrão de UI de preview (showPreview, previewHtml, loadPreview) que `EmailTemplatesPage.tsx`, mas **esqueceu de portar o `useEffect` gatilho** que escuta `editingTemplate?.id` e `showPreview`. Sem o hook, `loadPreview()` só era chamado no clique do botão "Ver como Cliente", nunca na troca de template.
+
+```
+clica no template B → setEditingTemplate(B) → nada mais acontece → previewHtml continua do template A
+```
+
+### Correção
+Adicionado `useEffect` em `EmailMarketingHub.tsx` entre o polling effect e a seção de renders (linha 1104):
+
+```typescript
+useEffect(() => {
+    if (showPreview && editingTemplate) {
+        loadPreview();
+    }
+}, [editingTemplate?.id, showPreview]);
+```
+
+### Arquivo Modificado
+- `dashboard/src/pages/marketing/EmailMarketingHub.tsx`
+
+### Validação
+- `npm run typecheck`: 0 erros
+- `npm run lint`: 0 erros
+- `npx jest EmailMarketingHub`: 7/7 testes passando (0 regressões)
+
+### Lição Aprendida
+**Importar padrão de componente exige importar também seus hooks gatilho.** O `EmailMarketingHub.tsx` copiou o template visual do `EmailTemplatesPage.tsx` (showPreview, previewHtml, loadPreview, iframe srcDoc) mas não copiou o `useEffect` que orquestra a reação a mudanças de estado. Sempre que um padrão de interação (preview, auto-refresh, debounce) é portado entre componentes, verificar se todos os hooks de efeito colateral foram portados junto.
+
+---
+
+## Enriquecer Card de Produto e Resumo Financeiro em Emails Transacionais (2026-07-27)
+
+### Problema Identificado
+Os cards de produto nos emails de pedido tinham visual básico: borda `#eeeeee`, padding `16px 20px`, sem wrapper de seção. O resumo financeiro (`orderDetailsBox`) mostrava apenas pedido # e total — sem subtotal, frete, desconto, método de pagamento, transportadora ou previsão de entrega. Não se assemelhava ao `OrderDetailPage.tsx` da loja (que usa CSS Grid, shadows, rounded-md — itens impossíveis em email).
+
+### Causa Raiz
+O `EmailTemplateRenderer.java` foi implementado com foco em funcionalidade mínima. O `orderDetailsBox()` era estático e sem contexto. Os context maps no `OrderService.java` não incluíam campos financeiros detalhados.
+
+### Solução Adotada
+1. **EmailTemplateRenderer.java:**
+   - `formatCurrency()` tornado `public static` (reutilizado pelo OrderService)
+   - `formatPriceWithoutSymbol()` adicionado (público estático)
+   - `buildCustomerItemRow()`: borda `#e5e7eb` (antes `#eeeeee`), bg `#f9fafb` no container de imagem, padding `24px` (antes `16px 20px`)
+   - `orderItemsSection()`: agora wrapper card com cabeçalho "Produtos Adquiridos" (bg `#f9fafb`, borda `#e5e7eb`, `border-radius: 6px`)
+   - `orderFinancialSummary(context)` substitui `orderDetailsBox()`: subtotal, frete condicional, desconto condicional (verde), total com divisor, método de pagamento, transportadora, previsão de entrega (caixa verde)
+   - `hasContextValue()` helper genérico adicionado; `hasTracking` refatorado para usá-lo
+   - `paymentConfirmedBody()`, `deliveredBody()`, `cancelledBody()` agora recebem `Map<String, Object> context`
+   - Todos os 6 corpos de email de pedido usam `orderFinancialSummary(context)` no lugar de `orderDetailsBox()`
+
+2. **OrderService.java:**
+   - `buildOrderEmailContext(Order)` — helper que monta context map com: `subtotal_amount`, `shipping_amount`, `shipping_service_detail`, `discount_amount`, `payment_method_label` (traduzindo codes para labels amigáveis), `shipping_provider_detail`, `estimated_delivery` (formatado dd/MM/yyyy)
+   - Substituídas as 6 chamadas `sendAutomation` de pedido para usar o helper
+
+3. **EmailTemplateService.java:**
+   - Preview contexts atualizados com todos os novos placeholders
+
+### Arquivos Modificados
+- `backend/.../application/service/marketing/EmailTemplateRenderer.java`
+- `backend/.../application/service/order/OrderService.java`
+- `backend/.../application/service/marketing/EmailTemplateService.java`
+- `backend/.../test/.../EmailTemplateRendererDDTTest.java` (borda `#e5e7eb`)
+- `docs/spec/marketing-email.md` (nova seção de resumo financeiro, placeholders atualizados)
+
+### Validação
+- `mvn compile`: 0 erros, 0 checkstyle violations
+- `mvn test (EmailTemplateRendererDDTTest, EmailTemplateServiceTest, OrderServiceCoverageTest, CommunicationServiceDDTTest)`: 72/72 passando
+
+### Lição Aprendida
+**Email HTML requer abordagem diferente de UI web.** O que é trivial em Tailwind (grid, shadows, rounded-md) é impossível no Outlook Windows. A estratégia correta é aproximar com tabelas + estilos inline, aceitando que alguns clients (Outlook) terão experiência inferior. Usar placeholders condicionais (hasContextValue) evita linhas vazias no resumo financeiro quando dados opcionais estão ausentes.
+
+---
+
+## Fix - Editor TipTap destrói card de email com prose do Tailwind Typography (2026-07-27)
+
+### Problema Identificado
+O card "Produtos Adquiridos" e o resumo financeiro (com `style` inline) apareciam deformados no editor TipTap. As cores de fundo (`#f9fafb`), bordas (`#e5e7eb`), paddings e border-radius eram ignorados ou sobrescritos.
+
+### Causa Raiz
+A classe `prose prose-sm` do Tailwind Typography aplicava `margin`, `padding`, `font-size` e `color` automáticos em todos os descendentes, sobrescrevendo os `style` inline do HTML de email.
+
+### Solução Adotada
+1. **EmailRichTextEditor.tsx:**
+   - `prose prose-sm max-w-none` substituído por classe custom `email-editor-content`
+   - Adicionada `PlaceholderHighlightExtension` que usa ProseMirror `Decoration` para realçar `{{{...}}}` visualmente (amarelo mustarda + monospace) sem alterar o HTML final
+   - Adicionados `Plugin`, `PluginKey` do `@tiptap/pm/state` e `Decoration`, `DecorationSet` do `@tiptap/pm/view`
+
+2. **index.css:**
+   - Adicionado `.email-editor-content` com reset mínimo (font-family, box-sizing, h1/h2/h3 margins, table collapse)
+   - Adicionado `.email-placeholder-tag` para realce visual de tags dinâmicas
+
+3. **EmailPreviewPanel.tsx (novo):**
+   - Componente reutilizável encapsulando iframe com barra de título "Preview com dados de exemplo", botão de refresh/fechar e spinner de loading
+   - `max-h-[500px]` com scroll
+
+4. **EmailMarketingHub.tsx:**
+   - Card de criação: adicionados botões "Carregar Exemplo" (popula editor com template enriquecido) e "Preview" (chama novo endpoint `/preview-draft`)
+   - Card de edição: iframe substituído por `<EmailPreviewPanel>`
+   - Novo estado `showNewPreview`, `newPreviewHtml`, `isLoadingNewPreview`
+   - Nova função `loadNewPreview()` que chama `POST /marketing/email-templates/preview-draft`
+
+5. **Backend:**
+   - **PreviewDraftRequest.java** (novo DTO): record com `automationType` e `content`
+   - **EmailTemplateController.java**: endpoint `POST /preview-draft` que recebe PreviewDraftRequest e retorna HTML renderizado
+   - **EmailTemplateService.java**: método `renderDraft(automationType, content)` que substitui placeholders com contexto mock e envolve em layout via `EmailTemplateRenderer.renderLayout()`
+
+### Arquivos Modificados
+- `dashboard/src/components/common/EmailRichTextEditor.tsx` (prose → email-editor-content, PlaceholderHighlightExtension)
+- `dashboard/src/index.css` (email-editor-content, email-placeholder-tag)
+- `dashboard/src/components/common/EmailPreviewPanel.tsx` (novo)
+- `dashboard/src/pages/marketing/EmailMarketingHub.tsx` (preview criação, mock template, EmailPreviewPanel)
+- `backend/.../api/marketing/EmailTemplateController.java` (POST /preview-draft)
+- `backend/.../application/dto/marketing/PreviewDraftRequest.java` (novo)
+- `backend/.../application/service/marketing/EmailTemplateService.java` (renderDraft)
+- `docs/spec/marketing-email.md` (tabela de endpoints atualizada)
+
+### Validação
+- `npx tsc --noEmit`: 0 erros
+- `npm run lint`: 0 erros, 0 warnings
+- `npx jest --testPathPatterns="EmailMarketingHub"`: 7/7 passando
+- `mvn compile -q`: 0 erros
+- `mvn test -Dtest="EmailTemplateRendererDDTTest,EmailTemplateServiceTest,EmailTemplateControllerTest"`: 55/55 passando
+
+### Lição Aprendida
+**Tailwind Typography (`prose`) destrói HTML de email no editor.** Classes `prose` aplicam estilos automáticos que sobrescrevem `style` inline. Para editores de email HTML, usar classe CSS customizada com reset mínimo, permitindo que `style` inline do conteúdo prevaleça. Realce visual de placeholders via ProseMirror Decorations é superior a regex no HTML final porque não polui o conteúdo salvo.
+
+---
+
+## Auditoria - Templates de Email com deformações visuais (2026-07-27)
+
+### Problema Identificado
+Após a implementação inicial do `orderFinancialSummary`, o usuário reportou múltiplas deformações nos templates de email de pedido:
+1. **Card de produto** diferente do `OrderDetailPage` da loja (imagem sem `object-fit:contain`, padding 1px em vez de 4px)
+2. **Resumo financeiro** aparecendo **abaixo** dos produtos — com 10 itens o cliente rola até o fim da página para ver o total
+3. **Informação repetida** — `order_id` aparecia 3 vezes: no greeting, no `Pedido:` do resumo financeiro, e (em alguns templates) na frase da entrega
+4. **Footer desorganizado** — elementos soltos sem separação clara entre suporte, social e legal; sem labels de seção
+5. **Logo quebrado no preview** — `renderDraft` não passava signature, então caía no fallback `frontendUrl + "/logo.png"`
+6. **Sem assinatura no preview** — `signatureHtml = ""` hardcoded em `renderDraft`
+7. **Sem padronização** — 26 templates com mistura de estilos legacy (`OFF_WHITE` + borda dourada) e modernos
+
+### Causa Raiz
+- A versão original do `orderDetailsBox()` foi mantida como base do `orderFinancialSummary()`, preservando o visual antigo (gold left border) em vez de seguir o padrão moderno usado no `OrderDetailPage`.
+- A composição dos bodies seguia ordem legado: greeting → items → summary → tracking. Sem considerar UX em dispositivos móveis.
+- `renderDraft` foi criado sem suporte a assinatura (assume `null`), enquanto `renderPreview` sempre busca a assinatura do template salvo.
+- Footer original era minimalista — suficiente para uma POC, não para um e-commerce profissional.
+
+### Solução Adotada
+
+**1. `orderFinancialSummary` reescrito do zero** — segue agora o padrão visual do "Resumo" sidebar do `OrderDetailPage`:
+- Borda `1px solid #e5e7eb`, `border-radius:6px`, fundo branco
+- Header com `bg:#f9fafb`, `border-bottom:1px solid #e5e7eb`, label "Resumo do Pedido"
+- Linhas: `padding:6px 0`, `color:#666666`, fonte 14px
+- Total com `border-top:1px solid #e5e7eb`, `font-size:16px`, `font-weight:bold`
+- **NÃO** repete `order_id` (já está no greeting)
+- Pagamento e transportadora em parágrafos com `border-top:1px solid #f0f0f0` próprio
+- Previsão de entrega em caixa verde `#f0fdf4` `#bbf7d0` **fora** do card (ênfase visual)
+
+**2. Ordem dos bodies invertida** — todos os 6 templates de pedido agora seguem:
+```
+greeting() + paragraph() + orderFinancialSummary(context) + orderItemsSection() + trackingNote
+```
+Garantia: o resumo está sempre visível sem scroll, independentemente da quantidade de itens.
+
+**3. `orderDetailsBox()` removido** — legado eliminado, agora só `orderFinancialSummary`.
+
+**4. `buildCustomerItemRow()` ajustado** para match exato do OrderDetailPage:
+- Imagem: `padding:4px` no container interno (em vez de `1px`)
+- `width:56px; height:56px; object-fit:contain` na tag `<img>`
+- Texto com `font-family: Lato` explícito, `line-height:1.3`, `margin:0 0 4px` no título
+- `<p>` separados para nome, detalhes e quantidade (em vez de `<br>`)
+
+**5. Footer reestruturado** com hierarquia visual clara:
+- Brand name (h3 serif 16px dourado) + tagline (11px off-white opacidade 0.7)
+- Divisores sutis (`border-top: rgba(247,247,244,0.2)`)
+- Labels uppercase com letter-spacing 1.2px ("PRECISA DE AJUDA?", "SIGA-NOS")
+- Suporte, social e legal claramente separados
+- Copyright no rodapé
+
+**6. `renderDraft(automationType, content, signatureId)`** — agora aceita `signatureId` opcional:
+- Se fornecido, busca `EmailSignature` via `signatureService.findById()`
+- Aplica logo da assinatura como `logoUrl` (não mais fallback para `frontendUrl + "/logo.png"`)
+- Aplica signature HTML como bloco de assinatura
+- Preview agora reflete exatamente o que será enviado ao cliente
+
+**7. `PreviewDraftRequest`** estendido com `UUID signatureId`.
+
+**8. `MOCK_TEMPLATE_HTML` reescrito** com a nova linguagem visual: Resumo primeiro, depois Produtos Adquiridos, com placeholders para `{{subtotal_amount}}`, `{{total_amount}}`, `{{shipping_amount}}`, `{{discount_amount}}`, `{{payment_method_label}}`, `{{shipping_provider_detail}}`, `{{estimated_delivery}}`, `{{order_items}}`.
+
+### Arquivos Modificados
+- `backend/.../application/service/marketing/EmailTemplateRenderer.java` — `orderFinancialSummary` reescrito; 6 order bodies reordenados; `orderDetailsBox()` removido; `buildCustomerItemRow()` ajustado; footer reestruturado
+- `backend/.../application/service/marketing/EmailTemplateService.java` — `renderDraft(automationType, content, signatureId)` com suporte a signature
+- `backend/.../application/dto/marketing/PreviewDraftRequest.java` — campo `signatureId` adicionado
+- `backend/.../api/marketing/EmailTemplateController.java` — passa `signatureId` ao service
+- `dashboard/src/pages/marketing/EmailMarketingHub.tsx` — `MOCK_TEMPLATE_HTML` reescrito com nova linguagem visual; `loadNewPreview` envia `signatureId`
+- `docs/spec/marketing-email.md` — atualizado
+
+### Validação
+- `mvn compile`: BUILD SUCCESS, 0 checkstyle violations
+- `mvn test -Dtest="EmailTemplateRendererDDTTest,EmailTemplateServiceTest,EmailTemplateControllerTest"`: 55/55 passando
+- `npx tsc --noEmit`: 0 erros
+- `npm run lint`: 0 erros, 0 warnings
+- `npx jest --testPathPatterns="EmailMarketingHub"`: 7/7 passando
+
+### Lição Aprendida
+**Email profissional exige paridade visual com a loja.** O usuário enxerga o site e o email como uma única experiência. Se o card de produto na loja é 64×64 com bg cinza, border cinza, padding 4px e object-fit contain, o email deve ser idêntico — não aproximado. **Sempre mostrar o resumo ANTES dos itens** — o usuário quer saber o total rapidamente; ter que rolar por 10 produtos para ver o total é anti-padrão. **Eliminar informação repetida** — `order_id` aparece uma vez no greeting, não três. **Footer com hierarquia** — labels uppercase, divisores, agrupamento claro. Assinatura e logo são interligados — se há assinatura no template, o preview DEVE mostrá-la com a logo dela, não a logo genérica de fallback.

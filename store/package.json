@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "tsx scripts/generate-sitemap.ts",
+    "prebuild": "tsx scripts/generate-sitemap.ts && tsx scripts/generate-llms.ts",
     "build": "vite build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -59,6 +59,7 @@
     "jest-environment-jsdom": "30.3.0",
     "jsdom": "28.0.0",
     "postcss": "8.5.6",
+    "sharp": "0.35.3",
     "sitemap": "9.0.1",
     "tailwindcss": "4.1.18",
     "ts-jest": "29.4.6",

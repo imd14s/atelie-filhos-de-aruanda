@@ -99,48 +99,50 @@ class ProductSpecificationTest {
 		entityManager.persistAndFlush(p4);
 	}
 
-	record SearchCase(String description, String query, String stockFilter, List<String> expectedNames) {
+	record SearchCase(String description, String query, String stockFilter, Boolean active, List<String> expectedNames) {
 	}
 
 	static Stream<SearchCase> searchMatrix() {
 		return Stream.of(
 				// --- Caminhos Felizes ---
-				new SearchCase("Busca simples minúscula", "vela", null, List.of("Vela de 7 Dias")),
-				new SearchCase("Busca palavra inteira com acento (no DB tem acento)", "exú", null,
+				new SearchCase("Busca simples minúscula", "vela", null, null, List.of("Vela de 7 Dias")),
+				new SearchCase("Busca palavra inteira com acento (no DB tem acento)", "exú", null, null,
 						List.of("Tridente de Exú")),
-				new SearchCase("Busca palavra base sem acento (no DB tem acento)", "exu", null,
+				new SearchCase("Busca palavra base sem acento (no DB tem acento)", "exu", null, null,
 						List.of("Tridente de Exú")),
-				new SearchCase("Busca com múltiplos tokens (AND)", "vela 7", null, List.of("Vela de 7 Dias")),
+				new SearchCase("Busca com múltiplos tokens (AND)", "vela 7", null, null, List.of("Vela de 7 Dias")),
 
 				// --- Edge Cases / Borders ---
-				new SearchCase("Query null retorna todos (ativos e inativos para admin)", null, null,
-						List.of("Vela de 7 Dias", "Tridente de Exú", "Incenso Inativo", "Produto com Variação Inativa")),
-				new SearchCase("Query vazia retorna todos", "", null,
+				new SearchCase("Query null retorna apenas ativos", null, null, null,
+						List.of("Vela de 7 Dias", "Tridente de Exú", "Produto com Variação Inativa")),
+				new SearchCase("Query vazia retorna apenas ativos", "", null, null,
+						List.of("Vela de 7 Dias", "Tridente de Exú", "Produto com Variação Inativa")),
+				new SearchCase("Query null com active=false retorna todos (admin)", null, null, false,
 						List.of("Vela de 7 Dias", "Tridente de Exú", "Incenso Inativo", "Produto com Variação Inativa")),
 
 				// --- Proteção contra Falsos Positivos (1-2 caracteres) ---
-				new SearchCase("Query com 1 caractere não retorna nada", "a", null, List.of()),
-				new SearchCase("Query com 2 caracteres não retorna nada", "ab", null, List.of()),
+				new SearchCase("Query com 1 caractere não retorna nada", "a", null, null, List.of()),
+				new SearchCase("Query com 2 caracteres não retorna nada", "ab", null, null, List.of()),
 
 				// --- Injeções / Curingas SQL ---
-				new SearchCase("Proteção contra LIKE wildcard %", "%", null, List.of()),
-				new SearchCase("Proteção contra LIKE wildcard _", "_", null, List.of()),
+				new SearchCase("Proteção contra LIKE wildcard %", "%", null, null, List.of()),
+				new SearchCase("Proteção contra LIKE wildcard _", "_", null, null, List.of()),
 
 				// --- Filtros de Estoque ---
-				new SearchCase("StockFilter = out", null, "out", List.of("Tridente de Exú")),
-				new SearchCase("StockFilter = low", null, "low", List.of("Vela de 7 Dias")),
-				new SearchCase("Variante inativa com estoque baixo não deve aparecer no filtro", null, "low", List.of("Vela de 7 Dias")),
+				new SearchCase("StockFilter = out", null, "out", null, List.of("Tridente de Exú")),
+				new SearchCase("StockFilter = low", null, "low", null, List.of("Vela de 7 Dias")),
+				new SearchCase("Variante inativa com estoque baixo não deve aparecer no filtro", null, "low", null, List.of("Vela de 7 Dias")),
 				
 				// --- Filtros Combinados (DDT Avançado) ---
-				new SearchCase("Busca 'vela' + low stock", "vela", "low", List.of("Vela de 7 Dias")),
-				new SearchCase("Busca 'tridente' + out of stock", "tridente", "out", List.of("Tridente de Exú")));
+				new SearchCase("Busca 'vela' + low stock", "vela", "low", null, List.of("Vela de 7 Dias")),
+				new SearchCase("Busca 'tridente' + out of stock", "tridente", "out", null, List.of("Tridente de Exú")));
 	}
 
-	@ParameterizedTest(name = "[{index}] {0} - q=''{1}'', stock=''{2}''")
+	@ParameterizedTest(name = "[{index}] {0} - q=''{1}'', stock=''{2}'', active={3}")
 	@MethodSource("searchMatrix")
 	void testSearch(SearchCase testCase) {
 		Specification<ProductEntity> spec = ProductSpecification.filterProducts(testCase.query(), null,
-				testCase.stockFilter());
+				testCase.stockFilter(), testCase.active());
 
 		List<ProductEntity> results = repository.findAll(spec);
 
@@ -168,7 +170,7 @@ product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).p
         entityManager.flush();
 
         // Filtro Low Stock (Aggregated) + Nome para isolar este teste de outros mocks
-        Specification<ProductEntity> spec = ProductSpecification.filterProducts("Agregado", null, "low");
+        Specification<ProductEntity> spec = ProductSpecification.filterProducts("Agregado", null, "low", null);
         List<ProductEntity> results = repository.findAll(spec);
 
         assertThat(results).hasSize(1);
@@ -196,7 +198,7 @@ product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).p
         entityManager.persist(product);
         entityManager.flush();
 
-        Specification<ProductEntity> spec = ProductSpecification.filterProducts("branca", null, null);
+        Specification<ProductEntity> spec = ProductSpecification.filterProducts("branca", null, null, null);
         assertThat(repository.findAll(spec)).hasSize(1);
     }
 
@@ -221,7 +223,7 @@ product.getVariants().add(ProductVariantEntity.builder().id(UUID.randomUUID()).p
         entityManager.persist(product);
         entityManager.flush();
 
-        Specification<ProductEntity> spec = ProductSpecification.filterProducts("CAM-BR-G", null, null);
+        Specification<ProductEntity> spec = ProductSpecification.filterProducts("CAM-BR-G", null, null, null);
         assertThat(repository.findAll(spec)).isEmpty();
     }
 }

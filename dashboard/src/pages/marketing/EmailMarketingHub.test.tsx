@@ -47,6 +47,7 @@ describe('EmailMarketingHub', () => {
             if (url.includes('/marketing/signatures')) return Promise.resolve({ data: { content: [] } });
             if (url.includes('/marketing/campaigns')) return Promise.resolve({ data: { content: [] } });
             if (url.includes('/admin/smtp-config')) return Promise.resolve({ data: { content: [] } });
+            if (url.includes('/default-html/')) return Promise.resolve({ data: '<p>Default content</p>' });
             return Promise.resolve({ data: {} });
         });
     });
@@ -127,7 +128,7 @@ describe('EmailMarketingHub', () => {
             storeName: 'Ateliê',
             whatsapp: '(11) 90000-0000',
             email: 'admin@atelie.com',
-            storeUrl: 'https://www.atelie.com.br',
+            storeUrl: 'https://mundodearuanda.com.br',
             logoUrl: '',
             motto: 'Axé'
         };
@@ -142,6 +143,7 @@ describe('EmailMarketingHub', () => {
                 if (url.includes('/marketing/email-queue')) return Promise.resolve({ data: { content: [] } });
                 if (url.includes('/marketing/campaigns')) return Promise.resolve({ data: { content: [] } });
                 if (url.includes('/admin/smtp-config')) return Promise.resolve({ data: { content: [] } });
+                if (url.includes('/default-html/')) return Promise.resolve({ data: '<p>Default content</p>' });
                 return Promise.resolve({ data: {} });
             });
         };
@@ -247,6 +249,7 @@ describe('EmailMarketingHub', () => {
                 if (url.includes('/marketing/email-queue')) return Promise.resolve({ data: { content: [] } });
                 if (url.includes('/marketing/campaigns')) return Promise.resolve({ data: { content: [] } });
                 if (url.includes('/admin/smtp-config')) return Promise.resolve({ data: { content: [] } });
+                if (url.includes('/default-html/')) return Promise.resolve({ data: '<p>Default content</p>' });
                 return Promise.resolve({ data: {} });
             });
             (api.put as jest.Mock).mockResolvedValue({ data: { ...existingTemplate, automationType: 'USER_VERIFY' } });

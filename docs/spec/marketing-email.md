@@ -82,6 +82,9 @@ sequenceDiagram
 | POST | `/api/marketing/email-templates` | Criar template |
 | PUT | `/api/marketing/email-templates/{id}` | Atualizar template |
 | DELETE | `/api/marketing/email-templates/{id}` | Remover template |
+| GET | `/api/marketing/email-templates/{id}/preview` | Preview completo com layout visual |
+| GET | `/api/marketing/email-templates/default-html/{type}` | HTML padrão para criação de template |
+| POST | `/api/marketing/email-templates/preview-draft` | Preview de rascunho (não salvo) com contexto mock + signature opcional |
 
 ### Email Signatures (`/api/marketing/signatures`) - ADMIN/EMPLOYEE
 
@@ -249,39 +252,163 @@ sequenceDiagram
 | Fundo externo | `#F7F7F4` |
 | Header/Footer | `#0f2A44` |
 | Acento/CTAs | `#C9A24D` |
-| Fonte headings | `Playfair Display` |
-| Fonte corpo | `Lato` |
+| Fonte headings | `DM Serif Display` |
+| Fonte corpo | `Inter` |
 | Largura do card | 600px max |
+
+#### Estrutura do Layout
+
+O HTML gerado por `EmailTemplateRenderer.renderLayout()` segue esta estrutura:
+
+```
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="x-apple-disable-message-reformatting">
+    <!-- Google Fonts: Inter + DM Serif Display -->
+    <style> /* EMAIL_STYLE_BLOCK */ </style>
+  </head>
+  <body>
+    <!-- Preheader oculto (texto de preview no inbox) -->
+    <!-- Logo + Header (email-logo) -->
+    <!-- Corpo do email (email-body) — conteúdo injetado -->
+    <!-- Footer reestruturado (email-footer) — 4 seções com labels e divisores -->
+    <!--   1. Brand name (h3 serif) + tagline -->
+    <!--   2. Divisor sutil -->
+    <!--   3. "PRECISA DE AJUDA?" + email de suporte -->
+    <!--   4. "SIGA-NOS" + ícones sociais (Instagram, TikTok, YouTube, ML) -->
+    <!--   5. Links legais (Cancelar inscrição • Política de Privacidade • Contato) -->
+    <!--   6. Copyright -->
+  </body>
+</html>
+```
+
+**Estrutura visual do footer (reestruturado em 2026-07-27):**
+- Padding: `32px 36px`, alinhamento centralizado
+- Background: `#0f2a44` (AZUL)
+- **Brand name**: Playfair Display 16px, off-white, letter-spacing 0.5px
+- **Tagline** "Artesanato com Alma": Lato 11px, off-white opacidade 0.7
+- **Divisores**: `1px solid rgba(247,247,244,0.2)`, 60% width, centralizado
+- **Labels de seção**: uppercase Lato 10px, opacidade 0.6, letter-spacing 1.2px
+- **Ícones sociais**: 20×20px SVG inline, espaçamento 8px entre eles
+- **Links legais**: bullet (`&bull;`) como separador, opacidade 0.7 com underline no hover
+- **Copyright**: Lato 10px, opacidade 0.5
+
+**Classes CSS disponíveis no `EMAIL_STYLE_BLOCK`:**
+
+| Classe | Propósito |
+|--------|-----------|
+| `.email-container` | Wrapper centralizado (600px max, fundo branco) |
+| `.email-heading` | Títulos principais (DM Serif Display, `#0f2A44`) |
+| `.email-logo` | Header com logo + bg `#0f2A44` |
+| `.email-body` | Área de conteúdo com padding 24px |
+| `.email-footer` | Footer com fundo `#0f2A44`, texto branco |
+| `.email-button` | CTAs com bg `#C9A24D`, hover escuro |
+| `.discount-badge` | Badge de desconto (bg `#E74C3C`, branco, negrito) |
+| `.old-price` | Preço tachado (cinza, line-through) |
+| `.tracking-note` | Nota de rastreio (itálico, cinza, margem 16px) |
+| `.warning-box` | Caixa de aviso sem emoji (borda amarela, bg suave) |
+
+O layout é responsivo com `@media (max-width: 600px)` — padding reduzido, fonte adaptada, botões full-width em mobile. Google Fonts (Inter, DM Serif Display) carregadas via `@import` no bloco de estilo.
 
 ### 8. Templates com Produtos (Order Items)
 
-Os templates de e-mail de pedido agora incluem **cards de produto** com imagem, nome,
-cor/tamanho, quantidade e valor, espelhando a seção "Produtos Adquiridos" da página
-de detalhes da compra.
+Os templates de e-mail de pedido incluem **cards de produto** no formato do
+`OrderDetailPage` da loja: imagem quadrada, nome, cor/tamanho, quantidade e valor,
+envoltos em um **card com cabeçalho** (seção "Produtos Adquiridos"). Itens são
+listados verticalmente com divisor entre eles.
 
-**Placeholder novo:** `{{{order_items}}}` — substituído com HTML pré-renderizado dos
+**Placeholder:** `{{{order_items}}}` — substituído com HTML pré-renderizado dos
 itens. Funciona tanto em templates salvos no banco quanto no fallback inline.
+
+**Wrapper do card (gerado por `orderItemsSection()`):**
+- Borda externa: `1px solid #e5e7eb`, `border-radius: 6px`
+- Cabeçalho: fundo `#f9fafb`, borda inferior `1px solid #e5e7eb`, padding `16px 24px`
+- Corpo: fundo branco, padding zero (itens preenchem internamente)
+- Margin inferior: 20px
+
+**Visual do item (padrão OrderDetailPage exato):**
+- Container de imagem: 64×64px, `border: 1px solid #e5e7eb`, `border-radius: 4px`
+- Fundo do container de imagem: `#f9fafb`
+- Padding interno do container: `4px` (não `1px` — ajuste para match exato com a loja)
+- Imagem: `width: 56px; height: 56px; object-fit: contain; display: block; max-width: 56px; max-height: 56px`
+- Nome: Lato 14px, `font-weight: 600`, cor `#333333`, `line-height: 1.3`, `margin-bottom: 4px`
+- Detalhes (cor/tamanho): Lato 12px, cor `#888888`, `line-height: 1.3`
+- Quantidade: Lato 12px, cor `#888888`, `line-height: 1.3`
+- Preço (subtotal): Lato 14px, `font-weight: 700`, cor `#333333`, alinhado à direita
+- Divisor entre itens: `1px solid #f0f0f0`
+- Layout: lista vertical (stack), não grid
+- Padding do item: `24px`
+
+**Ordem do body (IMPORTANTE — UX):**
+Todos os 6 templates de pedido (`orderConfirmBody`, `paymentConfirmedBody`, `outForDeliveryBody`, `shippedBody`, `deliveredBody`, `cancelledBody`) seguem a ordem:
+```
+greeting() + paragraph() + orderFinancialSummary(context) + orderItemsSection() + trackingNote
+```
+**O resumo financeiro aparece ANTES da lista de produtos** para que o cliente veja o total imediatamente, sem precisar rolar a página quando há muitos itens.
+
+**Card de único produto (PRICE_DROP):**
+- Badge `– XX% OFF` topo-esquerda (bg `#E74C3C`, branco, negrito 12px, pill `border-radius: 4px`)
+- Imagem 80×80px (container 80×80, padding 4px, border-radius 4px)
+- Nome do produto abaixo do badge
+- Preço antigo tachado (`#888888`, `text-decoration: line-through`)
+- Preço novo em destaque (dourado `#C9A24D`, 18px, bold)
+- CTA "Aproveite Agora" abaixo do card
+
+**Card minimalista (staff — reviews, etc.):**
+- Imagem 48×48px quadrada com border `#eeeeee`
+- Nome em bold 14px
+- SKU em `font-family: monospace`, 11px, `#888888`
 
 **Métodos no `EmailTemplateRenderer`:**
 
 | Método | Público-alvo | Conteúdo |
 |--------|-------------|----------|
-| `buildCustomerItemsHtml(List<OrderItem>)` | Cliente | Cards visuais com imagem 64x64, nome, cor/size, Qtd preço total |
+| `buildCustomerItemsHtml(List<OrderItem>)` | Cliente | Lista vertical de itens com imagem 64×64, nome, cor/size, Qtd, subtotal |
 | `buildStaffItemsTable(List<OrderItem>)` | Staff | Tabela técnica com Produto, SKU, ID, Qtd, Unitário, Subtotal |
+| `buildPriceDropCard()` (privado) | Cliente | Card de único produto com badge de desconto, imagem 80×80, preços |
+| `buildStaffProductCard()` (privado) | Staff | Card minimalista com imagem 48×48, nome e SKU inline |
+| `formatCurrency(BigDecimal)` (público estático) | - | Formata valor no padrão "R$ 99,90" |
+| `formatPriceWithoutSymbol(BigDecimal)` (público estático) | - | Formata valor sem símbolo "25,47" |
 
-**E-mails atualizados (customer):**
-- `ORDER_CONFIRM` — greeting + msg + **cards produtos** + resumo pedido
-- `ORDER_PAYMENT_CONFIRMED` — greeting + msg + **cards produtos** + resumo pedido
-- `ORDER_OUT_FOR_DELIVERY` — greeting + msg + **cards produtos** + tracking
-- `ORDER_SHIPPED` — greeting + msg + **cards produtos** + tracking
-- `ORDER_DELIVERED` — greeting + msg + **cards produtos**
-- `ORDER_CANCELLED` — greeting + msg + **cards produtos** + motivo
+**Resumo financeiro moderno (`orderFinancialSummary(context)`):**
+
+Substitui o bloco `orderDetailsBox()` em todos os 6 templates de pedido. **Segue o padrão visual do sidebar "Resumo" do `OrderDetailPage` da loja** — fundo branco, borda cinza, header "Resumo do Pedido" em cinza claro.
+
+Visual:
+- **Card container**: `bg: #ffffff; border: 1px solid #e5e7eb; border-radius: 6px; margin: 24px 0`
+- **Header**: `padding: 16px 24px; bg: #f9fafb; border-bottom: 1px solid #e5e7eb`
+  - Label "Resumo do Pedido": Playfair Display, 14px, `color: #0f2a44`, `font-weight: bold`, `letter-spacing: 0.3px`
+- **Corpo**: `padding: 16px 24px`
+  - **Subtotal**: Lato 14px, `color: #666666`, `padding: 6px 0`
+  - **Frete** (apenas se presente): Lato 14px, `color: #666666`, label "Frete (PAC)"
+  - **Desconto** (apenas se presente): Lato 14px, `color: #059669`, `font-weight: 600`, prefixo `–`
+  - **Total**: Lato 16px, `font-weight: bold`, `color: #333333`, com divisor `border-top: 1px solid #e5e7eb`
+- **Pagamento**: parágrafo próprio com `border-top: 1px solid #f0f0f0`, label "Pagamento:" em negrito
+- **Transportadora**: parágrafo próprio, label "Transportadora:" em negrito
+
+**Previsão de entrega** (apenas se presente): caixa verde **FORA** do card de resumo, com `bg: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; color: #166534`, emoji 🚀 + label em destaque.
+
+Usa placeholders condicionais: só renderiza frete/desconto/pagamento/transportadora/entrega se o valor existir no context map.
+
+**`order_id` NÃO aparece no resumo** — já está no greeting/paragraph, sem duplicação.
+
+**E-mails atualizados (customer) — ORDEM CORRIGIDA:**
+- `ORDER_CONFIRM` — greeting + msg + **resumo financeiro** + **card produtos** + tracking note
+- `ORDER_PAYMENT_CONFIRMED` — greeting + msg + **resumo financeiro** + **card produtos**
+- `ORDER_OUT_FOR_DELIVERY` — greeting + msg + **resumo financeiro** + **card produtos** + tracking
+- `ORDER_SHIPPED` — greeting + msg + **resumo financeiro** + **card produtos** + tracking
+- `ORDER_DELIVERED` — greeting + msg + **resumo financeiro** + **card produtos**
+- `ORDER_CANCELLED` — greeting + msg + **resumo financeiro** + **card produtos** + motivo
+- `PRODUCT_PRICE_DROP` — greeting + **card único com badge** + CTA
 
 **E-mails atualizados (staff):**
 - `STAFF_ORDER_PLACED` — info pedido + **tabela técnica items** (SKU, ID, Qtd)
 - `STAFF_ORDER_CANCELLED` — info pedido + **tabela técnica items** + motivo
+- `STAFF_PRODUCT_REVIEW` — info + **card minimalista** (imagem + SKU) + rating/comentário (NOVO)
 
-**Nota:** Product ID só é exibido em e-mails de staff. O cliente vê apenas
+**Nota:** Product ID só é exibido em e-mails de staff (tabela técnica). O cliente vê apenas
 código de rastreio, nunca IDs internos.
 
 ## Frontend Components
@@ -296,30 +423,110 @@ código de rastreio, nunca IDs internos.
 
 ### Dashboard Admin
 
-- **EmailTemplatesPage**: CRUD de templates
-- **EmailSignaturesPage**: CRUD de assinaturas
-- **CampaignsPage**: CRUD e disparo de campanhas
+- **EmailMarketingHub** (`/marketing/email`): Página principal com abas:
+  - **Templates**: CRUD de templates + preview visual com brand card
+  - **Assinaturas**: CRUD de assinaturas (nome, logo, contato)
+  - **Campanhas**: Criação e disparo de campanhas
+  - **Automações**: Associação de triggers de automação a templates
 - **EmailQueuePage**: Visualização e gestão da fila
-- **AbandonedCartConfigPage**: Configuração de carrinho abandonado
+- **AbandonedCartPage**: Configuração de carrinho abandonado
 - **CouponsPage**: CRUD de cupons promocionais
-- **NewsletterSubscribersPage**: Lista de assinantes
+- **SubscribersPage**: Lista de assinantes da newsletter
+
+> **Nota:** `EmailTemplatesPage.tsx` foi removida (era código órfão). A página ativa de templates é o `EmailMarketingHub.tsx` sob a rota `/marketing/email`.
 
 ### 9. Placeholders por Tipo de Automação
 
-| Tipo | Placeholders disponíveis |
+**Placeholders globais** (disponíveis em TODOS os tipos):
+- `{{{customer_name}}}` — nome do cliente
+- `{{{unsubscribe_url}}}` — link de descadastro com token HMAC
+- `{{{preheader_text}}}` — texto oculto para preview no inbox (extraído automaticamente do body HTML)
+
+**Por tipo de automação:**
+
+| Tipo | Placeholders adicionais |
 |------|------------------------|
-| `ORDER_CONFIRM` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{total_amount}}}` |
-| `ORDER_PAYMENT_CONFIRMED` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{total_amount}}}` |
-| `ORDER_OUT_FOR_DELIVERY` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{tracking_url}}}` |
-| `ORDER_SHIPPED` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{tracking_url}}}` |
-| `ORDER_DELIVERED` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}` |
-| `ORDER_CANCELLED` | `{{{customer_name}}}`, `{{{order_id}}}`, `{{{order_items}}}`, `{{{reason}}}` |
+| `ORDER_CONFIRM` | `{{{order_id}}}`, `{{{order_items}}}`, `{{{subtotal_amount}}}`, `{{{total_amount}}}`, `{{{shipping_amount}}}`, `{{{shipping_service_detail}}}`, `{{{discount_amount}}}`, `{{{payment_method_label}}}`, `{{{shipping_provider_detail}}}`, `{{{estimated_delivery}}}`, `{{{tracking_url}}}` |
+| `ORDER_PAYMENT_CONFIRMED` | `{{{order_id}}}`, `{{{order_items}}}`, `{{{subtotal_amount}}}`, `{{{total_amount}}}`, `{{{shipping_amount}}}`, `{{{shipping_service_detail}}}`, `{{{discount_amount}}}`, `{{{payment_method_label}}}`, `{{{shipping_provider_detail}}}`, `{{{estimated_delivery}}}` |
+| `ORDER_OUT_FOR_DELIVERY` | `{{{order_id}}}`, `{{{order_items}}}`, `{{{subtotal_amount}}}`, `{{{total_amount}}}`, `{{{shipping_amount}}}`, `{{{shipping_service_detail}}}`, `{{{discount_amount}}}`, `{{{payment_method_label}}}`, `{{{shipping_provider_detail}}}`, `{{{estimated_delivery}}}`, `{{{tracking_url}}}` |
+| `ORDER_SHIPPED` | `{{{order_id}}}`, `{{{order_items}}}`, `{{{subtotal_amount}}}`, `{{{total_amount}}}`, `{{{shipping_amount}}}`, `{{{shipping_service_detail}}}`, `{{{discount_amount}}}`, `{{{payment_method_label}}}`, `{{{shipping_provider_detail}}}`, `{{{estimated_delivery}}}`, `{{{tracking_url}}}` |
+| `ORDER_DELIVERED` | `{{{order_id}}}`, `{{{order_items}}}`, `{{{subtotal_amount}}}`, `{{{total_amount}}}`, `{{{shipping_amount}}}`, `{{{shipping_service_detail}}}`, `{{{discount_amount}}}`, `{{{payment_method_label}}}`, `{{{shipping_provider_detail}}}`, `{{{estimated_delivery}}}` |
+| `ORDER_CANCELLED` | `{{{order_id}}}`, `{{{order_items}}}`, `{{{subtotal_amount}}}`, `{{{total_amount}}}`, `{{{shipping_amount}}}`, `{{{shipping_service_detail}}}`, `{{{discount_amount}}}`, `{{{payment_method_label}}}`, `{{{shipping_provider_detail}}}`, `{{{reason}}}` |
+| `PRODUCT_PRICE_DROP` | `{{{product_name}}}`, `{{{product_url}}}`, `{{{old_price}}}`, `{{{new_price}}}`, `{{{discount_percentage}}}` |
 | `STAFF_ORDER_PLACED` | `{{{order_id}}}`, `{{{customer_name}}}`, `{{{total_amount}}}`, `{{{order_items}}}` |
 | `STAFF_ORDER_CANCELLED` | `{{{order_id}}}`, `{{{customer_name}}}`, `{{{order_items}}}`, `{{{reason}}}` |
+
+**Novos placeholders de resumo financeiro:**
+
+| Placeholder | Descrição | Formato |
+|-------------|-----------|---------|
+| `{{{subtotal_amount}}}` | Subtotal dos produtos | "R$ 179,80" |
+| `{{{shipping_amount}}}` | Valor do frete (omitido se zero) | "R$ 15,00" |
+| `{{{shipping_service_detail}}}` | Nome do serviço entre parênteses | " (PAC)" |
+| `{{{discount_amount}}}` | Valor do desconto (omitido se zero) | "R$ 10,00" (renderizado em verde) |
+| `{{{payment_method_label}}}` | Método de pagamento amigável | "Cartão de Crédito em 3x" |
+| `{{{shipping_provider_detail}}}` | Transportadora + serviço | "Correios — PAC" |
+| `{{{estimated_delivery}}}` | Previsão de entrega formatada | "15/08/2026" (renderizado em caixa verde) |
+
+Todos os placeholders de valores são formatados com `EmailTemplateRenderer.formatCurrency()` que produz
+padrão brasileiro (R$ com vírgula). Placeholders condicionais (frete, desconto, entrega) aparecem
+no HTML apenas quando existem no context map — evitando linhas vazias.
 
 O placeholder `{{{order_items}}}` deve conter HTML pré-renderizado — para clientes
 gerado por `EmailTemplateRenderer.buildCustomerItemsHtml()`, para staff por
 `EmailTemplateRenderer.buildStaffItemsTable()`.
+
+### 10. Sistema de Unsubscribe
+
+O sistema implementa descadastro via **HMAC-SHA256** com validade de 365 dias:
+
+| Componente | Detalhe |
+|------------|---------|
+| **Algoritmo** | HMAC-SHA256 |
+| **Payload do token** | `customerEmail + "::" + expirationTimestamp` |
+| **Validade** | 365 dias a partir da geração |
+| **Comparação** | Constant-time (`constantTimeEquals`) para evitar timing attack |
+| **Header List-Unsubscribe** | `<{unsubscribe_url}>` |
+| **Header List-Unsubscribe-Post** | `List-Unsubscribe=One-Click` |
+
+**Fluxo de descadastro:**
+1. `EmailService` gera token via `UnsubscribeTokenUtil.generateToken(email, secret)` ao renderizar cada email
+2. Insere nos headers `List-Unsubscribe` e `List-Unsubscribe-Post`
+3. Insere `{{{unsubscribe_url}}}` no contexto do template
+4. Ao receber requisição de descadastro, valida token com `UnsubscribeTokenUtil.validateToken(token, secret)`
+5. Se expirado ou inválido, retorna erro 400
+
+**Secret:** armazenado no `DynamicConfigService` sob a chave `app.email.unsubscribe-secret`. Gerado automaticamente se ausente.
+
+### 11. Preheader (Preview Text)
+
+**Regra:** O `renderLayout()` extrai o `preheaderText` do primeiro parâmetro (body HTML) automaticamente:
+1. Se o body contiver um `<span id="preheader"`, usa o texto dele (limitado a 140 chars, sem tags HTML)
+2. Caso contrário, usa o texto puro do body (limitado a 140 chars)
+3. Se vazio, usa fallback vazio string
+
+Implementado como overload `renderLayout(body, bgColor, signature, dynamicConfig, preheaderText)` — o 6º parâmetro `preheaderText` injeta o hidden span duplicado com `mso-hide: all; display: none;`.
+
+### 12. Footer com Suporte
+
+Todo email renderizado por `renderLayout()` inclui automaticamente a seção de suporte:
+
+```
+Email não encontrou o que procurava?
+Entre em contato conosco → contato@ateliefilhosdearuanda.com.br
+
+Ateliê Filhos de Aruanda — Todos os direitos reservados.
+```
+
+Implementado por `buildSupportSection()` no `EmailTemplateRenderer`. Sempre visível, sem condicionais.
+
+### 13. Price Drop Template
+
+O template `PRODUCT_PRICE_DROP` (`priceDropBody`) exibe:
+- Nome do produto + badge `{{{discount_percentage}}}% OFF` (fundo vermelho `#E74C3C`, branco, negrito)
+- Preço antigo tachado (`{{{old_price}}}` com classe `.old-price`)
+- Preço novo destacado (`{{{new_price}}}` com classe `.new-price`, cor `#27AE60`)
+- Botão "Ver Produto" com link `{{{product_url}}}`
 
 ## Security Considerations
 

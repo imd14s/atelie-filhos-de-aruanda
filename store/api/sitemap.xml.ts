@@ -7,7 +7,7 @@ export default async function handler(
   try {
     const sitemapXml = await generateSitemapXml();
     response.writeHead(200, {
-      'Content-Type': 'application/xml',
+      'Content-Type': 'application/xml; charset=utf-8',
       'Cache-Control': 'public, max-age=3600, s-maxage=86400',
     });
     response.end(sitemapXml);

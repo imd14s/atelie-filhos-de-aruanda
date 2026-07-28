@@ -19,7 +19,9 @@ O sistema de **SEO & Structured Data** gerencia a otimização para mecanismos d
 1. Meta tags dinâmicas por página (title, description, OG, Twitter Cards)
 2. JSON-LD estruturado (Organization, Product, Article, BreadcrumbList, FAQPage)
 3. Google Shopping Feed (XML RSS 2.0, cache 1h)
-4. Sitemap automático (produtos, categorias, blog, páginas estáticas)
+4. Sitemap automático via SSR (produtos, categorias, blog, páginas estáticas)
+5. llms.txt conforme spec llmstxt.org (H1 + blockquote + H2 file lists + ## Optional)
+6. robots.txt dinâmico via SSR (Allow/Disallow + AI crawlers + Sitemap:)
 5. Web Vitals tracking (LCP, CLS, FID) para GA4
 6. Google Analytics 4 + Google Ads (gtag.ts)
 7. Cookie consent (LGPD) bloqueando GA/Ads até consentimento
@@ -69,17 +71,24 @@ sequenceDiagram
     B->>B: Cache por 1h
     B-->>G: XML servido em /api/products/feed/google-shopping
 
-    Note over F, B: Fluxo 7: Sitemap
-    B->>DB: Produtos, categorias, posts
-    B-->>F: XML sitemap
+    Note over F: Fluxo 7: Discovery Files (SSR)
+    F->>F: api/sitemap.xml.ts chama generate-sitemap.ts
+    F->>B: GET /api/products, /api/categories, /api/blog/posts
+    B-->>F: Dados em JSON
+    F->>F: Monta XML e serve em /sitemap.xml
+    Note over F: /robots.txt servido por api/robots.txt.ts
+    Note over F: /llms.txt servido por api/llms.txt.ts (spec llmstxt.org)
+    Note over F: /manifest.json servido como arquivo estático (public/manifest.json)
 ```
 
 ## Projetos Envolvidos
 
 | Projeto | Responsabilidade |
 |---------|------------------|
-| **backend** | ProductFeedService (Google Shopping XML), sitemap generation |
+| **backend** | ProductFeedService (Google Shopping XML) |
 | **store (frontend)** | SEO.tsx, SiteStructuredData.tsx, gtag.ts, cookieConsent.ts, utm.ts, webVitals.ts |
+| **store (SSR api/)** | api/sitemap.xml.ts, api/robots.txt.ts, api/llms.txt.ts (discovery files via serverless functions) |
+| **store (PWA)** | public/manifest.json (ícones, id, display standalone) |
 
 ## APIs REST
 
@@ -106,6 +115,22 @@ sequenceDiagram
 | `cookieConsent.ts` | LGPD cookie consent management (bloqueia GA/Ads até consentimento) |
 | `utm.ts` | UTM parameter capture (utm_source, utm_medium, utm_campaign, utm_term, utm_content) |
 | `webVitals.ts` | Web Vitals tracking (LCP, CLS, FID) via web-vitals library, enviado para GA4 |
+
+### Discovery Files (SSR)
+
+| Endpoint | Serverless function | Geração | Conteúdo |
+|----------|-------------------|---------|----------|
+| `/sitemap.xml` | `api/sitemap.xml.ts` | `scripts/generate-sitemap.ts` | XML sitemap (produtos, categorias, blog, páginas estáticas) conforme sitemaps.org |
+| `/llms.txt` | `api/llms.txt.ts` | `scripts/generate-llms.ts` | Markdown conforme llmstxt.org (H1 + blockquote + H2 file lists + ## Optional) |
+| `/robots.txt` | `api/robots.txt.ts` | inline | Texto plano (User-agent, Allow/Disallow, Sitemap: URL) |
+| `/manifest.json` | estático (`public/manifest.json`) | — | PWA manifest (name, icons, display, theme_color) |
+
+### Prebuild Scripts
+
+| Script | Saída (fora da Vercel) | Finalidade |
+|--------|------------------------|------------|
+| `tsx scripts/generate-sitemap.ts` | `public/sitemap.xml` | Sitemap estático para Docker/Nginx |
+| `tsx scripts/generate-llms.ts` | `public/llms.txt` | llms.txt estático para Docker/Nginx |
 
 ## Structured Data (JSON-LD)
 
@@ -229,11 +254,12 @@ sequenceDiagram
 3. Enviados para GA4 como parâmetros de campanha
 4. Preservados durante navegação
 
-### 7. Sitemap
+### 7. Discovery Files (Sitemap, robots.txt, llms.txt, manifest.json)
 
-1. Gerado automaticamente a partir de dados do banco
-2. Inclui: produtos ativos, categorias, blog posts, páginas estáticas
-3. Atualizado periodicamente
+1. **Sitemap** (`/sitemap.xml`): gerado via SSR por `api/sitemap.xml.ts` → `scripts/generate-sitemap.ts`. Inclui produtos ativos, categorias, blog posts, páginas estáticas e planos de assinatura. Fora da Vercel, gerado em build via `public/sitemap.xml`.
+2. **robots.txt** (`/robots.txt`): servido via SSR por `api/robots.txt.ts`. Bloqueia `/admin`, `/perfil`, `/carrinho`, `/checkout`, `/redefinir-senha`, `/cancelar-inscricao`, `/verificar-newsletter`, `/unsubscribe`. Permite AI crawlers (GPTBot, ClaudeBot, CCBot, PerplexityBot, Google-Extended). Referencia `Sitemap:`.
+3. **llms.txt** (`/llms.txt`): servido via SSR por `api/llms.txt.ts` → `scripts/generate-llms.ts`. Conforme spec llmstxt.org: H1 obrigatório, blockquote com resumo, H2 sections com links no formato `[Título](URL): descrição`, seção `## Optional`. Fora da Vercel, gerado em build via `public/llms.txt`.
+4. **manifest.json** (`/manifest.json`): servido como arquivo estático. Contém `id`, `name`, `short_name`, `icons` (4 tamanhos dedicados), `start_url`, `display`, `theme_color`, `background_color`. Referenciado por `<link rel="manifest">` no `index.html`.
 
 ## Frontend Components
 
@@ -245,6 +271,9 @@ sequenceDiagram
 - **cookieConsent.ts**: Gerenciamento de consentimento LGPD
 - **utm.ts**: Captura de UTM parameters
 - **webVitals.ts**: Medição e report de Web Vitals
+- **api/sitemap.xml.ts**: Serverless function para /sitemap.xml (delega para scripts/generate-sitemap.ts)
+- **api/robots.txt.ts**: Serverless function para /robots.txt (inline)
+- **api/llms.txt.ts**: Serverless function para /llms.txt (delega para scripts/generate-llms.ts)
 
 ## Security Considerations
 
@@ -276,6 +305,9 @@ sequenceDiagram
 | Google Shopping Feed | Produtos ativos | GET /api/products/feed/google-shopping | XML RSS 2.0 válido |
 | Canonical URL em blog | Post com slug | Renderizar BlogPostPage | <link rel="canonical"> correto |
 | UTM capture | URL com utm_source | Navegar para página | UTM armazenado em cookie |
+| llms.txt spec compliance | Servidor rodando | GET /llms.txt | Linha 1 começa com "# "; contém blockquote; possui H2 sections com links no formato [texto](URL) |
+| robots.txt AI crawlers | Servidor rodando | GET /robots.txt | Contém User-agent para GPTBot, ClaudeBot, Google-Extended |
+| manifest.json icons | Servidor rodando | GET /manifest.json | icons[].src distintos por tamanho (logo-144/152/192/512.png) |
 
 ---
 
@@ -285,5 +317,5 @@ sequenceDiagram
 ### 🔍 SEO & Structured Data
 - **Arquivo:** `docs/spec/seo.md`
 - **Domínio:** Marketing / SEO
-- **Descrição:** Meta tags (React Helmet Async), JSON-LD estruturado, Google Shopping Feed, sitemap, Web Vitals, GA4, Google Ads, LGPD cookie consent e UTM tracking
+- **Descrição:** Meta tags (React Helmet Async), JSON-LD estruturado, Google Shopping Feed, discovery files SSR (sitemap.xml, robots.txt, llms.txt), PWA manifest.json, Web Vitals, GA4, Google Ads, LGPD cookie consent e UTM tracking
 ```

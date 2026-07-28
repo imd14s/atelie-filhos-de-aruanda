@@ -1,7 +1,9 @@
 package com.atelie.ecommerce.application.service.review;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
+import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import com.atelie.ecommerce.domain.catalog.repository.ReviewRepository;
 import com.atelie.ecommerce.domain.exception.BusinessException;
@@ -32,6 +35,7 @@ public class ReviewService {
 	private final OrderRepository orderRepository;
 	private final StaffNotificationService staffNotificationService;
 	private final MediaGateway mediaGateway;
+	private final ProductGateway productGateway;
 	private final com.atelie.ecommerce.domain.media.MediaCleanupRegistrar mediaCleanupRegistrar;
 
 	@Transactional
@@ -57,9 +61,20 @@ public class ReviewService {
 
 		// 4. Staff Notification
 		try {
-			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forProductReview(null, null,
-					rating.toString(), comment);
-			staffNotificationService.notifyStaff(StaffNotificationType.NEW_PRODUCT_REVIEW, emailContext);
+			Map<String, Object> context = new HashMap<>();
+			context.put("customer_name", userName != null ? userName : "Cliente");
+			context.put("rating", rating.toString());
+			context.put("comment_content", comment);
+
+			productGateway.findById(productId).ifPresent(product -> {
+				context.put("product_name", product.getTitle());
+				context.put("product_image", product.getImageUrl());
+				if (product.getMainVariant() != null && product.getMainVariant().getSku() != null) {
+					context.put("product_sku", product.getMainVariant().getSku());
+				}
+			});
+
+			staffNotificationService.notifyStaff(StaffNotificationType.NEW_PRODUCT_REVIEW, context);
 		} catch (Exception exception) {
 			// Erro silencioso
 		}
