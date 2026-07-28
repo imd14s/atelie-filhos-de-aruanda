@@ -128,7 +128,7 @@ describe('EmailMarketingHub', () => {
             storeName: 'Ateliê',
             whatsapp: '(11) 90000-0000',
             email: 'admin@atelie.com',
-            storeUrl: 'https://www.atelie.com.br',
+            storeUrl: 'https://mundodearuanda.com.br',
             logoUrl: '',
             motto: 'Axé'
         };

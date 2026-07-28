@@ -180,7 +180,7 @@ export default function EmailMarketingHub() {
         storeName: 'Ateliê Filhos de Aruanda',
         whatsapp: '',
         email: '',
-        storeUrl: 'https://www.atelie.com.br',
+        storeUrl: 'https://mundodearuanda.com.br',
         logoUrl: '',
         motto: 'Arte e Espiritualidade guiando nossos caminhos.'
     });
@@ -412,83 +412,7 @@ const templatesContent = templatesRes.data.content || [];
         }
     };
 
-    const MOCK_TEMPLATE_HTML = `
-<h2 style="color:#0f2a44; font-family:'Playfair Display', Georgia, serif; margin-bottom:16px;">Ol\u00e1 {{{customer_name}}},</h2>
-<p style="font-family:'Lato', Arial, sans-serif; color:#333333; font-size:15px; line-height:1.6;">
-    Recebemos o seu pedido <strong>#{{{order_id}}}</strong> com sucesso!
-    Assim que o pagamento for confirmado, iniciaremos o preparo com todo carinho.
-</p>
 
-<table cellpadding="0" cellspacing="0" border="0" width="100%"
-       style="background-color:#ffffff; border:1px solid #e5e7eb; border-radius:6px; margin:24px 0;">
-    <tr>
-        <td style="padding:16px 24px; background-color:#f9fafb; border-bottom:1px solid #e5e7eb;">
-            <h3 style="margin:0; font-family:'Lato', Arial, sans-serif; color:#1f2937;
-                       font-size:14px; font-weight:bold;">
-                Resumo
-            </h3>
-        </td>
-    </tr>
-    <tr>
-        <td style="padding:16px 24px;">
-            <table width="100%" cellpadding="0" cellspacing="0" border="0"
-                   style="border-collapse:collapse; font-family:'Lato', Arial, sans-serif; font-size:14px;">
-                <tr><td style="padding:6px 0; color:#4b5563;">Subtotal</td>
-                    <td align="right" style="padding:6px 0; color:#4b5563;">{{{subtotal_amount}}}</td></tr>
-                <tr><td style="padding:6px 0; color:#4b5563;">Frete (SEDEX)</td>
-                    <td align="right" style="padding:6px 0; color:#4b5563;">{{{shipping_amount}}}</td></tr>
-                <tr><td style="padding:6px 0; color:#059669; font-weight:bold;">Desconto</td>
-                    <td align="right" style="padding:6px 0; color:#059669; font-weight:bold;">\u2013 {{{discount_amount}}}</td></tr>
-                <tr><td colspan="2" style="padding:12px 0 0; border-top:1px solid #f3f4f6;"></td></tr>
-                <tr><td style="padding:4px 0; color:#1f2937; font-weight:bold; font-size:16px;">Total</td>
-                    <td align="right" style="padding:4px 0; color:#1f2937; font-weight:bold; font-size:16px;">{{{total_amount}}}</td></tr>
-            </table>
-            <p style="margin:16px 0 0; padding:12px 0 0; border-top:1px solid #f3f4f6;
-                      font-family:'Lato', Arial, sans-serif; font-size:12px; color:#4f46e5;">
-                <span>Pagamento</span>
-                <span style="float:right;">{{{payment_method_label}}}</span>
-            </p>
-            <p style="margin:8px 0 0; font-family:'Lato', Arial, sans-serif; font-size:12px; color:#6b7280;">
-                <span>Transportadora</span>
-                <span style="float:right;">{{{shipping_provider_detail}}}</span>
-            </p>
-        </td>
-    </tr>
-</table>
-
-<table cellpadding="0" cellspacing="0" border="0" width="100%"
-       style="background-color:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; margin:0 0 24px;">
-    <tr>
-        <td style="padding:12px 16px; font-family:'Lato', Arial, sans-serif; font-size:13px; color:#166534;">
-            \ud83d\ude9a <strong>Previs\u00e3o de entrega:</strong>
-            <strong style="font-size:14px;">{{{estimated_delivery}}}</strong>
-        </td>
-    </tr>
-</table>
-
-<table cellpadding="0" cellspacing="0" border="0" width="100%"
-       style="margin:0 0 24px; border:1px solid #e5e7eb; border-radius:6px; overflow:hidden;">
-    <tr>
-        <td style="padding:16px 24px; background-color:#f9fafb; border-bottom:1px solid #e5e7eb;">
-            <h3 style="margin:0; font-family:'Lato', Arial, sans-serif; color:#1f2937;
-                       font-size:14px; font-weight:bold;">
-                \ud83d\udce6 Produtos Adquiridos
-            </h3>
-        </td>
-    </tr>
-    <tr>
-        <td style="padding:0; background-color:#ffffff;">
-            {{{order_items}}}
-        </td>
-    </tr>
-</table>
-
-<p>Acompanhe seu pedido: <a href="{{{tracking_url}}}" style="color:#0f2a44; text-decoration:underline;">Clique aqui para rastrear</a></p>
-`;
-
-    const handleLoadMockTemplate = () => {
-        setNewTemplate(prev => ({ ...prev, content: MOCK_TEMPLATE_HTML }));
-    };
 
     const handleCreateTemplate = async (event: React.FormEvent) => {
         event.preventDefault();
@@ -665,7 +589,7 @@ const loadCampaigns = useCallback(async () => {
             storeName: 'Ateliê Filhos de Aruanda',
             whatsapp: '',
             email: '',
-            storeUrl: 'https://www.atelie.com.br',
+            storeUrl: 'https://mundodearuanda.com.br',
             logoUrl: '',
             motto: ''
         });
@@ -1168,13 +1092,6 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         <div className="flex justify-between items-center">
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase">Corpo do E-mail</label>
                                             <div className="flex gap-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={handleLoadMockTemplate}
-                                                    className="text-xs font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-1 rounded-lg flex items-center gap-1 transition"
-                                                >
-                                                    <PenTool size={12} /> Carregar Exemplo
-                                                </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => showNewPreview ? setShowNewPreview(false) : loadNewPreview()}
@@ -1822,7 +1739,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                     <label className="block text-xs font-bold text-gray-600 uppercase mb-2">E-mail Remetente</label>
                                     <div className="relative">
                                         <Mail className="absolute left-3 top-2.5 text-gray-300" size={18} />
-                                        <input type="email" className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="contato@atelie.com.br" value={smtpConfig.mailSenderAddress} onChange={event => setSmtpConfig({ ...smtpConfig, mailSenderAddress: event.target.value })} />
+                                        <input type="email" className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="contato@mundodearuanda.com.br" value={smtpConfig.mailSenderAddress} onChange={event => setSmtpConfig({ ...smtpConfig, mailSenderAddress: event.target.value })} />
                                     </div>
                                 </div>
                             </div>
