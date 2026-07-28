@@ -158,12 +158,51 @@ public class EmailTemplateService {
         String html = EmailTemplateRenderer.renderBody(type, bodyContext);
         for (Map.Entry<String, String> entry : previewContext.entrySet()) {
             String value = entry.getValue();
-            if ("order_items".equals(entry.getKey())) {
-                value = buildEditorSafeOrderItemsHtml(previewContext);
-            }
             html = html.replace("{{{" + entry.getKey() + "}}}", value);
         }
         return html;
+    }
+
+    /**
+     * Renders a draft template (not yet persisted) with mock context for preview.
+     * Substitutes placeholders, optionally resolves a signature, and wraps in the brand layout.
+     *
+     * @param automationType the AutomationType code
+     * @param content        raw HTML with {{{placeholder}}} tokens
+     * @param signatureId    optional signature id; when provided, the brand logo and signature
+     *                       block are both resolved from the signature record
+     */
+    public String renderDraft(String automationType, String content, UUID signatureId) {
+        AutomationType type = AutomationType.valueOf(automationType);
+        Map<String, String> previewContext = getPreviewContext(type);
+
+        String renderedContent = content;
+        for (Map.Entry<String, String> entry : previewContext.entrySet()) {
+            String value = entry.getValue();
+            renderedContent = renderedContent.replace("{{{" + entry.getKey() + "}}}", value);
+            renderedContent = renderedContent.replace("{{" + entry.getKey() + "}}}", value);
+        }
+
+        String frontendUrl = configService.get("app.frontend-url", "https://ateliefilhosdearuanda.com.br");
+        String logoUrl = frontendUrl + "/logo.png";
+        String unsubscribeLink = frontendUrl + "/unsubscribe";
+        String signatureHtml = "";
+
+        if (signatureId != null) {
+            try {
+                EmailSignature signature = signatureService.findById(signatureId);
+                if (signature != null) {
+                    signatureHtml = signatureService.generateHtml(signature);
+                    if (signature.getLogoUrl() != null && !signature.getLogoUrl().isBlank()) {
+                        logoUrl = signature.getLogoUrl();
+                    }
+                }
+            } catch (Exception exception) {
+                // signature not found, fall back to default logo
+            }
+        }
+
+        return EmailTemplateRenderer.renderLayout(renderedContent, logoUrl, frontendUrl, unsubscribeLink, signatureHtml);
     }
 
     /**
@@ -213,6 +252,12 @@ public class EmailTemplateService {
                 contextMap.put("order_id", orderId);
                 contextMap.put("product_name", productName);
                 contextMap.put("total_amount", totalAmount);
+                contextMap.put("subtotal_amount", totalAmount);
+                contextMap.put("shipping_amount", "R$ 15,00");
+                contextMap.put("shipping_service_detail", " (PAC)");
+                contextMap.put("payment_method_label", "Cart\u00e3o de Cr\u00e9dito em 3x");
+                contextMap.put("shipping_provider_detail", "Correios \u2014 PAC");
+                contextMap.put("estimated_delivery", "15/08/2026");
                 contextMap.put("tracking_url", trackingUrl);
                 contextMap.put("order_items", orderItemsCustomerHtml);
                 yield contextMap;
@@ -222,6 +267,8 @@ public class EmailTemplateService {
                 contextMap.put("order_id", orderId);
                 contextMap.put("product_name", productName);
                 contextMap.put("total_amount", totalAmount);
+                contextMap.put("subtotal_amount", totalAmount);
+                contextMap.put("payment_method_label", "Pix");
                 contextMap.put("reason", "Cliente solicitou cancelamento");
                 contextMap.put("order_items", orderItemsCustomerHtml);
                 yield contextMap;
@@ -320,34 +367,6 @@ public class EmailTemplateService {
             );
             default -> Map.of("name", customerName);
         };
-    }
-
-    private String buildEditorSafeOrderItemsHtml(Map<String, String> previewValues) {
-        String productName = previewValues.getOrDefault("product_name", "Produto");
-        String imageUrl = previewValues.getOrDefault("product_image", "/images/default.webp");
-        String itemDetails = "Branca / Médio";
-        String itemQty = "1";
-        String subtotal = previewValues.getOrDefault("total_amount", "R$ 25,47");
-        return "<p>\n"
-                + "<img src=\"" + escapeHtml(imageUrl) + "\" "
-                + "width=\"56\" height=\"56\" "
-                + "alt=\"" + escapeHtml(productName) + "\" "
-                + "style=\"vertical-align:middle;margin-right:12px;"
-                + "border:1px solid #eeeeee;border-radius:4px;padding:4px;\">\n"
-                + "<strong>" + escapeHtml(productName) + "</strong><br>\n"
-                + "<span style=\"color:#888888;font-size:12px;\">"
-                + escapeHtml(itemDetails) + " | Qtd: " + itemQty
-                + " | <strong>" + subtotal + "</strong></span>\n"
-                + "</p>\n";
-    }
-
-    private static String escapeHtml(String value) {
-        if (value == null) return "";
-        return value
-                .replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;");
     }
 
     private Product fetchFirstActiveProduct() {

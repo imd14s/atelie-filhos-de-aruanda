@@ -344,12 +344,7 @@ this.affiliateService = affiliateService;
 		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_PLACED, staffCtx);
 
 		if (saved.getCustomerEmail() != null) {
-			Map<String, Object> customerCtx = new HashMap<>();
-			customerCtx.put("customer_name", saved.getCustomerName());
-			customerCtx.put("order_id", saved.getOrderNumber() != null ? saved.getOrderNumber() : saved.getId());
-			customerCtx.put("total_amount", saved.getTotalAmount()
-					.add(saved.getShippingCost() != null ? saved.getShippingCost() : BigDecimal.ZERO)
-					.subtract(saved.getDiscount() != null ? saved.getDiscount() : BigDecimal.ZERO).toString());
+			Map<String, Object> customerCtx = buildOrderEmailContext(saved);
 			customerCtx.put("order_items",
 					EmailTemplateRenderer.buildCustomerItemsHtml(saved.getItems()));
 			communicationService.sendAutomation(AutomationType.ORDER_CONFIRM, saved.getCustomerEmail(), customerCtx);
@@ -443,10 +438,7 @@ this.affiliateService = affiliateService;
 				"Order marked as PAID (Approved)", principal);
 
 		if (order.getCustomerEmail() != null) {
-			Map<String, Object> emailCtx = new HashMap<>();
-			emailCtx.put("customer_name", order.getCustomerName());
-			emailCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
-			emailCtx.put("total_amount", order.getTotalAmount() != null ? order.getTotalAmount().toString() : "0");
+			Map<String, Object> emailCtx = buildOrderEmailContext(order);
 			emailCtx.put("order_items",
 					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
 			communicationService.sendAutomation(AutomationType.ORDER_PAYMENT_CONFIRMED, order.getCustomerEmail(),
@@ -506,10 +498,8 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 				principal);
 
 		if (order.getCustomerEmail() != null) {
-			Map<String, Object> emailCtx = new HashMap<>();
-			emailCtx.put("customer_name", order.getCustomerName());
-			emailCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
-			emailCtx.put("tracking_url", order.getTrackingCode() != null ? order.getTrackingCode() : "Disponível no site");
+			Map<String, Object> emailCtx = buildOrderEmailContext(order);
+			emailCtx.put("tracking_url", order.getTrackingCode() != null ? order.getTrackingCode() : "Dispon\u00edvel no site");
 			emailCtx.put("order_items",
 					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
 			communicationService.sendAutomation(AutomationType.ORDER_SHIPPED, order.getCustomerEmail(), emailCtx);
@@ -539,9 +529,7 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 				"Order marked as OUT_FOR_DELIVERY", principal);
 
 		if (order.getCustomerEmail() != null) {
-			Map<String, Object> emailCtx = new HashMap<>();
-			emailCtx.put("customer_name", order.getCustomerName());
-			emailCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+			Map<String, Object> emailCtx = buildOrderEmailContext(order);
 			emailCtx.put("tracking_url", order.getTrackingCode());
 			emailCtx.put("order_items",
 					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
@@ -576,9 +564,7 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 				principal);
 
 		if (order.getCustomerEmail() != null) {
-			Map<String, Object> emailCtx = new HashMap<>();
-			emailCtx.put("customer_name", order.getCustomerName());
-			emailCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
+			Map<String, Object> emailCtx = buildOrderEmailContext(order);
 			emailCtx.put("order_items",
 					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
 			communicationService.sendAutomation(AutomationType.ORDER_DELIVERED, order.getCustomerEmail(), emailCtx);
@@ -651,14 +637,81 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_CANCELLED, staffCtx);
 
 		if (order.getCustomerEmail() != null) {
-			Map<String, Object> cancelCtx = new HashMap<>();
-			cancelCtx.put("customer_name", order.getCustomerName());
-			cancelCtx.put("order_id", order.getOrderNumber() != null ? order.getOrderNumber() : order.getId());
-			cancelCtx.put("reason", reason != null ? reason : "Não especificado");
+			Map<String, Object> cancelCtx = buildOrderEmailContext(order);
+			cancelCtx.put("reason", reason != null ? reason : "N\u00e3o especificado");
 			cancelCtx.put("order_items",
 					EmailTemplateRenderer.buildCustomerItemsHtml(order.getItems()));
 			communicationService.sendAutomation(AutomationType.ORDER_CANCELLED, order.getCustomerEmail(), cancelCtx);
 		}
+	}
+
+	/**
+	 * Builds the enriched context map for customer-facing order emails.
+	 * Includes all placeholders needed by orderFinancialSummary
+	 * (subtotal, shipping, discount, payment method, shipping provider,
+	 * estimated delivery date) while preserving backward compatibility.
+	 */
+	private Map<String, Object> buildOrderEmailContext(final Order order) {
+		Map<String, Object> context = new HashMap<>();
+		String orderId = order.getOrderNumber() != null ? order.getOrderNumber() : order.getId();
+		context.put("customer_name", order.getCustomerName());
+		context.put("order_id", orderId);
+
+		BigDecimal subtotal = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
+		BigDecimal shipping = order.getShippingCost() != null ? order.getShippingCost() : BigDecimal.ZERO;
+		BigDecimal discount = order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO;
+
+		context.put("subtotal_amount", EmailTemplateRenderer.formatCurrency(subtotal));
+		context.put("total_amount", EmailTemplateRenderer.formatCurrency(subtotal.add(shipping).subtract(discount)));
+
+		if (shipping.compareTo(BigDecimal.ZERO) > 0) {
+			context.put("shipping_amount", EmailTemplateRenderer.formatCurrency(shipping));
+			String serviceDetail = "";
+			if (order.getShippingServiceName() != null && !order.getShippingServiceName().isBlank()) {
+				serviceDetail = " (" + order.getShippingServiceName() + ")";
+			}
+			context.put("shipping_service_detail", serviceDetail);
+		}
+
+		if (discount.compareTo(BigDecimal.ZERO) > 0) {
+			context.put("discount_amount", EmailTemplateRenderer.formatCurrency(discount));
+		}
+
+		if (order.getPaymentMethod() != null && !order.getPaymentMethod().isBlank()) {
+			String method = order.getPaymentMethod();
+			String methodLabel = switch (method.toUpperCase()) {
+				case "CREDIT_CARD" -> "Cart\u00e3o de Cr\u00e9dito";
+				case "PIX" -> "Pix";
+				case "BOLETO" -> "Boleto Banc\u00e1rio";
+				case "DEBIT_CARD" -> "Cart\u00e3o de D\u00e9bito";
+				case "BANK_TRANSFER" -> "Transfer\u00eancia Banc\u00e1ria";
+				default -> method;
+			};
+			if (order.getInstallments() != null && order.getInstallments() > 1) {
+				methodLabel += " em " + order.getInstallments() + "x";
+			}
+			context.put("payment_method_label", methodLabel);
+		}
+
+		if (order.getShippingProvider() != null && !order.getShippingProvider().isBlank()) {
+			String provider = order.getShippingProvider();
+			String service = order.getShippingServiceName() != null ? order.getShippingServiceName() : "";
+			String detail;
+			if ("MELHOR_ENVIO".equalsIgnoreCase(provider)) {
+				detail = "Melhor Envio" + (service.isEmpty() ? "" : " \u2014 " + service);
+			} else {
+				detail = provider + (service.isEmpty() ? "" : " \u2014 " + service);
+			}
+			context.put("shipping_provider_detail", detail);
+		}
+
+		if (order.getEstimatedDeliveryDate() != null) {
+			String formatted = order.getEstimatedDeliveryDate()
+					.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+			context.put("estimated_delivery", formatted);
+		}
+
+		return context;
 	}
 
 	@Transactional(readOnly = true)

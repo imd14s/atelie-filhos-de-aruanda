@@ -116,8 +116,8 @@ class EmailTemplateRendererDDTTest {
                 () -> assertTrue(containsIgnoreWhitespace(result, scenario.bodyContent()),
                         "Deve conter o conteúdo do body passado"),
                 // Footer support section
-                () -> assertTrue(result.contains("contato@ateliefilhosdearuanda.com.br"),
-                        "Deve conter e-mail de suporte no footer"),
+                () -> assertTrue(result.contains("mundodearuanda@gmail.com"),
+                        "Deve conter e-mail de suporte no footer (mundodearuanda@gmail.com)"),
                 () -> assertTrue(result.contains("Precisa de ajuda?"),
                         "Deve conter texto de ajuda no footer"),
                 // Social media links
@@ -449,8 +449,8 @@ class EmailTemplateRendererDDTTest {
                                 "Qtd: 2", "Qtd: 1",
                                 "179,80", "29,90",
                                 "max-width:56px", "max-height:56px",
-                                "border-bottom:1px solid #f0f0f0",
-                                "font-weight:600", "border:1px solid #eeeeee"},
+                                "border-bottom:1px solid #f3f4f6",
+                                "font-weight:600", "border:1px solid #e5e7eb"},
                         new String[]{})),
                 Arguments.of(new CustomerItemsScenario(
                         "CI02: Lista vazia — string vazia",
@@ -466,7 +466,7 @@ class EmailTemplateRendererDDTTest {
                         "CI04: Single item — sem divisor",
                         List.of(item1), 1,
                         new String[]{"Vela Artesanal", "Qtd: 2", "179,80"},
-                        new String[]{"#f0f0f0"}))
+                        new String[]{"#f3f4f6"}))
         );
     }
 
@@ -484,7 +484,7 @@ class EmailTemplateRendererDDTTest {
         assertAll(
                 () -> assertTrue(result.contains("<table"),
                         "Deve conter tabela wrapper"),
-                () -> assertTrue(result.contains("border:1px solid #eeeeee"),
+                () -> assertTrue(result.contains("border:1px solid #e5e7eb"),
                         "Deve usar borda cinza no container da imagem"),
                 () -> assertTrue(result.contains("max-width:56px"),
                         "Imagem deve ter max-width:56px (64sq com padding)"),

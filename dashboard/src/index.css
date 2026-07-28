@@ -10,6 +10,45 @@
     padding: 0;
   }
 }
+
+@layer utilities {
+  /* Reset dedicado para conteúdo de email dentro do editor — preserva style inline */
+  .email-editor-content {
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #1f2937;
+  }
+  .email-editor-content * {
+    box-sizing: border-box;
+  }
+  .email-editor-content table {
+    border-collapse: collapse;
+  }
+  .email-editor-content img {
+    max-width: 100%;
+    height: auto;
+  }
+  .email-editor-content h1 { font-size: 24px; margin: 16px 0 8px; font-weight: 700; line-height: 1.2; }
+  .email-editor-content h2 { font-size: 20px; margin: 16px 0 8px; font-weight: 700; line-height: 1.2; }
+  .email-editor-content h3 { font-size: 16px; margin: 16px 0 8px; font-weight: 700; line-height: 1.2; }
+  .email-editor-content p { margin: 8px 0; }
+  .email-editor-content ul,
+  .email-editor-content ol { padding-left: 24px; margin: 8px 0; }
+
+  /* Realce visual das tags dinâmicas {{{...}}} no editor TipTap */
+  .email-placeholder-tag {
+    background: #fef3c7;
+    color: #92400e;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid #fcd34d;
+  }
+}
+
 @layer components {
   /* Gmail Style Editor */
   .gmail-editor-container .ql-container {
