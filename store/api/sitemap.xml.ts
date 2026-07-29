@@ -1,4 +1,4 @@
-import { generateSitemapXml } from '../scripts/generate-sitemap';
+import { generateSitemapXml } from './_lib/generate-sitemap.js';
 
 export default async function handler(
   _request: import('http').IncomingMessage,
