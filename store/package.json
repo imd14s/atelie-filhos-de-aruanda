@@ -36,6 +36,7 @@
     "react-helmet-async": "2.0.5",
     "react-hot-toast": "2.6.0",
     "react-router-dom": "7.13.0",
+    "sitemap": "9.0.1",
     "tailwind-merge": "3.5.0",
     "web-vitals": "5.1.0"
   },
@@ -60,7 +61,6 @@
     "jsdom": "28.0.0",
     "postcss": "8.5.6",
     "sharp": "0.35.3",
-    "sitemap": "9.0.1",
     "tailwindcss": "4.1.18",
     "ts-jest": "29.4.6",
     "ts-node": "10.9.2",

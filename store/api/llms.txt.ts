@@ -1,4 +1,4 @@
-import { generateLlmsTxt } from '../scripts/generate-llms';
+import { generateLlmsTxt } from './_lib/generate-llms.js';
 
 /**
  * Serverless function for Vercel that serves /llms.txt dynamically,
