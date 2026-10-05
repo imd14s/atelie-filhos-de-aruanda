@@ -51,8 +51,10 @@ if ! npm run lint 2>&1 | tee -a "$LOG_FILE"; then
 fi
 
 # 4. Testes Unitários
+# Ignora specs E2E via jest.config.ts (testPathIgnorePatterns) — igual ao store.sh.
+# O override via CLI sobrescreve o config e falha no Windows (barras invertidas).
 echo "🧪 Passo 3: Executando testes unitários..." | tee -a "$LOG_FILE"
-if ! npx jest --testPathIgnorePatterns='/tests-e2e/' 2>&1 | tee -a "$LOG_FILE"; then
+if ! npx jest --no-cache 2>&1 | tee -a "$LOG_FILE"; then
     echo -e "\n❌ TESTES FALHARAM!" | tee -a "$LOG_FILE"
     exit 1
 fi
