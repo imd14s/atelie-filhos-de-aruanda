@@ -6179,3 +6179,27 @@ Decisão GS.02 de 2026-05-19 fixou o padrão UUID antes de a loja migrar para UR
 
 **Lição**
 URL pública é contrato entre projetos (backend gera, frontend serve, sitemap indexa). Quando o padrão de URL de uma aplicação muda, **buscar todas as fontes que geram URL no repo** (`/produto/`, `buildProductLink`, sitemap, llms, JSON-LD, emails transacionais) antes de considerar a tarefa concluída — não apenas as telas visíveis.
+
+---
+
+## Fix - Build do Dashboard quebrado no dev + Jest coletando specs E2E no Windows (2026-10-05)
+
+**Problema Identificado**
+`scripts/pre-push.sh` abortava em 2 pontos do Dashboard: (1) `npx jest --testPathIgnorePatterns='/tests-e2e/'` rodava as 20 suites do Playwright (`TypeError: Class extends value undefined` ao importar `@playwright/test`); (2) `npm run build` (`tsc -b`) falhava com 4 erros TS em `EmailRichTextEditor.tsx` e `EmailMarketingHub.tsx`.
+
+**Causa Raiz**
+1. O override `--testPathIgnorePatterns` na CLI do Jest **substitui** o `jest.config.ts` e, no Windows, o padrão `/tests-e2e/` não casa com caminhos `\` — por isso o store.sh (que usa `npm run test` sem override) passava e o dashboard.sh falhava.
+2. Erros reais pré-existentes no `dev`: `TableKit.configure({ resizable })` (v3 exige `{ table: { resizable } }`), `setContent(html, false)` (v3 exige `{ emitUpdate: false }`) e `<RichTextEditor>` usado sem import (deveria ser `<EmailRichTextEditor>`).
+
+**Correção**
+- `scripts/dashboard.sh`: roda `npx jest --no-cache` e deixa o `jest.config.ts` (que já ignora `/tests-e2e/`) fazer o filtro — mesmo padrão do `store.sh`.
+- `EmailRichTextEditor.tsx`: config do TableKit e assinatura do `setContent` atualizadas para a API do tiptap v3.
+- `EmailMarketingHub.tsx`: componente renomeado para `EmailRichTextEditor`.
+
+**Validação**
+- `pre-push.sh` completo: Backend ✅ | Store ✅ | Dashboard ✅ (EXIT=0).
+- Observação: `npm run typecheck` do dashboard usa `tsconfig.json` solution-style com `files: []` — **não checa nada**; o check real é o `tsc -b` do `npm run build`.
+- `MediaEditorModal.test.tsx` pode estourar timeout (5s) sob carga — passa isolado (4/4); flake, não regressão.
+
+**Lição**
+Quando um script de validação falha num módulo que você não tocou, compare o comando com o módulo irmão que passa antes de mexer no teste. E nunca confie em `typecheck` sem confirmar qual tsconfig ele resolve.
