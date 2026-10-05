@@ -46,6 +46,7 @@ class GoogleShoppingFeedServiceImplTest {
     private static final String STORE_NAME = "Ateliê Filhos de Aruanda";
     private static final String STORE_DESCRIPTION = "Artigos religiosos e artesanais";
     private static final String DEFAULT_CATEGORY_ID = "5144";
+    private static final String VARIANT_SLUG = "vela-de-7-dias-branco-grande";
 
     @BeforeEach
     void setUp() {
@@ -71,6 +72,7 @@ class GoogleShoppingFeedServiceImplTest {
                 .id(variantId)
                 .productId(productId)
                 .title("Vela de 7 Dias")
+                .slug(VARIANT_SLUG)
                 .description("Vela aromática de 7 dias")
                 .price(new BigDecimal("29.90"))
                 .originalPrice(null)
@@ -137,8 +139,8 @@ class GoogleShoppingFeedServiceImplTest {
             assertTrue(result.contains("<g:brand>" + BRAND + "</g:brand>"), "Brand must match config");
             assertTrue(result.contains("<g:google_product_category>" + DEFAULT_CATEGORY_ID + "</g:google_product_category>"),
                     "Category must match default");
-            assertTrue(result.contains(BASE_URL + "/produto/" + productId + "?variant=" + variantId),
-                    "Link must follow /produto/{productId}?variant={variantId} pattern");
+            assertTrue(result.contains(BASE_URL + "/produto/" + VARIANT_SLUG),
+                    "Link must follow the public /produto/{variantSlug} pattern used by the store");
             assertTrue(result.contains("<g:image_link>https://cdn.example.com/vela.jpg</g:image_link>"),
                     "Image link must be the main (cover) image");
             assertTrue(result.contains("<g:shipping>"), "Item must contain shipping block");
