@@ -1382,7 +1382,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                     <div className="space-y-2">
                                         <label className="block text-[10px] font-bold text-gray-500 uppercase">Conteúdo HTML / Visual</label>
                                         <div className="min-h-[400px] border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
-                                            <RichTextEditor value={newCampaign.content} onChange={value => setNewCampaign({ ...newCampaign, content: value })} />
+                                            <EmailRichTextEditor value={newCampaign.content} onChange={value => setNewCampaign({ ...newCampaign, content: value })} />
                                         </div>
                                     </div>
 

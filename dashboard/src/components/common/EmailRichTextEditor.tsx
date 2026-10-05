@@ -212,7 +212,7 @@ export function EmailRichTextEditor({ value, onChange, placeholder, testId }: Em
                 heading: { levels: [1, 2, 3] },
             }),
             TableKit.configure({
-                resizable: true,
+                table: { resizable: true },
             }),
             ImageExtension.configure({
                 inline: false,
@@ -258,7 +258,7 @@ export function EmailRichTextEditor({ value, onChange, placeholder, testId }: Em
         prevValueRef.current = value;
         if (editor.getHTML() !== value) {
             isProgrammaticChange.current = true;
-            editor.commands.setContent(value || '', false);
+            editor.commands.setContent(value || '', { emitUpdate: false });
             isProgrammaticChange.current = false;
         }
     }
