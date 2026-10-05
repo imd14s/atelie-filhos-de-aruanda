@@ -2374,7 +2374,7 @@ A loja não possuía feed de produtos para o Google Shopping, impedindo listagen
 
 #### 2. 1 `<item>` por variante ativa (não por produto)
 - **Motivo:** Variantes têm preço, estoque e atributos (cor, tamanho) distintos
-- **Link:** `{baseUrl}/produto/{productId}?variant={variantId}`
+- **Link:** `{baseUrl}/produto/{variantSlug}` (slug público da variante — padrão único da loja, igual ao sitemap/llms.txt; ver Fix de 2026-10-05 abaixo)
 
 #### 3. Valores hardcoded/configuráveis
 - `g:condition` = `"new"` (produtos artesanais)
@@ -6157,3 +6157,25 @@ Garantia: o resumo está sempre visível sem scroll, independentemente da quanti
 
 ### Lição Aprendida
 **Email profissional exige paridade visual com a loja.** O usuário enxerga o site e o email como uma única experiência. Se o card de produto na loja é 64×64 com bg cinza, border cinza, padding 4px e object-fit contain, o email deve ser idêntico — não aproximado. **Sempre mostrar o resumo ANTES dos itens** — o usuário quer saber o total rapidamente; ter que rolar por 10 produtos para ver o total é anti-padrão. **Eliminar informação repetida** — `order_id` aparece uma vez no greeting, não três. **Footer com hierarquia** — labels uppercase, divisores, agrupamento claro. Assinatura e logo são interligados — se há assinatura no template, o preview DEVE mostrá-la com a logo dela, não a logo genérica de fallback.
+
+---
+
+## Fix - Google Shopping Feed gerava URL de produto no padrão antigo (2026-10-05)
+
+**Problema Identificado**
+Os itens do feed `GET /api/products/feed/google-shopping` exportavam `<g:link>` com o padrão `{base}/produto/{productId}?variant={variantId}` (UUIDs + query param). A loja nunca teve essa rota: `store/src/App.tsx` expõe apenas `/produto/:slug` (slug público da variante) e a `ProductPage` lê exclusivamente `useParams('slug')`, ignorando qualquer query param.
+
+**Causa Raiz**
+Decisão GS.02 de 2026-05-19 fixou o padrão UUID antes de a loja migrar para URLs canônicas com slug (migration V2 de backfill de slugs + `buildProductPath()`). Sitemap, llms.txt e JSON-LD foram atualizados para `/produto/{slug}`; o feed ficou para trás. Consequência: o link do Google abria um slug inexistente, `getProductBySlug` falhava e o erro era engolido no `catch` da `ProductPage` → página vazia (soft-404) → reprovação no Merchant Center por página de destino sem conteúdo.
+
+**Correção**
+- `GoogleShoppingFeedServiceImpl.buildProductLink()` passou a receber `variant.getSlug()` e gerar `{base}/produto/{slug}` (mesmo formato de `generate-sitemap.ts`, `generate-llms.ts` e `productUtils.buildProductPath()`).
+- Teste `GoogleShoppingFeedServiceImplTest` (CF01) atualizado para asserir o novo padrão; helper do produto ganhou `.slug(...)`.
+- Removido import `java.util.UUID` que ficou sem uso.
+
+**Validação**
+- `mvn clean compile` (checkstyle) e `mvn -Dtest='GoogleShoppingFeed*' test` (13 testes do service + 4 do controller).
+- Smoke: `curl .../api/products/feed/google-shopping` — cada `<g:link>` deve casar com uma rota real `/produto/<slug>`.
+
+**Lição**
+URL pública é contrato entre projetos (backend gera, frontend serve, sitemap indexa). Quando o padrão de URL de uma aplicação muda, **buscar todas as fontes que geram URL no repo** (`/produto/`, `buildProductLink`, sitemap, llms, JSON-LD, emails transacionais) antes de considerar a tarefa concluída — não apenas as telas visíveis.

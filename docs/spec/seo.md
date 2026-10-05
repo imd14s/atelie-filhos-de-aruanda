@@ -226,6 +226,7 @@ sequenceDiagram
 3. HTML stripping via Jsoup (remove tags HTML do description)
 4. Apenas produtos ativos inclusos
 5. Inclui: id, title, description, link, image, price, availability, brand, GTIN/SKU
+6. `g:link` = `{GOOGLE_SHOPPING_BASE_URL}/produto/{slugDaVariante}` (URL canônica da loja, igual ao sitemap)
 
 ### 4. Cookie Consent (LGPD)
 
