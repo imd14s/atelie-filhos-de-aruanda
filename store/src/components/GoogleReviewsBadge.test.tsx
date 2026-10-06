@@ -1,13 +1,5 @@
 import { render } from '../test-utils';
 import GoogleReviewsBadge from './GoogleReviewsBadge';
-import { hasConsent } from '../utils/cookieConsent';
-
-jest.mock('../utils/cookieConsent', () => ({
-  hasConsent: jest.fn(),
-  CONSENT_CHANGED_EVENT: 'cookie-consent-changed',
-}));
-
-const mockedHasConsent = hasConsent as jest.MockedFunction<typeof hasConsent>;
 
 describe('GoogleReviewsBadge', () => {
   const startSpy = jest.fn();
@@ -24,21 +16,9 @@ describe('GoogleReviewsBadge', () => {
     delete (window as { merchantwidget?: unknown }).merchantwidget;
   });
 
-  it('não inicia o widget sem consentimento de marketing', () => {
-    mockedHasConsent.mockReturnValue(false);
-
+  it('inicia o widget no canto inferior direito mesmo sem consentimento de cookies', () => {
     render(<GoogleReviewsBadge />);
 
-    expect(startSpy).not.toHaveBeenCalled();
-    expect(document.getElementById('merchantWidgetScript')).toBeNull();
-  });
-
-  it('inicia o widget no canto inferior direito quando há consentimento', () => {
-    mockedHasConsent.mockReturnValue(true);
-
-    render(<GoogleReviewsBadge />);
-
-    expect(mockedHasConsent).toHaveBeenCalledWith('marketing');
     expect(startSpy).toHaveBeenCalledTimes(1);
     expect(startSpy).toHaveBeenCalledWith(expect.objectContaining({
       merchant_id: 5760450179,
@@ -46,8 +26,14 @@ describe('GoogleReviewsBadge', () => {
     }));
   });
 
+  it('não inicia o widget duas vezes quando já foi iniciado', () => {
+    render(<GoogleReviewsBadge />);
+    render(<GoogleReviewsBadge />);
+
+    expect(startSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('injeta o script uma vez quando o widget ainda não está carregado', () => {
-    mockedHasConsent.mockReturnValue(true);
     delete (window as { merchantwidget?: unknown }).merchantwidget;
 
     render(<GoogleReviewsBadge />);
@@ -56,5 +42,16 @@ describe('GoogleReviewsBadge', () => {
     expect(script).not.toBeNull();
     expect(script?.src).toContain('gstatic.com/shopping/merchant/merchantwidget.js');
     expect(startSpy).not.toHaveBeenCalled(); // só dispara no onload do script
+  });
+
+  it('reutiliza o script já presente no DOM em vez de injetar outro', () => {
+    delete (window as { merchantwidget?: unknown }).merchantwidget;
+    const existingScript = document.createElement('script');
+    existingScript.id = 'merchantWidgetScript';
+    document.body.appendChild(existingScript);
+
+    render(<GoogleReviewsBadge />);
+
+    expect(document.querySelectorAll('#merchantWidgetScript')).toHaveLength(1);
   });
 });
