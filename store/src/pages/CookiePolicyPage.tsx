@@ -40,6 +40,12 @@ const COOKIE_CATEGORIES: CookieCategoryInfo[] = [
     purpose: 'Personalizam ofertas e anúncios com base no seu interesse.',
     duration: 'Até 12 meses',
   },
+  {
+    name: 'Selo de reputação da loja (Google)',
+    consentRequired: 'Não exige consentimento',
+    purpose: 'Exibe publicamente a nota da loja no Avaliações do Consumidor do Google. Carregado em todas as páginas.',
+    duration: 'NID: 6 meses · CONSENT: 2 anos · OGPC: sessão',
+  },
 ];
 
 /**
@@ -96,7 +102,9 @@ const CookiePolicyPage: React.FC = () => {
             <p>
               Cookies são pequenos arquivos guardados no seu navegador. Alguns são essenciais para o site
               funcionar; outros, opcionais, só são ativados com o seu consentimento. Cookies analíticos e de
-              marketing <strong>não disparam antes</strong> de você consentir.
+              marketing <strong>não disparam antes</strong> de você consentir. A única exceção é o selo de
+              reputação da loja do Google Avaliações do Consumidor, que é carregado sempre (ver seção 2),
+              porque exibe publicamente a nossa nota de vendedor.
             </p>
           </section>
 
@@ -150,7 +158,7 @@ const CookiePolicyPage: React.FC = () => {
           </section>
 
           <p className="pt-4 border-t border-gray-100 text-gray-500 mt-6">
-            Última atualização: 2 de Junho de 2026.
+            Última atualização: 6 de Outubro de 2026.
           </p>
         </div>
       </div>

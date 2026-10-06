@@ -2374,7 +2374,7 @@ A loja não possuía feed de produtos para o Google Shopping, impedindo listagen
 
 #### 2. 1 `<item>` por variante ativa (não por produto)
 - **Motivo:** Variantes têm preço, estoque e atributos (cor, tamanho) distintos
-- **Link:** `{baseUrl}/produto/{productId}?variant={variantId}`
+- **Link:** `{baseUrl}/produto/{variantSlug}` (slug público da variante — padrão único da loja, igual ao sitemap/llms.txt; ver Fix de 2026-10-05 abaixo)
 
 #### 3. Valores hardcoded/configuráveis
 - `g:condition` = `"new"` (produtos artesanais)
@@ -6157,3 +6157,99 @@ Garantia: o resumo está sempre visível sem scroll, independentemente da quanti
 
 ### Lição Aprendida
 **Email profissional exige paridade visual com a loja.** O usuário enxerga o site e o email como uma única experiência. Se o card de produto na loja é 64×64 com bg cinza, border cinza, padding 4px e object-fit contain, o email deve ser idêntico — não aproximado. **Sempre mostrar o resumo ANTES dos itens** — o usuário quer saber o total rapidamente; ter que rolar por 10 produtos para ver o total é anti-padrão. **Eliminar informação repetida** — `order_id` aparece uma vez no greeting, não três. **Footer com hierarquia** — labels uppercase, divisores, agrupamento claro. Assinatura e logo são interligados — se há assinatura no template, o preview DEVE mostrá-la com a logo dela, não a logo genérica de fallback.
+
+---
+
+## Fix - Google Shopping Feed gerava URL de produto no padrão antigo (2026-10-05)
+
+**Problema Identificado**
+Os itens do feed `GET /api/products/feed/google-shopping` exportavam `<g:link>` com o padrão `{base}/produto/{productId}?variant={variantId}` (UUIDs + query param). A loja nunca teve essa rota: `store/src/App.tsx` expõe apenas `/produto/:slug` (slug público da variante) e a `ProductPage` lê exclusivamente `useParams('slug')`, ignorando qualquer query param.
+
+**Causa Raiz**
+Decisão GS.02 de 2026-05-19 fixou o padrão UUID antes de a loja migrar para URLs canônicas com slug (migration V2 de backfill de slugs + `buildProductPath()`). Sitemap, llms.txt e JSON-LD foram atualizados para `/produto/{slug}`; o feed ficou para trás. Consequência: o link do Google abria um slug inexistente, `getProductBySlug` falhava e o erro era engolido no `catch` da `ProductPage` → página vazia (soft-404) → reprovação no Merchant Center por página de destino sem conteúdo.
+
+**Correção**
+- `GoogleShoppingFeedServiceImpl.buildProductLink()` passou a receber `variant.getSlug()` e gerar `{base}/produto/{slug}` (mesmo formato de `generate-sitemap.ts`, `generate-llms.ts` e `productUtils.buildProductPath()`).
+- Teste `GoogleShoppingFeedServiceImplTest` (CF01) atualizado para asserir o novo padrão; helper do produto ganhou `.slug(...)`.
+- Removido import `java.util.UUID` que ficou sem uso.
+
+**Validação**
+- `mvn clean compile` (checkstyle) e `mvn -Dtest='GoogleShoppingFeed*' test` (13 testes do service + 4 do controller).
+- Smoke: `curl .../api/products/feed/google-shopping` — cada `<g:link>` deve casar com uma rota real `/produto/<slug>`.
+
+**Lição**
+URL pública é contrato entre projetos (backend gera, frontend serve, sitemap indexa). Quando o padrão de URL de uma aplicação muda, **buscar todas as fontes que geram URL no repo** (`/produto/`, `buildProductLink`, sitemap, llms, JSON-LD, emails transacionais) antes de considerar a tarefa concluída — não apenas as telas visíveis.
+
+---
+
+## Fix - Build do Dashboard quebrado no dev + Jest coletando specs E2E no Windows (2026-10-05)
+
+**Problema Identificado**
+`scripts/pre-push.sh` abortava em 2 pontos do Dashboard: (1) `npx jest --testPathIgnorePatterns='/tests-e2e/'` rodava as 20 suites do Playwright (`TypeError: Class extends value undefined` ao importar `@playwright/test`); (2) `npm run build` (`tsc -b`) falhava com 4 erros TS em `EmailRichTextEditor.tsx` e `EmailMarketingHub.tsx`.
+
+**Causa Raiz**
+1. O override `--testPathIgnorePatterns` na CLI do Jest **substitui** o `jest.config.ts` e, no Windows, o padrão `/tests-e2e/` não casa com caminhos `\` — por isso o store.sh (que usa `npm run test` sem override) passava e o dashboard.sh falhava.
+2. Erros reais pré-existentes no `dev`: `TableKit.configure({ resizable })` (v3 exige `{ table: { resizable } }`), `setContent(html, false)` (v3 exige `{ emitUpdate: false }`) e `<RichTextEditor>` usado sem import (deveria ser `<EmailRichTextEditor>`).
+
+**Correção**
+- `scripts/dashboard.sh`: roda `npx jest --no-cache` e deixa o `jest.config.ts` (que já ignora `/tests-e2e/`) fazer o filtro — mesmo padrão do `store.sh`.
+- `EmailRichTextEditor.tsx`: config do TableKit e assinatura do `setContent` atualizadas para a API do tiptap v3.
+- `EmailMarketingHub.tsx`: componente renomeado para `EmailRichTextEditor`.
+
+**Validação**
+- `pre-push.sh` completo: Backend ✅ | Store ✅ | Dashboard ✅ (EXIT=0).
+- Observação: `npm run typecheck` do dashboard usa `tsconfig.json` solution-style com `files: []` — **não checa nada**; o check real é o `tsc -b` do `npm run build`.
+- `MediaEditorModal.test.tsx` pode estourar timeout (5s) sob carga — passa isolado (4/4); flake, não regressão.
+
+**Lição**
+Quando um script de validação falha num módulo que você não tocou, compare o comando com o módulo irmão que passa antes de mexer no teste. E nunca confie em `typecheck` sem confirmar qual tsconfig ele resolve.
+
+---
+
+## Decisão - Selo Google Customer Reviews sem gate de cookies (2026-10-06)
+
+**Problema Identificado**
+O selo (badge) do Google Avaliações do Consumidor em `store/src/components/GoogleReviewsBadge.tsx` só carregava quando o visitante aceitava a categoria `marketing` no banner de cookies. Quem recusava não via o selo — decisão de produto contrária à expectativa da loja: a reputação da loja deve ser visível a todos.
+
+**Decisão**
+- `GoogleReviewsBadge.tsx`: **removido** o gate `hasConsent('marketing')` e o listener de `CONSENT_CHANGED_EVENT`. O widget agora carrega direto no mount, em todas as páginas, igual ao snippet oficial do Google.
+- `googleCustomerReviews.ts` (`renderCustomerReviewsOptIn`): gate **mantido**. O opt-in envia `email`, `order_id`, `delivery_country` e `estimated_delivery_date` ao Google — compartilhamento de PII que continua exigindo consentimento de marketing (LGPD).
+
+**Trade-off aceito ( consciente )**
+O script `https://www.gstatic.com/shopping/merchant/merchantwidget.js` define cookies próprios do Google no navegador do visitante mesmo sem consentimento: `NID` (6 meses, preferências/publicidade), `CONSENT` (2 anos, estado de consentimento Google) e `OGPC` (sessão). É o custo do widget oficial — não existe versão do selo sem script. O risco foi aceito pelo produto e está declarado na Política de Cookies (`CookiePolicyPage.tsx`) e na spec `docs/spec/seo.md`.
+
+**Correção**
+- `store/src/components/GoogleReviewsBadge.tsx` — sem gate, comentário documentando a decisão.
+- `store/src/components/GoogleReviewsBadge.test.tsx` — teste "não inicia sem consentimento" invertido para "inicia mesmo sem consentimento"; casos extras de idempotência e reuso de script no DOM.
+- `docs/spec/seo.md` — itens 7/8, Security Considerations e cenário DDT sincronizados.
+- `store/src/pages/CookiePolicyPage.tsx` — cookies do selo Google declarados como "não exige consentimento (exibição de reputação)".
+
+**Validação**
+`npx jest GoogleReviewsBadge googleCustomerReviews CookiePolicy` em `store/` + `npm run typecheck` + `npm run lint`.
+
+**Lição**
+Selo/exibição pública de reputação e envio de PII a terceiro são gates diferentes — avalie por **tipo de dado exposto**, não por "é script de terceiro". Um mesmo produto (Google Customer Reviews) pode exigir gate no opt-in e não exigir no badge.
+
+---
+
+## Feature - Selos de segurança no rodapé da loja (2026-10-06)
+
+**Objetivo**
+Exibir no rodapé da loja os selos "Compra Segura / Certificação SSL" (`encry.png`) e "Selo Seguro" (`safe.png`), na barra inferior ao lado dos selos de pagamento.
+
+**Decisões**
+1. **Arquivos em `src/assets/trust/` (import via Vite), não em `/public`.** Os PNGs nasceram em `store/public/` fora do Git (`??`). Seguiu-se o precedente do commit `097d0ed1` (ícones de pagamento): import de asset dá hash no nome, o build **falha** se o arquivo faltar, e evita o modo de falha documentado do Nginx (`try_files ... /index.html` devolvendo HTML no lugar da imagem quando o arquivo não estava no dist implantado). Validado no build: `dist/assets/encry-3ROqChHS.png` e `safe-DFI-M3VN.png`.
+2. **Fundo claro obrigatório no container.** Análise de contraste WCAG das imagens (fundo transparente, texto escuro) sobre o azul do rodapé `#0f2A44` (luminância 0,0217): `encry.png` região de texto = **1,82:1** (invisível; mínimo 4,5:1) e `safe.png` = 3,41:1. Com o container `bg-[var(--branco-off-white)]`, a encry sobe para **~8,0:1**.
+3. `width`/`height` explícitos (131×40 e 100×40) + `loading="lazy"` para evitar CLS e respeitar o corte de imagens below-the-fold.
+
+**Arquivos**
+- `store/src/assets/trust/encry.png`, `store/src/assets/trust/safe.png` (movidos de `store/public/`)
+- `store/src/components/Footer.tsx` — bloco "Selos de Segurança" antes dos selos de pagamento
+- `store/src/components/Footer.securityBadges.test.tsx` — NOVO: 3 testes (alt+src+lazy, presença dos 2 selos, contêiner de fundo claro compartilhado e total de 6 `<img>`)
+- `docs/MEMORIA.md` — este registro
+
+**Validação**
+`npx jest Footer` (4 suites / 21 testes) + `npm run typecheck` + `npm run lint` + `npm run build` (dist OK).
+
+**Lição**
+Antes de posser imagem com texto sobre fundo colorido, **calcular o contraste WCAG** — imagem com fundo transparente não herda o "fundo" do layout. E confira `git status` dos assets: arquivo não rastreado não chega ao build.

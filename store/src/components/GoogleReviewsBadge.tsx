@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import { hasConsent, CONSENT_CHANGED_EVENT } from '../utils/cookieConsent';
+import React, { useEffect } from 'react';
 
 /**
  * Selo do Google Avaliações do Consumidor (store widget oficial).
@@ -9,10 +8,13 @@ import { hasConsent, CONSENT_CHANGED_EVENT } from '../utils/cookieConsent';
  * injeta o próprio elemento posicionado. Sem classificações, o Google mostra
  * "Nenhuma classificação disponível".
  *
- * Carregado sob demanda e só com consentimento de marketing (LGPD), pois é um
- * script de terceiro do Google que pode gravar cookies — mesmo gate do opt-in.
- * A revogação do consentimento passa a valer no próximo carregamento da página
- * (o widget do Google não expõe um "stop").
+ * Carregado SEM gate de consentimento (decisão de produto de 2026-10-06): o
+ * selo é exibição pública de reputação da loja, não coleta dado pessoal do
+ * visitante. O preço é que o script do Google define cookies próprios
+ * (NID/CONSENT/OGPC) mesmo para quem recusou o banner — isso está declarado
+ * na Política de Cookies. O OPT-IN da pesquisa (que envia e-mail do cliente
+ * ao Google) continua exigindo consentimento de marketing em
+ * `googleCustomerReviews.ts`.
  */
 
 const MERCHANT_ID = 5760450179;
@@ -40,16 +42,8 @@ const startWidget = (): void => {
 };
 
 const GoogleReviewsBadge: React.FC = () => {
-  const [allowed, setAllowed] = useState<boolean>(() => hasConsent('marketing'));
-
   useEffect(() => {
-    const sync = () => setAllowed(hasConsent('marketing'));
-    window.addEventListener(CONSENT_CHANGED_EVENT, sync);
-    return () => window.removeEventListener(CONSENT_CHANGED_EVENT, sync);
-  }, []);
-
-  useEffect(() => {
-    if (!allowed || window.__merchantWidgetStarted) return;
+    if (window.__merchantWidgetStarted) return;
 
     if (window.merchantwidget) {
       startWidget();
@@ -68,7 +62,7 @@ const GoogleReviewsBadge: React.FC = () => {
     script.defer = true;
     script.addEventListener('load', startWidget, { once: true });
     document.body.appendChild(script);
-  }, [allowed]);
+  }, []);
 
   return null;
 };

@@ -233,6 +233,7 @@ sequenceDiagram
 2. Cache de 1 hora (evita sobrecarga)
 3. HTML stripping via Jsoup (remove tags HTML do description)
 4. Apenas produtos ativos inclusos no feed
+5. `g:link` usa a URL pública canônica `{GOOGLE_SHOPPING_BASE_URL}/produto/{slugDaVariante}` — mesma rota do React Router (`/produto/:slug`), do sitemap.xml e do llms.txt (1 item por variante ativa)
 
 ## Frontend Components
 

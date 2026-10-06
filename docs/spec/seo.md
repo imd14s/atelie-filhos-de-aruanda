@@ -25,7 +25,7 @@ O sistema de **SEO & Structured Data** gerencia a otimização para mecanismos d
 5. Web Vitals tracking (LCP, CLS, FID) para GA4
 6. Google Analytics 4 + Google Ads (gtag.ts)
 7. Cookie consent (LGPD) bloqueando GA/Ads até consentimento
-8. Google Customer Reviews badge
+8. Google Customer Reviews — badge SEM gate de consentimento (exibição pública de reputação) + opt-in de pesquisa COM gate de consentimento de marketing (envia e-mail do cliente ao Google)
 9. UTM parameter capture
 10. Canonical URLs
 
@@ -226,6 +226,7 @@ sequenceDiagram
 3. HTML stripping via Jsoup (remove tags HTML do description)
 4. Apenas produtos ativos inclusos
 5. Inclui: id, title, description, link, image, price, availability, brand, GTIN/SKU
+6. `g:link` = `{GOOGLE_SHOPPING_BASE_URL}/produto/{slugDaVariante}` (URL canônica da loja, igual ao sitemap)
 
 ### 4. Cookie Consent (LGPD)
 
@@ -277,7 +278,9 @@ sequenceDiagram
 
 ## Security Considerations
 
-- Cookie consent required antes de carregar scripts de tracking
+- Cookie consent required antes de carregar scripts de tracking (GA4/Ads)
+- Exceção decidida (2026-10-06): o badge Google Customer Reviews (`merchantwidget.js`) carrega SEM consentimento — é exibição pública de reputação, sem coleta de dado pessoal do visitante. Consequência declarada na Política de Cookies: o script define cookies Google (NID 6m, CONSENT 2 anos, OGPC sessão) mesmo para quem recusou o banner.
+- O opt-in da pesquisa Google Customer Reviews (página de confirmação do pedido) EXIGE consentimento de marketing — compartilha e-mail, order_id, país e data estimada de entrega com o Google.
 - Structured data deve ser JSON-LD válido (evita erros no Google Search Console)
 - Google Shopping Feed: apenas dados públicos (sem preço de custo)
 - UTM parameters sanitizados antes de armazenar
@@ -301,7 +304,7 @@ sequenceDiagram
 | JSON-LD Organization | Qualquer página | Renderizar SiteStructuredData | JSON-LD válido com Organization |
 | JSON-LD Product | Página de produto | Renderizar SiteStructuredData | JSON-LD com Product + Offer |
 | Cookie consent aceito | Usuário aceita | Aceitar cookies | GA4 carrega, pageview enviado |
-| Cookie consent recusado | Usuário recusa | Recusar cookies | GA4 não carrega |
+| Cookie consent recusado | Usuário recusa | Recusar cookies | GA4 não carrega, mas o badge Google Customer Reviews continua carregando |
 | Google Shopping Feed | Produtos ativos | GET /api/products/feed/google-shopping | XML RSS 2.0 válido |
 | Canonical URL em blog | Post com slug | Renderizar BlogPostPage | <link rel="canonical"> correto |
 | UTM capture | URL com utm_source | Navegar para página | UTM armazenado em cookie |

@@ -4,7 +4,6 @@ import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 
 import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamWriter;
@@ -128,7 +127,7 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
         writeElement(writer, "g:id", variant.getId().toString());
         writeElement(writer, "g:title", resolveTitle(product, variant));
         writeElement(writer, "g:description", stripHtml(variant.getDescription()));
-        writeElement(writer, "g:link", buildProductLink(product.getId(), variant.getId()));
+        writeElement(writer, "g:link", buildProductLink(variant.getSlug()));
         writeElement(writer, "g:image_link", resolveImageLink(product, variant));
         writeAdditionalImageLinks(writer, product);
         writeElement(writer, "g:condition", CONDITION_NEW);
@@ -208,12 +207,13 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
 
     /**
      * Builds the product page URL for the Google Shopping link field.
-     * @param productId the product UUID
-     * @param variantId the variant UUID
-     * @return the full URL following the /produto/{productId}?variant={variantId} pattern
+     * The store route is /produto/:slug (variant slug), the same canonical URL
+     * used by sitemap.xml, llms.txt and the in-store navigation.
+     * @param variantSlug public slug of the variant
+     * @return the full URL following the /produto/{variantSlug} pattern
      */
-    private String buildProductLink(UUID productId, UUID variantId) {
-        return feedProperties.getBaseUrl() + "/produto/" + productId + "?variant=" + variantId;
+    private String buildProductLink(String variantSlug) {
+        return feedProperties.getBaseUrl() + "/produto/" + variantSlug;
     }
 
     /**
