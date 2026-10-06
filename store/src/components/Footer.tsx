@@ -306,8 +306,16 @@ const handleUnsubscribe = async () => {
                     </div>
 
       {/* Selos de Segurança — fundo claro obrigatório: o texto das imagens é escuro
-          e o rodapé é azul-escuro (contraste 1,8:1 sem o fundo; ~8:1 com ele). */}
-      <div className="flex items-center gap-3 bg-[var(--branco-off-white)] rounded-md px-3 py-2">
+          e o rodapé é azul-escuro (contraste 1,8:1 sem o fundo; ~8:1 com ele).
+          Hover espelha os selos de pagamento (grayscale → cor, 500ms) SEM opacity-40:
+          rebaixar a opacidade derruba o texto do "Selo Seguro" para 3,2:1 (WCAG fail). */}
+      <a
+        href="https://transparencyreport.google.com/safe-browsing/search?url=www.mundodearuanda.com.br/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Ver site no Google Safe Browsing — abre em nova aba"
+        className="flex items-center gap-3 bg-[var(--branco-off-white)] rounded-md px-3 py-2 grayscale hover:grayscale-0 transition-all duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dourado-suave)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--azul-profundo)]"
+      >
         <img
           src={securePurchaseSeal}
           alt="Compra segura: site protegido com certificação SSL"
@@ -324,7 +332,7 @@ const handleUnsubscribe = async () => {
           className="h-8 w-auto"
           loading="lazy"
         />
-      </div>
+      </a>
 
       {/* Selos de Pagamento */}
       <div className="flex gap-4 items-center grayscale opacity-40 hover:opacity-100 hover:grayscale-0 transition-all duration-500">

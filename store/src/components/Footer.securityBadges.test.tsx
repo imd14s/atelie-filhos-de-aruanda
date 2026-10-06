@@ -48,4 +48,35 @@ describe('Footer — selos de segurança (Compra Segura SSL + Selo Seguro)', () 
     expect(secureSeal.parentElement?.className).toContain('bg-[var(--branco-off-white)]');
     expect(container.querySelectorAll('img')).toHaveLength(6); // 2 selos + 4 pagamentos
   });
+
+  it('envolve os selos no link do Google Safe Browsing com segurança de abas', () => {
+    render(<Footer />);
+    const secureSeal = screen.getByAltText(/Compra segura/i);
+    const safeSeal = screen.getByAltText('Selo Seguro');
+
+    const link = secureSeal.closest('a');
+    expect(link).not.toBeNull();
+    expect(link).toHaveAttribute(
+      'href',
+      'https://transparencyreport.google.com/safe-browsing/search?url=www.mundodearuanda.com.br/',
+    );
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link?.getAttribute('rel')).toContain('noopener');
+    expect(link?.getAttribute('rel')).toContain('noreferrer');
+    expect(safeSeal.closest('a')).toBe(link);
+  });
+
+  it('aplica o mesmo efeito de hover dos selos de pagamento (sem rebaixar opacidade)', () => {
+    render(<Footer />);
+    const secureSeal = screen.getByAltText(/Compra segura/i);
+    const link = secureSeal.closest('a');
+
+    const classes = link?.className ?? '';
+    expect(classes).toContain('grayscale');
+    expect(classes).toContain('hover:grayscale-0');
+    expect(classes).toContain('transition-all');
+    expect(classes).toContain('duration-500');
+    expect(classes).not.toContain('opacity-40');
+    expect(link).toHaveAttribute('aria-label');
+  });
 });
