@@ -6229,3 +6229,27 @@ O script `https://www.gstatic.com/shopping/merchant/merchantwidget.js` define co
 
 **Lição**
 Selo/exibição pública de reputação e envio de PII a terceiro são gates diferentes — avalie por **tipo de dado exposto**, não por "é script de terceiro". Um mesmo produto (Google Customer Reviews) pode exigir gate no opt-in e não exigir no badge.
+
+---
+
+## Feature - Selos de segurança no rodapé da loja (2026-10-06)
+
+**Objetivo**
+Exibir no rodapé da loja os selos "Compra Segura / Certificação SSL" (`encry.png`) e "Selo Seguro" (`safe.png`), na barra inferior ao lado dos selos de pagamento.
+
+**Decisões**
+1. **Arquivos em `src/assets/trust/` (import via Vite), não em `/public`.** Os PNGs nasceram em `store/public/` fora do Git (`??`). Seguiu-se o precedente do commit `097d0ed1` (ícones de pagamento): import de asset dá hash no nome, o build **falha** se o arquivo faltar, e evita o modo de falha documentado do Nginx (`try_files ... /index.html` devolvendo HTML no lugar da imagem quando o arquivo não estava no dist implantado). Validado no build: `dist/assets/encry-3ROqChHS.png` e `safe-DFI-M3VN.png`.
+2. **Fundo claro obrigatório no container.** Análise de contraste WCAG das imagens (fundo transparente, texto escuro) sobre o azul do rodapé `#0f2A44` (luminância 0,0217): `encry.png` região de texto = **1,82:1** (invisível; mínimo 4,5:1) e `safe.png` = 3,41:1. Com o container `bg-[var(--branco-off-white)]`, a encry sobe para **~8,0:1**.
+3. `width`/`height` explícitos (131×40 e 100×40) + `loading="lazy"` para evitar CLS e respeitar o corte de imagens below-the-fold.
+
+**Arquivos**
+- `store/src/assets/trust/encry.png`, `store/src/assets/trust/safe.png` (movidos de `store/public/`)
+- `store/src/components/Footer.tsx` — bloco "Selos de Segurança" antes dos selos de pagamento
+- `store/src/components/Footer.securityBadges.test.tsx` — NOVO: 3 testes (alt+src+lazy, presença dos 2 selos, contêiner de fundo claro compartilhado e total de 6 `<img>`)
+- `docs/MEMORIA.md` — este registro
+
+**Validação**
+`npx jest Footer` (4 suites / 21 testes) + `npm run typecheck` + `npm run lint` + `npm run build` (dist OK).
+
+**Lição**
+Antes de posser imagem com texto sobre fundo colorido, **calcular o contraste WCAG** — imagem com fundo transparente não herda o "fundo" do layout. E confira `git status` dos assets: arquivo não rastreado não chega ao build.

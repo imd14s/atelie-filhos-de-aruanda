@@ -9,6 +9,9 @@ import visaIcon from '../assets/payments/visa.svg';
 import mastercardIcon from '../assets/payments/mastercard.svg';
 import mercadoPagoIcon from '../assets/payments/mercadopago.svg';
 import pixIcon from '../assets/payments/pix.svg';
+// Selos de segurança empacotados pelo Vite (mesmo motivo dos ícones acima: ver MEMORIA).
+import securePurchaseSeal from '../assets/trust/encry.png';
+import safeSeal from '../assets/trust/safe.png';
 
 const Footer: React.FC = () => {
     const currentYear = new Date().getFullYear();
@@ -301,6 +304,27 @@ const handleUnsubscribe = async () => {
                     <div className="flex items-center gap-1 font-lato text-[10px] text-[var(--branco-off-white)]/30 uppercase tracking-widest">
                         Feito com <Heart size={12} className="text-[var(--dourado-suave)] fill-[var(--dourado-suave)] animate-pulse" /> para iluminar caminhos.
                     </div>
+
+      {/* Selos de Segurança — fundo claro obrigatório: o texto das imagens é escuro
+          e o rodapé é azul-escuro (contraste 1,8:1 sem o fundo; ~8:1 com ele). */}
+      <div className="flex items-center gap-3 bg-[var(--branco-off-white)] rounded-md px-3 py-2">
+        <img
+          src={securePurchaseSeal}
+          alt="Compra segura: site protegido com certificação SSL"
+          width={131}
+          height={40}
+          className="h-8 w-auto"
+          loading="lazy"
+        />
+        <img
+          src={safeSeal}
+          alt="Selo Seguro"
+          width={100}
+          height={40}
+          className="h-8 w-auto"
+          loading="lazy"
+        />
+      </div>
 
       {/* Selos de Pagamento */}
       <div className="flex gap-4 items-center grayscale opacity-40 hover:opacity-100 hover:grayscale-0 transition-all duration-500">
