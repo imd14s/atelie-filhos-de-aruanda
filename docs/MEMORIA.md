@@ -6203,3 +6203,29 @@ URL pública é contrato entre projetos (backend gera, frontend serve, sitemap i
 
 **Lição**
 Quando um script de validação falha num módulo que você não tocou, compare o comando com o módulo irmão que passa antes de mexer no teste. E nunca confie em `typecheck` sem confirmar qual tsconfig ele resolve.
+
+---
+
+## Decisão - Selo Google Customer Reviews sem gate de cookies (2026-10-06)
+
+**Problema Identificado**
+O selo (badge) do Google Avaliações do Consumidor em `store/src/components/GoogleReviewsBadge.tsx` só carregava quando o visitante aceitava a categoria `marketing` no banner de cookies. Quem recusava não via o selo — decisão de produto contrária à expectativa da loja: a reputação da loja deve ser visível a todos.
+
+**Decisão**
+- `GoogleReviewsBadge.tsx`: **removido** o gate `hasConsent('marketing')` e o listener de `CONSENT_CHANGED_EVENT`. O widget agora carrega direto no mount, em todas as páginas, igual ao snippet oficial do Google.
+- `googleCustomerReviews.ts` (`renderCustomerReviewsOptIn`): gate **mantido**. O opt-in envia `email`, `order_id`, `delivery_country` e `estimated_delivery_date` ao Google — compartilhamento de PII que continua exigindo consentimento de marketing (LGPD).
+
+**Trade-off aceito ( consciente )**
+O script `https://www.gstatic.com/shopping/merchant/merchantwidget.js` define cookies próprios do Google no navegador do visitante mesmo sem consentimento: `NID` (6 meses, preferências/publicidade), `CONSENT` (2 anos, estado de consentimento Google) e `OGPC` (sessão). É o custo do widget oficial — não existe versão do selo sem script. O risco foi aceito pelo produto e está declarado na Política de Cookies (`CookiePolicyPage.tsx`) e na spec `docs/spec/seo.md`.
+
+**Correção**
+- `store/src/components/GoogleReviewsBadge.tsx` — sem gate, comentário documentando a decisão.
+- `store/src/components/GoogleReviewsBadge.test.tsx` — teste "não inicia sem consentimento" invertido para "inicia mesmo sem consentimento"; casos extras de idempotência e reuso de script no DOM.
+- `docs/spec/seo.md` — itens 7/8, Security Considerations e cenário DDT sincronizados.
+- `store/src/pages/CookiePolicyPage.tsx` — cookies do selo Google declarados como "não exige consentimento (exibição de reputação)".
+
+**Validação**
+`npx jest GoogleReviewsBadge googleCustomerReviews CookiePolicy` em `store/` + `npm run typecheck` + `npm run lint`.
+
+**Lição**
+Selo/exibição pública de reputação e envio de PII a terceiro são gates diferentes — avalie por **tipo de dado exposto**, não por "é script de terceiro". Um mesmo produto (Google Customer Reviews) pode exigir gate no opt-in e não exigir no badge.
