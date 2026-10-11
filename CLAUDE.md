@@ -29,7 +29,7 @@
 - Mapeie riscos, dependências e validações necessárias
 
 ### 3.2 Escrita da Task
-- Crie o arquivo `./task/[nome_descritivo_da_tarefa_YYYY-MM-DD_HH-MM].md`
+- Crie o arquivo `./task/[YYYY-MM-DD_HH-MM-nome_descritivo_da_tarefa].md` (prefixo de data/hora garante ordem cronológica na listagem)
 - O cabeçalho deve conter:
   - `# [Nome da Task]`
   - `**Data de Criação:** YYYY-MM-DD HH:MM`
