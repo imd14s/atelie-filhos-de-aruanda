@@ -4,6 +4,37 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Remoção do frete grátis do Melhor Envio (2026-10-11)
+
+### Problema Identificado
+O frete grátis configurado para o **Melhor Envio** no dashboard nunca funcionou em produção. O banner da loja ("Frete Grátis para regiões selecionadas") aparecia mesmo sem nenhum frete grátis ativo, pois a lógica de limiar falhava silenciosamente.
+
+### Causa Raiz
+- O dashboard gravava a regra como **SpEL puro** (`region == 'SP' and total >= 200`), mas o `RuleMatcher` do backend espera **JSON** `{"expression": "..."}` → `mapper.readTree()` falhava/never casava.
+- As variáveis `region` e `total` **não existiam** no contexto de avaliação (`#ctx` só expunha `country`, `cep`, `cartTotal`, `attributes`).
+- Os testes passavam apenas porque **mockavam o `RuleMatcher`**, escondendo o bug.
+- Regra vazia geraria `true` (frete grátis para todos) se o formato fosse corrigido ingenuamente.
+
+### Solução Adotada
+Removido o sistema de frete grátis do Melhor Envio (não corrigido). O frete grátis passa a ser **exclusivo do J3Flex** (`free_shipping_min`), que já funcionava e é desativável (`free_shipping_min = 0`).
+
+1. **`MelhorEnvioDriver.java`**: removidos `subtotal`, `rules`, bloco `isFree`, campo `ruleMatcher` e imports de `RuleMatcher`/`RouteContext`. Opções sempre retornam `original_price` e `free_shipping = false`. Adicionado **TODO** sinalizando re-implementação futura.
+2. **`MelhorEnvioDriverDDTTest.java`**: removidos mock do `RuleMatcher`, `config rules`, cenário T03 e campo `mockFreeShippingRule` (mudança de aridade do record).
+3. **`MelhorEnvioConfig.tsx` (dashboard)**: removida a seção "Regras de Frete Grátis" e helpers (`parseRules`, `generateSpel`, `UF_LIST`, interface `Rule`).
+4. **`FreeShippingBanner.tsx` (loja)**: retorna `null` quando `threshold == null || threshold <= 0` (banner some sem frete grátis ativo). Novo `FreeShippingBanner.test.tsx` (4 cenários).
+
+### Decisões e Escopo
+- `RuleMatcher`/`RouteContext` **não** foram removidos: continuam usados pelo `DefaultServiceEngine` (roteamento de providers), independente do frete grátis.
+- `freeShippingApplied` fixo em `false` no `ShippingService` é bug **separado**, fora do escopo desta task.
+- Ao salvar config no dashboard (`JSON.stringify(configData)`, substituição total), remover `rules` do payload limpa a chave órfã do banco no próximo save.
+
+### Validação
+- Backend: `mvn test` em `MelhorEnvioDriverDDTTest, J3FlexDriverFreeShippingDDTTest, ShippingServiceDDTTest, ShippingControllerDDTTest` → 58 testes, 0 falhas.
+- Dashboard: typecheck + lint limpos; `J3FlexConfig.test.tsx` e `ShippingPage.test.tsx` verdes.
+- Loja: typecheck + lint limpos; `FreeShippingBanner.test.tsx` 4/4 verdes.
+
+---
+
 ## Fix - Otimização de Templates de Email com padrão Shopee (2026-07-26)
 
 ### Problema Identificado

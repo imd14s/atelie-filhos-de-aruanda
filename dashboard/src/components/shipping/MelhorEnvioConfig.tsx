@@ -1,9 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Shield, MapPin, Plus, Trash2, Info, Wallet, RefreshCw } from 'lucide-react';
+import { Shield, MapPin, Wallet, RefreshCw } from 'lucide-react';
 
+// TODO: Frete grátis do Melhor Envio (regras por UF/valor) será implementado em outra task.
+// Motivo da remoção: o dashboard gerava a regra como SpEL puro ("region == 'SP' and total >= 200"),
+// mas o RuleMatcher do backend exige JSON {"expression": "..."}, e as variáveis region/total não
+// existiam no contexto de avaliação. A regra nunca casava. Enquanto isso, frete grátis é exclusivo
+// do J3Flex (free_shipping_min).
 export interface MelhorEnvioConfigData {
     zipCode?: string;
-    rules?: Record<string, unknown>;
     autoGenerateLabel?: boolean;
 }
 
@@ -12,19 +16,9 @@ interface MelhorEnvioConfigProps {
   onChange: (_newConfig: MelhorEnvioConfigData) => void;
 }
 
-interface Rule {
-    id: string;
-    name: string;
-    state: string;
-    minAmount: string;
-}
-
-const UF_LIST = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
-
 export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) {
     const [zipCode, setZipCode] = useState(config.zipCode || '');
     const [autoGenerateLabel, setAutoGenerateLabel] = useState(config.autoGenerateLabel || false);
-    const [rules, setRules] = useState<Rule[]>(parseRules((config.rules as Record<string, unknown>) || {}));
     const [balance, setBalance] = useState<number | null>(null);
     const [balanceLoading, setBalanceLoading] = useState(false);
 
@@ -45,58 +39,12 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
         refreshBalance();
     }, [refreshBalance]);
 
-    function parseRules(rulesObj: Record<string, unknown>) {
-        return Object.entries(rulesObj).map(([name, spel]: [string, unknown]) => {
-            const spelStr = typeof spel === 'string' ? spel : '';
-            const stateMatch = spelStr.match(/region\s*==\s*'([^']*)'/);
-            const totalMatch = spelStr.match(/total\s*>=\s*([\d.]+)/);
-            const minAmount = totalMatch ? totalMatch[1] : '';
-            return {
-                id: Math.random().toString(36).substr(2, 9),
-                name,
-                state: stateMatch ? stateMatch[1] : 'TODOS',
-                minAmount: minAmount === '0' ? '' : minAmount
-            };
-        });
-    }
-
-    function generateSpel(rule: Rule) {
-        const parts = [];
-        if (rule.state !== 'TODOS') parts.push(`region == '${rule.state}'`);
-        const amount = parseFloat(rule.minAmount || '0');
-        if (amount > 0) parts.push(`total >= ${amount}`);
-        return parts.length > 0 ? parts.join(' and ') : 'true';
-    }
-
     useEffect(() => {
-        const rulesObj: Record<string, string> = {};
-        rules.forEach(_rule => {
-            rulesObj[_rule.name] = generateSpel(_rule);
-        });
-
         onChange({
             zipCode,
-            autoGenerateLabel,
-            rules: rulesObj
+            autoGenerateLabel
         });
-    }, [zipCode, autoGenerateLabel, rules, onChange]);
-
-    const addRule = () => {
-        setRules(prev => [...prev, {
-            id: Math.random().toString(36).substr(2, 9),
-            name: `Regra ${prev.length + 1}`,
-            state: 'TODOS',
-            minAmount: ''
-        }]);
-    };
-
-    const removeRule = (id: string) => {
-        setRules(prev => prev.filter(_rule => _rule.id !== id));
-    };
-
-    const updateRule = (id: string, field: keyof Rule, value: string) => {
-        setRules(prev => prev.map(_rule => _rule.id === id ? { ..._rule, [field]: value } : _rule));
-    };
+    }, [zipCode, autoGenerateLabel, onChange]);
 
     return (
         <div className="space-y-8 animate-in fade-in duration-500">
@@ -108,7 +56,7 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
                         <h2>Configurações Gerais</h2>
                     </div>
                 </div>
-                
+
                 <div className="flex items-center justify-between p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100 mb-4 transition-all hover:bg-indigo-50">
                     <div className="space-y-0.5">
                         <h3 className="text-sm font-bold text-indigo-900">Gerar Etiquetas Automaticamente</h3>
@@ -166,74 +114,6 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
                                 : '—'}
                         </span>
                     </div>
-                </div>
-            </section>
-
-            {/* Regras de Frete Grátis */}
-            <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-green-600 font-bold">
-                        <Plus size={20} />
-                        <h2>Regras de Frete Grátis</h2>
-                    </div>
-                    <button
-                        onClick={addRule}
-                        className="bg-green-50 text-green-600 px-4 py-2 rounded-xl text-sm font-bold hover:bg-green-100 transition flex items-center gap-2"
-                    >
-                        Nova Regra
-                    </button>
-                </div>
-
-                <div className="space-y-3">
-                    {rules.length === 0 && (
-                        <div className="text-center py-8 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
-                            <Info className="mx-auto text-gray-300 mb-2" size={32} />
-                            <p className="text-sm text-gray-400 font-medium">Nenhuma regra de frete grátis configurada.</p>
-                        </div>
-                    )}
-
-                    {rules.map(rule => (
-                        <div key={rule.id} className="grid md:grid-cols-4 gap-3 p-4 bg-gray-50 rounded-2xl border border-gray-100 items-end animate-in slide-in-from-left duration-300">
-                            <div className="space-y-1">
-                                <label className="text-[10px] font-bold text-gray-400 uppercase">Nome da Regra</label>
-                                <input
-                                    type="text"
-                                    value={rule.name}
-                                    onChange={(_event) => updateRule(rule.id, 'name', _event.target.value)}
-                                    className="w-full border p-2 rounded-lg text-sm bg-white"
-                                />
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-[10px] font-bold text-gray-400 uppercase">Estado (UF)</label>
-                                <select
-                                    value={rule.state}
-                                    onChange={(_event) => updateRule(rule.id, 'state', _event.target.value)}
-                                    className="w-full border p-2 rounded-lg text-sm bg-white"
-                                >
-                                    <option value="TODOS">Todos os Estados</option>
-                                    {UF_LIST.map(_stateCode => <option key={_stateCode} value={_stateCode}>{_stateCode}</option>)}
-                                </select>
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-[10px] font-bold text-gray-400 uppercase">Valor Mínimo (R$)</label>
-                                <input
-                                    type="number"
-                                    value={rule.minAmount}
-                                    placeholder="0"
-                                    onChange={(_event) => updateRule(rule.id, 'minAmount', _event.target.value)}
-                                    className="w-full border p-2 rounded-lg text-sm bg-white"
-                                />
-                            </div>
-                            <div className="flex justify-end">
-                                <button
-                                    onClick={() => removeRule(rule.id)}
-                                    className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-                                >
-                                    <Trash2 size={20} />
-                                </button>
-                            </div>
-                        </div>
-                    ))}
                 </div>
             </section>
         </div>

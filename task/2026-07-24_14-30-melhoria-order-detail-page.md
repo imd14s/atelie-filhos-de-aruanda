@@ -40,7 +40,7 @@ Redesenhar a página de detalhes do pedido (`/perfil/compras/:id`) para alinhá-
 ## 3. Fluxo de Leitura Obrigatório
 
 Antes de implementar, o agente DEVE ler nesta ordem:
-1. `./task/melhoria-order-detail-page_2026-07-24_14-30.md` (este arquivo)
+1. `./task/2026-07-24_14-30-melhoria-order-detail-page.md` (este arquivo)
 2. `./docs/MASTER_INDEX.md` (mapa do projeto)
 3. `./docs/spec/order-management.md` (se existir)
 4. `./docs/MEMORIA.md` (bugs e decisões anteriores)

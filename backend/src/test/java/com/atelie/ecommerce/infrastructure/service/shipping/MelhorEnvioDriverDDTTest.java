@@ -23,9 +23,6 @@ import org.mockito.quality.Strictness;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
 import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
-import com.atelie.ecommerce.domain.provider.RouteContext;
-import com.atelie.ecommerce.domain.provider.RuleMatch;
-import com.atelie.ecommerce.domain.provider.RuleMatcher;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
@@ -50,9 +47,6 @@ class MelhorEnvioDriverDDTTest {
 	@Mock
 	private JpaProductRepository productRepository;
 
-	@Mock
-	private RuleMatcher ruleMatcher;
-
 	@InjectMocks
 	private MelhorEnvioDriver driver;
 
@@ -64,7 +58,6 @@ class MelhorEnvioDriverDDTTest {
 		productId = UUID.randomUUID();
 		config = new HashMap<>();
 		config.put("zipCode", "01001-000");
-		config.put("rules", Map.of("defaultRule", "false"));
 
 		ProductEntity product = mock(ProductEntity.class);
 		when(product.getWeight()).thenReturn(new BigDecimal("300.0"));
@@ -76,8 +69,6 @@ class MelhorEnvioDriverDDTTest {
 
 		lenient().when(authService.getValidToken("Melhor Envio")).thenReturn("valid-token");
 		lenient().when(authService.getBaseUrl("Melhor Envio")).thenReturn("https://api.melhorenvio.com.br");
-		lenient().when(ruleMatcher.matches(any(RouteContext.class), anyString()))
-				.thenReturn(new RuleMatch(false, "no match"));
 	}
 
 	private static Map<String, Object> createApiResponse(String name, String company, Double price,
@@ -108,11 +99,6 @@ class MelhorEnvioDriverDDTTest {
 			} else if (scenario.mockApiError) {
 				when(melhorEnvioClient.calculate(anyString(), anyString(), anyMap()))
 						.thenThrow(new RuntimeException("API Error"));
-			}
-
-			if (scenario.mockFreeShippingRule) {
-				lenient().when(ruleMatcher.matches(any(RouteContext.class), anyString()))
-						.thenReturn(new RuleMatch(true, "matched"));
 			}
 
 			Map<String, Object> result = driver.execute(scenario.request, config);
@@ -151,49 +137,46 @@ class MelhorEnvioDriverDDTTest {
 			return java.util.stream.Stream.of(
 					new CalculateScenario("T01: Cálculo básico com CEP válido",
 							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00")),
-							apiResponse, true, false, false, "Correios PAC", false, false, null),
+							apiResponse, true, false, "Correios PAC", false, false, null),
 					new CalculateScenario("T02: Múltiplas opções de transporte",
 							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00")),
-							apiResponseMultiple, true, false, false, "Correios PAC", false, false, null),
-					new CalculateScenario("T03: Frete grátis via regra SpEL (preço zera nas opções)",
-							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("500.00")),
-							apiResponse, true, false, true, "Correios PAC", false, false, null),
+							apiResponseMultiple, true, false, "Correios PAC", false, false, null),
 					new CalculateScenario("T04: CEP destino vazio (driver passa para API)",
 							Map.of("cep", "", "items", items, "subtotal", new BigDecimal("150.00")), apiResponse, true,
-							false, false, "Correios PAC", false, false, null),
+							false, "Correios PAC", false, false, null),
 					new CalculateScenario("T05: CEP destino inválido formato (driver passa para API)",
 							Map.of("cep", "abc", "items", items, "subtotal", new BigDecimal("150.00")), apiResponse,
-							true, false, false, "Correios PAC", false, false, null),
+							true, false, "Correios PAC", false, false, null),
 					new CalculateScenario("T06: Carrinho vazio (sem itens)",
 							Map.of("cep", "04001-000", "items", Collections.emptyList(), "subtotal",
 									new BigDecimal("150.00")),
-							null, false, false, false, null, false, true, "Carrinho vazio"),
+							null, false, false, null, false, true, "Carrinho vazio"),
 					new CalculateScenario("T07: Resposta da API com erro parcial",
 							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00")),
-							apiResponseWithError, true, false, false, "Correios PAC", false, false, null),
+							apiResponseWithError, true, false, "Correios PAC", false, false, null),
 					new CalculateScenario("T08: Nenhuma transportadora disponível",
 							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00")),
-							List.of(createApiResponse("PAC", "Correios", null, 5, "Indisponível")), true, false, false,
+							List.of(createApiResponse("PAC", "Correios", null, 5, "Indisponível")), true, false,
 							null, false, true, "transportadora disponível"),
 					new CalculateScenario("T09: Subtotal zero",
 							Map.of("cep", "04001-000", "items", items, "subtotal", BigDecimal.ZERO), apiResponse, true,
-							false, false, "Correios PAC", false, false, null),
+							false, "Correios PAC", false, false, null),
 					new CalculateScenario("T27: Serviços filtrados por ID",
 							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00"),
 									"services", "1,2"),
-							apiResponse, true, false, false, "Correios PAC", false, false, null),
+							apiResponse, true, false, "Correios PAC", false, false, null),
 					new CalculateScenario("T28: Services como lista de inteiros",
 							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00"),
 									"services", List.of(1, 2)),
-							apiResponse, true, false, false, "Correios PAC", false, false, null),
+							apiResponse, true, false, "Correios PAC", false, false, null),
 					new CalculateScenario("T29: Opções receipt/own_hand no request",
 							Map.of("cep", "04001-000", "items", items, "subtotal", new BigDecimal("150.00"),
 									"receipt", true, "own_hand", true),
-							apiResponse, true, false, false, "Correios PAC", false, false, null));
+							apiResponse, true, false, "Correios PAC", false, false, null));
 		}
 
 		record CalculateScenario(String description, Map<String, Object> request, List<Map<String, Object>> apiResponse,
-				boolean mockApiSuccess, boolean mockApiError, boolean mockFreeShippingRule, String expectedProvider,
+				boolean mockApiSuccess, boolean mockApiError, String expectedProvider,
 				boolean expectedFreeShipping, boolean expectedError,
 				String expectedErrorMessage) {
 		}
