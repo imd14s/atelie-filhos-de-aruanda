@@ -14,8 +14,6 @@ import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
 import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
-import com.atelie.ecommerce.domain.provider.RouteContext;
-import com.atelie.ecommerce.domain.provider.RuleMatcher;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
@@ -33,17 +31,15 @@ public class MelhorEnvioDriver implements ServiceDriver {
 	private final J3FlexCepService j3FlexCepService;
 	private final MelhorEnvioAuthService authService;
 	private final JpaProductRepository productRepository;
-	private final RuleMatcher ruleMatcher;
 
 	public MelhorEnvioDriver(MelhorEnvioClient melhorEnvioClient, DynamicConfigService dynamicConfigService,
 			J3FlexCepService j3FlexCepService, MelhorEnvioAuthService authService,
-			JpaProductRepository productRepository, RuleMatcher ruleMatcher) {
+			JpaProductRepository productRepository) {
 		this.melhorEnvioClient = melhorEnvioClient;
 		this.dynamicConfigService = dynamicConfigService;
 		this.j3FlexCepService = j3FlexCepService;
 		this.authService = authService;
 		this.productRepository = productRepository;
-		this.ruleMatcher = ruleMatcher;
 	}
 
 	@Override
@@ -366,11 +362,13 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			log.info(" Melhor Envio - Respostas recebidas ({}): {}", responses.size(),
 					responses.stream().map(apiResponse -> apiResponse.get("name")).collect(Collectors.toList()));
 
-			BigDecimal subtotal = DriverConfigReader.requireMoney(request.get("subtotal"), "subtotal");
-
-			Map<String, Object> rules = (Map<String, Object>) config.get("rules");
-
-        List<Map<String, Object>> filtered = responses.stream().filter(apiResponse -> apiResponse.get("error") == null)
+			// TODO: Frete grátis do Melhor Envio (regras por UF/valor via config.rules) será
+			// implementado em outra task. Motivo da remoção: o dashboard gravava a regra como SpEL
+			// puro ("region == 'SP' and total >= 200"), mas o RuleMatcher exige JSON
+			// {"expression": "..."}, e as variáveis region/total não existem no contexto
+			// (#ctx = country/cep/cartTotal/attributes). A regra nunca casava. Enquanto isso, frete
+			// grátis é exclusivo do J3Flex (free_shipping_min).
+			List<Map<String, Object>> filtered = responses.stream().filter(apiResponse -> apiResponse.get("error") == null)
             .filter(apiResponse -> apiResponse.get("price") != null).map(apiResponse -> {
                 Map<String, Object> option = new HashMap<>();
                 String name = apiResponse.get("name").toString();
@@ -399,19 +397,12 @@ public class MelhorEnvioDriver implements ServiceDriver {
                 optionId = rawId.toString();
             }
 
-            boolean isFree = false;
-            if (rules != null && !rules.isEmpty()) {
-                RouteContext routeCtx = new RouteContext("BR", destinationZipCode, subtotal, request);
-                isFree = rules.values().stream().map(Object::toString)
-                    .anyMatch(spel -> ruleMatcher.matches(routeCtx, spel).matched());
-            }
-
             option.put("name", name);
-            option.put("price", isFree ? BigDecimal.ZERO : originalPrice);
+            option.put("price", originalPrice);
             option.put("original_price", originalPrice);
             option.put("delivery_time", rawDeliveryTime);
             option.put("id", optionId);
-            option.put("free_shipping", isFree);
+            option.put("free_shipping", false);
 						return option;
 					}).collect(Collectors.toList());
 

@@ -44,9 +44,9 @@ sequenceDiagram
     B->>B: Ordena (menor preço → menor prazo)
     B-->>S: Lista de ShippingOption (carrier, service, price, estimate)
 
-    Note over S, B: Fluxo 2: Frete Grátis
-    B->>B: Avalia ServiceRoutingRule (SpEL: #total > 200)
-    B-->>S: Opção frete grátis se regra aplicar
+    Note over S, B: Fluxo 2: Frete Grátis (exclusivo J3Flex)
+    B->>B: Compara cartTotal com free_shipping_min (J3Flex)
+    B-->>S: Opção frete grátis se atingir o mínimo
 
     Note over A, B: Fluxo 3: Admin - Providers
     A->>B: GET /api/admin/providers
@@ -146,9 +146,10 @@ sequenceDiagram
 
 ### 4. Frete Grátis
 
-1. Definido via ServiceRoutingRule com condição SpEL
-2. Pode ser baseado em: valor mínimo do pedido, CEP específico, peso
+1. Exclusivo do provedor **J3Flex**, configurado via `free_shipping_min` no config do provider
+2. `free_shipping_min = 0` (ou ausente) **desativa** o frete grátis
 3. Exibido na cotação como opção com price = 0
+4. O **Melhor Envio não oferece frete grátis** — a regra por UF/valor será re-implementada em outra task (ver TODO no `MelhorEnvioDriver` e no `MelhorEnvioConfig`)
 
 ### 5. Melhor Envio
 

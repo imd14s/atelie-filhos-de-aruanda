@@ -16,9 +16,12 @@ const FreeShippingBanner: React.FC = () => {
   const formatBRL = (value: number): string =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
-  const message = threshold != null && threshold > 0
-    ? `Frete Grátis para regiões selecionadas na compra de ${formatBRL(threshold)}`
-    : 'Frete Grátis para regiões selecionadas';
+  // Sem limite configurado (ou frete grátis desativado via 0), o banner não aparece.
+  if (threshold == null || threshold <= 0) {
+    return null;
+  }
+
+  const message = `Frete Grátis para regiões selecionadas na compra de ${formatBRL(threshold)}`;
 
   return (
     <div className="w-full bg-[var(--azul-profundo)] text-white">
