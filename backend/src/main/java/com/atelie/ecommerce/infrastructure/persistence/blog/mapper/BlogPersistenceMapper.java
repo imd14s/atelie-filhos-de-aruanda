@@ -27,6 +27,8 @@ BlogCategory toDomain(BlogCategoryEntity entity);
 
 BlogCategoryEntity toEntity(BlogCategory domain);
 
+// O dominio chama de "id" o que a entidade expoe como "linkId" (coluna "id").
+@Mapping(target = "id", source = "linkId")
 BlogPostProduct toDomain(BlogPostProductEntity entity);
 
 @Mapping(target = "linkId", ignore = true)
