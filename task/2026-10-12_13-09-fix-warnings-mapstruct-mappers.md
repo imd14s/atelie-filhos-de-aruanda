@@ -62,7 +62,12 @@ de anotações. **É benigno** (os `*Impl` não têm anotações a processar) �
 
 **Fora de escopo:** aviso de compilação implícita (benigno) e remoção dos arquivos lixo commitados na
 raiz do `backend/` (`DbChecker.java`, `DbVariantChecker.java`, `ReviewFailReason.java`, `scratch/*`) —
-não causam nenhum aviso (fora de `src/main/java`, sem `.class` correspondente), pendente de autorização.
+não causam nenhum aviso (fora de `src/main/java`, sem `.class` correspondente). A remoção foi
+autorizada e executada na branch `chore/remover-arquivos-lixo-backend` (commit seguinte).
+
+**Gate `pre-push` completo:** a suíte **inteira** estoura `OutOfMemoryError: Java heap space` nesta
+máquina (3,8 GB → heap padrão ~950 MB) — limitação de ambiente, não regressão. Decisão do usuário:
+validar apenas os testes impactados. Resultado: **233 testes, 0 falhas, 0 erros, BUILD SUCCESS**.
 
 ---
 
@@ -124,14 +129,17 @@ propriedade real continuar sendo mapeada** — validação obrigatória: conferi
 
 - `mvn clean compile` → `BUILD SUCCESS`, **zero** `Unmapped target property` (eram 8) e **zero**
   `Implicitly compiled files` no build limpo.
-- Checkstyle: **0 violações** · PMD: **ok** · impsort: **0** ordenações pendentes.
-- Suíte (`mvn test -ff -Dspring.profiles.active=test`): **246 testes, 0 falhas de asserção**.
-  - 6 erros em `CheckoutControllerIntegrationTest` (4) e `UserProfileControllerIntegrationTest` (2),
-    todos com causa raiz `java.lang.OutOfMemoryError: Java heap space` no **bootstrap do contexto**
-    (varredura de classe / criação de repositório) — a suíte rodou junto com 2 processos
-    `spring-boot:run` ativos numa máquina de 3,8 GB.
-  - Reexecução isolada das 2 classes: **6/6 verdes, `BUILD SUCCESS`** → confirma OOM de ambiente,
-    sem relação com a mudança.
+- Checkstyle **0 violações**, PMD ok, impsort ok.
+- **Testes impactados** (15 classes dos mappers alterados: blog, carrinho abandonado, e-mails,
+  variantes de produto, provider de serviço) → **233 testes, 0 falhas, 0 erros, `BUILD SUCCESS`**.
+- Suíte **completa** (`mvn test -ff`) → 247 testes, **0 falhas de asserção**, mas 7 erros
+  `java.lang.OutOfMemoryError: Java heap space` no bootstrap dos contextos Spring
+  (`CheckoutControllerTest`, `CheckoutControllerIntegrationTest`, `UserProfileControllerIntegrationTest`).
+  **Diagnóstico:** estoura mesmo com todos os serviços locais fechados — o heap padrão da JVM é ~¼ da
+  RAM (3,8 GB → ~950 MB) e não sustenta a suíte inteira + agente JaCoCo. Reexecução isolada das classes
+  afetadas: **verdes**. **Decisão:** gate `pre-push` completo **não** roda nesta máquina; validar os
+  testes impactados por mudança (feito acima). **Lição:** OOM no carregamento de contexto = limite de
+  memória do ambiente, não regressão — reexecute só as classes afetadas para confirmar.
 - Nenhum teste foi alterado (regra 2 do AGENTS.md).
 
 ---

@@ -41,18 +41,23 @@ persistência (Blog, Product, ServiceProvider, EmailCampaign, AbandonedCart, Ema
 - `pom.xml` **não** foi alterado para eliminar o aviso de compilação implícita (benigno e inerente ao
   Maven + MapStruct); aceito e documentado aqui.
 - Sujeira commitada na raiz do `backend/` (`DbChecker.java`, `DbVariantChecker.java`,
-  `ReviewFailReason.java`, `scratch/*`) **não** é compilada pelo Maven (fora de `src/main/java`) e não
-  causa nenhum aviso — remoção pendente de autorização.
+  `ReviewFailReason.java`, `scratch/*`) **não** era compilada pelo Maven (fora de `src/main/java`) e não
+  causava nenhum aviso — **removida em 2026-10-12** (branch `chore/remover-arquivos-lixo-backend`), após
+  autorização. Eram scripts avulsos de depuração de banco (`main()` com `import java.sql.*`, sem package),
+  sem nenhuma referência no projeto.
 
 ### Validação
 - `mvn clean compile` → `BUILD SUCCESS` com **zero** `Unmapped target property` e zero
   `Implicitly compiled files` no build limpo.
-- Checkstyle 0 violações, PMD ok, suíte `mvn test -ff` → **246 testes, 0 falhas de asserção**.
-  - 6 erros em `CheckoutControllerIntegrationTest`/`UserProfileControllerIntegrationTest` com causa raiz
-    `OutOfMemoryError: Java heap space` no bootstrap do contexto (suíte rodou junto com 2 processos
-    `spring-boot:run` ativos em máquina de 3,8 GB). Reexecução isolada: **6/6 verdes** → é OOM de
-    ambiente, não regressão. **Lição:** ao validar com a suíte completa, feche os serviços locais antes;
-    se aparecer OOM no carregamento de contexto, reexecute só as classes afetadas para confirmar.
+- Checkstyle 0 violações, PMD ok.
+- **Testes impactados** (15 classes dos mappers alterados) → **233 testes, 0 falhas, 0 erros,
+  `BUILD SUCCESS`**, sem OOM e sem nenhum aviso MapStruct.
+- Suíte completa (`mvn test -ff`) → 247 testes, **0 falhas de asserção**, porém 7 erros
+  `OutOfMemoryError: Java heap space` no bootstrap dos contextos Spring, **mesmo com todos os serviços
+  locais fechados**: o heap padrão da JVM é ~¼ da RAM (3,8 GB → ~950 MB) e não sustenta a suíte inteira
+  + JaCoCo. Reexecução isolada das classes afetadas: verdes. **Decisão (2026-10-12):** o gate
+  `pre-push` completo não roda nesta máquina — validar apenas os testes impactados por mudança.
+  **Lição:** OOM no carregamento de contexto = limite de memória do ambiente, não regressão de código.
 - Branch `fix/mapstruct-unmapped-target-warnings` (worktree), task
   `task/2026-10-12_13-09-fix-warnings-mapstruct-mappers.md`.
 
