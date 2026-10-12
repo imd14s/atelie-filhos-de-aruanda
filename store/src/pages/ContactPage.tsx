@@ -5,6 +5,7 @@ import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
 import { useToast } from '../context/ToastContext';
 import contactService from '../services/contactService';
+import { WHATSAPP_ORDER_PHONE } from '../config/contacts';
 
 interface ContactFormData {
     name: string;
@@ -78,8 +79,14 @@ const handleSubmit = async (event: FormEvent) => {
                                     </div>
                                     <div>
                                         <h4 className="font-playfair text-lg text-[#0f2A44] mb-1">WhatsApp</h4>
-                                        <p className="font-lato text-sm text-gray-500">(11) 96321-2172</p>
-                                        <p className="font-lato text-sm text-gray-500">(11) 95348-2232</p>
+                                        <a
+                                            href={`https://wa.me/${WHATSAPP_ORDER_PHONE}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="font-lato text-sm text-gray-500 hover:text-[#C9A24D] transition-colors"
+                                        >
+                                            (11) 95273-2432
+                                        </a>
                                     </div>
                                 </div>
 

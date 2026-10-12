@@ -9,6 +9,7 @@ import OrderTimeline from '../components/OrderTimeline';
 import { orderService } from '../services/orderService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { buildProductPath } from '../utils/productUtils';
+import { WHATSAPP_ORDER_PHONE } from '../config/contacts';
 import { User, Order } from '../types';
 
 interface UserContext {
@@ -439,7 +440,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
 
                         {/* Link de Suporte */}
                         <a
-                            href="https://wa.me/5511963212172"
+                            href={`https://wa.me/${WHATSAPP_ORDER_PHONE}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label="Entrar em contato via WhatsApp"
@@ -590,7 +591,7 @@ className="max-w-full max-h-full object-contain mix-blend-multiply"
 
                             <div className="mt-8 space-y-3">
                                 <a 
-                                    href="https://wa.me/5511963212172" 
+                                    href={`https://wa.me/${WHATSAPP_ORDER_PHONE}`}
                                     target="_blank" 
                                     rel="noopener noreferrer"
                                     className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-md hover:border-[#C9A24D] hover:shadow-md transition-all group"
@@ -599,23 +600,9 @@ className="max-w-full max-h-full object-contain mix-blend-multiply"
                                         <div className="p-2 bg-green-50 text-green-600 rounded-md group-hover:bg-green-100 transition-colors">
                                             <Phone size={18} />
                                         </div>
-                                        <span className="text-sm font-bold text-[#0f2A44]">Sup. Axé (1)</span>
+                                        <span className="text-sm font-bold text-[#0f2A44]">Suporte Axé</span>
                                     </div>
-                                    <span className="text-xs text-[#0f2A44]/40 font-mono">(11) 96321-2172</span>
-                                </a>
-                                <a 
-                                    href="https://wa.me/5511953482232" 
-                                    target="_blank" 
-                                    rel="noopener noreferrer"
-                                    className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-md hover:border-[#C9A24D] hover:shadow-md transition-all group"
-                                >
-                                    <div className="flex items-center gap-3">
-                                        <div className="p-2 bg-green-50 text-green-600 rounded-md group-hover:bg-green-100 transition-colors">
-                                            <Phone size={18} />
-                                        </div>
-                                        <span className="text-sm font-bold text-[#0f2A44]">Sup. Axé (2)</span>
-                                    </div>
-                                    <span className="text-xs text-[#0f2A44]/40 font-mono">(11) 95348-2232</span>
+                                    <span className="text-xs text-[#0f2A44]/40 font-mono">(11) 95273-2432</span>
                                 </a>
                             </div>
 

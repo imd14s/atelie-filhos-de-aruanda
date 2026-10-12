@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Phone, Mail, Instagram, Video, Youtube, ShoppingBag, Heart, Send, Loader2, X } from 'lucide-react';
 import marketingService from '../services/marketingService';
 import { authService } from '../services/authService';
+import { WHATSAPP_ORDER_PHONE } from '../config/contacts';
 import { User } from '../types';
 // Ícones de pagamento empacotados pelo Vite (sobem com o bundle; sem depender de /public).
 import visaIcon from '../assets/payments/visa.svg';
@@ -261,10 +262,14 @@ const handleUnsubscribe = async () => {
                             <ul className="space-y-4 font-lato text-sm text-[var(--branco-off-white)]/70">
                                 <li className="flex items-center gap-4">
                                     <Phone size={18} className="text-[var(--dourado-suave)] shrink-0 mt-0.5" />
-                                    <div className="flex flex-col space-y-1">
-                                        <span>(11) 96321-2172</span>
-                                        <span>(11) 95348-2232</span>
-                                    </div>
+                                    <a
+                                        href={`https://wa.me/${WHATSAPP_ORDER_PHONE}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="hover:text-[var(--dourado-suave)] transition-colors"
+                                    >
+                                        (11) 95273-2432
+                                    </a>
                                 </li>
                                 <li className="flex items-center gap-4">
                                     <Mail size={18} className="text-[var(--dourado-suave)] shrink-0" />
