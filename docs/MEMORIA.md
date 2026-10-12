@@ -4,6 +4,96 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Avisos MapStruct "Unmapped target property" nos mappers de persistência (2026-10-12)
+
+### Problema Identificado
+A compilação do backend emitia 8 avisos `[WARNING] Unmapped target property: ...` em 6 mappers de
+persistência (Blog, Product, ServiceProvider, EmailCampaign, AbandonedCart, EmailSignature) e o aviso
+`Implicitly compiled files were not subject to annotation processing`.
+
+### Causa Raiz
+- O **MapStruct compara propriedades Java (getters/setters/builder), não campos**. Com a política
+  padrão `unmappedTargetPolicy = WARN`, toda propriedade de destino sem origem correspondente vira
+  aviso e fica com valor padrão (`null`).
+- **2 erros reais de mapeamento (perda silenciosa de dados):**
+  - `BlogPersistenceMapper.toDomain` — domínio `id` × entidade `linkId` (mesma coluna `id`) →
+    `BlogPostProduct.getId()` voltava `null` do banco (latente: ninguém lia esse id).
+  - `AbandonedCartPersistenceMapper.toDomain` — domínio `id` × entidade `abandonedConfigId` →
+    `GET/PUT /api/marketing/abandoned-carts` respondia `id: null` mesmo com registro salvo.
+- **6 avisos eram "aliases" inofensivos** (atalhos que gravam no mesmo campo já mapeado):
+  `ServiceProvider.providerId`/`title`, `ProductVariant.variantId`, `EmailCampaign.title`,
+  `EmailSignature.title` e os ids gerados pelo banco (`signatureId`, `abandonedConfigId`) no `toEntity`.
+- **Aviso `Implicitly compiled files...`:** comprovado como benigno — o `inputFiles.lst` do javac só
+  recebe os 870 fontes de `src/main/java`; os 22 `*MapperImpl.java` gerados em
+  `target/generated-sources/annotations` entram como compilação implícita. Some em `mvn clean compile`.
+
+### Solução Adotada
+1. `BlogPersistenceMapper`: `@Mapping(target = "id", source = "linkId")`.
+2. `AbandonedCartPersistenceMapper`: `@Mapping(target = "id", source = "abandonedConfigId")` no
+   `toDomain` e `@Mapping(target = "abandonedConfigId", ignore = true)` no `toEntity`.
+3. Nos 6 aliases: `@Mapping(target = "...", ignore = true)` explícito, **sem** tocar no mapeamento real
+   (validado nos `*Impl.java` gerados: `id(entity.getLinkId())`, `id(entity.getAbandonedConfigId())`,
+   `serviceProvider.id(entity.getId())`, `name(...)` continuam presentes).
+
+### Decisões e Escopo
+- **Descartado** `unmappedTargetPolicy = IGNORE` global: zeraria o log mas esconderia futuras lacunas
+  reais (como as duas acima).
+- `pom.xml` **não** foi alterado para eliminar o aviso de compilação implícita (benigno e inerente ao
+  Maven + MapStruct); aceito e documentado aqui.
+- Sujeira commitada na raiz do `backend/` (`DbChecker.java`, `DbVariantChecker.java`,
+  `ReviewFailReason.java`, `scratch/*`) **não** era compilada pelo Maven (fora de `src/main/java`) e não
+  causava nenhum aviso — **removida em 2026-10-12** (branch `chore/remover-arquivos-lixo-backend`), após
+  autorização. Eram scripts avulsos de depuração de banco (`main()` com `import java.sql.*`, sem package),
+  sem nenhuma referência no projeto.
+
+### Validação
+- `mvn clean compile` → `BUILD SUCCESS` com **zero** `Unmapped target property` e zero
+  `Implicitly compiled files` no build limpo.
+- Checkstyle 0 violações, PMD ok.
+- **Testes impactados** (15 classes dos mappers alterados) → **233 testes, 0 falhas, 0 erros,
+  `BUILD SUCCESS`**, sem OOM e sem nenhum aviso MapStruct.
+- Suíte completa (`mvn test -ff`) → 247 testes, **0 falhas de asserção**, porém 7 erros
+  `OutOfMemoryError: Java heap space` no bootstrap dos contextos Spring, **mesmo com todos os serviços
+  locais fechados**: o heap padrão da JVM é ~¼ da RAM (3,8 GB → ~950 MB) e não sustenta a suíte inteira
+  + JaCoCo. Reexecução isolada das classes afetadas: verdes. **Decisão (2026-10-12):** o gate
+  `pre-push` completo não roda nesta máquina — validar apenas os testes impactados por mudança.
+  **Lição:** OOM no carregamento de contexto = limite de memória do ambiente, não regressão de código.
+- Branch `fix/mapstruct-unmapped-target-warnings` (worktree), task
+  `task/2026-10-12_13-09-fix-warnings-mapstruct-mappers.md`.
+
+---
+
+## Fix - Remoção do frete grátis do Melhor Envio (2026-10-11)
+
+### Problema Identificado
+O frete grátis configurado para o **Melhor Envio** no dashboard nunca funcionou em produção. O banner da loja ("Frete Grátis para regiões selecionadas") aparecia mesmo sem nenhum frete grátis ativo, pois a lógica de limiar falhava silenciosamente.
+
+### Causa Raiz
+- O dashboard gravava a regra como **SpEL puro** (`region == 'SP' and total >= 200`), mas o `RuleMatcher` do backend espera **JSON** `{"expression": "..."}` → `mapper.readTree()` falhava/never casava.
+- As variáveis `region` e `total` **não existiam** no contexto de avaliação (`#ctx` só expunha `country`, `cep`, `cartTotal`, `attributes`).
+- Os testes passavam apenas porque **mockavam o `RuleMatcher`**, escondendo o bug.
+- Regra vazia geraria `true` (frete grátis para todos) se o formato fosse corrigido ingenuamente.
+
+### Solução Adotada
+Removido o sistema de frete grátis do Melhor Envio (não corrigido). O frete grátis passa a ser **exclusivo do J3Flex** (`free_shipping_min`), que já funcionava e é desativável (`free_shipping_min = 0`).
+
+1. **`MelhorEnvioDriver.java`**: removidos `subtotal`, `rules`, bloco `isFree`, campo `ruleMatcher` e imports de `RuleMatcher`/`RouteContext`. Opções sempre retornam `original_price` e `free_shipping = false`. Adicionado **TODO** sinalizando re-implementação futura.
+2. **`MelhorEnvioDriverDDTTest.java`**: removidos mock do `RuleMatcher`, `config rules`, cenário T03 e campo `mockFreeShippingRule` (mudança de aridade do record).
+3. **`MelhorEnvioConfig.tsx` (dashboard)**: removida a seção "Regras de Frete Grátis" e helpers (`parseRules`, `generateSpel`, `UF_LIST`, interface `Rule`).
+4. **`FreeShippingBanner.tsx` (loja)**: retorna `null` quando `threshold == null || threshold <= 0` (banner some sem frete grátis ativo). Novo `FreeShippingBanner.test.tsx` (4 cenários).
+
+### Decisões e Escopo
+- `RuleMatcher`/`RouteContext` **não** foram removidos: continuam usados pelo `DefaultServiceEngine` (roteamento de providers), independente do frete grátis.
+- `freeShippingApplied` fixo em `false` no `ShippingService` é bug **separado**, fora do escopo desta task.
+- Ao salvar config no dashboard (`JSON.stringify(configData)`, substituição total), remover `rules` do payload limpa a chave órfã do banco no próximo save.
+
+### Validação
+- Backend: `mvn test` em `MelhorEnvioDriverDDTTest, J3FlexDriverFreeShippingDDTTest, ShippingServiceDDTTest, ShippingControllerDDTTest` → 58 testes, 0 falhas.
+- Dashboard: typecheck + lint limpos; `J3FlexConfig.test.tsx` e `ShippingPage.test.tsx` verdes.
+- Loja: typecheck + lint limpos; `FreeShippingBanner.test.tsx` 4/4 verdes.
+
+---
+
 ## Fix - Otimização de Templates de Email com padrão Shopee (2026-07-26)
 
 ### Problema Identificado

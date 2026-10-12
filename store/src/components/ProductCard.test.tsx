@@ -128,7 +128,7 @@ describe('ProductCard Component', () => {
     fireEvent.click(orderButton);
 
     expect(spyOpen).toHaveBeenCalledWith(
-      expect.stringContaining('https://wa.me/5511963212172'),
+      expect.stringContaining('https://wa.me/5511952732432'),
       '_blank',
       'noopener,noreferrer'
     );
