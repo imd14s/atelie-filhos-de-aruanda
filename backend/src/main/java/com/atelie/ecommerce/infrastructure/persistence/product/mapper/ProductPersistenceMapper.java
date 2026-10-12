@@ -44,6 +44,8 @@ return category;
 
 	@Mapping(target = "productId", source = "product.id")
 	@Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")
+	// "variantId" e apelido do builder para o mesmo campo "id" (ja mapeado).
+	@Mapping(target = "variantId", ignore = true)
 	ProductVariant toDomainVariant(ProductVariantEntity entity);
 
 	@Mapping(target = "product", ignore = true)

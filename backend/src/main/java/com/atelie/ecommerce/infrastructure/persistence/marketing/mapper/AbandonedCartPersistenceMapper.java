@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
 import com.atelie.ecommerce.domain.marketing.model.CartMetadata;
@@ -13,8 +14,12 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.Abandone
 
 @Mapper(componentModel = "spring")
 public interface AbandonedCartPersistenceMapper {
+	// O dominio chama de "id" o que a entidade expoe como "abandonedConfigId".
+	@Mapping(target = "id", source = "abandonedConfigId")
 	AbandonedCartConfig toDomain(AbandonedCartConfigEntity entity);
 
+	// Id gerado pelo banco (@GeneratedValue) - nao ha origem no dominio.
+	@Mapping(target = "abandonedConfigId", ignore = true)
 	AbandonedCartConfigEntity toEntity(AbandonedCartConfig domain);
 
 	default List<CartTrigger> mapTriggers(List<Map<String, Object>> triggers) {

@@ -4,6 +4,60 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Avisos MapStruct "Unmapped target property" nos mappers de persistência (2026-10-12)
+
+### Problema Identificado
+A compilação do backend emitia 8 avisos `[WARNING] Unmapped target property: ...` em 6 mappers de
+persistência (Blog, Product, ServiceProvider, EmailCampaign, AbandonedCart, EmailSignature) e o aviso
+`Implicitly compiled files were not subject to annotation processing`.
+
+### Causa Raiz
+- O **MapStruct compara propriedades Java (getters/setters/builder), não campos**. Com a política
+  padrão `unmappedTargetPolicy = WARN`, toda propriedade de destino sem origem correspondente vira
+  aviso e fica com valor padrão (`null`).
+- **2 erros reais de mapeamento (perda silenciosa de dados):**
+  - `BlogPersistenceMapper.toDomain` — domínio `id` × entidade `linkId` (mesma coluna `id`) →
+    `BlogPostProduct.getId()` voltava `null` do banco (latente: ninguém lia esse id).
+  - `AbandonedCartPersistenceMapper.toDomain` — domínio `id` × entidade `abandonedConfigId` →
+    `GET/PUT /api/marketing/abandoned-carts` respondia `id: null` mesmo com registro salvo.
+- **6 avisos eram "aliases" inofensivos** (atalhos que gravam no mesmo campo já mapeado):
+  `ServiceProvider.providerId`/`title`, `ProductVariant.variantId`, `EmailCampaign.title`,
+  `EmailSignature.title` e os ids gerados pelo banco (`signatureId`, `abandonedConfigId`) no `toEntity`.
+- **Aviso `Implicitly compiled files...`:** comprovado como benigno — o `inputFiles.lst` do javac só
+  recebe os 870 fontes de `src/main/java`; os 22 `*MapperImpl.java` gerados em
+  `target/generated-sources/annotations` entram como compilação implícita. Some em `mvn clean compile`.
+
+### Solução Adotada
+1. `BlogPersistenceMapper`: `@Mapping(target = "id", source = "linkId")`.
+2. `AbandonedCartPersistenceMapper`: `@Mapping(target = "id", source = "abandonedConfigId")` no
+   `toDomain` e `@Mapping(target = "abandonedConfigId", ignore = true)` no `toEntity`.
+3. Nos 6 aliases: `@Mapping(target = "...", ignore = true)` explícito, **sem** tocar no mapeamento real
+   (validado nos `*Impl.java` gerados: `id(entity.getLinkId())`, `id(entity.getAbandonedConfigId())`,
+   `serviceProvider.id(entity.getId())`, `name(...)` continuam presentes).
+
+### Decisões e Escopo
+- **Descartado** `unmappedTargetPolicy = IGNORE` global: zeraria o log mas esconderia futuras lacunas
+  reais (como as duas acima).
+- `pom.xml` **não** foi alterado para eliminar o aviso de compilação implícita (benigno e inerente ao
+  Maven + MapStruct); aceito e documentado aqui.
+- Sujeira commitada na raiz do `backend/` (`DbChecker.java`, `DbVariantChecker.java`,
+  `ReviewFailReason.java`, `scratch/*`) **não** é compilada pelo Maven (fora de `src/main/java`) e não
+  causa nenhum aviso — remoção pendente de autorização.
+
+### Validação
+- `mvn clean compile` → `BUILD SUCCESS` com **zero** `Unmapped target property` e zero
+  `Implicitly compiled files` no build limpo.
+- Checkstyle 0 violações, PMD ok, suíte `mvn test -ff` → **246 testes, 0 falhas de asserção**.
+  - 6 erros em `CheckoutControllerIntegrationTest`/`UserProfileControllerIntegrationTest` com causa raiz
+    `OutOfMemoryError: Java heap space` no bootstrap do contexto (suíte rodou junto com 2 processos
+    `spring-boot:run` ativos em máquina de 3,8 GB). Reexecução isolada: **6/6 verdes** → é OOM de
+    ambiente, não regressão. **Lição:** ao validar com a suíte completa, feche os serviços locais antes;
+    se aparecer OOM no carregamento de contexto, reexecute só as classes afetadas para confirmar.
+- Branch `fix/mapstruct-unmapped-target-warnings` (worktree), task
+  `task/2026-10-12_13-09-fix-warnings-mapstruct-mappers.md`.
+
+---
+
 ## Fix - Remoção do frete grátis do Melhor Envio (2026-10-11)
 
 ### Problema Identificado
