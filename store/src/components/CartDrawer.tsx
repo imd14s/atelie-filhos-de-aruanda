@@ -41,7 +41,8 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
      * e a seleção atual. Espera: CEP (>= 9 chars com máscara) e lista de itens do
      * carrinho. Retorna: void (atualiza estados de frete). Preserva a opção já
      * selecionada quando ela continua disponível após o recálculo; caso contrário
-     * a limpa, deixando a escolha para o usuário (não auto-seleciona).
+     * (ou quando ainda não havia escolha) seleciona a primeira da lista — que é o
+     * J3Flex, graças à prioridade aplicada por filterShippingOptions.
      *
      * useCallback com deps apenas em addToast: lê CEP/itens por parâmetro e usa
      * updater funcional em setShippingSelected para manter identidade estável e
@@ -55,14 +56,17 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
             const { options, freeShippingThreshold: threshold } = await orderService.calculateShipping(targetCep, items);
             setFreeShippingThreshold(threshold);
             // Mesmo filtro de exibição do checkout e do detalhe do produto:
-            // sentinela CONFIG_MISSING vira "sem opções"; das demais, J3Flex sempre
-            // + a mais barata e a mais rápida (Melhor Envio).
+            // sentinela CONFIG_MISSING vira "sem opções"; das demais, J3Flex vem
+            // primeiro (+ a mais barata e a mais rápida quando não há frete grátis).
             const isMissing = options.some(option => option.provider === 'CONFIG_MISSING');
             const displayOptions = isMissing ? [] : filterShippingOptions(options);
             setShippingOptions(displayOptions);
-            setShippingSelected(previous =>
-                previous ? (displayOptions.find(option => option.provider === previous.provider) ?? null) : null
-            );
+            setShippingSelected(previous => {
+                const stillAvailable = previous
+                    ? displayOptions.find(option => option.provider === previous.provider)
+                    : undefined;
+                return stillAvailable ?? (displayOptions.length > 0 ? displayOptions[0] : null);
+            });
             if (displayOptions.length === 0) {
                 addToast("Nenhuma opção de frete disponível para este CEP.", "info");
             }
