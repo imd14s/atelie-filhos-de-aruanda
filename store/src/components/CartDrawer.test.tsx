@@ -126,11 +126,12 @@ it('should calculate shipping when CEP is provided', async () => {
         await waitFor(() => {
             expect(orderService.calculateShipping).toHaveBeenCalledWith('01001-000', mockItems);
             expect(screen.getByText('Correios')).toBeInTheDocument();
-            expect(screen.getByText('R$ 15,00')).toBeInTheDocument();
+            // Aparece na linha da opção e no resumo do frete selecionado
+            expect(screen.getAllByText('R$ 15,00').length).toBeGreaterThan(0);
         });
     });
 
-it('aplica o filtro de exibição (mais barato + mais rápido + J3Flex), igual ao checkout', async () => {
+it('aplica o filtro de exibição com J3Flex primeiro, igual ao checkout', async () => {
   const backendOptions = [
     { provider: 'PAC', price: 30.00, days: 8, providerCode: 'MELHOR_ENVIO' },
     { provider: 'SEDEX', price: 50.00, days: 2, providerCode: 'MELHOR_ENVIO' },
@@ -147,13 +148,46 @@ it('aplica o filtro de exibição (mais barato + mais rápido + J3Flex), igual a
   fireEvent.click(screen.getByText('Calcular'));
 
   await waitFor(() => {
-    // Mantidos: mais barato (PAC), mais rápido (SEDEX) e J3 Flex
+    // Mantidos: J3 Flex (prioridade), mais barato (PAC) e mais rápido (SEDEX)
+    expect(screen.getByText('J3 Flex')).toBeInTheDocument();
     expect(screen.getByText('PAC')).toBeInTheDocument();
     expect(screen.getByText('SEDEX')).toBeInTheDocument();
-    expect(screen.getByText('J3 Flex')).toBeInTheDocument();
   });
   // Escondido: Jadlog não é nem o mais barato nem o mais rápido
   expect(screen.queryByText('Jadlog')).toBeNull();
+  // J3Flex vem primeiro na lista
+  const labels = screen.getAllByText(/^(J3 Flex|PAC|SEDEX)$/).map(node => node.textContent);
+  expect(labels[0]).toBe('J3 Flex');
+  // E já vem selecionado por padrão (primeiro rádio = J3Flex)
+  const radios = screen.getAllByRole('radio');
+  expect(radios[0]).toBeChecked();
+});
+
+it('exibe somente o J3Flex e o seleciona quando há frete grátis', async () => {
+  const backendOptions = [
+    { provider: 'PAC', price: 30.00, days: 8, providerCode: 'MELHOR_ENVIO' },
+    { provider: 'SEDEX', price: 50.00, days: 2, providerCode: 'MELHOR_ENVIO' },
+    { provider: 'J3 Flex', price: 0, days: 3, providerCode: 'J3_FLEX', free: true },
+  ];
+  (orderService.calculateShipping as jest.Mock).mockResolvedValue({ options: backendOptions, freeShippingThreshold: null });
+
+  render(
+    <CartDrawer isOpen={true} onClose={onClose} cartItems={mockItems} onUpdateCart={onUpdateCart} />
+  );
+
+  fireEvent.change(screen.getByPlaceholderText('00000-000'), { target: { value: '01001-000' } });
+  fireEvent.click(screen.getByText('Calcular'));
+
+  await waitFor(() => {
+    expect(screen.getByText('J3 Flex')).toBeInTheDocument();
+    // "Grátis" aparece na linha da opção e no resumo do frete selecionado
+    expect(screen.getAllByText('Grátis').length).toBeGreaterThan(0);
+  });
+  // Transportadoras não aparecem quando o J3Flex é grátis
+  expect(screen.queryByText('PAC')).toBeNull();
+  expect(screen.queryByText('SEDEX')).toBeNull();
+  // Único rádio da lista, já marcado
+  expect(screen.getByRole('radio')).toBeChecked();
 });
 
 it('should display correct total including shipping', async () => {
