@@ -212,10 +212,16 @@ const CheckoutPage: React.FC = () => {
             const displayOptions = isMissing ? [] : filterShippingOptions(options);
             setShippingOptions(displayOptions);
 
+            // Prioridade do J3Flex: a lista já vem ordenada com a entrega local
+            // primeiro (e so com ela quando ha frete gratis), entao selecionar o
+            // primeiro item garante o J3Flex como escolha padrao. Se a opcao
+            // anterior deixou de existir (ex.: J3Flex passou a ser gratis e as
+            // transportadoras sumiram da lista), volta para a primeira opcao em
+            // vez de deixar o checkout sem frete selecionado.
             setCurrentShipping(prevShipping => {
                 if (prevShipping) {
                     const stillAvailable = displayOptions.find(order => order.id === prevShipping.id);
-                    return stillAvailable ?? null;
+                    if (stillAvailable) return stillAvailable;
                 }
                 return displayOptions.length > 0 ? displayOptions[0] : null;
             });
