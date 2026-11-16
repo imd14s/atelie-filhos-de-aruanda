@@ -157,27 +157,20 @@ public class HomeHighlightService {
 	 */
 	private HomeHighlightResponse toResponse(ProductVariant variant, Integer position) {
 		List<String> images = variant.getImages() == null ? new ArrayList<>() : new ArrayList<>(variant.getImages());
-		List<ProductMediaResponse> media = variant.getMedia() == null ? new ArrayList<>()
-				: variant.getMedia().stream().map(this::toMediaResponse).toList();
+		List<ProductMediaResponse> media = new ArrayList<>();
+		if (variant.getMedia() != null) {
+			for (ProductMedia mediaItem : variant.getMedia()) {
+				media.add(ProductMediaResponse.builder()
+						.mediaUrl(mediaItem.getUrl())
+						.type(mediaItem.getType())
+						.isMain(mediaItem.isMain())
+						.build());
+			}
+		}
 
 		return new HomeHighlightResponse(variant.getId(), variant.getProductId(), variant.getTitle(),
 				variant.getSlug(), variant.getSku(), variant.getColor(), variant.getSize(), variant.getPrice(),
 				variant.getOriginalPrice(), variant.getImageUrl(), images, media, variant.getStock(), variant.getActive(),
 				position);
-	}
-
-	/**
-	 * Converte a mídia de domínio na resposta de mídia.
-	 *
-	 * @param media
-	 *            Mídia de domínio.
-	 * @return Resposta de mídia com url, tipo e indicação de capa.
-	 */
-	private ProductMediaResponse toMediaResponse(ProductMedia media) {
-		return ProductMediaResponse.builder()
-				.mediaUrl(media.getUrl())
-				.type(media.getType())
-				.isMain(media.isMain())
-				.build();
 	}
 }
