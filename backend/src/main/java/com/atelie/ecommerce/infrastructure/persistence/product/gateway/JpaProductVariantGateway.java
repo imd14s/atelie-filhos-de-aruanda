@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.persistence.product.gateway;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,5 +23,13 @@ public class JpaProductVariantGateway implements ProductVariantGateway {
 	@Override
 	public Optional<ProductVariant> findById(UUID variantId) {
 		return variantRepository.findById(variantId).map(mapper::toDomainVariant);
+	}
+
+	@Override
+	public List<ProductVariant> findAllByIds(List<UUID> variantIds) {
+		if (variantIds == null || variantIds.isEmpty()) {
+			return List.of();
+		}
+		return variantRepository.findAllByIdIn(variantIds).stream().map(mapper::toDomainVariant).toList();
 	}
 }

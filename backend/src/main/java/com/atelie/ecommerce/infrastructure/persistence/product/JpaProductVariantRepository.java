@@ -8,6 +8,7 @@ import jakarta.persistence.LockModeType;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -72,5 +73,18 @@ public interface JpaProductVariantRepository
     @Modifying
     @Query("DELETE FROM ProductVariantEntity v WHERE v.id = :variantId")
     int deleteVariantById(@Param("variantId") UUID variantId);
+
+    /**
+     * Busca varias variantes pelo id carregando a relacao com a midia e com o
+     * produto pai. O grafo de entidades evita o carregamento tardio da colecao
+     * de midia quando os dados sao consumidos fora de uma transacao (ex.: os
+     * destaques da Home).
+     *
+     * @param variantIds
+     *            ids das variantes a carregar.
+     * @return lista de variantes com midia e produto carregados.
+     */
+    @EntityGraph(attributePaths = { "media", "product" })
+    List<ProductVariantEntity> findAllByIdIn(List<UUID> variantIds);
 
 }
