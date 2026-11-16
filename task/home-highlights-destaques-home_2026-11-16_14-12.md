@@ -3,7 +3,7 @@
 **Data de Criação:** 2026-11-16 14:12
 **Agente:** OpenCode (minimax-m3.1-flash-free)
 **Branch:** `feat/home-highlights` (a partir da `dev`)
-**Status:** 🔄 EM EXECUÇÃO
+**Status:** ✅ IMPLEMENTADO — validado em dev (23 testes backend, 7 dashboard, 3 store + suítes completas verdes)
 
 ---
 

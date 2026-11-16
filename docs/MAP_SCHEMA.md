@@ -98,6 +98,17 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | `is_cover` | `BOOLEAN` | **DEFAULT FALSE** | Capa principal. |
 | `sort_order` | `INTEGER` | **DEFAULT 0** | Ordem na galeria. |
 
+### Tabela: `home_highlights` (Novo V11)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK**, default `gen_random_uuid()` | Identificador do destaque. |
+| `variant_id` | `UUID` | **NOT NULL**, **UNIQUE**, **FK** (`product_variants.id`) **ON DELETE CASCADE** | Variante marcada como destaque da Home. |
+| `position` | `INTEGER` | **NOT NULL** | Posição na ordem de exibição do carrossel (0 = primeiro). |
+| `created_at` | `TIMESTAMPTZ` | **NOT NULL**, default `now()` | Data de criação do destaque. |
+
+**Uso:** curadoria do carrossel "Destaques do Ateliê" da vitrine. A ordem do carrossel é a ordem
+crescente de `position`. Sem limite de quantidade. Ver `docs/spec/home-highlights.md`.
+
 ---
 
 ## 🛒 3. VENDAS E CARRINHO

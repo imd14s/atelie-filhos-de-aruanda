@@ -108,6 +108,11 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 - **Domínio:** Catalog / Products
 - **Descrição:** Produtos, variantes, categorias, avaliações, AI content, Google Shopping Feed e busca
 
+### 🏠 Home Highlights (Destaques da Home)
+- **Arquivo:** `spec/home-highlights.md`
+- **Domínio:** Catalog / Merchandising
+- **Descrição:** Curadoria do carrossel "Destaques do Ateliê" da vitrine — variantes marcadas como destaque, ordem de exibição e painel administrativo de seleção
+
 ### 💳 Checkout & Payment
 - **Arquivo:** `spec/checkout-payment.md`
 - **Domínio:** Sales / Payment

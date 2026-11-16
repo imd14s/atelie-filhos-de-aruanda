@@ -143,6 +143,21 @@ sequenceDiagram
 |--------|----------|-----------|--------|
 | GET | `/api/products/variants` | Listar variantes com filtros (q, categoryId, stockFilter) | Público |
 
+> A busca textual (`q`) de variantes casa por **título, cor, tamanho e SKU**, de forma
+> acento-insensível. Detalhes em `spec/home-highlights.md`.
+
+### Home Highlights (`/api/home/highlights` e `/api/admin/home-highlights`)
+
+| Método | Endpoint | Descrição | Acesso |
+|--------|----------|-----------|--------|
+| GET | `/api/home/highlights` | Destaques da Home, na ordem de exibição (só variantes ativas) | Público |
+| GET | `/api/admin/home-highlights` | Destaques da Home (inclui variantes inativas) | ADMIN |
+| PUT | `/api/admin/home-highlights` | Substitui a lista ordenada de destaques | ADMIN |
+| GET | `/api/admin/home-highlights/candidates` | Variantes candidatas (q, page, size) | ADMIN |
+
+> Curadoria do carrossel "Destaques do Ateliê" da vitrine. Especificação completa em
+> `spec/home-highlights.md`.
+
 ### Categories (`/api/categories`) - Público (GET) / ADMIN (POST/PUT/DELETE)
 
 | Método | Endpoint | Descrição | Acesso |
