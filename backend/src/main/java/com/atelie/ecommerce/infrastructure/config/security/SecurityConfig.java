@@ -77,6 +77,7 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						.requestMatchers(HttpMethod.GET, "/api/catalog/reviews/product/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/reviews/product/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/home/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/health").permitAll()
 .requestMatchers(HttpMethod.GET, "/api/local-media/**").permitAll()
 .requestMatchers(HttpMethod.GET, "/api/s3-media/**").permitAll()
