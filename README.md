@@ -207,7 +207,7 @@ npm ci
 # Rodar em modo dev
 npm run dev
 
-# O dashboard estará disponível em: http://localhost:5174
+# O dashboard estará disponível em: http://localhost:3000
 ```
 
 ---

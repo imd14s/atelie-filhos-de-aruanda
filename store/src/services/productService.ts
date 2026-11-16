@@ -118,6 +118,71 @@ export interface ProductFilters {
   size?: number;
 }
 
+/**
+ * Formato bruto de um destaque da Home devolvido pelo backend.
+ */
+export interface RawHomeHighlight {
+    variantId: string;
+    productId: string;
+    title: string;
+    slug?: string;
+    sku?: string;
+    color?: string;
+    size?: string;
+    price?: number;
+    originalPrice?: number;
+    imageUrl?: string;
+    images?: string[];
+    media?: { url: string; type: 'IMAGE' | 'VIDEO'; isMain: boolean }[];
+    stock?: number;
+    active?: boolean;
+    position: number;
+}
+
+/**
+ * Converte um destaque da Home no pseudo-produto consumido pelo carrossel.
+ * O destaque é sempre uma VARIANTE: o id do produto pai é preservado para a
+ * navegação, mas título, slug, preço e imagem são os da variante destacada.
+ * @param rawHighlight - Destaque bruto devolvido pela API.
+ * @returns Produto normalizado para exibição no carrossel.
+ */
+export const normalizeHighlight = (rawHighlight: RawHomeHighlight): Product => {
+    const images = Array.isArray(rawHighlight.images) ? rawHighlight.images : [];
+    const variant: Variant = {
+        id: rawHighlight.variantId,
+        name: rawHighlight.title,
+        slug: rawHighlight.slug,
+        price: rawHighlight.price ?? 0,
+        originalPrice: rawHighlight.originalPrice,
+        stock: rawHighlight.stock ?? 0,
+        sku: rawHighlight.sku,
+        color: rawHighlight.color,
+        size: rawHighlight.size,
+        active: rawHighlight.active,
+        images,
+        imageUrl: rawHighlight.imageUrl,
+        media: rawHighlight.media
+    };
+
+    return {
+        id: rawHighlight.productId,
+        name: rawHighlight.title,
+        title: rawHighlight.title,
+        slug: rawHighlight.slug,
+        description: '',
+        price: rawHighlight.price ?? 0,
+        originalPrice: rawHighlight.originalPrice,
+        images,
+        imageUrl: rawHighlight.imageUrl,
+        media: rawHighlight.media,
+        stock: rawHighlight.stock ?? 0,
+        categoryId: null,
+        active: rawHighlight.active,
+        variants: [variant],
+        parentVariantId: rawHighlight.variantId
+    };
+};
+
 export const productService = {
     /**
      * Fetches product list with optional filters.
@@ -146,6 +211,25 @@ export const productService = {
             };
         } catch (error) {
   console.error("[productService] Error fetching products:", error);
+            throw error;
+        }
+    },
+
+    /**
+     * Fetches the home highlights (variants chosen by the admin) in the exact
+     * display order defined for the "Destaques do Ateliê" carousel.
+     */
+    getHomeHighlights: async (): Promise<Product[]> => {
+        try {
+            const response = await api.get('/home/highlights', {
+                headers: TENANT_HEADER
+            });
+
+            const rawData = response.data as RawHomeHighlight[];
+            if (!Array.isArray(rawData)) return [];
+            return rawData.map((rawHighlight: RawHomeHighlight) => normalizeHighlight(rawHighlight));
+        } catch (error) {
+  console.error("[productService] Error fetching home highlights:", error);
             throw error;
         }
     },

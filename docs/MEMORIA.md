@@ -4,6 +4,82 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Feature - Curadoria dos "Destaques do Ateliê" (carrossel da Home) (2026-11-16)
+
+### Problema Identificado
+O carrossel "Destaques do Ateliê" da página inicial da loja mostrava apenas **os 8 primeiros
+produtos da listagem geral** (`Home.tsx` → `getProducts()` + `slice(0, 8)`), sem qualquer controle
+pelo administrador. Não existia task, spec, endpoint nem conceito de "destaque" em todo o
+backend (grep por `featured|destaque|highlight` só achava um comentário de cor em `BrandPalette`).
+
+### Causa Raiz
+Falta de uma curadoria (merchandising) no nível de **variante**: o sortimento do Ateliê é definido
+por cor/tamanho, mas o carrossel herdava a listagem geral de produtos.
+
+### Correção
+1. **Tabela dedicada** `home_highlights` (migration `V11__create_home_highlights.sql`) com
+   `variant_id` (UNIQUE, FK CASCADE) + `position` — em vez de coluna em `product_variants`.
+2. **Backend**: `HomeHighlightService` (ordem, dedupe, validação 404, idempotência),
+   `HomeHighlightController` (público `/api/home/highlights`) e
+   `AdminHomeHighlightController` (`/api/admin/home-highlights`, ADMIN, inclui `/candidates`).
+3. **Dashboard**: tela "Destaques da Home" (substitui o link "Novo Produto" no menu) com área de
+   destaques em **cards** (foto, título truncado, SKU, cor, tamanho, lixeira no canto superior
+   direito) e listagem de variantes em **formato de lista** (mesmos dados, botão "+" no mesmo
+   canto). Adição por botão **ou** drag & drop HTML5 nativo; remoção por lixeira **ou** arrastando
+   de volta. Sem limite mínimo/máximo.
+4. **Store**: `Home.tsx` consome `GET /api/home/highlights` e mapeia a variante para o pseudo-produto
+   esperado pelo `ProductCard`; a seção é **ocultada** quando não há curadoria.
+
+### Validação
+- Backend: 12 cenários DDT do service + 6 de integração da API (401/403/200) + 5 de busca de
+  variante contra o Postgres real → 23/23 verdes.
+- Dashboard: 7 cenários da tela (botão "+", lixeira, drag & drop de adição/remoção, reordenação,
+  estado vazio).
+- Store: 3 cenários (ordem exibida, seção oculta, normalização) — suíte completa 475/475.
+- E2E manual no dev: login admin → criação de produto com 2 variantes → busca por título no painel
+  → `PUT` gravando a ordem → `GET /api/home/highlights` público devolveu os 2 destaques na ordem.
+- Flyway aplicou a V11 com sucesso no boot (`flyway_schema_history` → version 11, success = t).
+
+### Lição
+**Curadoria de vitrine é um recurso de dados, não de layout.** Quando o sortimento é por **variante**,
+o destaque precisa ser por variante — e precisa de uma **tabela dedicada** quando há ordem a
+preservar (a ordem não cabe em flag booleana). E a listagem de candidatos precisa de busca por
+**título/cor/tamanho/SKU** — o que expôs o bug de busca de variantes (ver entrada abaixo).
+
+---
+
+## Fix - Busca de variantes por texto sempre falhava (root.get("name") inexistente) (2026-11-16)
+
+### Problema Identificado
+`GET /api/products/variants?q=termo` (usado pela busca por variante do dashboard) estourava
+`IllegalArgumentException` em runtime: *"Unable to locate Attribute with the given name [name]"*.
+
+### Causa Raiz
+`ProductVariantSpecification.filterVariants` usava `root.get("name")`, mas a entidade
+`ProductVariantEntity` **não tem** o atributo `name` — tem `title` (a coluna `name` existe no banco
+desde a V1, mas **não é mapeada** na entity). O DDT existente (`ProductCatalogIntegrationDDTTest`)
+nunca passava `query` no modo variante (cenários V1/V2/V3 com `query = null`), por isso o bug passou
+despercebido — a suíte de 4000+ testes nunca exercitava o caminho.
+
+### Correção
+1. `ProductVariantSpecification`: `root.get("name")` → `root.get("title")` e a busca por **SKU**
+   foi acrescentada ao predicado (o admin busca variante por SKU com frequência).
+2. Novo teste de integração contra o Postgres real (`ProductVariantSearchIntegrationDDTTest`) com 5
+   cenários: título, cor, tamanho, SKU e "sem resultado".
+3. A busca de variantes da tela de destaques reaproveita o mesmo filtro (com o fix).
+
+### Validação
+5/5 cenários verdes; o endpoint de candidatos da tela de destaques respondeu com filtro correto
+(variante "M" e "P" da busca "Vela Vermelha").
+
+### Lição
+**Coluna no banco ≠ atributo na entity.** A coluna `name` sobreviveu na V1 sem mapeamento e ficou
+como isca no código. E **DDT só protege o que exercita**: um cenário com `query = null` nunca
+prova que a busca funciona — a matriz precisa cobrir o filtro com valor. Ao criar filtro de
+busca, inclua sempre um caso com termo real **e** o caminho de acento-insensibilidade.
+
+---
+
 ## Fix - Avisos MapStruct "Unmapped target property" nos mappers de persistência (2026-10-12)
 
 ### Problema Identificado

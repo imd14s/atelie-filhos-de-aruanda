@@ -7,7 +7,6 @@ import BlogCarousel from "../components/BlogCarousel";
 import SEO from "../components/SEO";
 import { productService } from "../services/productService";
 import { BlogService, BlogPost, BlogCategory } from "../services/blog.service";
-import { flattenProducts } from "../utils/productUtils";
 import { Product } from "../types";
 
 const Home: React.FC = () => {
@@ -21,8 +20,8 @@ const Home: React.FC = () => {
   useEffect(() => {
     const loadProducts = async () => {
       try {
-        const response = await productService.getProducts();
-        setFeaturedProducts(flattenProducts(response.content).slice(0, 8));
+        const highlights = await productService.getHomeHighlights();
+        setFeaturedProducts(highlights);
       } catch (error) {
         console.error("Erro ao carregar destaques:", error);
       } finally {
@@ -94,26 +93,28 @@ const Home: React.FC = () => {
       />
       <Hero />
 
-      <section
-        data-testid="featured-products-section"
-        className="bg-white py-24 border-y border-[var(--azul-profundo)]/5"
-      >
-        <div className="max-w-7xl mx-auto px-4">
-          <h2 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-16 text-center">
-            Destaques do Ateliê
-          </h2>
-          {loading ? (
-            <div className="flex justify-center py-20">
-              <Loader2
-                className="animate-spin text-[var(--dourado-suave)]"
-                size={32}
-              />
-            </div>
-          ) : (
-            <Carousel products={featuredProducts} />
-          )}
-        </div>
-      </section>
+      {(loading || featuredProducts.length > 0) && (
+        <section
+          data-testid="featured-products-section"
+          className="bg-white py-24 border-y border-[var(--azul-profundo)]/5"
+        >
+          <div className="max-w-7xl mx-auto px-4">
+            <h2 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-16 text-center">
+              Destaques do Ateliê
+            </h2>
+            {loading ? (
+              <div className="flex justify-center py-20">
+                <Loader2
+                  className="animate-spin text-[var(--dourado-suave)]"
+                  size={32}
+                />
+              </div>
+            ) : (
+              <Carousel products={featuredProducts} />
+            )}
+          </div>
+        </section>
+      )}
 
       {(loadingPosts || latestPosts.length > 0) && (
         <section
