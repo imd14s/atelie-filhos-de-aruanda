@@ -1,0 +1,86 @@
+# ==============================================================================
+# Compose LOCAL (apenas db + backend)
+# ==============================================================================
+# Objetivo: subir db + backend para validação local SEM depender do Traefik e
+# SEM tocar no docker-compose.yml de produção (que usa a rede externa
+# `traefik-public` e labels do Traefik, inexistentes na máquina local).
+#
+# Uso:
+#   docker compose -f docker-compose.local.yml up --build -d
+#   docker compose -f docker-compose.local.yml logs -f backend
+#   docker compose -f docker-compose.local.yml down        # parar
+#   docker compose -f docker-compose.local.yml down -v     # parar + zerar banco
+#
+# Diferenças em relação ao compose de produção:
+#   - Sem rede externa `traefik-public` e sem labels do Traefik.
+#   - Rede própria `atelie-local` (o backend acha o banco pelo host `db`).
+#   - O `db` NÃO publica porta no host (evita conflito com um Postgres já
+#     escutando em 127.0.0.1:5432). Para inspecionar o banco pela máquina,
+#     descomente o mapeamento em 5433 abaixo.
+#   - Nomes de containers e volume com prefixo `atelie_local_` para não colidir
+#     com `atelie_db`/`atelie_backend`/`ecommerce_postgres_data` de produção.
+#
+# As variáveis do backend vêm do `.env` da raiz (mesmo arquivo do ambiente de
+# dev): DB_URL aponta para `jdbc:postgresql://db:5432/atelie_db`, CORS já libera
+# 5173/3000 e SPRING_PROFILES_ACTIVE=dev.
+# ==============================================================================
+# Nome de projeto próprio: ISOLA a stack local do projeto de produção
+# (`ateliefilhosdearuanda-`). Sem isto, o Compose enxergaria os serviços
+# `db`/`backend` do docker-compose.yml como sendo "os mesmos" e recriaria os
+# containers de produção. NÃO remover.
+name: atelie-local
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: atelie_local_db
+    environment:
+      POSTGRES_USER: ${DB_USER:-atelie_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-***REMOVED***}
+      POSTGRES_DB: ${DB_NAME:-atelie_db}
+      TZ: America/Sao_Paulo
+    # Porta NÃO publicada no host de propósito (evita conflito com 5432 já em uso).
+    # Para acessar de fora do Docker, troque por: "127.0.0.1:5433:5432"
+    # ports:
+    #   - "127.0.0.1:5433:5432"
+    volumes:
+      - atelie_local_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${DB_USER:-atelie_user} -d $${DB_NAME:-atelie_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - atelie-local
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: atelie-local-backend:latest
+    container_name: atelie_local_backend
+    ports:
+      # Bind ao loopback: os frontends (rodando no host) chamam localhost:8000.
+      - "127.0.0.1:8000:8000"
+    env_file: .env
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
+      # Path INTERNO do container casado com o bind-mount abaixo (/uploads).
+      - STORAGE_LOCAL_PATH=/uploads
+      - STORAGE_LOCAL_BASE_URL=${STORAGE_LOCAL_BASE_URL}
+      - TZ=America/Sao_Paulo
+    volumes:
+      # Uploads persistem no host em ./backend/uploads (sobrevive a down/up).
+      - ./backend/uploads:/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - atelie-local
+
+networks:
+  atelie-local:
+    driver: bridge
+
+volumes:
+  atelie_local_pgdata:

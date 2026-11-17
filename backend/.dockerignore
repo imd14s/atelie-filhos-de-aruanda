@@ -1,0 +1,8 @@
+# Contexto de build do backend: evita enviar artefatos pesados/efêmeros
+# ao daemon Docker. Não altera o artefato final (o Dockerfile copia apenas
+# pom.xml, checkstyle.xml, pmd.xml e src/).
+target/
+uploads/
+logs/
+.git/
+*.log
