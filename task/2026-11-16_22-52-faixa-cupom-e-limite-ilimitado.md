@@ -3,7 +3,7 @@
 **Data de Criação:** 2026-11-16 22:52
 **Agente:** OpenCode (minimax-m3.1-flash-free)
 **Branch:** `feat/coupon-strip` (a partir da `dev`)
-**Status:** 🔲 PLANEJADA — aguardando aprovação
+**Status:** ✅ IMPLEMENTADO — backend, dashboard, store, testes e documentação concluídos
 
 ---
 
