@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Sparkles } from 'lucide-react';
 import marketingService from '../services/marketingService';
-import { Coupon } from '../types';
+import { CouponStripCoupon } from '../types/marketing';
 
 /** Quantas vezes a frase se repete em cada metade da trilha do marquee. */
 const REPEAT = 3;
 
+const currencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
 const PublicCouponBanner: React.FC = () => {
-  const [coupon, setCoupon] = useState<Coupon | null>(null);
+  const [coupon, setCoupon] = useState<CouponStripCoupon | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const copiedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -31,8 +33,8 @@ const PublicCouponBanner: React.FC = () => {
     let cancelled = false;
     (async () => {
       try {
-        const best = await marketingService.getBestPublicCoupon();
-        if (!cancelled) setCoupon(best);
+        const strip = await marketingService.getCouponStrip();
+        if (!cancelled) setCoupon(strip.coupon);
       } catch {
         if (!cancelled) setCoupon(null);
       } finally {
@@ -45,14 +47,18 @@ const PublicCouponBanner: React.FC = () => {
   if (loading || !coupon) return null;
 
   const minPurchase = coupon.minPurchaseValue && coupon.minPurchaseValue > 0
-    ? ` em compras acima de ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(coupon.minPurchaseValue)}`
+    ? ` em compras acima de ${currencyFormatter.format(coupon.minPurchaseValue)}`
     : '';
+
+  const discountLabel = coupon.discountType === 'PERCENTAGE'
+    ? `${coupon.discountValue}%`
+    : currencyFormatter.format(coupon.discountValue);
 
   const phrase = (
     <span className="flex items-center gap-2.5 px-6 shrink-0">
       <Sparkles size={14} className="text-white shrink-0" />
       <span className="font-lato text-xs sm:text-sm font-medium">
-        Economize <strong>{coupon.value}%</strong> com o cupom{minPurchase}
+        Economize <strong>{discountLabel}</strong> com o cupom{minPurchase}
       </span>
       <button
         type="button"
@@ -82,7 +88,7 @@ const PublicCouponBanner: React.FC = () => {
   );
 
   return (
-    <div className="w-full overflow-hidden bg-[var(--dourado-suave)] text-[var(--azul-profundo)]">
+    <div className="w-full overflow-hidden bg-[var(--dourado-suave)] text-[var(--azul-profundo)]" data-testid="public-coupon-banner">
       <div className="flex w-max items-center whitespace-nowrap py-2 animate-marquee">
         {half(false)}
         {half(true)}

@@ -20,3 +20,19 @@ export interface NewsletterRegistration {
     name?: string;
     subscribed: boolean;
 }
+
+/** Cupom exibido na faixa de cupom da loja. */
+export interface CouponStripCoupon {
+    id: string;
+    code: string;
+    discountType: 'PERCENTAGE' | 'FIXED';
+    discountValue: number;
+    minPurchaseValue?: number;
+    expiresAt?: string;
+}
+
+/** Estado da faixa de cupom da loja (ligada/desligada e cupom escolhido). */
+export interface CouponStrip {
+    enabled: boolean;
+    coupon: CouponStripCoupon | null;
+}

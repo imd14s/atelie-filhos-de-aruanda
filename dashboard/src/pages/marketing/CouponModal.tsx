@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Search } from 'lucide-react';
+import { Search, ToggleLeft, ToggleRight } from 'lucide-react';
 import type { CreateCouponDTO } from '../../types/marketing';
 import { COUPON_LIMITS } from '../../types/marketing';
 import type { Product } from '../../types/product';
@@ -12,8 +12,10 @@ interface CouponModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (_coupon: CreateCouponDTO) => Promise<void>;
-  initialData?: CreateCouponDTO;
+  initialData?: CreateCouponDTO & { usageLimit?: number | null };
 }
+
+type CouponFormData = CreateCouponDTO & { usageLimit?: number | null; unlimitedUsage: boolean };
 
 /**
  * Validates coupon value against business rules.
@@ -35,12 +37,13 @@ function validateCouponValue(value: number, type: 'PERCENTAGE' | 'FIXED'): strin
 }
 
 export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModalProps) {
-  const [formData, setFormData] = useState<CreateCouponDTO & { usageLimit?: number }>({
+  const [formData, setFormData] = useState<CouponFormData>({
     code: '',
     type: 'PERCENTAGE',
     value: 0,
     usageLimit: 100,
     maxUsage: 100,
+    unlimitedUsage: false,
     usageLimitPerUser: 1,
     minPurchaseValue: 0,
     validProductIds: []
@@ -61,12 +64,15 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
     if (isOpen) {
       ProductService.getAll({ size: 1000 }).then(response => setProducts(response.content || [])).catch(console.error);
       if (initialData) {
+        const currentUsageLimit = initialData.usageLimit ?? initialData.maxUsage ?? null;
+        const isUnlimited = currentUsageLimit === null;
         setFormData({
           code: initialData.code || '',
           type: initialData.type || 'PERCENTAGE',
           value: initialData.value || 0,
-          usageLimit: (initialData as unknown as { usageLimit?: number }).usageLimit || initialData.maxUsage || 100,
-          maxUsage: initialData.maxUsage || 100,
+          usageLimit: isUnlimited ? null : currentUsageLimit,
+          maxUsage: isUnlimited ? null : currentUsageLimit,
+          unlimitedUsage: isUnlimited,
           usageLimitPerUser: initialData.usageLimitPerUser || 1,
           minPurchaseValue: initialData.minPurchaseValue || 0,
           validProductIds: initialData.validProductIds || [],
@@ -82,6 +88,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
           value: 0,
           usageLimit: 100,
           maxUsage: 100,
+          unlimitedUsage: false,
           usageLimitPerUser: 1,
           minPurchaseValue: 0,
           validProductIds: []
@@ -169,23 +176,50 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Limite Total</label>
-            <input
-              required
-              type="number"
-              value={formData.usageLimit === 0 ? '' : formData.usageLimit}
-              onChange={event => {
-                const parsedValue = event.target.value === '' ? 0 : parseInt(event.target.value);
-                setFormData({ ...formData, usageLimit: parsedValue, maxUsage: parsedValue });
+            {!formData.unlimitedUsage && (
+              <input
+                required
+                type="number"
+                min={1}
+                value={formData.usageLimit === 0 || !formData.usageLimit ? '' : formData.usageLimit}
+                onChange={event => {
+                  const parsedValue = event.target.value === '' ? 0 : parseInt(event.target.value);
+                  setFormData({ ...formData, usageLimit: parsedValue, maxUsage: parsedValue });
+                }}
+                placeholder="100"
+                data-testid="coupon-usage-limit-input"
+                className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+              />
+            )}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={formData.unlimitedUsage}
+              aria-label="Cupom com limite total de usos ilimitado"
+              data-testid="coupon-unlimited-toggle"
+              onClick={() => {
+                const isUnlimited = !formData.unlimitedUsage;
+                setFormData({
+                  ...formData,
+                  unlimitedUsage: isUnlimited,
+                  usageLimit: isUnlimited ? null : (formData.usageLimit || 100),
+                  maxUsage: isUnlimited ? null : (formData.maxUsage || 100)
+                });
               }}
-              placeholder="100"
-              className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
-            />
+              className="mt-2 inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800 transition"
+            >
+              {formData.unlimitedUsage
+                ? <ToggleRight size={20} className="text-indigo-600" />
+                : <ToggleLeft size={20} className="text-gray-300" />}
+              Ilimitado
+            </button>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Limite por Usuário</label>
             <input
               required
               type="number"
+              min={1}
               value={formData.usageLimitPerUser === 0 ? '' : formData.usageLimitPerUser}
               onChange={event => setFormData({ ...formData, usageLimitPerUser: event.target.value === '' ? 0 : parseInt(event.target.value) })}
               placeholder="1"

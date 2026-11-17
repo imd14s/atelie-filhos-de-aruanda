@@ -1,5 +1,6 @@
 import api from './api';
 import { Coupon } from '../types';
+import { CouponStrip, CouponStripCoupon } from '../types/marketing';
 import { TENANT_HEADER } from './productService';
 import { extractErrorMessage } from './errorUtils';
 
@@ -148,22 +149,37 @@ const marketingService = {
   },
 
   /**
-   * Fetches all available coupons and returns the best public PERCENTAGE coupon.
-   * A public coupon is one where isPublic is true and discountType is PERCENTAGE.
-   * The "best" is the one with the highest `value` (discount percentage).
-   * Returns null when no suitable public coupon is found.
-   * Used by PublicCouponBanner to show a promotional coupon on all pages.
-   * @returns Promise with the best public percentage coupon, or null
+   * Fetches the coupon strip curated by the administrator.
+   * The strip is the promotional banner shown at the top of every store page.
+   * The backend returns null when the strip is disabled or has no coupon selected.
+   * @returns Promise with the strip state (coupon is null when nothing is displayed)
    */
-  getBestPublicCoupon: async (): Promise<Coupon | null> => {
+  getCouponStrip: async (): Promise<CouponStrip> => {
     try {
-      const coupons = await marketingService.getAvailableCoupons();
-      const publics = coupons
-        .filter(coupon => coupon.isPublic && (coupon.discountType === 'PERCENTAGE' || coupon.type === 'PERCENTAGE'))
-        .sort((first, second) => second.value - first.value);
-      return publics.length > 0 ? publics[0] : null;
-    } catch {
-      return null;
+      const response = await api.get('/catalog/coupons/strip', {
+        headers: TENANT_HEADER
+      });
+      const rawData = (response.data ?? {}) as Record<string, unknown>;
+      const rawCoupon = rawData.coupon as Record<string, unknown> | null | undefined;
+      if (!rawCoupon) {
+        return { enabled: rawData.enabled === true, coupon: null };
+      }
+      return {
+        enabled: rawData.enabled === true,
+        coupon: {
+          id: String(rawCoupon.id ?? ''),
+          code: String(rawCoupon.code ?? ''),
+          discountType: (rawCoupon.discountType as CouponStripCoupon['discountType']) ?? 'FIXED',
+          discountValue: Number(rawCoupon.discountValue ?? 0),
+          minPurchaseValue: rawCoupon.minPurchaseValue !== undefined && rawCoupon.minPurchaseValue !== null
+            ? Number(rawCoupon.minPurchaseValue)
+            : undefined,
+          expiresAt: rawCoupon.expiresAt ? String(rawCoupon.expiresAt) : undefined
+        }
+      };
+    } catch (error: unknown) {
+      console.error('[marketingService] Error fetching the coupon strip:', error);
+      return { enabled: false, coupon: null };
     }
   }
 };
