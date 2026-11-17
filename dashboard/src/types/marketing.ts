@@ -5,7 +5,7 @@ export interface Coupon {
     discountType: 'PERCENTAGE' | 'FIXED';
     discountValue: number;
     usageCount: number;
-    usageLimit: number;
+    usageLimit: number | null;
     usageLimitPerUser: number;
     minPurchaseAmount: number;
     active: boolean;
@@ -14,6 +14,22 @@ export interface Coupon {
     isPublic?: boolean;
     requiresSubscription?: boolean;
     validProductIds?: string[];
+}
+
+/** Cupom exibido na faixa de cupom da loja. */
+export interface CouponStripCoupon {
+    id: string;
+    code: string;
+    discountType: 'PERCENTAGE' | 'FIXED';
+    discountValue: number;
+    minPurchaseValue?: number;
+    expiresAt?: string;
+}
+
+/** Estado da faixa de cupom da loja (ligada/desligada e cupom escolhido). */
+export interface CouponStrip {
+    enabled: boolean;
+    coupon: CouponStripCoupon | null;
 }
 
 export interface AbandonedCartTrigger {
@@ -33,7 +49,8 @@ export interface CreateCouponDTO {
   type: 'PERCENTAGE' | 'FIXED';
   value: number;
   minPurchaseValue?: number;
-  maxUsage?: number;
+  /** Limite total de usos. `null` significa ilimitado. */
+  maxUsage?: number | null;
   usageLimitPerUser?: number;
   expiresAt?: string;
   active?: boolean;

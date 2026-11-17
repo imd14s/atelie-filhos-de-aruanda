@@ -168,7 +168,7 @@ crescente de `position`. Sem limite de quantidade. Ver `docs/spec/home-highlight
 | `code` | `VARCHAR(50)` | **UNIQUE**, **NOT NULL** | Código do cupom. |
 | `type` | `VARCHAR(20)` | **NOT NULL** | `PERCENTAGE`/`FIXED`. |
 | `value` | `NUMERIC(19,2)` | **NOT NULL** | Desconto máx: 50%. |
-| `usage_limit` | `INTEGER` | | Limite total. |
+| `usage_limit` | `INTEGER` | | Limite total de usos. **Nulo = ilimitado** (V12). |
 | `active` | `BOOLEAN` | **DEFAULT TRUE** | |
 
 ### Tabela: `coupon_usages`
@@ -178,6 +178,20 @@ crescente de `position`. Sem limite de quantidade. Ver `docs/spec/home-highlight
 | `coupon_id` | `UUID` | **FK** (`coupons.id`) | |
 | `user_id` | `UUID` | | Quem usou. |
 | `order_id` | `UUID` | | Em qual pedido. |
+
+### Tabela: `coupon_strip` (Novo V12)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK**, default `gen_random_uuid()` | Configuração única da faixa. |
+| `enabled` | `BOOLEAN` | **NOT NULL**, default `false` | Faixa exibida na loja? |
+| `coupon_id` | `UUID` | **FK** (`coupons.id`) **ON DELETE SET NULL** | Cupom exibido na faixa (no máximo 1). |
+| `created_at` | `TIMESTAMPTZ` | **NOT NULL**, default `now()` | Data de criação. |
+| `updated_at` | `TIMESTAMPTZ` | **NOT NULL**, default `now()` | Data da última alteração. |
+
+**Uso:** curadoria da faixa de cupom do topo da vitrine. Tabela **singleton** (uma única linha):
+`enabled` liga/desliga a faixa e `coupon_id` guarda o cupom escolhido pelo admin. Desligar a faixa
+**limpa** a seleção; excluir o cupom deixa a faixa sem cupom (`SET NULL`). Ver
+`docs/spec/coupon-strip.md`.
 
 ---
 

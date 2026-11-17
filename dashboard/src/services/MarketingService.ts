@@ -1,5 +1,5 @@
 import { api } from '../api/axios';
-import type { Coupon, CreateCouponDTO, AbandonedCartSettings } from '../types/marketing';
+import type { Coupon, CreateCouponDTO, AbandonedCartSettings, CouponStrip } from '../types/marketing';
 
 interface PageResponse<T> {
   content: T[];
@@ -26,6 +26,17 @@ export const MarketingService = {
 
   deleteCoupon: async (id: string) => {
     return api.delete(`/admin/marketing/coupons/${id}`);
+  },
+
+  // Faixa de cupom da loja - Endpoint: /api/admin/marketing/coupon-strip
+  getCouponStrip: async (): Promise<CouponStrip> => {
+    const { data } = await api.get<CouponStrip>('/admin/marketing/coupon-strip');
+    return { enabled: data?.enabled === true, coupon: data?.coupon ?? null };
+  },
+
+  updateCouponStrip: async (enabled: boolean, couponId: string | null): Promise<CouponStrip> => {
+    const { data } = await api.put<CouponStrip>('/admin/marketing/coupon-strip', { enabled, couponId });
+    return { enabled: data?.enabled === true, coupon: data?.coupon ?? null };
   },
 
   // Abandoned Cart - Endpoint correto: /api/marketing/abandoned-carts

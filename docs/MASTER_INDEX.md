@@ -143,6 +143,11 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 - **Domínio:** Marketing
 - **Descrição:** Newsletter, campanhas, automações, cupons, favoritos, perguntas, abandoned cart e métricas
 
+### 🎟️ Faixa de Cupom da Loja + Limite Total Ilimitado
+- **Arquivo:** `spec/coupon-strip.md`
+- **Domínio:** Marketing / Merchandising
+- **Descrição:** Curadoria da faixa de cupom exibida no topo da vitrine — liga/desliga, escolha de 1 cupom pelo admin (clique ou drag & drop) e cupom com limite total de usos ilimitado
+
 ### 🖼️ Media & Gallery
 - **Arquivo:** `spec/media-gallery.md`
 - **Domínio:** Media

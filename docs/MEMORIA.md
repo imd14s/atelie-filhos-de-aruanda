@@ -4,6 +4,54 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Feature - Faixa de Cupom da Loja + Limite Total Ilimitado (2026-11-17)
+
+### Problema Identificado
+A faixa de cupom do topo da vitrine era escolhida **automaticamente** pela loja ("melhor cupom
+público" = maior desconto percentual), sem qualquer controle do administrador. Além disso, o
+formulário de cupom não tinha opção de **limite total ilimitado**: apagar o campo "Limite Total"
+gravava `usage_limit = 0`, o que deixava o cupom **sempre inválido** (`usedCount(0) >= usageLimit(0)`).
+
+### Causa Raiz
+1. `getBestPublicCoupon()` no store escolhia sozinho; não havia persistência da escolha.
+2. A tela de cupons não distinguia "sem limite" de "limite zero"; o backend já tratava
+   `usage_limit` nulo como ilimitado, mas o formulário nunca enviava nulo.
+3. O marquee exibia percentual fixo, mostrando "10%" para cupom de valor fixo.
+
+### Correção
+1. **Tabela dedicada** `coupon_strip` (migration `V12__create_coupon_strip.sql`), **singleton** com
+   `enabled` + `coupon_id` (FK `coupons(id)` ON DELETE SET NULL). Gravada como em
+   `abandoned_cart_configs` (`findFirst()` + `deleteAll()` + `save()`).
+2. **Backend**: `CouponStripService` (desligar limpa seleção, 404 para cupom inexistente,
+   idempotência), `CouponStripController` (público `/api/catalog/coupons/strip`) e
+   `AdminCouponStripController` (`/api/admin/marketing/coupon-strip`, ADMIN). O mapeamento DTO fica
+   em `api/marketing/mapper/CouponStripMapper` para respeitar `MarketingArchitectureDDTTest`
+   (`application.service.marketing` **não** pode depender de `application.dto`).
+3. **SecurityConfig**: `GET /api/catalog/coupons/strip` → `permitAll` **antes** de
+   `/api/catalog/coupons/**` (a primeira regra que casa vence).
+4. **Limite ilimitado**: `@Min(1)` em `CouponRequestDTO.maxUsage` (fecha o `0`) e toggle "Ilimitado"
+   no dashboard que envia `maxUsage: null`. O limite por usuário **não** muda.
+5. **Dashboard**: toggle da faixa + espaço em lista (1 slot) com "+"/lixeira e drag & drop; coluna
+   de usos mostra "Ilimitado".
+6. **Store**: `PublicCouponBanner` consome a faixa curada; rótulo derivado de `discountType`
+   (percentual → `X%`, fixo → `R$ X,00`).
+
+### Validação
+- Backend: 12 DDT do service + 10 de integração da API da faixa + 4 DDT + 4 de integração do limite
+  ilimitado → **29 testes verdes**.
+- Dashboard: 8 cenários da faixa (`CouponList.test.tsx`) + 8 do toggle ilimitado
+  (`CouponModalUnlimited.test.tsx`) → verdes; `typecheck` + `lint` limpos.
+- Store: 5 cenários de `PublicCouponBanner.test.tsx` → verdes; `typecheck` + `lint` limpos.
+
+### Lição
+- **"Ilimitado" ≠ `0`**: limite nulo é o valor canônico de "sem limite"; `0` deve ser **rejeitado**
+  (não silenciosamente reinterpretado). Um `@Min(1)` fecha o buraco.
+- **Regra pública antes da autenticada** no `SecurityConfig` — a ordem importa e um endpoint
+  público "herdado" de um prefixo autenticado devolve 401 sem erro de compilação.
+- **Cupom de valor fixo vs percentual**: derive o rótulo do `discountType`; nunca fixe "%" no texto.
+
+---
+
 ## Feature - Curadoria dos "Destaques do Ateliê" (carrossel da Home) (2026-11-16)
 
 ### Problema Identificado

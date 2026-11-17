@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -34,6 +35,11 @@ public class CouponRequestDTO {
 
 	private BigDecimal minPurchaseValue;
 
+	/**
+	 * Limite total de usos do cupom. {@code null} significa que o cupom nao tem
+	 * limite total de usos (ilimitado).
+	 */
+	@Min(value = 1, message = "O limite total deve ser maior que zero")
 	private Integer maxUsage;
 
 	private Integer usageLimitPerUser;
