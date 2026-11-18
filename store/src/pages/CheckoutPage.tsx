@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, User as UserIcon, Pencil, Trash2 } from 'lucide-react';
+import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, Pencil, Trash2 } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
@@ -147,7 +147,8 @@ const CheckoutPage: React.FC = () => {
     const subtotal = Array.isArray(cart) ? cart.reduce((accumulator, item) => accumulator + (item.price * item.quantity), 0) : 0;
     const discount = calculateCouponDiscount(cart as CartItemForTotals[], appliedCoupon);
     const effectivePixDiscountPercent = config?.pix?.discountPercent ?? 0;
-    const pixDiscount = calculatePixDiscount(subtotal, formData.metodoPagamento, effectivePixDiscountPercent, !!user.id);
+    // Guest checkout: o desconto PIX é universal — vale para visitantes e logados.
+    const pixDiscount = calculatePixDiscount(subtotal, formData.metodoPagamento, effectivePixDiscountPercent, true);
     const total = calculateFinalTotal(subtotal, currentShipping?.price || 0, discount, pixDiscount);
     const hasJ3Flex = shippingOptions.some(option => option.providerCode === J3FLEX_PROVIDER_CODE);
 
@@ -355,10 +356,11 @@ const CheckoutPage: React.FC = () => {
         }
     }, [formData.metodoPagamento, successOrder]);
 
-// Polling de status para PIX
+// Polling de status para PIX (apenas usuários logados: GET /api/orders/{id}
+// exige autenticação). O visitante acompanha a confirmação pelo e-mail informado.
 useEffect(() => {
   let intervalId: ReturnType<typeof setTimeout>;
-  if (successOrder && formData.metodoPagamento === 'pix' && !isPaid) {
+  if (successOrder && formData.metodoPagamento === 'pix' && !isPaid && !!user.id) {
             intervalId = setInterval(async () => {
                 try {
                     const orderId = String(successOrder.orderId);
@@ -376,7 +378,7 @@ useEffect(() => {
         return () => {
             if (intervalId) clearInterval(intervalId);
         };
-    }, [successOrder, isPaid, formData.metodoPagamento]);
+    }, [successOrder, isPaid, formData.metodoPagamento, user.id]);
 
     // Google Avaliações do Consumidor: dispara o opt-in uma única vez quando o
     // pagamento está confirmado (cartão = pedido criado; PIX = pago no polling).
@@ -475,7 +477,9 @@ useEffect(() => {
     };
 
     const validateCurrentCoupon = useCallback(async (code: string) => {
-        if (!code || !user.id || cart.length === 0) return;
+        // Guest checkout: o cupom público também vale para o visitante. Sem conta,
+        // a identidade para o limite "1x por usuário" é o e-mail informado no checkout.
+        if (!code || (!user.id && !formData.email) || cart.length === 0) return;
 
         setValidatingCoupon(true);
         setCouponError('');
@@ -484,7 +488,7 @@ useEffect(() => {
             const variantIds = cart.filter(item => item.variantId).map(item => item.variantId);
             const allIds = [...new Set([...productIds, ...variantIds])];
 
-            const result = await marketingService.validateCoupon(code, user.id, subtotal, allIds, formData.metodoPagamento);
+            const result = await marketingService.validateCoupon(code, user.id, subtotal, allIds, formData.metodoPagamento, formData.email);
             setAppliedCoupon(result);
             setCouponError('');
         } catch (error: unknown) {
@@ -493,7 +497,7 @@ useEffect(() => {
         } finally {
             setValidatingCoupon(false);
         }
-    }, [user.id, cart, subtotal, formData.metodoPagamento]);
+    }, [user.id, formData.email, cart, subtotal, formData.metodoPagamento]);
 
 const handleApplyCoupon = () => {
   validateCurrentCoupon(couponCode);
@@ -1187,7 +1191,7 @@ const handleRemoveCoupon = () => {
                                 <div className="p-8 flex justify-center">
                                     <Loader2 size={32} className="animate-spin text-[var(--dourado-suave)]" />
                                 </div>
-                            ) : user.id ? (
+                            ) : (
                                 <div className="space-y-4">
                                     {isConfigured && config?.pix.active && (
                                         <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'pix' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
@@ -1281,31 +1285,20 @@ const handleRemoveCoupon = () => {
       </div>
     )}
   </div>
-) : (
-  <div className="p-8 border border-[var(--azul-profundo)]/10 bg-gray-50/50 text-center animate-in fade-in zoom-in-95 duration-700">
-    <p className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">Aguardando identificação para processar pagamento</p>
-  </div>
 )}
 </section>
 
                         {!user.id && (
-                            <div className="p-6 border border-dashed border-[var(--azul-profundo)]/20 bg-white/50 flex flex-col items-center gap-4 text-center mt-8 group hover:border-[var(--dourado-suave)]/40 transition-all duration-500">
-                                <div className="w-10 h-10 rounded-full bg-[var(--azul-profundo)]/5 flex items-center justify-center text-[var(--azul-profundo)]/40 group-hover:bg-[var(--dourado-suave)]/10 group-hover:text-[var(--dourado-suave)] transition-all">
-                                    <UserIcon size={18} />
-                                </div>
-                                <div className="max-w-xs">
-                                    <p className="font-playfair text-lg text-[var(--azul-profundo)] mb-1">Finalização Restrita</p>
-                                    <p className="font-lato text-[10px] text-[var(--azul-profundo)]/50 uppercase tracking-widest leading-relaxed">
-                                        Logue para concluir seu pedido no Ateliê.
-                                    </p>
-                                </div>
+                            <p className="font-lato text-[10px] text-[var(--azul-profundo)]/40 uppercase tracking-widest text-center mt-8">
+                                Já tem conta?{' '}
                                 <button
+                                    type="button"
                                     onClick={() => window.dispatchEvent(new CustomEvent('open-auth-modal'))}
-                                    className="text-[var(--dourado-suave)] font-lato text-[9px] font-bold uppercase tracking-widest border-b border-[var(--dourado-suave)] pb-1 hover:text-[var(--azul-profundo)] hover:border-[var(--azul-profundo)] transition-all"
+                                    className="text-[var(--dourado-suave)] font-bold border-b border-[var(--dourado-suave)] pb-0.5 hover:text-[var(--azul-profundo)] hover:border-[var(--azul-profundo)] transition-all"
                                 >
                                     Entrar / Cadastrar
                                 </button>
-                            </div>
+                            </p>
                         )}
                     </div>
 
@@ -1401,7 +1394,7 @@ const handleRemoveCoupon = () => {
 
                                     {(() => {
                                         const hasCoupon = !!appliedCoupon;
-                                        const hasPix = !!user.id && effectivePixDiscountPercent > 0 && formData.metodoPagamento === 'pix';
+                                        const hasPix = effectivePixDiscountPercent > 0 && formData.metodoPagamento === 'pix';
 
                                         if (hasCoupon && hasPix) {
                                             return (
@@ -1541,30 +1534,29 @@ const handleRemoveCoupon = () => {
   )}
 </div>
 
-                                {(!user.id) ? (
-                                    <button
-                                        onClick={() => window.dispatchEvent(new CustomEvent('open-auth-modal'))}
-                                        className="w-full bg-[var(--dourado-suave)] text-white py-5 font-lato text-xs uppercase tracking-[0.3em] hover:bg-[var(--azul-profundo)] transition-all flex items-center justify-center gap-3 shadow-lg"
-                                    >
-                                        Entrar para Finalizar Pedido
-                                    </button>
-                                ) : (
-                                    <button
-                                        onClick={handleSubmit}
-                                        disabled={
-                                            loading ||
-                                            !currentShipping ||
-                                            !formData.email ||
-                                            !formData.nomeCompleto ||
-                                            !formData.documento ||
-                                            Object.keys(formErrors).length > 0 ||
-                                            (formData.metodoPagamento === 'card' && isAddingNewCard && !isConfigured)
-                                        }
-                                        className="w-full bg-[var(--azul-profundo)] text-white py-5 font-lato text-xs uppercase tracking-[0.3em] hover:bg-[var(--dourado-suave)] transition-all disabled:opacity-30 flex items-center justify-center gap-3 shadow-lg"
-                                    >
-                                        {loading ? <Loader2 size={20} className="animate-spin" /> : 'Finalizar Pedido'}
-                                    </button>
-                                )}
+                                <button
+                                    onClick={handleSubmit}
+                                    disabled={
+                                        loading ||
+                                        !currentShipping ||
+                                        !formData.email ||
+                                        !formData.nomeCompleto ||
+                                        !formData.documento ||
+                                        Object.keys(formErrors).length > 0 ||
+                                        (formData.metodoPagamento === 'card' && isAddingNewCard && !isConfigured)
+                                    }
+                                    className="w-full bg-[var(--azul-profundo)] text-white py-5 font-lato text-xs uppercase tracking-[0.3em] hover:bg-[var(--dourado-suave)] transition-all disabled:opacity-30 flex items-center justify-center gap-3 shadow-lg"
+                                >
+                                    {loading ? <Loader2 size={20} className="animate-spin" /> : 'Finalizar Pedido'}
+                                </button>
+
+                                {/* LGPD (execução de contrato): o visitante compra sem conta e os
+                                    dados informados são usados para processar/entregar o pedido e
+                                    enviar as atualizações da compra por e-mail. */}
+                                <p className="font-lato text-[9px] text-[var(--azul-profundo)]/40 leading-relaxed text-center mt-4">
+                                    Ao concluir o pedido, você concorda com o uso dos dados informados para processar e
+                                    entregar o seu pedido e para enviar as atualizações da compra por e-mail.
+                                </p>
                             </div>
 
                             <div className="flex flex-col items-center gap-4 opacity-40 grayscale">

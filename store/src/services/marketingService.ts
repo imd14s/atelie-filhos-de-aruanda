@@ -99,21 +99,29 @@ const marketingService = {
    * - HTTP 4xx/5xx (e.g. coupon not found → 404 with RFC 7807 detail).
    * - HTTP 200 with `valid:false` (axios does not throw on 200, so we inspect the payload).
    * @param code          - Coupon code
-   * @param _userId       - User ID (unused - backend extracts from JWT)
+   * @param _userId       - User ID (unused - backend extracts from JWT when logged; undefined for guests)
    * @param cartTotal     - Cart total (sent as "total" to backend)
    * @param productIds    - Optional product IDs (sent as "items" to backend)
    * @param paymentMethod - Optional payment method ("pix" or "card") — determines cap (30% vs 25%)
+   * @param customerEmail - Optional checkout e-mail. Required for guests: the backend
+   *                        uses it as the per-user identity for the "1x per user" limit.
    * @returns Promise with validated and normalized Coupon object
    * @throws Error with a friendly pt-BR message when the backend rejects the coupon
    */
-  validateCoupon: async (code: string, _userId: string, cartTotal: number, productIds?: string[], paymentMethod?: string): Promise<Coupon> => {
+  validateCoupon: async (code: string, _userId: string | undefined, cartTotal: number, productIds?: string[], paymentMethod?: string, customerEmail?: string): Promise<Coupon> => {
     try {
-      const response = await api.post('/catalog/coupons/validations', {
+      const payload: Record<string, unknown> = {
         code,
         total: cartTotal,
         items: productIds || [],
         paymentMethod: paymentMethod || null
-      }, { headers: TENANT_HEADER });
+      };
+      // Guests have no JWT: the checkout e-mail is the identity that applies the
+      // coupon usage limit. Omitted for logged users so the payload stays the same.
+      if (customerEmail) {
+        payload.customerEmail = customerEmail;
+      }
+      const response = await api.post('/catalog/coupons/validations', payload, { headers: TENANT_HEADER });
       const wrapper = response.data;
       if (wrapper && wrapper.valid === false) {
         throw new Error(friendlyCouponMessage(wrapper.message));
