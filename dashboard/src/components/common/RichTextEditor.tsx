@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 
@@ -71,14 +71,14 @@ const formats = [
  */
 export function RichTextEditor({ value, onChange, placeholder, testId, imageUpload = 'branded' }: RichTextEditorProps) {
     const quillRef = useRef<ReactQuill>(null);
-    const uploader = resolveImageUploader(imageUpload);
 
     // Handler customizado para o botão "image" da toolbar. O Quill default lê
     // o arquivo como base64 e embute no HTML — isso quebra dois invariantes:
     // (1) o backend strip-a <img src="data:..."> na sanitização; (2) o arquivo
     // nunca vira asset físico em /uploads. Aqui fazemos upload pelo serviço
     // escolhido (com logo por padrão, sem logo no blog) e inserimos a URL real.
-    const imageHandler = () => {
+    const imageHandler = useCallback(() => {
+        const uploader = resolveImageUploader(imageUpload);
         const input = document.createElement('input');
         input.setAttribute('type', 'file');
         input.setAttribute('accept', 'image/*');
@@ -108,7 +108,7 @@ export function RichTextEditor({ value, onChange, placeholder, testId, imageUplo
                 editor.insertText(range.index, '[falha no upload]', 'user');
             }
         };
-    };
+    }, [imageUpload]);
 
     const modules = useMemo(() => ({
         toolbar: {
@@ -136,7 +136,7 @@ export function RichTextEditor({ value, onChange, placeholder, testId, imageUplo
                 }]
             ]
         }
-}), []);
+}), [imageHandler]);
 
     return (
         <div className="gmail-editor-container" data-testid={testId}>
