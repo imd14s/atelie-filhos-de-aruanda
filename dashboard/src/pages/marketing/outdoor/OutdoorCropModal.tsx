@@ -132,7 +132,7 @@ export function OutdoorCropModal({
             onCropComplete={handleCropComplete}
             onZoomChange={setZoom}
             onRotationChange={setRotation}
-            containerStyle={cropperContainerStyle}
+            style={{ containerStyle: cropperContainerStyle }}
           />
         </div>
 
