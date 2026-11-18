@@ -109,6 +109,22 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 **Uso:** curadoria do carrossel "Destaques do Ateliê" da vitrine. A ordem do carrossel é a ordem
 crescente de `position`. Sem limite de quantidade. Ver `docs/spec/home-highlights.md`.
 
+### Tabela: `outdoor_banners` (Novo V14)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK**, default `gen_random_uuid()` | Identificador do banner. |
+| `title` | `VARCHAR(255)` | **NOT NULL** | Nome interno do banner. |
+| `alt_text` | `VARCHAR(255)` | opcional | Texto alternativo da arte. |
+| `image_desktop_url` | `VARCHAR(512)` | **NOT NULL** | Arte 1920x600 salva sem logo. |
+| `image_mobile_url` | `VARCHAR(512)` | **NOT NULL** | Arte 800x600 salva sem logo. |
+| `link_type` | `VARCHAR(20)` | **NOT NULL** | `VARIANT` ou `CUSTOM_URL`. |
+| `variant_id` | `UUID` | **FK** (`product_variants.id`) **ON DELETE SET NULL** | Variante de destino; banner inválido continua editável no painel. |
+| `custom_url` | `VARCHAR(2048)` | opcional | URL interna (`/`) ou externa (`http(s)://`). |
+| `position` | `INTEGER` | **NOT NULL** | Ordem de exibição (0 = primeiro). |
+| `created_at` / `updated_at` | `TIMESTAMPTZ` | **NOT NULL**, default `now()` | Auditoria. |
+
+**Uso:** outdoor exibido antes do Hero na Home. Sem limite de banners; sem flag ativa. Ver `docs/spec/outdoor.md`.
+
 ---
 
 ## 🛒 3. VENDAS E CARRINHO

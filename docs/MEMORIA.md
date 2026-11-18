@@ -6578,3 +6578,34 @@ Exibir no rodapé da loja os selos "Compra Segura / Certificação SSL" (`encry.
 
 **Lição**
 Antes de posser imagem com texto sobre fundo colorido, **calcular o contraste WCAG** — imagem com fundo transparente não herda o "fundo" do layout. E confira `git status` dos assets: arquivo não rastreado não chega ao build.
+
+---
+
+## Feature - Outdoor da loja e imagens sem logo (2026-11-18)
+
+**Objetivo**
+Permitir banners promocionais no topo da Home (acima do Hero) e salvar artes de banner/blog sem a logo usada em produtos.
+
+**Decisões**
+1. **Outdoor em tabela própria (`outdoor_banners`, V14).** Não altera produtos, cupons nem config singleton; sem flag `ativo` e sem limite de banners. `variant_id` usa `ON DELETE SET NULL`: a vitrine ignora banners com variante removida, mas o painel continua exibindo para correção (o `ON DELETE CASCADE` de `home_highlights` apagaria o banner sem aviso).
+2. **Upload sem logo reusa `POST /api/media` (`MediaService.upload`).** O endpoint `POST /api/products/images` chama `ImageProcessingService.applyWatermark()` e deve continuar intacto para produtos/variantes. Não criar terceiro caminho de processamento de imagem.
+3. **`RichTextEditor` com modo de upload.** Props `imageUpload?: 'branded' | 'plain'`, padrão `branded` para preservar produtos/campanhas/carrinho abandonado; **somente** `BlogPostForm` passa `plain`. O helper `utils/imageUploadMode.ts` concentra a escolha e é testado isoladamente.
+4. **`react-easy-crop` 6.2.5 no dashboard.** Biblioteca pronta e testada para arrastar/ampliar/girar; canvas final gera JPEG exato em 1920x600 (desktop) e 800x600 (mobile). Dimensões vêm de `OUTDOOR_IMAGE_SIZES` — nunca duplicar números soltos na UI.
+5. **Reordenação por setas + drag & drop**, ambas persistidas via `PATCH /api/admin/outdoor/banners/reorder` com dedupe e validação de ids no backend.
+
+**Arquivos**
+- `backend/src/main/resources/db/migration/V14__create_outdoor_banners.sql`
+- `backend/src/main/java/com/atelie/ecommerce/{domain/outdoor,application/dto/outdoor,application/service/outdoor,api/outdoor,infrastructure/persistence/outdoor}/`
+- `backend/src/main/java/com/atelie/ecommerce/api/admin/AdminOutdoorBannerController.java`
+- `dashboard/src/pages/marketing/OutdoorPage.tsx`, `dashboard/src/pages/marketing/outdoor/*.tsx`
+- `dashboard/src/utils/{outdoorFormUtils,imageUploadMode}.ts`
+- `dashboard/src/components/common/RichTextEditor.tsx`, `dashboard/src/pages/blog/BlogPostForm.tsx`
+- `store/src/components/OutdoorCarousel.tsx`, `store/src/pages/Home.tsx`, `store/src/services/marketingService.ts`
+- `docs/spec/outdoor.md` + documentações específicas nos três projetos
+
+**Validação**
+Backend: 26 testes novos verdes (`mvn -o -Dtest=OutdoorBannerServiceDDTTest,OutdoorBannerControllerIntegrationTest test`).
+Dashboard: typecheck/lint limpos; 4 suítes novas verdes. Store: 72 suítes / 508 testes verdes, typecheck/lint limpos.
+
+**Lição**
+Mudar o upload global do `RichTextEditor` quebraria produtos (logo obrigatória). Prefira **modo explícito com padrão seguro** e ative o modo sem marca apenas no contexto que precisa. Para curadoria visual, tabela dedicada + API pública separada evita acoplamento com o domínio de produtos.

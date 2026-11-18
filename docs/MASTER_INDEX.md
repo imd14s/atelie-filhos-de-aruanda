@@ -113,6 +113,12 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 - **Domínio:** Catalog / Merchandising
 - **Descrição:** Curadoria do carrossel "Destaques do Ateliê" da vitrine — variantes marcadas como destaque, ordem de exibição e painel administrativo de seleção
 
+### 🖼️ Outdoor da Loja
+- **Arquivo:** `spec/outdoor.md`
+- **Domínio:** Marketing / Merchandising
+- **Descrição:** Carrossel promocional acima do Hero da Home: banners desktop/mobile, destino para variante ou URL, recorte no painel e upload sem logo
+- **Documentações técnicas:** `backend/docs/outdoor.md`, `dashboard/docs/outdoor.md`, `store/docs/outdoor.md`
+
 ### 💳 Checkout & Payment
 - **Arquivo:** `spec/checkout-payment.md`
 - **Domínio:** Sales / Payment

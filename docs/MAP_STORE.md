@@ -64,5 +64,6 @@
 1. Defina a interface em `src/types/marketing.ts` (espelhando o DTO do Java).
 2. Adicione os métodos no serviço `src/services/marketingService.ts` retornando o tipo correto.
 3. Crie os testes falhos em `__tests__` baseados nos requisitos.
-4. Crie componentes visuais puros e tipados em `src/components/` (ex: `PromoBanner.tsx`) até o teste passar.
+4. Crie componentes visuais puros e tipados em `src/components/` (ex: `OutdoorCarousel.tsx`) até o teste passar.
+   - O outdoor segue exatamente este fluxo: tipos em `types/marketing.ts`, `getOutdoorBanners()` em `marketingService.ts` e consumo em `pages/Home.tsx` antes do Hero. Ver `docs/spec/outdoor.md`.
 5. Monte a página em `src/pages/PromotionsPage.tsx` chamando o serviço e passando dados para os componentes.
