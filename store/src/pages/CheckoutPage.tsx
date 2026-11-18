@@ -113,7 +113,6 @@ const CheckoutPage: React.FC = () => {
     // Mensagens exibidas no banner do topo quando o envio é bloqueado por campos
     // obrigatórios ausentes/inválidos (validação local ou 422 do backend).
     const [submitErrorMessages, setSubmitErrorMessages] = useState<string[]>([]);
-    const errorBannerRef = useRef<HTMLDivElement>(null);
 
     const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
     const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
@@ -350,13 +349,13 @@ const CheckoutPage: React.FC = () => {
         }
     }, [successOrder]);
 
-    // Rola suavemente até o banner de erros sempre que uma nova lista é exibida.
+    // Rola até o topo da página quando o banner de erros aparece, para garantir que
+    // ele fique visível. Não usamos scrollIntoView no banner porque a barra sticky do
+    // topo (App.tsx: banners + Header) o encobriria — em top:0 a barra volta à posição
+    // natural e o banner aparece logo abaixo dela.
     useEffect(() => {
         if (submitErrorMessages.length === 0) return;
-        const banner = errorBannerRef.current;
-        if (banner && typeof banner.scrollIntoView === 'function') {
-            banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }, [submitErrorMessages]);
 
     // Scroll suave ao selecionar o método de pagamento no formulário
@@ -929,7 +928,6 @@ const handleRemoveCoupon = () => {
             <div className="max-w-7xl mx-auto">
                 {submitErrorMessages.length > 0 && (
                     <div
-                        ref={errorBannerRef}
                         role="alert"
                         aria-live="assertive"
                         className="mb-8 p-6 border border-red-200 bg-red-50 flex items-start gap-4 animate-in fade-in slide-in-from-top-4"

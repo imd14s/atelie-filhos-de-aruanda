@@ -79,6 +79,8 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+        // jsdom não implementa window.scrollTo; mocka para silenciar o erro e permitir asserts.
+        jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
         localStorage.clear();
         const userStr = JSON.stringify({ id: 'user-123', name: 'Maria Silva', email: 'test@example.com' });
         localStorage.setItem('user', userStr);
@@ -609,6 +611,12 @@ jest.mocked(useLocation).mockReturnValue({
       expect(banner).toHaveTextContent('Cidade é obrigatória');
       expect(banner).toHaveTextContent('Estado é obrigatório');
       expect(orderService.createOrder).not.toHaveBeenCalled();
+
+      // A rolagem vai para o topo da página (e não para o banner), pois a barra
+      // sticky do topo encobriria o banner.
+      await waitFor(() => {
+        expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+      });
     }, 20000);
 
     it('exibe no banner as mensagens por campo do backend (422) em vez do detalhe genérico em inglês', async () => {
