@@ -6,7 +6,7 @@
 # `traefik-public` e labels do Traefik, inexistentes na máquina local).
 #
 # Uso:
-#   docker compose -f docker-compose.local.yml up --build -d
+#   docker compose -f docker-compose.local.yml down && docker compose -f docker-compose.local.yml up --build -d
 #   docker compose -f docker-compose.local.yml logs -f backend
 #   docker compose -f docker-compose.local.yml down        # parar
 #   docker compose -f docker-compose.local.yml down -v     # parar + zerar banco
