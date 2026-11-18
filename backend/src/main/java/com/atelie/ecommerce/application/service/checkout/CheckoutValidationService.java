@@ -173,10 +173,28 @@ public class CheckoutValidationService {
      */
     public CouponValidationResult validateCoupon(String couponCode, UUID userId, BigDecimal cartTotal,
             List<String> cartProductIds, String paymentMethod) {
+        return validateCoupon(couponCode, userId, null, cartTotal, cartProductIds, paymentMethod);
+    }
+
+    /**
+     * Canonical coupon validation with the checkout e-mail as identity
+     * fallback for guest checkouts: the e-mail enforces the per-user usage
+     * limit when there is no account.
+     *
+     * @param couponCode    the coupon code
+     * @param userId        the account attempting to use the coupon (null for guest)
+     * @param customerEmail checkout e-mail (nullable)
+     * @param cartTotal     the product subtotal (before shipping)
+     * @param cartProductIds product IDs in the cart (for product-restricted coupons)
+     * @param paymentMethod the payment method ("pix", "card", etc.) — null treated as non-PIX
+     * @return validation result with discount amount or rejection message
+     */
+    public CouponValidationResult validateCoupon(String couponCode, UUID userId, String customerEmail,
+            BigDecimal cartTotal, List<String> cartProductIds, String paymentMethod) {
         if (couponCode == null || couponCode.isBlank()) {
             return CouponValidationResult.invalid("Código de cupom é obrigatório");
         }
-        return couponService.validate(couponCode, userId, cartTotal, cartProductIds, paymentMethod);
+        return couponService.validate(couponCode, userId, customerEmail, cartTotal, cartProductIds, paymentMethod);
     }
 
     /**
@@ -184,7 +202,15 @@ public class CheckoutValidationService {
      */
     public CouponValidationResult validateCoupon(String couponCode, UUID userId, BigDecimal cartTotal,
             List<String> cartProductIds) {
-        return validateCoupon(couponCode, userId, cartTotal, cartProductIds, null);
+        return validateCoupon(couponCode, userId, null, cartTotal, cartProductIds, null);
+    }
+
+    /**
+     * Overload with the guest checkout e-mail, assuming non-PIX payment method.
+     */
+    public CouponValidationResult validateCoupon(String couponCode, UUID userId, String customerEmail,
+            BigDecimal cartTotal, List<String> cartProductIds) {
+        return validateCoupon(couponCode, userId, customerEmail, cartTotal, cartProductIds, null);
     }
 
 	/**

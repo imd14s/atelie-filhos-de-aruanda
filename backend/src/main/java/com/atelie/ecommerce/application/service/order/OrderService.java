@@ -423,7 +423,10 @@ this.affiliateService = affiliateService;
 
 		if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
 			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
-			couponService.incrementUsage(order.getCouponCode(), userId, UUID.fromString(order.getId()));
+			// Guest orders (no account) are tracked by the checkout e-mail, so the
+			// per-user coupon limit also applies to accountless purchases.
+			couponService.incrementUsage(order.getCouponCode(), userId, UUID.fromString(order.getId()),
+					order.getCustomerEmail());
 
 			// Integrar comissão do criador
 			try {
@@ -620,7 +623,9 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		if (wasPaid && order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
 			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
 			try {
-				couponService.decrementUsage(order.getCouponCode(), userId);
+				// Match the identity the usage was recorded with (account id and/or
+				// checkout e-mail) so guest usages are released too.
+				couponService.decrementUsage(order.getCouponCode(), userId, order.getCustomerEmail());
 			} catch (Exception exception) {
 				log.error("Falha ao liberar uso do cupom {} no cancelamento do pedido {}",
 						order.getCouponCode(), order.getId(), exception);

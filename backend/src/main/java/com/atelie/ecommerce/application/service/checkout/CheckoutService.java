@@ -89,7 +89,7 @@ public class CheckoutService {
 			BigDecimal realCartSubtotal = validationService.calculateCartSubtotal(request.items());
 
 			var couponValidation = validationService.validateCoupon(request.couponCode(), authenticatedUserId,
-					realCartSubtotal, productIds);
+					request.customerEmail(), realCartSubtotal, productIds);
 
 			if (!couponValidation.valid()) {
 				throw new IllegalArgumentException(couponValidation.message());

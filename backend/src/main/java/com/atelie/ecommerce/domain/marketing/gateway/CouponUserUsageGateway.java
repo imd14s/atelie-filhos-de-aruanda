@@ -71,6 +71,14 @@ public interface CouponUserUsageGateway {
 	void decrementUsage(UUID couponId, UUID userId, String email);
 
 	/**
+	 * Legacy overload without checkout e-mail (callers that only know the
+	 * account). Delegates to the e-mail-aware variant with no e-mail.
+	 */
+	default void decrementUsage(UUID couponId, UUID userId) {
+		decrementUsage(couponId, userId, null);
+	}
+
+	/**
 	 * Links past guest usages registered with the e-mail to a newly verified
 	 * account (called once at account verification).
 	 *

@@ -63,11 +63,6 @@ public class JpaCouponUserUsageGateway implements CouponUserUsageGateway {
 	}
 
 	@Override
-	public void decrementUsage(UUID couponId, UUID userId) {
-		decrementUsage(couponId, userId, null);
-	}
-
-	@Override
 	public void decrementUsage(UUID couponId, UUID userId, String email) {
 		var candidates = couponUsageRepository.findByCouponIdAndUserIdOrEmail(couponId, userId, normalizeEmail(email));
 		if (!candidates.isEmpty()) {
