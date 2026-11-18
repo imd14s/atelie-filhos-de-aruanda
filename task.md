@@ -1,5 +1,18 @@
-[] entender sistema de afiliado.
-[] entender o tempo de expiração do link de redefinição.
-[] falta data de expiração.
-[] falta funcionamento do cupom afiliado.
-[] adicionar cupom do mes.
+### outdoor
+
+eremos adicionar um outdoor com images com links para produtos destaque selecionado pelo adm.
+
+- no projeto store.
+tera um carrocel de imagen com link tera uma altura adequada para outdoor de site de vendas e largura 100% da tela, tera setas ao lado como os carrocel ja implementado no projeto, esse outdoor ficara acima desse elemento: <div class="w-full md:w-1/2 flex items-center justify-center px-6 md:px-20 z-20 py-12 md:py-0"><div class="max-w-lg space-y-6 text-center md:text-left"><div class="space-y-3"><span class="font-lato text-[10px] md:text-xs uppercase tracking-[0.5em] text-[var(--dourado-suave)] block animate-fade-in">Artesania &amp; Espiritualidade</span><h1 class="font-playfair text-4xl md:text-6xl text-[var(--azul-profundo)] leading-[1.1] animate-slide-up">Energia que ilumina <br><span class="italic font-normal">o seu caminhar.</span></h1></div><p class="font-lato text-sm md:text-base text-[var(--azul-profundo)]/70 leading-relaxed max-w-md mx-auto md:mx-0 animate-fade-in-delayed">Descubra nossa coleção de velas artesanais, guias consagradas e ervas selecionadas, criadas com o respeito e o axé do Ateliê Filhos de Aruanda.</p><div class="pt-6 flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4 animate-fade-in-delayed"><button data-testid="hero-cta" aria-label="Ver coleção completa de produtos" class="w-full sm:w-auto bg-[var(--azul-profundo)] text-[var(--branco-off-white)] px-10 py-4 font-lato text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--dourado-suave)] transition-all duration-500 shadow-xl flex items-center justify-center gap-2 group">Ver Coleção<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right group-hover:translate-x-1 transition-transform" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button><button aria-label="Nossa história" class="w-full sm:w-auto border border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)] px-10 py-4 font-lato text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--azul-profundo)] hover:text-[var(--branco-off-white)] transition-all duration-500 text-center">Nossa História</button></div></div></div>
+
+- no projeto dashboard no grupo de markting devera ser adicionado um novo link com nome outdoor onde abrira um pagina com as demais para configura o outdoor do projeto store, deve haver dois campos de adição de fotos com explicação da dimenção dela logo abaixo, sera um espaçõ que servira como pre-visualização, onde é possivel interagir e passa para o proximo banner pela setas, com um icone de lixeira no canto superior direito, que servira para deletar o banner em quetão. e um icone deedição para editar.
+
+o sitema de adição de banner sera, entrada de foto para desktop e entrada de foto para mobile, com uma lista de variaveis existente do site para ser linkada a imagens,assim quando o cliente clickar no banner sera direcionada para pagina do produto, devera ter tambem um campo onde o adm pode adicionar uma url customizada caso quera levar para aria do blog etc.
+
+- sistema de adição, tera o espaço de pre-visualização, e um botão adicionar banner, ao clickar nele sera aberto um pop-up com o formulario de adição de banner semelhante oque ja temos no adição de cupom.
+
+- obs: o banner so deverar ser exibido se tiver pelo menos 1 benner salvo no dashboard, não havera limite maximo.
+
+no pop-up deve ter o tamanho do pixo ex: desktop 999x999px mobile 02x25px para facilitar a adção de imagens no tamanho correto, a imagen não pode ir com a logo, e o adm deve conseguir redimensionar esticando recortando, total controle da imagens na hora da inserção, e podera redimensionar na hora da edição da imagens.
+
+- atenção, possivelmente na hora de adicionar qualquer imagen o sistema coloca logo, investigue isso e corriga para que o sistema consiga armazena imagens sem logo tambem porem não deve modificar o sistema de adição de produtos e variaveis ele deve seguir do jeito que esta, removendo fundo e adicionando logo, na parte de blog deve ser corrigido tambem para não adicionar logo, mapei com cuidado para não quebra essa funcionalidade de adicionar logo as imagens de produtos e variaveis. 
