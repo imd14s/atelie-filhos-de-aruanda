@@ -59,6 +59,57 @@ DDT novos: `CouponServiceGuestDDTTest` (12), `OrderServiceGuestCheckoutDDTTest` 
 
 ---
 
+## Fix + UX - Checkout: botão sempre ativo, banner de erros e fim da mensagem genérica (2026-11-18)
+
+### Problema Identificado
+1. O botão **"Finalizar Pedido"** ficava **desabilitado** enquanto algum campo obrigatório
+   estivesse vazio (`!formData.email`, `!currentShipping`, `Object.keys(formErrors)...`), sem
+   explicar ao usuário **o que** faltava — parecia "quebrado".
+2. Ao enviar com algum campo inválido, o backend respondia **422** com
+   `detail: "One or more fields have invalid values"` (inglês genérico) e o frontend exibia
+   exatamente essa frase via toast, em vez das mensagens reais por campo.
+3. O telefone é **obrigatório no backend** mas **não era validado no cliente** — era a causa
+   mais provável do 422 genérico que o usuário via.
+
+### Causa Raiz
+- `CheckoutPage.tsx`: `disabled` do botão combinava vários campos; a página **não tem `<form>`**,
+  então `required` do HTML nunca era aplicado.
+- `paymentUtils.ts`: `getFriendlyPaymentError` priorizava `response.data.detail` (o texto genérico
+  em inglês) e ignorava o mapa `response.data.errors` (que contém as mensagens pt-BR por campo).
+
+### Solução Adotada
+1. **Botão sempre ativo**: `disabled={loading}` apenas. Sem `disabled` por campo faltante.
+2. **Validação local** extraída para `store/src/utils/checkoutValidation.ts`
+   (`validateCheckoutForm`), espelhando os campos exigidos pelo backend
+   (`CheckoutProcessRequest` + `CheckoutShippingRequest`). Roda no `handleSubmit` **antes** da API.
+3. **Banner no topo** (`role="alert"`, `aria-live="assertive"`) com título
+   *"Não foi possível finalizar o pedido"*, subtítulo *"Corrija os campos abaixo e tente novamente."*
+   e a lista de mensagens por campo. Rola suavemente até o banner (`scrollIntoView`, com guarda
+   `typeof === 'function'` por causa do jsdom).
+4. **Mensagem genérica corrigida no frontend**: novo helper `extractFieldErrors` lê
+   `response.data.errors`; `getFriendlyPaymentError` passa a preferir essas mensagens pt-BR ao
+   `detail`. No `catch` do checkout, 422 com `errors` → banner; demais falhas → toast (inalterado).
+
+### Arquivos
+- `store/src/utils/checkoutValidation.ts` (novo) — `validateCheckoutForm`
+- `store/src/utils/paymentUtils.ts` — `extractFieldErrors` + prioridade do mapa `errors`
+- `store/src/pages/CheckoutPage.tsx` — estado `submitErrorMessages` + `errorBannerRef`, efeito de
+  rolagem, validação no `handleSubmit`, catch mapeando `errors`, banner no JSX, botão `disabled={loading}`
+- `store/src/utils/paymentUtils.test.ts`, `store/src/pages/CheckoutPage.test.tsx`
+
+### Validação
+`npm run typecheck`, `npm run lint`, `npx jest` (501 testes, 70 suítes) e `npm run build` verdes.
+
+### Lições
+- A validação de campos do checkout estava **duplicada** (cliente + backend) e fora de sincronia;
+  centralizar em `validateCheckoutForm` deixa um único ponto de verdade e mensagens consistentes.
+- Quando o backend usa RFC 7807 com `errors` por campo, **prefira o mapa `errors` ao `detail`** —
+  o `detail` é técnico/genérico e não deve ser exibido ao cliente final.
+- Ao adicionar `scrollIntoView` em componente testado com jsdom, **guarde com
+  `typeof el.scrollIntoView === 'function'`**: jsdom não implementa layout e o método pode não existir.
+
+---
+
 ## Feature - Faixa de Cupom da Loja + Limite Total Ilimitado (2026-11-17)
 
 ### Problema Identificado

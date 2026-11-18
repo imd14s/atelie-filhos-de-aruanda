@@ -272,7 +272,16 @@ SHIPPED → DELIVERED (entregue)
 - **CheckoutPage**: Formulário completo de checkout (endereço, pagamento, cupom). Aceita
   **visitantes sem conta** (guest checkout): o CTA principal finaliza o pedido direto, o
   desconto PIX vale para todos e cupons públicos podem ser aplicados sem login; o login
-  vira um atalho discreto ("Entrar / Cadastrar")
+  vira um atalho discreto ("Entrar / Cadastrar").
+  - **Botão "Finalizar Pedido" sempre ativo** (só desabilita durante o `loading`): a ausência de
+    campos obrigatórios não bloqueia o clique.
+  - Ao clicar, uma **validação local** (`store/src/utils/checkoutValidation.ts` →
+    `validateCheckoutForm`) espelha os campos exigidos pelo backend e, se algo faltar, exibe um
+    **banner no topo** (`role="alert"`) com a lista de pendências e rolagem suave até ele.
+  - **Erros 422 por campo**: quando o backend devolve `response.data.errors` (mapa campo→mensagem
+    pt-BR), o frontend prioriza essas mensagens (`extractFieldErrors` /
+    `getFriendlyPaymentError`) em vez do `detail` genérico em inglês
+    ("One or more fields have invalid values").
 - **CardPaymentBrick**: Componente Mercado Pago para cartão de crédito
 - **PixPayment**: Exibição do QR Code PIX
 - **SavedCardsSelector**: Seleção de cartão salvo
