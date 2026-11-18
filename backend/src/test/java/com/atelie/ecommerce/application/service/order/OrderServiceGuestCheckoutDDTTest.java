@@ -32,6 +32,7 @@ import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 
 /**
@@ -192,5 +193,46 @@ class OrderServiceGuestCheckoutDDTTest {
 
 		assertEquals(ACCOUNT_ID.toString(), order.getUserId());
 		verify(userRepository, never()).findByEmail(anyString());
+	}
+
+	@Test
+	@DisplayName("[C07] Aprovação de pedido guest registra o uso do cupom POR E-MAIL (sem usuário)")
+	void approveOrder_GuestOrder_RegistersCouponUsageByEmail() {
+		String couponCode = "PUBLIC10";
+		UUID orderId = UUID.randomUUID();
+		Order order = Order.builder().id(orderId.toString()).customerName("Visitante").customerEmail(GUEST_EMAIL)
+				.status(OrderStatus.PENDING).couponCode(couponCode).totalAmount(BigDecimal.valueOf(100))
+				.shippingCost(BigDecimal.ZERO).items(List.of()).build();
+		when(orderRepository.findById(orderId.toString())).thenReturn(Optional.of(order));
+		when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		orderService.approveOrder(orderId, null);
+
+		// Guest: userId null and the checkout e-mail is the usage identity.
+		verify(couponService).incrementUsage(eq(couponCode), isNull(), eq(orderId), eq(GUEST_EMAIL));
+	}
+
+	@Test
+	@DisplayName("[C08] Cancelamento de pedido guest PAGO libera o uso do cupom registrado por e-mail")
+	void cancelOrder_GuestPaidOrder_ReleasesCouponUsageByEmail() {
+		String couponCode = "PUBLIC10";
+		UUID orderId = UUID.randomUUID();
+		Order order = Order.builder().id(orderId.toString()).customerName("Visitante").customerEmail(GUEST_EMAIL)
+				.status(OrderStatus.PAID).paymentIdExternal("PAY-GUEST").couponCode(couponCode)
+				.totalAmount(BigDecimal.TEN).items(new java.util.ArrayList<>()).build();
+		when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
+		when(paymentService.refundPayment(any(), any())).thenReturn(com.atelie.ecommerce.domain.payment.model
+				.TransactionResult.builder().error(false).status("refunded")
+				.rawPayload(java.util.Map.of("refund_id", "REF-GUEST")).build());
+		when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		UserPrincipal admin = UserPrincipal.create("admin-guest", "Admin", "admin@aruanda.com", null,
+				List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")), false);
+
+		orderService.cancelOrder(orderId, "cliente pediu", admin);
+
+		// Guest: release by checkout e-mail (no account path).
+		verify(couponService).decrementUsage(eq(couponCode), isNull(), eq(GUEST_EMAIL));
+		assertEquals(OrderStatus.CANCELED, order.getStatus());
 	}
 }
