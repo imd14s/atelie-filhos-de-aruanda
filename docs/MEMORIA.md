@@ -105,8 +105,13 @@ DDT novos: `CouponServiceGuestDDTTest` (12), `OrderServiceGuestCheckoutDDTTest` 
   centralizar em `validateCheckoutForm` deixa um único ponto de verdade e mensagens consistentes.
 - Quando o backend usa RFC 7807 com `errors` por campo, **prefira o mapa `errors` ao `detail`** —
   o `detail` é técnico/genérico e não deve ser exibido ao cliente final.
-- Ao adicionar `scrollIntoView` em componente testado com jsdom, **guarde com
-  `typeof el.scrollIntoView === 'function'`**: jsdom não implementa layout e o método pode não existir.
+- **Rolagem para o banner de erro**: `scrollIntoView({ block: 'start' })` alinha o alvo a `y=0`, mas
+  a barra do topo é `sticky top-0 z-[100]` (`App.tsx`: banners + `Header`) e **encobre** o banner —
+  parecendo que a rolagem "para no meio da tela". Solução: `window.scrollTo({ top: 0, behavior:
+  'smooth' })`; em `top:0` a barra volta à posição natural e o banner aparece logo abaixo dela.
+  (É o mesmo padrão já usado por `ScrollToTop`.)
+- Em testes (jsdom), `window.scrollTo` **não é implementado** e loga "Not implemented"; **mocke no
+  `beforeEach`** (`jest.spyOn(window, 'scrollTo').mockImplementation(() => {})`).
 
 ---
 
