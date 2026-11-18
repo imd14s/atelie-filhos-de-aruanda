@@ -94,17 +94,22 @@ describe('OutdoorCarousel', () => {
     expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/2');
   });
 
-  it('pausa o avanço automático enquanto o mouse está sobre o outdoor', () => {
+  it('continua avançando mesmo com o mouse sobre o outdoor', () => {
     jest.useFakeTimers();
     render(<OutdoorCarousel banners={[buildBanner(1), buildBanner(2)]} />);
 
     fireEvent.mouseEnter(screen.getByLabelText('Outdoor da loja'));
-    act(() => jest.advanceTimersByTime(15000));
-    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/1');
-
-    fireEvent.mouseLeave(screen.getByLabelText('Outdoor da loja'));
     act(() => jest.advanceTimersByTime(5000));
     expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/2');
+    act(() => jest.advanceTimersByTime(5000));
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/1');
+  });
+
+  it('mantém o degradê abaixo da guia de banners', () => {
+    render(<OutdoorCarousel banners={[buildBanner(1), buildBanner(2)]} />);
+
+    expect(screen.getByTestId('outdoor-fade')).toHaveClass('h-6');
+    expect(screen.getByTestId('outdoor-dots')).toHaveClass('bottom-6');
   });
 
   it('não avança automaticamente quando há apenas um banner', () => {

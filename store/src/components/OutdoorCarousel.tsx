@@ -27,13 +27,6 @@ const SLIDE_TRANSITION_MS = 450;
 const OutdoorCarousel: React.FC<OutdoorCarouselProps> = ({ banners }) => {
   const [position, setPosition] = useState<number>(banners.length > 1 ? 1 : 0);
   const [animate, setAnimate] = useState<boolean>(true);
-  const [paused, setPaused] = useState<boolean>(false);
-  const [reducedMotion] = useState<boolean>(
-    () =>
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
   const movingRef = useRef<boolean>(false);
   const releaseTimerRef = useRef<number | null>(null);
 
@@ -129,17 +122,17 @@ const OutdoorCarousel: React.FC<OutdoorCarouselProps> = ({ banners }) => {
 
   /**
    * Advances automatically every five seconds, wrapping from the last banner
-   * clone back to the first real one. Hover, focus, hidden tabs and reduced
-   * motion keep the carousel still.
+   * clone back to the first real one. Only a hidden tab or an ongoing slide
+   * holds the timer back.
    */
   useEffect(() => {
-    if (banners.length <= 1 || paused || reducedMotion) return;
+    if (banners.length <= 1) return;
     const timer = window.setInterval(() => {
       if (document.hidden || movingRef.current) return;
       navigate(1);
     }, AUTOPLAY_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [banners.length, navigate, paused, position, reducedMotion]);
+  }, [banners.length, navigate, position]);
 
   if (banners.length === 0) return null;
 
@@ -181,10 +174,6 @@ const OutdoorCarousel: React.FC<OutdoorCarouselProps> = ({ banners }) => {
       className="relative w-full bg-[var(--azul-profundo)]"
       aria-label="Outdoor da loja"
       data-testid="outdoor-carousel"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
     >
       <div className="w-full overflow-hidden">
         <div
@@ -229,8 +218,9 @@ const OutdoorCarousel: React.FC<OutdoorCarouselProps> = ({ banners }) => {
 
       {/* Soft fade into the off-white background before the hero text. */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-b from-transparent to-[var(--branco-off-white)]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-b from-transparent to-[var(--branco-off-white)]"
         aria-hidden="true"
+        data-testid="outdoor-fade"
       />
 
       {banners.length > 1 && (
@@ -251,7 +241,10 @@ const OutdoorCarousel: React.FC<OutdoorCarouselProps> = ({ banners }) => {
           >
             <ChevronRight size={22} />
           </button>
-          <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
+          <div
+            className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 gap-1.5"
+            data-testid="outdoor-dots"
+          >
             {banners.map((banner, index) => (
               <button
                 key={banner.id}
