@@ -20,7 +20,8 @@ import { useMercadoPago } from '../hooks/useMercadoPago';
 import CheckoutCardForm, { CheckoutCardFormHandle } from '../components/checkout/CheckoutCardForm';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
-import { getFriendlyPaymentError } from '../utils/paymentUtils';
+import { getFriendlyPaymentError, extractFieldErrors } from '../utils/paymentUtils';
+import { validateCheckoutForm } from '../utils/checkoutValidation';
 import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, calculateInstallmentInterest, CartItemForTotals } from '../utils/checkoutCalculations';
 import { filterShippingOptions, J3FLEX_PROVIDER_CODE } from '../utils/shippingUtils';
 import { buildProductPath } from '../utils/productUtils';
@@ -108,6 +109,11 @@ const CheckoutPage: React.FC = () => {
     const [isEditingAddress, setIsEditingAddress] = useState<boolean>(false);
 
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+    // Mensagens exibidas no banner do topo quando o envio é bloqueado por campos
+    // obrigatórios ausentes/inválidos (validação local ou 422 do backend).
+    const [submitErrorMessages, setSubmitErrorMessages] = useState<string[]>([]);
+    const errorBannerRef = useRef<HTMLDivElement>(null);
 
     const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
     const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
@@ -343,6 +349,15 @@ const CheckoutPage: React.FC = () => {
             return () => clearTimeout(timer);
         }
     }, [successOrder]);
+
+    // Rola suavemente até o banner de erros sempre que uma nova lista é exibida.
+    useEffect(() => {
+        if (submitErrorMessages.length === 0) return;
+        const banner = errorBannerRef.current;
+        if (banner && typeof banner.scrollIntoView === 'function') {
+            banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, [submitErrorMessages]);
 
     // Scroll suave ao selecionar o método de pagamento no formulário
     useEffect(() => {
@@ -634,6 +649,29 @@ const handleRemoveCoupon = () => {
 
  const handleSubmit = async (submitEvent: React.FormEvent) => {
  submitEvent.preventDefault();
+
+ // Validação local de todos os campos obrigatórios ANTES de chamar a API.
+ // Se algo faltar, exibe o banner do topo (com rolagem) e interrompe o envio.
+ const validationMessages = validateCheckoutForm({
+   email: formData.email,
+   customerName: formData.nomeCompleto,
+   phone: formData.telefone,
+   document: formData.documento,
+   zipCode: formData.cep,
+   street: formData.rua,
+   number: formData.numero,
+   neighborhood: formData.bairro,
+   city: formData.cidade,
+   state: formData.estado,
+   hasShipping: !!currentShipping,
+   isAddingNewAddress,
+ });
+ if (validationMessages.length > 0) {
+   setSubmitErrorMessages(validationMessages);
+   return;
+ }
+ setSubmitErrorMessages([]);
+
  setLoading(true);
  try {
  const userId = user.id || user.googleId;
@@ -647,25 +685,8 @@ const handleRemoveCoupon = () => {
  throw new Error(docError.response?.data?.message || `${formData.tipoDocumento} inválido`);
             }
         }
-            
-            // 1a. Validação dos campos obrigatórios do endereço — roda sempre que o usuário
-            // está digitando um endereço novo (não escolheu um salvo), independente de marcar
-            // "salvar". Sem isto o backend rejeita com 422 quando algum campo vem vazio.
-            if (isAddingNewAddress) {
-                const missingFields: string[] = [];
-                if (!formData.rua.trim()) missingFields.push('Rua');
-                if (!formData.numero.trim()) missingFields.push('Número');
-                if (!formData.bairro.trim()) missingFields.push('Bairro');
-                if (!formData.cidade.trim()) missingFields.push('Cidade');
-                if (!formData.estado.trim()) missingFields.push('Estado');
-                if (!formData.cep.trim() || formData.cep.replace(/\D/g, '').length !== 8) missingFields.push('CEP');
 
-                if (missingFields.length > 0) {
-                    throw new Error(`Preencha os campos obrigatórios do endereço: ${missingFields.join(', ')}`);
-                }
-            }
-
-            // 1b. Salvar ou Atualizar endereço se solicitado (agenda de endereços)
+            // 1. Salvar ou Atualizar endereço se solicitado (agenda de endereços)
             if ((formData.saveAddress || isEditingAddress) && isAddingNewAddress && userId) {
                 const normalizedState = formData.estado.trim().toUpperCase();
                 const normalizedCep = formData.cep.replace(/\D/g, '');
@@ -815,7 +836,15 @@ const handleRemoveCoupon = () => {
                 await cartService.clear();
             }
  } catch (orderError: unknown) {
- addToast(getFriendlyPaymentError(orderError), 'error');
+ // Erros de validação do backend (422) trazem o mapa `errors` com mensagens
+ // pt-BR por campo — exibimos todas no banner do topo. Demais falhas (rede,
+ // estoque, pagamento) continuam no toast.
+ const backendFieldMessages = Object.values(extractFieldErrors(orderError));
+ if (backendFieldMessages.length > 0) {
+     setSubmitErrorMessages(backendFieldMessages);
+ } else {
+     addToast(getFriendlyPaymentError(orderError), 'error');
+ }
             setCvv('');
         } finally {
             setLoading(false);
@@ -898,6 +927,32 @@ const handleRemoveCoupon = () => {
             )}
 
             <div className="max-w-7xl mx-auto">
+                {submitErrorMessages.length > 0 && (
+                    <div
+                        ref={errorBannerRef}
+                        role="alert"
+                        aria-live="assertive"
+                        className="mb-8 p-6 border border-red-200 bg-red-50 flex items-start gap-4 animate-in fade-in slide-in-from-top-4"
+                    >
+                        <AlertCircle className="text-red-600 shrink-0" size={20} />
+                        <div>
+                            <h3 className="font-lato text-xs font-bold uppercase tracking-widest text-red-900 mb-1">
+                                Não foi possível finalizar o pedido
+                            </h3>
+                            <p className="font-lato text-xs text-red-800/80 leading-relaxed mb-2">
+                                Corrija os campos abaixo e tente novamente.
+                            </p>
+                            <ul className="list-disc list-inside space-y-0.5">
+                                {submitErrorMessages.map((errorMessage) => (
+                                    <li key={errorMessage} className="font-lato text-xs text-red-700">
+                                        {errorMessage}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    </div>
+                )}
+
                 <Breadcrumbs />
 
                 <div className="flex flex-col lg:flex-row gap-16">
@@ -1535,16 +1590,9 @@ const handleRemoveCoupon = () => {
 </div>
 
                                 <button
+                                    type="button"
                                     onClick={handleSubmit}
-                                    disabled={
-                                        loading ||
-                                        !currentShipping ||
-                                        !formData.email ||
-                                        !formData.nomeCompleto ||
-                                        !formData.documento ||
-                                        Object.keys(formErrors).length > 0 ||
-                                        (formData.metodoPagamento === 'card' && isAddingNewCard && !isConfigured)
-                                    }
+                                    disabled={loading}
                                     className="w-full bg-[var(--azul-profundo)] text-white py-5 font-lato text-xs uppercase tracking-[0.3em] hover:bg-[var(--dourado-suave)] transition-all disabled:opacity-30 flex items-center justify-center gap-3 shadow-lg"
                                 >
                                     {loading ? <Loader2 size={20} className="animate-spin" /> : 'Finalizar Pedido'}

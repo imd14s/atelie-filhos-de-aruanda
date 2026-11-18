@@ -583,4 +583,75 @@ jest.mocked(useLocation).mockReturnValue({
       }, 30000);
     }
   });
+
+  describe('Finalização sempre ativa + banner de erros', () => {
+    it('mantém o botão "Finalizar Pedido" ativo mesmo com todos os campos vazios', async () => {
+      render(<CheckoutPage />);
+      await screen.findByText(/Item/i, {}, { timeout: 10000 });
+
+      expect(screen.getByText(/Finalizar Pedido/i)).not.toBeDisabled();
+    }, 20000);
+
+    it('ao clicar sem preencher, exibe o banner no topo com os campos obrigatórios e não chama a API', async () => {
+      render(<CheckoutPage />);
+      await screen.findByText(/Item/i, {}, { timeout: 10000 });
+
+      fireEvent.click(screen.getByText(/Finalizar Pedido/i));
+
+      const banner = await screen.findByRole('alert');
+      expect(banner).toHaveTextContent('Não foi possível finalizar o pedido');
+      expect(banner).toHaveTextContent('Corrija os campos abaixo e tente novamente.');
+      expect(banner).toHaveTextContent('Telefone é obrigatório');
+      expect(banner).toHaveTextContent('Documento é obrigatório');
+      expect(banner).toHaveTextContent('Rua é obrigatória');
+      expect(banner).toHaveTextContent('Número é obrigatório');
+      expect(banner).toHaveTextContent('Bairro é obrigatório');
+      expect(banner).toHaveTextContent('Cidade é obrigatória');
+      expect(banner).toHaveTextContent('Estado é obrigatório');
+      expect(orderService.createOrder).not.toHaveBeenCalled();
+    }, 20000);
+
+    it('exibe no banner as mensagens por campo do backend (422) em vez do detalhe genérico em inglês', async () => {
+      (orderService.validateDocument as jest.Mock).mockResolvedValue(undefined);
+      (orderService.createOrder as jest.Mock).mockRejectedValue({
+        response: {
+          status: 422,
+          data: {
+            detail: 'One or more fields have invalid values',
+            errors: { customerPhone: 'Telefone é obrigatório' }
+          }
+        }
+      });
+      const { useToast } = jest.requireMock('../context/ToastContext');
+      const mockAddToast = useToast().addToast;
+      mockAddToast.mockClear();
+
+      render(<CheckoutPage />);
+      await screen.findByText(/Item/i, {}, { timeout: 10000 });
+
+      // Preenche tudo localmente para que a validação local passe e a API seja chamada.
+      fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
+      fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
+      fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
+      fireEvent.change(screen.getByPlaceholderText('Seu nome completo'), { target: { value: 'Maria Silva', name: 'nomeCompleto' } });
+      fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
+
+      await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
+
+      fireEvent.change(screen.getByPlaceholderText('Nome da rua'), { target: { value: 'Rua Teste', name: 'rua' } });
+      fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
+
+      await waitFor(() => {
+        fireEvent.click(screen.getByText(/Finalizar Pedido/i));
+      }, { timeout: 10000 });
+
+      const banner = await screen.findByRole('alert', {}, { timeout: 15000 });
+      expect(banner).toHaveTextContent('Telefone é obrigatório');
+      expect(banner).not.toHaveTextContent('One or more fields have invalid values');
+      expect(mockAddToast).not.toHaveBeenCalledWith(
+        expect.stringContaining('One or more fields have invalid values'),
+        'error'
+      );
+    }, 30000);
+  });
 });

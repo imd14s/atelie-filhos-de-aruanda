@@ -64,11 +64,39 @@ export const MAINTENANCE_MESSAGE =
   'Tente novamente em alguns instantes ou entre em contato com nosso suporte.';
 
 /**
+ * Extracts per-field validation messages returned by the backend on HTTP 422
+ * (`response.data.errors`, a `field -> message` map). Lets the UI list exactly
+ * what is missing/invalid instead of showing the generic RFC 7807 `detail`
+ * ("One or more fields have invalid values").
+ *
+ * @param error - The thrown value (AxiosError-like, Error, or unknown).
+ * @returns A map of backend field name to pt-BR message; empty when absent.
+ */
+export const extractFieldErrors = (error: unknown): Record<string, string> => {
+  const response = (error as { response?: { data?: { errors?: unknown } } })?.response;
+  const rawErrors = response?.data?.errors;
+
+  if (!rawErrors || typeof rawErrors !== 'object' || Array.isArray(rawErrors)) {
+    return {};
+  }
+
+  const fieldErrors: Record<string, string> = {};
+  for (const [fieldName, rawMessage] of Object.entries(rawErrors as Record<string, unknown>)) {
+    if (typeof rawMessage === 'string' && rawMessage.trim().length > 0) {
+      fieldErrors[fieldName] = rawMessage;
+    }
+  }
+  return fieldErrors;
+};
+
+/**
  * Extracts a customer-friendly pt-BR message from any error thrown during
  * checkout/payment flows. Never exposes raw axios messages
  * ("Request failed with status code X"), stack traces, exception class names
  * or any 5xx detail. RFC 7807 fields (response.data.detail / .message) coming
  * from the backend handlers are already friendly and are forwarded for 4xx.
+ * When the backend returns per-field validation errors (HTTP 422), those
+ * pt-BR messages take precedence over the generic `detail`.
  *
  * @param error - The thrown value (AxiosError, Error, or unknown).
  * @returns A pt-BR message safe to display to the end user.
@@ -85,6 +113,11 @@ export const getFriendlyPaymentError = (error: unknown): string => {
   if (response) {
     const status = response.status ?? 0;
     if (status >= 500) return MAINTENANCE_MESSAGE;
+
+    const fieldMessages = Object.values(extractFieldErrors(error));
+    if (fieldMessages.length > 0) {
+      return fieldMessages.join('; ');
+    }
 
     const backendMessage = response.data?.detail || response.data?.message;
     if (backendMessage && typeof backendMessage === 'string' && backendMessage.trim().length > 0) {
