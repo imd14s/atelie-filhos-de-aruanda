@@ -136,6 +136,21 @@ this.affiliateService = affiliateService;
 		String userId = (principal != null) ? principal.getId()
 				: (request.userId() != null ? request.userId().toString() : null);
 
+		// Guest checkout identity: when there is no authenticated principal and
+		// no explicit user, attach the order to an ACTIVE + VERIFIED account
+		// matching the checkout e-mail (lookup by e-mail, identity by id). A
+		// pending/inactive account is ignored — the order stays guest (user_id
+		// null) and is linked later at account verification.
+		if (principal == null && userId == null && request.customerEmail() != null
+				&& !request.customerEmail().isBlank()) {
+			userId = userRepository
+					.findByEmail(request.customerEmail().trim())
+					.filter(account -> Boolean.TRUE.equals(account.getActive())
+							&& Boolean.TRUE.equals(account.getEmailVerified()))
+					.map(account -> account.getId().toString())
+					.orElse(null);
+		}
+
 		String orderId = UUID.randomUUID().toString();
 		Order order = Order.builder().id(orderId).userId(userId).source(request.source())
 				.orderNumber(request.orderNumber() != null ? request.orderNumber() : generateOrderNumber(orderId))
@@ -623,9 +638,14 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		if (wasPaid && order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
 			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
 			try {
-				// Match the identity the usage was recorded with (account id and/or
-				// checkout e-mail) so guest usages are released too.
-				couponService.decrementUsage(order.getCouponCode(), userId, order.getCustomerEmail());
+				// Release the usage with the same identity it was recorded with:
+				// guest orders (no account) by the checkout e-mail, logged orders
+				// by the legacy account path.
+				if (userId != null) {
+					couponService.decrementUsage(order.getCouponCode(), userId);
+				} else {
+					couponService.decrementUsage(order.getCouponCode(), null, order.getCustomerEmail());
+				}
 			} catch (Exception exception) {
 				log.error("Falha ao liberar uso do cupom {} no cancelamento do pedido {}",
 						order.getCouponCode(), order.getId(), exception);
