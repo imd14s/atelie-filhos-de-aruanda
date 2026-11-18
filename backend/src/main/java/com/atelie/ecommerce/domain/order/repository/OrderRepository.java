@@ -47,4 +47,16 @@ public interface OrderRepository {
 	Order save(Order order);
 
 	void deleteAll();
+
+	/**
+	 * Links past guest orders (created without an account, identified only by
+	 * the checkout e-mail) to a newly verified account. Runs once when the
+	 * account e-mail is verified, so the customer sees the full purchase
+	 * history made as a visitor.
+	 *
+	 * @param email  verified account e-mail
+	 * @param userId id of the account
+	 * @return number of orders linked to the account
+	 */
+	int linkGuestOrdersByEmail(String email, String userId);
 }
