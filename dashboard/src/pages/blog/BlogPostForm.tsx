@@ -523,6 +523,7 @@ export function BlogPostForm() {
           <RichTextEditor
             value={formData.content}
             onChange={(content) => setFormData({ ...formData, content })}
+            imageUpload="plain"
           />
         </div>
 

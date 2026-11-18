@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 
-import { ProductService } from '../../services/ProductService';
+import { resolveImageUploader, type ImageUploadMode } from '../../utils/imageUploadMode';
 
 // Interface estrita para a base do Quill Blot
 interface QuillBlotConstructor {
@@ -54,6 +54,8 @@ interface RichTextEditorProps {
   placeholder?: string;
   label?: string;
   testId?: string;
+  /** `plain` salva sem logo e sem remoção de fundo (usado pelo blog). */
+  imageUpload?: ImageUploadMode;
 }
 
 const formats = [
@@ -67,14 +69,15 @@ const formats = [
  * Editor de texto rico baseado no React Quill.
  * Suporta cabeçalhos, formatação básica, listas, links, imagens e vídeos incorporados.
  */
-export function RichTextEditor({ value, onChange, placeholder, testId }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, placeholder, testId, imageUpload = 'branded' }: RichTextEditorProps) {
     const quillRef = useRef<ReactQuill>(null);
+    const uploader = resolveImageUploader(imageUpload);
 
     // Handler customizado para o botão "image" da toolbar. O Quill default lê
     // o arquivo como base64 e embute no HTML — isso quebra dois invariantes:
     // (1) o backend strip-a <img src="data:..."> na sanitização; (2) o arquivo
-    // nunca vira asset físico em /uploads. Aqui fazemos upload via
-    // ProductService.uploadImage e inserimos a URL real (http://...) no editor.
+    // nunca vira asset físico em /uploads. Aqui fazemos upload pelo serviço
+    // escolhido (com logo por padrão, sem logo no blog) e inserimos a URL real.
     const imageHandler = () => {
         const input = document.createElement('input');
         input.setAttribute('type', 'file');
@@ -95,7 +98,7 @@ export function RichTextEditor({ value, onChange, placeholder, testId }: RichTex
             editor.insertText(range.index, placeholderText, 'user');
 
             try {
-                const { url } = await ProductService.uploadImage(file);
+                const { url } = await uploader.upload(file);
                 editor.deleteText(range.index, placeholderText.length, 'user');
                 editor.insertEmbed(range.index, 'image', url, 'user');
                 editor.setSelection(range.index + 1, 0, 'user');
