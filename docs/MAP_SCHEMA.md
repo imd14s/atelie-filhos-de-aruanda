@@ -117,13 +117,13 @@ crescente de `position`. Sem limite de quantidade. Ver `docs/spec/home-highlight
 | Campo | Tipo | Constraints | Uso / Observações |
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | **PK** | |
-| `user_id` | `UUID` | **FK** (`users.id`) | |
+| `user_id` | `UUID` | **FK** (`users.id`) | **Nulo em pedidos guest** (V13): sem conta, a identidade é o `customer_email`. |
 | `status` | `VARCHAR(100)` | **NOT NULL** | Status pedido (V2). |
 | `total_amount` | `DECIMAL(19,2)` | **NOT NULL** | Valor final. |
 | `shipping_cost` | `DECIMAL(19,2)` | | Frete calculado. |
 | `tracking_code` | `VARCHAR(100)` | | Rastreio. |
 | `customer_name` | `VARCHAR(255)` | | Nome no ato da compra. |
-| `customer_email` | `VARCHAR(255)` | | E-mail no ato da compra. |
+| `customer_email` | `VARCHAR(255)` | Index parcial `idx_orders_guest_email` (V13) | E-mail no ato da compra. Identidade do pedido guest. |
 | `customer_phone` | `VARCHAR(50)` | | Telefone no ato da compra (V2). |
 | `customer_document` | `VARCHAR(255)` | | Documento no ato da compra. |
 | `payment_id` | `VARCHAR(255)` | | Ref. Mercado Pago. |
@@ -176,7 +176,8 @@ crescente de `position`. Sem limite de quantidade. Ver `docs/spec/home-highlight
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | **PK** | |
 | `coupon_id` | `UUID` | **FK** (`coupons.id`) | |
-| `user_id` | `UUID` | | Quem usou. |
+| `user_id` | `UUID` | | Quem usou. **Nulo em uso guest** (V13). |
+| `customer_email` | `VARCHAR(255)` | Index `idx_coupon_usages_coupon_email` (V13) | Identidade do uso guest — aplica o limite "1x por e-mail". |
 | `order_id` | `UUID` | | Em qual pedido. |
 
 ### Tabela: `coupon_strip` (Novo V12)

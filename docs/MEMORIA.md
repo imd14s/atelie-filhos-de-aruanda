@@ -4,6 +4,61 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Feature - Guest Checkout: compra sem conta com histórico vinculado por e-mail (2026-11-18)
+
+### Objetivo
+Permitir que um visitante finalize a compra **sem criar conta**, com o mesmo fluxo de quem está
+logado (PIX com desconto, cartão, cupons públicos) e com o histórico vinculado por e-mail —
+aparecendo na conta se ele criar/verificar uma conta com o mesmo e-mail.
+
+### Decisões
+1. **PIX universal**: o desconto PIX vale para visitantes e logados (antes exigia login).
+2. **Sem rota pública de consulta**: `GET /api/orders/**` continua autenticado; o visitante
+   acompanha pelo e-mail. Não existe endpoint anônimo de status de pedido.
+3. **Identidade do cupom por e-mail**: o limite "1x por usuário" é contado por `user_id` quando
+   há conta e por `customer_email` quando é visitante. Cupons exclusivos/de afiliado seguem
+   exigindo login; cupons públicos valem para visitantes.
+4. **Vínculo por e-mail só na verificação/criação** (prova de posse do e-mail — LGPD), nunca no
+   cadastro puro. No checkout, se o e-mail pertence a uma conta **ativa e verificada**, o pedido
+   já nasce com `user_id`.
+5. **Sem unicidade em `orders.customer_email`**: duas compras guest com o mesmo e-mail são
+   permitidas. A corrida concorrente de uso de cupom é tolerada.
+6. **Compatibilidade**: as assinaturas legadas do `CouponService`/gateway (2 e 3 args) foram
+   preservadas para não quebrar testes existentes; o caminho por e-mail só é usado quando há
+   e-mail de checkout.
+
+### Arquivos
+- `backend/src/main/resources/db/migration/V13__guest_checkout_email_linkage.sql` —
+  `coupon_usages.user_id` nullable + `customer_email`; índices `idx_coupon_usages_coupon_email`
+  e parcial `idx_orders_guest_email`.
+- `CouponUsageEntity`/`JpaCouponUsageRepository`/`CouponUserUsageGateway`/`JpaCouponUserUsageGateway`
+- `OrderRepository.linkGuestOrdersByEmail` + `JpaOrderRepositoryAdapter`
+- `CouponService`, `CouponController`, `CheckoutValidationService`, `CheckoutService`
+- `OrderService.createOrder/approveOrder/cancelOrder` (identidade guest + uso de cupom por e-mail)
+- `AuthService.rescueGuestHistory` (chamado na verificação de e-mail e na criação via Google)
+- `SecurityConfig`: `POST /api/checkout/**` e `POST /api/catalog/coupons/validations` → `permitAll`
+- `store/src/pages/CheckoutPage.tsx`, `store/src/services/marketingService.ts`,
+  `store/src/utils/checkoutCalculations.ts`
+- `store/tests-e2e/checkout-orders.spec.ts`
+
+### Validação
+DDT novos: `CouponServiceGuestDDTTest` (12), `OrderServiceGuestCheckoutDDTTest` (9),
+`AuthServiceGuestBackfillDDTTest` (6), + atualização de `CheckoutSecurityDDTTest` e
+`CouponControllerTest`. Store: `CheckoutPage.test.tsx`, `marketingService.test.ts`,
+`checkoutCalculations.test.ts` + `npm run typecheck`/`lint`/`build`.
+
+### Lições
+- Ao tornar um endpoint público, **teste primeiro** o novo comportamento esperado (fase vermelha)
+  antes de mudar o `SecurityConfig` — confirma que a barreira era mesmo a autorização e que a
+  lógica de guest já estava pronta.
+- Preservar as assinaturas legadas e só usar o caminho por e-mail quando há e-mail mantém os
+  testes existentes verdes sem enfraquecer a regra nova.
+- Ao trocar a regra de negócio de uma função pura (`calculatePixDiscount`), o teste que codifica
+  a regra antiga pode continuar válido se a função mantiver o parâmetro de elegibilidade — o
+  call-site é que passa a informar `true` para todos.
+
+---
+
 ## Feature - Faixa de Cupom da Loja + Limite Total Ilimitado (2026-11-17)
 
 ### Problema Identificado
