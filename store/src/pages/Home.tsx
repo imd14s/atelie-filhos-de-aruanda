@@ -2,12 +2,15 @@ import React, { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import Hero from "../components/Hero";
+import OutdoorCarousel from "../components/OutdoorCarousel";
 import Carousel from "../components/Carousel";
 import BlogCarousel from "../components/BlogCarousel";
 import SEO from "../components/SEO";
 import { productService } from "../services/productService";
 import { BlogService, BlogPost, BlogCategory } from "../services/blog.service";
+import marketingService from "../services/marketingService";
 import { Product } from "../types";
+import type { OutdoorBanner } from "../types/marketing";
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -16,6 +19,7 @@ const Home: React.FC = () => {
   const [latestPosts, setLatestPosts] = useState<BlogPost[]>([]);
   const [blogCategories, setBlogCategories] = useState<BlogCategory[]>([]);
   const [loadingPosts, setLoadingPosts] = useState<boolean>(true);
+  const [outdoorBanners, setOutdoorBanners] = useState<OutdoorBanner[]>([]);
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -29,6 +33,17 @@ const Home: React.FC = () => {
       }
     };
     loadProducts();
+  }, []);
+
+  useEffect(() => {
+    const loadOutdoor = async () => {
+      try {
+        setOutdoorBanners(await marketingService.getOutdoorBanners());
+      } catch (error) {
+        console.error("Erro ao carregar o outdoor:", error);
+      }
+    };
+    loadOutdoor();
   }, []);
 
   useEffect(() => {
@@ -91,6 +106,7 @@ const Home: React.FC = () => {
         description="Velas artesanais, guias personalizadas e ervas sagradas. O melhor do artesanato religioso com a qualidade do Ateliê Filhos de Aruanda."
         schemaString={homeSchema}
       />
+      <OutdoorCarousel banners={outdoorBanners} />
       <Hero />
 
       {(loading || featuredProducts.length > 0) && (

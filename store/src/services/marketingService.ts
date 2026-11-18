@@ -1,6 +1,6 @@
 import api from './api';
 import { Coupon } from '../types';
-import { CouponStrip, CouponStripCoupon } from '../types/marketing';
+import { CouponStrip, CouponStripCoupon, OutdoorBanner } from '../types/marketing';
 import { TENANT_HEADER } from './productService';
 import { extractErrorMessage } from './errorUtils';
 
@@ -188,6 +188,22 @@ const marketingService = {
     } catch (error: unknown) {
       console.error('[marketingService] Error fetching the coupon strip:', error);
       return { enabled: false, coupon: null };
+    }
+  },
+
+  /**
+   * Busca os banners do outdoor cadastrados pelo administrador.
+   * O outdoor só aparece quando há ao menos um banner salvo; falhas de rede
+   * nunca impeçam a Home de carregar.
+   * @returns Lista de banners na ordem de exibição (vazia quando não há nenhum)
+   */
+  getOutdoorBanners: async (): Promise<OutdoorBanner[]> => {
+    try {
+      const response = await api.get('/home/outdoor', { headers: TENANT_HEADER });
+      return Array.isArray(response.data) ? (response.data as OutdoorBanner[]) : [];
+    } catch (error: unknown) {
+      console.error('[marketingService] Error fetching outdoor banners:', error);
+      return [];
     }
   }
 };

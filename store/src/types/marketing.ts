@@ -36,3 +36,16 @@ export interface CouponStrip {
     enabled: boolean;
     coupon: CouponStripCoupon | null;
 }
+
+/** Banner do outdoor exibido no topo da Home da loja. */
+export interface OutdoorBanner {
+    id: string;
+    title: string;
+    altText: string | null;
+    imageDesktopUrl: string;
+    imageMobileUrl: string;
+    linkType: 'VARIANT' | 'CUSTOM_URL';
+    linkUrl: string;
+    externalLink: boolean;
+    position: number;
+}
