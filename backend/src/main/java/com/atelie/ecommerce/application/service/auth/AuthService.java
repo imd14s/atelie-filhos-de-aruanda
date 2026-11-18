@@ -2,6 +2,7 @@ package com.atelie.ecommerce.application.service.auth;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 import lombok.extern.slf4j.Slf4j;
@@ -38,11 +39,15 @@ public class AuthService {
 	private final CommunicationService communicationService;
 	private final com.atelie.ecommerce.application.service.audit.AuditService auditService;
 	private final GoogleAuthService googleAuthService;
- 
+	private final com.atelie.ecommerce.domain.order.repository.OrderRepository orderRepository;
+	private final com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway couponUserUsageGateway;
+
 	public AuthService(AuthenticationManager authenticationManager, TokenProvider tokenProvider,
 			PasswordEncoder passwordEncoder, UserRepository userRepository,
 			com.atelie.ecommerce.application.service.audit.AuditService auditService,
-			CommunicationService communicationService, GoogleAuthService googleAuthService) {
+			CommunicationService communicationService, GoogleAuthService googleAuthService,
+			com.atelie.ecommerce.domain.order.repository.OrderRepository orderRepository,
+			com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway couponUserUsageGateway) {
 		this.authenticationManager = authenticationManager;
 		this.tokenProvider = tokenProvider;
 		this.passwordEncoder = passwordEncoder;
@@ -50,6 +55,8 @@ public class AuthService {
 		this.auditService = auditService;
 		this.communicationService = communicationService;
 		this.googleAuthService = googleAuthService;
+		this.orderRepository = orderRepository;
+		this.couponUserUsageGateway = couponUserUsageGateway;
 	}
 
 @Transactional
@@ -187,7 +194,37 @@ throw exception;
 		user.setVerificationCode(null);
 		userRepository.save(user);
 
+		// The e-mail is now proven: rescue the purchase history made as a guest
+		// (orders and coupon usages linked only by e-mail).
+		rescueGuestHistory(user);
+
 		return "Conta verificada com sucesso.";
+	}
+
+	/**
+	 * Links past guest orders (and their coupon usages) made with the account
+	 * e-mail to the account, so the visitor's purchase history appears in the
+	 * account. Best-effort by design: a rescue failure is logged and NEVER
+	 * blocks account activation.
+	 *
+	 * @param account the account being activated (active + verified)
+	 */
+	private void rescueGuestHistory(User account) {
+		try {
+			if (account.getId() == null || account.getEmail() == null || account.getEmail().isBlank()) {
+				return;
+			}
+			int linkedOrders = orderRepository.linkGuestOrdersByEmail(account.getEmail().trim(), account.getId().toString());
+			int linkedUsages = couponUserUsageGateway.linkGuestUsagesByEmail(account.getEmail().trim(), account.getId());
+			if (linkedOrders > 0 || linkedUsages > 0) {
+				log.info("[AuthService] Guest history rescued for {}: {} order(s), {} coupon usage(s) linked to account {}",
+						com.atelie.ecommerce.core.util.PiiMaskingUtil.maskEmail(account.getEmail()),
+						linkedOrders, linkedUsages, account.getId());
+			}
+		} catch (Exception exception) {
+			log.error("[AuthService] Failed to rescue guest history for account {} — verification continues",
+					account.getId(), exception);
+		}
 	}
 
 	/**
@@ -246,6 +283,10 @@ throw exception;
 		user.setVerificationCodeLockedUntil(null);
 		userRepository.save(user);
 
+		// The e-mail is now proven: rescue the purchase history made as a guest
+		// (orders and coupon usages linked only by e-mail).
+		rescueGuestHistory(user);
+
 		// Gerar token de acesso
 		String token = tokenProvider.generateToken(
 				new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(email, null));
@@ -277,13 +318,20 @@ throw exception;
         final String resolvedPicture = googleUser.picture();
         final String resolvedGoogleId = googleUser.googleId();
 
-        User user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
+        Optional<User> existingAccount = userRepository.findByEmail(resolvedEmail);
+        boolean accountCreatedNow = existingAccount.isEmpty();
+        User user = existingAccount.orElseGet(() -> {
             log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", PiiMaskingUtil.maskEmail(resolvedEmail));
             User newUser = User.builder().name(resolvedName).email(resolvedEmail)
                     .password(passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID())).role(Role.CUSTOMER)
                     .emailVerified(true).active(true).build();
             return userRepository.save(newUser);
         });
+        // Google already proves e-mail ownership: a brand-new account rescues
+        // the guest purchase history made with this e-mail.
+        if (accountCreatedNow) {
+            rescueGuestHistory(user);
+        }
 
         validateAppAccess(user.getRole(), appId, resolvedEmail);
 
