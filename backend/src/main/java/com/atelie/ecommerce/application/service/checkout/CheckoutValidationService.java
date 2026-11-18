@@ -194,6 +194,11 @@ public class CheckoutValidationService {
         if (couponCode == null || couponCode.isBlank()) {
             return CouponValidationResult.invalid("Código de cupom é obrigatório");
         }
+        // Only route to the e-mail-aware overload when a checkout e-mail is present.
+        // Without it (logged users), the legacy 5-arg path keeps the exact old behavior.
+        if (customerEmail == null || customerEmail.isBlank()) {
+            return couponService.validate(couponCode, userId, cartTotal, cartProductIds, paymentMethod);
+        }
         return couponService.validate(couponCode, userId, customerEmail, cartTotal, cartProductIds, paymentMethod);
     }
 

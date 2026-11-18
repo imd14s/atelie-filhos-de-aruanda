@@ -88,8 +88,11 @@ public class CheckoutService {
 			// DO NOT use request.discount() as cartTotal — it is the client-side discount, not the cart total
 			BigDecimal realCartSubtotal = validationService.calculateCartSubtotal(request.items());
 
-			var couponValidation = validationService.validateCoupon(request.couponCode(), authenticatedUserId,
-					request.customerEmail(), realCartSubtotal, productIds);
+			var couponValidation = authenticatedUserId != null
+					? validationService.validateCoupon(request.couponCode(), authenticatedUserId, realCartSubtotal,
+							productIds)
+					: validationService.validateCoupon(request.couponCode(), null, request.customerEmail(),
+							realCartSubtotal, productIds);
 
 			if (!couponValidation.valid()) {
 				throw new IllegalArgumentException(couponValidation.message());
