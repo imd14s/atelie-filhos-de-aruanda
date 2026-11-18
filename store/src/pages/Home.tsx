@@ -107,6 +107,12 @@ const Home: React.FC = () => {
         schemaString={homeSchema}
       />
       <OutdoorCarousel banners={outdoorBanners} />
+      {/* Breathing room between the outdoor fade and the hero copy. */}
+      <div
+        className="h-8 bg-[var(--branco-off-white)] md:h-12"
+        aria-hidden="true"
+        data-testid="outdoor-hero-spacer"
+      />
       <Hero />
 
       {(loading || featuredProducts.length > 0) && (

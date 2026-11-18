@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '../test-utils';
+import { act, fireEvent, render, screen } from '../test-utils';
 import OutdoorCarousel from './OutdoorCarousel';
 import type { OutdoorBanner } from '../types/marketing';
 
@@ -18,10 +18,14 @@ const buildBanner = (index: number, overrides: Partial<OutdoorBanner> = {}): Out
 });
 
 /**
- * O outdoor ocupa toda a largura, troca de arte no mobile e só mostra setas
- * quando há mais de um banner.
+ * O outdoor ocupa toda a largura, troca de arte no mobile, desliza em loop
+ * infinito e só mostra setas quando há mais de um banner.
  */
 describe('OutdoorCarousel', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it('não renderiza nada sem banners', () => {
     render(<OutdoorCarousel banners={[]} />);
 
@@ -33,18 +37,21 @@ describe('OutdoorCarousel', () => {
 
     expect(screen.queryByLabelText('Banner anterior')).toBeNull();
     expect(screen.queryByLabelText('Próximo banner')).toBeNull();
-    expect(screen.getByAltText('Imagem do banner 1')).toBeInTheDocument();
+    expect(screen.getByTestId('outdoor-active-image')).toHaveAttribute(
+      'alt',
+      'Imagem do banner 1'
+    );
   });
 
   it('alterna entre banners com as setas laterais', () => {
     render(<OutdoorCarousel banners={[buildBanner(1), buildBanner(2)]} />);
 
-    const link = screen.getByRole('link');
-    expect(link).toHaveAttribute('href', '/blog/1');
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/1');
     fireEvent.click(screen.getByLabelText('Próximo banner'));
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/blog/2');
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/2');
+    fireEvent.transitionEnd(screen.getByTestId('outdoor-track'));
     fireEvent.click(screen.getByLabelText('Banner anterior'));
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/blog/1');
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/1');
   });
 
   it('usa a arte mobile na fonte responsiva e abre links externos em nova aba', () => {
@@ -54,8 +61,57 @@ describe('OutdoorCarousel', () => {
       />
     );
 
-    expect(screen.getByTestId('outdoor-mobile-source')).toHaveAttribute('srcSet', '/mobile-1.jpg');
-    expect(screen.getByRole('link')).toHaveAttribute('target', '_blank');
-    expect(screen.getByRole('link')).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByTestId('outdoor-active-mobile-source')).toHaveAttribute(
+      'srcSet',
+      '/mobile-1.jpg'
+    );
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('target', '_blank');
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute(
+      'rel',
+      'noopener noreferrer'
+    );
+  });
+
+  it('avança sozinho a cada 5 segundos e retorna ao primeiro em loop', () => {
+    jest.useFakeTimers();
+    render(<OutdoorCarousel banners={[buildBanner(1), buildBanner(2)]} />);
+
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/1');
+    act(() => jest.advanceTimersByTime(5000));
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/2');
+    act(() => jest.advanceTimersByTime(5000));
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/1');
+  });
+
+  it('volta ao banner real após deslizar para a cópia do primeiro', () => {
+    jest.useFakeTimers();
+    render(<OutdoorCarousel banners={[buildBanner(1), buildBanner(2)]} />);
+
+    act(() => jest.advanceTimersByTime(10000));
+    fireEvent.transitionEnd(screen.getByTestId('outdoor-track'));
+    act(() => jest.advanceTimersByTime(5000));
+
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/2');
+  });
+
+  it('pausa o avanço automático enquanto o mouse está sobre o outdoor', () => {
+    jest.useFakeTimers();
+    render(<OutdoorCarousel banners={[buildBanner(1), buildBanner(2)]} />);
+
+    fireEvent.mouseEnter(screen.getByLabelText('Outdoor da loja'));
+    act(() => jest.advanceTimersByTime(15000));
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/1');
+
+    fireEvent.mouseLeave(screen.getByLabelText('Outdoor da loja'));
+    act(() => jest.advanceTimersByTime(5000));
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/2');
+  });
+
+  it('não avança automaticamente quando há apenas um banner', () => {
+    jest.useFakeTimers();
+    render(<OutdoorCarousel banners={[buildBanner(1)]} />);
+
+    act(() => jest.advanceTimersByTime(15000));
+    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/1');
   });
 });

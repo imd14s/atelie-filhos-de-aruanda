@@ -101,6 +101,12 @@ describe("Home - Destaques do Ateliê", () => {
     });
   });
 
+  it("H04: mantém o respiro entre o outdoor e o texto Artesania & Espiritualidade", () => {
+    render(<Home />);
+
+    expect(screen.getByTestId("outdoor-hero-spacer")).toHaveClass("h-8", "md:h-12");
+  });
+
   it("H03: cada destaque navega pelo slug da variante destacada", async () => {
     const { normalizeHighlight } = await import("../services/productService");
 
