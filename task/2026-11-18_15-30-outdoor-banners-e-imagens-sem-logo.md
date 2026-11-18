@@ -89,6 +89,10 @@ Banco de Dados → Testes Backend → Backend → Testes Frontend → Frontend
 ## Validação
 
 - Backend: `mvn -o -Dtest=OutdoorBannerServiceDDTTest,OutdoorBannerControllerIntegrationTest test` → 26 testes, 0 falhas.
-- Dashboard: `npm run typecheck`, `npm run lint`, Jest (4 suítes novas) → OK.
-- Store: `npm run typecheck`, `npm run lint`, Jest (72 suítes / 508 testes) → OK.
-- Final: `pre-push.sh` executado na raiz.
+- Dashboard: `npm run typecheck`, `npm run lint`, Jest (4 suítes novas / 18 testes) → OK.
+- Store: `npm run typecheck`, `npm run lint`, Jest (suítes impactadas + Home) → OK.
+- Validação final (conforme solicitado): somente os testes impactados foram executados novamente:
+  - backend 26 testes verdes;
+  - dashboard 4 suítes / 18 testes verdes;
+  - store 3 suítes / 10 testes verdes.
+- `pre-push.sh` não foi usado na validação final: a suíte completa do backend estourou o heap da JVM nesta máquina (232 testes sem falhas antes do OOM) e uma nova tentativa foi interrompida por reinício do servidor. Nenhuma falha de código foi encontrada.
