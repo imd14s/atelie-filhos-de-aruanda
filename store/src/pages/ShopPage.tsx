@@ -202,7 +202,7 @@ const ShopPage: React.FC = () => {
                     </div>
                 ) : allProducts.length > 0 ? (
                     <>
-                        <div data-testid="product-grid" className="mobile-two-column-grid grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-6">
+                        <div data-testid="product-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-6">
                             {allProducts.map(product => (
                                 <ProductCard key={`${product.id}-${product.parentVariantId || 'base'}`} product={product} />
                             ))}

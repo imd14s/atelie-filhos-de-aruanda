@@ -53,11 +53,11 @@
     animation-play-state: paused;
 }
 
-/* Blocos de dois cards no mobile: ocupam 94% da largura da tela,
-   mantendo o conteúdo centralizado dentro do container com padding. */
+/* Carrossel de dois cards no mobile: compensa o padding lateral das slides
+   para deixar 16px de margem na tela e 16px entre os cards. */
 @media (max-width: 639px) {
-    .mobile-two-column-grid {
-        width: 94vw;
-        margin-left: calc(50% - 47vw);
+    .mobile-carousel-viewport {
+        width: calc(100% + 1rem);
+        margin-left: -0.5rem;
     }
 }

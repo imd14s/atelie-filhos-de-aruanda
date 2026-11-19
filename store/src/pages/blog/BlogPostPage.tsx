@@ -190,7 +190,7 @@ if (!post) {
 
         {/* Container centralizado para o conteúdo do post e comentários (Largura aumentada em ~14%) */}
         <div className="max-w-6xl mx-auto space-y-12 transition-all duration-500">
-          <article className="mobile-two-column-grid bg-white rounded-sm shadow-sm overflow-hidden border border-gray-100 text-center" data-testid="blog-post-article">
+          <article className="bg-white rounded-sm shadow-sm overflow-hidden border border-gray-100 text-center" data-testid="blog-post-article">
             {post.coverImageUrl && (
               <div className="aspect-[21/9] w-full overflow-hidden relative">
                 <img
@@ -260,12 +260,12 @@ if (!post) {
                     {/* Carousel Body */}
                     <div
                       ref={scrollRef}
-                      className="flex overflow-x-auto pb-6 gap-3 md:gap-6 no-scrollbar snap-x snap-mandatory"
+                      className="flex overflow-x-auto pb-6 gap-4 md:gap-6 no-scrollbar snap-x snap-mandatory"
                     >
                       {citedProducts.map((productData) => (
                         <div
                           key={productData.id}
-                          className="flex-shrink-0 w-[calc(50%-0.375rem)] md:w-[280px] snap-start transition-transform duration-300 hover:scale-[1.02]"
+                          className="flex-shrink-0 w-[calc(50%-0.5rem)] md:w-[280px] snap-start transition-transform duration-300 hover:scale-[1.02]"
                         >
                           <ProductCard product={productData} />
                         </div>

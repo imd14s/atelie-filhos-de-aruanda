@@ -280,7 +280,7 @@ const isOutOfStock = stockToConsider <= 0;
               data-testid="order-via-whatsapp-quick"
               onClick={handleOrderViaWhatsApp}
               variant="primary"
-              className="h-8 w-full p-0 font-lato text-[8px] font-bold uppercase tracking-[0.2em] transition-all duration-300 bg-[#25D366] hover:bg-[#20BD5A] text-white"
+              className="h-8 w-full p-2 font-lato text-[8px] font-bold uppercase tracking-[0.2em] transition-all duration-300 bg-[#25D366] hover:bg-[#20BD5A] text-white"
               aria-label={`${WHATSAPP_ORDER_LABEL} ${product.name} — abre WhatsApp`}
             >
               <div className="flex items-center justify-center gap-2">
@@ -295,7 +295,7 @@ const isOutOfStock = stockToConsider <= 0;
             isLoading={loading}
             disabled={isOutOfStock}
             variant="primary"
-            className={`h-8 w-full p-0 font-lato text-[8px] font-bold uppercase tracking-[0.2em] transition-all duration-300 ${added ? 'bg-[var(--verde-musgo)] border-[var(--verde-musgo)]' : ''}`}
+            className={`h-8 w-full p-2 font-lato text-[8px] font-bold uppercase tracking-[0.2em] transition-all duration-300 ${added ? 'bg-[var(--verde-musgo)] border-[var(--verde-musgo)]' : ''}`}
             aria-label={`Adicionar ${product.name} à sacola`}
           >
             {added ? (
