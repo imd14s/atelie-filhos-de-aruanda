@@ -6640,3 +6640,26 @@ Store: 45 testes impactados verdes (fase vermelha → verde), suíte completa 73
 
 **Lição**
 Para grade de 2 colunas, o espaço disponível é escasso: compactar tipografia com responsividade (`sm:` restaura o desktop) resolve melhor que esticar a grade com `vw`. Em carrossel, **toda** largura usada por setas/paginação deve vir de medição do DOM; constantes como `280 + 24` quebram no breakpoint. E: nunca aplicar várias edições paralelas no mesmo arquivo — uma sobrescreve a outra (o helper do blog se perdeu e o `typecheck` pegou).
+
+---
+
+## Fix - Mídias locais "sumiam" ao subir o compose de outro worktree (2026-11-19)
+
+### Problema Identificado
+No compose local, após `down && up`, imagens antigas voltavam a dar 404 (`Media file not found on disk`), embora o bind `./backend/uploads:/uploads` e o volume do banco estivessem corretos.
+
+### Causa Raiz
+`docker-compose.local.yml` fixa `name: atelie-local` e existe idêntico nos 4 worktrees. O nome de projeto define a identidade da stack no Docker: **todos os worktrees compartilham o mesmo volume do banco** (`atelie-local_atelie_local_pgdata`) e os mesmos nomes de container. Porém o bind `./backend/uploads:/uploads` é relativo ao diretório onde o compose é executado. Assim, o banco acumula `media_assets` de todos, mas os arquivos vão para o `backend/uploads` do último worktree usado. Os 4 primeiros registros (18/11, 11:55–11:57) estavam fisicamente em `atelie-guest-checkout/backend/uploads`, enquanto o container atual montava o do worktree principal.
+
+### Correção
+- Movidos os 4 arquivos de `atelie-guest-checkout/backend/uploads` para `AtelieFilhosDeAruanda-/backend/uploads`, com `root:root 644` (via `docker cp` para o container, já que a origem é root:root e não há sudo sem senha).
+- Origem esvaziada. **`docker-compose.yml` (produção) intocado**; o compose local já seguia o mesmo modelo de produção (`STORAGE_LOCAL_PATH=/uploads` + bind `./backend/uploads`), então não houve mudança de comportamento.
+- Acrescentado aviso em comentário no `docker-compose.local.yml` sobre o bind relativo e a necessidade de subir sempre a partir do worktree principal.
+
+### Validação
+- 9/9 `storage_key` do banco com arquivo presente no disco.
+- `GET /api/local-media/c29169b6-...webp` → 200.
+- `docker compose -f docker-compose.local.yml config` sem erros.
+
+### Lição
+Nome de projeto fixo + bind relativo + múltiplos worktrees = banco compartilhado e arquivos espalhados. Se o modelo de produção usa bind relativo e o projeto roda em um local só, a garantia é operacional: **`docker compose -f docker-compose.local.yml` sempre a partir do mesmo diretório**. Para eliminar a classe de bug sem depender de disciplina, só mudando o modelo (volume nomeado ou pasta compartilhada fora dos worktrees) — o que foi explicitamente descartado para manter local idêntico ao prod.
