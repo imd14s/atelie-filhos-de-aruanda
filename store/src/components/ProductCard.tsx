@@ -259,7 +259,7 @@ const isOutOfStock = stockToConsider <= 0;
                                         {pixPriceFormatted}
                                     </span>
                                     <span className="text-[9px] sm:text-[10px] font-lato text-gray-400 font-medium uppercase tracking-wider sm:tracking-widest">
-                                        no PIX ({pixDiscountPercent}% OFF)
+                                        PIX {pixDiscountPercent}% OFF
                                     </span>
                                 </div>
                             )}

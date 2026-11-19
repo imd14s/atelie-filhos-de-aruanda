@@ -1031,9 +1031,7 @@ const ProductPage: React.FC = () => {
                               )}
                             </span>
                             <span className="text-xs font-lato text-gray-400 font-medium uppercase tracking-widest">
-                              no PIX (
-                              {settings.mercadoPago.methods.pix.discountPercent}
-                              % OFF)
+                              PIX {settings.mercadoPago.methods.pix.discountPercent}% OFF
                             </span>
                           </div>
                         )}
