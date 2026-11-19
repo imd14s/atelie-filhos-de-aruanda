@@ -47,13 +47,3 @@
     animation: marquee 22s linear infinite;
     will-change: transform;
 }
-
-.animate-marquee:hover {
-    animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .animate-marquee {
-        animation: none;
-    }
-}
