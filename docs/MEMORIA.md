@@ -6787,3 +6787,35 @@ Um `IS NOT NULL` aplicado a parâmetro — e não a coluna — é armadilha no P
 `NULL` não pode ser inferido. Consultas opcionais devem ser separadas e chamadas
 condicionalmente. Além disso, retorno silencioso no frontend é tão ruim quanto 500: sempre
 diga ao usuário o que falta para continuar.
+
+
+---
+
+## Fix - Botões de compra deformados no mobile na página do produto (2026-11-19)
+
+### Problema Identificado
+"Comprar agora" e "Adicionar ao carrinho" apareciam deformados no mobile e longe do preço,
+enquanto no desktop estavam corretos.
+
+### Causa Raiz
+Os botões usavam classes fixas `h-[58px]` e `text-[20px]`, somadas ao `tracking-[0.2em]`
+do componente base `Button` e ao ícone de 24px. Em ~358px úteis de largura, o texto quebrava
+dentro de uma altura fixa. Além disso, a ordem era preço → parcelas → frete → variantes →
+quantidade → botões.
+
+### Correção
+- Container de detalhes trocado de `space-y-4` para `flex flex-col gap-4` (mesmo espaçamento).
+- Ordem aplicada **somente no mobile** (`md:order-none` restaura o desktop): título/avaliação
+  `order-0`, preço `order-1`, quantidade + botões `order-2`, pagamento/frete `order-3`,
+  variantes `order-4`, benefícios `order-5`.
+- Botões e botão de WhatsApp com altura, fonte, tracking e ícone reduzidos no mobile, voltando
+  aos valores originais em `md:` (48px/13px no mobile; 58px/20px no desktop).
+
+### Validação
+- `npm run typecheck`, `npm run lint`.
+- `npx jest src/pages/ProductPage.test.tsx src/tests/ProductFlows.test.tsx`: 18 testes verdes.
+- CSS gerado pelo Vite confirma `order-2`, `h-12` e `tracking-[0.08em]`.
+
+### Lição
+Não duplique botões escondidos por CSS no mobile: `data-testid` repetido quebra testes.
+Reordene com `order` em um container flex e use variantes `md:` para manter o desktop intacto.
