@@ -47,3 +47,8 @@
     animation: marquee 22s linear infinite;
     will-change: transform;
 }
+
+/* Pausa ao passar o mouse para permitir copiar o código do cupom. */
+.animate-marquee:hover {
+    animation-play-state: paused;
+}
