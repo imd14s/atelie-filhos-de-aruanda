@@ -6609,3 +6609,34 @@ Dashboard: typecheck/lint limpos; 4 suítes novas verdes. Store: 72 suítes / 50
 
 **Lição**
 Mudar o upload global do `RichTextEditor` quebraria produtos (logo obrigatória). Prefira **modo explícito com padrão seguro** e ative o modo sem marca apenas no contexto que precisa. Para curadoria visual, tabela dedicada + API pública separada evita acoplamento com o domínio de produtos.
+
+---
+
+## Feature - Dois cards de produto por linha no mobile (2026-11-19)
+
+**Objetivo**
+Exibir 2 produtos por linha no mobile em vitrine, categoria, busca, favoritos/histórico e carrosséis, compactando o card sem perder legibilidade.
+
+**Histórico (evitar repetir)**
+`dev` já teve tentativa de 2 colunas (`26fc7f5c`) com ajustes agressivos (`8ada6c5a` → `03a8f37b`): fonte 7–8px, botão sem padding e hack CSS `94vw` para esticar a grade. Tudo foi revertido (`771c74c2`, `4b323567`). **Não reintroduzir** o hack de viewport nem fontes abaixo de 9px.
+
+**Decisões**
+1. **Gap de 12px (`gap-3`) e card compacto, não minúsculo.** Texto `p-3 sm:p-4`, imagem `px-2 sm:px-4`, coração 32px, título 12px, preço 16px e botão 9px com `whitespace-nowrap`. Desktop permanece igual (2 colunas em `sm`, 4 em `lg`, card até 280px).
+2. **Carrossel da Home: swipe + setas.** Container com `px-6 sm:px-14` para as setas de 44px não cobrirem cards; 2 itens por vez abaixo de 1024px; trilha com `gap-3 sm:gap-4` e largura calculada por `slideWidthFor` (desconta o gap). Gesto usa limiar de 40px (`swipeDirection`) e `touch-pan-y`.
+3. **Blog: passo medido, não fixo.** Setas some no mobile (`hidden sm:flex`), item ocupa `calc(50% - 0.375rem)`. Setas/paginação usam `getCarouselStep()` (largura real do primeiro item + `columnGap`) em vez de `280 + 24`.
+4. **TDD com DDT**: matrizes para `itemsForWidth`, `swipeDirection`, `slideWidthFor`, `carouselGapFor`; testes de classe nas grades e no card. Favoritos/histórico já tinham 2 colunas e não foram alterados.
+
+**Arquivos**
+- `store/src/components/{Carousel.tsx,Carousel.utils.ts,Carousel.test.tsx,ProductCard.tsx,ProductCard.test.tsx}`
+- `store/src/pages/{ShopPage.tsx,CategoryPage.tsx,SearchPage.tsx}`
+- `store/src/pages/__tests__/ProductGridColumns.test.tsx`
+- `store/src/pages/blog/{BlogPostPage.tsx,__tests__/BlogPostPage.test.tsx}`
+
+**Validação**
+Store: 45 testes impactados verdes (fase vermelha → verde), suíte completa 73 suítes / 531 testes verdes, `typecheck` e `lint` limpos. Pre-push não executado a pedido do usuário.
+
+**Branch/Worktree**
+`feat/product-card-2-colunas-mobile` (worktree `../atelie-card-2-colunas`) a partir de `dev`.
+
+**Lição**
+Para grade de 2 colunas, o espaço disponível é escasso: compactar tipografia com responsividade (`sm:` restaura o desktop) resolve melhor que esticar a grade com `vw`. Em carrossel, **toda** largura usada por setas/paginação deve vir de medição do DOM; constantes como `280 + 24` quebram no breakpoint. E: nunca aplicar várias edições paralelas no mesmo arquivo — uma sobrescreve a outra (o helper do blog se perdeu e o `typecheck` pegou).
