@@ -171,7 +171,7 @@ const CategoryPage: React.FC = () => {
                 {/* GRID DE PRODUTOS */}
                 {allProducts.length > 0 ? (
                     <>
-                        <div data-testid="product-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-8 sm:gap-y-16">
+                        <div data-testid="product-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-x-8 sm:gap-y-16">
                             {allProducts.map((product) => (
                                 <div key={`${product.id}-${product.parentVariantId || 'base'}`} className="animate-fade-in">
                                     <ProductCard product={product} />

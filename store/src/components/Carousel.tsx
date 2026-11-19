@@ -123,7 +123,7 @@ const Carousel: React.FC<CarouselProps> = ({
           {slides.map((product, position) => (
             <div
               key={`${product.id}-${product.parentVariantId || "base"}-${position}`}
-              className="shrink-0 px-2 py-2 sm:px-4"
+              className="shrink-0 px-1.5 py-2 sm:px-4"
               style={
                 slideWidth > 0
                   ? { width: slideWidth }
