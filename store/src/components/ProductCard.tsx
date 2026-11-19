@@ -194,7 +194,7 @@ const isOutOfStock = stockToConsider <= 0;
         onClick={handleToggleFavorite}
         disabled={favLoading}
         aria-label={isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
-        className={`absolute top-3 right-3 z-10 w-9 h-9 rounded-full flex items-center justify-center bg-white/90 backdrop-blur-sm shadow-sm transition-all duration-300 hover:scale-110 active:scale-95 group/fav ${isFavorite ? 'text-red-500' : 'text-[var(--azul-profundo)]/30 hover:text-red-500'}`}
+        className={`absolute top-2 right-2 z-10 w-8 h-8 sm:top-3 sm:right-3 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-white/90 backdrop-blur-sm shadow-sm transition-all duration-300 hover:scale-110 active:scale-95 group/fav ${isFavorite ? 'text-red-500' : 'text-[var(--azul-profundo)]/30 hover:text-red-500'}`}
         title={isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
       >
         {favLoading ? (
@@ -213,22 +213,22 @@ const isOutOfStock = stockToConsider <= 0;
           width={280}
           height={280}
           onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { event.currentTarget.src = '/images/default.webp'; }}
-          className="h-full w-full object-contain object-center transition-transform duration-700 group-hover:scale-110 px-4"
+          className="h-full w-full object-contain object-center transition-transform duration-700 group-hover:scale-110 px-2 sm:px-4"
         />
       {isOutOfStock && (
-            <span className="absolute top-3 left-3 bg-[#25D366]/90 text-white text-[8px] font-lato font-bold px-2.5 py-1 uppercase tracking-[0.15em] rounded-sm shadow-sm z-[5]">Sob encomenda</span>
+            <span className="absolute top-2 left-2 sm:top-3 sm:left-3 max-w-[calc(100%-3.25rem)] truncate bg-[#25D366]/90 text-white text-[7px] sm:text-[8px] font-lato font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 uppercase tracking-[0.1em] sm:tracking-[0.15em] rounded-sm shadow-sm z-[5]">Sob encomenda</span>
           )}
             </div>
 
-            <div className="p-4 flex flex-col flex-1">
+            <div data-testid="product-card-content" className="p-3 sm:p-4 flex flex-col flex-1">
                 {/* Marca em Dourado */}
-                <span className="font-lato text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--dourado-suave)] mb-2 text-center block">
+                <span className="font-lato text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] text-[var(--dourado-suave)] mb-1 sm:mb-2 text-center block">
                     Ateliê Filhos de Aruanda
                 </span>
 
                 <div className="mb-1 block">
                     <h3
-                        className="font-lato text-sm text-[var(--azul-profundo)] font-bold line-clamp-1 leading-5 text-left group-hover:text-[var(--dourado-suave)] transition-colors duration-300"
+                        className="font-lato text-xs sm:text-sm text-[var(--azul-profundo)] font-bold line-clamp-1 leading-4 sm:leading-5 text-left group-hover:text-[var(--dourado-suave)] transition-colors duration-300"
                         title={product.name || ''}
                     >
                         {product.name || 'Produto'}
@@ -236,10 +236,10 @@ const isOutOfStock = stockToConsider <= 0;
                 </div>
 
                 <div className="mt-auto">
-                    <div className="flex flex-col mb-4">
+                    <div className="flex flex-col mb-2 sm:mb-4">
                         {hasDiscount && (
                             <div className="flex items-center gap-2">
-                                <span className="text-xs text-gray-400 line-through font-lato">
+                                <span className="text-[11px] sm:text-xs text-gray-400 line-through font-lato">
                                     {originalPriceFormatted}
                                 </span>
                                 <span className="text-[10px] font-lato font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-sm">
@@ -247,18 +247,18 @@ const isOutOfStock = stockToConsider <= 0;
                                 </span>
                             </div>
                         )}
-                        <div className="flex items-baseline gap-3 mt-0.5">
-                            <span className="font-lato text-lg text-[var(--azul-profundo)] font-bold leading-none">
+                        <div className="flex items-baseline gap-2 sm:gap-3 mt-0.5">
+                            <span className="font-lato text-base sm:text-lg text-[var(--azul-profundo)] font-bold leading-none">
                                 {priceFormatted}
                             </span>
                         </div>
                         <div className="flex flex-col">
                             {hasPix && pixPriceFormatted && (
-                                <div className="flex items-center gap-2 mt-0.5">
-                                    <span className="font-lato text-green-600 font-bold text-sm">
+                                <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5">
+                                    <span className="font-lato text-green-600 font-bold text-xs sm:text-sm">
                                         {pixPriceFormatted}
                                     </span>
-                                    <span className="text-[10px] font-lato text-gray-400 font-medium uppercase tracking-widest">
+                                    <span className="text-[9px] sm:text-[10px] font-lato text-gray-400 font-medium uppercase tracking-wider sm:tracking-widest">
                                         no PIX ({pixDiscountPercent}% OFF)
                                     </span>
                                 </div>
@@ -266,7 +266,7 @@ const isOutOfStock = stockToConsider <= 0;
                             {installment3xFormatted && (
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-2 mt-0.5">
-                                        <span data-testid="installment-3x" className="font-lato text-gray-500 text-xs">
+                                        <span data-testid="installment-3x" className="font-lato text-gray-500 text-[11px] sm:text-xs">
                                             ou 3x de {installment3xFormatted}
                                         </span>
                                     </div>
@@ -280,11 +280,11 @@ const isOutOfStock = stockToConsider <= 0;
               data-testid="order-via-whatsapp-quick"
               onClick={handleOrderViaWhatsApp}
               variant="primary"
-              className="w-full py-3 px-4 font-lato text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 bg-[#25D366] hover:bg-[#20BD5A] text-white"
+              className="w-full py-2 px-2 sm:py-3 sm:px-4 font-lato text-[9px] sm:text-[10px] font-bold uppercase tracking-normal sm:tracking-[0.2em] whitespace-nowrap transition-all duration-300 bg-[#25D366] hover:bg-[#20BD5A] text-white"
               aria-label={`${WHATSAPP_ORDER_LABEL} ${product.name} — abre WhatsApp`}
             >
-              <div className="flex items-center justify-center gap-2">
-                <MessageCircle size={14} />
+              <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+                <MessageCircle size={14} className="shrink-0 w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 <span>{WHATSAPP_ORDER_LABEL}</span>
               </div>
             </Button>
@@ -295,17 +295,17 @@ const isOutOfStock = stockToConsider <= 0;
             isLoading={loading}
             disabled={isOutOfStock}
             variant="primary"
-            className={`w-full py-3 px-4 font-lato text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 ${added ? 'bg-[var(--verde-musgo)] border-[var(--verde-musgo)]' : ''}`}
+            className={`w-full py-2 px-2 sm:py-3 sm:px-4 font-lato text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.1em] sm:tracking-[0.2em] whitespace-nowrap transition-all duration-300 ${added ? 'bg-[var(--verde-musgo)] border-[var(--verde-musgo)]' : ''}`}
             aria-label={`Adicionar ${product.name} à sacola`}
           >
             {added ? (
-              <div className="flex items-center justify-center gap-2">
-                <Check size={14} strokeWidth={3} />
+              <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+                <Check size={14} strokeWidth={3} className="shrink-0 w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 <span>Na Sacola</span>
               </div>
             ) : (
-              <div className="flex items-center justify-center gap-2">
-                <ShoppingBag size={14} />
+              <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+                <ShoppingBag size={14} className="shrink-0 w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 <span>Comprar</span>
               </div>
             )}
