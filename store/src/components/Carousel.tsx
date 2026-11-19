@@ -111,7 +111,7 @@ const Carousel: React.FC<CarouselProps> = ({
 
   return (
     <div className="relative">
-      <div ref={viewportRef} className="overflow-hidden mobile-carousel-viewport">
+      <div ref={viewportRef} className="overflow-hidden">
         <div
           className={`flex ${canLoop ? "" : "justify-center"}`}
           style={{
@@ -123,7 +123,7 @@ const Carousel: React.FC<CarouselProps> = ({
           {slides.map((product, position) => (
             <div
               key={`${product.id}-${product.parentVariantId || "base"}-${position}`}
-              className="shrink-0 px-1.5 py-2 sm:px-4"
+              className="shrink-0 px-4 py-2"
               style={
                 slideWidth > 0
                   ? { width: slideWidth }

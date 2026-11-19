@@ -239,7 +239,7 @@ if (!post) {
                 <div className="mt-16 pt-12 border-t border-gray-100 text-left">
                   <h3 className="text-lg font-playfair font-bold text-[var(--azul-profundo)] mb-8 uppercase tracking-[0.2em] text-center">Produtos Recomendados</h3>
 
-                  <div className="relative px-0 md:px-12">
+                  <div className="relative px-12">
                     {/* Navigation Arrows */}
                     <button
                       onClick={() => scrollCarousel('left')}

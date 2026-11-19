@@ -52,12 +52,3 @@
 .animate-marquee:hover {
     animation-play-state: paused;
 }
-
-/* Carrossel de dois cards no mobile: compensa o padding lateral das slides
-   para deixar 16px de margem na tela e 12px entre os cards. */
-@media (max-width: 639px) {
-    .mobile-carousel-viewport {
-        width: calc(100% + 0.75rem);
-        margin-left: -0.375rem;
-    }
-}
