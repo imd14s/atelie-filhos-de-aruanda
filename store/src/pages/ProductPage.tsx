@@ -895,8 +895,8 @@ const ProductPage: React.FC = () => {
 
           <div className="flex-1 flex flex-col pt-4 lg:pt-0">
             <div className="space-y-6">
-              <div className="space-y-4">
-                <div className="flex justify-between items-start gap-4">
+              <div className="flex flex-col gap-4">
+                <div className="flex justify-between items-start gap-4 order-0 md:order-none">
                   <h1 className="font-playfair text-3xl md:text-[40px] text-[var(--azul-profundo)] leading-tight font-medium">
                     {currentVariant?.name || product.name}
                   </h1>
@@ -936,7 +936,7 @@ const ProductPage: React.FC = () => {
                   const average = product.averageRating ?? 0;
                   const total = product.totalReviews ?? 0;
                   return (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 order-0 md:order-none">
                       {total > 0 ? (
                         <>
                           <span className="text-sm font-lato text-gray-500">
@@ -987,7 +987,7 @@ const ProductPage: React.FC = () => {
                   );
                 })()}
 
-                <div className="flex flex-col gap-1 mt-6">
+                <div className="flex flex-col gap-1 mt-0 md:mt-6 order-1 md:order-none">
                   {hasDiscount && (
                     <span className="font-lato text-gray-400 line-through text-lg">
                       {new Intl.NumberFormat("pt-BR", {
@@ -1071,7 +1071,7 @@ const ProductPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="mt-6 flex flex-col gap-3">
+              <div className="mt-0 md:mt-6 flex flex-col gap-3 order-3 md:order-none">
                 <ProductPaymentBox
                   installments={installments}
                   loading={loadingInstallments}
@@ -1103,7 +1103,7 @@ const ProductPage: React.FC = () => {
                   );
 
                   return (
-                    <div className="py-5 border-y border-gray-100 space-y-3">
+                    <div className="py-5 border-y border-gray-100 space-y-3 order-4 md:order-none">
                       {Object.keys(selectedOptions).length > 0 && (
                         <p className="font-lato text-sm text-gray-700">
                           {Object.entries(selectedOptions).map(
@@ -1181,7 +1181,7 @@ const ProductPage: React.FC = () => {
                   );
                 })()}
 
-              <div className="flex flex-col gap-4 pt-4">
+              <div className="flex flex-col gap-4 pt-0 md:pt-4 order-2 md:order-none">
                 {!isOutOfStock && (
                   <div className="flex flex-col gap-2">
                     <span className="font-lato text-sm text-[var(--azul-profundo)]/70 uppercase tracking-widest font-bold">
@@ -1252,15 +1252,18 @@ const ProductPage: React.FC = () => {
                       data-testid="order-via-whatsapp-button"
                       onClick={handleOrderViaWhatsApp}
                       variant="primary"
-                      className="w-full h-auto py-4 text-[20px] rounded-[4px] bg-[#25D366] hover:bg-[#20BD5A] text-white"
+                      className="w-full h-auto py-2.5 md:py-4 px-3 md:px-0 text-[13px] md:text-[20px] tracking-[0.06em] md:tracking-[0.2em] whitespace-nowrap rounded-[4px] bg-[#25D366] hover:bg-[#20BD5A] text-white"
                       aria-label={`${WHATSAPP_ORDER_LABEL} — abre WhatsApp em nova aba`}
                     >
                       <div className="flex flex-col items-center gap-1">
                         <div className="flex items-center gap-2">
-                          <MessageCircle size={24} />
+                          <MessageCircle
+                            size={24}
+                            className="w-[18px] h-[18px] md:w-6 md:h-6"
+                          />
                           {WHATSAPP_ORDER_LABEL}
                         </div>
-                        <span className="text-[11px] font-normal normal-case tracking-normal opacity-90">
+                        <span className="text-[9px] md:text-[11px] font-normal normal-case tracking-normal opacity-90">
                           Prazo de entrega sob consulta
                         </span>
                       </div>
@@ -1275,7 +1278,7 @@ const ProductPage: React.FC = () => {
                         }}
                         disabled={isOutOfStock}
                         variant="primary"
-                        className="w-full h-[58px] text-[20px] rounded-[4px]"
+                        className="w-full h-12 md:h-[58px] px-3 md:px-0 text-[13px] md:text-[20px] tracking-[0.08em] md:tracking-[0.2em] whitespace-nowrap rounded-[4px]"
                       >
                         Comprar agora
                       </Button>
@@ -1285,9 +1288,12 @@ const ProductPage: React.FC = () => {
                         onClick={handleAddToCart}
                         disabled={isOutOfStock}
                         variant="outline"
-                        className="w-full h-[58px] text-[20px] rounded-[4px] bg-[#e3edfb] border-none text-[#3483fa] hover:bg-[#d0e1f9] hover:text-[#3483fa]"
+                        className="w-full h-12 md:h-[58px] px-3 md:px-0 text-[13px] md:text-[20px] tracking-[0.08em] md:tracking-[0.2em] whitespace-nowrap rounded-[4px] bg-[#e3edfb] border-none text-[#3483fa] hover:bg-[#d0e1f9] hover:text-[#3483fa]"
                       >
-                        <ShoppingBag size={24} />
+                        <ShoppingBag
+                          size={24}
+                          className="w-[18px] h-[18px] md:w-6 md:h-6"
+                        />
                         Adicionar ao carrinho
                       </Button>
                     </>
@@ -1295,7 +1301,7 @@ const ProductPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-8 mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-8 mt-4 order-5 md:order-none">
                 <div className="flex items-center gap-3 p-3 bg-white border border-gray-50 rounded-sm">
                   <Truck size={18} className="text-[#C9A24D]" />
                   <span className="text-[10px] uppercase font-lato tracking-widest text-[var(--azul-profundo)]/80">
