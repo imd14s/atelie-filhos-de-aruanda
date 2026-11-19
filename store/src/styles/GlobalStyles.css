@@ -52,3 +52,12 @@
 .animate-marquee:hover {
     animation-play-state: paused;
 }
+
+/* Blocos de dois cards no mobile: ocupam 94% da largura da tela,
+   mantendo o conteúdo centralizado dentro do container com padding. */
+@media (max-width: 639px) {
+    .mobile-two-column-grid {
+        width: 94vw;
+        margin-left: calc(50% - 47vw);
+    }
+}

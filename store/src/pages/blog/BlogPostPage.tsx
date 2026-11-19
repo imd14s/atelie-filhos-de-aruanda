@@ -190,7 +190,7 @@ if (!post) {
 
         {/* Container centralizado para o conteúdo do post e comentários (Largura aumentada em ~14%) */}
         <div className="max-w-6xl mx-auto space-y-12 transition-all duration-500">
-          <article className="bg-white rounded-sm shadow-sm overflow-hidden border border-gray-100 text-center" data-testid="blog-post-article">
+          <article className="mobile-two-column-grid bg-white rounded-sm shadow-sm overflow-hidden border border-gray-100 text-center" data-testid="blog-post-article">
             {post.coverImageUrl && (
               <div className="aspect-[21/9] w-full overflow-hidden relative">
                 <img
@@ -239,7 +239,7 @@ if (!post) {
                 <div className="mt-16 pt-12 border-t border-gray-100 text-left">
                   <h3 className="text-lg font-playfair font-bold text-[var(--azul-profundo)] mb-8 uppercase tracking-[0.2em] text-center">Produtos Recomendados</h3>
 
-                  <div className="relative px-12">
+                  <div className="relative px-0 md:px-12">
                     {/* Navigation Arrows */}
                     <button
                       onClick={() => scrollCarousel('left')}
