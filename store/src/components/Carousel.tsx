@@ -2,7 +2,13 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ProductCard from "./ProductCard";
 import { Product } from "../types";
-import { itemsForWidth, wrapIndex } from "./Carousel.utils";
+import {
+  carouselGapFor,
+  itemsForWidth,
+  slideWidthFor,
+  swipeDirection,
+  wrapIndex,
+} from "./Carousel.utils";
 
 interface CarouselProps {
   products: Product[];
@@ -17,6 +23,7 @@ const Carousel: React.FC<CarouselProps> = ({
 }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const movingRef = useRef<boolean>(false);
+  const touchStartXRef = useRef<number | null>(null);
 
   const initialItemsPerView = itemsForWidth(
     typeof window !== "undefined" ? window.innerWidth : 1024,
@@ -90,13 +97,38 @@ const Carousel: React.FC<CarouselProps> = ({
       ]
     : products;
 
-  const slideWidth = viewportWidth > 0 ? viewportWidth / itemsPerView : 0;
+  const gapPx = typeof window !== "undefined" ? carouselGapFor(window.innerWidth) : 16;
+  const slideWidth = slideWidthFor(viewportWidth, itemsPerView, gapPx);
 
   const move = (direction: 1 | -1) => {
     if (!canLoop || movingRef.current) return;
     movingRef.current = true;
     setAnimate(true);
     setIndex((current) => current + direction);
+  };
+
+  /**
+   * Registra a posição inicial do dedo para medir o arrasto do swipe.
+   * @param event evento de toque na área visível do carrossel
+   * @returns nada; apenas guarda a coordenada inicial no ref
+   */
+  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>): void => {
+    touchStartXRef.current = event.touches[0]?.clientX ?? null;
+  };
+
+  /**
+   * Finaliza o swipe e avança/retorna o carrossel quando o arrato passa do limiar.
+   * @param event evento de fim de toque na área visível do carrossel
+   * @returns nada; chama `move` quando há direção válida
+   */
+  const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>): void => {
+    const startX = touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (startX === null) return;
+    const endX = event.changedTouches[0]?.clientX;
+    if (endX === undefined) return;
+    const direction = swipeDirection(startX, endX);
+    if (direction !== null) move(direction);
   };
 
   const handleTransitionEnd = () => {
@@ -110,10 +142,15 @@ const Carousel: React.FC<CarouselProps> = ({
   };
 
   return (
-    <div className="relative">
-      <div ref={viewportRef} className="overflow-hidden">
+    <div className="relative px-6 sm:px-14">
+      <div
+        ref={viewportRef}
+        className="overflow-hidden touch-pan-y"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         <div
-          className={`flex ${canLoop ? "" : "justify-center"}`}
+          className={`flex gap-3 sm:gap-4 ${canLoop ? "" : "justify-center"}`}
           style={{
             transform: `translate3d(${-index * slideWidth}px, 0, 0)`,
             transition: animate ? `transform ${TRANSITION_MS}ms ease` : "none",
@@ -123,11 +160,13 @@ const Carousel: React.FC<CarouselProps> = ({
           {slides.map((product, position) => (
             <div
               key={`${product.id}-${product.parentVariantId || "base"}-${position}`}
-              className="shrink-0 px-4 py-2"
+              className="shrink-0 py-2"
               style={
                 slideWidth > 0
                   ? { width: slideWidth }
-                  : { width: `${100 / itemsPerView}%` }
+                  : {
+                      width: `calc((100% - ${gapPx * (itemsPerView - 1)}px) / ${itemsPerView})`,
+                    }
               }
             >
               <ProductCard product={product} />
