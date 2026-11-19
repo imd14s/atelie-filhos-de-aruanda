@@ -48,7 +48,12 @@
     will-change: transform;
 }
 
-/* Pausa ao passar o mouse para permitir copiar o código do cupom. */
 .animate-marquee:hover {
     animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-marquee {
+        animation: none;
+    }
 }

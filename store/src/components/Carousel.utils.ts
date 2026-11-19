@@ -1,6 +1,6 @@
-/** Itens visíveis por vez conforme a largura (2 no mobile/tablet, 4 no desktop). */
+/** Itens visíveis por vez conforme a largura (espelha os breakpoints do Tailwind). */
 export const itemsForWidth = (width: number): number =>
-  width >= 1024 ? 4 : 2;
+  width >= 1024 ? 4 : width >= 640 ? 2 : 1;
 
 /**
  * Carrossel infinito por clones: a trilha é

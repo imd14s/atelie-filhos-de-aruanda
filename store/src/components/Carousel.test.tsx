@@ -22,8 +22,8 @@ const makeProducts = (count: number): Product[] =>
   );
 
 describe("itemsForWidth", () => {
-  it("2 no mobile/tablet, 4 no lg", () => {
-    expect(itemsForWidth(500)).toBe(2);
+  it("1 no mobile, 2 no sm, 4 no lg", () => {
+    expect(itemsForWidth(500)).toBe(1);
     expect(itemsForWidth(640)).toBe(2);
     expect(itemsForWidth(1023)).toBe(2);
     expect(itemsForWidth(1024)).toBe(4);

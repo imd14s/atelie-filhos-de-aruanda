@@ -260,12 +260,12 @@ if (!post) {
                     {/* Carousel Body */}
                     <div
                       ref={scrollRef}
-                      className="flex overflow-x-auto pb-6 gap-3 md:gap-6 no-scrollbar snap-x snap-mandatory"
+                      className="flex overflow-x-auto pb-6 gap-6 no-scrollbar snap-x snap-mandatory"
                     >
                       {citedProducts.map((productData) => (
                         <div
                           key={productData.id}
-                          className="flex-shrink-0 w-[calc(50%-0.375rem)] md:w-[280px] snap-start transition-transform duration-300 hover:scale-[1.02]"
+                          className="flex-shrink-0 w-[240px] md:w-[280px] snap-start transition-transform duration-300 hover:scale-[1.02]"
                         >
                           <ProductCard product={productData} />
                         </div>

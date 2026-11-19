@@ -71,7 +71,7 @@ const SearchPage: React.FC = () => {
 
                 {loading ? (
                     /* Estado de Carregamento (Skeleton Animado) */
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-8">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
                         {[1, 2, 3, 4, 5, 6, 7, 8].map((index) => (
                             <div key={index} className="space-y-5 animate-pulse">
                                 <div className="aspect-[4/5] bg-[#0f2A44]/5"></div>
@@ -85,7 +85,7 @@ const SearchPage: React.FC = () => {
                     </div>
                 ) : results.length > 0 ? (
                     /* Grade de Resultados usando o componente oficial ProductCard */
-                    <div data-testid="product-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-x-8 sm:gap-y-16">
+                    <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
                         {results.map((product) => (
                             <div key={`${product.id}-${product.parentVariantId || 'base'}`} className="animate-fade-in">
                                 <ProductCard product={product} />
