@@ -6720,3 +6720,23 @@ A loja publica produtos em `/produto/{variantSlug}`, mas esses dois pontos usava
 
 ### Lição
 Redirect no frontend é rede de segurança, não correção. Quando um link é gerado no backend, ele precisa usar a mesma chave pública que a loja entende (slug da variante). Sem isso, o redirect evita o 404, mas o cliente ainda chega no lugar errado.
+
+
+---
+
+## Fix - Marquee da faixa de cupom parado por movimento reduzido (2026-11-19)
+
+### Problema Identificado
+A faixa de cupom aparecia, mas o texto ficava parado. A API `/api/catalog/coupons/strip` respondia `enabled: true` com o cupom `AXE7`, e o banco confirmava a configuração ativa — portanto não era problema de dados.
+
+### Causa Raiz
+`store/src/styles/GlobalStyles.css` tinha duas regras que paralisam a animação: `:hover` (pausa para copiar o código) e `@media (prefers-reduced-motion: reduce)` com `animation: none`. A segunda, adicionada no commit `4b323567`, desligava o marquee em sistemas com "reduzir animações" ativado.
+
+### Correção
+Removida apenas a regra `@media (prefers-reduced-motion: reduce)`. A pausa por hover foi mantida, pois é intencional e permite copiar o código do cupom.
+
+### Validação
+- `PublicCouponBanner.test.tsx`: 5 testes verdes.
+
+### Lição
+Uma regra de acessibilidade pode se manifestar como bug funcional. Antes de mexer no componente ou na API, vale verificar CSS global e configurações do sistema operacional/navegador. Aqui a remoção foi uma decisão explícita do usuário; o efeito colateral é que a faixa volta a animar mesmo para quem pediu movimento reduzido.
