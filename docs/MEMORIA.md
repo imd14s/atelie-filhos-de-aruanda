@@ -15,9 +15,10 @@ aparecendo na conta se ele criar/verificar uma conta com o mesmo e-mail.
 1. **PIX universal**: o desconto PIX vale para visitantes e logados (antes exigia login).
 2. **Sem rota pública de consulta**: `GET /api/orders/**` continua autenticado; o visitante
    acompanha pelo e-mail. Não existe endpoint anônimo de status de pedido.
-3. **Identidade do cupom por e-mail**: o limite "1x por usuário" é contado por `user_id` quando
-   há conta e por `customer_email` quando é visitante. Cupons exclusivos/de afiliado seguem
-   exigindo login; cupons públicos valem para visitantes.
+3. **Identidade do cupom por e-mail (prioritária)**: o limite "1x por usuário" é contado
+   primeiro por `customer_email` — visitantes e contas informam e-mail no checkout — e,
+   somente quando o e-mail não possui registros, por `user_id` (caminho legado). Cupons
+   exclusivos/de afiliado seguem exigindo login; cupons públicos valem para visitantes.
 4. **Vínculo por e-mail só na verificação/criação** (prova de posse do e-mail — LGPD), nunca no
    cadastro puro. No checkout, se o e-mail pertence a uma conta **ativa e verificada**, o pedido
    já nasce com `user_id`.
@@ -6740,3 +6741,49 @@ Removida apenas a regra `@media (prefers-reduced-motion: reduce)`. A pausa por h
 
 ### Lição
 Uma regra de acessibilidade pode se manifestar como bug funcional. Antes de mexer no componente ou na API, vale verificar CSS global e configurações do sistema operacional/navegador. Aqui a remoção foi uma decisão explícita do usuário; o efeito colateral é que a faixa volta a animar mesmo para quem pediu movimento reduzido.
+
+
+---
+
+## Fix - Cupom AXE7: botão sem resposta no checkout e HTTP 500 na validação (2026-11-19)
+
+### Problema Identificado
+Ao aplicar `AXE7` no checkout sem e-mail, nada acontecia na loja. Com e-mail, a API
+`POST /api/catalog/coupons/validations` devolvia 500 com a mensagem genérica
+"Ocorreu um erro inesperado...".
+
+### Causa Raiz
+1. **Frontend:** `validateCurrentCoupon` fazia `return` silencioso quando o visitante ainda
+   não tinha preenchido o e-mail. O botão "Aplicar" estava habilitado, então o clique parecia
+   travado.
+2. **Backend:** `JpaCouponUsageRepository` contava/consultava o uso do cupom com um único
+   predicado `(:userId IS NOT NULL AND ...) OR (:email IS NOT NULL AND ...)`. Com parâmetro
+   nulo, o Hibernate gera `? is not null` e o PostgreSQL falha com
+   `could not determine data type of parameter $2`. O erro ocorria tanto na validação
+   (`count...`) quanto na liberação do uso no cancelamento (`find...`).
+3. **Risco adicional mapeado:** a revalidação do cupom em `OrderService.createOrder` usa a
+   sobrecarga sem e-mail. Após a correção da consulta ela não gera mais 500, mas o limite
+   "1x por usuário" do visitante nesse ponto depende da validação feita antes pela loja.
+
+### Correção
+- Loja: o botão continua sempre disponível; sem e-mail, aparece
+  "Informe seu e-mail para aplicar o cupom." e a mensagem some quando o e-mail é preenchido.
+- Backend: consultas separadas por `customer_email` e por `user_id`, sem parâmetro nulo na
+  cláusula SQL. O gateway passou a priorizar e-mail e só consultar `user_id` quando o e-mail
+  não tiver registros — no contador e na liberação do uso.
+- Base legal do tratamento do e-mail: **execução de contrato** (aplicação do desconto e
+  registro do uso do cupom no pedido). Nenhum dado pessoal bruto foi incluído em logs.
+
+### Validação
+- `mvn -q -Dtest=CouponServiceGuestDDTTest,CouponServiceDDTTest*,CouponServiceTest,OrderServiceGuestCheckoutDDTTest,OrderServiceCoverageTest test`: verdes.
+- `npm run typecheck`, `npm run lint` e `npx jest src/pages/CheckoutPage.test.tsx`: 22 testes verdes.
+- API real (container reconstruído com o jar local): `AXE7` com e-mail → 200 válido; sem
+  e-mail → 200 válido (a loja agora pede o e-mail antes de chamar a API); com 1 uso gravado
+  no e-mail → 200 inválido "Você atingiu o limite de uso deste cupom."; e-mail diferente →
+  200 válido. Registro de teste removido do banco após a validação.
+
+### Lição
+Um `IS NOT NULL` aplicado a parâmetro — e não a coluna — é armadilha no PostgreSQL: o tipo do
+`NULL` não pode ser inferido. Consultas opcionais devem ser separadas e chamadas
+condicionalmente. Além disso, retorno silencioso no frontend é tão ruim quanto 500: sempre
+diga ao usuário o que falta para continuar.
