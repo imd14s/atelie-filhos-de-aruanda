@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { productService } from '../services/productService';
 import ProductCard from '../components/ProductCard';
 import FilterSidebar from '../components/FilterSidebar';
-import { flattenProducts, buildProductPath } from '../utils/productUtils';
+import { flattenProducts, buildProductPath, resolveProductSlug } from '../utils/productUtils';
 import SEO from '../components/SEO';
 import EmptyState from '../components/ui/EmptyState';
 import { Loader2, LayoutGrid } from 'lucide-react';
@@ -119,7 +119,7 @@ const ShopPage: React.FC = () => {
             "itemListElement": allProducts.map((product, index) => ({
                 "@type": "ListItem",
                 "position": index + 1,
-                "url": `${typeof window !== 'undefined' ? window.location.origin : 'https://mundodearuanda.com.br'}${buildProductPath(product.slug)}`
+                "url": `${typeof window !== 'undefined' ? window.location.origin : 'https://mundodearuanda.com.br'}${buildProductPath(resolveProductSlug(product))}`
             }))
         });
     }, [allProducts]);

@@ -6663,3 +6663,34 @@ No compose local, após `down && up`, imagens antigas voltavam a dar 404 (`Media
 
 ### Lição
 Nome de projeto fixo + bind relativo + múltiplos worktrees = banco compartilhado e arquivos espalhados. Se o modelo de produção usa bind relativo e o projeto roda em um local só, a garantia é operacional: **`docker compose -f docker-compose.local.yml` sempre a partir do mesmo diretório**. Para eliminar a classe de bug sem depender de disciplina, só mudando o modelo (volume nomeado ou pasta compartilhada fora dos worktrees) — o que foi explicitamente descartado para manter local idêntico ao prod.
+
+
+---
+
+## Fix - Links de produto sem slug e rotas ausentes na loja (2026-11-19)
+
+### Problema Identificado
+Ao abrir `http://localhost:5173/produto` a loja mostrava 404, e havia links expostos que apontavam para esse caminho sem slug. O link com slug (`/produto/vela-oxala-oxala-unico`) funcionava normalmente: a variante existe no banco e a API `/api/products/slug/{slug}` responde 200. O 404 era renderizado pelo React (Vite devolve 200 para qualquer caminho por causa do fallback SPA).
+
+### Causa Raiz
+1. A loja só declarava `/produto/:slug`; `buildProductPath()` retornava `/produto` quando não havia slug — justamente uma rota inexistente.
+2. O JSON-LD da loja usava `product.slug`, mas a listagem `/api/products` não devolve slug no produto-pai (só nas variantes), então todos os itens viravam `/produto`.
+3. O backend de favoritos devolve o favorito achatado com `product = null`; o frontend mapeado ficava com `slug = ''` e `variants = []`, e o clique no card navegava para `/produto`.
+4. E-mails usavam `/unsubscribe?token=` (rota da loja é `/cancelar-inscricao`) e o perfil navegava para `/login` após excluir a conta — ambas sem rota declarada.
+5. Fora do escopo deste fix (backend intocado): e-mail de queda de preço usa `/produto/{uuid}` e banners usam `/produto` quando a variante não tem slug.
+
+### Correção
+- **Rotas**: adicionadas `/produtos` (catálogo), `/produtos/:slug` (alias da página de produto), `/produto` → redireciona para `/produtos` e `/unsubscribe` → redireciona para `/cancelar-inscricao`, ambos preservando query/hash.
+- **Decisão de compatibilidade**: manter `/produto/:slug` como URL canônica gerada por sitemap, llms.txt, feed e cards; `/produtos/:slug` é alias. Assim links já indexados e testes existentes continuam válidos.
+- `resolveProductSlug(product)` extraído em `productUtils.ts` (slug da variante de capa quando o pai não traz slug) e usado no JSON-LD da loja e nos favoritos.
+- Favoritos: quando o backend não devolve o produto, o frontend busca o produto pelo ID para recuperar o slug da variante.
+- `ProfilePage`: após excluir a conta, navega para `/` em vez de `/login`.
+
+### Validação
+- `npm run typecheck`: limpo.
+- `npm run lint`: limpo.
+- Testes impactados: 8 suítes / 55 testes verdes.
+- Suíte completa da store: 73 suítes / 531 testes verdes.
+
+### Lição
+Quando uma rota canônica muda, é mais seguro **adicionar alias/redirecionamentos** do que trocar a URL gerada por todas as fontes de uma vez. Aqui o contrato antigo (`/produto/:slug`) foi preservado para não quebrar sitemap, llms.txt, Google Shopping e testes, enquanto a nova forma plural passou a existir sem custo de migração.
