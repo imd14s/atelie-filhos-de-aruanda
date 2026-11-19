@@ -62,6 +62,10 @@ public class PriceDropNotificationService {
 		}
 
 		String frontendUrl = configService.requireString("app.frontend-url");
+		// The store route is /produto/{variantSlug}, not /produto/{productId}.
+		// Without a valid slug, send the customer to the /produtos catalog.
+		String productSlug = mainVariant != null ? mainVariant.getSlug() : null;
+		String productPath = productSlug == null || productSlug.isBlank() ? "/produtos" : "/produto/" + productSlug;
 		Map<String, String> context = new HashMap<>();
 		context.put("product_name", title);
 		context.put("product_description", description != null ? description : "");
@@ -69,7 +73,7 @@ public class PriceDropNotificationService {
 		context.put("new_price", currentPrice.toString());
 		context.put("discount_percentage", discountPercentage);
 		context.put("product_image", getImageUrl(product.getMainImage()));
-		context.put("product_link", frontendUrl + "/produto/" + product.getId());
+		context.put("product_link", frontendUrl + productPath);
 		context.put("customer_name", "Cliente");
 		context.put("name", "Cliente");
 

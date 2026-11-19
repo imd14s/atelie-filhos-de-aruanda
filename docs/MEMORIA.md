@@ -6694,3 +6694,29 @@ Ao abrir `http://localhost:5173/produto` a loja mostrava 404, e havia links expo
 
 ### Lição
 Quando uma rota canônica muda, é mais seguro **adicionar alias/redirecionamentos** do que trocar a URL gerada por todas as fontes de uma vez. Aqui o contrato antigo (`/produto/:slug`) foi preservado para não quebrar sitemap, llms.txt, Google Shopping e testes, enquanto a nova forma plural passou a existir sem custo de migração.
+
+
+---
+
+## Fix - Links gerados pelo backend apontando para /produto inválido (2026-11-19)
+
+### Problema Identificado
+Mesmo depois do ajuste no store, duas saídas do backend ainda geravam links problemáticos:
+1. E-mail de queda de preço:montava `frontendUrl + "/produto/" + product.getId()`, usando o UUID interno do produto no lugar do slug da variante. O cliente clicava e caía em "Produto não encontrado".
+2. Banner do outdoor: quando a variante vinculada não tinha slug (ou não existia), o `linkUrl` virava `/produto`, sem slug.
+
+### Causa Raiz
+A loja publica produtos em `/produto/{variantSlug}`, mas esses dois pontos usavam identificadores diferentes: o e-mail usava o ID do produto-pai, e o banner usava um fallback vazio. O mesmo erro do feed do Google Shopping (corrigido em 2026-10-05) havia ficado desconhecido nesses dois serviços.
+
+### Correção
+- `PriceDropNotificationService`: monta o link com `mainVariant.getSlug()`; se não houver slug válido, usa `/produtos`.
+- `OutdoorBannerService`: fallback de variante sem slug mudou de `/produto` para `/produtos`.
+- Nenhuma mudança em `docker-compose.yml` ou em configuração.
+
+### Validação
+- `mvn -q -Dtest=PriceDropNotificationServiceTest,OutdoorBannerServiceDDTTest test`: 20 testes verdes (2 novos + 18 do outdoor).
+- `PriceDropNotificationServiceTest` é novo e cobre o link com slug e o fallback para catálogo.
+- `OutdoorBannerServiceDDTTest` ganhou o cenário O18 para variante sem slug.
+
+### Lição
+Redirect no frontend é rede de segurança, não correção. Quando um link é gerado no backend, ele precisa usar a mesma chave pública que a loja entende (slug da variante). Sem isso, o redirect evita o 404, mas o cliente ainda chega no lugar errado.

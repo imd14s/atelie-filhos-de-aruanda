@@ -254,7 +254,7 @@ public class OutdoorBannerService {
 		boolean externalLink;
 		if (banner.getLinkType() == OutdoorLinkType.VARIANT) {
 			String slug = variant == null ? null : variant.getSlug();
-			linkUrl = slug == null || slug.isBlank() ? "/produto" : "/produto/" + slug;
+			linkUrl = slug == null || slug.isBlank() ? "/produtos" : "/produto/" + slug;
 			externalLink = false;
 		} else {
 			linkUrl = banner.getCustomUrl();
