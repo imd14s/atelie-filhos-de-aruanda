@@ -894,9 +894,9 @@ const ProductPage: React.FC = () => {
           </div>
 
           <div className="flex-1 flex flex-col pt-4 lg:pt-0">
-            <div className="space-y-6">
-              <div className="flex flex-col gap-4">
-                <div className="flex justify-between items-start gap-4 order-0 md:order-none">
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-4 order-1 md:order-none">
+                <div className="flex justify-between items-start gap-4">
                   <h1 className="font-playfair text-3xl md:text-[40px] text-[var(--azul-profundo)] leading-tight font-medium">
                     {currentVariant?.name || product.name}
                   </h1>
@@ -936,7 +936,7 @@ const ProductPage: React.FC = () => {
                   const average = product.averageRating ?? 0;
                   const total = product.totalReviews ?? 0;
                   return (
-                    <div className="flex items-center gap-2 order-0 md:order-none">
+                    <div className="flex items-center gap-2">
                       {total > 0 ? (
                         <>
                           <span className="text-sm font-lato text-gray-500">
@@ -987,7 +987,7 @@ const ProductPage: React.FC = () => {
                   );
                 })()}
 
-                <div className="flex flex-col gap-1 mt-0 md:mt-6 order-1 md:order-none">
+                <div className="flex flex-col gap-1 mt-0 md:mt-6">
                   {hasDiscount && (
                     <span className="font-lato text-gray-400 line-through text-lg">
                       {new Intl.NumberFormat("pt-BR", {
