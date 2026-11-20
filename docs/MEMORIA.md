@@ -6836,3 +6836,32 @@ Não duplique botões escondidos por CSS no mobile: `data-testid` repetido quebr
 Reordene com `order` em um container flex e use variantes `md:` para manter o desktop intacto.
 Em swipe, sempre compare `|deltaX|` com `|deltaY|`; sem isso, rolagem vertical acaba trocando
 de foto. `touch-pan-y` deixa o navegador cuidar do scroll.
+
+---
+
+## Fix - Carrossel da Home vazava parte do card anterior (2026-11-19)
+
+### Problema Identificado
+Os cards do carrossel "Destaques do Ateliê" apareciam desalinhados, com sobra do card anterior
+e parte do próximo visível dentro da área visível.
+
+### Causa Raiz
+A trilha era deslocada com `translate3d(-index * slideWidth)`. Porém os slides estão em um flex
+com `gap-3 sm:gap-4`, então a distância real até o slide `index` é `index * (slideWidth + gap)`.
+O `slideWidthFor()` já desconta o gap da largura do card, mas o gap voltava a faltar no passo.
+Com 4 cards e gap 16px, o índice inicial 4 (clones) ficava 64px atrasado — exatamente a sobra
+visível. No mobile, 2 cards com gap 12px geravam 24px de atraso.
+
+### Correção
+`Carousel.tsx` agora calcula `slideStep = slideWidth + gapPx` e usa esse valor no `transform`.
+Largura dos cards e o limite `max-w-[280px]` do `ProductCard` **não** foram alterados (pedido do
+negócio: corrigir apenas o vazamento).
+
+### Validação
+- `npm run typecheck`, `npm run lint`.
+- `npx jest src/components/Carousel.test.tsx src/pages/Home.test.tsx`: 27 testes verdes.
+
+### Lição
+Quando um carrossel usa `gap` no flex, largura de slide e passo de translação são valores
+diferentes. Se a largura já vem com o gap descontado, some o gap de volta antes de multiplicar
+pelo índice — caso contrário o erro é cumulativo e cresce com o número de clones.
