@@ -50,6 +50,7 @@
 - **Tipografia:** Fontes modernas (`Playfair Display`, `Lato`).
 - **Feedback Visual (Toasts):** Devem possuir prioridade máxima (`z-index: 10000`).
 - **Indicadores de posição:** Use sempre `src/components/ui/PaginationDots.tsx` em carrosséis e galerias. Não crie novos contadores textuais "1 / N". Ver `docs/spec/ui-pagination-dots.md`.
+- **Cache de entrega:** HTML e rotas SPA com `no-cache`; `/assets/*` com `immutable`; navegações do Service Worker em `NetworkFirst`. Ver `docs/spec/frontend-asset-cache.md`.
 
 ### 2. Dinamismo e Reatividade
 - **Título de Produto:** Deve refletir exatamente a variante selecionada (evitar redundâncias).
@@ -60,6 +61,7 @@
 - **Semântica:** Uso rigoroso de HTML5 semântico para SEO e acessibilidade.
 - **Tolerância Zero para 'any':** Todo código deve ser rigorosamente tipado.
 - **Imagens de Capa:** Vídeos são permitidos na galeria, mas nunca como imagem de capa (`isCover`).
+- **Resiliência de chunk:** O `ErrorBoundary` global captura falhas de lazy import, remove Service Workers obsoletos e recarrega no máximo uma vez a cada 60s.
 
 ## 🔄 Fluxo Obrigatório para Nova Feature (Exemplo: "Página de Promoções")
 1. Defina a interface em `src/types/marketing.ts` (espelhando o DTO do Java).

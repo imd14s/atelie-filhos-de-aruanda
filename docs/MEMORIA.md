@@ -6919,3 +6919,50 @@ para `tone="light"` exige autorização para alterar esse teste.
 ### Lição
 Centralizar o indicador evita divergência visual entre carrossel e galeria. A contagem deve
 usar itens reais (`length`), nunca clones ou índices internos da trilha.
+
+---
+
+## Fix - Tela branca intermitente por chunk antigo após deploy (2026-11-20)
+
+### Sintoma
+Ao alternar entre produtos, a tela às vezes ficava branca. O console mostrava
+`Failed to load module script: Expected a JavaScript-or-Wasm module script but the server
+responded with a MIME type of "text/html"` para `EmptyState-CERDJMiV.js` e
+`ShopPage-D5gifGnl.js`, seguido de `Failed to fetch dynamically imported module`.
+
+### Causa Raiz
+Um `index.html` antigo, servido pelo cache do Service Worker, referenciava chunks com hash que
+já não existiam no servidor. O fallback de SPA respondeu HTML para essas URLs `.js`; o
+`import()` dinâmico rejeitou o módulo. Sem ErrorBoundary, a exceção derrubava toda a árvore React.
+Não era loop de API: as requisições estavam normais.
+
+### Correção
+- `store/src/components/ErrorBoundary.tsx` + `main.tsx`: fallback visual e recuperação única por
+  janela de 60s, descartando Service Workers antigos e recarregando com `__chunk_retry=1`.
+- `store/vite.config.ts`: navegações em `NetworkFirst` (`store-html`); HTML em cache apenas offline;
+  `skipWaiting`, `clientsClaim` e `cleanupOutdatedCaches` habilitados. Removido o
+  `navigateFallback: 'index.html'` como resposta primária.
+- `store/vercel.json` e `store/Dockerfile`: `no-cache` para HTML/rotas SPA e `immutable` para
+  `/assets/*`.
+- `store/src/utils/imageUtils.ts`: `getImageUrl()` promove `http://` para `https://` em páginas
+  HTTPS, preservando localhost.
+
+### Validação
+- `npm run typecheck`, `npm run lint`, `npm run build`.
+- `npm test -- --runInBand`: 73 suítes / 531 testes verdes.
+- `dist/sw.js` contém a rota `store-html`.
+
+### Observações relacionadas
+- `ERR_BLOCKED_BY_CLIENT` nos pixels do Google Ads é bloqueador do visitante, não bug da aplicação.
+- O aviso de Mixed Content era real; a normalização cobre mídias vindas do backend. A URL exata
+  do aviso ainda não foi capturada.
+- O `tiba` defasado do evento `view_item` continua como melhoria opcional (depende do título do
+  documento atualizado pelo Helmet).
+
+### Lição
+Tela branca após deploy nem sempre é erro de API. Quando o console aponta `text/html` para um
+`.js` com hash, procure HTML e chunk dessincronizados antes de investigar axios/efeitos. Cache de
+HTML deve ser network-first; cache de asset com hash pode ser immutable.
+
+### Documentação
+Spec: `docs/spec/frontend-asset-cache.md` (referenciada em `MASTER_INDEX.md` e `MAP_STORE.md`).
