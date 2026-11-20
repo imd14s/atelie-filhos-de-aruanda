@@ -31,6 +31,7 @@ import { useSwipeGallery } from "../hooks/useSwipeGallery";
 import analyticsService from "../services/analyticsService";
 import ReviewSection from "../components/ReviewSection";
 import Button from "../components/ui/Button";
+import PaginationDots from "../components/ui/PaginationDots";
 import Spinner from "../components/ui/Spinner";
 import ProductPaymentBox from "../components/product/ProductPaymentBox";
 import ShippingCalculator from "../components/product/ShippingCalculator";
@@ -873,16 +874,6 @@ const ProductPage: React.FC = () => {
                   </div>
                 )}
 
-                {variantMedias.length > 1 && (
-                  <span
-                    data-testid="gallery-counter"
-                    aria-live="polite"
-                    className="md:hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-10 rounded-full bg-[var(--azul-profundo)]/85 px-3 py-1 font-lato text-[10px] font-bold uppercase tracking-[0.2em] text-white shadow-sm"
-                  >
-                    {Math.max(lightboxIndex + 1, 1)} / {variantMedias.length}
-                  </span>
-                )}
-
                 <button
                   onClick={() => setIsLightboxOpen(true)}
                   className="absolute bottom-4 right-4 bg-white/80 p-2 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
@@ -894,6 +885,17 @@ const ProductPage: React.FC = () => {
                   />
                 </button>
               </div>
+
+              {variantMedias.length > 1 && (
+                <PaginationDots
+                  total={variantMedias.length}
+                  activeIndex={Math.max(lightboxIndex, 0)}
+                  onSelect={showLightboxMediaAt}
+                  label="foto"
+                  testIdPrefix="gallery"
+                  className="mt-4 md:hidden"
+                />
+              )}
             </div>
           </div>
 

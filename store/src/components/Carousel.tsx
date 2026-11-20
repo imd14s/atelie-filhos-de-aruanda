@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ProductCard from "./ProductCard";
+import PaginationDots from "./ui/PaginationDots";
 import { Product } from "../types";
 import {
   carouselGapFor,
@@ -217,29 +218,14 @@ const Carousel: React.FC<CarouselProps> = ({
       )}
 
       {canLoop && (
-        <div
-          data-testid="carousel-dots"
-          className="mt-5 flex items-center justify-center gap-1.5 sm:hidden"
-        >
-          {products.map((_product, dotIndex) => {
-            const isActive = activeDot === dotIndex;
-            return (
-              <button
-                key={dotIndex}
-                type="button"
-                onClick={() => goToDot(dotIndex)}
-                aria-label={`Ir para o slide ${dotIndex + 1}`}
-                aria-current={isActive ? "true" : undefined}
-                data-testid={`carousel-dot-${dotIndex}`}
-                className={`h-1.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dourado-suave)] focus-visible:ring-offset-2 ${
-                  isActive
-                    ? "w-5 bg-[var(--azul-profundo)]"
-                    : "w-1.5 bg-[var(--azul-profundo)]/25"
-                }`}
-              />
-            );
-          })}
-        </div>
+        <PaginationDots
+          total={length}
+          activeIndex={activeDot}
+          onSelect={goToDot}
+          label="slide"
+          testIdPrefix="carousel"
+          className="mt-5 sm:hidden"
+        />
       )}
     </div>
   );
