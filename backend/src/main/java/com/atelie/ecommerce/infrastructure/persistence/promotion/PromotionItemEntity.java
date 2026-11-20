@@ -8,13 +8,15 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 /**
  * Entidade JPA da tabela {@code promotion_items}: uma variante escolhida para
  * um carrossel de promoção, com sua posição de exibição.
  */
 @Entity
-@Table(name = "promotion_items")
+@Table(name = "promotion_items", uniqueConstraints = @UniqueConstraint(
+		name = "uq_promotion_item_variant", columnNames = { "promotion_id", "variant_id" }))
 public class PromotionItemEntity {
 
 	@Id
