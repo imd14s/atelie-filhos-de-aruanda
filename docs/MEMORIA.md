@@ -6811,6 +6811,9 @@ quantidade → botões.
   pagamento/frete `order-3`.
 - Os selos de "Frete Grátis / Seguro / 7 Dias Devolução" foram removidos da página do produto
   (pedido do negócio); os ícones `Truck` e `ShieldCheck` saíram dos imports.
+- Espaço entre galeria e detalhes reduzido pela metade no mobile: `gap-12` → `gap-6` no
+  `article` e `pt-4` → `pt-2` na coluna de detalhes. `lg:gap-12 xl:gap-24` e `lg:pt-0`
+  preservam o desktop.
 - Botões e botão de WhatsApp com altura, fonte, tracking e ícone reduzidos no mobile, voltando
   aos valores originais em `md:` (48px/13px no mobile; 58px/20px no desktop).
 
