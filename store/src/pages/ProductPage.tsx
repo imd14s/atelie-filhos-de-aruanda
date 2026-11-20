@@ -1103,7 +1103,7 @@ const ProductPage: React.FC = () => {
                   );
 
                   return (
-                    <div className="py-5 border-y border-gray-100 space-y-3 order-4 md:order-none">
+                    <div className="py-5 border-y border-gray-100 space-y-3 order-0 md:order-none">
                       {Object.keys(selectedOptions).length > 0 && (
                         <p className="font-lato text-sm text-gray-700">
                           {Object.entries(selectedOptions).map(
