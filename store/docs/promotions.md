@@ -62,21 +62,25 @@ endpoints públicos em `src/services/api.ts` (o cliente não anexa token a essas
 | Rota | Página | Fonte |
 |------|--------|-------|
 | `/destaques` | `HighlightsPage` | `productService.getHomeHighlights()` |
+| `/promocao` | `PromotionsIndexPage` | `promotionService.getPromotions()` |
 | `/promocao/:slug` | `PromotionPage` | `promotionService.getPromotionBySlug(slug)` |
 
 `PromotionPage` usa `useParams`, trata promoção inexistente com o estado `promotion-not-found` e
-`noIndex` nas meta tags. O `Breadcrumbs` ganhou os rótulos amigáveis `destaques` e `promocao`.
+`noIndex` nas meta tags. `PromotionsIndexPage` chama `getPromotions()`, achata as variantes na ordem da
+curadoria e remove duplicatas por `parentVariantId`. O `Breadcrumbs` ganhou os rótulos amigáveis
+`destaques` e `promocao`.
 
 ## SEO
 
 - `SEO` com título/descrição próprios e URL canônica estática/dinâmica.
-- `api/_lib/generate-sitemap.ts`: inclui `/destaques` e uma entrada `/promocao/{slug}` por promoção
+- `api/_lib/generate-sitemap.ts`: inclui `/destaques`, `/promocao` e uma entrada `/promocao/{slug}` por promoção
   devolvida por `GET /api/home/promotions` (`fetchJson` já tolera falha silenciosa).
 
 ## Garantia de Qualidade
 
 - `promotionService.test.ts` (S01–S04): normalização, endpoint usado, resposta vazia/inválida e 404.
-- `PromotionPages.test.tsx` (P01–P03): página de destaques, página da promoção e estado "não encontrada".
+- `PromotionPages.test.tsx` (P01–P05): destaques, página da promoção, estado "não encontrada",
+  vitrine `/promocao` com dedupe e estado vazio.
 - `Home.test.tsx` (H05–H08): carrosséis na ordem, títulos linkados e ausência de promoções removidas/vazias.
 
 Comando: `npm test -- --runInBand` (75 suítes, 542 testes) + `npm run typecheck` + `npm run lint`.

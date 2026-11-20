@@ -129,6 +129,9 @@ Resposta:
 6. Excluir uma promoção remove seus itens por cascata; excluir uma variante remove apenas o item.
 7. O título "Destaques do Ateliê" leva a `/destaques`; o título de cada promoção leva a
    `/promocao/{slug}`.
+8. A rota `/promocao` é uma vitrine única com **todas as variantes** presentes em promoções, na ordem
+   curada (promoção por promoção, item por item). Variantes repetidas em mais de uma promoção aparecem
+   uma única vez.
 
 ## Validação
 
@@ -136,5 +139,5 @@ Resposta:
   integração das APIs (contrato HTTP e RBAC ADMIN).
 - Dashboard: testes da tela de listagem, criação, renomeação, adição/remoção de variantes,
   exclusão e reordenação por setas/drag.
-- Store: testes do serviço público, das páginas `/destaques` e `/promocao/:slug` e da Home com
-  promoções, sem promoções e com os títulos linkados.
+- Store: testes do serviço público, das páginas `/destaques`, `/promocao` e `/promocao/:slug` e da
+  Home com promoções, sem promoções e com os títulos linkados.

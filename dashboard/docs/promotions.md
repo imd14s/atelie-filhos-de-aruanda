@@ -51,7 +51,9 @@ A página mantém `promotions`, `draggedIndex`, `createOpen/newName`, `editingPr
 resposta do servidor, evitando estado divergente.
 
 - Clicar na linha abre o editor: campo de título + "Salvar nome" e lista de produtos do carrossel.
-- Adicionar/remover variante chama `replaceItems` imediatamente com a nova ordem de ids.
+- Adicionar/remover variante chama `replaceItems` imediatamente com a nova ordem de ids. Um ref
+  `savingItemsRef` bloqueia gravações concorrentes enquanto a requisição está pendente, e os botões
+  ficam desabilitados durante o salvamento.
 - Setas e drag chamam `reorder` com a nova sequência de ids.
 - Exclusão pede confirmação via `window.confirm`.
 
@@ -62,9 +64,10 @@ botões nem modais. Layout mobile-first: colunas empilhadas em telas pequenas e 
 
 ## Garantia de Qualidade
 
-`PromotionsPage.test.tsx` (8 cenários R01–R08) cobre: listagem ordenada, criação pelo nome,
+`PromotionsPage.test.tsx` (10 cenários R01–R10) cobre: listagem ordenada, criação pelo nome,
 renomeação preservando slug, adição e remoção de variantes, exclusão, reordenação por seta e por
-drag. O serviço é mockado; a página nunca recebe dados diretamente da API.
+drag, bloqueio de gravação concorrente e exibição da mensagem de erro. `PromotionService.test.ts`
+(S01–S03) cobre a extração da mensagem do corpo HTTP, de `Error` comuns e o fallback.
 
 ## Variáveis de Ambiente
 

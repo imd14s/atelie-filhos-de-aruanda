@@ -84,7 +84,9 @@ Não há flag `ativo`: a visibilidade é calculada a partir dos itens e do estad
 - `reorder`: deduplica ids, rejeita ids desconhecidos **antes** de gravar e mantém no fim as
   promoções não informadas.
 - `replaceItems`: valida todas as variantes **antes** de apagar a seleção anterior (404 atômico),
-  deduplica e renumera posições.
+  deduplica e renumera posições. A remoção usa `DELETE` em lote (`@Modifying`, `flushAutomatically`,
+  `clearAutomatically`) para executar no banco antes dos inserts — uma exclusão derivada do Spring Data
+  só marca entidades para remoção e o Hibernate grava os inserts primeiro, gerando 409 na chave única.
 - `listPromotions(false)` descarta promoções sem itens ativos; `listPromotions(true)` mantém tudo.
 
 ## Garantia de Qualidade
@@ -96,6 +98,10 @@ slug (inclusive promoção vazia → 404).
 
 `PromotionControllerIntegrationTest` cobre 13 cenários CF01–CF13: contrato público e admin, 401,
 403 CUSTOMER, validação 422, criação, renomeação, exclusão, reordenação, itens e candidatas.
+
+`PromotionItemReplacementRepositoryTest` (P01–P04) usa `@DataJpaTest` com a chave única declarada
+também na entidade JPA e cobre adicionar 2ª/3ª variante, trocar variante e esvaziar a seleção sem
+violar `uq_promotion_item_variant`.
 
 ## Variáveis de Ambiente
 

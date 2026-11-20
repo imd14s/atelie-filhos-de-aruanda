@@ -7010,3 +7010,46 @@ Spec: `docs/spec/frontend-asset-cache.md` (referenciada em `MASTER_INDEX.md` e `
 ### Documentação
 Spec: `docs/spec/promotions.md`; detalhes em `backend/docs/promotions.md`,
 `dashboard/docs/promotions.md` e `store/docs/promotions.md` (todos em `MASTER_INDEX.md`).
+
+---
+
+## Fix - 409 ao adicionar variantes em promoções e vitrine /promocao (2026-11-20)
+
+### Sintoma
+Ao adicionar a segunda variante em uma promoção pelo painel, `PUT /api/admin/promotions/{id}/items`
+devolvia **409 Conflict**. A primeira variante entrava normalmente; a URL `/promocao` caía no 404.
+
+### Causa Raiz
+`JpaPromotionItemRepository.deleteByPromotionId` era um **delete derivado** do Spring Data: ele apenas
+marca as entidades para remoção na fila do Hibernate. No mesmo flush, os `INSERT`s da nova seleção são
+executados **antes** dos `DELETE`s. Como a migration `V15` cria `UNIQUE (promotion_id, variant_id)`, o
+insert da variante mantida batia na linha antiga ainda presente → `DataIntegrityViolationException` → 409.
+
+O perfil de teste (`application-test.yml`) usa `ddl-auto: create` com Flyway desabilitado, então a
+chave única **não existia no H2** e nenhum teste reproduzia o bug. A entidade JPA também não declarava
+a constraint — mesma armadilha já documentada para `idx_product_media_cover`.
+
+### Solução
+- `PromotionItemEntity`: declarar `@UniqueConstraint(name = "uq_promotion_item_variant", ...)` para o
+  schema de teste espelhar a migration de produção.
+- `JpaPromotionItemRepository.deleteByPromotionId`: virar `@Modifying(flushAutomatically = true,
+  clearAutomatically = true) @Query("delete from PromotionItemEntity ...")`. O DELETE em lote vai ao
+  banco imediatamente, antes dos inserts.
+- `PromotionItemReplacementRepositoryTest` (P01–P04, `@DataJpaTest`): DDT que adiciona 2ª/3ª variante,
+  troca e esvazia a seleção com banco real — fase vermelha reproduziu exatamente a violação da chave.
+- Dashboard: `savingItemsRef` + `savingItems` bloqueiam cliques repetidos e desabilitam os botões;
+  `PromotionService.replaceItems` extrai `response.data.message` e lança `Error` com a mensagem real,
+  exibida no toast.
+- Store: nova rota `/promocao` (`PromotionsIndexPage`) com uma única vitrine de todas as variantes das
+  promoções, deduplicadas por `parentVariantId`, na ordem da curadoria. Incluída no sitemap e no
+  breadcrumb "Promoções".
+
+### Lição Aprendida
+Toda chave única de uma migration precisa estar também no `@Entity` correspondente — caso contrário
+os testes com H2/ddl-auto não a enxergam e bugs de ordem de flush (INSERT antes de DELETE) passam
+batidos. Para substituição de coleção com chave única, prefira `DELETE` em lote `@Modifying` a delete
+derivado. Além disso, quando o serviço é mockado na página, o mock deve respeitar o contrato real
+(`Error` com mensagem), senão o teste da UI não valida a mensagem do backend.
+
+### Validação
+Backend 35 testes, dashboard 13, store 17; `typecheck` e `lint` verdes nos três projetos.
