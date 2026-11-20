@@ -15,8 +15,6 @@ import Breadcrumbs from "../components/Breadcrumbs";
 import { useFavorites } from "../context/FavoritesContext";
 import {
   ShoppingBag,
-  ShieldCheck,
-  Truck,
   ChevronLeft,
   ChevronRight,
   Play,
@@ -1298,26 +1296,6 @@ const ProductPage: React.FC = () => {
                       </Button>
                     </>
                   )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-8 mt-4 order-5 md:order-none">
-                <div className="flex items-center gap-3 p-3 bg-white border border-gray-50 rounded-sm">
-                  <Truck size={18} className="text-[#C9A24D]" />
-                  <span className="text-[10px] uppercase font-lato tracking-widest text-[var(--azul-profundo)]/80">
-                    Frete Grátis
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 p-3 bg-white border border-gray-50 rounded-sm">
-                  <ShieldCheck size={18} className="text-[#C9A24D]" />
-                  <span className="text-[10px] uppercase font-lato tracking-widest text-[var(--azul-profundo)]/80">
-                    Seguro
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 p-3 bg-white border border-gray-50 rounded-sm">
-                  <span className="text-[10px] uppercase font-lato tracking-widest text-[var(--azul-profundo)]/80">
-                    7 Dias Devolução
-                  </span>
                 </div>
               </div>
             </div>
