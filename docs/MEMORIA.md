@@ -6806,9 +6806,9 @@ quantidade → botões.
 ### Correção
 - O container comum de **todos** os blocos (`space-y-6`) virou `flex flex-col gap-6`. O
   container interno de título/preço virou `flex flex-col gap-4`.
-- Ordem aplicada **somente no mobile** (`md:order-none` restaura o desktop): título/avaliação/
-  preço `order-1`, quantidade + botões `order-2`, pagamento/frete `order-3`, variantes
-  `order-4`, benefícios `order-5`.
+- Ordem aplicada **somente no mobile** (`md:order-none` restaura o desktop): variantes
+  `order-0` (acima do título), título/avaliação/preço `order-1`, quantidade + botões `order-2`,
+  pagamento/frete `order-3`, benefícios `order-5`.
 - Botões e botão de WhatsApp com altura, fonte, tracking e ícone reduzidos no mobile, voltando
   aos valores originais em `md:` (48px/13px no mobile; 58px/20px no desktop).
 
