@@ -16,6 +16,7 @@ import { ShippingPage } from './pages/settings/ShippingPage';
 import { PaymentPage } from './pages/settings/PaymentPage';
 import { CouponList } from './pages/marketing/CouponList';
 import { OutdoorPage } from './pages/marketing/OutdoorPage';
+import { PromotionsPage } from './pages/marketing/PromotionsPage';
 import { CampaignsPage } from './pages/marketing/CampaignsPage';
 import { AbandonedCartPage } from './pages/marketing/AbandonedCartPage';
 import { ProductForm } from './pages/products/ProductForm';
@@ -69,6 +70,7 @@ return (
   {/* Marketing */}
   <Route path="/marketing/coupons" element={<CouponList />} />
   <Route path="/marketing/outdoor" element={<OutdoorPage />} />
+  <Route path="/marketing/promotions" element={<PromotionsPage />} />
   <Route path="/marketing/campaigns" element={<CampaignsPage />} />
   <Route path="/marketing/abandoned-cart" element={<AbandonedCartPage />} />
   <Route path="/marketing/email" element={<EmailMarketingHub />} />

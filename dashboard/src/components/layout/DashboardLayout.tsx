@@ -59,6 +59,7 @@ export function DashboardLayout() {
         { icon: Icons.Heart, label: 'Ranking de Favoritos', path: '/marketing/favorites' },
         { icon: Ticket, label: 'Cupons', path: '/marketing/coupons' },
         { icon: Icons.Image, label: 'Outdoor', path: '/marketing/outdoor' },
+        { icon: Icons.Sparkles, label: 'Promoções', path: '/marketing/promotions' },
         { icon: Mail, label: 'Recuperação', path: '/marketing/abandoned-cart' },
         { icon: Bell, label: 'Notificações da Equipe', path: '/marketing/staff-notifications' },
       ]
