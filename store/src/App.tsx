@@ -25,6 +25,7 @@ import { hasConsent, syncConsentModeFromStorage, CONSENT_CHANGED_EVENT } from ".
 const Home = lazy(() => import("./pages/Home"));
 const HighlightsPage = lazy(() => import("./pages/HighlightsPage"));
 const PromotionPage = lazy(() => import("./pages/PromotionPage"));
+const PromotionsIndexPage = lazy(() => import("./pages/PromotionsIndexPage"));
 const BuscarPage = lazy(() => import("./pages/SearchPage"));
 const CategoryPage = lazy(() => import("./pages/CategoryPage"));
 const ProductPage = lazy(() => import("./pages/ProductPage"));
@@ -118,6 +119,7 @@ const AppContent: React.FC = () => {
             <Route path="/unsubscribe" element={<LegacyRouteRedirect to="/cancelar-inscricao" />} />
             <Route path="/buscar" element={<BuscarPage />} />
             <Route path="/destaques" element={<HighlightsPage />} />
+            <Route path="/promocao" element={<PromotionsIndexPage />} />
             <Route path="/promocao/:slug" element={<PromotionPage />} />
             <Route path="/sobre" element={<SobrePage />} />
             <Route path="/etica" element={<EticaPage />} />

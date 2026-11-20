@@ -83,6 +83,7 @@ export async function generateSitemapXml(): Promise<string> {
   addUrl('/assinaturas', 0.8, EnumChangefreq.WEEKLY, today);
   addUrl('/blog', 0.7, EnumChangefreq.WEEKLY, today);
   addUrl('/destaques', 0.7, EnumChangefreq.DAILY, today);
+  addUrl('/promocao', 0.7, EnumChangefreq.DAILY, today);
   addUrl('/sobre', 0.7, EnumChangefreq.MONTHLY);
   addUrl('/etica', 0.7, EnumChangefreq.MONTHLY);
   addUrl('/faq', 0.7, EnumChangefreq.MONTHLY);

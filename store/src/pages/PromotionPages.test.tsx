@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "../test-utils";
 import { HighlightsPage } from "./HighlightsPage";
 import { PromotionPage } from "./PromotionPage";
+import { PromotionsIndexPage } from "./PromotionsIndexPage";
 import api from "../services/api";
 import type { RawHomeHighlight } from "../services/productService";
 
@@ -81,6 +82,60 @@ describe("Páginas de promoção e destaques", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("promotion-not-found")).toBeInTheDocument();
+    });
+  });
+
+  it("P04: /promocao reúne todas as variantes das promoções em uma única vitrine", async () => {
+    const secondItem: RawHomeHighlight = {
+      ...rawItem,
+      variantId: "var-2",
+      productId: "prod-2",
+      title: "Vela Branca",
+      slug: "vela-branca",
+    };
+    mockedApi.get.mockImplementation((url: string) => {
+      if (url === "/home/promotions") {
+        return Promise.resolve({
+          data: [
+            {
+              id: "promo-1",
+              name: "Promoção de Velas",
+              slug: "promocao-de-velas",
+              position: 0,
+              items: [rawItem],
+            },
+            {
+              id: "promo-2",
+              name: "Kit Inverno",
+              slug: "kit-inverno",
+              position: 1,
+              items: [secondItem, rawItem],
+            },
+          ],
+        }) as never;
+      }
+      return Promise.resolve({ data: [] }) as never;
+    });
+
+    render(<PromotionsIndexPage />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("carousel")).toHaveTextContent("Vela Vermelha");
+    });
+    expect(screen.getByTestId("carousel")).toHaveTextContent("Vela Branca");
+    expect(screen.getAllByText("Vela Vermelha")).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: "Promoções" })).toBeInTheDocument();
+  });
+
+  it("P05: /promocao sem variantes mostra estado vazio", async () => {
+    mockedApi.get.mockResolvedValue({ data: [] }) as never;
+
+    render(<PromotionsIndexPage />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("promotion-collection")).toHaveTextContent(
+        "Nenhum produto disponível nesta seleção no momento."
+      );
     });
   });
 });
