@@ -27,6 +27,7 @@ import { getImageUrl, resolveMainMedia, isVideoUrl } from "../utils/imageUtils";
 import { stripHtml } from "../utils/stringUtils";
 import { trackViewItem, trackAddToCart } from "../utils/gtag";
 import { usePayment } from "../context/PaymentContext";
+import { useSwipeGallery } from "../hooks/useSwipeGallery";
 import analyticsService from "../services/analyticsService";
 import ReviewSection from "../components/ReviewSection";
 import Button from "../components/ui/Button";
@@ -570,6 +571,9 @@ const ProductPage: React.FC = () => {
     showLightboxMediaAt(lightboxIndex - 1);
   }, [showLightboxMediaAt, lightboxIndex]);
 
+  // Galeria principal: mesmo gesto de arrastar do lightbox, sem duplicar a lógica.
+  const gallerySwipe = useSwipeGallery(goToNextImage, goToPrevImage);
+
   /**
    * Aplica zoom com a roda do mouse no lightbox: rolar para cima amplia, para
    * baixo reduz, dentro de [LIGHTBOX_MIN_ZOOM, LIGHTBOX_MAX_ZOOM]. Ao voltar a
@@ -835,7 +839,11 @@ const ProductPage: React.FC = () => {
             )}
 
             <div className="flex-1 relative group cursor-crosshair">
-              <div className="aspect-[4/5] bg-white overflow-hidden shadow-sm relative rounded-sm">
+              <div
+                className="aspect-[4/5] bg-white overflow-hidden shadow-sm relative rounded-sm touch-pan-y select-none"
+                onTouchStart={gallerySwipe.onTouchStart}
+                onTouchEnd={gallerySwipe.onTouchEnd}
+              >
                 {renderMedia(mainMedia, true)}
 
                 {zoomPos.show && !isVideoUrl(mainMedia) && mainMedia && (
@@ -865,6 +873,16 @@ const ProductPage: React.FC = () => {
                   </div>
                 )}
 
+                {variantMedias.length > 1 && (
+                  <span
+                    data-testid="gallery-counter"
+                    aria-live="polite"
+                    className="md:hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-10 rounded-full bg-[var(--azul-profundo)]/85 px-3 py-1 font-lato text-[10px] font-bold uppercase tracking-[0.2em] text-white shadow-sm"
+                  >
+                    {Math.max(lightboxIndex + 1, 1)} / {variantMedias.length}
+                  </span>
+                )}
+
                 <button
                   onClick={() => setIsLightboxOpen(true)}
                   className="absolute bottom-4 right-4 bg-white/80 p-2 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
@@ -875,18 +893,6 @@ const ProductPage: React.FC = () => {
                     className="text-[var(--azul-profundo)]"
                   />
                 </button>
-              </div>
-
-              <div className="flex md:hidden flex-row gap-2 mt-4 overflow-x-auto pb-2 scrollbar-hide">
-                {variantMedias.map((image, index) => (
-                  <div
-                    key={index}
-                    onClick={() => setMainMedia(image)}
-                    className={`aspect-square w-16 bg-white shrink-0 overflow-hidden shadow-sm transition-all relative rounded-sm cursor-pointer ${mainMedia === image ? "ring-2 ring-[var(--dourado-suave)]" : "opacity-60"}`}
-                  >
-                    {renderMedia(image, false)}
-                  </div>
-                ))}
               </div>
             </div>
           </div>
