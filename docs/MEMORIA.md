@@ -6865,3 +6865,25 @@ negócio: corrigir apenas o vazamento).
 Quando um carrossel usa `gap` no flex, largura de slide e passo de translação são valores
 diferentes. Se a largura já vem com o gap descontado, some o gap de volta antes de multiplicar
 pelo índice — caso contrário o erro é cumulativo e cresce com o número de clones.
+
+---
+
+## Ajuste - Setas ocultas e bolhas de paginação no carrossel mobile (2026-11-19)
+
+### Mudança
+- Setas receberam `max-sm:hidden`: abaixo de 640px a navegação é só por swipe.
+- Container externo passou a `px-6 max-sm:px-0 sm:px-14`. A margem até a borda da tela caiu de
+  40px (16px do `px-4` da Home + 24px do `px-6`) para **16px no mobile**, sem perder o respiro
+  das setas no desktop.
+- Bolhas abaixo da trilha (`sm:hidden`), uma por produto real, com a ativa em azul-profundo
+  mais larga e as demais em opacidade 25%. Clique chama `goToDot()`, que mantém o mesmo lock de
+  animação das setas. `aria-label` e `aria-current` inclusos.
+
+### Validação
+- `npm run typecheck`, `npm run lint`.
+- `npx jest src/components/Carousel.test.tsx src/pages/Home.test.tsx`: 27 testes verdes.
+
+### Lição
+Para reduzir padding sem quebrar teste que verifica classes literais, mantenha `px-6 sm:px-14`
+e adicione `max-sm:px-0`: a variante vem depois no CSS gerado e sobrescreve só no mobile.
+Paginação deve representar produtos reais (`length`), não clones nem posições da trilha.
