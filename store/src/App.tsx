@@ -23,6 +23,8 @@ import { hasConsent, syncConsentModeFromStorage, CONSENT_CHANGED_EVENT } from ".
 
 // Carregamento Preguiçoso (Lazy Loading) das Páginas
 const Home = lazy(() => import("./pages/Home"));
+const HighlightsPage = lazy(() => import("./pages/HighlightsPage"));
+const PromotionPage = lazy(() => import("./pages/PromotionPage"));
 const BuscarPage = lazy(() => import("./pages/SearchPage"));
 const CategoryPage = lazy(() => import("./pages/CategoryPage"));
 const ProductPage = lazy(() => import("./pages/ProductPage"));
@@ -115,6 +117,8 @@ const AppContent: React.FC = () => {
             {/* Links de e-mail usam /unsubscribe; a página é /cancelar-inscricao */}
             <Route path="/unsubscribe" element={<LegacyRouteRedirect to="/cancelar-inscricao" />} />
             <Route path="/buscar" element={<BuscarPage />} />
+            <Route path="/destaques" element={<HighlightsPage />} />
+            <Route path="/promocao/:slug" element={<PromotionPage />} />
             <Route path="/sobre" element={<SobrePage />} />
             <Route path="/etica" element={<EticaPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />

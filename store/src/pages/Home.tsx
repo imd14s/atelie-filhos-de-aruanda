@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import Hero from "../components/Hero";
 import OutdoorCarousel from "../components/OutdoorCarousel";
@@ -7,6 +7,8 @@ import Carousel from "../components/Carousel";
 import BlogCarousel from "../components/BlogCarousel";
 import SEO from "../components/SEO";
 import { productService } from "../services/productService";
+import { promotionService } from "../services/promotionService";
+import type { HomePromotion } from "../services/promotionService";
 import { BlogService, BlogPost, BlogCategory } from "../services/blog.service";
 import marketingService from "../services/marketingService";
 import { Product } from "../types";
@@ -20,6 +22,8 @@ const Home: React.FC = () => {
   const [blogCategories, setBlogCategories] = useState<BlogCategory[]>([]);
   const [loadingPosts, setLoadingPosts] = useState<boolean>(true);
   const [outdoorBanners, setOutdoorBanners] = useState<OutdoorBanner[]>([]);
+  const [promotions, setPromotions] = useState<HomePromotion[]>([]);
+  const [loadingPromotions, setLoadingPromotions] = useState(true);
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -44,6 +48,19 @@ const Home: React.FC = () => {
       }
     };
     loadOutdoor();
+  }, []);
+
+  useEffect(() => {
+    const loadPromotions = async () => {
+      try {
+        setPromotions(await promotionService.getPromotions());
+      } catch (error) {
+        console.error("Erro ao carregar as promoções:", error);
+      } finally {
+        setLoadingPromotions(false);
+      }
+    };
+    loadPromotions();
   }, []);
 
   useEffect(() => {
@@ -121,9 +138,13 @@ const Home: React.FC = () => {
           className="bg-white py-24 border-y border-[var(--azul-profundo)]/5"
         >
           <div className="max-w-7xl mx-auto px-4">
-            <h2 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-16 text-center">
-              Destaques do Ateliê
-            </h2>
+            <Link
+              to="/destaques"
+              data-testid="highlights-title"
+              className="block mb-16 text-center hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dourado-suave)]"
+            >
+              <h2 className="font-playfair text-4xl text-[var(--azul-profundo)]">Destaques do Ateliê</h2>
+            </Link>
             {loading ? (
               <div className="flex justify-center py-20">
                 <Loader2
@@ -137,6 +158,26 @@ const Home: React.FC = () => {
           </div>
         </section>
       )}
+
+      {!loadingPromotions &&
+        promotions.map((promotion) => (
+          <section
+            key={promotion.id}
+            data-testid={`promotion-section-${promotion.slug}`}
+            className="bg-[var(--branco-off-white)] py-24"
+          >
+            <div className="max-w-7xl mx-auto px-4">
+              <Link
+                to={`/promocao/${promotion.slug}`}
+                data-testid={`promotion-title-${promotion.slug}`}
+                className="block mb-16 text-center hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dourado-suave)]"
+              >
+                <h2 className="font-playfair text-4xl text-[var(--azul-profundo)]">{promotion.name}</h2>
+              </Link>
+              <Carousel products={promotion.products} />
+            </div>
+          </section>
+        ))}
 
       {(loadingPosts || latestPosts.length > 0) && (
         <section

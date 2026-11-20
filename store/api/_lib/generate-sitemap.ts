@@ -30,6 +30,10 @@ interface ApiSubscriptionPlan {
   id: string;
 }
 
+interface ApiPromotion {
+  slug: string;
+}
+
 interface PaginatedResponse<T> {
   content: T[];
   totalPages: number;
@@ -78,6 +82,7 @@ export async function generateSitemapXml(): Promise<string> {
   addUrl('/loja-de-artigos-religiosos', 0.9, EnumChangefreq.DAILY, today);
   addUrl('/assinaturas', 0.8, EnumChangefreq.WEEKLY, today);
   addUrl('/blog', 0.7, EnumChangefreq.WEEKLY, today);
+  addUrl('/destaques', 0.7, EnumChangefreq.DAILY, today);
   addUrl('/sobre', 0.7, EnumChangefreq.MONTHLY);
   addUrl('/etica', 0.7, EnumChangefreq.MONTHLY);
   addUrl('/faq', 0.7, EnumChangefreq.MONTHLY);
@@ -174,6 +179,17 @@ export async function generateSitemapXml(): Promise<string> {
       }
     }
     console.log(`[Sitemap] Added ${allPosts.length} blog posts`);
+  }
+
+  // --- Promoções da Home (carrosséis nomeados pelo painel) ---
+  const promotions = await fetchJson<ApiPromotion[]>(`${apiUrl}/api/home/promotions`);
+  if (promotions && Array.isArray(promotions)) {
+    for (const promotion of promotions) {
+      if (promotion.slug) {
+        addUrl(`/promocao/${promotion.slug}`, 0.7, EnumChangefreq.WEEKLY);
+      }
+    }
+    console.log(`[Sitemap] Added ${promotions.length} promotions`);
   }
 
   // --- Subscription plans ---

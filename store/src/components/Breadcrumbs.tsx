@@ -25,6 +25,8 @@ const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ hideVisually = false }) => {
         'faq': 'Dúvidas',
         'categoria': 'Categoria',
         'produto': 'Produto',
+        'destaques': 'Destaques do Ateliê',
+        'promocao': 'Promoção',
         'compras': 'Compras',
         'blog': 'Blog',
         'endereco': 'Endereços',
