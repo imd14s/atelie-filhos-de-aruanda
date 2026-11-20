@@ -809,7 +809,7 @@ const ProductPage: React.FC = () => {
           <Breadcrumbs />
         </div>
 
-        <article className="flex flex-col lg:flex-row gap-12 xl:gap-24">
+        <article className="flex flex-col lg:flex-row gap-6 lg:gap-12 xl:gap-24">
           <div className="flex flex-row gap-4 flex-1">
             {variantMedias.length > 0 && (
               <div className="hidden md:flex flex-col gap-3 w-20 shrink-0">
@@ -891,7 +891,7 @@ const ProductPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex-1 flex flex-col pt-4 lg:pt-0">
+          <div className="flex-1 flex flex-col pt-2 lg:pt-0">
             <div className="flex flex-col gap-6">
               <div className="flex flex-col gap-4 order-1 md:order-none">
                 <div className="flex justify-between items-start gap-4">
