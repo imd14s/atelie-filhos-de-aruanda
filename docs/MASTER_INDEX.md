@@ -113,6 +113,12 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 - **Domínio:** Catalog / Merchandising
 - **Descrição:** Curadoria do carrossel "Destaques do Ateliê" da vitrine — variantes marcadas como destaque, ordem de exibição e painel administrativo de seleção
 
+### 🎁 Promoções da Home
+- **Arquivo:** `spec/promotions.md`
+- **Domínio:** Marketing / Merchandising
+- **Descrição:** Carrosséis nomeados abaixo de "Destaques do Ateliê": criação pelo nome no painel, slug estável, curadoria por variante, ordem dos carrosséis e páginas públicas `/destaques` e `/promocao/{slug}`
+- **Documentações técnicas:** `backend/docs/promotions.md`, `dashboard/docs/promotions.md`, `store/docs/promotions.md`
+
 ### 🖼️ Outdoor da Loja
 - **Arquivo:** `spec/outdoor.md`
 - **Domínio:** Marketing / Merchandising

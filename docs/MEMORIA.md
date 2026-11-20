@@ -6966,3 +6966,47 @@ HTML deve ser network-first; cache de asset com hash pode ser immutable.
 
 ### Documentação
 Spec: `docs/spec/frontend-asset-cache.md` (referenciada em `MASTER_INDEX.md` e `MAP_STORE.md`).
+
+---
+
+## Feature - Promoções da Home (2026-11-20)
+
+### Decisões de negócio confirmadas
+- Curadoria por **variante**, não por produto — o sortimento é por cor/tamanho ( igual Destaques da Home).
+- Slug gerado na criação e **imutável** ao renomear, para não quebrar links já divulgados.
+- Renomeação permitida na edição da promoção; a posição também não muda.
+- Ordem da lista no painel = ordem dos carrosséis na Home (setas e drag-and-drop).
+- Promoção removida, vazia ou sem variantes ativas não aparece na vitrine nem no sitemap de detalhe.
+
+### Decisões técnicas
+- API pública: `GET /api/home/promotions` e `GET /api/home/promotions/{slug}`; já coberta pelo
+  permissivo `/api/home/**` do `SecurityConfig` e adicionada à lista `PUBLIC_ENDPOINTS` da store.
+- API admin: `GET/POST/PUT/DELETE /api/admin/promotions`, `PATCH /api/admin/promotions/reorder`,
+  `PUT /api/admin/promotions/{id}/items` e `GET /api/admin/promotions/candidates` — todas ADMIN.
+- Migration `V15__create_promotions.sql`: `promotions` + `promotion_items` com cascata e
+  `UNIQUE (promotion_id, variant_id)`. Sem índice único parcial sobre campo mutável (lição V3/V11/V12/V14).
+- Validação atômica em `replaceItems`: todas as variantes são conferidas antes de apagar a seleção
+  anterior; um id inválido devolve 404 sem destruir a curadoria atual.
+- A store reaproveita `normalizeHighlight` e o `Carousel` dos Destaques, evitando duplicação de adapter.
+- `PromotionCollection` centraliza breadcrumb, SEO e estados vazio/404 das duas páginas públicas.
+
+### Erros encontrados e corrigidos
+- `UnusedPrivateMethod` do PMD em `PromotionRepositoryAdapter`: trocar `.map(this::toDomainItem)` por
+  lambda `.map(entity -> toDomainItem(entity))`.
+- Testes DDT com UUIDs aleatórios gerados no `@MethodSource` não casavam com as entidades criadas no
+  teste; usar constantes estáveis (`FIRST_ID`, `SECOND_ID`, `UNKNOWN_ID`) e aplicar `setId`.
+- `UnnecessaryStubbingException` no DDT de `replaceItems`: o serviço não consulta mais os itens
+  antigos; remover esse stub e marcar o gateway de variantes como `lenient()` (caminho com lista vazia
+  não chama o gateway).
+- Mock `Page.empty()` em teste de integração gera 500 (`Unpaged` não serializa pelo Jackson); usar
+  `Page.empty(PageRequest.of(0, 20))`.
+
+### Validação
+- Backend: 31 testes (13 integração + 18 DDT) verdes.
+- Dashboard: 8 testes da tela, `typecheck` e `lint` verdes.
+- Store: 75 suítes / 542 testes, `typecheck` e `lint` verdes.
+- `./scripts/pre-push.sh` executado ao final.
+
+### Documentação
+Spec: `docs/spec/promotions.md`; detalhes em `backend/docs/promotions.md`,
+`dashboard/docs/promotions.md` e `store/docs/promotions.md` (todos em `MASTER_INDEX.md`).
