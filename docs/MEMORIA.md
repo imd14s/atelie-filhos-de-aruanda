@@ -6814,6 +6814,9 @@ quantidade → botões.
 - Espaço entre galeria e detalhes reduzido pela metade no mobile: `gap-12` → `gap-6` no
   `article` e `pt-4` → `pt-2` na coluna de detalhes. `lg:gap-12 xl:gap-24` e `lg:pt-0`
   preservam o desktop.
+- Último item do breadcrumb com `truncate` para não passar de uma linha. Para o `truncate`
+  funcionar dentro do flex, a `ol` e o `li` final receberam `min-w-0` e os itens anteriores
+  `shrink-0`.
 - Botões e botão de WhatsApp com altura, fonte, tracking e ícone reduzidos no mobile, voltando
   aos valores originais em `md:` (48px/13px no mobile; 58px/20px no desktop).
 
