@@ -99,6 +99,9 @@ const Carousel: React.FC<CarouselProps> = ({
 
   const gapPx = typeof window !== "undefined" ? carouselGapFor(window.innerWidth) : 16;
   const slideWidth = slideWidthFor(viewportWidth, itemsPerView, gapPx);
+  // A trilha usa `gap`, então o passo entre slides é a largura do card + o gap.
+  // Usar só `slideWidth` deixava o carrossel atrasado e mostrava sobra do card anterior.
+  const slideStep = slideWidth > 0 ? slideWidth + gapPx : 0;
 
   const move = (direction: 1 | -1) => {
     if (!canLoop || movingRef.current) return;
@@ -152,7 +155,7 @@ const Carousel: React.FC<CarouselProps> = ({
         <div
           className={`flex gap-3 sm:gap-4 ${canLoop ? "" : "justify-center"}`}
           style={{
-            transform: `translate3d(${-index * slideWidth}px, 0, 0)`,
+            transform: `translate3d(${-index * slideStep}px, 0, 0)`,
             transition: animate ? `transform ${TRANSITION_MS}ms ease` : "none",
           }}
           onTransitionEnd={handleTransitionEnd}
