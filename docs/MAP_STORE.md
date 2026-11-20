@@ -49,6 +49,7 @@
   - **Azul Profundo**, **Dourado Suave**, **Branco Off-white**.
 - **Tipografia:** Fontes modernas (`Playfair Display`, `Lato`).
 - **Feedback Visual (Toasts):** Devem possuir prioridade máxima (`z-index: 10000`).
+- **Indicadores de posição:** Use sempre `src/components/ui/PaginationDots.tsx` em carrosséis e galerias. Não crie novos contadores textuais "1 / N". Ver `docs/spec/ui-pagination-dots.md`.
 
 ### 2. Dinamismo e Reatividade
 - **Título de Produto:** Deve refletir exatamente a variante selecionada (evitar redundâncias).

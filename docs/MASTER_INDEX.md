@@ -119,6 +119,11 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 - **Descrição:** Carrossel promocional acima do Hero da Home: banners desktop/mobile, destino para variante ou URL, recorte no painel e upload sem logo
 - **Documentações técnicas:** `backend/docs/outdoor.md`, `dashboard/docs/outdoor.md`, `store/docs/outdoor.md`
 
+### 🔵 Indicadores de Paginação em Bolhas
+- **Arquivo:** `spec/ui-pagination-dots.md`
+- **Domínio:** UI / Store (padrão transversal)
+- **Descrição:** Padrão obrigatório de posição em carrosséis e galerias — bolhas clicáveis substituem contadores "1 / N", com componente único `PaginationDots` na Store
+
 ### 💳 Checkout & Payment
 - **Arquivo:** `spec/checkout-payment.md`
 - **Domínio:** Sales / Payment

@@ -6887,3 +6887,35 @@ pelo índice — caso contrário o erro é cumulativo e cresce com o número de 
 Para reduzir padding sem quebrar teste que verifica classes literais, mantenha `px-6 sm:px-14`
 e adicione `max-sm:px-0`: a variante vem depois no CSS gerado e sobrescreve só no mobile.
 Paginação deve representar produtos reais (`length`), não clones nem posições da trilha.
+
+---
+
+## Padrão de projeto - Indicadores de paginação em bolhas (2026-11-19)
+
+### Decisão
+Bolhas clicáveis passam a ser o padrão do projeto para indicar posição em carrosséis e galerias.
+Contadores textuais `1 / N` não devem ser criados em novos fluxos.
+
+### Implementação
+- Criado `store/src/components/ui/PaginationDots.tsx`, componente puro e tipado.
+  - `total`, `activeIndex`, `onSelect`, `tone`, `label`, `testIdPrefix`, `className`.
+  - Ativa `w-5`, inativas `w-1.5`, `h-1.5`, `rounded-full`, `gap-1.5`.
+  - Tema `brand` (azul-profundo sobre fundo claro) e `light` (branco sobre fundo escuro).
+  - Não renderiza quando `total <= 1`.
+- `Carousel.tsx` passou a consumir o componente, mantendo `carousel-dots` e `carousel-dot-N`.
+- `ProductPage.tsx`: contador `1 / N` da galeria mobile (`gallery-counter`) substituído por
+  `PaginationDots` com `testIdPrefix="gallery"` e `className="mt-4 md:hidden"`. Clique chama
+  `showLightboxMediaAt`, a mesma função do swipe.
+- Documentação: `docs/spec/ui-pagination-dots.md`, referenciada em `MASTER_INDEX.md` e `MAP_STORE.md`.
+
+### Exceção conhecida
+O lightbox ainda usa `1 / N` porque `ProductPage.test.tsx` valida `lightbox-counter`. Migrar
+para `tone="light"` exige autorização para alterar esse teste.
+
+### Validação
+- `npm run typecheck`, `npm run lint`.
+- `npx jest src/components/Carousel.test.tsx src/pages/Home.test.tsx src/pages/ProductPage.test.tsx src/tests/ProductFlows.test.tsx`.
+
+### Lição
+Centralizar o indicador evita divergência visual entre carrossel e galeria. A contagem deve
+usar itens reais (`length`), nunca clones ou índices internos da trilha.
