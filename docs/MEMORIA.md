@@ -6819,12 +6819,20 @@ quantidade → botões.
   `shrink-0`.
 - Botões e botão de WhatsApp com altura, fonte, tracking e ícone reduzidos no mobile, voltando
   aos valores originais em `md:` (48px/13px no mobile; 58px/20px no desktop).
+- Galeria principal ganhou swipe no mobile via hook `useSwipeGallery`, que reaproveita
+  `swipeDirection` e ignora gestos verticais. Contador `1 / n` estilo pílula azul-profundo
+  (mesma linguagem do contador do lightbox) aparece só no mobile. A faixa de miniaturas
+  `md:hidden` foi removida — o gesto e o contador a substituem.
 
 ### Validação
 - `npm run typecheck`, `npm run lint`.
-- `npx jest src/pages/ProductPage.test.tsx src/tests/ProductFlows.test.tsx`: 18 testes verdes.
-- CSS gerado pelo Vite confirma `order-2`, `h-12` e `tracking-[0.08em]`.
+- `npx jest src/pages/ProductPage.test.tsx src/tests/ProductFlows.test.tsx src/components/Carousel.test.tsx`:
+  41 testes verdes.
+- CSS gerado pelo Vite confirma `order-2`, `h-12`, `tracking-[0.08em]`, `touch-pan-y` e o
+  `color-mix` do contador com `azul-profundo` a 85%.
 
 ### Lição
 Não duplique botões escondidos por CSS no mobile: `data-testid` repetido quebra testes.
 Reordene com `order` em um container flex e use variantes `md:` para manter o desktop intacto.
+Em swipe, sempre compare `|deltaX|` com `|deltaY|`; sem isso, rolagem vertical acaba trocando
+de foto. `touch-pan-y` deixa o navegador cuidar do scroll.
