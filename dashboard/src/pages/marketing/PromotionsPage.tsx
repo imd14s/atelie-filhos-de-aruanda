@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, ExternalLink, GripVertical, Package, Plus, Search, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
 import BaseModal from '../../components/ui/BaseModal';
@@ -34,6 +34,8 @@ export function PromotionsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [loadingCandidates, setLoadingCandidates] = useState(false);
+  const [savingItems, setSavingItems] = useState(false);
+  const savingItemsRef = useRef(false);
 
   /**
    * Carrega a lista de promoções na ordem salva no backend.
@@ -204,14 +206,22 @@ export function PromotionsPage() {
    * @returns Promise<void> - Atualiza a promoção editada com a resposta do servidor.
    */
   const handleSaveItems = async (variantIds: string[]) => {
-    if (!editingPromotion) return;
+    if (!editingPromotion || savingItemsRef.current) return;
+    savingItemsRef.current = true;
+    setSavingItems(true);
     try {
       const saved = await PromotionService.replaceItems(editingPromotion.id, variantIds);
       setEditingPromotion(saved);
       setPromotions(current => current.map(promotion => (promotion.id === saved.id ? saved : promotion)));
       addToast('Produtos da promoção atualizados.', 'success');
-    } catch {
-      addToast('Não foi possível salvar os produtos da promoção.', 'error');
+    } catch (error) {
+      const message = error instanceof Error && error.message.trim()
+        ? error.message
+        : 'Não foi possível salvar os produtos da promoção.';
+      addToast(message, 'error');
+    } finally {
+      savingItemsRef.current = false;
+      setSavingItems(false);
     }
   };
 
@@ -466,7 +476,8 @@ export function PromotionsPage() {
                     <button
                       type="button"
                       onClick={() => handleRemoveVariant(item.variantId)}
-                      className="rounded p-1.5 text-red-600 hover:bg-red-50"
+                      disabled={savingItems}
+                      className="rounded p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-40"
                       aria-label={`Remover ${item.title} da promoção`}
                       data-testid={`promotion-item-remove-${itemIndex}`}
                     >
@@ -530,7 +541,8 @@ export function PromotionsPage() {
                       <button
                         type="button"
                         onClick={() => handleAddVariant(candidate)}
-                        className="rounded p-1.5 text-indigo-600 hover:bg-indigo-50"
+                        disabled={savingItems}
+                        className="rounded p-1.5 text-indigo-600 hover:bg-indigo-50 disabled:opacity-40"
                         aria-label={`Adicionar ${candidate.title} à promoção`}
                         data-testid={`promotion-candidate-add-${candidateIndex}`}
                       >

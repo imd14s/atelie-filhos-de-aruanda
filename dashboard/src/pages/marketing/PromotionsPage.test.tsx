@@ -191,6 +191,44 @@ describe('PromotionsPage', () => {
     });
   });
 
+  it('R09: não envia uma segunda gravação enquanto a primeira está pendente', async () => {
+    let resolveSave: ((promotion: Promotion) => void) | undefined;
+    mockedService.replaceItems.mockImplementation(() => new Promise<Promotion>(resolve => {
+      resolveSave = resolve;
+    }));
+    render(<PromotionsPage />);
+    await waitForLoad();
+
+    fireEvent.click(screen.getByTestId('promotion-row-0'));
+    await waitFor(() => {
+      expect(screen.getByTestId('promotion-candidate-add-0')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('promotion-candidate-add-0'));
+    fireEvent.click(screen.getByTestId('promotion-candidate-add-0'));
+
+    expect(mockedService.replaceItems).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('promotion-candidate-add-0')).toBeDisabled();
+    resolveSave?.(initialPromotions[0]);
+    await waitFor(() => {
+      expect(screen.getByTestId('promotion-candidate-add-0')).not.toBeDisabled();
+    });
+  });
+
+  it('R10: mostra a mensagem de erro devolvida pelo backend', async () => {
+    mockedService.replaceItems.mockRejectedValue(
+      new Error('Conflito: Já existe um registro com estes dados únicos no sistema.')
+    );
+    render(<PromotionsPage />);
+    await waitForLoad();
+
+    fireEvent.click(screen.getByTestId('promotion-row-0'));
+    fireEvent.click(screen.getByTestId('promotion-item-remove-0'));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Já existe um registro com estes dados únicos/)).toBeInTheDocument();
+    });
+  });
+
   it('R08: arrastar uma linha sobre outra altera a ordem das promoções', async () => {
     mockedService.reorder.mockImplementation(async (promotionIds: string[]) =>
       promotionIds.map((promotionId, position) => ({

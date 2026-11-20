@@ -7,6 +7,27 @@ import type {
 } from '../types/promotion';
 
 /**
+ * Extrai a mensagem de erro devolvida pelo backend para exibir ao usuário.
+ *
+ * @param error - Erro lançado pelo Axios ou por outra camada.
+ * @param fallback - Texto usado quando a resposta não traz uma mensagem.
+ * @returns Mensagem legível para o painel.
+ */
+const extractApiMessage = (error: unknown, fallback: string): string => {
+  if (error && typeof error === 'object' && 'response' in error) {
+    const response = (error as { response?: { data?: { message?: unknown } } }).response;
+    const message = response?.data?.message;
+    if (typeof message === 'string' && message.trim()) {
+      return message;
+    }
+  }
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+  return fallback;
+};
+
+/**
  * Serviço de comunicação com as promoções da Home.
  *
  * Toda chamada HTTP deste módulo usa o prefixo /admin, protegido no backend.
@@ -44,8 +65,12 @@ export const PromotionService = {
 
   /** Substitui as variantes de uma promoção pela ordem informada. */
   replaceItems: async (promotionId: string, variantIds: string[]): Promise<Promotion> => {
-    const { data } = await api.put<Promotion>(`/admin/promotions/${promotionId}/items`, { variantIds });
-    return data;
+    try {
+      const { data } = await api.put<Promotion>(`/admin/promotions/${promotionId}/items`, { variantIds });
+      return data;
+    } catch (error) {
+      throw new Error(extractApiMessage(error, 'Não foi possível salvar os produtos da promoção.'));
+    }
   },
 
   /** Busca variantes do catálogo para a curadoria da promoção. */
