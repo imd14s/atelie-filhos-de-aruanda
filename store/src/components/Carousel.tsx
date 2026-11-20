@@ -144,8 +144,25 @@ const Carousel: React.FC<CarouselProps> = ({
     }
   };
 
+  // Índice da bolha ativa: o carrossel começa no primeiro item real após os clones.
+  const activeDot = canLoop
+    ? (((index - itemsPerView) % length) + length) % length
+    : 0;
+
+  /**
+   * Leva a trilha até o produto que inicia o slide escolhido na paginação.
+   * @param dotIndex índice da bolha clicada (0 = primeiro produto real)
+   * @returns nada; atualiza o índice animado da trilha
+   */
+  const goToDot = (dotIndex: number): void => {
+    if (!canLoop || movingRef.current) return;
+    movingRef.current = true;
+    setAnimate(true);
+    setIndex(itemsPerView + dotIndex);
+  };
+
   return (
-    <div className="relative px-6 sm:px-14">
+    <div className="relative px-6 max-sm:px-0 sm:px-14">
       <div
         ref={viewportRef}
         className="overflow-hidden touch-pan-y"
@@ -184,7 +201,7 @@ const Carousel: React.FC<CarouselProps> = ({
             type="button"
             onClick={() => move(-1)}
             aria-label={`Ver ${ariaLabel} anteriores`}
-            className="absolute -left-5 sm:-left-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors"
+            className="absolute -left-5 sm:-left-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors max-sm:hidden"
           >
             <ChevronLeft size={22} />
           </button>
@@ -192,11 +209,37 @@ const Carousel: React.FC<CarouselProps> = ({
             type="button"
             onClick={() => move(1)}
             aria-label={`Ver próximos ${ariaLabel}`}
-            className="absolute -right-5 sm:-right-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors"
+            className="absolute -right-5 sm:-right-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors max-sm:hidden"
           >
             <ChevronRight size={22} />
           </button>
         </>
+      )}
+
+      {canLoop && (
+        <div
+          data-testid="carousel-dots"
+          className="mt-5 flex items-center justify-center gap-1.5 sm:hidden"
+        >
+          {products.map((_product, dotIndex) => {
+            const isActive = activeDot === dotIndex;
+            return (
+              <button
+                key={dotIndex}
+                type="button"
+                onClick={() => goToDot(dotIndex)}
+                aria-label={`Ir para o slide ${dotIndex + 1}`}
+                aria-current={isActive ? "true" : undefined}
+                data-testid={`carousel-dot-${dotIndex}`}
+                className={`h-1.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dourado-suave)] focus-visible:ring-offset-2 ${
+                  isActive
+                    ? "w-5 bg-[var(--azul-profundo)]"
+                    : "w-1.5 bg-[var(--azul-profundo)]/25"
+                }`}
+              />
+            );
+          })}
+        </div>
       )}
     </div>
   );
