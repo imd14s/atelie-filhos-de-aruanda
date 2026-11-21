@@ -1,7 +1,14 @@
-import { render, screen, waitFor } from "../test-utils";
+import { fireEvent, render, screen, waitFor, within } from "../test-utils";
 import Home from "./Home";
 import api from "../services/api";
 import type { RawHomeHighlight } from "../services/productService";
+
+const mockNavigate = jest.fn();
+
+jest.mock("react-router-dom", () => ({
+  ...jest.requireActual("react-router-dom"),
+  useNavigate: () => mockNavigate,
+}));
 
 jest.mock("../components/Carousel", () => ({
   __esModule: true,
@@ -51,6 +58,67 @@ const highlightPayload: RawHomeHighlight[] = [
     position: 1,
   },
 ];
+
+/** Promoções usadas nos cenários de botão "Ver todos" e fundos alternados. */
+const promotionPayload = [
+  {
+    id: "promo-1",
+    name: "Promoção de Velas",
+    slug: "promocao-de-velas",
+    position: 0,
+    items: [highlightPayload[0]],
+  },
+  {
+    id: "promo-2",
+    name: "Kit Inverno",
+    slug: "kit-inverno",
+    position: 1,
+    items: [highlightPayload[1]],
+  },
+];
+
+/** Artigo mínimo para manter a seção do blog renderizada nos testes de fundos. */
+const blogPostPayload = {
+  id: "post-1",
+  title: "Como cuidar das velas",
+  slug: "como-cuidar-das-velas",
+  content: "<p>Conteúdo do artigo</p>",
+  categoryId: "cat-1",
+  active: true,
+  createdAt: "2026-11-21T00:00:00Z",
+  updatedAt: "2026-11-21T00:00:00Z",
+};
+
+/**
+ * Configura as respostas da API para um cenário completo da Home.
+ *
+ * @param options - Quais seções devem ter conteúdo.
+ * @returns void - Ajusta o mock global do Axios.
+ */
+const mockHomeData = (options: {
+  highlights?: boolean;
+  promotions?: boolean;
+  posts?: boolean;
+}) => {
+  mockedApi.get.mockImplementation((url: string) => {
+    if (url === "/home/highlights") {
+      return Promise.resolve({ data: options.highlights === false ? [] : highlightPayload }) as never;
+    }
+    if (url === "/home/promotions") {
+      return Promise.resolve({ data: options.promotions === false ? [] : promotionPayload }) as never;
+    }
+    if (url.startsWith("/blog/posts")) {
+      return Promise.resolve({
+        data: {
+          content: options.posts === false ? [] : [blogPostPayload],
+          totalElements: options.posts === false ? 0 : 1,
+          totalPages: options.posts === false ? 0 : 1,
+        },
+      }) as never;
+    }
+    return Promise.resolve({ data: [] }) as never;
+  });
+};
 
 describe("Home - Destaques do Ateliê", () => {
   beforeEach(() => {
@@ -209,5 +277,67 @@ describe("Home - Destaques do Ateliê", () => {
       expect(screen.getByTestId("carousel")).toBeInTheDocument();
     });
     expect(screen.queryByTestId(/^promotion-section-/)).toBeNull();
+  });
+
+  it("H09: mostra o botão Ver todos depois do carrossel da promoção", async () => {
+    mockHomeData({ posts: false });
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId("carousel")).toHaveLength(3);
+    });
+
+    const section = screen.getByTestId("promotion-section-promocao-de-velas");
+    const title = within(section).getByTestId("promotion-title-promocao-de-velas");
+    const carousel = within(section).getByTestId("carousel");
+    const button = within(section).getByTestId("promotion-view-all-promocao-de-velas");
+
+    expect(button).toHaveTextContent("Ver todos");
+    expect(title.compareDocumentPosition(carousel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(carousel.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("H10: o botão Ver todos abre a página da promoção correspondente", async () => {
+    mockHomeData({ posts: false });
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("promotion-view-all-kit-inverno")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId("promotion-view-all-kit-inverno"));
+    expect(mockNavigate).toHaveBeenCalledWith("/promocao/kit-inverno");
+  });
+
+  it("H11: alterna os fundos entre destaques, promoções e blog", async () => {
+    mockHomeData({});
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("blog-section")).toBeInTheDocument();
+    });
+    expect(screen.getAllByTestId("carousel")).toHaveLength(3);
+
+    expect(screen.getByTestId("featured-products-section")).toHaveClass("bg-white");
+    expect(screen.getByTestId("promotion-section-promocao-de-velas")).toHaveClass(
+      "bg-[var(--branco-off-white)]",
+    );
+    expect(screen.getByTestId("promotion-section-kit-inverno")).toHaveClass("bg-white");
+    expect(screen.getByTestId("blog-section")).toHaveClass("bg-[var(--branco-off-white)]");
+  });
+
+  it("H12: começa a alternância na primeira promoção quando não há destaques", async () => {
+    mockHomeData({ highlights: false, posts: false });
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId("carousel")).toHaveLength(2);
+    });
+
+    expect(screen.queryByTestId("featured-products-section")).toBeNull();
+    expect(screen.getByTestId("promotion-section-promocao-de-velas")).toHaveClass("bg-white");
+    expect(screen.getByTestId("promotion-section-kit-inverno")).toHaveClass(
+      "bg-[var(--branco-off-white)]",
+    );
   });
 });
