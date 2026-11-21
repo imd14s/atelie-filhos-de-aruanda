@@ -137,12 +137,16 @@ Resposta:
    abre a página do produto. A Home mantém os carrosséis.
 10. No painel, o administrador arrasta variantes do catálogo para a área do carrossel e arrasta os itens
    já escolhidos para definir a ordem de exibição; setas e botão de remover continuam disponíveis.
+11. A lista "Adicionar produtos" do painel é paginada (`40` variantes por página). Ao chegar ao fim da
+   lista, o painel carrega a próxima página e acrescenta as variantes; uma nova busca reinicia na
+   primeira página e substitui a lista anterior.
 
 ## Validação
 
 - Backend: testes DDT do serviço (visibilidade, ordem, slug, renomeação, 404 atômico) e testes de
   integração das APIs (contrato HTTP e RBAC ADMIN).
 - Dashboard: testes da tela de listagem, criação, renomeação, adição/remoção de variantes,
-  exclusão e reordenação por setas/drag.
+  exclusão, reordenação por setas/drag e paginação da lista de candidatos (scroll infinito e reset
+  da busca).
 - Store: testes do serviço público, das páginas `/destaques`, `/promocao` e `/promocao/:slug` e da
   Home com promoções, sem promoções e com os títulos linkados.

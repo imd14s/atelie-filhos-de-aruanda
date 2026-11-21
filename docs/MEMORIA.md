@@ -4,6 +4,43 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Lista de variantes das promoções carregava só a primeira página (2026-11-21)
+
+### Problema Identificado
+Ao editar uma promoção no dashboard, a lista "Adicionar produtos" mostrava apenas 40 variantes do
+catálogo, mesmo existindo mais produtos cadastrados.
+
+### Causa Raiz
+`PromotionsPage.loadCandidates()` chamava `GET /admin/promotions/candidates?page=0&size=40&q=...` e
+fazia `setCandidates(data.content)`. O endpoint já devolvia `totalPages` e `totalElements`, mas o
+frontend ignorava a paginação e nunca pedia a página seguinte.
+
+### Solução Adotada
+1. `loadCandidates(pageNumber, reset)` passou a aceitar a página e o modo de substituição.
+2. Novos estados `candidatePage`, `hasMoreCandidates` e `isFetchingNextCandidates` controlam a
+   paginação; `onScroll` no container da lista carrega a próxima página ao chegar ao fim.
+3. A busca (debounced em 400 ms) e a abertura do editor reiniciam em `page=0` e substituem a lista.
+4. `candidatesRequestRef` descarta respostas antigas quando uma busca mais recente já foi iniciada.
+5. Skeleton no rodapé sinaliza o carregamento da próxima página.
+
+### Arquivos
+- `dashboard/src/pages/marketing/PromotionsPage.tsx`
+- `dashboard/src/pages/marketing/PromotionsPage.test.tsx` (cenários I01–I03)
+- `dashboard/docs/promotions.md`
+- `docs/spec/promotions.md`
+
+### Validação
+`PromotionsPage.test.tsx` 13/13 e `PromotionsPageDrag.test.tsx` 5/5 verdes; `npm run typecheck` e
+`npm run lint` do dashboard limpos.
+
+### Lição
+**Um endpoint paginado só entrega tudo quando o cliente percorre as páginas.** Verificar o contrato
+(`totalPages`) é tão importante quanto verificar o `content`: uma lista que "parece completa" pode
+ser apenas a primeira página. Ao adicionar scroll infinito, trate também o reset da paginação na busca
+e respostas concorrentes, senão resultados antigos podem contaminar o novo filtro.
+
+---
+
 ## Feature - Guest Checkout: compra sem conta com histórico vinculado por e-mail (2026-11-18)
 
 ### Objetivo
