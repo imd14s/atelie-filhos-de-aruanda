@@ -360,8 +360,7 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         }}
                                                         placeholder="Cor"
                                                         className="w-24 p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500"
-                                                        autoFocus={activePriceField === 'original'}
-                                                        disabled={activePriceField !== 'original'}
+                                                        autoFocus
                                                     />
                                                 ) : (
                                                     <button type="button" onClick={() => startEditing(variant, 'color')} className="block w-full min-h-[2rem] text-left text-sm text-gray-600 hover:text-indigo-600">
@@ -503,7 +502,8 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                             if (event.key === 'Escape') cancelEditing();
                                                         }}
                                                         className="w-24 p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500"
-                                                        autoFocus
+                                                        autoFocus={activePriceField === 'original'}
+                                                        disabled={activePriceField !== 'original'}
                                                     />
                                                 ) : (
                                                     <button type="button" onClick={() => startEditing(variant, 'prices', 'original')} className="block w-full min-h-[2rem] text-left text-sm text-gray-600 hover:text-indigo-600">
@@ -567,7 +567,7 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                     </div>
                                                 ) : (
                                                     <div className="flex items-center gap-1">
-                                                        <button type="button" onClick={() => startEditing(variant, 'prices')} className="block min-h-[2rem] text-left text-sm font-medium text-emerald-600 hover:text-indigo-600">
+                                                        <button type="button" onClick={() => startEditing(variant, 'prices', 'price')} className="block min-h-[2rem] text-left text-sm font-medium text-emerald-600 hover:text-indigo-600">
                                                             R$ {(variant.price ?? 0).toFixed(2)}
                                                         </button>
                                                         {variant.originalPrice && variant.originalPrice > (variant.price ?? 0) && (
