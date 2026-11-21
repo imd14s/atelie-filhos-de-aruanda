@@ -5,14 +5,10 @@ import { PromotionsIndexPage } from "./PromotionsIndexPage";
 import api from "../services/api";
 import type { RawHomeHighlight } from "../services/productService";
 
-jest.mock("../components/Carousel", () => ({
+jest.mock("../components/ProductCard", () => ({
   __esModule: true,
-  default: ({ products }: { products: { name: string }[] }) => (
-    <div data-testid="carousel">
-      {products.map(product => (
-        <span key={product.name}>{product.name}</span>
-      ))}
-    </div>
+  default: ({ product }: { product: { title: string } }) => (
+    <div data-testid="product-card">{product.title}</div>
   ),
 }));
 
@@ -60,17 +56,19 @@ describe("Páginas de promoção e destaques", () => {
     render(<HighlightsPage />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("carousel")).toHaveTextContent("Vela Vermelha");
+      expect(screen.getByTestId("product-grid")).toHaveTextContent("Vela Vermelha");
     });
     expect(screen.getByRole("heading", { name: /destaques do ateliê/i })).toBeInTheDocument();
     expect(screen.getByTestId("promotion-collection")).toBeInTheDocument();
+    expect(screen.getByTestId("product-grid")).toHaveClass("grid", "grid-cols-2", "lg:grid-cols-4");
+    expect(screen.queryByTestId("carousel")).not.toBeInTheDocument();
   });
 
   it("P02: /promocao/:slug mostra o nome da promoção e seus produtos", async () => {
     render(<PromotionPage />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("carousel")).toHaveTextContent("Vela Vermelha");
+      expect(screen.getByTestId("product-grid")).toHaveTextContent("Vela Vermelha");
     });
     expect(screen.getByRole("heading", { name: "Promoção de Velas" })).toBeInTheDocument();
   });
@@ -120,9 +118,10 @@ describe("Páginas de promoção e destaques", () => {
     render(<PromotionsIndexPage />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("carousel")).toHaveTextContent("Vela Vermelha");
+      expect(screen.getByTestId("product-grid")).toHaveTextContent("Vela Vermelha");
     });
-    expect(screen.getByTestId("carousel")).toHaveTextContent("Vela Branca");
+    expect(screen.getByTestId("product-grid")).toHaveTextContent("Vela Branca");
+    expect(screen.getAllByTestId("product-card")).toHaveLength(2);
     expect(screen.getAllByText("Vela Vermelha")).toHaveLength(1);
     expect(screen.getByRole("heading", { name: "Promoções" })).toBeInTheDocument();
   });

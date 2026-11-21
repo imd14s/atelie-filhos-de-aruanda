@@ -1,7 +1,7 @@
 import React from "react";
 import { Loader2 } from "lucide-react";
 import Breadcrumbs from "./Breadcrumbs";
-import Carousel from "./Carousel";
+import ProductCard from "./ProductCard";
 import SEO from "./SEO";
 import type { Product } from "../types";
 
@@ -36,29 +36,36 @@ const PromotionCollection: React.FC<PromotionCollectionProps> = ({
   canonical,
 }) => {
   return (
-    <div className="bg-[var(--branco-off-white)] min-h-screen" role="main">
+    <div className="bg-[var(--branco-off-white)] min-h-screen pb-20" role="main">
       <SEO title={title} description={description} url={canonical} noIndex={notFound} />
       <Breadcrumbs />
-      <section className="bg-white py-16 border-y border-[var(--azul-profundo)]/5">
-        <div className="max-w-7xl mx-auto px-4" data-testid="promotion-collection">
-          <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-6 text-center">{title}</h1>
-          {notFound ? (
-            <p data-testid="promotion-not-found" className="font-lato text-center text-gray-600">
-              Esta promoção não está disponível no momento.
-            </p>
-          ) : loading ? (
-            <div className="flex justify-center py-20">
-              <Loader2 className="animate-spin text-[var(--dourado-suave)]" size={32} />
-            </div>
-          ) : products.length === 0 ? (
-            <p className="font-lato text-center text-gray-600">
-              Nenhum produto disponível nesta seleção no momento.
-            </p>
-          ) : (
-            <Carousel products={products} />
-          )}
-        </div>
-      </section>
+      <div className="bg-[var(--azul-profundo)] py-12 text-center">
+        <h1 className="font-playfair text-4xl italic text-[var(--branco-off-white)]">{title}</h1>
+      </div>
+      <div className="max-w-7xl mx-auto px-4 mt-8" data-testid="promotion-collection">
+        {notFound ? (
+          <p data-testid="promotion-not-found" className="font-lato text-center text-gray-600">
+            Esta promoção não está disponível no momento.
+          </p>
+        ) : loading ? (
+          <div className="flex justify-center py-20">
+            <Loader2 className="animate-spin text-[var(--dourado-suave)]" size={32} />
+          </div>
+        ) : products.length === 0 ? (
+          <p className="font-lato text-center text-gray-600">
+            Nenhum produto disponível nesta seleção no momento.
+          </p>
+        ) : (
+          <div data-testid="product-grid" className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+            {products.map(product => (
+              <ProductCard
+                key={`${product.id}-${product.parentVariantId || "base"}`}
+                product={product}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
