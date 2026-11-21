@@ -270,3 +270,22 @@ sequenceDiagram
 - **Domínio:** Content / Blog
 - **Descrição:** Blog editorial com posts rich text, categorias, vídeos (YouTube/Vimeo), moderação de comentários, agendamento e geração por IA
 ```
+
+## Carrossel de artigos na Home (2026-11-21)
+
+O carrossel do blog na Home segue o mesmo padrão dos carrosséis de produtos: as setas ficam
+ocultas no mobile (`max-sm:hidden`), a navegação por gesto usa `swipeDirection` e as bolhas
+marcadoras aparecem abaixo da trilha (`PaginationDots`, `mt-5 sm:hidden`). Os artigos também
+avançam sozinhos a cada cinco segundos, respeitando abas ocultas e transições em andamento.
+
+### Garantia de Qualidade
+
+| Cenário | Descrição |
+|---------|-----------|
+| B-C01 | Esconde as setas no mobile e mantém o swipe |
+| B-C02 | Exibe uma bolha por artigo, com a ativa destacada |
+| B-C03 | Gestos para a esquerda/direita trocam de artigo |
+| B-C04 | Avança automaticamente a cada cinco segundos |
+| B-C05 | Não avança quando a aba está oculta |
+| B-C06 | Renderiza nenhum carrossel sem artigos |
+

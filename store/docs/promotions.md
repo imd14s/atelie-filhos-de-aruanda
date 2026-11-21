@@ -101,3 +101,10 @@ Comando: `npm test -- --runInBand` (75 suítes, 542 testes) + `npm run typecheck
 ## Variáveis de Ambiente
 
 Nenhuma variável específica; utiliza `VITE_API_URL` já existente em `src/config/env`.
+
+## Carrosséis de promoção (2026-11-21)
+
+Os carrosséis de promoção na Home compartilham `Carousel.tsx` com os destaques. Portanto, além do
+swipe e das bolhas no mobile, recebem avanço automático de cinco segundos com pausa em aba oculta e
+timer de segurança de 550 ms para liberar a navegação caso `transitionend` não dispare.
+

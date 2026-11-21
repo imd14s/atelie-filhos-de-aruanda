@@ -7200,3 +7200,31 @@ o painel ao lado de onde ele veio — no caso, para a esquerda.
 ### Validação
 Store: 10 testes novos (hook DDT + integração do cabeçalho com rota sentinela); `typecheck` e `lint`
 limpos; suíte completa da Store e build validados antes do merge na `dev`.
+
+## Fix - Carrosséis padronizados com avanço automático (2026-11-21)
+
+### Problema Identificado
+O carrossel do blog não seguia o padrão dos carrosséis de produtos (setas no mobile, sem bolhas e
+sem gesto) e nenhum dos carrosséis da Home avançava sozinho como o outdoor.
+
+### Causa Raiz
+`BlogCarousel.tsx` tinha marcação própria para setas e paginação, e `Carousel.tsx` não tinha timer.
+O outdoor já implementava o comportamento desejado em `OutdoorCarousel.tsx`.
+
+### Correção
+- `BlogCarousel.tsx`: setas `max-sm:hidden`, swipe via `swipeDirection` e `PaginationDots` com
+  `className="mt-5 sm:hidden"`.
+- `Carousel.tsx`: `AUTOPLAY_INTERVAL_MS = 5000`, `RELEASE_EXTRA_MS = 100`, `releaseTimerRef` e
+  `clearReleaseTimer`/`scheduleRelease`; `move` e `goToDot` passaram a `useCallback`; intervalo
+  suspenso com `document.hidden` e `movingRef`; limpeza no reset e no `transitionend`.
+- Todos os hooks foram mantidos antes do retorno antecipado para respeitar as regras do React.
+
+### Lição Aprendida
+Ao adicionar autoplay a um carrossel com loop por clones, o timer de segurança é indispensável:
+sem ele, uma transição perdida (aba oculta ou `prefers-reduced-motion`) travava a navegação
+permanentemente. Além disso, hooks novos precisam ficar acima de qualquer `return null`.
+
+### Validação
+Store: `BlogCarousel.test.tsx` (6/6), `Carousel.test.tsx` (26/26, incluindo C07–C09) e
+`Home.test.tsx` (12/12); `npm run typecheck` e `npm run lint` limpos.
+

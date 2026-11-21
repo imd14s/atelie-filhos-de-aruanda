@@ -65,3 +65,17 @@ Tipos: `RawHomeHighlight` em `src/services/productService.ts`.
 
 - A loja **não** faz fallback para "8 primeiros produtos": sem curadoria, a seção simplesmente não
   aparece — é o comportamento esperado da curadoria (ver `docs/spec/home-highlights.md`).
+
+## Avanço automático (2026-11-21)
+
+O carrossel de destaques usa o mesmo relógio do outdoor da loja: avança um slide a cada cinco
+segundos. O avanço é suspenso quando a aba do navegador está oculta ou quando uma transição já
+está em andamento. Um timer de segurança de 550 ms libera o travamento caso o evento de
+transição não chegue (movimento reduzido ou ambiente de teste).
+
+| Cenário | Descrição |
+|---------|-----------|
+| C07 | Avança sozinho a cada cinco segundos |
+| C08 | Não avança com a aba oculta |
+| C09 | Não agenda intervalo quando não há rolagem |
+
