@@ -56,7 +56,7 @@ const Hero: React.FC = () => {
                         <button
                             onClick={() => navigate('/sobre')}
                             aria-label="Nossa história"
-                            className="w-full sm:w-auto border border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)] px-8 py-3 md:px-10 md:py-4 font-lato text-[10px] md:text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--azul-profundo)] hover:text-[var(--branco-off-white)] transition-all duration-500 text-center"
+                            className="w-full sm:w-auto border border-[var(--azul-profundo)]/20 bg-[var(--branco-off-white)]/80 text-[var(--azul-profundo)] px-8 py-3 md:px-10 md:py-4 font-lato text-[10px] md:text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--azul-profundo)] hover:text-[var(--branco-off-white)] transition-all duration-500 text-center shadow-sm"
                         >
                             Nossa História
                         </button>
