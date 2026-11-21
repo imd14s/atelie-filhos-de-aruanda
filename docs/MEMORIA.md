@@ -7104,3 +7104,32 @@ painel; se só um lado mudar, o administrador testa um comportamento diferente d
 ### Validação
 Store: 10 testes do carrossel; dashboard: 6 testes da página de outdoor; `typecheck` e `lint` limpos
 nos dois projetos.
+
+## Fix - Menu mobile fecha ao arrastar para a esquerda (2026-11-21)
+
+### Problema Identificado
+No mobile o visitante conseguia abrir o menu pelo hambúrguer, mas para dispensá-lo precisava tocar no
+“X” ou escolher um link — mudando de rota. Não havia nenhum handler de toque no painel, então o
+gesto de arrastar simplesmente não existia.
+
+### Causa Raiz
+O painel em `Header.tsx` era apenas uma div com `translate-x-0` / `-translate-x-full`. A lógica de
+abertura existia, mas não havia detecção de gesto, nem feedback visual durante o arraste.
+
+### Correção
+- Novo hook `store/src/hooks/useSwipeToDismiss.ts`: guarda a origem do toque, trava a direção no
+  primeiro movimento expressivo, acompanha o dedo com `dragOffset` e usa `swipeDirection` para
+  decidir o fechamento no fim do gesto (limiar de 80 px para a esquerda).
+- `Header.tsx`: painel com `data-testid="mobile-menu-panel"`, handlers de toque, `touch-pan-y`,
+  `transform` dinâmico durante o arraste e `aria-hidden` / `pointer-events-none` quando fechado.
+- Nenhuma navegação foi introduzida: o gesto apenas chama `setIsMenuOpen(false)`.
+
+### Lição Aprendida
+Quando um painel deslizante já existe, a falta de gestos não é um problema de layout, mas de
+ausência de handlers. É preciso preservar a rolagem vertical com `touch-pan-y` e travar a direção
+do gesto, senão um arraste diagonal acidental fecha o menu. O movimento de fechamento deve devolver
+o painel ao lado de onde ele veio — no caso, para a esquerda.
+
+### Validação
+Store: 10 testes novos (hook DDT + integração do cabeçalho com rota sentinela); `typecheck` e `lint`
+limpos; suíte completa da Store e build validados antes do merge na `dev`.
