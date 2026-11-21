@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import { ChevronDown, ChevronUp, ExternalLink, GripVertical, Package, Plus, Search, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
 import BaseModal from '../../components/ui/BaseModal';
@@ -36,6 +36,10 @@ export function PromotionsPage() {
   const [loadingCandidates, setLoadingCandidates] = useState(false);
   const [savingItems, setSavingItems] = useState(false);
   const savingItemsRef = useRef(false);
+  const [draggedItemIndex, setDraggedItemIndex] = useState<number | null>(null);
+  const dragCandidateRef = useRef<PromotionCandidate | null>(null);
+  const dragItemIndexRef = useRef<number | null>(null);
+  const dropIndexRef = useRef<number | null>(null);
 
   /**
    * Carrega a lista de promoções na ordem salva no backend.
@@ -231,9 +235,23 @@ export function PromotionsPage() {
    * @param candidate - Variante escolhida no catálogo.
    * @returns void - Persiste a nova seleção.
    */
-  const handleAddVariant = (candidate: PromotionCandidate) => {
-    const variantIds = [...(editingPromotion?.items ?? []).map(item => item.variantId), candidate.id];
+  /**
+   * Inserts a catalog candidate at a given position and saves the new order.
+   *
+   * @param candidate - Variant chosen in the catalog list.
+   * @param index - Position where the variant must appear in the carousel.
+   * @returns void - Persists the updated selection.
+   */
+  const addVariantAt = (candidate: PromotionCandidate, index: number) => {
+    if (!editingPromotion) return;
+    const variantIds = editingPromotion.items.map(item => item.variantId);
+    if (variantIds.includes(candidate.id)) return;
+    variantIds.splice(index, 0, candidate.id);
     handleSaveItems(variantIds);
+  };
+
+  const handleAddVariant = (candidate: PromotionCandidate) => {
+    addVariantAt(candidate, editingPromotion?.items.length ?? 0);
   };
 
   /**
@@ -246,6 +264,123 @@ export function PromotionsPage() {
     const variantIds = (editingPromotion?.items ?? [])
       .filter(item => item.variantId !== variantId)
       .map(item => item.variantId);
+    handleSaveItems(variantIds);
+  };
+
+  /**
+   * Clears the transient state used while dragging carousel variants.
+   */
+  const clearVariantDrag = () => {
+    dragCandidateRef.current = null;
+    dragItemIndexRef.current = null;
+    dropIndexRef.current = null;
+    setDraggedItemIndex(null);
+  };
+
+  /**
+   * Starts dragging a catalog candidate towards the carousel list.
+   *
+   * @param event - Native drag event.
+   * @param candidate - Variant being dragged from the catalog.
+   * @returns void - Marks the candidate as the active drag source.
+   */
+  const handleCandidateDragStart = (event: DragEvent<HTMLElement>, candidate: PromotionCandidate) => {
+    if (savingItems) {
+      event.preventDefault();
+      return;
+    }
+    dragCandidateRef.current = candidate;
+    dragItemIndexRef.current = null;
+    event.dataTransfer.effectAllowed = 'copy';
+    event.dataTransfer.setData('text/plain', candidate.id);
+  };
+
+  /**
+   * Starts dragging a variant already in the carousel to change its position.
+   *
+   * @param event - Native drag event.
+   * @param index - Current position of the variant.
+   * @returns void - Marks the item as the active drag source.
+   */
+  const handleItemDragStart = (event: DragEvent<HTMLElement>, index: number) => {
+    if (savingItems) {
+      event.preventDefault();
+      return;
+    }
+    dragCandidateRef.current = null;
+    dragItemIndexRef.current = index;
+    dropIndexRef.current = index;
+    setDraggedItemIndex(index);
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', editingPromotion?.items[index]?.variantId ?? '');
+  };
+
+  /**
+   * Marks the insertion index while a variant is dragged over another item.
+   *
+   * @param event - Native drag event.
+   * @param index - Position of the item under the pointer.
+   * @returns void - Enables the drop and stores the target position.
+   */
+  const handleItemDragOver = (event: DragEvent<HTMLElement>, index: number) => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = dragCandidateRef.current ? 'copy' : 'move';
+    dropIndexRef.current = index;
+  };
+
+  /**
+   * Persists the final order after a drop on the list or on a specific item.
+   *
+   * @param event - Native drag event.
+   * @param fallbackIndex - Position used when the drop happens on empty space.
+   * @returns void - Saves the reordered variant ids.
+   */
+  const handleVariantDrop = (event: DragEvent<HTMLElement>, fallbackIndex?: number) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (savingItems) {
+      clearVariantDrag();
+      return;
+    }
+    const items = editingPromotion?.items ?? [];
+    const currentIds = items.map(item => item.variantId);
+    const targetIndex = dropIndexRef.current ?? fallbackIndex ?? items.length;
+    const candidate = dragCandidateRef.current;
+    const sourceIndex = dragItemIndexRef.current;
+
+    if (candidate) {
+      if (!currentIds.includes(candidate.id)) {
+        const nextIds = [...currentIds];
+        const insertAt = Math.max(0, Math.min(targetIndex, nextIds.length));
+        nextIds.splice(insertAt, 0, candidate.id);
+        handleSaveItems(nextIds);
+      }
+    } else if (sourceIndex !== null && sourceIndex >= 0 && sourceIndex < currentIds.length) {
+      const nextIds = [...currentIds];
+      const [variantId] = nextIds.splice(sourceIndex, 1);
+      const insertAt = Math.max(0, Math.min(targetIndex, nextIds.length));
+      nextIds.splice(insertAt, 0, variantId);
+      if (nextIds.join('|') !== currentIds.join('|')) {
+        handleSaveItems(nextIds);
+      }
+    }
+    clearVariantDrag();
+  };
+
+  /**
+   * Moves a variant with the keyboard-friendly up/down controls.
+   *
+   * @param sourceIndex - Current position of the variant.
+   * @param targetIndex - Desired position of the variant.
+   * @returns void - Saves the new order when the move is valid.
+   */
+  const handleMoveItem = (sourceIndex: number, targetIndex: number) => {
+    const items = editingPromotion?.items ?? [];
+    if (targetIndex < 0 || targetIndex >= items.length) return;
+    const variantIds = items.map(item => item.variantId);
+    const [variantId] = variantIds.splice(sourceIndex, 1);
+    variantIds.splice(targetIndex, 0, variantId);
     handleSaveItems(variantIds);
   };
 
@@ -449,17 +584,45 @@ export function PromotionsPage() {
           <div>
             <h3 className="mb-2 text-sm font-semibold text-gray-800">Produtos do carrossel</h3>
             {editingPromotion?.items.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-gray-200 p-4 text-center text-sm text-gray-400">
-                Nenhum produto escolhido. Adicione variantes na lista abaixo.
-              </p>
+              <div
+                data-testid="promotion-items-dropzone"
+                onDragOver={event => {
+                  event.preventDefault();
+                  dropIndexRef.current = 0;
+                }}
+                onDrop={event => handleVariantDrop(event, 0)}
+              >
+                <p className="rounded-lg border border-dashed border-gray-200 p-4 text-center text-sm text-gray-400">
+                  Nenhum produto escolhido. Arraste variantes da lista abaixo para cá.
+                </p>
+              </div>
             ) : (
-              <ul className="space-y-2">
+              <ul
+                data-testid="promotion-items-list"
+                className="space-y-2"
+                onDragOver={event => {
+                  event.preventDefault();
+                  dropIndexRef.current = editingPromotion?.items.length ?? 0;
+                }}
+                onDrop={event => handleVariantDrop(event, editingPromotion?.items.length ?? 0)}
+              >
                 {editingPromotion?.items.map((item, itemIndex) => (
                   <li
                     key={item.variantId}
                     data-testid={`promotion-item-${itemIndex}`}
-                    className="flex items-center gap-3 rounded-lg border border-gray-200 p-2"
+                    draggable={!savingItems}
+                    onDragStart={event => handleItemDragStart(event, itemIndex)}
+                    onDragOver={event => handleItemDragOver(event, itemIndex)}
+                    onDrop={event => handleVariantDrop(event, itemIndex)}
+                    onDragEnd={clearVariantDrag}
+                    className={clsx(
+                      'flex cursor-grab items-center gap-3 rounded-lg border p-2 transition',
+                      draggedItemIndex === itemIndex
+                        ? 'border-indigo-400 bg-indigo-50'
+                        : 'border-gray-200 hover:bg-gray-50'
+                    )}
                   >
+                    <GripVertical size={16} className="flex-shrink-0 text-gray-400" aria-hidden="true" />
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded border border-gray-100 bg-gray-50">
                       {item.imageUrl ? (
                         <img src={getImageUrl(item.imageUrl)} alt={item.title} className="h-full w-full object-cover" />
@@ -473,6 +636,26 @@ export function PromotionsPage() {
                         {[item.color, item.size, item.sku].filter(Boolean).join(' · ')}
                       </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => handleMoveItem(itemIndex, itemIndex - 1)}
+                      disabled={savingItems || itemIndex === 0}
+                      className="rounded p-1.5 text-gray-500 hover:bg-gray-100 disabled:opacity-30"
+                      aria-label={`Mover ${item.title} para cima`}
+                      data-testid={`promotion-item-up-${itemIndex}`}
+                    >
+                      <ChevronUp size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMoveItem(itemIndex, itemIndex + 1)}
+                      disabled={savingItems || itemIndex === (editingPromotion?.items.length ?? 0) - 1}
+                      className="rounded p-1.5 text-gray-500 hover:bg-gray-100 disabled:opacity-30"
+                      aria-label={`Mover ${item.title} para baixo`}
+                      data-testid={`promotion-item-down-${itemIndex}`}
+                    >
+                      <ChevronDown size={16} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleRemoveVariant(item.variantId)}
@@ -518,9 +701,13 @@ export function PromotionsPage() {
                   {availableCandidates.map((candidate, candidateIndex) => (
                     <li
                       key={candidate.id}
-                      className="flex items-center gap-3 p-2"
+                      className="flex cursor-grab items-center gap-3 p-2 hover:bg-gray-50"
                       data-testid={`promotion-candidate-row-${candidateIndex}`}
+                      draggable={!savingItems}
+                      onDragStart={event => handleCandidateDragStart(event, candidate)}
+                      onDragEnd={clearVariantDrag}
                     >
+                      <GripVertical size={16} className="flex-shrink-0 text-gray-400" aria-hidden="true" />
                       <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded border border-gray-100 bg-gray-50">
                         {candidate.imageUrl ? (
                           <img
