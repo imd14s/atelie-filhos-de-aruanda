@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent, type UIEvent } from 'react';
 import { ChevronDown, ChevronUp, ExternalLink, GripVertical, Package, Plus, Search, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
 import BaseModal from '../../components/ui/BaseModal';
@@ -34,8 +34,12 @@ export function PromotionsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [loadingCandidates, setLoadingCandidates] = useState(false);
+  const [candidatePage, setCandidatePage] = useState(0);
+  const [hasMoreCandidates, setHasMoreCandidates] = useState(true);
+  const [isFetchingNextCandidates, setIsFetchingNextCandidates] = useState(false);
   const [savingItems, setSavingItems] = useState(false);
   const savingItemsRef = useRef(false);
+  const candidatesRequestRef = useRef(0);
   const [draggedItemIndex, setDraggedItemIndex] = useState<number | null>(null);
   const dragCandidateRef = useRef<PromotionCandidate | null>(null);
   const dragItemIndexRef = useRef<number | null>(null);
@@ -71,27 +75,61 @@ export function PromotionsPage() {
   }, [searchTerm]);
 
   /**
-   * Carrega as variantes candidatas para a promoção em edição.
+   * Carrega as variantes candidatas para a promoção em edição, paginando o catálogo.
    *
-   * @returns Promise<void> - Atualiza a lista de candidatas.
+   * @param pageNumber - Página solicitada ao backend (começa em zero).
+   * @param reset - Quando verdadeiro, substitui a lista atual pela primeira página.
+   * @returns Promise<void> - Atualiza a lista de candidatas e o estado de paginação.
    */
-  const loadCandidates = useCallback(async () => {
+  const loadCandidates = useCallback(async (pageNumber = 0, reset = false) => {
+    const requestId = ++candidatesRequestRef.current;
     try {
-      setLoadingCandidates(true);
-      const data = await PromotionService.getCandidates({ page: 0, size: 40, q: debouncedSearch });
-      setCandidates(data.content);
+      if (reset) {
+        setLoadingCandidates(true);
+        setIsFetchingNextCandidates(false);
+        setCandidates([]);
+        setCandidatePage(0);
+        setHasMoreCandidates(true);
+      } else {
+        setIsFetchingNextCandidates(true);
+      }
+
+      const data = await PromotionService.getCandidates({ page: pageNumber, size: 40, q: debouncedSearch });
+      if (requestId !== candidatesRequestRef.current) return;
+
+      setCandidates(previous => reset ? data.content : [...previous, ...data.content]);
+      setCandidatePage(pageNumber);
+      setHasMoreCandidates(pageNumber + 1 < data.totalPages);
     } catch {
+      if (requestId !== candidatesRequestRef.current) return;
       addToast('Não foi possível carregar as variantes do catálogo.', 'error');
+      if (reset) setCandidates([]);
     } finally {
-      setLoadingCandidates(false);
+      if (requestId === candidatesRequestRef.current) {
+        setLoadingCandidates(false);
+        setIsFetchingNextCandidates(false);
+      }
     }
   }, [addToast, debouncedSearch]);
 
   useEffect(() => {
     if (editingPromotion) {
-      loadCandidates();
+      loadCandidates(0, true);
     }
   }, [editingPromotion, loadCandidates]);
+
+  /**
+   * Carrega a próxima página quando a lista de candidatos chega ao fim.
+   *
+   * @param event - Evento de scroll do container da lista.
+   * @returns void - Solicita mais variantes quando ainda há páginas disponíveis.
+   */
+  const handleCandidateScroll = (event: UIEvent<HTMLDivElement>) => {
+    const { scrollTop, clientHeight, scrollHeight } = event.currentTarget;
+    if (scrollHeight - scrollTop > clientHeight + 50) return;
+    if (loadingCandidates || isFetchingNextCandidates || !hasMoreCandidates) return;
+    loadCandidates(candidatePage + 1, false);
+  };
 
   /**
    * Persiste uma nova ordem das promoções.
@@ -687,7 +725,11 @@ export function PromotionsPage() {
                 />
               </div>
             </div>
-            <div className="max-h-64 overflow-y-auto rounded-lg border border-gray-200">
+            <div
+              className="max-h-64 overflow-y-auto rounded-lg border border-gray-200"
+              onScroll={handleCandidateScroll}
+              data-testid="promotion-candidate-list"
+            >
               {loadingCandidates ? (
                 <div className="space-y-2 p-3">
                   {[...Array(3)].map((_unused, index) => (
@@ -697,47 +739,54 @@ export function PromotionsPage() {
               ) : availableCandidates.length === 0 ? (
                 <p className="p-4 text-center text-sm text-gray-400">Nenhuma variante disponível.</p>
               ) : (
-                <ul className="divide-y divide-gray-100">
-                  {availableCandidates.map((candidate, candidateIndex) => (
-                    <li
-                      key={candidate.id}
-                      className="flex cursor-grab items-center gap-3 p-2 hover:bg-gray-50"
-                      data-testid={`promotion-candidate-row-${candidateIndex}`}
-                      draggable={!savingItems}
-                      onDragStart={event => handleCandidateDragStart(event, candidate)}
-                      onDragEnd={clearVariantDrag}
-                    >
-                      <GripVertical size={16} className="flex-shrink-0 text-gray-400" aria-hidden="true" />
-                      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded border border-gray-100 bg-gray-50">
-                        {candidate.imageUrl ? (
-                          <img
-                            src={getImageUrl(candidate.imageUrl)}
-                            alt={candidate.title}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <Package size={18} className="text-gray-400" />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-gray-800">{candidate.title}</p>
-                        <p className="truncate text-xs text-gray-400">
-                          {[candidate.color, candidate.size, candidate.sku].filter(Boolean).join(' · ')}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleAddVariant(candidate)}
-                        disabled={savingItems}
-                        className="rounded p-1.5 text-indigo-600 hover:bg-indigo-50 disabled:opacity-40"
-                        aria-label={`Adicionar ${candidate.title} à promoção`}
-                        data-testid={`promotion-candidate-add-${candidateIndex}`}
+                <>
+                  <ul className="divide-y divide-gray-100">
+                    {availableCandidates.map((candidate, candidateIndex) => (
+                      <li
+                        key={candidate.id}
+                        className="flex cursor-grab items-center gap-3 p-2 hover:bg-gray-50"
+                        data-testid={`promotion-candidate-row-${candidateIndex}`}
+                        draggable={!savingItems}
+                        onDragStart={event => handleCandidateDragStart(event, candidate)}
+                        onDragEnd={clearVariantDrag}
                       >
-                        <Plus size={18} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                        <GripVertical size={16} className="flex-shrink-0 text-gray-400" aria-hidden="true" />
+                        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded border border-gray-100 bg-gray-50">
+                          {candidate.imageUrl ? (
+                            <img
+                              src={getImageUrl(candidate.imageUrl)}
+                              alt={candidate.title}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <Package size={18} className="text-gray-400" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-gray-800">{candidate.title}</p>
+                          <p className="truncate text-xs text-gray-400">
+                            {[candidate.color, candidate.size, candidate.sku].filter(Boolean).join(' · ')}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleAddVariant(candidate)}
+                          disabled={savingItems}
+                          className="rounded p-1.5 text-indigo-600 hover:bg-indigo-50 disabled:opacity-40"
+                          aria-label={`Adicionar ${candidate.title} à promoção`}
+                          data-testid={`promotion-candidate-add-${candidateIndex}`}
+                        >
+                          <Plus size={18} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {isFetchingNextCandidates && (
+                    <div className="p-3" data-testid="promotion-candidates-loading-more">
+                      <Skeleton className="h-10 w-full" />
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
