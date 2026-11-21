@@ -3,7 +3,8 @@
 ## Objetivo Técnico
 
 Consumir as APIs públicas de promoções e exibir um carrossel por promoção na Home (logo abaixo de
-"Destaques do Ateliê"), além das páginas públicas `/destaques` e `/promocao/:slug`.
+"Destaques do Ateliê"), além das páginas públicas em grade `/destaques`, `/promocao` e
+`/promocao/:slug`.
 
 ## Localização
 
@@ -57,7 +58,9 @@ endpoints públicos em `src/services/api.ts` (o cliente não anexa token a essas
 
 ## Páginas Públicas
 
-`PromotionCollection` centraliza breadcrumb, SEO, estados de carregamento/vazio e o carrossel.
+`PromotionCollection` centraliza breadcrumb, SEO, estados de carregamento/vazio e a grade de
+`ProductCard` — o mesmo layout de `/loja-de-artigos-religiosos` (`grid grid-cols-2 lg:grid-cols-4
+gap-3 sm:gap-6`). O `Carousel` continua restrito à Home.
 
 | Rota | Página | Fonte |
 |------|--------|-------|
@@ -80,7 +83,8 @@ curadoria e remove duplicatas por `parentVariantId`. O `Breadcrumbs` ganhou os r
 
 - `promotionService.test.ts` (S01–S04): normalização, endpoint usado, resposta vazia/inválida e 404.
 - `PromotionPages.test.tsx` (P01–P05): destaques, página da promoção, estado "não encontrada",
-  vitrine `/promocao` com dedupe e estado vazio.
+  vitrine `/promocao` com dedupe e estado vazio. Os cards são mockados e a suíte trava o uso da grade
+  (`product-grid`, duas/quatro colunas) e a ausência do carrossel.
 - `Home.test.tsx` (H05–H08): carrosséis na ordem, títulos linkados e ausência de promoções removidas/vazias.
 
 Comando: `npm test -- --runInBand` (75 suítes, 542 testes) + `npm run typecheck` + `npm run lint`.

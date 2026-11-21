@@ -116,7 +116,7 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 ### 🎁 Promoções da Home
 - **Arquivo:** `spec/promotions.md`
 - **Domínio:** Marketing / Merchandising
-- **Descrição:** Carrosséis nomeados abaixo de "Destaques do Ateliê": criação pelo nome no painel, slug estável, curadoria por variante, ordem dos carrosséis e páginas públicas `/destaques` e `/promocao/{slug}`
+- **Descrição:** Carrosséis nomeados abaixo de "Destaques do Ateliê": criação pelo nome no painel, slug estável, curadoria por variante com arraste, ordem dos carrosséis e páginas públicas em grade `/destaques` e `/promocao/{slug}`
 - **Documentações técnicas:** `backend/docs/promotions.md`, `dashboard/docs/promotions.md`, `store/docs/promotions.md`
 
 ### 🖼️ Outdoor da Loja

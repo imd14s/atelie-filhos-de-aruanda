@@ -3,7 +3,8 @@
 ## Objetivo Técnico
 
 Oferecer ao administrador a tela de gerenciamento dos carrosséis de promoção da Home: criar pelo
-nome, renomear, escolher variantes, excluir e ordenar por setas ou arrastar-e-soltar.
+nome, renomear, escolher variantes, excluir e ordenar por setas ou arrastar-e-soltar. As variantes
+podem ser arrastadas do catálogo para dentro do carrossel e reordenadas por arraste.
 
 ## Localização
 
@@ -13,6 +14,7 @@ nome, renomear, escolher variantes, excluir e ordenar por setas ou arrastar-e-so
 | Serviço | `src/services/PromotionService.ts` |
 | Página | `src/pages/marketing/PromotionsPage.tsx` |
 | Testes | `src/pages/marketing/PromotionsPage.test.tsx` |
+| Testes de arraste | `src/pages/marketing/PromotionsPageDrag.test.tsx` |
 | Rota | `src/App.tsx` → `/marketing/promotions` |
 | Menu | `src/components/layout/DashboardLayout.tsx` → Marketing → Promoções |
 
@@ -54,6 +56,10 @@ resposta do servidor, evitando estado divergente.
 - Adicionar/remover variante chama `replaceItems` imediatamente com a nova ordem de ids. Um ref
   `savingItemsRef` bloqueia gravações concorrentes enquanto a requisição está pendente, e os botões
   ficam desabilitados durante o salvamento.
+- Arrastar um candidato do catálogo para a lista (ou para uma posição específica) insere a variante
+  no ponto de soltura. Arrastar um item já escolhido para outro item move-o para aquela posição. Um ref
+  guarda a posição de destino; `stopPropagation` no item evita que a lista sobrescreva essa posição.
+- Botões de seta para cima/baixo em cada item oferecem alternativa por teclado ao arraste.
 - Setas e drag chamam `reorder` com a nova sequência de ids.
 - Exclusão pede confirmação via `window.confirm`.
 
@@ -63,6 +69,9 @@ resposta do servidor, evitando estado divergente.
 botões nem modais. Layout mobile-first: colunas empilhadas em telas pequenas e lado a lado em `sm:`/`md:`.
 
 ## Garantia de Qualidade
+
+`PromotionsPageDrag.test.tsx` (R11–R13, com 3 cenários DDT de reordenação) cobre arraste do catálogo
+para o fim, para uma posição específica e a reordenação de itens já escolhidos.
 
 `PromotionsPage.test.tsx` (10 cenários R01–R10) cobre: listagem ordenada, criação pelo nome,
 renomeação preservando slug, adição e remoção de variantes, exclusão, reordenação por seta e por

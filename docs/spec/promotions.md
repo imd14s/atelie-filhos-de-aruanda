@@ -53,8 +53,8 @@ sequenceDiagram
 | Projeto | Responsabilidade |
 |---------|------------------|
 | `backend/` | Migration `V15`, domínio `promotion`, regras de slug/ordem/visibilidade e APIs pública/admin |
-| `dashboard/` | Rota `/marketing/promotions`, criação pelo nome, edição (título + variantes), setas e drag |
-| `store/` | Serviço público, carrosséis na Home, páginas `/destaques` e `/promocao/:slug`, sitemap |
+| `dashboard/` | Rota `/marketing/promotions`, criação pelo nome, edição (título + variantes), arraste de variantes para dentro do carrossel, setas e drag das promoções |
+| `store/` | Serviço público, carrosséis na Home, páginas em grade `/destaques` e `/promocao(:/slug)`, sitemap |
 
 ## Modelo de Dados
 
@@ -132,6 +132,11 @@ Resposta:
 8. A rota `/promocao` é uma vitrine única com **todas as variantes** presentes em promoções, na ordem
    curada (promoção por promoção, item por item). Variantes repetidas em mais de uma promoção aparecem
    uma única vez.
+9. As páginas públicas `/destaques`, `/promocao` e `/promocao/{slug}` usam a **mesma grade de cards da
+   loja** (`/loja-de-artigos-religiosos`): duas colunas no mobile, quatro no desktop. O clique no card
+   abre a página do produto. A Home mantém os carrosséis.
+10. No painel, o administrador arrasta variantes do catálogo para a área do carrossel e arrasta os itens
+   já escolhidos para definir a ordem de exibição; setas e botão de remover continuam disponíveis.
 
 ## Validação
 

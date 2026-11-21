@@ -7053,3 +7053,31 @@ derivado. Além disso, quando o serviço é mockado na página, o mock deve resp
 
 ### Validação
 Backend 35 testes, dashboard 13, store 17; `typecheck` e `lint` verdes nos três projetos.
+
+## Grade de promoções e arraste de variantes no painel (2026-11-20)
+
+### Decisão
+As páginas públicas `/destaques`, `/promocao` e `/promocao/{slug}` deixaram de usar o `Carousel` e
+passaram a renderizar a mesma grade de `ProductCard` da loja (2 colunas no mobile, 4 no desktop,
+`data-testid="product-grid"`). A Home continua com carrosséis. No dashboard, variantes do catálogo
+podem ser arrastadas para dentro do carrossel e os itens já escolhidos podem ser reordenados por
+arraste; setas e lixeira permanecem como alternativas acessíveis.
+
+### Bug Encontrado (DDT de reordenação)
+O primeiro DDT de reordenação falhou em dois cenários: o evento `dragover` disparado sobre um item
+subia para o `<ul>` da lista, cujo handler sobrescrevia a posição de destino com `items.length`.
+Resultado: itens arrastados para o começo eram inseridos no fim.
+
+### Causa Raiz e Correção
+Faltava `event.stopPropagation()` no `onDragOver` de cada item. Além disso, a primeira versão do
+cálculo subtraía 1 do índice ao mover para baixo; a semântica correta é o item arrastado assumir a
+posição original do item de destino: remover `sourceIndex` e inserir em `targetIndex`.
+
+### Lição Aprendida
+Em listas com drop both no filho e no container, o handler do filho precisa parar a propagação do
+`dragover`, senão o container sobrescreve o índice de destino. Para reordenação por arraste, não
+aplicar ajuste de `-1`: basta remover a origem e inserir no índice de destino.
+
+### Validação
+Store 5 testes de páginas + 17 da suíte; dashboard 18 testes de promoções (10 originais + 5 de
+arraste + 3 de serviço); `typecheck` e `lint` verdes nos dois projetos.
