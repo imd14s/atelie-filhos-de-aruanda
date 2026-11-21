@@ -267,7 +267,7 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                     <th className="px-3 py-2 text-left text-xs font-bold uppercase text-gray-500">Comprimento</th>
                                     <th className="px-3 py-2 text-left text-xs font-bold uppercase text-gray-500">Original</th>
                                     <th className="px-3 py-2 text-left text-xs font-bold uppercase text-gray-500">Desconto</th>
-                                    <th className="px-3 py-2 text-left text-xs font-bold uppercase text-gray-500">Promocional</th>
+                                    <th className="px-3 py-2 text-left text-xs font-bold uppercase text-gray-500">Preço de Venda</th>
                                     <th className="px-3 py-2 text-right text-xs font-bold uppercase text-gray-500">Ações</th>
                                 </tr>
                             </thead>
