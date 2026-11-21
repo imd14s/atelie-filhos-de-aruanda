@@ -140,6 +140,10 @@ Resposta:
 11. A lista "Adicionar produtos" do painel é paginada (`40` variantes por página). Ao chegar ao fim da
    lista, o painel carrega a próxima página e acrescenta as variantes; uma nova busca reinicia na
    primeira página e substitui a lista anterior.
+12. Na Home, cada bloco de promoção mostra, nesta ordem: título, carrossel das variantes e botão
+   **"Ver todos"**, que leva à página `/promocao/{slug}` com todas as variantes da curadoria. As
+   seções renderizadas alternam o fundo branco/off-white começando pelos Destaques do Ateliê; se a
+   seção de destaques não existir, a primeira promoção assume o branco.
 
 ## Validação
 
@@ -149,4 +153,4 @@ Resposta:
   exclusão, reordenação por setas/drag e paginação da lista de candidatos (scroll infinito e reset
   da busca).
 - Store: testes do serviço público, das páginas `/destaques`, `/promocao` e `/promocao/:slug` e da
-  Home com promoções, sem promoções e com os títulos linkados.
+  Home com promoções, sem promoções, títulos linkados, botão “Ver todos” e fundos alternados.

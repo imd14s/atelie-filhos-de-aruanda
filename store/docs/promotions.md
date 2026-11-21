@@ -53,6 +53,13 @@ endpoints públicos em `src/services/api.ts` (o cliente não anexa token a essas
 - Para cada promoção visível é gerado um `<section data-testid="promotion-section-{slug}">` com
   `<Link to="/promocao/{slug}">` e o mesmo `Carousel` dos destaques
   (`data-testid="promotion-title-{slug}"`).
+- Abaixo do carrossel, cada promoção tem um botão **“Ver todos”**
+  (`data-testid="promotion-view-all-{slug}"`) que navega para `/promocao/{slug}`, onde todas as
+  variantes da curadoria aparecem na grade pública.
+- As seções renderizadas alternam o fundo automaticamente: destaques `bg-white`, promoção
+  `bg-[var(--branco-off-white)]`, próxima promoção `bg-white`, blog `bg-[var(--branco-off-white)]`.
+  A alternância considera apenas as seções efetivamente exibidas, então a primeira promoção assume
+  `bg-white` se não houver destaques.
 - Enquanto carrega, ou se não houver promoções, nenhum carrossel extra é renderizado — promoções
   removidas/vazias nunca aparecem.
 
@@ -85,7 +92,9 @@ curadoria e remove duplicatas por `parentVariantId`. O `Breadcrumbs` ganhou os r
 - `PromotionPages.test.tsx` (P01–P05): destaques, página da promoção, estado "não encontrada",
   vitrine `/promocao` com dedupe e estado vazio. Os cards são mockados e a suíte trava o uso da grade
   (`product-grid`, duas/quatro colunas) e a ausência do carrossel.
-- `Home.test.tsx` (H05–H08): carrosséis na ordem, títulos linkados e ausência de promoções removidas/vazias.
+- `Home.test.tsx` (H05–H12): carrosséis na ordem, títulos linkados, ausência de promoções
+  removidas/vazias, botão “Ver todos” depois do carrossel, navegação para a página da promoção e
+  alternância dinâmica dos fundos (com e sem destaques).
 
 Comando: `npm test -- --runInBand` (75 suítes, 542 testes) + `npm run typecheck` + `npm run lint`.
 

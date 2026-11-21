@@ -4,6 +4,36 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Feature - Botão "Ver todos" e fundos alternados na Home (2026-11-21)
+
+### Objetivo
+Cada carrossel de promoção da Home passou a exibir um botão **"Ver todos"** abaixo das variantes,
+levando à página pública da promoção. Além disso, os fundos das seções passaram a alternar
+branco/off-white, começando pela cor dos Destaques do Ateliê.
+
+### Decisões
+1. A ordem dentro da seção é **título → carrossel → botão**, espelhando o bloco do blog.
+2. O botão usa `navigate('/promocao/{slug}')` e `data-testid="promotion-view-all-{slug}"`.
+3. A alternância é baseada na **posição entre as seções efetivamente renderizadas**, não em índice
+   fixo. Se os destaques estiverem ocultos, a primeira promoção recebe `bg-white`.
+4. O título das promoções continua sendo um link; o botão é um atalho adicional, não uma substituição.
+
+### Arquivos
+- `store/src/pages/Home.tsx`
+- `store/src/pages/Home.test.tsx` (H09–H12)
+- `store/docs/promotions.md`
+- `docs/spec/promotions.md`
+
+### Validação
+`Home.test.tsx` 12/12 verdes; `npm run typecheck` e `npm run lint` da store limpos.
+
+### Lição
+**Alternância visual deve seguir a ordem renderizada, não a ordem teórica do arrays.** Contar apenas
+as seções que de fato aparecem evita que uma Home sem destaques comece com a cor errada e mantém o
+padrão previsível quando seções opcionais entram ou saem.
+
+---
+
 ## Fix - Lista de variantes das promoções carregava só a primeira página (2026-11-21)
 
 ### Problema Identificado
