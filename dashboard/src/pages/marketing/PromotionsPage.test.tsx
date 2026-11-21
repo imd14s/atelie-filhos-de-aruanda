@@ -59,6 +59,47 @@ const candidates: PromotionCandidate[] = [
   }
 ];
 
+/** Segunda página devolvida pelo catálogo no cenário de rolagem infinita. */
+const nextPageCandidates: PromotionCandidate[] = [
+  {
+    id: 'var-4',
+    productId: 'prod-var-4',
+    title: 'Vela Azul',
+    sku: 'SKU-var-4',
+    price: 34.9,
+    stock: 2,
+    active: true
+  }
+];
+
+/** Resultado da busca que deve substituir a lista paginada. */
+const searchedCandidates: PromotionCandidate[] = [
+  {
+    id: 'var-5',
+    productId: 'prod-var-5',
+    title: 'Vela Buscada',
+    sku: 'SKU-var-5',
+    price: 39.9,
+    stock: 4,
+    active: true
+  }
+];
+
+/**
+ * Simula o fim da área rolável para disparar o carregamento da próxima página.
+ *
+ * @param list - Container da lista de candidatos.
+ * @returns void - Dispara o evento de scroll com as medidas do fim da lista.
+ */
+const scrollToBottom = (list: HTMLElement) => {
+  Object.defineProperties(list, {
+    scrollHeight: { configurable: true, value: 600 },
+    clientHeight: { configurable: true, value: 200 },
+    scrollTop: { configurable: true, writable: true, value: 400 }
+  });
+  fireEvent.scroll(list);
+};
+
 /**
  * Constrói a promoção devolvida pelo serviço após salvar a seleção.
  */
@@ -245,6 +286,80 @@ describe('PromotionsPage', () => {
 
     await waitFor(() => {
       expect(mockedService.reorder).toHaveBeenCalledWith(['promo-2', 'promo-1']);
+    });
+  });
+
+  it('I01: carrega a primeira página e acrescenta a próxima ao rolar até o fim', async () => {
+    mockedService.getCandidates.mockImplementation(async params => ({
+      content: params.page === 0 ? candidates : nextPageCandidates,
+      totalPages: 2,
+      totalElements: 2
+    }));
+    render(<PromotionsPage />);
+    await waitForLoad();
+
+    fireEvent.click(screen.getByTestId('promotion-row-0'));
+    await waitFor(() => {
+      expect(screen.getByTestId('promotion-candidate-row-0')).toBeInTheDocument();
+    });
+    expect(mockedService.getCandidates).toHaveBeenLastCalledWith({ page: 0, size: 40, q: '' });
+
+    scrollToBottom(screen.getByTestId('promotion-candidate-list'));
+
+    await waitFor(() => {
+      expect(mockedService.getCandidates).toHaveBeenLastCalledWith({ page: 1, size: 40, q: '' });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('promotion-candidate-row-1')).toHaveTextContent('Vela Azul');
+    });
+  });
+
+  it('I02: não busca outra página quando o catálogo já foi totalmente carregado', async () => {
+    render(<PromotionsPage />);
+    await waitForLoad();
+
+    fireEvent.click(screen.getByTestId('promotion-row-0'));
+    await waitFor(() => {
+      expect(screen.getByTestId('promotion-candidate-row-0')).toBeInTheDocument();
+    });
+    expect(mockedService.getCandidates).toHaveBeenCalledTimes(1);
+
+    scrollToBottom(screen.getByTestId('promotion-candidate-list'));
+
+    expect(mockedService.getCandidates).toHaveBeenCalledTimes(1);
+  });
+
+  it('I03: ao mudar a busca, reinicia na página zero e substitui a lista anterior', async () => {
+    mockedService.getCandidates.mockImplementation(async params => {
+      if (params.q === 'vela') {
+        return { content: searchedCandidates, totalPages: 1, totalElements: 1 };
+      }
+      return {
+        content: params.page === 0 ? candidates : nextPageCandidates,
+        totalPages: 2,
+        totalElements: 2
+      };
+    });
+    render(<PromotionsPage />);
+    await waitForLoad();
+
+    fireEvent.click(screen.getByTestId('promotion-row-0'));
+    await waitFor(() => {
+      expect(screen.getByTestId('promotion-candidate-row-0')).toBeInTheDocument();
+    });
+    scrollToBottom(screen.getByTestId('promotion-candidate-list'));
+    await waitFor(() => {
+      expect(screen.getByTestId('promotion-candidate-row-1')).toHaveTextContent('Vela Azul');
+    });
+
+    fireEvent.change(screen.getByTestId('promotion-candidate-search'), { target: { value: 'vela' } });
+
+    await waitFor(() => {
+      expect(mockedService.getCandidates).toHaveBeenLastCalledWith({ page: 0, size: 40, q: 'vela' });
+    }, { timeout: 1500 });
+    await waitFor(() => {
+      expect(screen.getByTestId('promotion-candidate-row-0')).toHaveTextContent('Vela Buscada');
+      expect(screen.queryByTestId('promotion-candidate-row-1')).not.toBeInTheDocument();
     });
   });
 });
