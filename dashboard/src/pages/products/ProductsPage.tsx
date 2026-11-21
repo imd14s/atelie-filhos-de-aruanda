@@ -10,6 +10,7 @@ import Skeleton from '../../components/ui/Skeleton';
 import { getImageUrl } from '../../utils/imageUtils';
 import { getVariantImages } from '../../utils/productImages';
 import { ProductImageLightbox } from '../../components/common/ProductImageLightbox';
+import { ProductVariantsModal } from '../../components/products/ProductVariantsModal';
 import { useProductImageLightbox } from '../../hooks/useProductImageLightbox';
 
 interface DisplayProduct extends Product {
@@ -34,6 +35,8 @@ export function ProductsPage() {
 
   const [displayMode, setDisplayMode] = useState<'product' | 'variant'>('product');
   const lightbox = useProductImageLightbox();
+  const [variantsModalProduct, setVariantsModalProduct] = useState<Product | null>(null);
+  const [isVariantsModalOpen, setIsVariantsModalOpen] = useState(false);
 
   const [alertSettings, setAlertSettings] = useState<StockAlertSettings | null>(null);
   const navigate = useNavigate();
@@ -370,7 +373,7 @@ export function ProductsPage() {
               const price = variant?.price;
 
                       return (
-                        <tr key={item.displayId} className={clsx("hover:bg-gray-50 transition", isVariantMode && !isMainVariant && "bg-indigo-50/20")}>
+                        <tr key={item.displayId} onClick={() => { if (!hasIntegrityError) { setVariantsModalProduct(item); setIsVariantsModalOpen(true); } }} className={clsx("hover:bg-gray-50 transition cursor-pointer", isVariantMode && !isMainVariant && "bg-indigo-50/20")}>
                           <td className="p-4">
                             <div className="flex items-center gap-3">
                               <div className={clsx(
@@ -477,28 +480,28 @@ export function ProductsPage() {
                             {displayMode === 'product' ? (
                               <>
                                 <button
-                                  onClick={() => handleToggleActive(item.productId || item.id, item.active)}
+                                  onClick={(event) => { event.stopPropagation(); handleToggleActive(item.productId || item.id, item.active); }}
                                   className={`transition p-1.5 rounded-md hover:bg-gray-100 ${item.active ? 'text-green-500' : 'text-gray-300'}`}
                                   title={item.active ? "Desativar" : "Ativar"}
                                 >
                                   <Power size={18} />
                                 </button>
                                 <button
-                                  onClick={() => handleToggleAlert(item.productId || item.id)}
+                                  onClick={(event) => { event.stopPropagation(); handleToggleAlert(item.productId || item.id); }}
                                   className={`transition p-1.5 rounded-md hover:bg-gray-100 ${item.alertEnabled ? 'text-yellow-500' : 'text-gray-300'}`}
                                   title="Alerta de Estoque"
                                 >
                                   <Bell size={18} fill={item.alertEnabled ? "currentColor" : "none"} />
                                 </button>
                                 <button
-                                  onClick={() => handleEdit(item.productId || item.id)}
+                                  onClick={(event) => { event.stopPropagation(); handleEdit(item.productId || item.id); }}
                                   className="text-gray-400 hover:text-indigo-600 transition p-1.5 rounded-md hover:bg-gray-100"
                                   title="Editar"
                                 >
                                   <Edit size={18} />
                                 </button>
                                 <button
-                                  onClick={() => handleDelete(item.productId || item.id)}
+                                  onClick={(event) => { event.stopPropagation(); handleDelete(item.productId || item.id); }}
                                   className="text-gray-400 hover:text-red-600 transition p-1.5 rounded-md hover:bg-gray-100"
                                   title="Excluir"
                                 >
@@ -507,7 +510,7 @@ export function ProductsPage() {
                               </>
                             ) : (
                               <button
-                                onClick={() => handleEdit(item.productId || item.id)}
+                                onClick={(event) => { event.stopPropagation(); handleEdit(item.productId || item.id); }}
                                 className="text-gray-400 hover:text-indigo-600 transition p-1.5 rounded-md hover:bg-gray-100"
                                 title="Editar"
                               >
@@ -535,6 +538,13 @@ export function ProductsPage() {
           </table>
         </div>
       </div>
+    <ProductVariantsModal
+      isOpen={isVariantsModalOpen}
+      product={variantsModalProduct}
+      onClose={() => setIsVariantsModalOpen(false)}
+      onUpdated={(updatedProduct) => setProducts((previous) => previous.map((product) => (product.id === updatedProduct.id ? updatedProduct : product)))}
+    />
+
     <ProductImageLightbox
       isOpen={lightbox.isOpen}
       images={lightbox.images}
