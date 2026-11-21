@@ -1,6 +1,9 @@
 import { Trash2, Pencil, Image as ImageIcon, Crown, Star } from 'lucide-react';
 import type { ProductVariant } from '../../types/product';
 import { getImageUrl } from '../../utils/imageUtils';
+import { getVariantImages } from '../../utils/productImages';
+import { ProductImageLightbox } from '../common/ProductImageLightbox';
+import { useProductImageLightbox } from '../../hooks/useProductImageLightbox';
 
 interface VariantsManagerProps {
   variants: ProductVariant[];
@@ -12,6 +15,7 @@ interface VariantsManagerProps {
 }
 
 export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetParent, parentVariantId, onRemove }: VariantsManagerProps) {
+    const lightbox = useProductImageLightbox();
 
     if (variants.length === 0) {
         return <div className="p-6 text-center text-gray-400 text-sm border rounded bg-gray-50 border-dashed">Nenhuma variante adicionada ainda. Preencha os dados acima e clique em "Adicionar".</div>;
@@ -23,14 +27,19 @@ export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetPare
                 <div key={variant.id || index} data-testid={`variant-row-${index}`} className="p-3 flex items-center justify-between text-sm">
                     <div className="flex gap-4 items-center flex-wrap">
                         {variant.imageUrl ? (
-                            <div className="relative">
+                            <button
+                                type="button"
+                                onClick={() => lightbox.open(getVariantImages(variant), variant.title || 'Variante')}
+                                aria-label="Visualizar imagem da variante"
+                                className="relative block focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
+                            >
                                 <img src={getImageUrl(variant.imageUrl)} alt="Variant" className="w-10 h-10 rounded object-cover border" />
                                 {variant.media && variant.media.length > 1 && (
                                     <span className="absolute -top-2 -right-2 bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full z-10">
                                         {variant.media.length}
                                     </span>
                                 )}
-                            </div>
+                            </button>
                         ) : (
                             <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center border text-gray-400">
                                 <ImageIcon size={16} />
@@ -124,6 +133,13 @@ export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetPare
                     </div>
                 </div>
             ))}
+    <ProductImageLightbox
+      isOpen={lightbox.isOpen}
+      images={lightbox.images}
+      initialIndex={lightbox.initialIndex}
+      title={lightbox.title}
+      onClose={lightbox.close}
+    />
         </div>
     );
 }

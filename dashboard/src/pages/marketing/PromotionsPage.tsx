@@ -8,6 +8,8 @@ import { useToast } from '../../context/ToastContext';
 import { PromotionService } from '../../services/PromotionService';
 import type { Promotion, PromotionCandidate } from '../../types/promotion';
 import { getImageUrl } from '../../utils/imageUtils';
+import { ProductImageLightbox } from '../../components/common/ProductImageLightbox';
+import { useProductImageLightbox } from '../../hooks/useProductImageLightbox';
 
 type DragSource = number | null;
 
@@ -22,6 +24,7 @@ export function PromotionsPage() {
 
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [loading, setLoading] = useState(true);
+  const lightbox = useProductImageLightbox();
   const [savingOrder, setSavingOrder] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState<DragSource>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -663,7 +666,9 @@ export function PromotionsPage() {
                     <GripVertical size={16} className="flex-shrink-0 text-gray-400" aria-hidden="true" />
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded border border-gray-100 bg-gray-50">
                       {item.imageUrl ? (
-                        <img src={getImageUrl(item.imageUrl)} alt={item.title} className="h-full w-full object-cover" />
+                        <button type="button" onClick={(event) => { event.stopPropagation(); lightbox.open([item.imageUrl], item.title); }} aria-label="Visualizar imagem do produto" className="block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                          <img src={getImageUrl(item.imageUrl)} alt={item.title} className="h-full w-full object-cover" />
+                        </button>
                       ) : (
                         <Package size={18} className="text-gray-400" />
                       )}
@@ -753,11 +758,13 @@ export function PromotionsPage() {
                         <GripVertical size={16} className="flex-shrink-0 text-gray-400" aria-hidden="true" />
                         <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded border border-gray-100 bg-gray-50">
                           {candidate.imageUrl ? (
-                            <img
-                              src={getImageUrl(candidate.imageUrl)}
-                              alt={candidate.title}
-                              className="h-full w-full object-cover"
-                            />
+                            <button type="button" onClick={(event) => { event.stopPropagation(); lightbox.open([candidate.imageUrl], candidate.title); }} aria-label="Visualizar imagem do produto" className="block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                              <img
+                                src={getImageUrl(candidate.imageUrl)}
+                                alt={candidate.title}
+                                className="h-full w-full object-cover"
+                              />
+                            </button>
                           ) : (
                             <Package size={18} className="text-gray-400" />
                           )}
@@ -792,6 +799,13 @@ export function PromotionsPage() {
           </div>
         </div>
       </BaseModal>
+    <ProductImageLightbox
+      isOpen={lightbox.isOpen}
+      images={lightbox.images}
+      initialIndex={lightbox.initialIndex}
+      title={lightbox.title}
+      onClose={lightbox.close}
+    />
     </div>
   );
 }

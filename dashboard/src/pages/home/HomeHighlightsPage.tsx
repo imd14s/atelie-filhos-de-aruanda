@@ -6,6 +6,9 @@ import { useToast } from '../../context/ToastContext';
 import { HomeHighlightService } from '../../services/HomeHighlightService';
 import type { HighlightCandidate, HomeHighlight } from '../../types/homeHighlight';
 import { getImageUrl } from '../../utils/imageUtils';
+import { getVariantImages } from '../../utils/productImages';
+import { ProductImageLightbox } from '../../components/common/ProductImageLightbox';
+import { useProductImageLightbox } from '../../hooks/useProductImageLightbox';
 
 type DragSource = { type: 'candidate' | 'highlight'; id: string } | null;
 
@@ -27,6 +30,7 @@ export function HomeHighlightsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [dragSource, setDragSource] = useState<DragSource>(null);
+  const lightbox = useProductImageLightbox();
 
   /**
    * Debounces the search term by 400ms before hitting the backend.
@@ -358,11 +362,22 @@ export function HomeHighlightsPage() {
 
                 <div className="w-full h-28 bg-gray-50 overflow-hidden flex items-center justify-center">
                   {highlight.imageUrl ? (
-                    <img
-                      src={getImageUrl(highlight.imageUrl)}
-                      alt={highlight.title}
-                      className="w-full h-full object-cover"
-                    />
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        const images = getVariantImages(highlight as unknown as import('../../types/product').ProductVariant);
+                        lightbox.open(images, highlight.title, Math.max(images.indexOf(highlight.imageUrl || ''), 0));
+                      }}
+                      aria-label="Visualizar imagem do destaque"
+                      className="block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    >
+                      <img
+                        src={getImageUrl(highlight.imageUrl)}
+                        alt={highlight.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
                   ) : (
                     <Package size={28} className="text-gray-300" />
                   )}
@@ -488,11 +503,22 @@ export function HomeHighlightsPage() {
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden border border-gray-100 bg-white shadow-sm flex-shrink-0">
                               {variant.imageUrl ? (
-                                <img
-                                  src={getImageUrl(variant.imageUrl)}
-                                  alt={variant.title}
-                                  className="w-full h-full object-cover"
-                                />
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    const images = getVariantImages(variant as unknown as import('../../types/product').ProductVariant);
+                                    lightbox.open(images, variant.title, Math.max(images.indexOf(variant.imageUrl || ''), 0));
+                                  }}
+                                  aria-label="Visualizar imagem da variante"
+                                  className="block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                >
+                                  <img
+                                    src={getImageUrl(variant.imageUrl)}
+                                    alt={variant.title}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </button>
                               ) : (
                                 <Package size={20} className="text-gray-400" />
                               )}
@@ -553,6 +579,13 @@ export function HomeHighlightsPage() {
           </table>
         </div>
       </div>
+    <ProductImageLightbox
+      isOpen={lightbox.isOpen}
+      images={lightbox.images}
+      initialIndex={lightbox.initialIndex}
+      title={lightbox.title}
+      onClose={lightbox.close}
+    />
     </div>
   );
 }
