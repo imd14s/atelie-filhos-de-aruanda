@@ -122,7 +122,7 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 ### 🖼️ Outdoor da Loja
 - **Arquivo:** `spec/outdoor.md`
 - **Domínio:** Marketing / Merchandising
-- **Descrição:** Carrossel promocional acima do Hero da Home: banners desktop/mobile, destino para variante ou URL, recorte no painel e upload sem logo
+- **Descrição:** Carrossel promocional acima do Hero da Home: banners desktop/mobile, destino para variante ou URL aberto na mesma aba, recorte no painel e upload sem logo
 - **Documentações técnicas:** `backend/docs/outdoor.md`, `dashboard/docs/outdoor.md`, `store/docs/outdoor.md`
 
 ### 🔵 Indicadores de Paginação em Bolhas

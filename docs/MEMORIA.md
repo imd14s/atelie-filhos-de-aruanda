@@ -7081,3 +7081,26 @@ aplicar ajuste de `-1`: basta remover a origem e inserir no índice de destino.
 ### Validação
 Store 5 testes de páginas + 17 da suíte; dashboard 18 testes de promoções (10 originais + 5 de
 arraste + 3 de serviço); `typecheck` e `lint` verdes nos dois projetos.
+
+## Fix - Outdoor passou a navegar na mesma aba (2026-11-20)
+
+### Decisão
+Outdoor deixou de abrir links em nova aba. A regra anterior (`docs/spec/outdoor.md` item 5) dizia que
+links externos usavam `target="_blank"` com `rel="noopener noreferrer"`; a nova regra vale para
+**todo destino**, interno ou externo: clique navega na aba atual. A prévia do painel segue a mesma
+regra para não divergir da vitrine pública.
+
+### Correção
+- `store/src/components/OutdoorCarousel.tsx`: removidos `target` e `rel` do link do banner.
+- `dashboard/src/pages/marketing/OutdoorPage.tsx`: mesma remoção na prévia administrativa.
+- `OutdoorCarousel.test.tsx` e `OutdoorPage.test.tsx`: DDT com cenários interno/externo validando
+  `href` correto e ausência de `target`/`rel` (autorização do usuário para ajustar o teste antigo).
+- Especificação e docs específicos atualizados.
+
+### Lição Aprendida
+Quando uma regra de navegação muda, é preciso revisar tanto a vitrine pública quanto a prévia do
+painel; se só um lado mudar, o administrador testa um comportamento diferente do visitante.
+
+### Validação
+Store: 10 testes do carrossel; dashboard: 6 testes da página de outdoor; `typecheck` e `lint` limpos
+nos dois projetos.
