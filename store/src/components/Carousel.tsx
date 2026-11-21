@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ProductCard from "./ProductCard";
 import PaginationDots from "./ui/PaginationDots";
@@ -17,6 +17,8 @@ interface CarouselProps {
 }
 
 const TRANSITION_MS = 450;
+const AUTOPLAY_INTERVAL_MS = 5000;
+const RELEASE_EXTRA_MS = 100;
 
 const Carousel: React.FC<CarouselProps> = ({
   products,

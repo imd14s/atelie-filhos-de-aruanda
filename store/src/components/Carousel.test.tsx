@@ -191,3 +191,63 @@ describe("Carousel", () => {
     expect(track.style.transform).not.toBe(initialTransform);
   });
 });
+
+describe("Carousel — avanço automático", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  /**
+   * Mede a viewport do carrossel para que o passo do slide seja maior que zero.
+   *
+   * @param container - Container retornado pelo render.
+   * @param width - Largura simulada em pixels.
+   * @returns Elemento da viewport já com a largura aplicada.
+   */
+  const setViewportWidth = (container: HTMLElement, width: number): HTMLDivElement => {
+    const viewport = container.querySelector(".touch-pan-y") as HTMLDivElement;
+    Object.defineProperty(viewport, "clientWidth", { configurable: true, value: width });
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    return viewport;
+  };
+
+  it("C07: avança sozinho a cada cinco segundos, como o outdoor", () => {
+    jest.useFakeTimers();
+    const { container } = render(<Carousel products={makeProducts(8)} />);
+    const viewport = setViewportWidth(container, 1200);
+    const track = viewport.firstElementChild as HTMLDivElement;
+    const initialTransform = track.style.transform;
+
+    act(() => {
+      jest.advanceTimersByTime(5000);
+    });
+
+    expect(track.style.transform).not.toBe(initialTransform);
+  });
+
+  it("C08: não avança sozinho quando a aba está oculta", () => {
+    jest.useFakeTimers();
+    jest.spyOn(document, "hidden", "get").mockReturnValue(true);
+    const { container } = render(<Carousel products={makeProducts(8)} />);
+    const viewport = setViewportWidth(container, 1200);
+    const track = viewport.firstElementChild as HTMLDivElement;
+    const initialTransform = track.style.transform;
+
+    act(() => {
+      jest.advanceTimersByTime(5000);
+    });
+
+    expect(track.style.transform).toBe(initialTransform);
+  });
+
+  it("C09: não agenda avanço automático quando não há rolagem", () => {
+    jest.useFakeTimers();
+    const setIntervalSpy = jest.spyOn(window, "setInterval");
+    render(<Carousel products={makeProducts(1)} />);
+
+    expect(setIntervalSpy).not.toHaveBeenCalled();
+  });
+});
