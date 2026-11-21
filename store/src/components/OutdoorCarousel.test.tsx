@@ -54,23 +54,28 @@ describe('OutdoorCarousel', () => {
     expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('href', '/blog/1');
   });
 
-  it('usa a arte mobile na fonte responsiva e abre links externos em nova aba', () => {
-    render(
-      <OutdoorCarousel
-        banners={[buildBanner(1, { externalLink: true, linkUrl: 'https://example.com/velas' })]}
-      />
-    );
+  const navigationScenarios = [
+    { description: 'interno', linkUrl: '/blog/1', externalLink: false },
+    { description: 'externo', linkUrl: 'https://example.com/velas', externalLink: true }
+  ];
 
-    expect(screen.getByTestId('outdoor-active-mobile-source')).toHaveAttribute(
-      'srcSet',
-      '/mobile-1.jpg'
-    );
-    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute('target', '_blank');
-    expect(screen.getByTestId('outdoor-active-link')).toHaveAttribute(
-      'rel',
-      'noopener noreferrer'
-    );
-  });
+  it.each(navigationScenarios)(
+    'usa a arte mobile e leva ao destino na mesma aba para link $description',
+    ({ linkUrl, externalLink }) => {
+      render(
+        <OutdoorCarousel banners={[buildBanner(1, { externalLink, linkUrl })]} />
+      );
+
+      expect(screen.getByTestId('outdoor-active-mobile-source')).toHaveAttribute(
+        'srcSet',
+        '/mobile-1.jpg'
+      );
+      const link = screen.getByTestId('outdoor-active-link');
+      expect(link).toHaveAttribute('href', linkUrl);
+      expect(link).not.toHaveAttribute('target');
+      expect(link).not.toHaveAttribute('rel');
+    }
+  );
 
   it('avança sozinho a cada 5 segundos e retorna ao primeiro em loop', () => {
     jest.useFakeTimers();

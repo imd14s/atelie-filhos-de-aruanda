@@ -191,8 +191,6 @@ const OutdoorCarousel: React.FC<OutdoorCarouselProps> = ({ banners }) => {
               <a
                 key={`${item.banner.id}-${slideIndex}`}
                 href={item.banner.linkUrl}
-                target={item.banner.externalLink ? "_blank" : undefined}
-                rel={item.banner.externalLink ? "noopener noreferrer" : undefined}
                 aria-label={`Abrir destino do banner ${item.banner.title}`}
                 className="w-full shrink-0"
                 data-testid={isActive ? "outdoor-active-link" : undefined}
