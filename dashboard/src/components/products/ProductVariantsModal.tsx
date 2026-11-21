@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Crown, Edit, Trash2, X, Plus, Info } from 'lucide-react';
+import { Crown, Edit, Trash2, X, Plus, Info, Star } from 'lucide-react';
 import BaseModal from '../ui/BaseModal';
 import { ProductService } from '../../services/ProductService';
 import type { Product, ProductVariant } from '../../types/product';
