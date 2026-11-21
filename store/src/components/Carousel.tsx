@@ -1,8 +1,15 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ProductCard from "./ProductCard";
+import PaginationDots from "./ui/PaginationDots";
 import { Product } from "../types";
-import { itemsForWidth, wrapIndex } from "./Carousel.utils";
+import {
+  carouselGapFor,
+  itemsForWidth,
+  slideWidthFor,
+  swipeDirection,
+  wrapIndex,
+} from "./Carousel.utils";
 
 interface CarouselProps {
   products: Product[];
@@ -17,6 +24,7 @@ const Carousel: React.FC<CarouselProps> = ({
 }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const movingRef = useRef<boolean>(false);
+  const touchStartXRef = useRef<number | null>(null);
 
   const initialItemsPerView = itemsForWidth(
     typeof window !== "undefined" ? window.innerWidth : 1024,
@@ -90,13 +98,41 @@ const Carousel: React.FC<CarouselProps> = ({
       ]
     : products;
 
-  const slideWidth = viewportWidth > 0 ? viewportWidth / itemsPerView : 0;
+  const gapPx = typeof window !== "undefined" ? carouselGapFor(window.innerWidth) : 16;
+  const slideWidth = slideWidthFor(viewportWidth, itemsPerView, gapPx);
+  // A trilha usa `gap`, então o passo entre slides é a largura do card + o gap.
+  // Usar só `slideWidth` deixava o carrossel atrasado e mostrava sobra do card anterior.
+  const slideStep = slideWidth > 0 ? slideWidth + gapPx : 0;
 
   const move = (direction: 1 | -1) => {
     if (!canLoop || movingRef.current) return;
     movingRef.current = true;
     setAnimate(true);
     setIndex((current) => current + direction);
+  };
+
+  /**
+   * Registra a posição inicial do dedo para medir o arrasto do swipe.
+   * @param event evento de toque na área visível do carrossel
+   * @returns nada; apenas guarda a coordenada inicial no ref
+   */
+  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>): void => {
+    touchStartXRef.current = event.touches[0]?.clientX ?? null;
+  };
+
+  /**
+   * Finaliza o swipe e avança/retorna o carrossel quando o arrato passa do limiar.
+   * @param event evento de fim de toque na área visível do carrossel
+   * @returns nada; chama `move` quando há direção válida
+   */
+  const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>): void => {
+    const startX = touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (startX === null) return;
+    const endX = event.changedTouches[0]?.clientX;
+    if (endX === undefined) return;
+    const direction = swipeDirection(startX, endX);
+    if (direction !== null) move(direction);
   };
 
   const handleTransitionEnd = () => {
@@ -109,13 +145,35 @@ const Carousel: React.FC<CarouselProps> = ({
     }
   };
 
+  // Índice da bolha ativa: o carrossel começa no primeiro item real após os clones.
+  const activeDot = canLoop
+    ? (((index - itemsPerView) % length) + length) % length
+    : 0;
+
+  /**
+   * Leva a trilha até o produto que inicia o slide escolhido na paginação.
+   * @param dotIndex índice da bolha clicada (0 = primeiro produto real)
+   * @returns nada; atualiza o índice animado da trilha
+   */
+  const goToDot = (dotIndex: number): void => {
+    if (!canLoop || movingRef.current) return;
+    movingRef.current = true;
+    setAnimate(true);
+    setIndex(itemsPerView + dotIndex);
+  };
+
   return (
-    <div className="relative">
-      <div ref={viewportRef} className="overflow-hidden">
+    <div className="relative px-6 max-sm:px-0 sm:px-14">
+      <div
+        ref={viewportRef}
+        className="overflow-hidden touch-pan-y"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         <div
-          className={`flex ${canLoop ? "" : "justify-center"}`}
+          className={`flex gap-3 sm:gap-4 ${canLoop ? "" : "justify-center"}`}
           style={{
-            transform: `translate3d(${-index * slideWidth}px, 0, 0)`,
+            transform: `translate3d(${-index * slideStep}px, 0, 0)`,
             transition: animate ? `transform ${TRANSITION_MS}ms ease` : "none",
           }}
           onTransitionEnd={handleTransitionEnd}
@@ -123,11 +181,13 @@ const Carousel: React.FC<CarouselProps> = ({
           {slides.map((product, position) => (
             <div
               key={`${product.id}-${product.parentVariantId || "base"}-${position}`}
-              className="shrink-0 px-4 py-2"
+              className="shrink-0 py-2"
               style={
                 slideWidth > 0
                   ? { width: slideWidth }
-                  : { width: `${100 / itemsPerView}%` }
+                  : {
+                      width: `calc((100% - ${gapPx * (itemsPerView - 1)}px) / ${itemsPerView})`,
+                    }
               }
             >
               <ProductCard product={product} />
@@ -142,7 +202,7 @@ const Carousel: React.FC<CarouselProps> = ({
             type="button"
             onClick={() => move(-1)}
             aria-label={`Ver ${ariaLabel} anteriores`}
-            className="absolute -left-5 sm:-left-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors"
+            className="absolute -left-5 sm:-left-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors max-sm:hidden"
           >
             <ChevronLeft size={22} />
           </button>
@@ -150,11 +210,22 @@ const Carousel: React.FC<CarouselProps> = ({
             type="button"
             onClick={() => move(1)}
             aria-label={`Ver próximos ${ariaLabel}`}
-            className="absolute -right-5 sm:-right-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors"
+            className="absolute -right-5 sm:-right-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-[var(--azul-profundo)] hover:bg-[var(--dourado-suave)] hover:text-white transition-colors max-sm:hidden"
           >
             <ChevronRight size={22} />
           </button>
         </>
+      )}
+
+      {canLoop && (
+        <PaginationDots
+          total={length}
+          activeIndex={activeDot}
+          onSelect={goToDot}
+          label="slide"
+          testIdPrefix="carousel"
+          className="mt-5 sm:hidden"
+        />
       )}
     </div>
   );

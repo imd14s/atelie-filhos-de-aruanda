@@ -491,9 +491,17 @@ useEffect(() => {
     };
 
     const validateCurrentCoupon = useCallback(async (code: string) => {
-        // Guest checkout: o cupom público também vale para o visitante. Sem conta,
-        // a identidade para o limite "1x por usuário" é o e-mail informado no checkout.
-        if (!code || (!user.id && !formData.email) || cart.length === 0) return;
+        // Guest checkout: public coupons also work for visitors. Without an
+        // account, the checkout e-mail is the identity used by the per-user limit.
+        if (!code || cart.length === 0) return;
+
+        // The button stays enabled while the form is being filled; asking for the
+        // e-mail here avoids the silent no-op that looked like a broken button.
+        if (!user.id && !formData.email?.trim()) {
+            setCouponError('Informe seu e-mail para aplicar o cupom.');
+            setAppliedCoupon(null);
+            return;
+        }
 
         setValidatingCoupon(true);
         setCouponError('');
@@ -632,6 +640,11 @@ const handleRemoveCoupon = () => {
                 return newErrors;
             });
             return;
+        }
+
+        // Clear the coupon prompt as soon as the visitor supplies the e-mail.
+        if (name === 'email' && couponError.includes('e-mail')) {
+            setCouponError('');
         }
 
         setFormData(prev => ({ ...prev, [name]: value }));

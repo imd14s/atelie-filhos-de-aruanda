@@ -15,8 +15,6 @@ import Breadcrumbs from "../components/Breadcrumbs";
 import { useFavorites } from "../context/FavoritesContext";
 import {
   ShoppingBag,
-  ShieldCheck,
-  Truck,
   ChevronLeft,
   ChevronRight,
   Play,
@@ -29,9 +27,11 @@ import { getImageUrl, resolveMainMedia, isVideoUrl } from "../utils/imageUtils";
 import { stripHtml } from "../utils/stringUtils";
 import { trackViewItem, trackAddToCart } from "../utils/gtag";
 import { usePayment } from "../context/PaymentContext";
+import { useSwipeGallery } from "../hooks/useSwipeGallery";
 import analyticsService from "../services/analyticsService";
 import ReviewSection from "../components/ReviewSection";
 import Button from "../components/ui/Button";
+import PaginationDots from "../components/ui/PaginationDots";
 import Spinner from "../components/ui/Spinner";
 import ProductPaymentBox from "../components/product/ProductPaymentBox";
 import ShippingCalculator from "../components/product/ShippingCalculator";
@@ -572,6 +572,9 @@ const ProductPage: React.FC = () => {
     showLightboxMediaAt(lightboxIndex - 1);
   }, [showLightboxMediaAt, lightboxIndex]);
 
+  // Galeria principal: mesmo gesto de arrastar do lightbox, sem duplicar a lógica.
+  const gallerySwipe = useSwipeGallery(goToNextImage, goToPrevImage);
+
   /**
    * Aplica zoom com a roda do mouse no lightbox: rolar para cima amplia, para
    * baixo reduz, dentro de [LIGHTBOX_MIN_ZOOM, LIGHTBOX_MAX_ZOOM]. Ao voltar a
@@ -811,7 +814,7 @@ const ProductPage: React.FC = () => {
           <Breadcrumbs />
         </div>
 
-        <article className="flex flex-col lg:flex-row gap-12 xl:gap-24">
+        <article className="flex flex-col lg:flex-row gap-6 lg:gap-12 xl:gap-24">
           <div className="flex flex-row gap-4 flex-1">
             {variantMedias.length > 0 && (
               <div className="hidden md:flex flex-col gap-3 w-20 shrink-0">
@@ -837,7 +840,11 @@ const ProductPage: React.FC = () => {
             )}
 
             <div className="flex-1 relative group cursor-crosshair">
-              <div className="aspect-[4/5] bg-white overflow-hidden shadow-sm relative rounded-sm">
+              <div
+                className="aspect-[4/5] bg-white overflow-hidden shadow-sm relative rounded-sm touch-pan-y select-none"
+                onTouchStart={gallerySwipe.onTouchStart}
+                onTouchEnd={gallerySwipe.onTouchEnd}
+              >
                 {renderMedia(mainMedia, true)}
 
                 {zoomPos.show && !isVideoUrl(mainMedia) && mainMedia && (
@@ -879,23 +886,22 @@ const ProductPage: React.FC = () => {
                 </button>
               </div>
 
-              <div className="flex md:hidden flex-row gap-2 mt-4 overflow-x-auto pb-2 scrollbar-hide">
-                {variantMedias.map((image, index) => (
-                  <div
-                    key={index}
-                    onClick={() => setMainMedia(image)}
-                    className={`aspect-square w-16 bg-white shrink-0 overflow-hidden shadow-sm transition-all relative rounded-sm cursor-pointer ${mainMedia === image ? "ring-2 ring-[var(--dourado-suave)]" : "opacity-60"}`}
-                  >
-                    {renderMedia(image, false)}
-                  </div>
-                ))}
-              </div>
+              {variantMedias.length > 1 && (
+                <PaginationDots
+                  total={variantMedias.length}
+                  activeIndex={Math.max(lightboxIndex, 0)}
+                  onSelect={showLightboxMediaAt}
+                  label="foto"
+                  testIdPrefix="gallery"
+                  className="mt-4 md:hidden"
+                />
+              )}
             </div>
           </div>
 
-          <div className="flex-1 flex flex-col pt-4 lg:pt-0">
-            <div className="space-y-6">
-              <div className="space-y-4">
+          <div className="flex-1 flex flex-col pt-2 lg:pt-0">
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-4 order-1 md:order-none">
                 <div className="flex justify-between items-start gap-4">
                   <h1 className="font-playfair text-3xl md:text-[40px] text-[var(--azul-profundo)] leading-tight font-medium">
                     {currentVariant?.name || product.name}
@@ -987,7 +993,7 @@ const ProductPage: React.FC = () => {
                   );
                 })()}
 
-                <div className="flex flex-col gap-1 mt-6">
+                <div className="flex flex-col gap-1 mt-0 md:mt-6">
                   {hasDiscount && (
                     <span className="font-lato text-gray-400 line-through text-lg">
                       {new Intl.NumberFormat("pt-BR", {
@@ -1031,9 +1037,7 @@ const ProductPage: React.FC = () => {
                               )}
                             </span>
                             <span className="text-xs font-lato text-gray-400 font-medium uppercase tracking-widest">
-                              no PIX (
-                              {settings.mercadoPago.methods.pix.discountPercent}
-                              % OFF)
+                              PIX {settings.mercadoPago.methods.pix.discountPercent}% OFF
                             </span>
                           </div>
                         )}
@@ -1073,7 +1077,7 @@ const ProductPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="mt-6 flex flex-col gap-3">
+              <div className="mt-0 md:mt-6 flex flex-col gap-3 order-3 md:order-none">
                 <ProductPaymentBox
                   installments={installments}
                   loading={loadingInstallments}
@@ -1105,7 +1109,7 @@ const ProductPage: React.FC = () => {
                   );
 
                   return (
-                    <div className="py-5 border-y border-gray-100 space-y-3">
+                    <div className="py-5 border-y border-gray-100 space-y-3 order-0 md:order-none">
                       {Object.keys(selectedOptions).length > 0 && (
                         <p className="font-lato text-sm text-gray-700">
                           {Object.entries(selectedOptions).map(
@@ -1183,7 +1187,7 @@ const ProductPage: React.FC = () => {
                   );
                 })()}
 
-              <div className="flex flex-col gap-4 pt-4">
+              <div className="flex flex-col gap-4 pt-0 md:pt-4 order-2 md:order-none">
                 {!isOutOfStock && (
                   <div className="flex flex-col gap-2">
                     <span className="font-lato text-sm text-[var(--azul-profundo)]/70 uppercase tracking-widest font-bold">
@@ -1254,15 +1258,18 @@ const ProductPage: React.FC = () => {
                       data-testid="order-via-whatsapp-button"
                       onClick={handleOrderViaWhatsApp}
                       variant="primary"
-                      className="w-full h-auto py-4 text-[20px] rounded-[4px] bg-[#25D366] hover:bg-[#20BD5A] text-white"
+                      className="w-full h-auto py-2.5 md:py-4 px-3 md:px-0 text-[13px] md:text-[20px] tracking-[0.06em] md:tracking-[0.2em] whitespace-nowrap rounded-[4px] bg-[#25D366] hover:bg-[#20BD5A] text-white"
                       aria-label={`${WHATSAPP_ORDER_LABEL} — abre WhatsApp em nova aba`}
                     >
                       <div className="flex flex-col items-center gap-1">
                         <div className="flex items-center gap-2">
-                          <MessageCircle size={24} />
+                          <MessageCircle
+                            size={24}
+                            className="w-[18px] h-[18px] md:w-6 md:h-6"
+                          />
                           {WHATSAPP_ORDER_LABEL}
                         </div>
-                        <span className="text-[11px] font-normal normal-case tracking-normal opacity-90">
+                        <span className="text-[9px] md:text-[11px] font-normal normal-case tracking-normal opacity-90">
                           Prazo de entrega sob consulta
                         </span>
                       </div>
@@ -1277,7 +1284,7 @@ const ProductPage: React.FC = () => {
                         }}
                         disabled={isOutOfStock}
                         variant="primary"
-                        className="w-full h-[58px] text-[20px] rounded-[4px]"
+                        className="w-full h-12 md:h-[58px] px-3 md:px-0 text-[13px] md:text-[20px] tracking-[0.08em] md:tracking-[0.2em] whitespace-nowrap rounded-[4px]"
                       >
                         Comprar agora
                       </Button>
@@ -1287,33 +1294,16 @@ const ProductPage: React.FC = () => {
                         onClick={handleAddToCart}
                         disabled={isOutOfStock}
                         variant="outline"
-                        className="w-full h-[58px] text-[20px] rounded-[4px] bg-[#e3edfb] border-none text-[#3483fa] hover:bg-[#d0e1f9] hover:text-[#3483fa]"
+                        className="w-full h-12 md:h-[58px] px-3 md:px-0 text-[13px] md:text-[20px] tracking-[0.08em] md:tracking-[0.2em] whitespace-nowrap rounded-[4px] bg-[#e3edfb] border-none text-[#3483fa] hover:bg-[#d0e1f9] hover:text-[#3483fa]"
                       >
-                        <ShoppingBag size={24} />
+                        <ShoppingBag
+                          size={24}
+                          className="w-[18px] h-[18px] md:w-6 md:h-6"
+                        />
                         Adicionar ao carrinho
                       </Button>
                     </>
                   )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-8 mt-4">
-                <div className="flex items-center gap-3 p-3 bg-white border border-gray-50 rounded-sm">
-                  <Truck size={18} className="text-[#C9A24D]" />
-                  <span className="text-[10px] uppercase font-lato tracking-widest text-[var(--azul-profundo)]/80">
-                    Frete Grátis
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 p-3 bg-white border border-gray-50 rounded-sm">
-                  <ShieldCheck size={18} className="text-[#C9A24D]" />
-                  <span className="text-[10px] uppercase font-lato tracking-widest text-[var(--azul-profundo)]/80">
-                    Seguro
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 p-3 bg-white border border-gray-50 rounded-sm">
-                  <span className="text-[10px] uppercase font-lato tracking-widest text-[var(--azul-profundo)]/80">
-                    7 Dias Devolução
-                  </span>
                 </div>
               </div>
             </div>

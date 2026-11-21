@@ -15,6 +15,7 @@ const PUBLIC_ENDPOINTS = [
   '/contact',
   '/analytics/events',
   '/home/outdoor',
+  '/home/promotions',
 ];
 
 const AUTH_FLOW_ENDPOINTS = [

@@ -22,14 +22,28 @@ export default defineConfig({
       // autoUpdate: o service worker novo faz skipWaiting + clientsClaim e assume
       // o controle na próxima navegação, recarregando o cliente para a versão nova
       // automaticamente. Garante que o usuário sempre receba o build mais recente
-      // assim que estiver disponível, sem depender de fechar todas as abas (o que
-      // o modo 'prompt' anterior exigia e segurava a versão antiga grudada).
+      // assim que estiver disponível, sem depender de fechar todas as abas.
       registerType: 'autoUpdate',
       workbox: {
         // Remove precaches de builds anteriores, evitando acúmulo de versões velhas.
         cleanupOutdatedCaches: true,
-        // SPA: navegações caem no index.html precacheado (atualizado a cada build).
-        navigateFallback: 'index.html',
+        skipWaiting: true,
+        clientsClaim: true,
+        // Navegações SEMPRE consultam a rede primeiro. O HTML em cache só é usado
+        // offline. Isso impede que um SW antigo sirva um index.html obsoleto, que
+        // aponta para chunks já removidos do servidor e gera tela branca no lazy().
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'store-html',
+              networkTimeoutSeconds: 3,
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 },
+            },
+          },
+        ],
       },
       manifest: {
         name: 'Ateliê Filhos de Aruanda',

@@ -25,6 +25,8 @@ const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ hideVisually = false }) => {
         'faq': 'Dúvidas',
         'categoria': 'Categoria',
         'produto': 'Produto',
+        'destaques': 'Destaques do Ateliê',
+        'promocao': 'Promoções',
         'compras': 'Compras',
         'blog': 'Blog',
         'endereco': 'Endereços',
@@ -44,8 +46,8 @@ const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ hideVisually = false }) => {
             aria-label="Breadcrumb" 
             className={`max-w-7xl mx-auto px-4 py-4 ${hideVisually ? 'sr-only' : ''}`}
         >
-            <ol className="flex items-center space-x-2 text-[10px] md:text-xs font-lato uppercase tracking-widest text-[var(--azul-profundo)]/40">
-                <li className="flex items-center">
+            <ol className="flex items-center space-x-2 min-w-0 text-[10px] md:text-xs font-lato uppercase tracking-widest text-[var(--azul-profundo)]/40">
+                <li className="flex items-center shrink-0">
                     <Link to="/" className="hover:text-[var(--dourado-suave)] transition-colors flex items-center gap-1">
                         <Home size={12} strokeWidth={1.5} />
                         <span>Início</span>
@@ -58,10 +60,10 @@ const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ hideVisually = false }) => {
     const name = formatSegment(value);
 
     return (
-      <li key={target} className="flex items-center">
-        <ChevronRight size={10} className="mx-2 opacity-50" />
+      <li key={target} className={`flex items-center ${last ? 'min-w-0' : 'shrink-0'}`}>
+        <ChevronRight size={10} className="mx-2 opacity-50 shrink-0" />
         {last ? (
-          <span className="text-[var(--dourado-suave)] font-bold">{name}</span>
+          <span className="truncate min-w-0 text-[var(--dourado-suave)] font-bold">{name}</span>
         ) : (
           <Link to={target} className="hover:text-[var(--dourado-suave)] transition-colors">
                                     {name}

@@ -46,6 +46,7 @@ import { createRoot } from 'react-dom/client'
 import { HelmetProvider } from 'react-helmet-async'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import { ToastProvider } from "./context/ToastContext";
+import ErrorBoundary from './components/ErrorBoundary';
 import './index.css'
 import './styles/GlobalStyles.css'
 import App from './App'
@@ -89,11 +90,13 @@ onFCP(sendToAnalytics);
 onTTFB(sendToAnalytics);
 
 const AppTree = () => (
-  <HelmetProvider>
-    <ToastProvider>
-      <App />
-    </ToastProvider>
-  </HelmetProvider>
+  <ErrorBoundary>
+    <HelmetProvider>
+      <ToastProvider>
+        <App />
+      </ToastProvider>
+    </HelmetProvider>
+  </ErrorBoundary>
 );
 
 const rootElement = document.getElementById('root');

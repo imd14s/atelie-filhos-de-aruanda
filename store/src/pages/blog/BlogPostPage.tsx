@@ -134,12 +134,26 @@ const element = scrollRef.current;
     return (match && match[2].length === 11) ? match[2] : null;
   };
 
+  /**
+   * Mede o passo do carrossel (largura do primeiro item + gap) para que setas
+   * e paginação funcionem tanto no card mobile de 50% quanto no card desktop.
+   * @returns distância em px entre o início de dois itens consecutivos
+   */
+  const getCarouselStep = (): number => {
+    const container = scrollRef.current;
+    if (!container) return 304;
+    const firstItem = container.querySelector('div') as HTMLDivElement | null;
+    const itemWidth = firstItem?.offsetWidth || 280;
+    const gapPx = parseFloat(window.getComputedStyle(container).columnGap || '0') || 0;
+    return itemWidth + gapPx;
+  };
+
   const scrollCarousel = (direction: 'left' | 'right') => {
     if (!scrollRef.current) return;
     const container = scrollRef.current;
-    const itemWidth = 280 + 24; // width + gap (304px)
+    const step = getCarouselStep();
     container.scrollBy({
-      left: direction === 'left' ? -itemWidth : itemWidth,
+      left: direction === 'left' ? -step : step,
       behavior: 'smooth'
     });
   };
@@ -147,9 +161,8 @@ const element = scrollRef.current;
   const scrollToItem = (index: number) => {
     if (!scrollRef.current) return;
     const container = scrollRef.current;
-    const itemWidth = container.querySelector('div')?.offsetWidth || 300;
     container.scrollTo({
-      left: index * (itemWidth + 24), // width + gap
+      left: index * getCarouselStep(),
       behavior: 'smooth'
     });
   };
@@ -239,11 +252,11 @@ if (!post) {
                 <div className="mt-16 pt-12 border-t border-gray-100 text-left">
                   <h3 className="text-lg font-playfair font-bold text-[var(--azul-profundo)] mb-8 uppercase tracking-[0.2em] text-center">Produtos Recomendados</h3>
 
-                  <div className="relative px-12">
+                  <div className="relative px-0 sm:px-12">
                     {/* Navigation Arrows */}
                     <button
                       onClick={() => scrollCarousel('left')}
-                      className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-10 h-20 flex items-center justify-center text-[var(--azul-profundo)] hover:scale-110 active:scale-95 transition-all"
+                      className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-10 h-20 hidden sm:flex items-center justify-center text-[var(--azul-profundo)] hover:scale-110 active:scale-95 transition-all"
                       aria-label="Anterior"
                     >
                       <ChevronLeft className="w-8 h-8 stroke-[3px]" />
@@ -251,7 +264,7 @@ if (!post) {
 
                     <button
                       onClick={() => scrollCarousel('right')}
-                      className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-10 h-20 flex items-center justify-center text-[var(--azul-profundo)] hover:scale-110 active:scale-95 transition-all"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-10 h-20 hidden sm:flex items-center justify-center text-[var(--azul-profundo)] hover:scale-110 active:scale-95 transition-all"
                       aria-label="Próximo"
                     >
                       <ChevronRight className="w-8 h-8 stroke-[3px]" />
@@ -260,12 +273,12 @@ if (!post) {
                     {/* Carousel Body */}
                     <div
                       ref={scrollRef}
-                      className="flex overflow-x-auto pb-6 gap-6 no-scrollbar snap-x snap-mandatory"
+                      className="flex overflow-x-auto pb-6 gap-3 md:gap-6 no-scrollbar snap-x snap-mandatory"
                     >
                       {citedProducts.map((productData) => (
                         <div
                           key={productData.id}
-                          className="flex-shrink-0 w-[240px] md:w-[280px] snap-start transition-transform duration-300 hover:scale-[1.02]"
+                          className="flex-shrink-0 w-[calc(50%-0.375rem)] sm:w-[240px] md:w-[280px] snap-start transition-transform duration-300 hover:scale-[1.02]"
                         >
                           <ProductCard product={productData} />
                         </div>
@@ -278,14 +291,14 @@ if (!post) {
                         const container = scrollRef.current;
                         if (!container) return null;
 
-                        const itemWidth = 280 + 24; // width + gap
-                        const itemsVisible = Math.floor(container.offsetWidth / itemWidth) || 1;
+                        const step = getCarouselStep();
+                        const itemsVisible = Math.floor(container.offsetWidth / step) || 1;
                         const totalPages = Math.max(1, citedProducts.length - itemsVisible + 1);
 
                         if (totalPages <= 1) return null;
 
                         return Array.from({ length: totalPages }).map((ignored, index) => {
-                          const isActive = Math.round(scrollPosition / itemWidth) === index;
+                          const isActive = Math.round(scrollPosition / step) === index;
 
                           return (
                             <button

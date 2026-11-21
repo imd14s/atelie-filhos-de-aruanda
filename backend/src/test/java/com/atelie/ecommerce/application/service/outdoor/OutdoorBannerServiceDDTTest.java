@@ -228,6 +228,21 @@ class OutdoorBannerServiceDDTTest {
 		assertTrue(response.externalLink());
 	}
 
+	@Test
+	@DisplayName("O18 - Variante sem slug direciona ao catálogo /produtos")
+	void listForStore_ShouldFallbackToCatalogWhenVariantHasNoSlug() {
+		UUID variantId = UUID.randomUUID();
+		when(bannerRepository.findAllOrdered())
+				.thenReturn(List.of(buildBanner(variantId, 0, "VARIANT", null)));
+		when(variantGateway.findAllByIds(anyList())).thenReturn(List.of(buildVariantWithoutSlug(variantId)));
+
+		List<OutdoorBannerResponse> result = outdoorBannerService.listForStore();
+
+		assertEquals(1, result.size());
+		assertEquals("/produtos", result.get(0).linkUrl());
+		assertFalse(result.get(0).externalLink());
+	}
+
 	/**
 	 * Monta um banner de domínio para os cenários.
 	 *
@@ -262,6 +277,19 @@ class OutdoorBannerServiceDDTTest {
 		variant.setTitle("Vela Vermelha");
 		variant.setSlug("vela-vermelha");
 		variant.setActive(active);
+		return variant;
+	}
+
+	/**
+	 * Monta uma variante ativa sem slug para o cenário de fallback do outdoor.
+	 *
+	 * @param variantId
+	 *            Id da variante.
+	 * @return Variante sem slug público.
+	 */
+	private ProductVariant buildVariantWithoutSlug(UUID variantId) {
+		ProductVariant variant = buildVariant(variantId, true);
+		variant.setSlug(null);
 		return variant;
 	}
 }

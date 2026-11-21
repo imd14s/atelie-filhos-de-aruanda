@@ -185,8 +185,6 @@ export function OutdoorPage() {
           <div className="group relative overflow-hidden rounded-lg bg-gray-100">
             <a
               href={currentBanner.linkUrl}
-              target={currentBanner.externalLink ? '_blank' : undefined}
-              rel={currentBanner.externalLink ? 'noopener noreferrer' : undefined}
               aria-label={`Abrir destino do banner ${currentBanner.title}`}
             >
               <picture>

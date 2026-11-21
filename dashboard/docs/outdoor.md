@@ -34,6 +34,9 @@ React 18, React Router, Tailwind CSS, Axios, Lucide, `react-easy-crop` 6.2.5, Je
 **Estado:** `useState` para lista, índice da prévia, popup, ordenação e busca; `useEffect` para
 carregar dados e debounce de 400 ms; `useToast` para feedback. Nenhuma chamada HTTP em componentes.
 
+**Prévia:** o clique na arte leva ao destino cadastrado na mesma aba, igual à vitrine pública — sem
+`target="_blank"` nem `rel`.
+
 ## Fluxo de cadastro
 
 1. Administrador escolhe a arte desktop/mobile.
@@ -59,7 +62,8 @@ usa `MediaService.upload` nesse modo; o padrão `branded` continua usando `Produ
 ## Garantia de Qualidade
 
 - `outdoorFormUtils.test.ts`: dimensões, URLs válidas/inválidas (bloqueio de `javascript:`), payload e validação.
-- `OutdoorPage.test.tsx`: estado vazio, setas da prévia, edição, exclusão e persistência da ordem.
+- `OutdoorPage.test.tsx`: estado vazio, setas da prévia, edição, exclusão, persistência da ordem e
+  DDT de navegação na mesma aba para links internos e externos.
 - `OutdoorBannerModal.test.tsx`: duas artes enviadas sem logo e payload com URL personalizada.
 - `imageUploadMode.test.ts`: padrão com logo e modo `plain` sem logo.
 

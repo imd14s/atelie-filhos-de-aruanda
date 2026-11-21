@@ -15,9 +15,10 @@ aparecendo na conta se ele criar/verificar uma conta com o mesmo e-mail.
 1. **PIX universal**: o desconto PIX vale para visitantes e logados (antes exigia login).
 2. **Sem rota pública de consulta**: `GET /api/orders/**` continua autenticado; o visitante
    acompanha pelo e-mail. Não existe endpoint anônimo de status de pedido.
-3. **Identidade do cupom por e-mail**: o limite "1x por usuário" é contado por `user_id` quando
-   há conta e por `customer_email` quando é visitante. Cupons exclusivos/de afiliado seguem
-   exigindo login; cupons públicos valem para visitantes.
+3. **Identidade do cupom por e-mail (prioritária)**: o limite "1x por usuário" é contado
+   primeiro por `customer_email` — visitantes e contas informam e-mail no checkout — e,
+   somente quando o e-mail não possui registros, por `user_id` (caminho legado). Cupons
+   exclusivos/de afiliado seguem exigindo login; cupons públicos valem para visitantes.
 4. **Vínculo por e-mail só na verificação/criação** (prova de posse do e-mail — LGPD), nunca no
    cadastro puro. No checkout, se o e-mail pertence a uma conta **ativa e verificada**, o pedido
    já nasce com `user_id`.
@@ -6609,3 +6610,497 @@ Dashboard: typecheck/lint limpos; 4 suítes novas verdes. Store: 72 suítes / 50
 
 **Lição**
 Mudar o upload global do `RichTextEditor` quebraria produtos (logo obrigatória). Prefira **modo explícito com padrão seguro** e ative o modo sem marca apenas no contexto que precisa. Para curadoria visual, tabela dedicada + API pública separada evita acoplamento com o domínio de produtos.
+
+---
+
+## Feature - Dois cards de produto por linha no mobile (2026-11-19)
+
+**Objetivo**
+Exibir 2 produtos por linha no mobile em vitrine, categoria, busca, favoritos/histórico e carrosséis, compactando o card sem perder legibilidade.
+
+**Histórico (evitar repetir)**
+`dev` já teve tentativa de 2 colunas (`26fc7f5c`) com ajustes agressivos (`8ada6c5a` → `03a8f37b`): fonte 7–8px, botão sem padding e hack CSS `94vw` para esticar a grade. Tudo foi revertido (`771c74c2`, `4b323567`). **Não reintroduzir** o hack de viewport nem fontes abaixo de 9px.
+
+**Decisões**
+1. **Gap de 12px (`gap-3`) e card compacto, não minúsculo.** Texto `p-3 sm:p-4`, imagem `px-2 sm:px-4`, coração 32px, título 12px, preço 16px e botão 9px com `whitespace-nowrap`. Desktop permanece igual (2 colunas em `sm`, 4 em `lg`, card até 280px).
+2. **Carrossel da Home: swipe + setas.** Container com `px-6 sm:px-14` para as setas de 44px não cobrirem cards; 2 itens por vez abaixo de 1024px; trilha com `gap-3 sm:gap-4` e largura calculada por `slideWidthFor` (desconta o gap). Gesto usa limiar de 40px (`swipeDirection`) e `touch-pan-y`.
+3. **Blog: passo medido, não fixo.** Setas some no mobile (`hidden sm:flex`), item ocupa `calc(50% - 0.375rem)`. Setas/paginação usam `getCarouselStep()` (largura real do primeiro item + `columnGap`) em vez de `280 + 24`.
+4. **TDD com DDT**: matrizes para `itemsForWidth`, `swipeDirection`, `slideWidthFor`, `carouselGapFor`; testes de classe nas grades e no card. Favoritos/histórico já tinham 2 colunas e não foram alterados.
+
+**Arquivos**
+- `store/src/components/{Carousel.tsx,Carousel.utils.ts,Carousel.test.tsx,ProductCard.tsx,ProductCard.test.tsx}`
+- `store/src/pages/{ShopPage.tsx,CategoryPage.tsx,SearchPage.tsx}`
+- `store/src/pages/__tests__/ProductGridColumns.test.tsx`
+- `store/src/pages/blog/{BlogPostPage.tsx,__tests__/BlogPostPage.test.tsx}`
+
+**Validação**
+Store: 45 testes impactados verdes (fase vermelha → verde), suíte completa 73 suítes / 531 testes verdes, `typecheck` e `lint` limpos. Pre-push não executado a pedido do usuário.
+
+**Branch/Worktree**
+`feat/product-card-2-colunas-mobile` (worktree `../atelie-card-2-colunas`) a partir de `dev`.
+
+**Lição**
+Para grade de 2 colunas, o espaço disponível é escasso: compactar tipografia com responsividade (`sm:` restaura o desktop) resolve melhor que esticar a grade com `vw`. Em carrossel, **toda** largura usada por setas/paginação deve vir de medição do DOM; constantes como `280 + 24` quebram no breakpoint. E: nunca aplicar várias edições paralelas no mesmo arquivo — uma sobrescreve a outra (o helper do blog se perdeu e o `typecheck` pegou).
+
+---
+
+## Fix - Mídias locais "sumiam" ao subir o compose de outro worktree (2026-11-19)
+
+### Problema Identificado
+No compose local, após `down && up`, imagens antigas voltavam a dar 404 (`Media file not found on disk`), embora o bind `./backend/uploads:/uploads` e o volume do banco estivessem corretos.
+
+### Causa Raiz
+`docker-compose.local.yml` fixa `name: atelie-local` e existe idêntico nos 4 worktrees. O nome de projeto define a identidade da stack no Docker: **todos os worktrees compartilham o mesmo volume do banco** (`atelie-local_atelie_local_pgdata`) e os mesmos nomes de container. Porém o bind `./backend/uploads:/uploads` é relativo ao diretório onde o compose é executado. Assim, o banco acumula `media_assets` de todos, mas os arquivos vão para o `backend/uploads` do último worktree usado. Os 4 primeiros registros (18/11, 11:55–11:57) estavam fisicamente em `atelie-guest-checkout/backend/uploads`, enquanto o container atual montava o do worktree principal.
+
+### Correção
+- Movidos os 4 arquivos de `atelie-guest-checkout/backend/uploads` para `AtelieFilhosDeAruanda-/backend/uploads`, com `root:root 644` (via `docker cp` para o container, já que a origem é root:root e não há sudo sem senha).
+- Origem esvaziada. **`docker-compose.yml` (produção) intocado**; o compose local já seguia o mesmo modelo de produção (`STORAGE_LOCAL_PATH=/uploads` + bind `./backend/uploads`), então não houve mudança de comportamento.
+- Acrescentado aviso em comentário no `docker-compose.local.yml` sobre o bind relativo e a necessidade de subir sempre a partir do worktree principal.
+
+### Validação
+- 9/9 `storage_key` do banco com arquivo presente no disco.
+- `GET /api/local-media/c29169b6-...webp` → 200.
+- `docker compose -f docker-compose.local.yml config` sem erros.
+
+### Lição
+Nome de projeto fixo + bind relativo + múltiplos worktrees = banco compartilhado e arquivos espalhados. Se o modelo de produção usa bind relativo e o projeto roda em um local só, a garantia é operacional: **`docker compose -f docker-compose.local.yml` sempre a partir do mesmo diretório**. Para eliminar a classe de bug sem depender de disciplina, só mudando o modelo (volume nomeado ou pasta compartilhada fora dos worktrees) — o que foi explicitamente descartado para manter local idêntico ao prod.
+
+
+---
+
+## Fix - Links de produto sem slug e rotas ausentes na loja (2026-11-19)
+
+### Problema Identificado
+Ao abrir `http://localhost:5173/produto` a loja mostrava 404, e havia links expostos que apontavam para esse caminho sem slug. O link com slug (`/produto/vela-oxala-oxala-unico`) funcionava normalmente: a variante existe no banco e a API `/api/products/slug/{slug}` responde 200. O 404 era renderizado pelo React (Vite devolve 200 para qualquer caminho por causa do fallback SPA).
+
+### Causa Raiz
+1. A loja só declarava `/produto/:slug`; `buildProductPath()` retornava `/produto` quando não havia slug — justamente uma rota inexistente.
+2. O JSON-LD da loja usava `product.slug`, mas a listagem `/api/products` não devolve slug no produto-pai (só nas variantes), então todos os itens viravam `/produto`.
+3. O backend de favoritos devolve o favorito achatado com `product = null`; o frontend mapeado ficava com `slug = ''` e `variants = []`, e o clique no card navegava para `/produto`.
+4. E-mails usavam `/unsubscribe?token=` (rota da loja é `/cancelar-inscricao`) e o perfil navegava para `/login` após excluir a conta — ambas sem rota declarada.
+5. Fora do escopo deste fix (backend intocado): e-mail de queda de preço usa `/produto/{uuid}` e banners usam `/produto` quando a variante não tem slug.
+
+### Correção
+- **Rotas**: adicionadas `/produtos` (catálogo), `/produtos/:slug` (alias da página de produto), `/produto` → redireciona para `/produtos` e `/unsubscribe` → redireciona para `/cancelar-inscricao`, ambos preservando query/hash.
+- **Decisão de compatibilidade**: manter `/produto/:slug` como URL canônica gerada por sitemap, llms.txt, feed e cards; `/produtos/:slug` é alias. Assim links já indexados e testes existentes continuam válidos.
+- `resolveProductSlug(product)` extraído em `productUtils.ts` (slug da variante de capa quando o pai não traz slug) e usado no JSON-LD da loja e nos favoritos.
+- Favoritos: quando o backend não devolve o produto, o frontend busca o produto pelo ID para recuperar o slug da variante.
+- `ProfilePage`: após excluir a conta, navega para `/` em vez de `/login`.
+
+### Validação
+- `npm run typecheck`: limpo.
+- `npm run lint`: limpo.
+- Testes impactados: 8 suítes / 55 testes verdes.
+- Suíte completa da store: 73 suítes / 531 testes verdes.
+
+### Lição
+Quando uma rota canônica muda, é mais seguro **adicionar alias/redirecionamentos** do que trocar a URL gerada por todas as fontes de uma vez. Aqui o contrato antigo (`/produto/:slug`) foi preservado para não quebrar sitemap, llms.txt, Google Shopping e testes, enquanto a nova forma plural passou a existir sem custo de migração.
+
+
+---
+
+## Fix - Links gerados pelo backend apontando para /produto inválido (2026-11-19)
+
+### Problema Identificado
+Mesmo depois do ajuste no store, duas saídas do backend ainda geravam links problemáticos:
+1. E-mail de queda de preço:montava `frontendUrl + "/produto/" + product.getId()`, usando o UUID interno do produto no lugar do slug da variante. O cliente clicava e caía em "Produto não encontrado".
+2. Banner do outdoor: quando a variante vinculada não tinha slug (ou não existia), o `linkUrl` virava `/produto`, sem slug.
+
+### Causa Raiz
+A loja publica produtos em `/produto/{variantSlug}`, mas esses dois pontos usavam identificadores diferentes: o e-mail usava o ID do produto-pai, e o banner usava um fallback vazio. O mesmo erro do feed do Google Shopping (corrigido em 2026-10-05) havia ficado desconhecido nesses dois serviços.
+
+### Correção
+- `PriceDropNotificationService`: monta o link com `mainVariant.getSlug()`; se não houver slug válido, usa `/produtos`.
+- `OutdoorBannerService`: fallback de variante sem slug mudou de `/produto` para `/produtos`.
+- Nenhuma mudança em `docker-compose.yml` ou em configuração.
+
+### Validação
+- `mvn -q -Dtest=PriceDropNotificationServiceTest,OutdoorBannerServiceDDTTest test`: 20 testes verdes (2 novos + 18 do outdoor).
+- `PriceDropNotificationServiceTest` é novo e cobre o link com slug e o fallback para catálogo.
+- `OutdoorBannerServiceDDTTest` ganhou o cenário O18 para variante sem slug.
+
+### Lição
+Redirect no frontend é rede de segurança, não correção. Quando um link é gerado no backend, ele precisa usar a mesma chave pública que a loja entende (slug da variante). Sem isso, o redirect evita o 404, mas o cliente ainda chega no lugar errado.
+
+
+---
+
+## Fix - Marquee da faixa de cupom parado por movimento reduzido (2026-11-19)
+
+### Problema Identificado
+A faixa de cupom aparecia, mas o texto ficava parado. A API `/api/catalog/coupons/strip` respondia `enabled: true` com o cupom `AXE7`, e o banco confirmava a configuração ativa — portanto não era problema de dados.
+
+### Causa Raiz
+`store/src/styles/GlobalStyles.css` tinha duas regras que paralisam a animação: `:hover` (pausa para copiar o código) e `@media (prefers-reduced-motion: reduce)` com `animation: none`. A segunda, adicionada no commit `4b323567`, desligava o marquee em sistemas com "reduzir animações" ativado.
+
+### Correção
+Removida apenas a regra `@media (prefers-reduced-motion: reduce)`. A pausa por hover foi mantida, pois é intencional e permite copiar o código do cupom.
+
+### Validação
+- `PublicCouponBanner.test.tsx`: 5 testes verdes.
+
+### Lição
+Uma regra de acessibilidade pode se manifestar como bug funcional. Antes de mexer no componente ou na API, vale verificar CSS global e configurações do sistema operacional/navegador. Aqui a remoção foi uma decisão explícita do usuário; o efeito colateral é que a faixa volta a animar mesmo para quem pediu movimento reduzido.
+
+
+---
+
+## Fix - Cupom AXE7: botão sem resposta no checkout e HTTP 500 na validação (2026-11-19)
+
+### Problema Identificado
+Ao aplicar `AXE7` no checkout sem e-mail, nada acontecia na loja. Com e-mail, a API
+`POST /api/catalog/coupons/validations` devolvia 500 com a mensagem genérica
+"Ocorreu um erro inesperado...".
+
+### Causa Raiz
+1. **Frontend:** `validateCurrentCoupon` fazia `return` silencioso quando o visitante ainda
+   não tinha preenchido o e-mail. O botão "Aplicar" estava habilitado, então o clique parecia
+   travado.
+2. **Backend:** `JpaCouponUsageRepository` contava/consultava o uso do cupom com um único
+   predicado `(:userId IS NOT NULL AND ...) OR (:email IS NOT NULL AND ...)`. Com parâmetro
+   nulo, o Hibernate gera `? is not null` e o PostgreSQL falha com
+   `could not determine data type of parameter $2`. O erro ocorria tanto na validação
+   (`count...`) quanto na liberação do uso no cancelamento (`find...`).
+3. **Risco adicional mapeado:** a revalidação do cupom em `OrderService.createOrder` usa a
+   sobrecarga sem e-mail. Após a correção da consulta ela não gera mais 500, mas o limite
+   "1x por usuário" do visitante nesse ponto depende da validação feita antes pela loja.
+
+### Correção
+- Loja: o botão continua sempre disponível; sem e-mail, aparece
+  "Informe seu e-mail para aplicar o cupom." e a mensagem some quando o e-mail é preenchido.
+- Backend: consultas separadas por `customer_email` e por `user_id`, sem parâmetro nulo na
+  cláusula SQL. O gateway passou a priorizar e-mail e só consultar `user_id` quando o e-mail
+  não tiver registros — no contador e na liberação do uso.
+- Base legal do tratamento do e-mail: **execução de contrato** (aplicação do desconto e
+  registro do uso do cupom no pedido). Nenhum dado pessoal bruto foi incluído em logs.
+
+### Validação
+- `mvn -q -Dtest=CouponServiceGuestDDTTest,CouponServiceDDTTest*,CouponServiceTest,OrderServiceGuestCheckoutDDTTest,OrderServiceCoverageTest test`: verdes.
+- `npm run typecheck`, `npm run lint` e `npx jest src/pages/CheckoutPage.test.tsx`: 22 testes verdes.
+- API real (container reconstruído com o jar local): `AXE7` com e-mail → 200 válido; sem
+  e-mail → 200 válido (a loja agora pede o e-mail antes de chamar a API); com 1 uso gravado
+  no e-mail → 200 inválido "Você atingiu o limite de uso deste cupom."; e-mail diferente →
+  200 válido. Registro de teste removido do banco após a validação.
+
+### Lição
+Um `IS NOT NULL` aplicado a parâmetro — e não a coluna — é armadilha no PostgreSQL: o tipo do
+`NULL` não pode ser inferido. Consultas opcionais devem ser separadas e chamadas
+condicionalmente. Além disso, retorno silencioso no frontend é tão ruim quanto 500: sempre
+diga ao usuário o que falta para continuar.
+
+
+---
+
+## Fix - Botões de compra deformados no mobile na página do produto (2026-11-19)
+
+### Problema Identificado
+"Comprar agora" e "Adicionar ao carrinho" apareciam deformados no mobile e longe do preço,
+enquanto no desktop estavam corretos.
+
+### Causa Raiz
+Os botões usavam classes fixas `h-[58px]` e `text-[20px]`, somadas ao `tracking-[0.2em]`
+do componente base `Button` e ao ícone de 24px. Em ~358px úteis de largura, o texto quebrava
+dentro de uma altura fixa. Além disso, a ordem era preço → parcelas → frete → variantes →
+quantidade → botões.
+
+### Correção
+- O container comum de **todos** os blocos (`space-y-6`) virou `flex flex-col gap-6`. O
+  container interno de título/preço virou `flex flex-col gap-4`.
+- Ordem aplicada **somente no mobile** (`md:order-none` restaura o desktop): variantes
+  `order-0` (acima do título), título/avaliação/preço `order-1`, quantidade + botões `order-2`,
+  pagamento/frete `order-3`.
+- Os selos de "Frete Grátis / Seguro / 7 Dias Devolução" foram removidos da página do produto
+  (pedido do negócio); os ícones `Truck` e `ShieldCheck` saíram dos imports.
+- Espaço entre galeria e detalhes reduzido pela metade no mobile: `gap-12` → `gap-6` no
+  `article` e `pt-4` → `pt-2` na coluna de detalhes. `lg:gap-12 xl:gap-24` e `lg:pt-0`
+  preservam o desktop.
+- Último item do breadcrumb com `truncate` para não passar de uma linha. Para o `truncate`
+  funcionar dentro do flex, a `ol` e o `li` final receberam `min-w-0` e os itens anteriores
+  `shrink-0`.
+- Botões e botão de WhatsApp com altura, fonte, tracking e ícone reduzidos no mobile, voltando
+  aos valores originais em `md:` (48px/13px no mobile; 58px/20px no desktop).
+- Galeria principal ganhou swipe no mobile via hook `useSwipeGallery`, que reaproveita
+  `swipeDirection` e ignora gestos verticais. Contador `1 / n` estilo pílula azul-profundo
+  (mesma linguagem do contador do lightbox) aparece só no mobile. A faixa de miniaturas
+  `md:hidden` foi removida — o gesto e o contador a substituem.
+
+### Validação
+- `npm run typecheck`, `npm run lint`.
+- `npx jest src/pages/ProductPage.test.tsx src/tests/ProductFlows.test.tsx src/components/Carousel.test.tsx`:
+  41 testes verdes.
+- CSS gerado pelo Vite confirma `order-2`, `h-12`, `tracking-[0.08em]`, `touch-pan-y` e o
+  `color-mix` do contador com `azul-profundo` a 85%.
+
+### Lição
+Não duplique botões escondidos por CSS no mobile: `data-testid` repetido quebra testes.
+Reordene com `order` em um container flex e use variantes `md:` para manter o desktop intacto.
+Em swipe, sempre compare `|deltaX|` com `|deltaY|`; sem isso, rolagem vertical acaba trocando
+de foto. `touch-pan-y` deixa o navegador cuidar do scroll.
+
+---
+
+## Fix - Carrossel da Home vazava parte do card anterior (2026-11-19)
+
+### Problema Identificado
+Os cards do carrossel "Destaques do Ateliê" apareciam desalinhados, com sobra do card anterior
+e parte do próximo visível dentro da área visível.
+
+### Causa Raiz
+A trilha era deslocada com `translate3d(-index * slideWidth)`. Porém os slides estão em um flex
+com `gap-3 sm:gap-4`, então a distância real até o slide `index` é `index * (slideWidth + gap)`.
+O `slideWidthFor()` já desconta o gap da largura do card, mas o gap voltava a faltar no passo.
+Com 4 cards e gap 16px, o índice inicial 4 (clones) ficava 64px atrasado — exatamente a sobra
+visível. No mobile, 2 cards com gap 12px geravam 24px de atraso.
+
+### Correção
+`Carousel.tsx` agora calcula `slideStep = slideWidth + gapPx` e usa esse valor no `transform`.
+Largura dos cards e o limite `max-w-[280px]` do `ProductCard` **não** foram alterados (pedido do
+negócio: corrigir apenas o vazamento).
+
+### Validação
+- `npm run typecheck`, `npm run lint`.
+- `npx jest src/components/Carousel.test.tsx src/pages/Home.test.tsx`: 27 testes verdes.
+
+### Lição
+Quando um carrossel usa `gap` no flex, largura de slide e passo de translação são valores
+diferentes. Se a largura já vem com o gap descontado, some o gap de volta antes de multiplicar
+pelo índice — caso contrário o erro é cumulativo e cresce com o número de clones.
+
+---
+
+## Ajuste - Setas ocultas e bolhas de paginação no carrossel mobile (2026-11-19)
+
+### Mudança
+- Setas receberam `max-sm:hidden`: abaixo de 640px a navegação é só por swipe.
+- Container externo passou a `px-6 max-sm:px-0 sm:px-14`. A margem até a borda da tela caiu de
+  40px (16px do `px-4` da Home + 24px do `px-6`) para **16px no mobile**, sem perder o respiro
+  das setas no desktop.
+- Bolhas abaixo da trilha (`sm:hidden`), uma por produto real, com a ativa em azul-profundo
+  mais larga e as demais em opacidade 25%. Clique chama `goToDot()`, que mantém o mesmo lock de
+  animação das setas. `aria-label` e `aria-current` inclusos.
+
+### Validação
+- `npm run typecheck`, `npm run lint`.
+- `npx jest src/components/Carousel.test.tsx src/pages/Home.test.tsx`: 27 testes verdes.
+
+### Lição
+Para reduzir padding sem quebrar teste que verifica classes literais, mantenha `px-6 sm:px-14`
+e adicione `max-sm:px-0`: a variante vem depois no CSS gerado e sobrescreve só no mobile.
+Paginação deve representar produtos reais (`length`), não clones nem posições da trilha.
+
+---
+
+## Padrão de projeto - Indicadores de paginação em bolhas (2026-11-19)
+
+### Decisão
+Bolhas clicáveis passam a ser o padrão do projeto para indicar posição em carrosséis e galerias.
+Contadores textuais `1 / N` não devem ser criados em novos fluxos.
+
+### Implementação
+- Criado `store/src/components/ui/PaginationDots.tsx`, componente puro e tipado.
+  - `total`, `activeIndex`, `onSelect`, `tone`, `label`, `testIdPrefix`, `className`.
+  - Ativa `w-5`, inativas `w-1.5`, `h-1.5`, `rounded-full`, `gap-1.5`.
+  - Tema `brand` (azul-profundo sobre fundo claro) e `light` (branco sobre fundo escuro).
+  - Não renderiza quando `total <= 1`.
+- `Carousel.tsx` passou a consumir o componente, mantendo `carousel-dots` e `carousel-dot-N`.
+- `ProductPage.tsx`: contador `1 / N` da galeria mobile (`gallery-counter`) substituído por
+  `PaginationDots` com `testIdPrefix="gallery"` e `className="mt-4 md:hidden"`. Clique chama
+  `showLightboxMediaAt`, a mesma função do swipe.
+- Documentação: `docs/spec/ui-pagination-dots.md`, referenciada em `MASTER_INDEX.md` e `MAP_STORE.md`.
+
+### Exceção conhecida
+O lightbox ainda usa `1 / N` porque `ProductPage.test.tsx` valida `lightbox-counter`. Migrar
+para `tone="light"` exige autorização para alterar esse teste.
+
+### Validação
+- `npm run typecheck`, `npm run lint`.
+- `npx jest src/components/Carousel.test.tsx src/pages/Home.test.tsx src/pages/ProductPage.test.tsx src/tests/ProductFlows.test.tsx`.
+
+### Lição
+Centralizar o indicador evita divergência visual entre carrossel e galeria. A contagem deve
+usar itens reais (`length`), nunca clones ou índices internos da trilha.
+
+---
+
+## Fix - Tela branca intermitente por chunk antigo após deploy (2026-11-20)
+
+### Sintoma
+Ao alternar entre produtos, a tela às vezes ficava branca. O console mostrava
+`Failed to load module script: Expected a JavaScript-or-Wasm module script but the server
+responded with a MIME type of "text/html"` para `EmptyState-CERDJMiV.js` e
+`ShopPage-D5gifGnl.js`, seguido de `Failed to fetch dynamically imported module`.
+
+### Causa Raiz
+Um `index.html` antigo, servido pelo cache do Service Worker, referenciava chunks com hash que
+já não existiam no servidor. O fallback de SPA respondeu HTML para essas URLs `.js`; o
+`import()` dinâmico rejeitou o módulo. Sem ErrorBoundary, a exceção derrubava toda a árvore React.
+Não era loop de API: as requisições estavam normais.
+
+### Correção
+- `store/src/components/ErrorBoundary.tsx` + `main.tsx`: fallback visual e recuperação única por
+  janela de 60s, descartando Service Workers antigos e recarregando com `__chunk_retry=1`.
+- `store/vite.config.ts`: navegações em `NetworkFirst` (`store-html`); HTML em cache apenas offline;
+  `skipWaiting`, `clientsClaim` e `cleanupOutdatedCaches` habilitados. Removido o
+  `navigateFallback: 'index.html'` como resposta primária.
+- `store/vercel.json` e `store/Dockerfile`: `no-cache` para HTML/rotas SPA e `immutable` para
+  `/assets/*`.
+- `store/src/utils/imageUtils.ts`: `getImageUrl()` promove `http://` para `https://` em páginas
+  HTTPS, preservando localhost.
+
+### Validação
+- `npm run typecheck`, `npm run lint`, `npm run build`.
+- `npm test -- --runInBand`: 73 suítes / 531 testes verdes.
+- `dist/sw.js` contém a rota `store-html`.
+
+### Observações relacionadas
+- `ERR_BLOCKED_BY_CLIENT` nos pixels do Google Ads é bloqueador do visitante, não bug da aplicação.
+- O aviso de Mixed Content era real; a normalização cobre mídias vindas do backend. A URL exata
+  do aviso ainda não foi capturada.
+- O `tiba` defasado do evento `view_item` continua como melhoria opcional (depende do título do
+  documento atualizado pelo Helmet).
+
+### Lição
+Tela branca após deploy nem sempre é erro de API. Quando o console aponta `text/html` para um
+`.js` com hash, procure HTML e chunk dessincronizados antes de investigar axios/efeitos. Cache de
+HTML deve ser network-first; cache de asset com hash pode ser immutable.
+
+### Documentação
+Spec: `docs/spec/frontend-asset-cache.md` (referenciada em `MASTER_INDEX.md` e `MAP_STORE.md`).
+
+---
+
+## Feature - Promoções da Home (2026-11-20)
+
+### Decisões de negócio confirmadas
+- Curadoria por **variante**, não por produto — o sortimento é por cor/tamanho ( igual Destaques da Home).
+- Slug gerado na criação e **imutável** ao renomear, para não quebrar links já divulgados.
+- Renomeação permitida na edição da promoção; a posição também não muda.
+- Ordem da lista no painel = ordem dos carrosséis na Home (setas e drag-and-drop).
+- Promoção removida, vazia ou sem variantes ativas não aparece na vitrine nem no sitemap de detalhe.
+
+### Decisões técnicas
+- API pública: `GET /api/home/promotions` e `GET /api/home/promotions/{slug}`; já coberta pelo
+  permissivo `/api/home/**` do `SecurityConfig` e adicionada à lista `PUBLIC_ENDPOINTS` da store.
+- API admin: `GET/POST/PUT/DELETE /api/admin/promotions`, `PATCH /api/admin/promotions/reorder`,
+  `PUT /api/admin/promotions/{id}/items` e `GET /api/admin/promotions/candidates` — todas ADMIN.
+- Migration `V15__create_promotions.sql`: `promotions` + `promotion_items` com cascata e
+  `UNIQUE (promotion_id, variant_id)`. Sem índice único parcial sobre campo mutável (lição V3/V11/V12/V14).
+- Validação atômica em `replaceItems`: todas as variantes são conferidas antes de apagar a seleção
+  anterior; um id inválido devolve 404 sem destruir a curadoria atual.
+- A store reaproveita `normalizeHighlight` e o `Carousel` dos Destaques, evitando duplicação de adapter.
+- `PromotionCollection` centraliza breadcrumb, SEO e estados vazio/404 das duas páginas públicas.
+
+### Erros encontrados e corrigidos
+- `UnusedPrivateMethod` do PMD em `PromotionRepositoryAdapter`: trocar `.map(this::toDomainItem)` por
+  lambda `.map(entity -> toDomainItem(entity))`.
+- Testes DDT com UUIDs aleatórios gerados no `@MethodSource` não casavam com as entidades criadas no
+  teste; usar constantes estáveis (`FIRST_ID`, `SECOND_ID`, `UNKNOWN_ID`) e aplicar `setId`.
+- `UnnecessaryStubbingException` no DDT de `replaceItems`: o serviço não consulta mais os itens
+  antigos; remover esse stub e marcar o gateway de variantes como `lenient()` (caminho com lista vazia
+  não chama o gateway).
+- Mock `Page.empty()` em teste de integração gera 500 (`Unpaged` não serializa pelo Jackson); usar
+  `Page.empty(PageRequest.of(0, 20))`.
+
+### Validação
+- Backend: 31 testes (13 integração + 18 DDT) verdes.
+- Dashboard: 8 testes da tela, `typecheck` e `lint` verdes.
+- Store: 75 suítes / 542 testes, `typecheck` e `lint` verdes.
+- `./scripts/pre-push.sh` executado ao final.
+
+### Documentação
+Spec: `docs/spec/promotions.md`; detalhes em `backend/docs/promotions.md`,
+`dashboard/docs/promotions.md` e `store/docs/promotions.md` (todos em `MASTER_INDEX.md`).
+
+---
+
+## Fix - 409 ao adicionar variantes em promoções e vitrine /promocao (2026-11-20)
+
+### Sintoma
+Ao adicionar a segunda variante em uma promoção pelo painel, `PUT /api/admin/promotions/{id}/items`
+devolvia **409 Conflict**. A primeira variante entrava normalmente; a URL `/promocao` caía no 404.
+
+### Causa Raiz
+`JpaPromotionItemRepository.deleteByPromotionId` era um **delete derivado** do Spring Data: ele apenas
+marca as entidades para remoção na fila do Hibernate. No mesmo flush, os `INSERT`s da nova seleção são
+executados **antes** dos `DELETE`s. Como a migration `V15` cria `UNIQUE (promotion_id, variant_id)`, o
+insert da variante mantida batia na linha antiga ainda presente → `DataIntegrityViolationException` → 409.
+
+O perfil de teste (`application-test.yml`) usa `ddl-auto: create` com Flyway desabilitado, então a
+chave única **não existia no H2** e nenhum teste reproduzia o bug. A entidade JPA também não declarava
+a constraint — mesma armadilha já documentada para `idx_product_media_cover`.
+
+### Solução
+- `PromotionItemEntity`: declarar `@UniqueConstraint(name = "uq_promotion_item_variant", ...)` para o
+  schema de teste espelhar a migration de produção.
+- `JpaPromotionItemRepository.deleteByPromotionId`: virar `@Modifying(flushAutomatically = true,
+  clearAutomatically = true) @Query("delete from PromotionItemEntity ...")`. O DELETE em lote vai ao
+  banco imediatamente, antes dos inserts.
+- `PromotionItemReplacementRepositoryTest` (P01–P04, `@DataJpaTest`): DDT que adiciona 2ª/3ª variante,
+  troca e esvazia a seleção com banco real — fase vermelha reproduziu exatamente a violação da chave.
+- Dashboard: `savingItemsRef` + `savingItems` bloqueiam cliques repetidos e desabilitam os botões;
+  `PromotionService.replaceItems` extrai `response.data.message` e lança `Error` com a mensagem real,
+  exibida no toast.
+- Store: nova rota `/promocao` (`PromotionsIndexPage`) com uma única vitrine de todas as variantes das
+  promoções, deduplicadas por `parentVariantId`, na ordem da curadoria. Incluída no sitemap e no
+  breadcrumb "Promoções".
+
+### Lição Aprendida
+Toda chave única de uma migration precisa estar também no `@Entity` correspondente — caso contrário
+os testes com H2/ddl-auto não a enxergam e bugs de ordem de flush (INSERT antes de DELETE) passam
+batidos. Para substituição de coleção com chave única, prefira `DELETE` em lote `@Modifying` a delete
+derivado. Além disso, quando o serviço é mockado na página, o mock deve respeitar o contrato real
+(`Error` com mensagem), senão o teste da UI não valida a mensagem do backend.
+
+### Validação
+Backend 35 testes, dashboard 13, store 17; `typecheck` e `lint` verdes nos três projetos.
+
+## Grade de promoções e arraste de variantes no painel (2026-11-20)
+
+### Decisão
+As páginas públicas `/destaques`, `/promocao` e `/promocao/{slug}` deixaram de usar o `Carousel` e
+passaram a renderizar a mesma grade de `ProductCard` da loja (2 colunas no mobile, 4 no desktop,
+`data-testid="product-grid"`). A Home continua com carrosséis. No dashboard, variantes do catálogo
+podem ser arrastadas para dentro do carrossel e os itens já escolhidos podem ser reordenados por
+arraste; setas e lixeira permanecem como alternativas acessíveis.
+
+### Bug Encontrado (DDT de reordenação)
+O primeiro DDT de reordenação falhou em dois cenários: o evento `dragover` disparado sobre um item
+subia para o `<ul>` da lista, cujo handler sobrescrevia a posição de destino com `items.length`.
+Resultado: itens arrastados para o começo eram inseridos no fim.
+
+### Causa Raiz e Correção
+Faltava `event.stopPropagation()` no `onDragOver` de cada item. Além disso, a primeira versão do
+cálculo subtraía 1 do índice ao mover para baixo; a semântica correta é o item arrastado assumir a
+posição original do item de destino: remover `sourceIndex` e inserir em `targetIndex`.
+
+### Lição Aprendida
+Em listas com drop both no filho e no container, o handler do filho precisa parar a propagação do
+`dragover`, senão o container sobrescreve o índice de destino. Para reordenação por arraste, não
+aplicar ajuste de `-1`: basta remover a origem e inserir no índice de destino.
+
+### Validação
+Store 5 testes de páginas + 17 da suíte; dashboard 18 testes de promoções (10 originais + 5 de
+arraste + 3 de serviço); `typecheck` e `lint` verdes nos dois projetos.
+
+## Fix - Outdoor passou a navegar na mesma aba (2026-11-20)
+
+### Decisão
+Outdoor deixou de abrir links em nova aba. A regra anterior (`docs/spec/outdoor.md` item 5) dizia que
+links externos usavam `target="_blank"` com `rel="noopener noreferrer"`; a nova regra vale para
+**todo destino**, interno ou externo: clique navega na aba atual. A prévia do painel segue a mesma
+regra para não divergir da vitrine pública.
+
+### Correção
+- `store/src/components/OutdoorCarousel.tsx`: removidos `target` e `rel` do link do banner.
+- `dashboard/src/pages/marketing/OutdoorPage.tsx`: mesma remoção na prévia administrativa.
+- `OutdoorCarousel.test.tsx` e `OutdoorPage.test.tsx`: DDT com cenários interno/externo validando
+  `href` correto e ausência de `target`/`rel` (autorização do usuário para ajustar o teste antigo).
+- Especificação e docs específicos atualizados.
+
+### Lição Aprendida
+Quando uma regra de navegação muda, é preciso revisar tanto a vitrine pública quanto a prévia do
+painel; se só um lado mudar, o administrador testa um comportamento diferente do visitante.
+
+### Validação
+Store: 10 testes do carrossel; dashboard: 6 testes da página de outdoor; `typecheck` e `lint` limpos
+nos dois projetos.

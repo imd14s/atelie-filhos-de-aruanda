@@ -1,7 +1,8 @@
 import api, { resetSessionFlag } from './api';
 import { User, Address, LoginResponse, Product, Card } from '../types';
-import { TENANT_HEADER } from './productService';
+import { productService, TENANT_HEADER } from './productService';
 import { cartService } from './cartService';
+import { resolveProductSlug } from '../utils/productUtils';
 
 /**
  * Shape cru devolvido por CardResponse.java: campos planos em camelCase.
@@ -374,21 +375,32 @@ export const authService = {
                     productImage?: string;
                     product?: Product;
                 }
-                return (response.data || []).map((favoriteItem: FavoriteDTO) => {
+                return Promise.all((response.data || []).map(async (favoriteItem: FavoriteDTO) => {
                     const productItem = favoriteItem.product;
                     if (!productItem) {
+                        // O backend devolve o favorito achatado, sem o produto. Buscamos
+                        // o produto pelo ID para recuperar o slug da variante e não gerar
+                        // um link /produto sem slug (que cairia no 404).
+                        let loadedProduct: Product | null = null;
+                        try {
+                            loadedProduct = await productService.getProductById(favoriteItem.productId);
+                        } catch (error) {
+                            console.warn('[authService] Não foi possível carregar o produto do favorito', favoriteItem.productId, error);
+                        }
+                        const favoriteVariant = loadedProduct?.variants?.find(variant => variant.id === favoriteItem.variantId)
+                            || loadedProduct?.variants?.[0];
                         return {
                             id: favoriteItem.productId,
                             name: favoriteItem.productName,
                             price: favoriteItem.productPrice,
-                            images: favoriteItem.productImage ? [favoriteItem.productImage] : [],
-                            slug: '',
-                            description: '',
-                            stock: 0,
-                            averageRating: 0,
-                            totalReviews: 0,
-                            variants: [],
-                            categoryId: null,
+                            images: favoriteItem.productImage ? [favoriteItem.productImage] : (loadedProduct?.images || []),
+                            slug: loadedProduct?.slug || favoriteVariant?.slug || '',
+                            description: loadedProduct?.description || '',
+                            stock: loadedProduct?.stock ?? 0,
+                            averageRating: loadedProduct?.averageRating ?? 0,
+                            totalReviews: loadedProduct?.totalReviews ?? 0,
+                            variants: loadedProduct?.variants || [],
+                            categoryId: loadedProduct?.categoryId || null,
                             active: true,
                             variantId: favoriteItem.variantId
                         };
@@ -398,7 +410,7 @@ export const authService = {
                         name: productItem.title || productItem.name || favoriteItem.productName,
                         price: productItem.price || favoriteItem.productPrice,
                         images: productItem.images || (favoriteItem.productImage ? [favoriteItem.productImage] : []),
-                        slug: productItem.slug || '',
+                        slug: resolveProductSlug(productItem) || '',
                         description: productItem.description || '',
                         stock: productItem.stock ?? 0,
                         categoryId: productItem.categoryId || null,
@@ -409,7 +421,7 @@ export const authService = {
                         parentVariantId: productItem.parentVariantId,
                         variantId: favoriteItem.variantId
                     };
-                });
+                }));
             } catch (error) {
   console.error("[authService] Error fetching favorites from API", error);
                 return [];

@@ -59,6 +59,9 @@ describe("Home - Destaques do Ateliê", () => {
       if (url === "/home/highlights") {
         return Promise.resolve({ data: highlightPayload }) as never;
       }
+      if (url === "/home/promotions") {
+        return Promise.resolve({ data: [] }) as never;
+      }
       if (url === "/blog/posts" || url.includes("/blog")) {
         return Promise.resolve({ data: { content: [], totalPages: 0 } }) as never;
       }
@@ -85,6 +88,9 @@ describe("Home - Destaques do Ateliê", () => {
   it("H02: oculta a seção de destaques quando nenhum produto foi marcado", async () => {
     mockedApi.get.mockImplementation((url: string) => {
       if (url === "/home/highlights") {
+        return Promise.resolve({ data: [] }) as never;
+      }
+      if (url === "/home/promotions") {
         return Promise.resolve({ data: [] }) as never;
       }
       return Promise.resolve({ data: { content: [], totalPages: 0 } }) as never;
@@ -118,5 +124,90 @@ describe("Home - Destaques do Ateliê", () => {
     expect(normalized.name).toBe("Vela Vermelha");
     expect(normalized.variants[0].id).toBe("var-1");
     expect(normalized.variants[0].name).toBe("Vela Vermelha");
+  });
+
+  it("H05: mostra os carrosséis das promoções logo abaixo dos destaques", async () => {
+    mockedApi.get.mockImplementation((url: string) => {
+      if (url === "/home/highlights") return Promise.resolve({ data: highlightPayload }) as never;
+      if (url === "/home/promotions") {
+        return Promise.resolve({
+          data: [
+            {
+              id: "promo-1",
+              name: "Promoção de Velas",
+              slug: "promocao-de-velas",
+              position: 0,
+              items: [highlightPayload[0]],
+            },
+            {
+              id: "promo-2",
+              name: "Kit Inverno",
+              slug: "kit-inverno",
+              position: 1,
+              items: [highlightPayload[1]],
+            },
+          ],
+        }) as never;
+      }
+      return Promise.resolve({ data: { content: [], totalPages: 0 } }) as never;
+    });
+
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId("carousel")).toHaveLength(3);
+    });
+    expect(screen.getByTestId("promotion-section-promocao-de-velas")).toBeInTheDocument();
+    expect(screen.getByTestId("promotion-section-kit-inverno")).toBeInTheDocument();
+  });
+
+  it("H06: o título dos destaques leva à página exclusiva deles", () => {
+    render(<Home />);
+
+    expect(screen.getByTestId("highlights-title")).toHaveAttribute("href", "/destaques");
+  });
+
+  it("H07: o título de cada promoção leva à página da promoção", async () => {
+    mockedApi.get.mockImplementation((url: string) => {
+      if (url === "/home/promotions") {
+        return Promise.resolve({
+          data: [
+            {
+              id: "promo-1",
+              name: "Promoção de Velas",
+              slug: "promocao-de-velas",
+              position: 0,
+              items: [highlightPayload[0]],
+            },
+          ],
+        }) as never;
+      }
+      return Promise.resolve({ data: { content: [], totalPages: 0 } }) as never;
+    });
+
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("promotion-title-promocao-de-velas")).toBeInTheDocument();
+    });
+    expect(screen.getByTestId("promotion-title-promocao-de-velas")).toHaveAttribute(
+      "href",
+      "/promocao/promocao-de-velas",
+    );
+  });
+
+  it("H08: promoções removidas ou vazias não geram carrossel na Home", async () => {
+    mockedApi.get.mockImplementation((url: string) => {
+      if (url === "/home/highlights") return Promise.resolve({ data: highlightPayload }) as never;
+      if (url === "/home/promotions") return Promise.resolve({ data: [] }) as never;
+      return Promise.resolve({ data: { content: [], totalPages: 0 } }) as never;
+    });
+
+    render(<Home />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("carousel")).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId(/^promotion-section-/)).toBeNull();
   });
 });

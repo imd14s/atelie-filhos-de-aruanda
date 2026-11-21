@@ -26,6 +26,17 @@ const pickCoverVariant = (product: Product): Variant | undefined =>
     product.variants?.find(variant => variant.isMain) || product.variants?.[0];
 
 /**
+ * Resolve o slug público que deve aparecer na URL de um produto.
+ * A listagem da API não devolve slug no produto-pai — ele vive na variante de
+ * capa — então sempre caímos na variante quando o produto não traz o campo.
+ *
+ * @param product - produto vindo da listagem, favoritos ou recomendações
+ * @returns slug da variante de capa, ou o slug do produto quando existir
+ */
+export const resolveProductSlug = (product: Product): string | undefined =>
+    product.slug || pickCoverVariant(product)?.slug;
+
+/**
  * Converte um produto-pai vindo da listagem num card que referencia sua
  * variante de capa (produto-variável), e não o pai. Copia `slug`,
  * `parentVariantId` e `name` da variante para que o `ProductCard` linke para

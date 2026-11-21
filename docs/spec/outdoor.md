@@ -122,7 +122,7 @@ Resposta:
 2. Não há limite máximo de banners.
 3. Setas laterais aparecem somente com 2 ou mais banners.
 4. `VARIANT`: link final `/produto/{slug}`; banners com variante inativa/removida são ocultados na vitrine.
-5. `CUSTOM_URL`: só aceita `/...`, `http://...` ou `https://...`; links externos abrem em nova aba (`rel=noopener`).
+5. `CUSTOM_URL`: só aceita `/...`, `http://...` ou `https://...`; todo destino (interno ou externo) abre na **mesma aba**, sem `target="_blank"`.
 6. O painel permite reordenar por **setas** e por **arrastar-e-soltar**.
 7. Artes são enviadas por `POST /api/media` (sem logo). `POST /api/products/images` continua estampando a logo em produtos/variantes.
 8. Imagens inline do blog usam o modo `plain` do `RichTextEditor`; os demais contextos mantêm o modo `branded` padrão.

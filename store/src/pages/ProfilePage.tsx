@@ -92,7 +92,7 @@ const ProfilePage: React.FC = () => {
             // If the user intended to add SweetAlert logic, they would need to provide the full context.
             await api.delete('/users/profile');
             authService.logout();
-            navigate('/login');
+            navigate('/');
         } catch {
             setActionMsg('Erro ao cancelar conta. Entre em contato com o suporte.');
             setLoading(false);

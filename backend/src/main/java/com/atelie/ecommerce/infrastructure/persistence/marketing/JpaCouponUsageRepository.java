@@ -23,15 +23,20 @@ public interface JpaCouponUsageRepository extends JpaRepository<CouponUsageEntit
 	long countByCouponIdAndUserId(@org.springframework.data.repository.query.Param("couponId") UUID couponId, @org.springframework.data.repository.query.Param("userId") UUID userId);
 
 	/**
-	 * Counts redemptions of a coupon by ANY identity: match if the usage row
-	 * belongs to the user OR was registered with the same checkout e-mail.
-	 * Covers guest purchases and mixed (account/guest) usage of the same e-mail.
+	 * Counts redemptions registered with the given checkout e-mail. The e-mail
+	 * is the preferred identity for the per-user limit: both guests and account
+	 * holders inform it at checkout. Kept as a dedicated query (instead of a
+	 * combined id-or-e-mail predicate) so no nullable parameter is ever sent to
+	 * PostgreSQL — {@code :param IS NOT NULL} with a null UUID/String makes the
+	 * database fail with "could not determine data type of parameter".
+	 *
+	 * @param couponId coupon being counted
+	 * @param email    normalized checkout e-mail (never null when called)
+	 * @return number of usage rows for this e-mail
 	 */
 	@org.springframework.data.jpa.repository.Query("SELECT COUNT(u) FROM CouponUsageEntity u WHERE u.coupon.id = :couponId "
-			+ "AND ((:userId IS NOT NULL AND u.userId = :userId) "
-			+ "OR (:email IS NOT NULL AND LOWER(u.customerEmail) = LOWER(:email)))")
-	long countByCouponIdAndUserIdOrEmail(@org.springframework.data.repository.query.Param("couponId") UUID couponId,
-			@org.springframework.data.repository.query.Param("userId") UUID userId,
+			+ "AND LOWER(u.customerEmail) = LOWER(:email)")
+	long countByCouponIdAndEmail(@org.springframework.data.repository.query.Param("couponId") UUID couponId,
 			@org.springframework.data.repository.query.Param("email") String email);
 
 	List<CouponUsageEntity> findByUserId(UUID userId);
@@ -40,14 +45,16 @@ public interface JpaCouponUsageRepository extends JpaRepository<CouponUsageEntit
 	List<CouponUsageEntity> findByCouponIdAndUserId(@org.springframework.data.repository.query.Param("couponId") UUID couponId, @org.springframework.data.repository.query.Param("userId") UUID userId);
 
 	/**
-	 * First usage row of a coupon for the given identity (userId or, when the
-	 * row is guest-only, the checkout e-mail). Used by decrement on refund.
+	 * Usage rows of a coupon registered with the given checkout e-mail. Used by
+	 * the refund/cancel flow to release the e-mail-first identity.
+	 *
+	 * @param couponId coupon whose usage is being released
+	 * @param email    normalized checkout e-mail (never null when called)
+	 * @return usage rows for this e-mail
 	 */
 	@org.springframework.data.jpa.repository.Query("SELECT u FROM CouponUsageEntity u WHERE u.coupon.id = :couponId "
-			+ "AND ((:userId IS NOT NULL AND u.userId = :userId) "
-			+ "OR (:email IS NOT NULL AND LOWER(u.customerEmail) = LOWER(:email)))")
-	List<CouponUsageEntity> findByCouponIdAndUserIdOrEmail(@org.springframework.data.repository.query.Param("couponId") UUID couponId,
-			@org.springframework.data.repository.query.Param("userId") UUID userId,
+			+ "AND LOWER(u.customerEmail) = LOWER(:email)")
+	List<CouponUsageEntity> findByCouponIdAndEmail(@org.springframework.data.repository.query.Param("couponId") UUID couponId,
 			@org.springframework.data.repository.query.Param("email") String email);
 
 	/**

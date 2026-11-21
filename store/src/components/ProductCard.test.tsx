@@ -180,4 +180,16 @@ describe('ProductCard Component', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/produto/vela-roxa');
         expect(mockNavigate).not.toHaveBeenCalledWith('/produto');
     });
+
+    describe('layout compacto no mobile', () => {
+        /** Garante que o card estreito não sobreponha o selo nem quebre o botão. */
+        it('aplica padding reduzido, coração menor e botão sem quebra de linha', () => {
+            render(<ProductCard product={mockProduct} />);
+
+            expect(screen.getByTestId('product-card-content')).toHaveClass('p-3', 'sm:p-4');
+            expect(screen.getByLabelText('Adicionar aos favoritos')).toHaveClass('w-8', 'h-8', 'top-2', 'right-2');
+            expect(screen.getByText('R$ 45,90')).toHaveClass('text-base', 'sm:text-lg');
+            expect(screen.getByTestId('add-to-cart-quick')).toHaveClass('text-[9px]', 'sm:text-[10px]', 'whitespace-nowrap');
+        });
+    });
 });

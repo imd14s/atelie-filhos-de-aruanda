@@ -93,4 +93,25 @@ describe('OutdoorPage', () => {
       expect(OutdoorBannerService.reorder).toHaveBeenCalledWith(['banner-2', 'banner-1'])
     );
   });
+
+  const previewLinkScenarios = [
+    { description: 'interno', linkUrl: '/blog/1', externalLink: false },
+    { description: 'externo', linkUrl: 'https://example.com/velas', externalLink: true }
+  ];
+
+  it.each(previewLinkScenarios)(
+    'leva ao destino na mesma aba na prévia para link $description',
+    async ({ linkUrl, externalLink }) => {
+      jest.mocked(OutdoorBannerService.getAll).mockResolvedValue([
+        { ...buildBanner(1), linkUrl, externalLink }
+      ]);
+
+      render(<OutdoorPage />);
+
+      const link = await screen.findByLabelText('Abrir destino do banner Banner 1');
+      expect(link).toHaveAttribute('href', linkUrl);
+      expect(link).not.toHaveAttribute('target');
+      expect(link).not.toHaveAttribute('rel');
+    }
+  );
 });
