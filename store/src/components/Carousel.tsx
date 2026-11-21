@@ -27,6 +27,7 @@ const Carousel: React.FC<CarouselProps> = ({
   const viewportRef = useRef<HTMLDivElement>(null);
   const movingRef = useRef<boolean>(false);
   const touchStartXRef = useRef<number | null>(null);
+  const releaseTimerRef = useRef<number | null>(null);
 
   const initialItemsPerView = itemsForWidth(
     typeof window !== "undefined" ? window.innerWidth : 1024,
@@ -42,6 +43,36 @@ const Carousel: React.FC<CarouselProps> = ({
 
   const length = products.length;
   const canLoop = length > itemsPerView;
+
+  /**
+   * Cancela o timer de segurança que libera o travamento de navegação.
+   * @returns nada; limpa apenas o timer pendente
+   */
+  const clearReleaseTimer = useCallback((): void => {
+    if (releaseTimerRef.current !== null) {
+      window.clearTimeout(releaseTimerRef.current);
+      releaseTimerRef.current = null;
+    }
+  }, []);
+
+  /**
+   * Libera a navegação mesmo quando o transitionend não chega (aba oculta,
+   * movimento reduzido ou ambiente de teste).
+   * @returns nada; agenda a liberação após a transição mais uma margem
+   */
+  const scheduleRelease = useCallback((): void => {
+    clearReleaseTimer();
+    releaseTimerRef.current = window.setTimeout(() => {
+      movingRef.current = false;
+      releaseTimerRef.current = null;
+    }, TRANSITION_MS + RELEASE_EXTRA_MS);
+  }, [clearReleaseTimer]);
+
+  /**
+   * Desmonta o timer de segurança quando o carrossel sai da tela.
+   * @returns nada; apenas limpa o timer pendente
+   */
+  useEffect(() => () => clearReleaseTimer(), [clearReleaseTimer]);
 
   // Mede a viewport (px) e recalcula itens por tela. ResizeObserver pode não
   // existir em ambiente de teste — daí o guard.
@@ -75,9 +106,11 @@ const Carousel: React.FC<CarouselProps> = ({
   // tunado para evitar flash); por isso a regra é desabilitada neste bloco.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
+    clearReleaseTimer();
+    movingRef.current = false;
     setAnimate(false);
     setIndex(canLoop ? itemsPerView : 0);
-  }, [itemsPerView, canLoop]);
+  }, [itemsPerView, canLoop, clearReleaseTimer]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // Reabilita a transição após um salto sem animação (dois frames p/ o browser
@@ -90,28 +123,35 @@ const Carousel: React.FC<CarouselProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [animate]);
 
-  if (length === 0) return null;
+  /**
+   * Move a trilha um slide para a frente ou para trás.
+   * @param direction -1 volta um slide; 1 avança um slide
+   * @returns nada; atualiza o índice animado da trilha
+   */
+  const move = useCallback(
+    (direction: 1 | -1): void => {
+      if (!canLoop || movingRef.current) return;
+      movingRef.current = true;
+      scheduleRelease();
+      setAnimate(true);
+      setIndex((current) => current + direction);
+    },
+    [canLoop, scheduleRelease],
+  );
 
-  const slides = canLoop
-    ? [
-        ...products.slice(length - itemsPerView),
-        ...products,
-        ...products.slice(0, itemsPerView),
-      ]
-    : products;
-
-  const gapPx = typeof window !== "undefined" ? carouselGapFor(window.innerWidth) : 16;
-  const slideWidth = slideWidthFor(viewportWidth, itemsPerView, gapPx);
-  // A trilha usa `gap`, então o passo entre slides é a largura do card + o gap.
-  // Usar só `slideWidth` deixava o carrossel atrasado e mostrava sobra do card anterior.
-  const slideStep = slideWidth > 0 ? slideWidth + gapPx : 0;
-
-  const move = (direction: 1 | -1) => {
-    if (!canLoop || movingRef.current) return;
-    movingRef.current = true;
-    setAnimate(true);
-    setIndex((current) => current + direction);
-  };
+  /**
+   * Avança automaticamente a cada cinco segundos, como o outdoor da loja.
+   * Abas ocultas e transições em andamento suspendem o avanço.
+   * @returns nada; agenda e limpa o intervalo enquanto houver rolagem
+   */
+  useEffect(() => {
+    if (!canLoop) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden || movingRef.current) return;
+      move(1);
+    }, AUTOPLAY_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [canLoop, length, move, index]);
 
   /**
    * Registra a posição inicial do dedo para medir o arrasto do swipe.
@@ -123,7 +163,7 @@ const Carousel: React.FC<CarouselProps> = ({
   };
 
   /**
-   * Finaliza o swipe e avança/retorna o carrossel quando o arrato passa do limiar.
+   * Finaliza o swipe e avança/retorna o carrossel quando o arrasto passa do limiar.
    * @param event evento de fim de toque na área visível do carrossel
    * @returns nada; chama `move` quando há direção válida
    */
@@ -137,7 +177,12 @@ const Carousel: React.FC<CarouselProps> = ({
     if (direction !== null) move(direction);
   };
 
-  const handleTransitionEnd = () => {
+  /**
+   * Normaliza o índice após atravessar os clones e libera o travamento.
+   * @returns nada; ajusta a posição da trilha sem animação quando necessário
+   */
+  const handleTransitionEnd = (): void => {
+    clearReleaseTimer();
     movingRef.current = false;
     if (!canLoop) return;
     const target = wrapIndex(index, length, itemsPerView);
@@ -157,12 +202,32 @@ const Carousel: React.FC<CarouselProps> = ({
    * @param dotIndex índice da bolha clicada (0 = primeiro produto real)
    * @returns nada; atualiza o índice animado da trilha
    */
-  const goToDot = (dotIndex: number): void => {
-    if (!canLoop || movingRef.current) return;
-    movingRef.current = true;
-    setAnimate(true);
-    setIndex(itemsPerView + dotIndex);
-  };
+  const goToDot = useCallback(
+    (dotIndex: number): void => {
+      if (!canLoop || movingRef.current) return;
+      movingRef.current = true;
+      scheduleRelease();
+      setAnimate(true);
+      setIndex(itemsPerView + dotIndex);
+    },
+    [canLoop, itemsPerView, scheduleRelease],
+  );
+
+  if (length === 0) return null;
+
+  const slides = canLoop
+    ? [
+        ...products.slice(length - itemsPerView),
+        ...products,
+        ...products.slice(0, itemsPerView),
+      ]
+    : products;
+
+  const gapPx = typeof window !== "undefined" ? carouselGapFor(window.innerWidth) : 16;
+  const slideWidth = slideWidthFor(viewportWidth, itemsPerView, gapPx);
+  // A trilha usa `gap`, então o passo entre slides é a largura do card + o gap.
+  // Usar só `slideWidth` deixava o carrossel atrasado e mostrava sobra do card anterior.
+  const slideStep = slideWidth > 0 ? slideWidth + gapPx : 0;
 
   return (
     <div className="relative px-6 max-sm:px-0 sm:px-14">
