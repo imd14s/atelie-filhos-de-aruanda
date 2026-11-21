@@ -32,7 +32,7 @@ interface VariantDraft {
     price: string;
 }
 
-type EditingField = 'title' | 'attributes' | 'stock' | 'dimensions' | 'prices' | null;
+type EditingField = 'title' | 'color' | 'size' | 'stock' | 'weight' | 'height' | 'width' | 'length' | 'prices' | null;
 
 /**
  * Modal com a lista de variantes de um produto e edição rápida inline.
@@ -131,35 +131,19 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
         });
     };
 
-    const removePromotion = () => {
-        setDraft((previous) => {
-            if (!previous) return previous;
-            const original = Number(previous.originalPrice) || Number(previous.price) || 0;
-            return {
-                ...previous,
-                originalPrice: '',
-                discountPercent: '0',
-                price: original > 0 ? String(original) : '',
-            };
-        });
-    };
 
     const saveVariant = async (variant: ProductVariant) => {
         if (!product || !draft || !variant.id) return;
         const payload: Record<string, unknown> = {};
 
         if (editingField === 'title') payload.title = draft.title.trim();
-        if (editingField === 'attributes') {
-            payload.color = draft.color.trim();
-            payload.size = draft.size.trim();
-        }
+        if (editingField === 'color') payload.color = draft.color.trim();
+        if (editingField === 'size') payload.size = draft.size.trim();
         if (editingField === 'stock') payload.stock = Number(draft.stock) || 0;
-        if (editingField === 'dimensions') {
-            payload.weight = Number(draft.weight) || 0;
-            payload.height = Number(draft.height) || 0;
-            payload.width = Number(draft.width) || 0;
-            payload.length = Number(draft.length) || 0;
-        }
+        if (editingField === 'weight') payload.weight = Number(draft.weight) || 0;
+        if (editingField === 'height') payload.height = Number(draft.height) || 0;
+        if (editingField === 'width') payload.width = Number(draft.width) || 0;
+        if (editingField === 'length') payload.length = Number(draft.length) || 0;
         if (editingField === 'prices') {
             const original = draft.originalPrice === '' ? 0 : Number(draft.originalPrice);
             const promotional = draft.price === '' ? 0 : Number(draft.price);
@@ -233,6 +217,30 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
         }
     };
 
+    const handleRemovePromotion = async (variant: ProductVariant) => {
+        if (!product || !variant.id) return;
+        const originalPrice = variant.originalPrice && variant.originalPrice > (variant.price ?? 0)
+            ? variant.originalPrice
+            : (variant.price ?? 0);
+
+        setSavingVariantId(variant.id);
+        try {
+            await ProductService.patchVariant(product.id, variant.id, { price: originalPrice, originalPrice: 0 });
+            const updatedVariants = variants.map((item) =>
+                item.id === variant.id ? { ...item, price: originalPrice, originalPrice: 0 } as ProductVariant : item
+            );
+            setVariants(updatedVariants);
+            notifyUpdated(updatedVariants);
+            cancelEditing();
+            addToast('Promoção removida com sucesso.', 'success');
+        } catch (error) {
+            console.error('Erro ao remover promoção:', error);
+            addToast('Não foi possível remover a promoção.', 'error');
+        } finally {
+            setSavingVariantId(null);
+        }
+    };
+
     if (!product) return null;
 
     return (
@@ -292,7 +300,7 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                     </button>
                                                 ) : (
                                                     <div className="h-10 w-10 rounded bg-gray-100 flex items-center justify-center border text-gray-400">
-                                                        <PackageIcon />
+                                                        <span>Sem foto</span>
                                                     </div>
                                                 )}
                                             </td>
@@ -312,13 +320,13 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         autoFocus
                                                     />
                                                 ) : (
-                                                    <button type="button" onClick={() => startEditing(variant, 'title')} className="text-left text-sm font-medium text-gray-800 hover:text-indigo-600">
+                                                    <button type="button" onClick={() => startEditing(variant, 'title')} className="block w-full min-h-[2rem] text-left text-sm font-medium text-gray-800 hover:text-indigo-600">
                                                         {variant.title || [variant.size, variant.color].filter(Boolean).join(' - ') || 'Sem atributos'}
                                                     </button>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2">
-                                                {isEditing && editingField === 'attributes' && draft ? (
+                                                {isEditing && editingField === 'color' && draft ? (
                                                     <input
                                                         type="text"
                                                         value={draft.color}
@@ -333,13 +341,13 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         autoFocus
                                                     />
                                                 ) : (
-                                                    <button type="button" onClick={() => startEditing(variant, 'attributes')} className="text-sm text-gray-600 hover:text-indigo-600">
+                                                    <button type="button" onClick={() => startEditing(variant, 'color')} className="block w-full min-h-[2rem] text-left text-sm text-gray-600 hover:text-indigo-600">
                                                         {variant.color || '-'}
                                                     </button>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2">
-                                                {isEditing && editingField === 'attributes' && draft ? (
+                                                {isEditing && editingField === 'size' && draft ? (
                                                     <input
                                                         type="text"
                                                         value={draft.size}
@@ -353,7 +361,7 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         className="w-24 p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500"
                                                     />
                                                 ) : (
-                                                    <button type="button" onClick={() => startEditing(variant, 'attributes')} className="text-sm text-gray-600 hover:text-indigo-600">
+                                                    <button type="button" onClick={() => startEditing(variant, 'size')} className="block w-full min-h-[2rem] text-left text-sm text-gray-600 hover:text-indigo-600">
                                                         {variant.size || '-'}
                                                     </button>
                                                 )}
@@ -373,13 +381,13 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         autoFocus
                                                     />
                                                 ) : (
-                                                    <button type="button" onClick={() => startEditing(variant, 'stock')} className="text-sm text-gray-600 hover:text-indigo-600">
+                                                    <button type="button" onClick={() => startEditing(variant, 'stock')} className="block w-full min-h-[2rem] text-left text-sm text-gray-600 hover:text-indigo-600">
                                                         {variant.stock}
                                                     </button>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2">
-                                                {isEditing && editingField === 'dimensions' && draft ? (
+                                                {isEditing && editingField === 'weight' && draft ? (
                                                     <input
                                                         type="number"
                                                         step="0.01"
@@ -394,13 +402,13 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         autoFocus
                                                     />
                                                 ) : (
-                                                    <button type="button" onClick={() => startEditing(variant, 'dimensions')} className="text-xs text-gray-600 hover:text-indigo-600">
+                                                    <button type="button" onClick={() => startEditing(variant, 'weight')} className="block w-full min-h-[2rem] text-left text-xs text-gray-600 hover:text-indigo-600">
                                                         {variant.weight || 0}g
                                                     </button>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2">
-                                                {isEditing && editingField === 'dimensions' && draft ? (
+                                                {isEditing && editingField === 'height' && draft ? (
                                                     <input
                                                         type="number"
                                                         step="0.01"
@@ -414,13 +422,13 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         className="w-20 p-2 text-xs border rounded-lg focus:ring-2 focus:ring-indigo-500"
                                                     />
                                                 ) : (
-                                                    <button type="button" onClick={() => startEditing(variant, 'dimensions')} className="text-xs text-gray-600 hover:text-indigo-600">
+                                                    <button type="button" onClick={() => startEditing(variant, 'height')} className="block w-full min-h-[2rem] text-left text-xs text-gray-600 hover:text-indigo-600">
                                                         {variant.height || 0}cm
                                                     </button>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2">
-                                                {isEditing && editingField === 'dimensions' && draft ? (
+                                                {isEditing && editingField === 'width' && draft ? (
                                                     <input
                                                         type="number"
                                                         step="0.01"
@@ -434,13 +442,13 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         className="w-20 p-2 text-xs border rounded-lg focus:ring-2 focus:ring-indigo-500"
                                                     />
                                                 ) : (
-                                                    <button type="button" onClick={() => startEditing(variant, 'dimensions')} className="text-xs text-gray-600 hover:text-indigo-600">
+                                                    <button type="button" onClick={() => startEditing(variant, 'width')} className="block w-full min-h-[2rem] text-left text-xs text-gray-600 hover:text-indigo-600">
                                                         {variant.width || 0}cm
                                                     </button>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2">
-                                                {isEditing && editingField === 'dimensions' && draft ? (
+                                                {isEditing && editingField === 'length' && draft ? (
                                                     <input
                                                         type="number"
                                                         step="0.01"
@@ -454,7 +462,7 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         className="w-20 p-2 text-xs border rounded-lg focus:ring-2 focus:ring-indigo-500"
                                                     />
                                                 ) : (
-                                                    <button type="button" onClick={() => startEditing(variant, 'dimensions')} className="text-xs text-gray-600 hover:text-indigo-600">
+                                                    <button type="button" onClick={() => startEditing(variant, 'length')} className="block w-full min-h-[2rem] text-left text-xs text-gray-600 hover:text-indigo-600">
                                                         {variant.length || 0}cm
                                                     </button>
                                                 )}
@@ -475,7 +483,7 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         autoFocus
                                                     />
                                                 ) : (
-                                                    <button type="button" onClick={() => startEditing(variant, 'prices')} className="text-sm text-gray-600 hover:text-indigo-600">
+                                                    <button type="button" onClick={() => startEditing(variant, 'prices')} className="block w-full min-h-[2rem] text-left text-sm text-gray-600 hover:text-indigo-600">
                                                         {variant.originalPrice && variant.originalPrice > (variant.price ?? 0) ? `R$ ${variant.originalPrice.toFixed(2)}` : '-'}
                                                     </button>
                                                 )}
@@ -496,9 +504,9 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         disabled={!Number(draft.originalPrice)}
                                                     />
                                                 ) : (
-                                                    <span className="text-xs text-gray-500">
+                                                    <button type="button" onClick={() => startEditing(variant, 'prices')} className="block w-full min-h-[2rem] text-left text-xs text-gray-500 hover:text-indigo-600">
                                                         {variant.originalPrice && variant.originalPrice > (variant.price ?? 0) ? `${calculateDiscountPercent(variant.originalPrice, variant.price ?? 0)}%` : '-'}
-                                                    </span>
+                                                    </button>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2">
@@ -516,24 +524,41 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                             }}
                                                             className="w-24 p-2 text-sm border-2 border-indigo-100 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 font-bold"
                                                         />
-                                                        <button
-                                                            type="button"
-                                                            onClick={(event) => {
-                                                                event.stopPropagation();
-                                                                removePromotion();
-                                                            }}
-                                                            onBlur={() => saveVariant(variant)}
-                                                            aria-label="Remover promoção"
-                                                            title="Remover promoção"
-                                                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
-                                                        >
-                                                            <X size={16} />
-                                                        </button>
+                                                        {draft && Number(draft.originalPrice) > 0 && Number(draft.originalPrice) > Number(draft.price) && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={(event) => {
+                                                                    event.stopPropagation();
+                                                                    handleRemovePromotion(variant);
+                                                                }}
+                                                                aria-label="Remover promoção"
+                                                                title="Remover promoção"
+                                                                className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
+                                                            >
+                                                                <X size={16} />
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 ) : (
-                                                    <span className="text-sm font-medium text-emerald-600">
-                                                        R$ {(variant.price ?? 0).toFixed(2)}
-                                                    </span>
+                                                    <div className="flex items-center gap-1">
+                                                        <button type="button" onClick={() => startEditing(variant, 'prices')} className="block min-h-[2rem] text-left text-sm font-medium text-emerald-600 hover:text-indigo-600">
+                                                            R$ {(variant.price ?? 0).toFixed(2)}
+                                                        </button>
+                                                        {variant.originalPrice && variant.originalPrice > (variant.price ?? 0) && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={(event) => {
+                                                                    event.stopPropagation();
+                                                                    handleRemovePromotion(variant);
+                                                                }}
+                                                                aria-label="Remover promoção"
+                                                                title="Remover promoção"
+                                                                className="p-1 text-red-500 hover:bg-red-50 rounded-lg"
+                                                            >
+                                                                <X size={14} />
+                                                            </button>
+                                                        )}
+                                                    </div>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2 text-right">
@@ -596,12 +621,3 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
     );
 };
 
-// Ícone local para evitar dependência de Package não importado
-const PackageIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" className="lucide lucide-package">
-        <path d="m7.5 4.27 9 5.15" />
-        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-        <path d="m3.3 7 8.7 5 8.7-5" />
-        <path d="M12 22v-10" />
-    </svg>
-);
