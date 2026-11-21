@@ -45,6 +45,7 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
     const [variants, setVariants] = useState<ProductVariant[]>(product?.variants ?? []);
     const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
     const [editingField, setEditingField] = useState<EditingField>(null);
+    const [activePriceField, setActivePriceField] = useState<'original' | 'discount' | 'price' | null>(null);
     const [draft, setDraft] = useState<VariantDraft | null>(null);
     const [savingVariantId, setSavingVariantId] = useState<string | null>(null);
     const [deletingVariantId, setDeletingVariantId] = useState<string | null>(null);
@@ -54,6 +55,7 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
         setVariants(product?.variants ?? []);
         setEditingVariantId(null);
         setEditingField(null);
+        setActivePriceField(null);
         setDraft(null);
     }, [product]);
 
@@ -62,11 +64,17 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
         onUpdated?.({ ...product, variants: updatedVariants });
     };
 
-    const startEditing = (variant: ProductVariant, field: EditingField) => {
+    const startEditing = (variant: ProductVariant, field: EditingField, priceField: 'original' | 'discount' | 'price' | null = null) => {
+        if (editingVariantId === variant.id && editingField === 'prices' && field === 'prices') {
+            setActivePriceField(priceField);
+            return;
+        }
+
         const original = variant.originalPrice && variant.originalPrice > 0 ? variant.originalPrice : variant.price ?? 0;
         const promotional = variant.price ?? 0;
         setEditingVariantId(variant.id ?? null);
         setEditingField(field);
+        setActivePriceField(field === 'prices' ? priceField : null);
         setDraft({
             title: variant.title || '',
             color: variant.color || '',
@@ -85,6 +93,7 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
     const cancelEditing = () => {
         setEditingVariantId(null);
         setEditingField(null);
+        setActivePriceField(null);
         setDraft(null);
     };
 
@@ -96,10 +105,12 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
         setDraft((previous) => {
             if (!previous) return previous;
             const original = Number(value) || 0;
-            const promotional = Number(previous.price) || 0;
+            const percent = Number(previous.discountPercent) || 0;
+            const promotional = original > 0 ? calculatePromotionalPrice(original, percent) : Number(previous.price) || 0;
             return {
                 ...previous,
                 originalPrice: value,
+                price: original > 0 ? String(promotional) : previous.price,
                 discountPercent: String(calculateDiscountPercent(original, promotional)),
             };
         });
@@ -108,12 +119,23 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
     const handleDiscountChange = (value: string) => {
         setDraft((previous) => {
             if (!previous) return previous;
-            const original = Number(previous.originalPrice) || 0;
             const percent = Number(value) || 0;
+            let original = Number(previous.originalPrice) || 0;
+            const currentPrice = Number(previous.price) || 0;
+
+            if (original <= 0 && currentPrice > 0 && percent < 100) {
+                original = currentPrice / (1 - percent / 100);
+            }
+
+            const promotional = original > 0
+                ? calculatePromotionalPrice(original, percent)
+                : currentPrice;
+
             return {
                 ...previous,
+                originalPrice: original > 0 ? String(Math.round(original * 100) / 100) : previous.originalPrice,
                 discountPercent: value,
-                price: String(calculatePromotionalPrice(original, percent)),
+                price: String(promotional),
             };
         });
     };
@@ -338,7 +360,8 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         }}
                                                         placeholder="Cor"
                                                         className="w-24 p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500"
-                                                        autoFocus
+                                                        autoFocus={activePriceField === 'original'}
+                                                        disabled={activePriceField !== 'original'}
                                                     />
                                                 ) : (
                                                     <button type="button" onClick={() => startEditing(variant, 'color')} className="block w-full min-h-[2rem] text-left text-sm text-gray-600 hover:text-indigo-600">
@@ -483,7 +506,7 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                         autoFocus
                                                     />
                                                 ) : (
-                                                    <button type="button" onClick={() => startEditing(variant, 'prices')} className="block w-full min-h-[2rem] text-left text-sm text-gray-600 hover:text-indigo-600">
+                                                    <button type="button" onClick={() => startEditing(variant, 'prices', 'original')} className="block w-full min-h-[2rem] text-left text-sm text-gray-600 hover:text-indigo-600">
                                                         {variant.originalPrice && variant.originalPrice > (variant.price ?? 0) ? `R$ ${variant.originalPrice.toFixed(2)}` : '-'}
                                                     </button>
                                                 )}
@@ -501,10 +524,11 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                             if (event.key === 'Escape') cancelEditing();
                                                         }}
                                                         className="w-20 p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500"
-                                                        disabled={!Number(draft.originalPrice)}
+                                                        autoFocus={activePriceField === 'discount'}
+                                                        disabled={activePriceField !== 'discount' || !Number(draft.originalPrice)}
                                                     />
                                                 ) : (
-                                                    <button type="button" onClick={() => startEditing(variant, 'prices')} className="block w-full min-h-[2rem] text-left text-xs text-gray-500 hover:text-indigo-600">
+                                                    <button type="button" onClick={() => startEditing(variant, 'prices', 'discount')} className="block w-full min-h-[2rem] text-left text-xs text-gray-500 hover:text-indigo-600">
                                                         {variant.originalPrice && variant.originalPrice > (variant.price ?? 0) ? `${calculateDiscountPercent(variant.originalPrice, variant.price ?? 0)}%` : '-'}
                                                     </button>
                                                 )}
@@ -523,6 +547,8 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                                                 if (event.key === 'Escape') cancelEditing();
                                                             }}
                                                             className="w-24 p-2 text-sm border-2 border-indigo-100 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 font-bold"
+                                                            autoFocus={activePriceField === 'price'}
+                                                            disabled={activePriceField !== 'price'}
                                                         />
                                                         {draft && Number(draft.originalPrice) > 0 && Number(draft.originalPrice) > Number(draft.price) && (
                                                             <button
