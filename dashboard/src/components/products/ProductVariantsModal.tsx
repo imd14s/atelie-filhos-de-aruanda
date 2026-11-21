@@ -233,85 +233,6 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
         }
     };
 
-    const renderPriceInputs = (variant: ProductVariant) => {
-        if (!draft) return null;
-        const hasPromotion = Number(draft.price) > 0 && Number(draft.originalPrice) > Number(draft.price);
-
-        return (
-            <div className="space-y-2 min-w-[220px]">
-                <div className="grid grid-cols-3 gap-2">
-                    <label className="text-[10px] font-black uppercase text-gray-400">
-                        Original
-                        <input
-                            type="number"
-                            step="0.01"
-                            value={draft.originalPrice}
-                            onChange={(event) => handleOriginalPriceChange(event.target.value)}
-                            onBlur={() => saveVariant(variant)}
-                            onKeyDown={(event) => {
-                                if (event.key === 'Enter') saveVariant(variant);
-                                if (event.key === 'Escape') cancelEditing();
-                            }}
-                            className="mt-1 w-full p-2 text-sm border rounded-lg bg-white focus:ring-2 focus:ring-indigo-500"
-                        />
-                    </label>
-                    <label className="text-[10px] font-black uppercase text-gray-400">
-                        Desconto %
-                        <input
-                            type="number"
-                            step="0.01"
-                            value={draft.discountPercent}
-                            onChange={(event) => handleDiscountChange(event.target.value)}
-                            onBlur={() => saveVariant(variant)}
-                            onKeyDown={(event) => {
-                                if (event.key === 'Enter') saveVariant(variant);
-                                if (event.key === 'Escape') cancelEditing();
-                            }}
-                            className="mt-1 w-full p-2 text-sm border rounded-lg bg-white focus:ring-2 focus:ring-indigo-500"
-                            disabled={!Number(draft.originalPrice)}
-                        />
-                    </label>
-                    <label className="text-[10px] font-black uppercase text-indigo-600">
-                        Promocional
-                        <div className="mt-1 flex items-center gap-1">
-                            <input
-                                type="number"
-                                step="0.01"
-                                value={draft.price}
-                                onChange={(event) => handlePromotionalPriceChange(event.target.value)}
-                                onBlur={() => saveVariant(variant)}
-                                onKeyDown={(event) => {
-                                    if (event.key === 'Enter') saveVariant(variant);
-                                    if (event.key === 'Escape') cancelEditing();
-                                }}
-                                className="w-full p-2 text-sm border-2 border-indigo-100 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 font-bold"
-                            />
-                            {hasPromotion && (
-                                <button
-                                    type="button"
-                                    onClick={(event) => {
-                                        event.stopPropagation();
-                                        removePromotion();
-                                    }}
-                                    onBlur={() => saveVariant(variant)}
-                                    aria-label="Remover promoção"
-                                    title="Remover promoção"
-                                    className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
-                                >
-                                    <X size={16} />
-                                </button>
-                            )}
-                        </div>
-                    </label>
-                </div>
-                <p className="text-[10px] text-gray-400 flex items-center gap-1">
-                    <Info size={12} />
-                    Cálculo feito no navegador; o valor final é salvo ao sair do campo.
-                </p>
-            </div>
-        );
-    };
-
     if (!product) return null;
 
     return (
@@ -398,32 +319,44 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                             </td>
                                             <td className="px-3 py-2">
                                                 {isEditing && editingField === 'attributes' && draft ? (
-                                                    <div className="flex gap-1">
-                                                        <input
-                                                            type="text"
-                                                            value={draft.color}
-                                                            onChange={(event) => updateDraft({ color: event.target.value })}
-                                                            placeholder="Cor"
-                                                            className="w-20 p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500"
-                                                        />
-                                                        <input
-                                                            type="text"
-                                                            value={draft.size}
-                                                            onChange={(event) => updateDraft({ size: event.target.value })}
-                                                            placeholder="Tamanho"
-                                                            className="w-20 p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500"
-                                                        />
-                                                        <button type="button" onClick={() => saveVariant(variant)} className="text-xs text-indigo-600">OK</button>
-                                                    </div>
+                                                    <input
+                                                        type="text"
+                                                        value={draft.color}
+                                                        onChange={(event) => updateDraft({ color: event.target.value })}
+                                                        onBlur={() => saveVariant(variant)}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter') saveVariant(variant);
+                                                            if (event.key === 'Escape') cancelEditing();
+                                                        }}
+                                                        placeholder="Cor"
+                                                        className="w-24 p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                                        autoFocus
+                                                    />
                                                 ) : (
-                                                    <button type="button" onClick={() => startEditing(variant, 'attributes')} className="flex flex-col text-left text-xs text-gray-600 hover:text-indigo-600">
-                                                        <span>{variant.color || '-'}</span>
-                                                        <span>{variant.size || '-'}</span>
+                                                    <button type="button" onClick={() => startEditing(variant, 'attributes')} className="text-sm text-gray-600 hover:text-indigo-600">
+                                                        {variant.color || '-'}
                                                     </button>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2">
-                                                {isEditing && editingField === 'attributes' ? null : null}
+                                                {isEditing && editingField === 'attributes' && draft ? (
+                                                    <input
+                                                        type="text"
+                                                        value={draft.size}
+                                                        onChange={(event) => updateDraft({ size: event.target.value })}
+                                                        onBlur={() => saveVariant(variant)}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter') saveVariant(variant);
+                                                            if (event.key === 'Escape') cancelEditing();
+                                                        }}
+                                                        placeholder="Tamanho"
+                                                        className="w-24 p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                                    />
+                                                ) : (
+                                                    <button type="button" onClick={() => startEditing(variant, 'attributes')} className="text-sm text-gray-600 hover:text-indigo-600">
+                                                        {variant.size || '-'}
+                                                    </button>
+                                                )}
                                             </td>
                                             <td className="px-3 py-2">
                                                 {isEditing && editingField === 'stock' && draft ? (
@@ -447,35 +380,157 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                                             </td>
                                             <td className="px-3 py-2">
                                                 {isEditing && editingField === 'dimensions' && draft ? (
-                                                    <div className="grid grid-cols-2 gap-1 min-w-[150px]">
-                                                        <input type="number" step="0.01" value={draft.weight} onChange={(event) => updateDraft({ weight: event.target.value })} placeholder="Peso" className="p-2 text-xs border rounded-lg" />
-                                                        <input type="number" step="0.01" value={draft.height} onChange={(event) => updateDraft({ height: event.target.value })} placeholder="Altura" className="p-2 text-xs border rounded-lg" />
-                                                        <input type="number" step="0.01" value={draft.width} onChange={(event) => updateDraft({ width: event.target.value })} placeholder="Largura" className="p-2 text-xs border rounded-lg" />
-                                                        <input type="number" step="0.01" value={draft.length} onChange={(event) => updateDraft({ length: event.target.value })} placeholder="Comprimento" className="p-2 text-xs border rounded-lg" />
-                                                        <button type="button" onClick={() => saveVariant(variant)} className="col-span-2 text-xs text-indigo-600">Salvar</button>
-                                                    </div>
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={draft.weight}
+                                                        onChange={(event) => updateDraft({ weight: event.target.value })}
+                                                        onBlur={() => saveVariant(variant)}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter') saveVariant(variant);
+                                                            if (event.key === 'Escape') cancelEditing();
+                                                        }}
+                                                        className="w-20 p-2 text-xs border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                                        autoFocus
+                                                    />
                                                 ) : (
                                                     <button type="button" onClick={() => startEditing(variant, 'dimensions')} className="text-xs text-gray-600 hover:text-indigo-600">
-                                                        {variant.weight || 0}g | {variant.height || 0}x{variant.width || 0}x{variant.length || 0}cm
+                                                        {variant.weight || 0}g
                                                     </button>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2">
-                                                {isEditing && editingField === 'prices' && draft ? renderPriceInputs(variant) : (
+                                                {isEditing && editingField === 'dimensions' && draft ? (
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={draft.height}
+                                                        onChange={(event) => updateDraft({ height: event.target.value })}
+                                                        onBlur={() => saveVariant(variant)}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter') saveVariant(variant);
+                                                            if (event.key === 'Escape') cancelEditing();
+                                                        }}
+                                                        className="w-20 p-2 text-xs border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                                    />
+                                                ) : (
+                                                    <button type="button" onClick={() => startEditing(variant, 'dimensions')} className="text-xs text-gray-600 hover:text-indigo-600">
+                                                        {variant.height || 0}cm
+                                                    </button>
+                                                )}
+                                            </td>
+                                            <td className="px-3 py-2">
+                                                {isEditing && editingField === 'dimensions' && draft ? (
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={draft.width}
+                                                        onChange={(event) => updateDraft({ width: event.target.value })}
+                                                        onBlur={() => saveVariant(variant)}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter') saveVariant(variant);
+                                                            if (event.key === 'Escape') cancelEditing();
+                                                        }}
+                                                        className="w-20 p-2 text-xs border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                                    />
+                                                ) : (
+                                                    <button type="button" onClick={() => startEditing(variant, 'dimensions')} className="text-xs text-gray-600 hover:text-indigo-600">
+                                                        {variant.width || 0}cm
+                                                    </button>
+                                                )}
+                                            </td>
+                                            <td className="px-3 py-2">
+                                                {isEditing && editingField === 'dimensions' && draft ? (
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={draft.length}
+                                                        onChange={(event) => updateDraft({ length: event.target.value })}
+                                                        onBlur={() => saveVariant(variant)}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter') saveVariant(variant);
+                                                            if (event.key === 'Escape') cancelEditing();
+                                                        }}
+                                                        className="w-20 p-2 text-xs border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                                    />
+                                                ) : (
+                                                    <button type="button" onClick={() => startEditing(variant, 'dimensions')} className="text-xs text-gray-600 hover:text-indigo-600">
+                                                        {variant.length || 0}cm
+                                                    </button>
+                                                )}
+                                            </td>
+                                            <td className="px-3 py-2">
+                                                {isEditing && editingField === 'prices' && draft ? (
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={draft.originalPrice}
+                                                        onChange={(event) => handleOriginalPriceChange(event.target.value)}
+                                                        onBlur={() => saveVariant(variant)}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter') saveVariant(variant);
+                                                            if (event.key === 'Escape') cancelEditing();
+                                                        }}
+                                                        className="w-24 p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                                        autoFocus
+                                                    />
+                                                ) : (
                                                     <button type="button" onClick={() => startEditing(variant, 'prices')} className="text-sm text-gray-600 hover:text-indigo-600">
-                                                        {variant.originalPrice && variant.originalPrice > variant.price ? `R$ ${variant.originalPrice.toFixed(2)}` : '-'}
+                                                        {variant.originalPrice && variant.originalPrice > (variant.price ?? 0) ? `R$ ${variant.originalPrice.toFixed(2)}` : '-'}
                                                     </button>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2">
-                                                {isEditing && editingField === 'prices' && draft ? null : (
+                                                {isEditing && editingField === 'prices' && draft ? (
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={draft.discountPercent}
+                                                        onChange={(event) => handleDiscountChange(event.target.value)}
+                                                        onBlur={() => saveVariant(variant)}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter') saveVariant(variant);
+                                                            if (event.key === 'Escape') cancelEditing();
+                                                        }}
+                                                        className="w-20 p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                                                        disabled={!Number(draft.originalPrice)}
+                                                    />
+                                                ) : (
                                                     <span className="text-xs text-gray-500">
-                                                        {variant.originalPrice && variant.originalPrice > variant.price ? `${calculateDiscountPercent(variant.originalPrice, variant.price ?? 0)}%` : '-'}
+                                                        {variant.originalPrice && variant.originalPrice > (variant.price ?? 0) ? `${calculateDiscountPercent(variant.originalPrice, variant.price ?? 0)}%` : '-'}
                                                     </span>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2">
-                                                {isEditing && editingField === 'prices' && draft ? null : (
+                                                {isEditing && editingField === 'prices' && draft ? (
+                                                    <div className="flex items-center gap-1">
+                                                        <input
+                                                            type="number"
+                                                            step="0.01"
+                                                            value={draft.price}
+                                                            onChange={(event) => handlePromotionalPriceChange(event.target.value)}
+                                                            onBlur={() => saveVariant(variant)}
+                                                            onKeyDown={(event) => {
+                                                                if (event.key === 'Enter') saveVariant(variant);
+                                                                if (event.key === 'Escape') cancelEditing();
+                                                            }}
+                                                            className="w-24 p-2 text-sm border-2 border-indigo-100 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 font-bold"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={(event) => {
+                                                                event.stopPropagation();
+                                                                removePromotion();
+                                                            }}
+                                                            onBlur={() => saveVariant(variant)}
+                                                            aria-label="Remover promoção"
+                                                            title="Remover promoção"
+                                                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
+                                                        >
+                                                            <X size={16} />
+                                                        </button>
+                                                    </div>
+                                                ) : (
                                                     <span className="text-sm font-medium text-emerald-600">
                                                         R$ {(variant.price ?? 0).toFixed(2)}
                                                     </span>
@@ -523,6 +578,10 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
                             </tbody>
                         </table>
                     </div>
+                    <p className="text-[10px] text-gray-400 flex items-center gap-1">
+                        <Info size={12} />
+                        Cálculo de desconto feito no navegador; o valor final é salvo ao sair do campo.
+                    </p>
                 </div>
             </BaseModal>
 
