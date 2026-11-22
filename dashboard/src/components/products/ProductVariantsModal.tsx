@@ -267,7 +267,7 @@ export const ProductVariantsModal: React.FC<ProductVariantsModalProps> = ({ isOp
 
     return (
         <>
-            <BaseModal isOpen={isOpen} onClose={onClose} title={`Variantes de ${product.title}`} maxWidth="max-w-6xl">
+            <BaseModal isOpen={isOpen} onClose={onClose} title={`Variantes de ${product.variants?.[0]?.title || 'Produto'}`} maxWidth="max-w-6xl">
                 <div className="space-y-4">
                     <div className="flex items-center justify-between">
                         <p className="text-sm text-gray-500">Clique em um campo para editar rapidamente.</p>

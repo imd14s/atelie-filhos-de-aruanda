@@ -281,7 +281,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                     />
                     <div className="flex items-center gap-2 overflow-hidden">
                       {product.variants?.[0]?.media && product.variants[0].media.length > 0 && (
-                        <button type="button" onClick={(event) => { event.stopPropagation(); lightbox.open(getVariantImages(product.variants?.[0]), product.variants?.[0]?.title || product.title); }} aria-label="Visualizar imagem do produto" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded">
+                        <button type="button" onClick={(event) => { event.stopPropagation(); lightbox.open(getVariantImages(product.variants?.[0]), product.variants?.[0]?.title || 'Produto'); }} aria-label="Visualizar imagem do produto" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded">
                           <img src={product.variants[0].media[0].url} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
                         </button>
                       )}
