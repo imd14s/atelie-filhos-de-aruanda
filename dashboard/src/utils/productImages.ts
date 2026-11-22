@@ -1,4 +1,18 @@
-import type { Product, ProductVariant } from '../types/product';
+/**
+ * Fonte mínima de imagens para produtos e variantes.
+ */
+interface ProductImageSource {
+    imageUrl?: string;
+    media?: Array<{
+        url?: string;
+        type?: 'IMAGE' | 'VIDEO' | string;
+    }>;
+}
+
+function asImageSource(value: unknown): ProductImageSource | null {
+    if (!value || typeof value !== 'object') return null;
+    return value as ProductImageSource;
+}
 
 const DEFAULT_IMAGE_MARKERS = ['default.webp'];
 
@@ -17,24 +31,24 @@ function addUniqueImage(images: string[], url?: string): void {
  * Retorna apenas as mídias da variante informada (ou do produto, quando não
  * houver variante). Nunca mistura imagens de variantes diferentes.
  */
-export function getVariantImages(variant?: ProductVariant | null, product?: Product | null): string[] {
+export function getVariantImages(variant?: unknown, product?: unknown): string[] {
     const images: string[] = [];
+    const variantSource = asImageSource(variant);
+    const productSource = asImageSource(product);
 
-    if (variant) {
-        addUniqueImage(images, variant.imageUrl);
+    if (variantSource) {
+        addUniqueImage(images, variantSource.imageUrl);
 
-        (variant.media || []).forEach((mediaItem) => {
+        (variantSource.media || []).forEach((mediaItem) => {
             if (mediaItem?.type !== 'VIDEO') {
                 addUniqueImage(images, mediaItem?.url);
             }
         });
-
-        (variant.images || []).forEach((url) => addUniqueImage(images, url));
     }
 
     // Fallback somente quando a variante não tiver nenhuma mídia própria.
-    if (images.length === 0 && product) {
-        (product.media || []).forEach((mediaItem) => {
+    if (images.length === 0 && productSource) {
+        (productSource.media || []).forEach((mediaItem) => {
             if (mediaItem?.type !== 'VIDEO') {
                 addUniqueImage(images, mediaItem?.url);
             }
@@ -44,6 +58,6 @@ export function getVariantImages(variant?: ProductVariant | null, product?: Prod
     return images;
 }
 
-export function getProductImages(product?: Product | null, variant?: ProductVariant | null): string[] {
+export function getProductImages(product?: unknown, variant?: unknown): string[] {
     return getVariantImages(variant, product);
 }
