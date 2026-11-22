@@ -428,6 +428,46 @@ const ProductPage: React.FC = () => {
           "@type": "Organization",
           name: "Ateliê Filhos de Aruanda",
         },
+        // Politica de devolucao (CDC: 7 dias corridos) - melhora o aspecto
+        // de itens no Google Search Console (Merchant listings).
+        hasMerchantReturnPolicy: {
+          "@type": "MerchantReturnPolicy",
+          applicableCountry: "BR",
+          returnPolicyCategory:
+            "https://schema.org/MerchantReturnFiniteReturnWindow",
+          merchantReturnDays: 7,
+          returnMethod: "https://schema.org/ReturnByMail",
+          returnFees: "https://schema.org/ReturnShippingFees",
+        },
+        // Detalhes de frete - frete calculado no checkout; valores baseados
+        // no feed Google Shopping (R$ 15,00) e nos prazos da politica de envio.
+        shippingDetails: {
+          "@type": "OfferShippingDetails",
+          shippingRate: {
+            "@type": "MonetaryAmount",
+            value: "15.00",
+            currency: "BRL",
+          },
+          shippingDestination: {
+            "@type": "DefinedRegion",
+            addressCountry: "BR",
+          },
+          deliveryTime: {
+            "@type": "ShippingDeliveryTime",
+            handlingTime: {
+              "@type": "QuantitativeValue",
+              minValue: 1,
+              maxValue: 3,
+              unitCode: "DAY",
+            },
+            transitTime: {
+              "@type": "QuantitativeValue",
+              minValue: 3,
+              maxValue: 10,
+              unitCode: "DAY",
+            },
+          },
+        },
       },
     };
 
