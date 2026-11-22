@@ -308,7 +308,7 @@ export function OutdoorBannerModal({ isOpen, initialData, onClose, onSaved }: Ou
                   />
                   <div className="flex min-w-0 items-center gap-2">
                     {candidate.imageUrl && (
-                      <button type="button" onClick={(event) => { event.stopPropagation(); lightbox.open([candidate.imageUrl], candidate.title || 'Produto'); }} aria-label="Visualizar imagem do produto" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded">
+                      <button type="button" onClick={(event) => { event.stopPropagation(); lightbox.open(candidate.imageUrl ? [candidate.imageUrl] : [], candidate.title || 'Produto'); }} aria-label="Visualizar imagem do produto" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded">
                         <img src={getImageUrl(candidate.imageUrl)} alt="" className="h-8 w-8 flex-shrink-0 rounded object-cover" />
                       </button>
                     )}

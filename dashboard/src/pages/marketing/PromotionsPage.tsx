@@ -666,7 +666,7 @@ export function PromotionsPage() {
                     <GripVertical size={16} className="flex-shrink-0 text-gray-400" aria-hidden="true" />
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded border border-gray-100 bg-gray-50">
                       {item.imageUrl ? (
-                        <button type="button" onClick={(event) => { event.stopPropagation(); lightbox.open([item.imageUrl], item.title); }} aria-label="Visualizar imagem do produto" className="block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                        <button type="button" onClick={(event) => { event.stopPropagation(); lightbox.open(item.imageUrl ? [item.imageUrl] : [], item.title || ''); }} aria-label="Visualizar imagem do produto" className="block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
                           <img src={getImageUrl(item.imageUrl)} alt={item.title} className="h-full w-full object-cover" />
                         </button>
                       ) : (
@@ -758,7 +758,7 @@ export function PromotionsPage() {
                         <GripVertical size={16} className="flex-shrink-0 text-gray-400" aria-hidden="true" />
                         <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded border border-gray-100 bg-gray-50">
                           {candidate.imageUrl ? (
-                            <button type="button" onClick={(event) => { event.stopPropagation(); lightbox.open([candidate.imageUrl], candidate.title); }} aria-label="Visualizar imagem do produto" className="block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                            <button type="button" onClick={(event) => { event.stopPropagation(); lightbox.open(candidate.imageUrl ? [candidate.imageUrl] : [], candidate.title || ''); }} aria-label="Visualizar imagem do produto" className="block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
                               <img
                                 src={getImageUrl(candidate.imageUrl)}
                                 alt={candidate.title}
