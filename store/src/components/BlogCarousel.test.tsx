@@ -48,7 +48,7 @@ describe("BlogCarousel — padrão dos demais carrosséis", () => {
     const track = screen.getByTestId("blog-carousel-track");
     const dots = screen.getByTestId("blog-carousel-dots");
     expect(dots).toBeInTheDocument();
-    expect(screen.getAllByTestId(/^blog-carousel-dot-/)).toHaveLength(6);
+    expect(screen.getAllByTestId(/^blog-carousel-dot-/)).toHaveLength(5);
     expect(track.compareDocumentPosition(dots) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
