@@ -125,6 +125,11 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 - **Descrição:** Carrossel promocional acima do Hero da Home: banners desktop/mobile, destino para variante ou URL aberto na mesma aba, recorte no painel e upload sem logo
 - **Documentações técnicas:** `backend/docs/outdoor.md`, `dashboard/docs/outdoor.md`, `store/docs/outdoor.md`
 
+### 📱 Menu Mobile da Loja
+- **Arquivo:** `spec/mobile-menu.md`
+- **Domínio:** UI / Navegação
+- **Descrição:** Abertura pelo hambúrguer e fechamento por botão “X”, link ou arraste horizontal para a esquerda, sem trocar de rota
+
 ### 🔵 Indicadores de Paginação em Bolhas
 - **Arquivo:** `spec/ui-pagination-dots.md`
 - **Domínio:** UI / Store (padrão transversal)

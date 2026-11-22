@@ -4,6 +4,73 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Feature - Botão "Ver todos" e fundos alternados na Home (2026-11-21)
+
+### Objetivo
+Cada carrossel de promoção da Home passou a exibir um botão **"Ver todos"** abaixo das variantes,
+levando à página pública da promoção. Além disso, os fundos das seções passaram a alternar
+branco/off-white, começando pela cor dos Destaques do Ateliê.
+
+### Decisões
+1. A ordem dentro da seção é **título → carrossel → botão**, espelhando o bloco do blog.
+2. O botão usa `navigate('/promocao/{slug}')` e `data-testid="promotion-view-all-{slug}"`.
+3. A alternância é baseada na **posição entre as seções efetivamente renderizadas**, não em índice
+   fixo. Se os destaques estiverem ocultos, a primeira promoção recebe `bg-white`.
+4. O título das promoções continua sendo um link; o botão é um atalho adicional, não uma substituição.
+
+### Arquivos
+- `store/src/pages/Home.tsx`
+- `store/src/pages/Home.test.tsx` (H09–H12)
+- `store/docs/promotions.md`
+- `docs/spec/promotions.md`
+
+### Validação
+`Home.test.tsx` 12/12 verdes; `npm run typecheck` e `npm run lint` da store limpos.
+
+### Lição
+**Alternância visual deve seguir a ordem renderizada, não a ordem teórica do arrays.** Contar apenas
+as seções que de fato aparecem evita que uma Home sem destaques comece com a cor errada e mantém o
+padrão previsível quando seções opcionais entram ou saem.
+
+---
+
+## Fix - Lista de variantes das promoções carregava só a primeira página (2026-11-21)
+
+### Problema Identificado
+Ao editar uma promoção no dashboard, a lista "Adicionar produtos" mostrava apenas 40 variantes do
+catálogo, mesmo existindo mais produtos cadastrados.
+
+### Causa Raiz
+`PromotionsPage.loadCandidates()` chamava `GET /admin/promotions/candidates?page=0&size=40&q=...` e
+fazia `setCandidates(data.content)`. O endpoint já devolvia `totalPages` e `totalElements`, mas o
+frontend ignorava a paginação e nunca pedia a página seguinte.
+
+### Solução Adotada
+1. `loadCandidates(pageNumber, reset)` passou a aceitar a página e o modo de substituição.
+2. Novos estados `candidatePage`, `hasMoreCandidates` e `isFetchingNextCandidates` controlam a
+   paginação; `onScroll` no container da lista carrega a próxima página ao chegar ao fim.
+3. A busca (debounced em 400 ms) e a abertura do editor reiniciam em `page=0` e substituem a lista.
+4. `candidatesRequestRef` descarta respostas antigas quando uma busca mais recente já foi iniciada.
+5. Skeleton no rodapé sinaliza o carregamento da próxima página.
+
+### Arquivos
+- `dashboard/src/pages/marketing/PromotionsPage.tsx`
+- `dashboard/src/pages/marketing/PromotionsPage.test.tsx` (cenários I01–I03)
+- `dashboard/docs/promotions.md`
+- `docs/spec/promotions.md`
+
+### Validação
+`PromotionsPage.test.tsx` 13/13 e `PromotionsPageDrag.test.tsx` 5/5 verdes; `npm run typecheck` e
+`npm run lint` do dashboard limpos.
+
+### Lição
+**Um endpoint paginado só entrega tudo quando o cliente percorre as páginas.** Verificar o contrato
+(`totalPages`) é tão importante quanto verificar o `content`: uma lista que "parece completa" pode
+ser apenas a primeira página. Ao adicionar scroll infinito, trate também o reset da paginação na busca
+e respostas concorrentes, senão resultados antigos podem contaminar o novo filtro.
+
+---
+
 ## Feature - Guest Checkout: compra sem conta com histórico vinculado por e-mail (2026-11-18)
 
 ### Objetivo
@@ -7104,3 +7171,60 @@ painel; se só um lado mudar, o administrador testa um comportamento diferente d
 ### Validação
 Store: 10 testes do carrossel; dashboard: 6 testes da página de outdoor; `typecheck` e `lint` limpos
 nos dois projetos.
+
+## Fix - Menu mobile fecha ao arrastar para a esquerda (2026-11-21)
+
+### Problema Identificado
+No mobile o visitante conseguia abrir o menu pelo hambúrguer, mas para dispensá-lo precisava tocar no
+“X” ou escolher um link — mudando de rota. Não havia nenhum handler de toque no painel, então o
+gesto de arrastar simplesmente não existia.
+
+### Causa Raiz
+O painel em `Header.tsx` era apenas uma div com `translate-x-0` / `-translate-x-full`. A lógica de
+abertura existia, mas não havia detecção de gesto, nem feedback visual durante o arraste.
+
+### Correção
+- Novo hook `store/src/hooks/useSwipeToDismiss.ts`: guarda a origem do toque, trava a direção no
+  primeiro movimento expressivo, acompanha o dedo com `dragOffset` e usa `swipeDirection` para
+  decidir o fechamento no fim do gesto (limiar de 80 px para a esquerda).
+- `Header.tsx`: painel com `data-testid="mobile-menu-panel"`, handlers de toque, `touch-pan-y`,
+  `transform` dinâmico durante o arraste e `aria-hidden` / `pointer-events-none` quando fechado.
+- Nenhuma navegação foi introduzida: o gesto apenas chama `setIsMenuOpen(false)`.
+
+### Lição Aprendida
+Quando um painel deslizante já existe, a falta de gestos não é um problema de layout, mas de
+ausência de handlers. É preciso preservar a rolagem vertical com `touch-pan-y` e travar a direção
+do gesto, senão um arraste diagonal acidental fecha o menu. O movimento de fechamento deve devolver
+o painel ao lado de onde ele veio — no caso, para a esquerda.
+
+### Validação
+Store: 10 testes novos (hook DDT + integração do cabeçalho com rota sentinela); `typecheck` e `lint`
+limpos; suíte completa da Store e build validados antes do merge na `dev`.
+
+## Fix - Carrosséis padronizados com avanço automático (2026-11-21)
+
+### Problema Identificado
+O carrossel do blog não seguia o padrão dos carrosséis de produtos (setas no mobile, sem bolhas e
+sem gesto) e nenhum dos carrosséis da Home avançava sozinho como o outdoor.
+
+### Causa Raiz
+`BlogCarousel.tsx` tinha marcação própria para setas e paginação, e `Carousel.tsx` não tinha timer.
+O outdoor já implementava o comportamento desejado em `OutdoorCarousel.tsx`.
+
+### Correção
+- `BlogCarousel.tsx`: setas `max-sm:hidden`, swipe via `swipeDirection` e `PaginationDots` com
+  `className="mt-5 sm:hidden"`.
+- `Carousel.tsx`: `AUTOPLAY_INTERVAL_MS = 5000`, `RELEASE_EXTRA_MS = 100`, `releaseTimerRef` e
+  `clearReleaseTimer`/`scheduleRelease`; `move` e `goToDot` passaram a `useCallback`; intervalo
+  suspenso com `document.hidden` e `movingRef`; limpeza no reset e no `transitionend`.
+- Todos os hooks foram mantidos antes do retorno antecipado para respeitar as regras do React.
+
+### Lição Aprendida
+Ao adicionar autoplay a um carrossel com loop por clones, o timer de segurança é indispensável:
+sem ele, uma transição perdida (aba oculta ou `prefers-reduced-motion`) travava a navegação
+permanentemente. Além disso, hooks novos precisam ficar acima de qualquer `return null`.
+
+### Validação
+Store: `BlogCarousel.test.tsx` (6/6), `Carousel.test.tsx` (26/26, incluindo C07–C09) e
+`Home.test.tsx` (12/12); `npm run typecheck` e `npm run lint` limpos.
+

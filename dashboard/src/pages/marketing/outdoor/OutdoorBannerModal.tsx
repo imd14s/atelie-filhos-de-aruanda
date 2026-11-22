@@ -7,6 +7,8 @@ import { MediaService } from '../../../services/MediaService';
 import { OutdoorBannerService } from '../../../services/OutdoorBannerService';
 import type { OutdoorBanner, OutdoorBannerFormData, OutdoorVariantCandidate } from '../../../types/outdoor';
 import { getImageUrl } from '../../../utils/imageUtils';
+import { ProductImageLightbox } from '../../../components/common/ProductImageLightbox';
+import { useProductImageLightbox } from '../../../hooks/useProductImageLightbox';
 import {
   OUTDOOR_IMAGE_SIZES,
   buildOutdoorPayload,
@@ -50,6 +52,7 @@ export function OutdoorBannerModal({ isOpen, initialData, onClose, onSaved }: Ou
   const [cropSource, setCropSource] = useState<{ kind: ImageKind; url: string } | null>(null);
   const [candidates, setCandidates] = useState<OutdoorVariantCandidate[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const lightbox = useProductImageLightbox();
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const desktopInputRef = useRef<HTMLInputElement>(null);
   const mobileInputRef = useRef<HTMLInputElement>(null);
@@ -305,7 +308,9 @@ export function OutdoorBannerModal({ isOpen, initialData, onClose, onSaved }: Ou
                   />
                   <div className="flex min-w-0 items-center gap-2">
                     {candidate.imageUrl && (
-                      <img src={getImageUrl(candidate.imageUrl)} alt="" className="h-8 w-8 flex-shrink-0 rounded object-cover" />
+                      <button type="button" onClick={(event) => { event.stopPropagation(); lightbox.open([candidate.imageUrl], candidate.title || 'Produto'); }} aria-label="Visualizar imagem do produto" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded">
+                        <img src={getImageUrl(candidate.imageUrl)} alt="" className="h-8 w-8 flex-shrink-0 rounded object-cover" />
+                      </button>
                     )}
                     <span className="truncate text-sm text-gray-700">
                       {candidate.title || 'Produto'}
@@ -349,6 +354,13 @@ export function OutdoorBannerModal({ isOpen, initialData, onClose, onSaved }: Ou
           <Button type="submit" className="flex-1" isLoading={saving} disabled={!formValid || urlInvalid}>
             {initialData ? 'Salvar alterações' : 'Adicionar banner'}
           </Button>
+    <ProductImageLightbox
+      isOpen={lightbox.isOpen}
+      images={lightbox.images}
+      initialIndex={lightbox.initialIndex}
+      title={lightbox.title}
+      onClose={lightbox.close}
+    />
         </div>
       </form>
 

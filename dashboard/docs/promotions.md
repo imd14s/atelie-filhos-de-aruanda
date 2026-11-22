@@ -48,11 +48,20 @@ Os tipos espelham exatamente os DTOs do backend. Nenhuma chamada HTTP existe em 
 ## Estado e Reatividade
 
 A página mantém `promotions`, `draggedIndex`, `createOpen/newName`, `editingPromotion/editedName`,
-`candidates`, `searchTerm/debouncedSearch` e flags de carregamento. A busca de variantes é
-**debounced** em 400 ms. Toda mutação recarrega a lista (`getAll`) ou atualiza o item editado com a
-resposta do servidor, evitando estado divergente.
+`candidates`, `searchTerm/debouncedSearch`, `candidatePage`, `hasMoreCandidates`,
+`isFetchingNextCandidates` e flags de carregamento. A busca de variantes é **debounced** em 400 ms.
+Toda mutação recarrega a lista (`getAll`) ou atualiza o item editado com a resposta do servidor,
+evitando estado divergente.
 
 - Clicar na linha abre o editor: campo de título + "Salvar nome" e lista de produtos do carrossel.
+- A lista "Adicionar produtos" busca `GET /admin/promotions/candidates` com `page`, `size=40` e `q`.
+  O backend devolve `content`, `totalPages` e `totalElements`; o painel usa `totalPages` para saber
+  se ainda há mais variantes.
+- Ao rolar a lista até o fim, a próxima página é buscada e **acrescentada** ao catálogo exibido. Um
+  skeleton aparece no rodapé durante o carregamento. A flag `isFetchingNextCandidates` impede
+  requisições duplicadas e `candidatesRequestRef` descarta respostas antigas após uma nova busca.
+- Alterar o termo de busca (ou abrir outra promoção) reinicia em `page=0` e **substitui** a lista,
+  preservando o mesmo comportamento de paginação da tela de Produtos.
 - Adicionar/remover variante chama `replaceItems` imediatamente com a nova ordem de ids. Um ref
   `savingItemsRef` bloqueia gravações concorrentes enquanto a requisição está pendente, e os botões
   ficam desabilitados durante o salvamento.
@@ -73,10 +82,12 @@ botões nem modais. Layout mobile-first: colunas empilhadas em telas pequenas e 
 `PromotionsPageDrag.test.tsx` (R11–R13, com 3 cenários DDT de reordenação) cobre arraste do catálogo
 para o fim, para uma posição específica e a reordenação de itens já escolhidos.
 
-`PromotionsPage.test.tsx` (10 cenários R01–R10) cobre: listagem ordenada, criação pelo nome,
-renomeação preservando slug, adição e remoção de variantes, exclusão, reordenação por seta e por
-drag, bloqueio de gravação concorrente e exibição da mensagem de erro. `PromotionService.test.ts`
-(S01–S03) cobre a extração da mensagem do corpo HTTP, de `Error` comuns e o fallback.
+`PromotionsPage.test.tsx` (13 cenários R01–R10 + I01–I03) cobre: listagem ordenada, criação pelo
+nome, renomeação preservando slug, adição e remoção de variantes, exclusão, reordenação por seta e
+por drag, bloqueio de gravação concorrente, exibição da mensagem de erro, carga da primeira página
+com acréscimo da segunda ao rolar, ausência de nova requisição quando `totalPages` foi atingido e
+reset da paginação ao mudar a busca. `PromotionService.test.ts` (S01–S03) cobre a extração da
+mensagem do corpo HTTP, de `Error` comuns e o fallback.
 
 ## Variáveis de Ambiente
 

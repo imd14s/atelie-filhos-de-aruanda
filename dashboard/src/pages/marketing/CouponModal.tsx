@@ -7,6 +7,9 @@ import BaseModal from '../../components/ui/BaseModal';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../context/ToastContext';
 import { ProductService } from '../../services/ProductService';
+import { getVariantImages } from '../../utils/productImages';
+import { ProductImageLightbox } from '../../components/common/ProductImageLightbox';
+import { useProductImageLightbox } from '../../hooks/useProductImageLightbox';
 
 interface CouponModalProps {
   isOpen: boolean;
@@ -52,6 +55,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const lightbox = useProductImageLightbox();
 
   const valueError = useMemo(
     () => validateCouponValue(formData.value, formData.type),
@@ -277,7 +281,9 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                     />
                     <div className="flex items-center gap-2 overflow-hidden">
                       {product.variants?.[0]?.media && product.variants[0].media.length > 0 && (
-                        <img src={product.variants[0].media[0].url} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
+                        <button type="button" onClick={(event) => { event.stopPropagation(); lightbox.open(getVariantImages(product.variants?.[0]), product.variants?.[0]?.title || product.title); }} aria-label="Visualizar imagem do produto" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded">
+                          <img src={product.variants[0].media[0].url} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
+                        </button>
                       )}
                       <span className="text-sm text-gray-700 truncate">{product.variants[0]?.title}</span>
                     </div>
@@ -309,6 +315,13 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
           >
             {initialData ? 'Salvar Alterações' : 'Criar Cupom'}
           </Button>
+    <ProductImageLightbox
+      isOpen={lightbox.isOpen}
+      images={lightbox.images}
+      initialIndex={lightbox.initialIndex}
+      title={lightbox.title}
+      onClose={lightbox.close}
+    />
         </div>
       </form>
     </BaseModal>

@@ -6,10 +6,12 @@ import { useUI } from '../context/UIContext';
 import SearchBar from './SearchBar';
 import NavMenu from './NavMenu';
 import { useIsMobile } from '../hooks/useIsMobile';
+import { useSwipeToDismiss } from '../hooks/useSwipeToDismiss';
 
 const Header: React.FC = () => {
   const isMobileViewport = useIsMobile(768);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const swipeToClose = useSwipeToDismiss(() => setIsMenuOpen(false));
   const {
     isCartOpen, setIsCartOpen,
     isAuthOpen, setIsAuthOpen,
@@ -169,7 +171,16 @@ const handleSearch = (event: FormEvent) => {
                 </div>
             )}
 
-            <div className={`md:hidden fixed inset-0 z-40 bg-[var(--branco-off-white)] pt-24 px-6 transition-transform duration-300 ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'} overflow-y-auto pb-10`}>
+            <div
+                data-testid="mobile-menu-panel"
+                aria-hidden={!isMenuOpen}
+                onTouchStart={swipeToClose.onTouchStart}
+                onTouchMove={swipeToClose.onTouchMove}
+                onTouchEnd={swipeToClose.onTouchEnd}
+                onTouchCancel={swipeToClose.onTouchCancel}
+                style={swipeToClose.isDragging ? { transform: `translateX(${swipeToClose.dragOffset}px)` } : undefined}
+                className={`md:hidden fixed inset-0 z-40 bg-[var(--branco-off-white)] pt-24 px-6 overflow-y-auto pb-10 touch-pan-y ${swipeToClose.isDragging ? 'transition-none' : 'transition-transform duration-300'} ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'} ${isMenuOpen ? '' : 'pointer-events-none'}`}
+            >
                 {user && (
                     <div className="mb-6 p-5 bg-white rounded-2xl border border-[var(--azul-profundo)]/5 shadow-sm flex items-center gap-5">
                         <div className="relative">

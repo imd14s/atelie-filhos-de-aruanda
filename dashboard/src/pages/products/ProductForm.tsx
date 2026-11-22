@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useForm, Controller, type Resolver, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ProductService } from '../../services/ProductService';
 import { buildVariantMediaPayload } from './buildVariantMediaPayload';
 import { CategoryService } from '../../services/CategoryService';
@@ -31,6 +31,9 @@ type FormData = z.infer<typeof schema>;
 export function ProductForm() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const requestedVariantId = searchParams.get('variantId');
+  const appliedVariantRef = useRef(false);
   const { addToast } = useToast();
 
   // Product-level states
@@ -199,6 +202,16 @@ const loadCategories = useCallback(async () => {
     }
   }, [id, setValue]);
 
+
+  useEffect(() => {
+    if (requestedVariantId && variants.length > 0 && !appliedVariantRef.current) {
+      const requestedVariant = variants.find((variant) => variant.id === requestedVariantId);
+      if (requestedVariant) {
+        handleEditVariant(requestedVariant);
+        appliedVariantRef.current = true;
+      }
+    }
+  }, [requestedVariantId, variants]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const init = async () => {

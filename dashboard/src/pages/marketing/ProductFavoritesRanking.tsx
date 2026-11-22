@@ -4,6 +4,8 @@ import { api } from '../../api/axios';
 import { useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import { getImageUrl } from '../../utils/imageUtils';
+import { ProductImageLightbox } from '../../components/common/ProductImageLightbox';
+import { useProductImageLightbox } from '../../hooks/useProductImageLightbox';
 
 interface FavoriteRanking {
     productId: string;
@@ -20,6 +22,7 @@ export default function ProductFavoritesRanking() {
     const [creatingCampaignFor, setCreatingCampaignFor] = useState<string | null>(null);
     const [sortBy, setSortBy] = useState<'favCount' | 'productPrice'>('favCount');
     const navigate = useNavigate();
+    const lightbox = useProductImageLightbox();
 
     useEffect(() => {
         loadRanking();
@@ -145,7 +148,9 @@ export default function ProductFavoritesRanking() {
                                         <div className="flex items-center gap-4">
                                             <div className="w-12 h-12 rounded-lg border bg-white overflow-hidden flex items-center justify-center shrink-0">
                                                 {item.productImage ? (
-                                                    <img src={getImageUrl(item.productImage)} alt={item.productName} className="w-full h-full object-cover" />
+                                                    <button type="button" onClick={() => lightbox.open([item.productImage], item.productName)} aria-label="Visualizar imagem do produto" className="block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                                                        <img src={getImageUrl(item.productImage)} alt={item.productName} className="w-full h-full object-cover" />
+                                                    </button>
                                                 ) : (
                                                     <ImageIcon className="text-gray-300" size={20} />
                                                 )}
@@ -183,6 +188,13 @@ export default function ProductFavoritesRanking() {
                     </table>
                 </div>
             )}
+    <ProductImageLightbox
+      isOpen={lightbox.isOpen}
+      images={lightbox.images}
+      initialIndex={lightbox.initialIndex}
+      title={lightbox.title}
+      onClose={lightbox.close}
+    />
         </div>
     );
 }
