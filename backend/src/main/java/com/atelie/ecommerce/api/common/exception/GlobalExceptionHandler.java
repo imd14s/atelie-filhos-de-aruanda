@@ -20,6 +20,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 import com.atelie.ecommerce.application.dto.common.ErrorResponse;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.audit.ErrorLogService;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
@@ -47,12 +49,23 @@ public class GlobalExceptionHandler {
 
 	private final Counter error4xxCounter;
 	private final Counter error5xxCounter;
+	private final ErrorLogService errorLogService;
 
-	public GlobalExceptionHandler(MeterRegistry meterRegistry) {
+	public GlobalExceptionHandler(MeterRegistry meterRegistry, ErrorLogService errorLogService) {
 		this.error4xxCounter = Counter.builder("api.errors.4xx").description("Total de erros 4xx")
 				.register(meterRegistry);
 		this.error5xxCounter = Counter.builder("api.errors.5xx").description("Total de erros 5xx")
 				.register(meterRegistry);
+		this.errorLogService = errorLogService;
+	}
+
+	/**
+	 * Construtor de compatibilidade para testes que não fornecem
+	 * {@link ErrorLogService}. Nesse caso o registro de erros de sistema fica
+	 * desabilitado (apenas log no console).
+	 */
+	public GlobalExceptionHandler(MeterRegistry meterRegistry) {
+		this(meterRegistry, null);
 	}
 
 	private ResponseEntity<ErrorResponse> buildErrorResponse(HttpStatus status, String code, String message,
@@ -456,6 +469,10 @@ public class GlobalExceptionHandler {
 
 		log.error("Erro JPA (PersistenceException): {}", exception.getMessage());
 
+		if (errorLogService != null) {
+			errorLogService.logSystemError(exception, request, resolvePrincipal());
+		}
+
 		String message = "Ocorreu um erro ao processar a requisição devido a dados inválidos ou malformados. Revise o corpo da requisição e tente novamente.";
 		if (exception.getMessage() != null && exception.getMessage().contains("detached entity")) {
 			message = "Conflito de estado: A imagem ou variante já existe e não pôde ser atualizada de forma atômica.";
@@ -478,6 +495,10 @@ public class GlobalExceptionHandler {
 			org.springframework.dao.InvalidDataAccessApiUsageException exception, HttpServletRequest request) {
 
 		log.error("Erro de persistência (InvalidDataAccessApiUsageException): {}", exception.getMessage());
+
+		if (errorLogService != null) {
+			errorLogService.logSystemError(exception, request, resolvePrincipal());
+		}
 
 		String message = "O servidor não conseguiu ler ou interpretar os dados enviados. Certifique-se de que o formato (JSON/XML) está correto e sem caracteres inválidos.";
 		if (exception.getMessage() != null && exception.getMessage().contains("detached entity passed to persist")) {
@@ -535,12 +556,30 @@ public class GlobalExceptionHandler {
 		// Log detalhado para o desenvolvedor (no console/logs)
 		log.error("Erro inesperado [{}]: {}", exception.getClass().getSimpleName(), exception.getMessage(), exception);
 
+		if (errorLogService != null) {
+			errorLogService.logSystemError(exception, request, resolvePrincipal());
+		}
+
 		ErrorResponse response = new ErrorResponse("about:blank", "Erro Interno do Servidor",
 				HttpStatus.INTERNAL_SERVER_ERROR.value(),
 				"Ocorreu um erro inesperado. Por favor, tente novamente mais tarde.", request.getRequestURI());
 
 		error5xxCounter.increment();
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+	}
+
+
+	private UserPrincipal resolvePrincipal() {
+		try {
+			org.springframework.security.core.Authentication auth =
+					org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+			if (auth != null && auth.getPrincipal() instanceof UserPrincipal userPrincipal) {
+				return userPrincipal;
+			}
+		} catch (Exception ignored) {
+			// ignore
+		}
+		return null;
 	}
 
 	private String extractSqlState(Throwable throwable) {

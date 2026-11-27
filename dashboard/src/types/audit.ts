@@ -1,7 +1,7 @@
 export interface AuditLog {
     id: string;
-    action: 'CREATE' | 'UPDATE' | 'DELETE' | 'LOGIN' | 'LOGOUT';
-    resource: 'PRODUCT' | 'ORDER' | 'CONFIG' | 'USER' | 'TENANT';
+    action: 'CREATE' | 'UPDATE' | 'DELETE' | 'LOGIN' | 'LOGOUT' | 'ERROR' | 'WARN' | 'INFO';
+    resource: 'PRODUCT' | 'ORDER' | 'CONFIG' | 'USER' | 'TENANT' | 'MARKETING' | 'SYSTEM';
     resourceId?: string;
     details: string;
     performedBy: {

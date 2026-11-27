@@ -73,6 +73,9 @@ export function AuditLogPage() {
       <option value="UPDATE">Atualizar</option>
       <option value="DELETE">Deletar</option>
       <option value="LOGIN">Login</option>
+      <option value="ERROR">Erro do Sistema</option>
+      <option value="WARN">Aviso</option>
+      <option value="INFO">Informação</option>
     </select>
     <input
       type="text"
