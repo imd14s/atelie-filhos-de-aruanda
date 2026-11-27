@@ -866,7 +866,7 @@ const handleRemoveCoupon = () => {
     if (successOrder) {
         return (
             <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4 text-center">
-                <SEO title="Pedido Confirmado" />
+                <SEO title="Pedido Confirmado" noIndex={true} />
                 <div ref={successRef} className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-8 animate-bounce">
                     <CheckCircle size={40} />
                 </div>
@@ -912,7 +912,7 @@ const handleRemoveCoupon = () => {
     if (cart.length === 0 && !successOrder) {
         return (
             <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4">
-                <SEO title="Checkout" />
+                <SEO title="Checkout" noIndex={true} />
                 <p className="font-playfair text-xl text-[var(--azul-profundo)] mb-8">Sua sacola está vazia.</p>
                 <Link to="/loja-de-artigos-religiosos" className="text-[var(--dourado-suave)] font-lato text-xs uppercase tracking-widest border-b border-[var(--dourado-suave)]">Ir para a Loja</Link>
             </div>
@@ -921,7 +921,7 @@ const handleRemoveCoupon = () => {
 
     return (
         <div className="min-h-screen bg-[var(--branco-off-white)] pt-12 pb-24 px-4">
-            <SEO title="Checkout" description="Finalize sua compra com segurança no Ateliê Filhos de Aruanda." />
+            <SEO title="Checkout" description="Finalize sua compra com segurança no Ateliê Filhos de Aruanda." noIndex={true} />
 
             {(configMissing.mp || configMissing.shipping || mpError) && (
                 <div className="max-w-6xl mx-auto mb-12 p-6 border border-amber-200 bg-amber-50 flex items-start gap-4 animate-in fade-in slide-in-from-top-4">

@@ -41,7 +41,7 @@ const HistoryPage: React.FC = () => {
 
     return (
         <div className="w-full pb-12 font-lato">
-            <SEO title="Meus Favoritos e Histórico" description="Seu histórico de produtos visitados recentemente." />
+            <SEO title="Meus Favoritos e Histórico" description="Seu histórico de produtos visitados recentemente." noIndex={true} />
 
             <div className="max-w-6xl mx-auto px-4 pt-8">
                 {/* Header */}

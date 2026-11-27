@@ -1,6 +1,63 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 
+const BASE_URL = 'https://mundodearuanda.com.br';
+
+// Rotas duplicadas (aliases) que exibem o mesmo conteúdo de uma URL canônica.
+// Mapeia o caminho acessado para o caminho canônico primário, evitando que o
+// Google trate URLs equivalentes como "cópias sem página canônica selecionada".
+const CANONICAL_ALIASES: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
+    [/^\/produtos\/(.+)$/, (match) => `/produto/${match[1]}`],
+    [/^\/produtos$/, () => '/loja-de-artigos-religiosos'],
+    [/^\/store$/, () => '/loja-de-artigos-religiosos'],
+];
+
+/**
+ * Normaliza um pathname removendo barra final (exceto na raiz) e aplicando o
+ * mapeamento de aliases para a URL canônica primária.
+ *
+ * @param pathname - caminho da URL (sem query string nem hash)
+ * @returns caminho canônico normalizado
+ */
+const normalizePathname = (pathname: string): string => {
+    let path = pathname || '/';
+    for (const [pattern, replacement] of CANONICAL_ALIASES) {
+        const match = path.match(pattern);
+        if (match) {
+            path = replacement(match);
+            break;
+        }
+    }
+    if (path.length > 1 && path.endsWith('/')) {
+        path = path.slice(0, -1);
+    }
+    return path || '/';
+};
+
+/**
+ * Constrói a URL canônica a partir de um valor arbitrário (URL absoluta, caminho
+ * relativo ou undefined). Sempre remove query string e hash, garantindo uma
+ * canônica estável e independente de parâmetros de campanha (utm, ref, etc.).
+ *
+ * @param value - URL/caminho informado pela página (opcional)
+ * @returns URL canônica absoluta
+ */
+const toCanonicalUrl = (value?: string): string => {
+    if (!value) {
+        if (typeof window !== 'undefined') {
+            return BASE_URL + normalizePathname(window.location.pathname);
+        }
+        return BASE_URL;
+    }
+    try {
+        const parsed = new URL(value, BASE_URL);
+        return BASE_URL + normalizePathname(parsed.pathname || '/');
+    } catch {
+        const path = value.startsWith('/') ? value : `/${value}`;
+        return BASE_URL + normalizePathname(path);
+    }
+};
+
 interface SEOProps {
     title?: string;
     description?: string;
@@ -27,7 +84,7 @@ const SEO: React.FC<SEOProps> = ({
 }) => {
     const siteName = "Ateliê Filhos de Aruanda";
     const fullTitle = title ? `${title} | ${siteName}` : siteName;
-    const currentUrl = url || (typeof window !== 'undefined' ? window.location.href : "https://mundodearuanda.com.br");
+    const currentUrl = toCanonicalUrl(url);
 
     return (
         <Helmet>

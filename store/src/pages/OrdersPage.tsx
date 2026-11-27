@@ -169,7 +169,7 @@ const groupedOrders = filteredOrders.reduce((accumulator: Record<string, Order[]
 
     return (
         <div className="w-full pb-12">
-            <SEO title="Meus Pedidos" description="Histórico de compras e avaliações." />
+            <SEO title="Meus Pedidos" description="Histórico de compras e avaliações." noIndex={true} />
 
             {/* Review Modal */}
             {reviewItem && (

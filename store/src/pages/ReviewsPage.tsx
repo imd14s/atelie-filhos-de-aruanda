@@ -75,7 +75,7 @@ const ReviewsPage: React.FC = () => {
 
     return (
         <div className="w-full pb-12 font-lato">
-            <SEO title="Minhas Opiniões" description="Suas opiniões sobre os produtos comprados." />
+            <SEO title="Minhas Opiniões" description="Suas opiniões sobre os produtos comprados." noIndex={true} />
 
             {/* Modal de Avaliação Reaproveitado */}
             {reviewItem && (
