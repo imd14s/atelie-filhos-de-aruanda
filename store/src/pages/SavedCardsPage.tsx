@@ -87,7 +87,7 @@ const SavedCardsPage: React.FC = () => {
 
     return (
         <div className="w-full pb-12 font-lato">
-            <SEO title="Cartões Salvos" description="Gerencie seus cartões de pagamento salvos." />
+            <SEO title="Cartões Salvos" description="Gerencie seus cartões de pagamento salvos." noIndex={true} />
 
             <div className="max-w-4xl mx-auto px-4 pt-8">
                 {/* Header */}

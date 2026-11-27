@@ -74,7 +74,7 @@ const SubscriptionsPage: React.FC = () => {
 
     return (
         <div className="w-full pb-12 font-lato">
-            <SEO title="Minhas Assinaturas" description="Gerencie suas entregas recorrentes." />
+            <SEO title="Minhas Assinaturas" description="Gerencie suas entregas recorrentes." noIndex={true} />
 
             <div className="max-w-5xl mx-auto px-4 pt-8">
                 <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">

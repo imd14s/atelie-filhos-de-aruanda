@@ -47,6 +47,7 @@ const BenefitsPage: React.FC = () => {
             <SEO 
                 title="Cupons e Benefícios | Ateliê Filhos de Aruanda" 
                 description="Aproveite seus descontos exclusivos e benefícios de membro do Ateliê Filhos de Aruanda."
+                noIndex={true}
             />
             <div className="flex justify-between items-end">
                 <div>

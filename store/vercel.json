@@ -4,6 +4,16 @@
             "source": "/store",
             "destination": "/loja-de-artigos-religiosos",
             "statusCode": 301
+        },
+        {
+            "source": "/produto",
+            "destination": "/produtos",
+            "statusCode": 301
+        },
+        {
+            "source": "/unsubscribe",
+            "destination": "/cancelar-inscricao",
+            "statusCode": 301
         }
     ],
     "rewrites": [

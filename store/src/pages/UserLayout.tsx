@@ -49,7 +49,7 @@ const UserLayout: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-[#ebebeb] font-lato">
-            <SEO title="Minha Conta" description="Gerencie suas configurações e compras." />
+            <SEO title="Minha Conta" description="Gerencie suas configurações e compras." noIndex={true} />
 
             <div className="max-w-7xl mx-auto px-4 py-8 flex flex-col md:flex-row gap-8">
                 {/* Sidebar */}

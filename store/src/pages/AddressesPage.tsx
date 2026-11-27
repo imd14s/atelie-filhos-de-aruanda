@@ -144,7 +144,7 @@ const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
 
     return (
         <div className="w-full pb-12 font-lato">
-            <SEO title="Meus Endereços" description="Gerencie seus endereços de entrega." />
+            <SEO title="Meus Endereços" description="Gerencie seus endereços de entrega." noIndex={true} />
 
             <div className="max-w-4xl mx-auto px-4 pt-8">
                 <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
