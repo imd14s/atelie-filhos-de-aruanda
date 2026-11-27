@@ -191,7 +191,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
 
     if (success && plan) return (
         <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4 text-center">
-            <SEO title="Assinatura Confirmada" />
+            <SEO title="Assinatura Confirmada" noIndex={true} />
             <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-8">
                 <CheckCircle size={40} />
             </div>
@@ -210,7 +210,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
 
     return (
         <div className="bg-[var(--branco-off-white)] min-h-screen pb-24">
-            <SEO title={`Assinar ${plan.name}`} />
+            <SEO title={`Assinar ${plan.name}`} noIndex={true} />
             <div className="max-w-7xl mx-auto px-4 pt-12">
                 <Link to="/assinaturas" className="inline-flex items-center gap-2 text-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)] mb-12">
                     <ChevronLeft size={16} />

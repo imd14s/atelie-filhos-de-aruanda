@@ -38,6 +38,7 @@ const SearchPage: React.FC = () => {
             <SEO
                 title={query ? `Busca: ${query}` : "Nossa Coleção"}
                 description={`Resultados de busca para ${query || 'artigos religiosos'} no Ateliê Filhos de Aruanda.`}
+                noIndex={!!query}
             />
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Cabeçalho de Busca */}

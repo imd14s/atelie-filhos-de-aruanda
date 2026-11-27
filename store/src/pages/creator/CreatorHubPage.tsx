@@ -122,6 +122,7 @@ return (
       <SEO
         title="Central do Afiliado | Ateliê Filhos de Aruanda"
         description="Acompanhe suas vendas, comissões e gerencie seu cupom de afiliado."
+        noIndex={true}
       />
 
       <div className="min-h-screen bg-[var(--branco-off-white)] pb-12">

@@ -88,7 +88,7 @@ export async function generateSitemapXml(): Promise<string> {
   addUrl('/etica', 0.7, EnumChangefreq.MONTHLY);
   addUrl('/faq', 0.7, EnumChangefreq.MONTHLY);
   addUrl('/contato', 0.6, EnumChangefreq.MONTHLY);
-  addUrl('/buscar', 0.6, EnumChangefreq.MONTHLY);
+  // /buscar (com query de busca) é noindex e não deve ser listado no sitemap.
   addUrl('/politicas-de-envio', 0.5, EnumChangefreq.MONTHLY);
   addUrl('/trocas-e-devolucoes', 0.5, EnumChangefreq.MONTHLY);
   addUrl('/termos', 0.3, EnumChangefreq.YEARLY);

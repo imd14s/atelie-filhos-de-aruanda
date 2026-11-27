@@ -160,6 +160,7 @@ const ProfilePage: React.FC = () => {
             <SEO
                 title={`Meu Perfil | ${user.name || 'Ateliê Filhos de Aruanda'}`}
                 description="Gerencie sua conta, endereços e pedidos no Ateliê Filhos de Aruanda."
+                noIndex={true}
             />
             <div className="max-w-4xl mx-auto px-4 pt-8">
                 {/* Header Profile */}
