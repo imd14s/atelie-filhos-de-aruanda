@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -49,23 +50,18 @@ public class GlobalExceptionHandler {
 
 	private final Counter error4xxCounter;
 	private final Counter error5xxCounter;
-	private final ErrorLogService errorLogService;
+	private ErrorLogService errorLogService;
 
-	public GlobalExceptionHandler(MeterRegistry meterRegistry, ErrorLogService errorLogService) {
+	public GlobalExceptionHandler(MeterRegistry meterRegistry) {
 		this.error4xxCounter = Counter.builder("api.errors.4xx").description("Total de erros 4xx")
 				.register(meterRegistry);
 		this.error5xxCounter = Counter.builder("api.errors.5xx").description("Total de erros 5xx")
 				.register(meterRegistry);
-		this.errorLogService = errorLogService;
 	}
 
-	/**
-	 * Construtor de compatibilidade para testes que não fornecem
-	 * {@link ErrorLogService}. Nesse caso o registro de erros de sistema fica
-	 * desabilitado (apenas log no console).
-	 */
-	public GlobalExceptionHandler(MeterRegistry meterRegistry) {
-		this(meterRegistry, null);
+	@Autowired(required = false)
+	public void setErrorLogService(ErrorLogService errorLogService) {
+		this.errorLogService = errorLogService;
 	}
 
 	private ResponseEntity<ErrorResponse> buildErrorResponse(HttpStatus status, String code, String message,
