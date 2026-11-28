@@ -112,13 +112,15 @@ export function AuditLogPage() {
                                 <th className="p-4 text-sm font-semibold text-gray-600">Recurso</th>
                                 <th className="p-4 text-sm font-semibold text-gray-600">Detalhes</th>
                                 <th className="p-4 text-sm font-semibold text-gray-600">Autor</th>
+                                <th className="p-4 text-sm font-semibold text-gray-600">E-mail</th>
+                                <th className="p-4 text-sm font-semibold text-gray-600">Telefone</th>
                                 <th className="p-4 text-sm font-semibold text-gray-600">Data</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
                             {logs.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="p-8 text-center text-gray-500 italic">
+                                    <td colSpan={7} className="p-8 text-center text-gray-500 italic">
                                         Nenhum registro de auditoria encontrado.
                                     </td>
                                 </tr>
@@ -138,6 +140,12 @@ export function AuditLogPage() {
                                             {log.details}
                                         </td>
                                         <td className="p-4 text-gray-800">{log.performedBy?.name || 'Sistema'}</td>
+                                        <td className="p-4 text-gray-600 truncate max-w-xs">
+                                            {log.performedBy?.email && log.performedBy.email !== 'N/A' ? log.performedBy.email : '—'}
+                                        </td>
+                                        <td className="p-4 text-gray-600">
+                                            {log.performedBy?.phone && log.performedBy.phone !== 'N/A' ? log.performedBy.phone : '—'}
+                                        </td>
                                         <td className="p-4 text-gray-500">
                                             {new Date(log.timestamp).toLocaleString()}
                                         </td>
@@ -190,6 +198,13 @@ export function AuditLogPage() {
                             <div className="text-xs text-gray-500 mb-2">
                                 {selectedLog.action} • {selectedLog.resource} •{' '}
                                 {new Date(selectedLog.timestamp).toLocaleString()}
+                            </div>
+                            <div className="bg-gray-50 rounded-lg p-3 mb-3 text-sm">
+                                <div className="font-semibold text-gray-700 mb-1">Contato</div>
+                                <div>Nome: {selectedLog.performedBy?.name || 'Usuário anônimo'}</div>
+                                <div>E-mail: {selectedLog.performedBy?.email && selectedLog.performedBy.email !== 'N/A' ? selectedLog.performedBy.email : '—'}</div>
+                                <div>Telefone: {selectedLog.performedBy?.phone && selectedLog.performedBy.phone !== 'N/A' ? selectedLog.performedBy.phone : '—'}</div>
+                                <div>ID: {selectedLog.performedBy?.id || '—'}</div>
                             </div>
                             <pre className="whitespace-pre-wrap break-words text-sm text-gray-800 font-mono">
                                 {selectedLog.details}

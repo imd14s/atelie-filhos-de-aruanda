@@ -12,6 +12,7 @@ public class AuditLog {
 	private String performedByUserId;
 	private String performedByUserName;
 	private String performedByUserEmail;
+	private String performedByUserPhone;
 	private String tenantId;
 	private LocalDateTime timestamp;
 
@@ -95,6 +96,15 @@ public class AuditLog {
 
 	public AuditLog performedByUserEmail(String performedByUserEmail) {
 		this.performedByUserEmail = performedByUserEmail;
+		return this;
+	}
+
+	public String getPerformedByUserPhone() {
+		return performedByUserPhone;
+	}
+
+	public AuditLog performedByUserPhone(String performedByUserPhone) {
+		this.performedByUserPhone = performedByUserPhone;
 		return this;
 	}
 

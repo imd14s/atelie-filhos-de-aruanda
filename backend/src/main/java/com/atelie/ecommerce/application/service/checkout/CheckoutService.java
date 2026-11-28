@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.audit.ErrorLogService;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
@@ -41,15 +42,17 @@ public class CheckoutService {
 	private final UserProfileService userProfileService;
 	private final CheckoutValidationService validationService;
 	private final JpaSavedCardRepository savedCardRepository;
+	private final ErrorLogService errorLogService;
 
 	public CheckoutService(OrderService orderService, PaymentService paymentService,
 			UserProfileService userProfileService, CheckoutValidationService validationService,
-			JpaSavedCardRepository savedCardRepository) {
+			JpaSavedCardRepository savedCardRepository, ErrorLogService errorLogService) {
 		this.orderService = orderService;
 		this.paymentService = paymentService;
 		this.userProfileService = userProfileService;
 		this.validationService = validationService;
 		this.savedCardRepository = savedCardRepository;
+		this.errorLogService = errorLogService;
 	}
 
 	/**
@@ -67,6 +70,7 @@ public class CheckoutService {
 	public CheckoutResult processCheckout(CheckoutProcessRequest request, UserPrincipal principal) {
 		log.info("Iniciando checkout para usuário: {}",
 				(principal != null ? PiiMaskingUtil.maskEmail(principal.getEmail()) : "Anônimo"));
+		try {
 
 		// 1. Validar entradas para segurança (Zero Trust)
 		validationService.validateSafeInput(request);
@@ -185,6 +189,16 @@ public class CheckoutService {
 				payment.metadata() != null ? payment.metadata().dateOfExpiration() : null);
 		return new CheckoutResult(orderId, order.getStatus() != null ? order.getStatus().name() : "PENDING",
 				paymentInfo);
+		} catch (Exception exception) {
+			java.util.Map<String, String> extra = new java.util.HashMap<>();
+			extra.put("orderId", "N/A");
+			extra.put("customerName", request.customerName() == null ? "N/A" : request.customerName());
+			extra.put("customerEmail", request.customerEmail() == null ? "N/A" : request.customerEmail());
+			extra.put("customerPhone", request.customerPhone() == null ? "N/A" : request.customerPhone());
+			extra.put("paymentMethod", request.paymentMethod() == null ? "N/A" : request.paymentMethod());
+			errorLogService.logSystemError(exception, null, principal, extra);
+			throw exception;
+		}
 	}
 
 	/**

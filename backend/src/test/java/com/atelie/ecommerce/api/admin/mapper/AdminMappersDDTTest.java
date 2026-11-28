@@ -403,7 +403,8 @@ class AdminMappersDDTTest {
             PerformedBy performedBy = new PerformedBy(
                     "user-123",
                     "Test User",
-                    "test@atelie.com"
+                    "test@atelie.com",
+                    "+55 11 99999-9999"
             );
 
             assertEquals("user-123", performedBy.id());
@@ -413,7 +414,7 @@ class AdminMappersDDTTest {
 
         @Test
         void performedBy_NullFields_AllowsNull() {
-            PerformedBy performedBy = new PerformedBy(null, null, null);
+            PerformedBy performedBy = new PerformedBy(null, null, null, null);
 
             assertNull(performedBy.id());
             assertNull(performedBy.name());

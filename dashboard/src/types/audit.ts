@@ -8,6 +8,7 @@ export interface AuditLog {
         id: string;
         name: string;
         email: string;
+        phone?: string;
     };
     timestamp: string;
     tenantId: string;
