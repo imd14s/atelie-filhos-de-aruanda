@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { Copy, X } from 'lucide-react';
 import { AuditService } from '../../services/AuditService';
 import type { AuditLog } from '../../types/audit';
 
@@ -10,6 +11,8 @@ export function AuditLogPage() {
   const [filterPerformedBy, setFilterPerformedBy] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const loadLogs = useCallback(async () => {
     setLoading(true);
@@ -121,10 +124,19 @@ export function AuditLogPage() {
                                 </tr>
                             ) : (
                                 logs.map((log) => (
-                                    <tr key={log.id} className="hover:bg-gray-50 transition text-sm">
+                                    <tr
+                                        key={log.id}
+                                        className="hover:bg-gray-50 transition text-sm cursor-pointer"
+                                        onClick={() => {
+                                            setSelectedLog(log);
+                                            setCopied(false);
+                                        }}
+                                    >
                                         <td className="p-4 font-bold text-gray-700">{log.action}</td>
                                         <td className="p-4 text-gray-600 truncate max-w-xs">{log.resource}</td>
-                                        <td className="p-4 text-gray-600">{log.details}</td>
+                                        <td className="p-4 text-gray-600 truncate max-w-md" title={log.details}>
+                                            {log.details}
+                                        </td>
                                         <td className="p-4 text-gray-800">{log.performedBy?.name || 'Sistema'}</td>
                                         <td className="p-4 text-gray-500">
                                             {new Date(log.timestamp).toLocaleString()}
@@ -136,6 +148,56 @@ export function AuditLogPage() {
                     </table>
                 )}
             </div>
+
+            {selectedLog && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                    onClick={() => setSelectedLog(null)}
+                >
+                    <div
+                        className="bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[80vh] flex flex-col"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between p-4 border-b">
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={async () => {
+                                        try {
+                                            await navigator.clipboard.writeText(selectedLog.details);
+                                            setCopied(true);
+                                        } catch {
+                                            setCopied(false);
+                                        }
+                                    }}
+                                    className="p-2 rounded-lg hover:bg-gray-100 text-gray-600"
+                                    title="Copiar log completo"
+                                >
+                                    <Copy size={18} />
+                                </button>
+                                {copied && <span className="text-xs text-green-600">Copiado!</span>}
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedLog(null)}
+                                className="p-2 rounded-lg hover:bg-gray-100 text-gray-600"
+                                title="Fechar"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+                        <div className="p-4 overflow-y-auto">
+                            <div className="text-xs text-gray-500 mb-2">
+                                {selectedLog.action} • {selectedLog.resource} •{' '}
+                                {new Date(selectedLog.timestamp).toLocaleString()}
+                            </div>
+                            <pre className="whitespace-pre-wrap break-words text-sm text-gray-800 font-mono">
+                                {selectedLog.details}
+                            </pre>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
