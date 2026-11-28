@@ -13,6 +13,7 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
+import com.atelie.ecommerce.application.service.audit.ErrorLogService;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.core.util.UnsubscribeTokenUtil;
@@ -29,12 +30,14 @@ public class EmailService {
     private final DynamicConfigService configService;
     private final EmailSignatureService signatureService;
     private final EmailConfigService emailConfigService;
+    private final ErrorLogService errorLogService;
 
     public EmailService(DynamicConfigService configService, EmailSignatureService signatureService,
-            EmailConfigService emailConfigService) {
+            EmailConfigService emailConfigService, ErrorLogService errorLogService) {
         this.configService = configService;
         this.signatureService = signatureService;
         this.emailConfigService = emailConfigService;
+        this.errorLogService = errorLogService;
     }
 
     private JavaMailSender createDynamicMailSender() {
@@ -125,7 +128,12 @@ public class EmailService {
         message.addHeader("List-Unsubscribe", "<" + unsubscribeLink + ">");
         message.addHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
 
-        mailSender.send(message);
+        try {
+            mailSender.send(message);
+        } catch (Exception exception) {
+            errorLogService.logSystemError(exception, null, null);
+            throw exception;
+        }
     }
 
     /**

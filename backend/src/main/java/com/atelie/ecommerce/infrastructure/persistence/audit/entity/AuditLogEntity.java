@@ -57,6 +57,9 @@ private UUID logId;
 	@Column(name = "performed_by_user_email")
 	private String performedByUserEmail;
 
+	@Column(name = "performed_by_user_phone")
+	private String performedByUserPhone;
+
 	@Column(nullable = false)
 	private Instant timestamp;
 
