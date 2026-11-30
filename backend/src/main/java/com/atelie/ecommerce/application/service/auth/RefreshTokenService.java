@@ -11,6 +11,7 @@ import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +37,11 @@ public class RefreshTokenService {
 
     private final JpaRefreshTokenRepository refreshTokenRepository;
     private final Clock clock;
+
+    @Autowired(required = false)
+    private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+    @Autowired(required = false)
+    private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 
     public RefreshTokenService(JpaRefreshTokenRepository refreshTokenRepository, Clock clock) {
         this.refreshTokenRepository = refreshTokenRepository;
@@ -140,6 +146,7 @@ public class RefreshTokenService {
             // Reuse of a revoked token: the legitimate user already rotated
             // past this token. Treat as compromise and burn the whole chain.
             refreshTokenRepository.revokeFamily(entity.getFamilyId(), currentTime);
+            sendTokenReuseAlert(entity.getUserId(), "Refresh token reuse detected.");
             throw new UnauthorizedException("Refresh token reuse detected.");
         }
         if (!entity.getExpiresAt().isAfter(currentTime)) {
@@ -177,6 +184,25 @@ public class RefreshTokenService {
         byte[] randomBytes = new byte[TOKEN_BYTE_LENGTH];
         SECURE_RANDOM.nextBytes(randomBytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+    }
+
+    private void sendTokenReuseAlert(UUID userId, String reason) {
+        if (staffNotificationService == null || alertDeduplicationService == null) {
+            return;
+        }
+        String alertKey = "SECURITY_TOKEN_REUSE:" + (userId == null ? "NA" : userId.toString());
+        if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P1_WINDOW,
+                System.currentTimeMillis())) {
+            return;
+        }
+        try {
+            java.util.Map<String, Object> context = new java.util.HashMap<>();
+            context.put("user_id", userId == null ? "" : userId.toString());
+            context.put("reason", reason == null ? "" : reason);
+            staffNotificationService.notifyStaff(
+                    com.atelie.ecommerce.domain.notification.model.StaffNotificationType.SECURITY_TOKEN_REUSE, context);
+        } catch (Exception ignored) {
+        }
     }
 
     private static String toHex(byte[] bytes) {

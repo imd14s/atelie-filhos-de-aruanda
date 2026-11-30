@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -44,6 +45,11 @@ public class WebhookController {
 
 	private final WebhookIdempotencyService idempotencyService;
 
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
+
 	public WebhookController(OrderService orderService, PaymentService paymentService, ObjectMapper objectMapper,
 			MercadoPagoSecurityService securityService, WebhookIdempotencyService idempotencyService) {
 		this.orderService = orderService;
@@ -73,6 +79,9 @@ public class WebhookController {
 				signatureHeader);
 
 		if (!validationResult.isTrusted()) {
+			if (signatureHeader != null && !signatureHeader.isBlank() && !validationResult.hmacVerified()) {
+				sendWebhookInvalidSignatureAlert("MERCADO_PAGO", dataId, request.getRemoteAddr());
+			}
 			if (!isLiveMode && (signatureHeader == null || signatureHeader.isBlank())) {
 				log.info("[WEBHOOK] Test ping from Mercado Pago (live_mode=false, no signature). Acking with 200.");
 				return ResponseEntity.ok().body("test_ping_ack");
@@ -227,6 +236,26 @@ public class WebhookController {
 			}
 		}
 		return null;
+	}
+
+	private void sendWebhookInvalidSignatureAlert(String provider, String dataId, String clientIp) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "WEBHOOK_INVALID_SIGNATURE:" + provider + ":" + (dataId == null ? "NA" : dataId);
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P1_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("provider", provider);
+			context.put("data_id", dataId == null ? "" : dataId);
+			context.put("client_ip", clientIp == null ? "" : clientIp);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.WEBHOOK_INVALID_SIGNATURE, context);
+		} catch (Exception ignored) {
+		}
 	}
 
 	private boolean extractLiveMode(String rawPayload) {

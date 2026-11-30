@@ -308,6 +308,29 @@ public final class EmailTemplateRenderer {
             case STAFF_BLOG_COMMENT              -> staffBlogCommentBody();
             case STAFF_PRODUCT_REVIEW   -> staffProductReviewBody();
             case ADMIN_NEW_CONTACT      -> adminNewContactBody();
+            // P1
+            case STAFF_PAYMENT_INCONSISTENCY -> staffPaymentInconsistencyBody();
+            case STAFF_ORDER_PAYMENT_UPDATE_FAILED -> staffOrderPaymentUpdateFailedBody();
+            case STAFF_WEBHOOK_INVALID_SIGNATURE -> staffWebhookInvalidSignatureBody();
+            case STAFF_STOCK_NEGATIVE -> staffStockNegativeBody();
+            case STAFF_INVOICE_EMISSION_FAILED -> staffInvoiceEmissionFailedBody();
+            case STAFF_EMAIL_DELIVERY_FAILED -> staffEmailDeliveryFailedBody();
+            case STAFF_DATABASE_OR_STORAGE_UNAVAILABLE -> staffDatabaseOrStorageUnavailableBody();
+            case STAFF_SECURITY_BRUTE_FORCE -> staffSecurityBruteForceBody();
+            case STAFF_SECURITY_TOKEN_REUSE -> staffSecurityTokenReuseBody();
+            // P2
+            case STAFF_ALL_SHIPPING_PROVIDERS_FAILED -> staffAllShippingProvidersFailedBody();
+            case STAFF_SHIPPING_LABEL_FAILED -> staffShippingLabelFailedBody();
+            case STAFF_SHIPPING_WEBHOOK_FAILED -> staffShippingWebhookFailedBody();
+            case STAFF_LOW_STOCK_ALERT -> staffLowStockAlertBody();
+            case STAFF_SUBSCRIPTION_RENEWAL_FAILED -> staffSubscriptionRenewalFailedBody();
+            case STAFF_SCHEDULER_FAILURE -> staffSchedulerFailureBody();
+            case STAFF_RATE_LIMIT_ABUSE -> staffRateLimitAbuseBody();
+            // P3
+            case STAFF_METHOD_NOT_ALLOWED_SCAN -> staffMethodNotAllowedScanBody();
+            case STAFF_CROSS_APP_ACCESS_ATTEMPT -> staffCrossAppAccessAttemptBody();
+            case STAFF_COUPON_ABUSE -> staffCouponAbuseBody();
+            case STAFF_MEDIA_NOT_FOUND -> staffMediaNotFoundBody();
             default -> fallbackBody();
         };
     }
@@ -621,7 +644,181 @@ public final class EmailTemplateRenderer {
                 + "</table>\n";
     }
 
-    private static String adminNewContactBody() {
+    // -----------------------------------------------------------------------
+// Staff alert bodies (P1/P2/P3)
+// -----------------------------------------------------------------------
+
+	private static String staffPaymentInconsistencyBody() {
+		return paragraph("ALERTA CRÍTICO: inconsistência de pagamento detectada.") +
+				paragraph("<strong>Pedido:</strong> #{{{order_id}}}<br>" +
+						"<strong>Cliente:</strong> {{{customer_name}}}<br>" +
+						"<strong>Valor esperado:</strong> {{{expected_amount}}}<br>" +
+						"<strong>Valor recebido:</strong> {{{received_amount}}}") +
+				warningBox("Ação imediata necessária: verificar pagamento e pedido.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffOrderPaymentUpdateFailedBody() {
+		return paragraph("ALERTA CRÍTICO: falha ao atualizar pedido após pagamento aprovado.") +
+				paragraph("<strong>Pedido:</strong> #{{{order_id}}}<br>" +
+						"<strong>Cliente:</strong> {{{customer_name}}}<br>" +
+						"<strong>Motivo:</strong> {{{reason}}}") +
+				warningBox("Pedido pago pode não ter sido liberado. Verifique manualmente.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffWebhookInvalidSignatureBody() {
+		return paragraph("ALERTA CRÍTICO: webhook recebido com assinatura inválida.") +
+				paragraph("<strong>Provider:</strong> {{{provider}}}<br>" +
+						"<strong>Data ID:</strong> {{{data_id}}}<br>" +
+						"<strong>IP de origem:</strong> {{{client_ip}}}") +
+				warningBox("Possível tentativa de fraude/spoofing. Investigar imediatamente.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffStockNegativeBody() {
+		return paragraph("ALERTA CRÍTICO: estoque negativo ou falha ao decrementar.") +
+				paragraph("<strong>Variante ID:</strong> {{{variant_id}}}<br>" +
+						"<strong>Estoque atual:</strong> {{{current_stock}}}<br>" +
+						"<strong>Quantidade solicitada:</strong> {{{requested_qty}}}") +
+				warningBox("Risco de overselling. Verificar estoque e pedidos.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffInvoiceEmissionFailedBody() {
+		return paragraph("ALERTA CRÍTICO: falha na emissão de nota fiscal.") +
+				paragraph("<strong>Pedido:</strong> #{{{order_id}}}<br>" +
+						"<strong>Motivo:</strong> {{{reason}}}") +
+				warningBox("Obrigação legal pendente. Emitir manualmente.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffEmailDeliveryFailedBody() {
+		return paragraph("ALERTA CRÍTICO: falha no envio de e-mail após múltiplas tentativas.") +
+				paragraph("<strong>Destinatário:</strong> {{{recipient_masked}}}<br>" +
+						"<strong>Assunto:</strong> {{{subject}}}<br>" +
+						"<strong>Último erro:</strong> {{{last_error}}}") +
+				warningBox("Comunicação com cliente comprometida. Verificar SMTP.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffDatabaseOrStorageUnavailableBody() {
+		return paragraph("ALERTA CRÍTICO: banco de dados ou storage indisponível.") +
+				paragraph("<strong>Componente:</strong> {{{component}}}<br>" +
+						"<strong>Motivo:</strong> {{{reason}}}") +
+				warningBox("Sistema pode estar fora do ar. Investigar infraestrutura.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffSecurityBruteForceBody() {
+		return paragraph("ALERTA CRÍTICO: brute force detectado.") +
+				paragraph("<strong>Conta:</strong> {{{account_masked}}}<br>" +
+						"<strong>Tentativas:</strong> {{{attempts}}}<br>" +
+						"<strong>IP de origem:</strong> {{{client_ip}}}") +
+				warningBox("Conta bloqueada. Verificar se é ataque coordenado.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffSecurityTokenReuseBody() {
+		return paragraph("ALERTA CRÍTICO: reúso de refresh token detectado.") +
+				paragraph("<strong>Usuário ID:</strong> {{{user_id}}}<br>" +
+						"<strong>Motivo:</strong> {{{reason}}}") +
+				warningBox("Possível roubo de sessão. Família de tokens revogada.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffAllShippingProvidersFailedBody() {
+		return paragraph("ALERTA ALTO: todos os providers de frete falharam.") +
+				paragraph("<strong>CEP destino:</strong> {{{cep}}}<br>" +
+						"<strong>Motivo:</strong> {{{reason}}}") +
+				warningBox("Checkout de frete bloqueado para todos os clientes.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffShippingLabelFailedBody() {
+		return paragraph("ALERTA ALTO: falha ao gerar etiqueta de frete.") +
+				paragraph("<strong>Pedido:</strong> #{{{order_id}}}<br>" +
+						"<strong>Provider:</strong> {{{provider}}}<br>" +
+						"<strong>Motivo:</strong> {{{reason}}}") +
+				warningBox("Pedido não pode ser postado. Verificar integração.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffShippingWebhookFailedBody() {
+		return paragraph("ALERTA ALTO: webhook de frete não processado.") +
+				paragraph("<strong>Provider:</strong> {{{provider}}}<br>" +
+						"<strong>Data ID:</strong> {{{data_id}}}<br>" +
+						"<strong>Motivo:</strong> {{{reason}}}") +
+				warningBox("Status de entrega pode estar desatualizado.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffLowStockAlertBody() {
+		return paragraph("ALERTA ALTO: estoque baixo.") +
+				paragraph("<strong>Produto:</strong> {{{product_name}}}<br>" +
+						"<strong>Estoque atual:</strong> {{{current_stock}}}<br>" +
+						"<strong>Limiar:</strong> {{{threshold}}}") +
+				italicNote("Reabastecer para evitar ruptura de estoque.");
+	}
+
+	private static String staffSubscriptionRenewalFailedBody() {
+		return paragraph("ALERTA ALTO: falha na renovação de assinatura.") +
+				paragraph("<strong>Assinatura ID:</strong> {{{subscription_id}}}<br>" +
+						"<strong>Cliente:</strong> {{{customer_name}}}<br>" +
+						"<strong>Motivo:</strong> {{{reason}}}") +
+				warningBox("Receita recorrente em risco. Verificar pagamento.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffSchedulerFailureBody() {
+		return paragraph("ALERTA ALTO: job agendado falhou.") +
+				paragraph("<strong>Job:</strong> {{{job_name}}}<br>" +
+						"<strong>Motivo:</strong> {{{reason}}}") +
+				warningBox("Manutenção/limpeza pode estar parada.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffRateLimitAbuseBody() {
+		return paragraph("ALERTA ALTO: abuso de rate limit detectado.") +
+				paragraph("<strong>IP:</strong> {{{client_ip}}}<br>" +
+						"<strong>Endpoint:</strong> {{{endpoint}}}<br>" +
+						"<strong>Tentativas:</strong> {{{attempts}}}") +
+				warningBox("Possível ataque. Avaliar bloqueio de IP.") +
+				italicNote("Este é um e-mail automático de alerta do sistema.");
+	}
+
+	private static String staffMethodNotAllowedScanBody() {
+		return paragraph("ALERTA MÉDIO: scan de métodos não permitidos.") +
+				paragraph("<strong>IP:</strong> {{{client_ip}}}<br>" +
+						"<strong>Endpoint:</strong> {{{endpoint}}}<br>" +
+						"<strong>Método:</strong> {{{method}}}") +
+				italicNote("Monitorar; bloquear IP se persistir.");
+	}
+
+	private static String staffCrossAppAccessAttemptBody() {
+		return paragraph("ALERTA MÉDIO: tentativa de acesso cross-app.") +
+				paragraph("<strong>Usuário:</strong> {{{account_masked}}}<br>" +
+						"<strong>App de origem:</strong> {{{source_app}}}<br>" +
+						"<strong>App de destino:</strong> {{{target_app}}}") +
+				italicNote("Verificar se é uso indevido de credenciais.");
+	}
+
+	private static String staffCouponAbuseBody() {
+		return paragraph("ALERTA MÉDIO: abuso de cupom detectado.") +
+				paragraph("<strong>Cupom:</strong> {{{coupon_code}}}<br>" +
+						"<strong>Tentativas:</strong> {{{attempts}}}<br>" +
+						"<strong>IP:</strong> {{{client_ip}}}") +
+				italicNote("Avaliar bloqueio do cupom ou IP.");
+	}
+
+	private static String staffMediaNotFoundBody() {
+		return paragraph("ALERTA MÉDIO: mídia não encontrada / upload falhou.") +
+				paragraph("<strong>Recurso:</strong> {{{resource}}}<br>" +
+						"<strong>Motivo:</strong> {{{reason}}}") +
+				italicNote("Verificar storage e referências.");
+	}
+
+	private static String adminNewContactBody() {
         return paragraph("Uma nova mensagem foi recebida pelo formul\u00e1rio de contato.") +
                 paragraph("<strong>Nome:</strong> {{{customer_name}}}<br>" +
                         "<strong>Assunto:</strong> {{{subject}}}<br>" +

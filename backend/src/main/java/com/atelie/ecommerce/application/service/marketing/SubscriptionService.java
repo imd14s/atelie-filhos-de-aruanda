@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,11 @@ public class SubscriptionService {
 	private final JpaMarketingSubscriptionRepository subscriptionRepository;
 	private final CouponService couponService;
 	private final EmailQueueService emailQueueService;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 
 	public SubscriptionService(JpaMarketingSubscriptionRepository subscriptionRepository, CouponService couponService,
 			EmailQueueService emailQueueService) {
@@ -48,6 +54,7 @@ public class SubscriptionService {
 				processRenewal(renewal);
 			} catch (Exception exception) {
 				log.error("Failed to renew subscription {}: {}", renewal.getId(), exception.getMessage());
+				sendSchedulerFailureAlert("SubscriptionService", exception.getMessage());
 			}
 		}
 	}
@@ -124,6 +131,25 @@ public class SubscriptionService {
 				.status(Subscription.SubscriptionStatus.valueOf(entity.getStatus()))
 				.frequency(parseFrequency(entity.getFrequency()))
 				.nextBillingAt(entity.getNextBillingAt()).createdAt(entity.getCreatedAt()).build();
+	}
+
+	private void sendSchedulerFailureAlert(String jobName, String reason) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "SCHEDULER_FAILURE:" + jobName;
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P2_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("job_name", jobName);
+			context.put("reason", reason == null ? "" : reason);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.SCHEDULER_FAILURE, context);
+		} catch (Exception ignored) {
+		}
 	}
 
 	private Subscription.MarketingSubscriptionFrequency parseFrequency(String frequency) {

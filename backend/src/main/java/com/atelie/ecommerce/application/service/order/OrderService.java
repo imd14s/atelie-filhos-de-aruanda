@@ -67,6 +67,9 @@ public class OrderService {
 	private final InventoryService inventoryService;
 	private final AuditService auditService;
 	private final CommunicationService communicationService;
+
+	@org.springframework.beans.factory.annotation.Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 	private final InvoiceService invoiceService;
 	private final ShippingAutomationService shippingAutomationService;
 	private final PaymentService paymentService;
@@ -401,12 +404,17 @@ this.affiliateService = affiliateService;
 			UserPrincipal systemPrincipal = UserPrincipal.create("SYSTEM", "Order System", "system@atelie.com", null,
 					List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")),
 					false);
-			this.updatePaymentInfo(orderId, externalPaymentId);
-			// Persist the actual amount charged by the provider so refunds can target
-			// the real value instead of the locally calculated finalTotal.
-			order.setPaidAmount(paidAmount);
-			orderRepository.save(order);
-			this.approveOrder(orderId, systemPrincipal);
+			try {
+				this.updatePaymentInfo(orderId, externalPaymentId);
+				// Persist the actual amount charged by the provider so refunds can target
+				// the real value instead of the locally calculated finalTotal.
+				order.setPaidAmount(paidAmount);
+				orderRepository.save(order);
+				this.approveOrder(orderId, systemPrincipal);
+			} catch (Exception exception) {
+				sendOrderPaymentUpdateFailedAlert(orderId, order.getCustomerName(), exception.getMessage());
+				throw exception;
+			}
 		} else if ("rejected".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status)) {
 			if (order.getCustomerEmail() != null) {
 				Map<String, Object> rejectCtx = new HashMap<>();
@@ -595,6 +603,26 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 	}
 
 	@Transactional
+	private void sendOrderPaymentUpdateFailedAlert(UUID orderId, String customerName, String reason) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "ORDER_PAYMENT_UPDATE_FAILED:" + (orderId == null ? "NA" : orderId.toString());
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P1_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("order_id", orderId == null ? "" : orderId.toString());
+			context.put("customer_name", customerName == null ? "" : customerName);
+			context.put("reason", reason == null ? "" : reason);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.ORDER_PAYMENT_UPDATE_FAILED, context);
+		} catch (Exception ignored) {
+		}
+	}
+
 	public void cancelOrder(UUID orderId, String reason, UserPrincipal principal) {
 		Order order = orderRepository.findById(orderId.toString())
 				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));

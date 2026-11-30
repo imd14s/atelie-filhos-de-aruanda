@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,11 @@ public class EmailEventListener {
 	private final EmailService emailService;
 	private final EmailCampaignService campaignService;
 	private final TaskScheduler taskScheduler;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 
 	public EmailEventListener(EmailQueueGateway emailQueueGateway, EmailService emailService,
 			EmailCampaignService campaignService, TaskScheduler taskScheduler) {
@@ -90,6 +96,7 @@ public class EmailEventListener {
 		if (email.getRetryCount() >= 3) {
 			email.setStatus(EmailQueue.EmailStatus.FAILED);
 			emailQueueGateway.save(email);
+			sendEmailDeliveryFailedAlert(email, errorMessage);
 		} else {
 			email.setStatus(EmailQueue.EmailStatus.PENDING);
 			emailQueueGateway.save(email);
@@ -100,6 +107,26 @@ public class EmailEventListener {
 			log.info("Scheduling retry for email {} in {} seconds", email.getId(), delaySeconds);
 
 			taskScheduler.schedule(() -> processDelivery(email.getId()), Instant.now().plusSeconds(delaySeconds));
+		}
+	}
+
+	private void sendEmailDeliveryFailedAlert(EmailQueue email, String errorMessage) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "EMAIL_DELIVERY_FAILED:" + (email.getId() == null ? "NA" : email.getId().toString());
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P1_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("recipient_masked", com.atelie.ecommerce.core.util.PiiMaskingUtil.maskEmail(email.getRecipient()));
+			context.put("subject", email.getSubject() == null ? "" : email.getSubject());
+			context.put("last_error", errorMessage == null ? "" : errorMessage);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.EMAIL_DELIVERY_FAILED, context);
+		} catch (Exception ignored) {
 		}
 	}
 }

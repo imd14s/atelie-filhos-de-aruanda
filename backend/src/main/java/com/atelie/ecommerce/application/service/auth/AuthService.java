@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -41,6 +42,11 @@ public class AuthService {
 	private final GoogleAuthService googleAuthService;
 	private final com.atelie.ecommerce.domain.order.repository.OrderRepository orderRepository;
 	private final com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway couponUserUsageGateway;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 
 	public AuthService(AuthenticationManager authenticationManager, TokenProvider tokenProvider,
 			PasswordEncoder passwordEncoder, UserRepository userRepository,
@@ -520,15 +526,37 @@ boolean isAdmin = principal != null
 		if ("dashboard".equalsIgnoreCase(appId)) {
 			if (role != Role.ADMIN && role != Role.EMPLOYEE) {
 				log.warn("[AuthService] Access denied to Dashboard for CLIENT: {}", PiiMaskingUtil.maskEmail(email));
+				sendCrossAppAccessAttemptAlert(email, "store", "dashboard");
 				throw new AccessDeniedException("Access denied: Customers cannot access the Dashboard.");
 			}
 		} else if ("store".equalsIgnoreCase(appId)) {
 			if (role != Role.CUSTOMER) {
 				log.warn("[AuthService] Access denied to Store for ADMIN/EMPLOYEE: {}", PiiMaskingUtil.maskEmail(email));
+				sendCrossAppAccessAttemptAlert(email, "dashboard", "store");
 				throw new AccessDeniedException("Access denied: Staff must use the Dashboard.");
 			}
 		} else {
 			throw new AccessDeniedException("Invalid application identifier.");
+		}
+	}
+
+	private void sendCrossAppAccessAttemptAlert(String email, String sourceApp, String targetApp) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "CROSS_APP_ACCESS_ATTEMPT:" + (email == null ? "NA" : email);
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P3_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("account_masked", com.atelie.ecommerce.core.util.PiiMaskingUtil.maskEmail(email));
+			context.put("source_app", sourceApp == null ? "" : sourceApp);
+			context.put("target_app", targetApp == null ? "" : targetApp);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.CROSS_APP_ACCESS_ATTEMPT, context);
+		} catch (Exception ignored) {
 		}
 	}
 
@@ -568,8 +596,28 @@ boolean isAdmin = principal != null
 		}
 	}
 
-@Transactional
-public void recordFailedLogin(User user) {
+private void sendBruteForceAlert(String email, int attempts) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "SECURITY_BRUTE_FORCE:" + (email == null ? "NA" : email);
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P1_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("account_masked", com.atelie.ecommerce.core.util.PiiMaskingUtil.maskEmail(email));
+			context.put("attempts", String.valueOf(attempts));
+			context.put("client_ip", "N/A");
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.SECURITY_BRUTE_FORCE, context);
+		} catch (Exception ignored) {
+		}
+	}
+
+	@Transactional
+	public void recordFailedLogin(User user) {
 int attempts = user.getLoginAttempts() != null ? user.getLoginAttempts() : 0;
 attempts++;
 
@@ -578,6 +626,7 @@ log.warn("[SECURITY] Failed login attempt {} for user {}", attempts, PiiMaskingU
 if (attempts >= 10) {
 user.setLoginLockedUntil(LocalDateTime.now().plusMinutes(15));
 log.warn("[SECURITY] User {} blocked after {} failed login attempts", PiiMaskingUtil.maskEmail(user.getEmail()), attempts);
+sendBruteForceAlert(user.getEmail(), attempts);
 }
 
 user.setLoginAttempts(attempts);
