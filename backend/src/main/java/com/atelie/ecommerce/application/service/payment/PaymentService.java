@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.application.service.payment.dto.CreatePixPaymentRequest;
@@ -37,6 +38,11 @@ public class PaymentService {
 
 	private final PaymentGatewayPort gatewayPort;
 	private final OrderRepository orderRepository;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 
 	public String getOrCreateCustomerId(UUID userId) {
 		return gatewayPort.getOrCreateCustomerId(userId);
@@ -75,6 +81,7 @@ public class PaymentService {
 		BigDecimal normalizedAmount = amount.setScale(2, RoundingMode.HALF_UP);
 		BigDecimal normalizedExpected = expectedAmount.setScale(2, RoundingMode.HALF_UP);
 		if (normalizedExpected.compareTo(normalizedAmount) != 0) {
+			sendPaymentInconsistencyAlert(orderId, normalizedExpected, normalizedAmount);
 			throw new ForbiddenException("Divergência de valores no pagamento.");
 		}
 
@@ -253,7 +260,16 @@ public class PaymentService {
 
 	/** Realiza o estorno de um pagamento. */
 	public TransactionResult refundPayment(String externalId, BigDecimal amount) {
-		return gatewayPort.refund(externalId, amount);
+		try {
+			TransactionResult result = gatewayPort.refund(externalId, amount);
+			if (result != null && result.isError()) {
+				sendRefundFailedAlert(externalId, result.getErrorMessage());
+			}
+			return result;
+		} catch (Exception exception) {
+			sendRefundFailedAlert(externalId, exception.getMessage());
+			throw exception;
+		}
 	}
 
 	/** Busca um pagamento pela referência. */
@@ -280,5 +296,47 @@ public class PaymentService {
 	/** Busca um pagamento específico pelo seu ID no provedor externo. */
 	public TransactionResult findByExternalId(String paymentId, boolean isLiveMode) {
 		return gatewayPort.findByExternalId(paymentId, isLiveMode);
+	}
+
+	private void sendPaymentInconsistencyAlert(UUID orderId, BigDecimal expected, BigDecimal received) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "PAYMENT_INCONSISTENCY:" + (orderId == null ? "NA" : orderId.toString());
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P1_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("order_id", orderId == null ? "" : orderId.toString());
+			context.put("expected_amount", expected == null ? "" : expected.toPlainString());
+			context.put("received_amount", received == null ? "" : received.toPlainString());
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.PAYMENT_INCONSISTENCY, context);
+		} catch (Exception ignored) {
+			// nunca mascarar a resposta original
+		}
+	}
+
+	private void sendRefundFailedAlert(String externalId, String reason) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "REFUND_FAILED:" + (externalId == null ? "NA" : externalId);
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P2_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("external_id", externalId == null ? "" : externalId);
+			context.put("reason", reason == null ? "" : reason);
+			// Reusa tipo de inconsistência de pagamento como alerta de refund falho? 
+			// Não existe tipo específico de refund; usar PAYMENT_INCONSISTENCY.
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.PAYMENT_INCONSISTENCY, context);
+		} catch (Exception ignored) {
+		}
 	}
 }

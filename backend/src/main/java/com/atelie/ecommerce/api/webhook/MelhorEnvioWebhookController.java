@@ -34,6 +34,11 @@ public class MelhorEnvioWebhookController {
     private final ObjectMapper objectMapper;
     private final String webhookSecret;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
+
     public MelhorEnvioWebhookController(
             MelhorEnvioWebhookService webhookService,
             WebhookIdempotencyService idempotencyService,
@@ -59,6 +64,7 @@ public class MelhorEnvioWebhookController {
             log.warn("Melhor Envio webhook secret not configured. Skipping signature validation.");
         } else if (signature == null || !validateHmac(rawBody, signature)) {
             log.warn("Invalid X-ME-Signature for Melhor Envio webhook. Body: {}", rawBody);
+            sendWebhookInvalidSignatureAlert("MELHOR_ENVIO", null, null);
             return ResponseEntity.status(403).body(Map.of("error", "Invalid signature"));
         }
 
@@ -115,6 +121,26 @@ public class MelhorEnvioWebhookController {
      * The X-ME-Signature header contains the base64-encoded HMAC-SHA256
      * of the raw request body, keyed with the app secret.
      */
+    private void sendWebhookInvalidSignatureAlert(String provider, String dataId, String clientIp) {
+        if (staffNotificationService == null || alertDeduplicationService == null) {
+            return;
+        }
+        String alertKey = "WEBHOOK_INVALID_SIGNATURE:" + provider + ":" + (dataId == null ? "NA" : dataId);
+        if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P1_WINDOW,
+                System.currentTimeMillis())) {
+            return;
+        }
+        try {
+            java.util.Map<String, Object> context = new java.util.HashMap<>();
+            context.put("provider", provider);
+            context.put("data_id", dataId == null ? "" : dataId);
+            context.put("client_ip", clientIp == null ? "" : clientIp);
+            staffNotificationService.notifyStaff(
+                    com.atelie.ecommerce.domain.notification.model.StaffNotificationType.WEBHOOK_INVALID_SIGNATURE, context);
+        } catch (Exception ignored) {
+        }
+    }
+
     private boolean validateHmac(String body, String signature) {
         try {
             Mac hmac = Mac.getInstance(HMAC_ALGORITHM);

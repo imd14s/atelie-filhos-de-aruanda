@@ -10,6 +10,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,11 @@ public class SubscriptionRenewalService {
 	private final JpaSubscriptionRepository subscriptionRepository;
 	private final PaymentGatewayPort paymentGateway;
 	private final UserSubscriptionService subscriptionService;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 
 	@Scheduled(cron = "0 0 2 * * ?")
 	@Transactional
@@ -116,6 +122,27 @@ public class SubscriptionRenewalService {
 		subscription.setPaymentStatus("FAILED");
 		subscriptionRepository.save(subscription);
 		log.error("[SubscriptionRenewal] Pagamento falhou para assinatura {}: {}", subscription.getId(), errorMessage);
+		sendSubscriptionRenewalFailedAlert(subscription, errorMessage);
+	}
+
+	private void sendSubscriptionRenewalFailedAlert(SubscriptionEntity subscription, String reason) {
+		if (staffNotificationService == null || alertDeduplicationService == null || subscription == null) {
+			return;
+		}
+		String alertKey = "SUBSCRIPTION_RENEWAL_FAILED:" + subscription.getId();
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P2_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("subscription_id", subscription.getId() == null ? "" : subscription.getId().toString());
+			context.put("customer_name", subscription.getUser() == null ? "" : (subscription.getUser().getName() == null ? "" : subscription.getUser().getName()));
+			context.put("reason", reason == null ? "" : reason);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.SUBSCRIPTION_RENEWAL_FAILED, context);
+		} catch (Exception ignored) {
+		}
 	}
 
 	/** Processa o status do pagamento retornado pelo Mercado Pago. */

@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DeadlockLoserDataAccessException;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,11 @@ public class InventoryService {
 	private static final Logger log = LoggerFactory.getLogger(InventoryService.class);
 
 	private final InventoryGateway inventoryGateway;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 
 	public InventoryService(InventoryGateway inventoryGateway) {
 		this.inventoryGateway = inventoryGateway;
@@ -105,6 +111,7 @@ public class InventoryService {
 				retryCount++;
 				if (retryCount >= maxRetries) {
 					log.error("Failed to acquire lock after {} retries for variant {}", maxRetries, variantId);
+					sendStockNegativeAlert(variantId, quantity, "Lock acquisition failed after retries");
 					throw new ConcurrentInventoryAccessException("Unable to acquire inventory lock after retries",
 							lockExc);
 				}
@@ -143,6 +150,27 @@ public class InventoryService {
 			throw new IllegalArgumentException("variantId is required");
 		}
 		return inventoryGateway.getStock(variantId);
+	}
+
+	private void sendStockNegativeAlert(UUID variantId, Integer quantity, String reason) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "STOCK_NEGATIVE:" + (variantId == null ? "NA" : variantId.toString());
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P1_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("variant_id", variantId == null ? "" : variantId.toString());
+			context.put("current_stock", "0");
+			context.put("requested_qty", quantity == null ? "" : quantity.toString());
+			context.put("reason", reason == null ? "" : reason);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.STOCK_NEGATIVE, context);
+		} catch (Exception ignored) {
+		}
 	}
 
 	/**

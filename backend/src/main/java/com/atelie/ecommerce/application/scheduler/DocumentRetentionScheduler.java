@@ -5,6 +5,7 @@ import java.util.List;
 
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,11 @@ public class DocumentRetentionScheduler {
 
 	private final OrderRepository orderRepository;
 	private final MediaStorageProvider storageProvider;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 
 	public DocumentRetentionScheduler(OrderRepository orderRepository, MediaStorageProvider storageProvider) {
 		this.orderRepository = orderRepository;
@@ -48,7 +54,27 @@ public class DocumentRetentionScheduler {
 				log.info("Documentos limpos para o pedido: {}", order.getId());
             } catch (Exception exception) {
                 log.error("Erro ao limpar documentos do pedido {}", order.getId(), exception);
+				sendSchedulerFailureAlert("DocumentRetentionScheduler", exception.getMessage());
 			}
+		}
+	}
+
+	private void sendSchedulerFailureAlert(String jobName, String reason) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "SCHEDULER_FAILURE:" + jobName;
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P2_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("job_name", jobName);
+			context.put("reason", reason == null ? "" : reason);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.SCHEDULER_FAILURE, context);
+		} catch (Exception ignored) {
 		}
 	}
 

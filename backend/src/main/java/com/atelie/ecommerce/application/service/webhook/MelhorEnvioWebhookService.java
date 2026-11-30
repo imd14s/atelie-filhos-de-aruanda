@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +39,11 @@ public class MelhorEnvioWebhookService {
 
     private final OrderRepository orderRepository;
 
+    @Autowired(required = false)
+    private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+    @Autowired(required = false)
+    private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
+
     public MelhorEnvioWebhookService(OrderRepository orderRepository) {
         this.orderRepository = orderRepository;
     }
@@ -54,6 +60,7 @@ public class MelhorEnvioWebhookService {
      */
     @Transactional
     public void processEvent(String event, String dataId, String tracking, String status) {
+        try {
         Order order = findOrderByMelhorEnvioDataId(dataId);
         if (order == null) {
             log.warn("No order found for Melhor Envio dataId={}. Event={} tracking={}", dataId, event, tracking);
@@ -105,6 +112,10 @@ public class MelhorEnvioWebhookService {
         }
 
         orderRepository.save(order);
+        } catch (Exception exception) {
+            sendShippingWebhookFailedAlert("MELHOR_ENVIO", dataId, exception.getMessage());
+            throw exception;
+        }
     }
 
     /**
@@ -133,5 +144,25 @@ public class MelhorEnvioWebhookService {
         }
 
         return null;
+    }
+
+    private void sendShippingWebhookFailedAlert(String provider, String dataId, String reason) {
+        if (staffNotificationService == null || alertDeduplicationService == null) {
+            return;
+        }
+        String alertKey = "SHIPPING_WEBHOOK_FAILED:" + provider + ":" + (dataId == null ? "NA" : dataId);
+        if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P2_WINDOW,
+                System.currentTimeMillis())) {
+            return;
+        }
+        try {
+            java.util.Map<String, Object> context = new java.util.HashMap<>();
+            context.put("provider", provider);
+            context.put("data_id", dataId == null ? "" : dataId);
+            context.put("reason", reason == null ? "" : reason);
+            staffNotificationService.notifyStaff(
+                    com.atelie.ecommerce.domain.notification.model.StaffNotificationType.SHIPPING_WEBHOOK_FAILED, context);
+        } catch (Exception ignored) {
+        }
     }
 }
