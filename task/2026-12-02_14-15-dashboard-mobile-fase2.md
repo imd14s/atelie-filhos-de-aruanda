@@ -26,3 +26,12 @@ Completar a adaptação mobile do Dashboard Admin após a Fase 1, cobrindo pági
 - `cd dashboard; npm.cmd run lint`
 - `cd dashboard; npx.cmd jest --runInBand <impactados>`
 - `bash scripts/dashboard.sh`
+
+## Status
+- Concluída em `dev` com commits atômicos.
+- Cabeçalhos das páginas restantes empilhados no mobile; ações principais em largura total.
+- Grids densos de formulários, modais e dashboard agora colapsam para uma coluna no mobile.
+- Campos com fonte mínima de 16px e botões com altura mínima de 44px no mobile.
+- Filtros de Pedidos, Produtos e Auditoria ocupam largura total no mobile.
+- Tabelas remanescentes com scroll horizontal controlado (`min-w-*`).
+- Validação completa: typecheck, lint, 46 suítes / 422 testes verdes (1 ignorado) e build de produção OK.

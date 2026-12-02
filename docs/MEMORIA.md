@@ -6467,3 +6467,30 @@ Exibir no rodapé da loja os selos "Compra Segura / Certificação SSL" (`encry.
 
 **Lição**
 Antes de posser imagem com texto sobre fundo colorido, **calcular o contraste WCAG** — imagem com fundo transparente não herda o "fundo" do layout. E confira `git status` dos assets: arquivo não rastreado não chega ao build.
+
+---
+
+## Decisão - Adaptação mobile do Dashboard Admin em duas fases (2026-12-02)
+
+**Objetivo**
+Deixar o Dashboard Admin utilizável em telas de 320px/375px sem alterar regras de negócio ou testes existentes.
+
+**Decisões**
+1. **Fase 1 priorizou o crítico:** shell/layout, modais base, fluxos quebrados (Mensagens e Moderação de Blog) e tabelas de alto uso.
+2. **Fase 2 cobriu o restante:** cabeçalhos de página, grids densos, filtros, tipografia pequena e tabelas remanescentes.
+3. **Estratégia híbrida para listas:** cards mobile em Equipe, Clientes e Pedidos; scroll horizontal com `min-w-*` em tabelas densas de administração.
+4. **Globais seguros em CSS** para evitar zoom no iOS e ampliar alvos de toque: campos com 16px, botões com altura mínima de 44px e ícones de ação com 44x44px no mobile.
+5. **Alturas dinâmicas (`100dvh`)** em vez de `100vh` em layouts e áreas de rolagem, evitando corte pela barra do navegador mobile.
+6. **Sem mexer em testes:** as mudanças foram apenas de classes/estrutura visual e CSS.
+
+**Arquivos principais**
+- `dashboard/index.html`, `dashboard/src/index.css`
+- `dashboard/src/components/layout/DashboardLayout.tsx`
+- `dashboard/src/components/ui/BaseModal.tsx`
+- Páginas de Pedidos, Produtos, Clientes, Equipe, CRM, Blog, Marketing, Configurações e Assinaturas.
+
+**Validação**
+`npm run typecheck`, `npm run lint`, 46 suítes / 422 testes Jest verdes (1 ignorado) e `npm run build` via `scripts/dashboard.sh`.
+
+**Lição**
+Corrigir o shell e os fluxos quebrados primeiro rende mais que varrer páginas isoladas; e um conjunto pequeno de regras CSS mobile (fonte de campo, alvo de botão, `dvh`) resolve recorências sem duplicar classes em dezenas de telas.
