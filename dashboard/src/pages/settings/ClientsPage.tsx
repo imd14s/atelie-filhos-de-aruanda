@@ -32,7 +32,7 @@ export function ClientsPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-800">Gestão de Clientes</h1>
                     <p className="text-sm text-gray-500 mt-1">Lista de clientes cadastrados via Loja</p>

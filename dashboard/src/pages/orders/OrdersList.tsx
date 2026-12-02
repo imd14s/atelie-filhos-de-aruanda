@@ -212,7 +212,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
 
     return (
         <div className="space-y-6">
-<div className="flex justify-between items-center px-4 md:px-0">
+<div className="flex flex-col gap-2 px-4 md:flex-row md:items-center md:justify-between md:px-0">
   <div>
 <h1 className="text-2xl font-bold text-gray-800">Pedidos</h1>
         <p className="text-gray-500">Gerencie os pedidos da loja</p>
@@ -220,7 +220,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
 </div>
 
       <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mx-4 md:mx-0">
-        <div className="flex flex-col md:flex-row gap-4">
+        <div className="flex flex-col gap-3 md:flex-row md:gap-4">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input
@@ -237,7 +237,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
           <select
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value)}
-            className="px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold"
+            className="w-full px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold md:w-auto"
             aria-label="Filtrar por status"
             data-testid="order-status-filter"
           >
@@ -253,7 +253,7 @@ const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
             type="date"
             value={dateFilter}
             onChange={(event) => setDateFilter(event.target.value)}
-            className="px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold"
+            className="w-full px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold md:w-auto"
             aria-label="Filtrar por data"
             data-testid="order-date-filter"
           />

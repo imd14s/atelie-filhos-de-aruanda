@@ -211,7 +211,7 @@ export function CouponList() {
                     <h1 className="text-2xl font-bold text-gray-800">Cupons de Desconto</h1>
                     <p className="text-gray-500">Crie campanhas promocionais</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                     <button
                         type="button"
                         role="switch"
@@ -220,7 +220,7 @@ export function CouponList() {
                         onClick={handleToggleStrip}
                         disabled={savingStrip}
                         data-testid="strip-toggle"
-                        className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 hover:bg-gray-50 transition disabled:opacity-60"
+                        className="flex w-full items-center justify-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 hover:bg-gray-50 transition disabled:opacity-60 sm:w-auto"
                     >
                         {strip.enabled
                             ? <ToggleRight size={24} className="text-indigo-600" />
@@ -229,7 +229,7 @@ export function CouponList() {
                     </button>
                     <button
                         onClick={handleOpenCreate}
-                        className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
+                        className="flex w-full items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition sm:w-auto"
                     >
                         <Plus size={20} />
                         Criar Cupom

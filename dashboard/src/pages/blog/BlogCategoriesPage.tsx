@@ -55,12 +55,12 @@ export function BlogCategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-800">Categorias do Blog</h1>
           <p className="text-sm text-gray-500">Gerencie as categorias dos seus artigos.</p>
         </div>
-        <Button onClick={handleCreate} className="shadow-sm">
+        <Button onClick={handleCreate} className="w-full shadow-sm sm:w-auto">
           <Plus className="w-4 h-4 mr-2" /> Nova Categoria
         </Button>
       </div>

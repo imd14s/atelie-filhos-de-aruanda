@@ -79,22 +79,22 @@ const fetchQueue = async () => {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Fila de E-mails</h1>
                     <p className="text-gray-500">Monitore e gerencie todos os disparos automáticos e campanhas.</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                     <button
                         onClick={handleRetryAllFailed}
-                        className="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
+                        className="flex w-full items-center justify-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition sm:w-auto"
                     >
                         <RefreshCcw className="w-4 h-4 mr-2" />
                         Reenviar Falhas
                     </button>
                     <button
                         onClick={fetchQueue}
-                        className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition"
+                        className="flex w-full items-center justify-center p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition sm:w-auto"
                         title="Atualizar"
                     >
                         <RefreshCcw className={clsx("w-5 h-5", loading && "animate-spin")} />
@@ -103,7 +103,7 @@ const fetchQueue = async () => {
             </div>
 
             <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
-                <div className="p-4 border-b bg-gray-50 flex gap-2">
+                <div className="flex flex-wrap gap-2 border-b bg-gray-50 p-4">
                     {['ALL', 'PENDING', 'SENT', 'FAILED'].map(statusOption => (
                         <button
                             key={statusOption}
@@ -119,7 +119,7 @@ const fetchQueue = async () => {
                 </div>
 
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full min-w-[720px] text-left border-collapse">
                         <thead>
                             <tr className="bg-gray-50 text-gray-600 text-sm font-semibold border-b">
                                 <th className="px-6 py-4">Destinatário</th>

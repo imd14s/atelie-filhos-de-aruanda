@@ -93,7 +93,7 @@ export function CategoriesPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-800">Categorias</h1>
                     <p className="text-gray-500">Gerencie as categorias de produtos</p>
@@ -101,6 +101,7 @@ export function CategoriesPage() {
                 <Button
                     onClick={() => setIsModalOpen(true)}
                     variant="primary"
+                    className="w-full sm:w-auto"
                 >
                     <Plus size={20} />
                     Nova Categoria

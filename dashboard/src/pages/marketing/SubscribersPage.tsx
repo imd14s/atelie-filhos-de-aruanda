@@ -48,14 +48,14 @@ export function SubscribersPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <h1 className="text-2xl font-bold text-gray-800">Assinantes da Newsletter</h1>
-                <div className="flex bg-white rounded-lg border px-3 py-2 items-center space-x-2">
+                <div className="flex w-full items-center space-x-2 rounded-lg border bg-white px-3 py-2 sm:w-auto">
                     <Search size={18} className="text-gray-400" />
                     <input
                         type="text"
                         placeholder="Buscar assinante..."
-                        className="outline-none text-sm"
+                        className="w-full outline-none text-sm sm:w-64"
                         value={searchTerm}
                         onChange={(event) => setSearchTerm(event.target.value)}
                     />

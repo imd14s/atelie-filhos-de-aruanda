@@ -231,17 +231,17 @@ export function ProductsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Produtos</h1>
           <p className="text-gray-500">Gerencie o catálogo da loja</p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center border rounded-lg overflow-hidden">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
+          <div className="flex w-full items-center overflow-hidden rounded-lg border sm:w-auto">
             <button
               onClick={() => setDisplayMode('product')}
               className={clsx(
-                "px-4 py-2 text-sm font-medium transition-all",
+                "flex-1 px-4 py-2 text-sm font-medium transition-all sm:flex-none",
                 displayMode === 'product' ? "bg-indigo-600 text-white" : "bg-white text-gray-600 hover:bg-gray-50"
               )}
             >
@@ -259,7 +259,7 @@ export function ProductsPage() {
           </div>
           <button
             onClick={() => navigate('/products/new')}
-            className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition shadow-lg shadow-indigo-500/20 font-bold"
+            className="flex w-full items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition shadow-lg shadow-indigo-500/20 font-bold sm:w-auto"
           >
             <Plus size={20} />
             Novo Produto
@@ -279,9 +279,9 @@ export function ProductsPage() {
           />
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <select
-            className="px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold"
+            className="w-full px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold sm:w-auto"
             value={stockFilter}
             onChange={(event) => setStockFilter(event.target.value as 'all' | 'out' | 'low')}
           >
@@ -291,7 +291,7 @@ export function ProductsPage() {
           </select>
 
           <select
-            className="px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold"
+            className="w-full px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold sm:w-auto"
             value={stockSort}
             onChange={(event) => setStockSort(event.target.value as 'none' | 'asc' | 'desc')}
           >

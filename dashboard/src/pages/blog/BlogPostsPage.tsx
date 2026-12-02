@@ -43,18 +43,18 @@ export function BlogPostsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Artigos do Blog</h1>
           <p className="text-muted-foreground">Gerencie as publicações do seu blog.</p>
         </div>
-        <button onClick={() => navigate('/blog/posts/new')} className="inline-flex items-center justify-center rounded-md text-sm font-medium bg-primary text-primary-foreground h-10 px-4 py-2 hover:bg-primary/90">
+        <button onClick={() => navigate('/blog/posts/new')} className="inline-flex w-full items-center justify-center rounded-md text-sm font-medium bg-primary text-primary-foreground h-11 px-4 py-2 hover:bg-primary/90 sm:w-auto">
           <Plus className="mr-2 h-4 w-4" /> Novo Artigo
         </button>
       </div>
 
       <div className="border rounded-lg shadow-sm bg-white overflow-x-auto">
-        <table className="w-full text-sm text-left">
+        <table className="w-full min-w-[640px] text-sm text-left">
           <thead className="text-xs text-gray-700 uppercase bg-gray-50 border-b">
             <tr>
               <th className="px-6 py-3">Título</th>
@@ -83,10 +83,10 @@ export function BlogPostsPage() {
                   </span>
                 </td>
                 <td className="px-6 py-4 flex gap-2 justify-end">
-                  <button onClick={() => navigate(`/blog/posts/edit/${post.id}`)} className="text-blue-600 hover:text-blue-900" title="Editar">
+                  <button onClick={() => navigate(`/blog/posts/edit/${post.id}`)} className="text-blue-600 hover:text-blue-900" title="Editar" aria-label={`Editar artigo ${post.title}`}>
                     <Edit2 className="w-4 h-4" />
                   </button>
-                  <button onClick={() => handleDelete(post.id)} className="text-red-600 hover:text-red-900" title="Excluir">
+                  <button onClick={() => handleDelete(post.id)} className="text-red-600 hover:text-red-900" title="Excluir" aria-label={`Excluir artigo ${post.title}`}>
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </td>

@@ -191,7 +191,7 @@ export function SubscriptionPlansPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Assinaturas (Ateliê+)</h1>
                     <p className="text-gray-500">Gerencie seus planos de recorrência e combos exclusivos.</p>
@@ -201,7 +201,7 @@ export function SubscriptionPlansPage() {
                         setEditingPlan(INITIAL_PLAN_STATE);
                         setShowModal(true);
                     }}
-                    className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
+                    className="flex w-full items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition sm:w-auto"
                 >
                     <Plus size={20} />
                     Novo Plano

@@ -105,7 +105,7 @@ const filteredUsers = users.filter(_userItem => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[calc(100vh-250px)]">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3 md:h-[calc(100dvh-250px)]">
         {/* Sidebar de Usuários */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col overflow-hidden">
           <div className="p-4 border-b">
@@ -154,24 +154,24 @@ const filteredUsers = users.filter(_userItem => {
         <div className="md:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col overflow-hidden">
           {selectedUser ? (
             <>
-              <div className="p-6 border-b bg-gray-50/50 flex justify-between items-center">
+              <div className="flex flex-col gap-3 border-b bg-gray-50/50 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600">
                     <User size={24} />
                   </div>
                   <div>
                     <h2 className="text-lg font-bold text-gray-900">{selectedUser.name}</h2>
-                    <div className="flex items-center gap-2 text-sm text-gray-500">
-                      <Mail size={14} /> {selectedUser.email}
-                      <span className="mx-1">•</span>
-                      <Shield size={14} /> {selectedUser.role}
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-gray-500">
+                      <span className="inline-flex items-center gap-1"><Mail size={14} /> {selectedUser.email}</span>
+                      <span className="hidden sm:inline">•</span>
+                      <span className="inline-flex items-center gap-1"><Shield size={14} /> {selectedUser.role}</span>
                     </div>
                   </div>
                 </div>
                 <button
                   onClick={handleSave}
                   disabled={saving || loading}
-                  className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition flex items-center gap-2 font-medium"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 py-2 font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50 sm:w-auto"
                 >
                   {saving ? <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" /> : <Save size={18} />}
                   Salvar
