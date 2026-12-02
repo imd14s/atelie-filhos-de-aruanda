@@ -126,8 +126,8 @@ export default function ProductFavoritesRanking() {
                     <p className="text-gray-500 max-w-md">Não encontramos nenhum produto que corresponda à sua busca: "{searchTerm}".</p>
                 </div>
             ) : (
-                <div className="bg-white rounded-3xl shadow-sm border overflow-hidden">
-                    <table className="w-full text-left">
+                <div className="bg-white rounded-3xl shadow-sm border overflow-x-auto">
+                    <table className="w-full min-w-[720px] text-left">
                         <thead className="bg-gray-50 text-[10px] text-gray-500 uppercase font-black tracking-widest">
                             <tr>
                                 <th className="px-6 py-4">Pos</th>

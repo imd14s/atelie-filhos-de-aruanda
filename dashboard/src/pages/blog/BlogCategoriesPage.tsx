@@ -65,8 +65,8 @@ export function BlogCategoriesPage() {
         </Button>
       </div>
 
-      <div className="border rounded-xl shadow-sm bg-white overflow-hidden border-gray-100">
-        <table className="w-full text-sm text-left">
+      <div className="border rounded-xl shadow-sm bg-white overflow-x-auto border-gray-100">
+        <table className="w-full min-w-[720px] text-sm text-left">
           <thead className="text-xs text-gray-500 uppercase bg-gray-50/50 border-b border-gray-100">
             <tr>
               <th className="px-6 py-4 font-semibold">Nome</th>

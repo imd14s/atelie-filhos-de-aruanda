@@ -51,14 +51,14 @@ export function ClientsPage() {
                 </div>
             </div>
 
-            <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
+            <div className="bg-white rounded-xl shadow-sm border overflow-x-auto">
                 {loading ? (
                     <div className="flex flex-col items-center justify-center p-12 space-y-4">
                         <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
                         <p className="text-sm text-gray-500">Carregando clientes...</p>
                     </div>
                 ) : filteredClients.length > 0 ? (
-                    <table className="w-full text-left">
+                    <table className="w-full min-w-[720px] text-left">
                         <thead className="bg-gray-50 border-b">
                             <tr>
                                 <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase">Cliente</th>

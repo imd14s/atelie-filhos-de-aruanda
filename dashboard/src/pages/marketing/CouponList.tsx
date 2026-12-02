@@ -250,7 +250,7 @@ export function CouponList() {
                 />
             )}
 
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
                 {loading ? (
                     <div className="p-8 text-center text-gray-500">Carregando cupons...</div>
                 ) : coupons.length === 0 ? (
@@ -259,7 +259,7 @@ export function CouponList() {
                         <p>Nenhum cupom ativo no momento.</p>
                     </div>
                 ) : (
-                    <table className="w-full text-left">
+                    <table className="w-full min-w-[720px] text-left">
                         <thead className="bg-gray-50 border-b">
                             <tr>
                                 <th className="p-4 text-sm font-semibold text-gray-600">Código</th>

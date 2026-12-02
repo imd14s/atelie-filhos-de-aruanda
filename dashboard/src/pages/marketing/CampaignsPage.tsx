@@ -293,8 +293,8 @@ const loadCampaigns = async () => {
                 </div>
             </div>
 
-            <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
-                <table className="w-full text-left">
+            <div className="bg-white rounded-xl border shadow-sm overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left">
                     <thead className="bg-gray-50 border-b">
                         <tr>
                             <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase">Campanha</th>

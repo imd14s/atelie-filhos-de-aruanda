@@ -62,11 +62,11 @@ export function SubscribersPage() {
                 </div>
             </div>
 
-            <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
+            <div className="bg-white rounded-xl shadow-sm border overflow-x-auto">
                 {isLoading ? (
                     <div className="p-8 text-center text-gray-500">Carregando inscritos...</div>
                 ) : (
-                    <table className="w-full text-left">
+                    <table className="w-full min-w-[720px] text-left">
                         <thead className="bg-gray-50 border-b">
                             <tr>
                                 <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase">E-mail</th>
