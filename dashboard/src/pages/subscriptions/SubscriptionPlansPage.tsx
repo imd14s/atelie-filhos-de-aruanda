@@ -298,7 +298,7 @@ export function SubscriptionPlansPage() {
                 maxWidth="max-w-2xl"
             >
                 <form onSubmit={handleSave} className="space-y-6">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-1">
                             <label className="text-xs font-bold text-gray-500 uppercase">Tipo</label>
                             <select
@@ -405,7 +405,7 @@ export function SubscriptionPlansPage() {
                             <div className="flex items-center gap-2 text-amber-700 font-bold text-sm">
                                 <Ticket size={18} /> Configuração do Pacote de Cupons
                             </div>
-                            <div className="grid grid-cols-3 gap-4">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                 <div className="space-y-1">
                                     <label className="text-[10px] font-bold text-amber-600 uppercase">Qtd. Cupons</label>
                                     <input
@@ -519,7 +519,7 @@ export function SubscriptionPlansPage() {
                         <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-1">
                             <Percent size={14} /> Frequências e Descontos
                         </label>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                             {[
                                 { key: 'WEEKLY', label: 'Semanal' },
                                 { key: 'BIWEEKLY', label: 'Quinzenal' },

@@ -23,10 +23,13 @@
     font-size: 16px;
   }
 
+  button:not([role='switch']) {
+    min-height: 44px;
+  }
+
   button[aria-label]:not([role='switch']),
   button[title]:not([role='switch']) {
     min-width: 44px;
-    min-height: 44px;
   }
 
   .text-\[9px\],

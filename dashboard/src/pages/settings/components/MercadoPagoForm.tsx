@@ -162,7 +162,7 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
             <SectionHeader id="advanced" icon={Settings} title="3. Configurações Técnicas" desc="Webhooks e Identificação (Opcional)" activeSection={activeSection} onToggle={toggleSection} />
             {activeSection === 'advanced' && (
                 <div className="p-6 bg-white space-y-6 border-b">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-1">
                             <label className="text-xs font-medium text-gray-500">Nome Amigável</label>
                             <input type="text" className="w-full border p-2 rounded-lg text-sm" value={config.identification.name} onChange={_event => setConfig({ ...config, identification: { ...config.identification, name: _event.target.value } })} />

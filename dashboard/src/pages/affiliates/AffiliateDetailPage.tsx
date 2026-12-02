@@ -542,7 +542,7 @@ export function AffiliateDetailPage() {
                 <p className="text-indigo-200 text-xs uppercase font-bold tracking-wider mb-1">Total de Vendas</p>
                 <p className="text-2xl font-bold">{formatCurrency(metrics?.totalSales || 0)}</p>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="bg-white/5 p-4 rounded-xl">
                   <p className="text-indigo-200 text-[10px] uppercase font-bold mb-1">Pendente</p>
                   <p className="text-lg font-bold">{formatCurrency(metrics?.pendingCommissions || 0)}</p>
@@ -614,7 +614,7 @@ export function AffiliateDetailPage() {
 
           <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
             <p className="font-semibold text-gray-700 mb-3">Dados Bancários do Afiliado</p>
-            <div className="grid grid-cols-2 gap-3 text-sm">
+            <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               <div>
                 <p className="text-gray-400 text-xs">Banco</p>
                 <p className="text-gray-800 font-medium">{affiliate.bankCode || '-'}</p>

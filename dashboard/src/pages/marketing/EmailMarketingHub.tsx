@@ -1016,7 +1016,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                     <button onClick={() => setIsCreatingTemplate(false)} className="p-2 text-gray-400 hover:text-gray-600"><X /></button>
                                 </div>
                                 <form onSubmit={handleCreateTemplate} className="space-y-6">
-                                    <div className="grid grid-cols-2 gap-6">
+                                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Tipo de Automação</label>
                                             <select
@@ -1070,7 +1070,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-6">
+                                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assinatura Digital</label>
                                             <select
@@ -1154,7 +1154,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                     </div>
                                 </div>
                                 <div className="space-y-4">
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <div>
                                             <label className="text-[10px] font-bold text-gray-400 uppercase">Nome do Template</label>
                                             <input
@@ -1207,7 +1207,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         )}
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <div>
                                             <label className="text-[10px] font-bold text-gray-400 uppercase">Assinatura no E-mail</label>
                                             <select
@@ -1326,7 +1326,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         }} className="text-gray-400 hover:text-gray-600"><X /></button>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-6">
+                                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Nome Interno</label>
                                             <input required value={newCampaign.name} onChange={event => setNewCampaign({ ...newCampaign, name: event.target.value })} className="w-full p-4 border-2 rounded-xl outline-none focus:border-indigo-600" placeholder="Ex: Black Friday 2026" />
@@ -1365,7 +1365,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         </select>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-6">
+                                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assunto do E-mail</label>
                                             <input required value={newCampaign.subject} onChange={event => setNewCampaign({ ...newCampaign, subject: event.target.value })} className="w-full p-4 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Novas Guias com Desconto!" />
@@ -1670,7 +1670,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                             </div>
                             <div className="space-y-4">
                                 <h4 className="font-bold text-gray-800 border-b pb-2">Detalhes da Loja</h4>
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div>
                                         <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Nome da Loja</label>
                                         <input type="text" required value={signatureForm.storeName || ''} onChange={event => setSignatureForm({ ...signatureForm, storeName: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
@@ -1747,7 +1747,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
 
                         <div className="space-y-6">
                             <h3 className="font-bold text-gray-400 text-[10px] uppercase tracking-widest border-b pb-2">Servidor</h3>
-<div className="grid grid-cols-3 gap-3">
+<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
   <div className="col-span-2">
     <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Host</label>
     <input className="w-full px-3 py-2 border rounded-xl" placeholder="smtp.servidor.com" value={smtpConfig.mailHost} onChange={event => setSmtpConfig({ ...smtpConfig, mailHost: event.target.value })} />
