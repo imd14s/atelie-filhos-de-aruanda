@@ -4,7 +4,7 @@ import ReviewService from '../../services/ReviewService';
 import { type Review } from '../../types/product';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
-import { Mail, User, Clock, Send, CheckCircle, MessageCircle, Star, Image as ImageIcon, ThumbsUp, X, Trash2 } from 'lucide-react';
+import { Mail, User, Clock, Send, CheckCircle, MessageCircle, Star, Image as ImageIcon, ThumbsUp, X, Trash2, ArrowLeft } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { getImageUrl } from '../../utils/imageUtils';
 
@@ -126,10 +126,12 @@ const MessagesPage: React.FC = () => {
         }
     };
 
+    const hasSelection = activeTab === 'messages' ? selectedMessage !== null : selectedReview !== null;
+
     return (
         <div className="flex flex-col h-full bg-gray-50" data-testid={loading ? "crm-content-loading" : "crm-content-loaded"}>
             <div className="bg-white border-b border-gray-200">
-                <div className="px-6 py-4 flex justify-between items-center">
+                <div className="flex flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
                             {activeTab === 'messages' ? <MessageCircle className="text-blue-500" /> : <Star className="text-yellow-500 fill-yellow-500" />} 
@@ -140,11 +142,11 @@ const MessagesPage: React.FC = () => {
                         </p>
                     </div>
 
-                    <div className="flex gap-4">
-                        <div className="flex bg-gray-200/50 p-1 rounded-xl border border-gray-200">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:gap-4">
+                        <div className="flex overflow-x-auto rounded-xl border border-gray-200 bg-gray-200/50 p-1">
                             <button
                                 onClick={() => { setActiveTab('messages'); setSelectedReview(null); }}
-                                className={`px-6 py-2.5 text-xs font-black rounded-lg transition-all duration-300 ${
+                                className={`min-h-11 whitespace-nowrap rounded-lg px-4 py-2.5 text-xs font-black transition-all duration-300 sm:px-6 ${
                                     activeTab === 'messages' ? 'bg-white text-blue-600 shadow-md ring-1 ring-gray-100' : 'text-gray-500 hover:text-gray-800 hover:bg-white/50'
                                 }`}
                             >
@@ -152,7 +154,7 @@ const MessagesPage: React.FC = () => {
                             </button>
                             <button
                                 onClick={() => { setActiveTab('reviews'); setSelectedMessage(null); }}
-                                className={`px-6 py-2.5 text-xs font-black rounded-lg transition-all duration-300 ${
+                                className={`min-h-11 whitespace-nowrap rounded-lg px-4 py-2.5 text-xs font-black transition-all duration-300 sm:px-6 ${
                                     activeTab === 'reviews' ? 'bg-white text-blue-600 shadow-md ring-1 ring-gray-100' : 'text-gray-500 hover:text-gray-800 hover:bg-white/50'
                                 }`}
                             >
@@ -160,12 +162,12 @@ const MessagesPage: React.FC = () => {
                             </button>
                         </div>
 
-                        <div className="flex gap-1.5 bg-gray-200/50 p-1 rounded-xl border border-gray-200">
+                        <div className="flex gap-1.5 overflow-x-auto rounded-xl border border-gray-200 bg-gray-200/50 p-1">
                             {(['pending', 'replied' , 'all'] as const).map((_status) => (
                                 <button
                                     key={_status}
                                     onClick={() => setFilter(_status)}
-                                    className={`px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all duration-300 ${
+                                    className={`min-h-11 whitespace-nowrap rounded-lg px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider transition-all duration-300 sm:px-4 ${
                                         filter === _status ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-gray-500 hover:text-gray-800 hover:bg-white/50'
                                     }`}
                                 >
@@ -179,7 +181,7 @@ const MessagesPage: React.FC = () => {
 
             <div className="flex flex-1 overflow-hidden">
                 {/* List Pane */}
-                <div className="w-1/3 border-r border-gray-200 bg-white overflow-y-auto">
+                <div className={`w-full md:block md:w-1/3 border-r border-gray-200 bg-white overflow-y-auto ${hasSelection ? 'hidden' : 'block'}`}>
                     {loading ? (
                         <div className="flex justify-center p-10"><Spinner size={32} /></div>
                     ) : ((activeTab === 'messages' ? messages : reviews) || []).length === 0 ? (
@@ -253,12 +255,20 @@ const MessagesPage: React.FC = () => {
 
                 {/* Message Detail */}
                 {activeTab === 'messages' && (
-                    <div className="flex-1 bg-gray-50 flex flex-col">
+                    <div className={`flex-1 bg-gray-50 flex-col ${selectedMessage ? 'flex' : 'hidden md:flex'}`}>
                         {selectedMessage ? (
                             <>
-                                <div className="p-8 flex-1 overflow-y-auto">
-                                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
-                                        <div className="flex items-start justify-between mb-6">
+                                <div className="flex items-center border-b border-gray-200 bg-white px-4 py-2 md:hidden">
+                                    <button
+                                        onClick={() => { setSelectedMessage(null); setReply(''); }}
+                                        className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100"
+                                    >
+                                        <ArrowLeft size={18} /> Voltar para a lista
+                                    </button>
+                                </div>
+                                <div className="p-4 sm:p-8 flex-1 overflow-y-auto">
+                                    <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
+                                        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6">
                                             <div className="flex items-center gap-4">
                                                 <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600">
                                                     <User size={24} />
@@ -268,8 +278,8 @@ const MessagesPage: React.FC = () => {
                                                     <p className="text-sm text-gray-500">{selectedMessage.email}</p>
                                                 </div>
                                             </div>
-                                            <div className="text-right">
-                                                <span className="text-xs text-gray-400 flex items-center gap-1 justify-end">
+                                            <div className="text-left sm:text-right">
+                                                <span className="text-xs text-gray-400 flex items-center gap-1 sm:justify-end">
                                                     <Clock size={12} /> {new Date(selectedMessage.createdAt).toLocaleString()}
                                                 </span>
                                                 <div className="mt-1">
@@ -300,19 +310,19 @@ const MessagesPage: React.FC = () => {
                                 </div>
 
                                 {!selectedMessage.replied && (
-                                    <div className="p-6 bg-white border-t border-gray-200 shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
+                                    <div className="p-4 sm:p-6 bg-white border-t border-gray-200 shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
                                         <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Sua Resposta</label>
                                         <textarea
                                             value={reply}
                                             onChange={(event) => setReply(event.target.value)}
-                                            className="w-full h-32 p-4 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all resize-none text-sm"
+                                            className="w-full h-32 p-4 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all resize-none text-base sm:text-sm"
                                             placeholder="Escreva sua resposta aqui... O cliente receberá um e-mail com este conteúdo."
                                         />
                                         <div className="flex justify-end mt-4">
                                             <Button
                                                 onClick={handleReply}
                                                 disabled={!reply.trim() || sending}
-                                                className="px-10 flex items-center gap-2 shadow-lg shadow-indigo-500/20 uppercase font-black"
+                                                className="w-full sm:w-auto px-10 flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 uppercase font-black"
                                             >
                                                 {sending ? <Spinner size={16} /> : <Send size={16} />} 
                                                 Enviar Resposta
@@ -332,12 +342,20 @@ const MessagesPage: React.FC = () => {
 
                 {/* Review Detail */}
                 {activeTab === 'reviews' && (
-                    <div className="flex-1 bg-gray-50 flex flex-col">
+                    <div className={`flex-1 bg-gray-50 flex-col ${selectedReview ? 'flex' : 'hidden md:flex'}`}>
                         {selectedReview ? (
                             <>
-                                <div className="p-8 flex-1 overflow-y-auto">
-                                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
-                                        <div className="flex items-start justify-between mb-8">
+                                <div className="flex items-center border-b border-gray-200 bg-white px-4 py-2 md:hidden">
+                                    <button
+                                        onClick={() => { setSelectedReview(null); setReply(''); }}
+                                        className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100"
+                                    >
+                                        <ArrowLeft size={18} /> Voltar para a lista
+                                    </button>
+                                </div>
+                                <div className="p-4 sm:p-8 flex-1 overflow-y-auto">
+                                    <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
+                                        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-8">
                                             <div className="flex items-center gap-4">
                                                 {selectedReview.userPhotoUrl ? (
                                                     <img 
@@ -361,11 +379,11 @@ const MessagesPage: React.FC = () => {
                                                 </div>
                                             </div>
                                             
-                                            <div className="flex gap-2">
+                                            <div className="flex flex-wrap gap-2">
                                                 {!selectedReview.approved && (
                                                     <Button 
                                                         onClick={() => handleApproveReview(selectedReview.id)}
-                                                        className="bg-green-600 hover:bg-green-700 text-white flex items-center gap-2 shadow-lg shadow-green-500/20 px-6 uppercase font-black"
+                                                        className="flex min-h-11 flex-1 items-center justify-center gap-2 bg-green-600 px-4 uppercase font-black text-white shadow-lg shadow-green-500/20 hover:bg-green-700 sm:flex-none sm:px-6"
                                                         disabled={sending}
                                                     >
                                                         <ThumbsUp size={16} /> Aprovar Agora
@@ -374,7 +392,7 @@ const MessagesPage: React.FC = () => {
                                                 <Button 
                                                     variant="danger"
                                                     onClick={() => handleDeleteReview(selectedReview.id)}
-                                                    className="flex items-center gap-2 shadow-lg shadow-red-500/20 px-6 uppercase font-black"
+                                                    className="flex min-h-11 flex-1 items-center justify-center gap-2 px-4 uppercase font-black shadow-lg shadow-red-500/20 sm:flex-none sm:px-6"
                                                     disabled={sending}
                                                 >
                                                     <Trash2 size={16} /> Recusar
@@ -441,19 +459,19 @@ const MessagesPage: React.FC = () => {
                                 </div>
 
                                 {!selectedReview.reply && (
-                                    <div className="p-6 bg-white border-t border-gray-200 shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
+                                    <div className="p-4 sm:p-6 bg-white border-t border-gray-200 shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
                                         <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Responder Avaliação</label>
                                         <textarea
                                             value={reply}
                                             onChange={(event) => setReply(event.target.value)}
-                                            className="w-full h-24 p-4 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all resize-none text-sm"
+                                            className="w-full h-24 p-4 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all resize-none text-base sm:text-sm"
                                             placeholder="Agradeça ao cliente ou comente sobre a experiência... Isso ficará visível publicamente."
                                         />
                                         <div className="flex justify-end mt-4">
                                             <Button
                                                 onClick={handleReplyReview}
                                                 disabled={!reply.trim() || sending}
-                                                className="px-10 flex items-center gap-2 shadow-lg shadow-indigo-500/20 uppercase font-black"
+                                                className="w-full sm:w-auto px-10 flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 uppercase font-black"
                                             >
                                                 {sending ? <Spinner size={16} /> : <ThumbsUp size={16} />} 
                                                 Aprovar & Responder
