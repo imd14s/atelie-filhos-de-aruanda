@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { UserService } from '../../services/UserService';
 import type { User } from '../../types/user';
 import { UserPlus, Shield, Trash2, Edit } from 'lucide-react';
+import { MobileCard, MobileCardItem } from '../../components/ui/MobileCard';
 
 export function TeamPage() {
     const [users, setUsers] = useState<User[]>([]);
@@ -105,7 +106,7 @@ export function TeamPage() {
                     <div className="p-8 text-center text-gray-500">Carregando equipe...</div>
                 ) : (
                     <div className="overflow-x-auto">
-                    <table className="w-full min-w-[640px] text-left">
+                    <table className="hidden w-full min-w-[640px] text-left md:table">
                         <thead className="bg-gray-50 border-b">
                             <tr>
                                 <th className="p-4 text-sm font-semibold text-gray-600">Nome</th>
@@ -169,6 +170,49 @@ export function TeamPage() {
                             )}
                         </tbody>
                     </table>
+                    <div className="divide-y divide-gray-100 md:hidden">
+                        {users.length === 0 && (
+                            <p className="p-8 text-center text-sm italic text-gray-500">Nenhum membro da equipe encontrado.</p>
+                        )}
+                        {users.map((user) => (
+                            <MobileCard
+                                key={user.id}
+                                title={user.name}
+                                subtitle={user.email}
+                                icon={<Shield size={18} />}
+                                status={
+                                    <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${user.role === 'ADMIN' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                                        {user.role}
+                                    </span>
+                                }
+                                actions={
+                                    <div className="flex w-full items-center justify-between">
+                                        <span className={`text-xs font-semibold ${user.active ? 'text-green-600' : 'text-red-500'}`}>
+                                            {user.active ? 'Ativo' : 'Inativo'}
+                                        </span>
+                                        <div className="flex gap-1">
+                                            <button
+                                                onClick={() => handleEdit(user)}
+                                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-indigo-50 hover:text-indigo-600"
+                                                aria-label={`Editar ${user.name}`}
+                                            >
+                                                <Edit size={18} />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDelete(user.id)}
+                                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600"
+                                                aria-label={`Remover ${user.name}`}
+                                            >
+                                                <Trash2 size={18} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            >
+                                <MobileCardItem label="Função" value={user.role === 'ADMIN' ? 'Administrador' : 'Funcionário'} />
+                            </MobileCard>
+                        ))}
+                    </div>
                     </div>
                 )}
             </div>
