@@ -432,7 +432,7 @@ export function HomeHighlightsPage() {
           </div>
         </div>
 
-        <div className="max-h-[calc(100vh-420px)] overflow-x-auto overflow-y-auto w-full relative" onScroll={handleCandidateScroll}>
+        <div className="max-h-[calc(100dvh-420px)] overflow-x-auto overflow-y-auto w-full relative" onScroll={handleCandidateScroll}>
           <table className="w-full min-w-[720px] text-left">
             <thead className="bg-gray-50 border-b sticky top-0 z-10 shadow-sm">
               <tr>

@@ -303,7 +303,7 @@ export function ProductsPage() {
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="max-h-[calc(100vh-250px)] overflow-x-auto overflow-y-auto w-full relative" onScroll={handleScroll}>
+        <div className="max-h-[calc(100dvh-250px)] overflow-x-auto overflow-y-auto w-full relative" onScroll={handleScroll}>
           <table className="w-full min-w-[720px] text-left">
             <thead className="bg-gray-50 border-b sticky top-0 z-10 shadow-sm">
               <tr>

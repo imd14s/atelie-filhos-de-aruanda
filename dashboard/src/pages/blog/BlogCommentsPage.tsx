@@ -140,7 +140,7 @@ export function BlogCommentsPage() {
   };
 
   return (
-    <div className="flex min-h-[calc(100dvh-5rem)] flex-col bg-gray-50 md:-m-6 md:h-[calc(100vh-80px)]">
+    <div className="flex min-h-[calc(100dvh-5rem)] flex-col bg-gray-50 md:-m-6 md:h-[calc(100dvh-80px)]">
       {/* Header com Tabs */}
       <div className="bg-white border-b border-gray-200 px-4 py-4 sm:px-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
