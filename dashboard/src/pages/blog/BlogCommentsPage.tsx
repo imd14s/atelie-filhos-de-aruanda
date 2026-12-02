@@ -171,7 +171,7 @@ export function BlogCommentsPage() {
 
       <div className="flex flex-1 overflow-hidden">
         {/* Lado Esquerdo: Lista */}
-        <div className={`w-full md:block md:w-1/3 lg:w-1/4 border-r border-gray-200 bg-white flex flex-col h-full overflow-hidden ${selectedComment ? 'hidden' : 'flex'}`}>
+        <div className={`w-full md:flex md:w-1/3 lg:w-1/4 border-r border-gray-200 bg-white flex-col h-full overflow-hidden ${selectedComment ? 'hidden' : 'flex'}`}>
           <div className="p-4 border-b border-gray-100 bg-gray-50/50">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
