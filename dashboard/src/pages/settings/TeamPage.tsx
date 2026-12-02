@@ -85,7 +85,7 @@ export function TeamPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 data-testid="team-title" className="text-2xl font-bold text-gray-800">Equipe</h1>
                     <p className="text-gray-500">Gerencie quem tem acesso à loja</p>
@@ -93,7 +93,7 @@ export function TeamPage() {
 <button
   name="add-member"
   onClick={() => { setIsEditMode(false); setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE', cellphone: '', birthDate: '', gender: '' }); setIsModalOpen(true); }}
-  className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
+  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-white transition hover:bg-indigo-700 sm:w-auto"
 >
   <UserPlus size={20} />
   Convidar Membro
@@ -104,7 +104,8 @@ export function TeamPage() {
                 {loading ? (
                     <div className="p-8 text-center text-gray-500">Carregando equipe...</div>
                 ) : (
-                    <table className="w-full text-left">
+                    <div className="overflow-x-auto">
+                    <table className="w-full min-w-[640px] text-left">
                         <thead className="bg-gray-50 border-b">
                             <tr>
                                 <th className="p-4 text-sm font-semibold text-gray-600">Nome</th>
@@ -147,16 +148,18 @@ export function TeamPage() {
   <button
     name="edit-member"
     onClick={() => handleEdit(user)}
-    className="text-gray-400 hover:text-indigo-600 mx-2 transition lucide-edit"
+    className="inline-flex h-11 w-11 items-center justify-center text-gray-400 hover:text-indigo-600 transition lucide-edit"
     data-testid="edit-member"
+    aria-label={`Editar ${user.name}`}
   >
     <Edit size={18} className="lucide lucide-edit" />
   </button>
   <button
     name="delete-member"
     onClick={() => handleDelete(user.id)}
-    className="text-gray-400 hover:text-red-600 transition lucide-trash"
+    className="inline-flex h-11 w-11 items-center justify-center text-gray-400 hover:text-red-600 transition lucide-trash"
     data-testid="delete-member"
+    aria-label={`Remover ${user.name}`}
   >
     <Trash2 size={18} className="lucide lucide-trash" />
   </button>
@@ -166,12 +169,13 @@ export function TeamPage() {
                             )}
                         </tbody>
                     </table>
+                    </div>
                 )}
             </div>
 
             {isModalOpen && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white p-6 rounded-lg shadow-lg w-96">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                    <div className="max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-md overflow-y-auto rounded-lg bg-white p-4 shadow-lg sm:p-6">
                         <h2 className="text-xl font-bold mb-4">{isEditMode ? 'Editar Membro' : 'Adicionar Membro'}</h2>
                         <form onSubmit={handleSubmit} className="space-y-4">
       <div>
@@ -267,19 +271,19 @@ export function TeamPage() {
           <option value="ADMIN">Administrador</option>
         </select>
       </div>
-                            <div className="flex justify-end gap-2 mt-4">
+                            <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
 <button
   type="button"
   name="cancel"
   onClick={() => setIsModalOpen(false)}
-  className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
+  className="min-h-11 rounded px-4 py-2 text-gray-600 hover:bg-gray-100"
 >
   Cancelar
 </button>
 <button
   type="submit"
   name="submit"
-  className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700"
+  className="min-h-11 rounded bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
 >
   {isEditMode ? 'Atualizar' : 'Salvar'}
 </button>
