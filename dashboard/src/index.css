@@ -3,11 +3,21 @@
 @tailwind utilities;
 
 @layer base {
-  html, body {
-    @apply bg-gray-50 text-gray-900 antialiased overflow-hidden h-screen;
+  html, body, #root {
     height: 100%;
+  }
+
+  body {
+    @apply bg-gray-50 text-gray-900 antialiased;
     margin: 0;
     padding: 0;
+    overflow: hidden;
+  }
+
+  @media (max-width: 767px) {
+    input, select, textarea {
+      font-size: 16px;
+    }
   }
 }
 
