@@ -43,3 +43,9 @@ Corrigir os principais problemas de usabilidade mobile no Dashboard Admin, prior
 - `cd dashboard; npm run typecheck`
 - `cd dashboard; npm run lint`
 - `cd dashboard; npx jest --runInBand <testes impactados>`
+
+## Status
+- Fase 1 implementada em `dev` com commits atômicos.
+- `typecheck` e `lint` limpos.
+- Testes impactados (Produtos, Destaques da Home, Cupons, Dashboard, Pedidos) executados: 5 suítes / 39 testes verdes.
+- Pendente Fase 2: demais telas, revisão ampla de inputs/tipografia e validação visual em 320px/375px.
