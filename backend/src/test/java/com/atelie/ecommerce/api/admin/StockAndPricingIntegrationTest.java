@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -26,6 +27,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.atelie.ecommerce.infrastructure.persistence.finance.JpaPricingRecipeRepository;
+import com.atelie.ecommerce.infrastructure.persistence.finance.JpaPricingSettingsRepository;
+import com.atelie.ecommerce.infrastructure.persistence.finance.JpaSalesChannelRepository;
 import com.atelie.ecommerce.infrastructure.persistence.finance.JpaStockItemRepository;
 import com.atelie.ecommerce.infrastructure.persistence.finance.JpaStockMovementRepository;
 import com.atelie.ecommerce.infrastructure.persistence.finance.JpaSupplyRepository;
@@ -33,7 +36,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * Testes de integração para insumos, fichas de precificação e estoque avulso.
+ * Testes de integração para insumos, fichas de precificação, taxas da empresa,
+ * canais de venda e estoque avulso.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -51,6 +55,12 @@ class StockAndPricingIntegrationTest {
 	private JpaPricingRecipeRepository recipeRepository;
 
 	@Autowired
+	private JpaPricingSettingsRepository pricingSettingsRepository;
+
+	@Autowired
+	private JpaSalesChannelRepository salesChannelRepository;
+
+	@Autowired
 	private JpaSupplyRepository supplyRepository;
 
 	@Autowired
@@ -60,11 +70,15 @@ class StockAndPricingIntegrationTest {
 	private JpaStockItemRepository stockItemRepository;
 
 	/**
-	 * Limpa as tabelas da Frente 4 antes de cada cenário.
+	 * Limpa as tabelas da Frente 4 antes de cada cenário, inclusive as taxas da
+	 * empresa e os canais de venda, para que cada cenário comece com a
+	 * configuração inicial da planilha.
 	 */
 	@BeforeEach
 	void setUp() {
 		recipeRepository.deleteAll();
+		salesChannelRepository.deleteAll();
+		pricingSettingsRepository.deleteAll();
 		supplyRepository.deleteAll();
 		stockMovementRepository.deleteAll();
 		stockItemRepository.deleteAll();
@@ -95,10 +109,6 @@ class StockAndPricingIntegrationTest {
 				Map.entry("laborCost", new BigDecimal("1.00")),
 				Map.entry("fixedCost", new BigDecimal("0.60")),
 				Map.entry("packagingCost", new BigDecimal("1.20")),
-				Map.entry("siteCost", new BigDecimal("1.20")),
-				Map.entry("taxPercent", new BigDecimal("0.05")),
-				Map.entry("platformFeePercent", new BigDecimal("0.05")),
-				Map.entry("lossPercent", new BigDecimal("0.03")),
 				Map.entry("items", List.of(Map.of("supplyId", supplyId, "quantity", new BigDecimal("100")))));
 
 		mockMvc.perform(post("/api/admin/finance/recipes/simulate")
@@ -123,12 +133,20 @@ class StockAndPricingIntegrationTest {
 	@Test
 	@DisplayName("Rejeita denominador inválido na simulação de preço sugerido com HTTP 400")
 	void simulateRecipe_WithInvalidDenominator_ShouldReturn400() throws Exception {
+		mockMvc.perform(put("/api/admin/finance/pricing-settings")
+				.with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(Map.of(
+						"defaultMarginPercent", new BigDecimal("0.90"),
+						"taxPercent", new BigDecimal("0.10"),
+						"siteCost", new BigDecimal("1.20"),
+						"paymentFeePercent", new BigDecimal("0.05"),
+						"lossPercent", BigDecimal.ZERO))))
+				.andExpect(status().isOk());
+
 		Map<String, Object> invalidPayload = Map.of(
 				"name", "Margem Invalida",
 				"marginPercent", new BigDecimal("0.90"),
-				"taxPercent", new BigDecimal("0.10"),
-				"platformFeePercent", new BigDecimal("0.05"),
-				"lossPercent", BigDecimal.ZERO,
 				"items", List.of());
 
 		mockMvc.perform(post("/api/admin/finance/recipes/simulate")
@@ -136,6 +154,125 @@ class StockAndPricingIntegrationTest {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(invalidPayload)))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	@DisplayName("Cadastra, atualiza e exclui canal de venda com as taxas praticadas")
+	void salesChannels_ShouldSupportCrudWithFees() throws Exception {
+		Map<String, Object> channelPayload = Map.of(
+				"name", "Mercado Livre",
+				"active", true,
+				"notes", "Comissão da plataforma",
+				"fees", List.of(Map.of(
+						"description", "Comissão",
+						"feeType", "PERCENT",
+						"percent", new BigDecimal("0.13"))));
+
+		MvcResult createResult = mockMvc.perform(post("/api/admin/finance/sales-channels")
+				.with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(channelPayload)))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.name", is("Mercado Livre")))
+				.andExpect(jsonPath("$.active", is(true)))
+				.andExpect(jsonPath("$.fees", hasSize(1)))
+				.andExpect(jsonPath("$.fees[0].description", is("Comissão")))
+				.andExpect(jsonPath("$.fees[0].percent", is(0.13)))
+				.andExpect(jsonPath("$.totalPercentFees", is(0.13)))
+				.andExpect(jsonPath("$.totalFixedFees", is(0)))
+				.andReturn();
+
+		String channelId = objectMapper.readTree(createResult.getResponse().getContentAsString()).get("id").asText();
+
+		mockMvc.perform(get("/api/admin/finance/sales-channels"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(1)));
+
+		mockMvc.perform(put("/api/admin/finance/sales-channels/" + channelId)
+				.with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(Map.of(
+						"name", "Mercado Livre",
+						"active", false,
+						"fees", List.of(
+								Map.of("description", "Comissão", "feeType", "PERCENT",
+										"percent", new BigDecimal("0.13")),
+								Map.of("description", "Taxa fixa", "feeType", "FIXED",
+										"amount", new BigDecimal("1.50")))))))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.active", is(false)))
+				.andExpect(jsonPath("$.fees", hasSize(2)))
+				.andExpect(jsonPath("$.totalFixedFees", is(1.5)));
+
+		mockMvc.perform(delete("/api/admin/finance/sales-channels/" + channelId).with(csrf()))
+				.andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/api/admin/finance/sales-channels"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(0)));
+	}
+
+	@Test
+	@DisplayName("Sugere preço de venda por canal considerando as taxas cadastradas")
+	void simulateRecipe_WithActiveChannel_ShouldSuggestPricePerChannel() throws Exception {
+		mockMvc.perform(post("/api/admin/finance/sales-channels")
+				.with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(Map.of(
+						"name", "Mercado Livre",
+						"active", true,
+						"fees", List.of(Map.of(
+								"description", "Comissão",
+								"feeType", "PERCENT",
+								"percent", new BigDecimal("0.13")))))))
+				.andExpect(status().isCreated());
+
+		mockMvc.perform(post("/api/admin/finance/recipes/simulate")
+				.with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(Map.of(
+						"name", "Sabonete Teste",
+						"marginPercent", new BigDecimal("0.50"),
+						"laborCost", new BigDecimal("1.00"),
+						"fixedCost", new BigDecimal("0.60"),
+						"packagingCost", new BigDecimal("1.20"),
+						"items", List.of()))))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.suggestedPrice", is(10.81)))
+				.andExpect(jsonPath("$.channelSuggestions", hasSize(1)))
+				.andExpect(jsonPath("$.channelSuggestions[0].channelName", is("Mercado Livre")))
+				.andExpect(jsonPath("$.channelSuggestions[0].suggestedPrice", is(16.67)))
+				.andExpect(jsonPath("$.channelSuggestions[0].netRevenue", is(14.50)));
+	}
+
+	@Test
+	@DisplayName("Lê e atualiza as taxas fixas da empresa usadas na precificação")
+	void pricingSettings_ShouldExposeCompanyRates() throws Exception {
+		mockMvc.perform(get("/api/admin/finance/pricing-settings"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.defaultMarginPercent", is(0.50)))
+				.andExpect(jsonPath("$.taxPercent", is(0.05)))
+				.andExpect(jsonPath("$.siteCost", is(1.20)))
+				.andExpect(jsonPath("$.paymentFeePercent", is(0.05)))
+				.andExpect(jsonPath("$.lossPercent", is(0.03)));
+
+		mockMvc.perform(put("/api/admin/finance/pricing-settings")
+				.with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(Map.of(
+						"defaultMarginPercent", new BigDecimal("0.40"),
+						"taxPercent", new BigDecimal("0.06"),
+						"siteCost", new BigDecimal("1.50"),
+						"paymentFeePercent", new BigDecimal("0.04"),
+						"lossPercent", new BigDecimal("0.02")))))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.defaultMarginPercent", is(0.40)))
+				.andExpect(jsonPath("$.taxPercent", is(0.06)))
+				.andExpect(jsonPath("$.siteCost", is(1.50)));
+
+		mockMvc.perform(get("/api/admin/finance/pricing-settings"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.siteCost", is(1.50)));
 	}
 
 	@Test
@@ -208,5 +345,7 @@ class StockAndPricingIntegrationTest {
 		mockMvc.perform(get("/api/admin/finance/supplies")).andExpect(status().isForbidden());
 		mockMvc.perform(get("/api/admin/finance/recipes")).andExpect(status().isForbidden());
 		mockMvc.perform(get("/api/admin/finance/stock-items")).andExpect(status().isForbidden());
+		mockMvc.perform(get("/api/admin/finance/sales-channels")).andExpect(status().isForbidden());
+		mockMvc.perform(get("/api/admin/finance/pricing-settings")).andExpect(status().isForbidden());
 	}
 }

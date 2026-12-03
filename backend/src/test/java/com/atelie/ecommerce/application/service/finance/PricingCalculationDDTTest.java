@@ -18,6 +18,12 @@ import com.atelie.ecommerce.domain.finance.model.PricingCalculator;
 /**
  * Testes orientados a dados para validação da precificação e custo de insumos
  * com base nos oráculos da planilha controle_de_estoque.xlsx.
+ *
+ * <p>
+ * A ficha carrega apenas o custo de produção (insumos, mão de obra, custo fixo
+ * e embalagem). Os percentuais de impostos, taxa de pagamento e perda são as
+ * taxas fixas da empresa e o custo do site é cobrado por venda.
+ * </p>
  */
 class PricingCalculationDDTTest {
 
@@ -36,9 +42,9 @@ class PricingCalculationDDTTest {
 	@MethodSource("recipeOracleScenarios")
 	@DisplayName("DDT: preço sugerido reproduz exatamente as fichas da planilha")
 	void calculate_ShouldMatchSpreadsheetOracles(RecipeOracleScenario scenario) {
-		PricingCalculator.PricingSummaryResult result = PricingCalculator.calculate(scenario.itemCosts(),
+		PricingCalculator.PricingSummaryResult result = PricingCalculator.summarize(scenario.itemCosts(),
 				scenario.laborCost(), scenario.fixedCost(), scenario.packagingCost(), scenario.siteCost(),
-				scenario.marginPercent(), scenario.taxPercent(), scenario.platformFeePercent(),
+				scenario.marginPercent(), scenario.taxPercent(), scenario.paymentFeePercent(),
 				scenario.lossPercent());
 
 		assertEquals(0, scenario.expectedSuggestedPrice().compareTo(result.suggestedPrice()),
@@ -47,11 +53,27 @@ class PricingCalculationDDTTest {
 		assertEquals(2, result.suggestedPrice().scale());
 	}
 
+	@ParameterizedTest
+	@MethodSource("recipeOracleScenarios")
+	@DisplayName("DDT: custo de produção soma insumos, mão de obra, custo fixo e embalagem")
+	void calculateProductionCost_ShouldSumProductionInputs(RecipeOracleScenario scenario) {
+		BigDecimal productionCost = PricingCalculator.calculateProductionCost(scenario.itemCosts(),
+				scenario.laborCost(), scenario.fixedCost(), scenario.packagingCost());
+
+		BigDecimal expected = scenario.itemCosts().stream().reduce(BigDecimal.ZERO, BigDecimal::add)
+				.add(scenario.laborCost())
+				.add(scenario.fixedCost())
+				.add(scenario.packagingCost());
+
+		assertEquals(0, expected.compareTo(productionCost),
+				scenario.scenarioId() + " - esperado " + expected + " mas foi " + productionCost);
+	}
+
 	@Test
 	@DisplayName("Rejeita denominador zero ou negativo na fórmula de precificação")
 	void calculate_WhenVariableRateReachesOrExceedsOne_ShouldThrow() {
 		assertThrows(IllegalArgumentException.class,
-				() -> PricingCalculator.calculate(List.of(new BigDecimal("10.00")), BigDecimal.ONE,
+				() -> PricingCalculator.summarize(List.of(new BigDecimal("10.00")), BigDecimal.ONE,
 						BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("0.80"),
 						new BigDecimal("0.10"), new BigDecimal("0.05"), new BigDecimal("0.05")));
 	}
@@ -144,18 +166,18 @@ class PricingCalculationDDTTest {
 	 * @param scenarioId             identificador do produto na planilha
 	 * @param itemCosts              custos dos insumos usados
 	 * @param laborCost              custo de mão de obra
-	 * @param fixedCost              custo fixo
+	 * @param fixedCost              custo fixo rateado
 	 * @param packagingCost          custo de embalagem
-	 * @param siteCost               custo do site
+	 * @param siteCost               custo do site (taxa fixa da empresa)
 	 * @param marginPercent          margem desejada
-	 * @param taxPercent             impostos
-	 * @param platformFeePercent     taxa de pagamento
-	 * @param lossPercent            perda e devolução
+	 * @param taxPercent             impostos da empresa
+	 * @param paymentFeePercent      taxa de pagamento da empresa
+	 * @param lossPercent            perda e devolução da empresa
 	 * @param expectedSuggestedPrice preço sugerido esperado
 	 */
 	record RecipeOracleScenario(String scenarioId, List<BigDecimal> itemCosts, BigDecimal laborCost,
 			BigDecimal fixedCost, BigDecimal packagingCost, BigDecimal siteCost, BigDecimal marginPercent,
-			BigDecimal taxPercent, BigDecimal platformFeePercent, BigDecimal lossPercent,
+			BigDecimal taxPercent, BigDecimal paymentFeePercent, BigDecimal lossPercent,
 			BigDecimal expectedSuggestedPrice) {
 	}
 }
