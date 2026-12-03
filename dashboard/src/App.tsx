@@ -44,6 +44,7 @@ import { BlogCommentsPage } from './pages/blog/BlogCommentsPage';
 import { StaffNotificationsPage } from './pages/settings/StaffNotificationsPage';
 import { AffiliatesPage } from './pages/affiliates/AffiliatesPage';
 import { AffiliateDetailPage } from './pages/affiliates/AffiliateDetailPage';
+import { FinancePage } from './pages/finance/FinancePage';
 
 const PrivateRoute = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -71,6 +72,9 @@ return (
 
         {/* Pedidos */}
         <Route path="/orders" element={<OrdersPage />} />
+
+        {/* Financeiro */}
+        <Route path="/financeiro" element={<FinancePage />} />
 
   {/* Marketing */}
   <Route path="/marketing/coupons" element={<CouponList />} />

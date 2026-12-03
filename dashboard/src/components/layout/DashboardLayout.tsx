@@ -8,7 +8,7 @@ const {
 LayoutDashboard, ShoppingBag, Settings, LogOut, Package,
 Zap, Users, Shield, Truck, CreditCard, Ticket, Mail, FileText,
 ChevronDown, ChevronRight, Star, Tag, Plug, Repeat, Menu, X, Bell,
-TrendingUp, BookOpen, MessageSquare, Users2
+TrendingUp, BookOpen, MessageSquare, Users2, Wallet
 } = Icons;
 
 
@@ -26,6 +26,7 @@ export function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
     'Produtos': true,
+    'Financeiro': true,
     'Configurações': true,
     'Marketing': true,
     'Assinaturas': true
@@ -55,6 +56,13 @@ export function DashboardLayout() {
   const navItems: NavItem[] = [
     { icon: LayoutDashboard, label: 'Resumo', path: '/' },
     { icon: ShoppingBag, label: 'Pedidos', path: '/orders' },
+    {
+      icon: Wallet,
+      label: 'Financeiro',
+      children: [
+        { icon: Wallet, label: 'Financeiro', path: '/financeiro' }
+      ]
+    },
     { icon: Mail, label: 'Mensagens', path: '/messages' },
     {
       icon: Package,
