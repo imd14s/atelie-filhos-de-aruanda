@@ -47,6 +47,8 @@ O componente pai de todas as páginas privadas (`src/components/layout/Dashboard
 
 ### 🛒 4.1 Catálogo & Vendas
 - **Produtos (`/products`)**: Listagem com filtros avançados e gestão de variantes.
+  - **Mobile**: cartões (`ProductListCard`) com miniatura de 40×40, saldos, preço e ações; carregamento incremental por botão "Carregar mais produtos".
+  - **Ordenação por estoque**: aplicada no painel sobre os itens carregados (o estoque agregado do produto é fórmula no banco e não é ordenável pelo backend).
 - **Pedidos (`/orders`)**: Monitoramento de vendas em tempo real e atualização de status (PENDING -> PAID -> SHIPPED).
 - **Categorias (`/categories`)**: Organização hierárquica do catálogo.
 

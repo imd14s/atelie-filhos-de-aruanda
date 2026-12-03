@@ -4,6 +4,35 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix + UX - Imagem gigante nos cartões de produto no mobile e falhas da listagem (2026-12-03)
+
+- **Problema Identificado:** em `/products` (painel) a miniatura do produto ocupava a tela inteira
+  no celular. A revisão da página revelou outras falhas: a ordenação por estoque não fazia nada,
+  o mobile parava na primeira página (sem "carregar mais"), os selects usavam fonte de 14px
+  (zoom automático no iOS), o cartão com variante pai órfã não reagia ao toque e o título usava
+  `style` inline.
+- **Causa Raiz:** o slot de ícone do `MobileCard` não tinha tamanho fixo (`p-2` sem `h/w`) e a
+  imagem usava `w-full h-full`: o navegador resolveria a dependência circular usando o tamanho
+  intrínseco da foto, esticando-a. A ordenação por estoque existia no estado e no seletor, mas
+  nunca era aplicada em `displayProducts`. O scroll infinito estava ligado apenas ao `onScroll`
+  da tabela do desktop, invisível no mobile.
+- **Correção:** `MobileCard` passou a ter slot fixo de 40×40 (`flex h-10 w-10 items-center
+  justify-center overflow-hidden`), a miniatura do produto usa `object-cover` com `width/height`
+  40 e o `alt` descritivo; a ordenação por estoque foi implementada no painel (cópia da lista,
+  sem mutar a original); o mobile ganhou o botão "Carregar mais produtos"; selects e busca
+  passaram a ter `min-h-[44px]` e fonte ≥16px no mobile; o cartão com erro de integridade
+  passou a oferecer "Corrigir" (vai para a edição) em vez de uma ação sem efeito; o `style`
+  inline do título virou classe `max-w-[250px]`.
+- **Validação:** `npm run typecheck`, `npm run lint`, 484 testes do dashboard (58 suítes, com
+  novo `ProductListCard.test.tsx`) e `npm run build` verdes; servidor de desenvolvimento
+  validado no WSL (Ubuntu) e o build validado no Windows.
+- **Lição:** imagem dentro de slot flexível precisa de caixa fixa no container (o `w-full` no
+  filho não dimensiona o pai). Controles de ordenação/filtro só existem para o usuário se
+  houverem no efeito de renderização que os consome. Componentes compartilhados (`MobileCard`)
+  devem ter dimensões de imagem fixas para não quebrar em qualquer página.
+
+---
+
 ## Feature - Financeiro, Estoque, Precificação e Insumos (2026-12-03)
 
 ### Objetivo

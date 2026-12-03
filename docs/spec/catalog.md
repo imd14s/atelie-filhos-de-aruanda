@@ -267,6 +267,16 @@ sequenceDiagram
 
 - **ProductForm**: Formulário completo de produto com VariantsManager e MediaGallery
 - **ProductsPage**: Listagem de produtos com ações (edit, delete, toggle)
+  - **Desktop**: tabela com rolagem horizontal mínima, clique na imagem abre a galeria e as
+    linhas abrem a página de variantes do produto.
+  - **Mobile (< 768px)**: cartões com miniatura fixa de 40×40 (`object-cover`), preço, número
+    de variantes e saldos; sem rolagem lateral e sem duplicação de conteúdo para leitores de tela.
+  - **Filtros**: busca por nome, filtro de estoque (todos/sem estoque/estoque baixo < 10) e
+    ordenação por estoque (crescente/decrescente) aplicada no painel sobre os itens carregados.
+  - **Paginação**: no desktop a rolagem infinita carrega a próxima página ao chegar ao fim da
+    tabela; no mobile existe o botão "Carregar mais produtos" (mesma fonte de dados).
+  - **Integridade**: produto com variante pai órfã é sinalizado como erro e o cartão passa a
+    oferecer a ação "Corrigir" (leva à edição) em vez de abrir as variantes.
 - **CategoriesPage**: CRUD de categorias
 
 ## Security Considerations
