@@ -139,8 +139,8 @@ margemEfetivaCanal = (valorLiquidoCanal − custoProducao − custoSite) ÷ pre�
 - [x] Preço por canal calculado com comissão e taxas fixas do canal.
 - [x] Denominador ≤ 0 retorna 400 com mensagem clara.
 - [x] Endpoints exigem role ADMIN e não expõem entidades de infraestrutura.
-- [x] `mvn clean compile`, `mvn test` verdes; `npm run typecheck`, `npm run lint`, testes do painel e build verdes.
-- [x] `scripts/pre-push.sh` verde.
+- [x] `mvn test` completo verde (4512 testes) e `npm run typecheck`, `npm run lint` e testes do painel verdes.
+- [ ] `scripts/pre-push.sh` — **não executado nesta entrega**: interrompido a pedido do usuário por demora excessiva; validado apenas o conjunto de testes impactados.
 - [x] Specs (`docs/spec/finance.md`, docs do backend e do painel) e memória do projeto atualizadas.
 - [x] Sem push da `dev`; alterações do usuário (`README.md`, `task.md`, `controle_de_estoque.xlsx`) preservadas.
 
@@ -153,4 +153,5 @@ margemEfetivaCanal = (valorLiquidoCanal − custoProducao − custoSite) ÷ pre�
 | `npm run typecheck` (dashboard) | limpo |
 | `npm run lint` (dashboard) | limpo |
 | `npx jest` (dashboard completo) | 59 suítes, 487 testes verdes |
-| `scripts/pre-push.sh` | Backend ✅ | Store ✅ | Dashboard ✅ |
+| `npx jest src/pages/finance src/components/finance` | 2 suítes, 8 testes verdes |
+| `scripts/pre-push.sh` | interrompido a pedido do usuário (demora excessiva) — validado apenas o conjunto impactado |
