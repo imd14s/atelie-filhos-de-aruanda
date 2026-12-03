@@ -1,6 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnalyticsService } from '../../services/AnalyticsService';
+import { FinanceService } from '../../services/FinanceService';
+import type { FinanceSummary } from '../../types/finance';
+import { FinanceSummarySection } from '../../components/finance/FinanceSummarySection';
 import { fmt, fmtNum } from '../../utils/formatters';
 import type {
     RetentionMetrics,
@@ -79,6 +82,7 @@ export const DashboardHome = () => {
     const [performance, setPerformance] = useState<PerformanceMetrics | null>(null);
     const [productPerformance, setProductPerformance] = useState<ProductPerformance[]>([]);
     const [demographics, setDemographics] = useState<DemographicMetrics | null>(null);
+    const [financeSummary, setFinanceSummary] = useState<FinanceSummary | null>(null);
     const [loading, setLoading] = useState(true);
     const [period, setPeriod] = useState<'7d' | '30d' | '90d'>('30d');
 
@@ -96,13 +100,14 @@ export const DashboardHome = () => {
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            const [dashData, funnelData, retentionData, perfData, prodPerf, demoData] = await Promise.all([
+            const [dashData, funnelData, retentionData, perfData, prodPerf, demoData, financeData] = await Promise.all([
                 AnalyticsService.getDashboardMetrics(period),
                 AnalyticsService.getFunnelMetrics(period).catch(() => null),
                 AnalyticsService.getRetentionMetrics().catch(() => null),
                 AnalyticsService.getPerformanceMetrics().catch(() => null),
                 AnalyticsService.getProductPerformance(period).catch(() => []),
                 AnalyticsService.getDemographics().catch(() => null),
+                FinanceService.getSummary(period).catch(() => null),
             ]);
             setMetrics(dashData);
             setFunnel(funnelData);
@@ -110,6 +115,7 @@ export const DashboardHome = () => {
             setPerformance(perfData);
             setProductPerformance(prodPerf);
             setDemographics(demoData);
+            setFinanceSummary(financeData);
         } catch (error) {
             console.error('Erro ao carregar métricas', error);
         } finally {
@@ -262,6 +268,31 @@ export const DashboardHome = () => {
                             </div>
                         ))}
                     </div>
+
+                    {/* Bloco Financeiro consolidado (Site + Vendas Manuais - Despesas) */}
+                    {financeSummary && (
+                        <section aria-label="Resumo financeiro" className="space-y-4">
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <h2 className="text-lg font-bold text-gray-800">Controle Financeiro</h2>
+                                    <p className="text-xs text-gray-500">
+                                        VGV consolidado (site + manual), lucro estimado, despesas e resultado no período
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => navigate('/financeiro')}
+                                    className="min-h-[44px] self-start rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 sm:self-auto"
+                                >
+                                    Abrir módulo financeiro
+                                </button>
+                            </div>
+                            <FinanceSummarySection
+                                summary={financeSummary}
+                                onConfigureSiteMargin={() => navigate('/financeiro')}
+                            />
+                        </section>
+                    )}
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         {/* Main Charts */}
