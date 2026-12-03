@@ -22,7 +22,13 @@ import com.atelie.ecommerce.infrastructure.persistence.finance.entity.PricingRec
 import com.atelie.ecommerce.infrastructure.persistence.finance.entity.SupplyEntity;
 
 /**
- * Adaptador JPA para fichas de precificação e seus insumos vinculados.
+ * Adaptador JPA para persistência de fichas de precificação e seus insumos vinculados.
+ *
+ * <p>
+ * A ficha guarda apenas o custo de produção do produto. O preço é calculado na
+ * camada de aplicação, que combina o custo de produção com as taxas da empresa
+ * e as taxas dos canais de venda.
+ * </p>
  */
 @Component
 @RequiredArgsConstructor
@@ -55,10 +61,6 @@ public class PricingRecipePersistenceAdapter implements PricingRecipeGateway {
 		entity.setLaborCost(recipe.laborCost());
 		entity.setFixedCost(recipe.fixedCost());
 		entity.setPackagingCost(recipe.packagingCost());
-		entity.setSiteCost(recipe.siteCost());
-		entity.setTaxPercent(recipe.taxPercent());
-		entity.setPlatformFeePercent(recipe.platformFeePercent());
-		entity.setLossPercent(recipe.lossPercent());
 		entity.setNotes(recipe.notes());
 
 		entity.getItems().clear();
@@ -84,14 +86,14 @@ public class PricingRecipePersistenceAdapter implements PricingRecipeGateway {
 	}
 
 	/**
-	 * Converte uma ficha persistida para o modelo de domínio recalculando os totais.
+	 * Converte uma ficha persistida para o modelo de domínio com os insumos resolvidos.
 	 *
 	 * @param entity entidade JPA carregada
 	 * @return modelo de domínio da ficha
 	 */
 	private PricingRecipe toDomain(PricingRecipeEntity entity) {
 		List<PricingRecipeItem> domainItems = new ArrayList<>();
-		List<BigDecimal> rawCosts = new ArrayList<>();
+		BigDecimal suppliesCost = BigDecimal.ZERO;
 
 		for (PricingRecipeItemEntity itemEntity : entity.getItems()) {
 			SupplyEntity supplyEntity = itemEntity.getSupply();
@@ -99,22 +101,15 @@ public class PricingRecipePersistenceAdapter implements PricingRecipeGateway {
 					supplyEntity.getPackageQuantity());
 			BigDecimal itemCost = PricingCalculator.calculateItemCost(supplyEntity.getPackagePrice(),
 					supplyEntity.getPackageQuantity(), itemEntity.getQuantity());
-			rawCosts.add(itemCost);
+			suppliesCost = suppliesCost.add(itemCost);
 			domainItems.add(new PricingRecipeItem(itemEntity.getItemId(), supplyEntity.getSupplyId(),
 					supplyEntity.getName(), supplyEntity.getUnit(), unitCost.setScale(4, RoundingMode.HALF_UP),
-					itemEntity.getQuantity(), itemCost.setScale(2, RoundingMode.HALF_UP)));
+					itemEntity.getQuantity(), itemCost));
 		}
-
-		PricingCalculator.PricingSummaryResult calculated = PricingCalculator.calculate(rawCosts,
-				entity.getLaborCost(), entity.getFixedCost(), entity.getPackagingCost(), entity.getSiteCost(),
-				entity.getMarginPercent(), entity.getTaxPercent(), entity.getPlatformFeePercent(),
-				entity.getLossPercent());
 
 		return new PricingRecipe(entity.getRecipeId(), entity.getName(), entity.getProductVariantId(),
 				entity.getMarginPercent(), entity.getLaborCost(), entity.getFixedCost(), entity.getPackagingCost(),
-				entity.getSiteCost(), entity.getTaxPercent(), entity.getPlatformFeePercent(),
-				entity.getLossPercent(), entity.getNotes(), domainItems, calculated.suppliesCost(),
-				calculated.directCostsTotal(), calculated.variableRateTotal(), calculated.suggestedPrice(),
-				entity.getCreatedAt(), entity.getUpdatedAt());
+				entity.getNotes(), domainItems, suppliesCost.setScale(2, RoundingMode.HALF_UP), null, null,
+				List.of(), entity.getCreatedAt(), entity.getUpdatedAt());
 	}
 }

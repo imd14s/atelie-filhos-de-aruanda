@@ -46,18 +46,6 @@ public class PricingRecipeEntity {
 	@Column(name = "packaging_cost", nullable = false, precision = 12, scale = 2)
 	private BigDecimal packagingCost;
 
-	@Column(name = "site_cost", nullable = false, precision = 12, scale = 2)
-	private BigDecimal siteCost;
-
-	@Column(name = "tax_percent", nullable = false, precision = 5, scale = 4)
-	private BigDecimal taxPercent;
-
-	@Column(name = "platform_fee_percent", nullable = false, precision = 5, scale = 4)
-	private BigDecimal platformFeePercent;
-
-	@Column(name = "loss_percent", nullable = false, precision = 5, scale = 4)
-	private BigDecimal lossPercent;
-
 	@Column(name = "notes", length = 500)
 	private String notes;
 
@@ -147,38 +135,6 @@ public class PricingRecipeEntity {
 
 	public void setPackagingCost(BigDecimal packagingCost) {
 		this.packagingCost = packagingCost;
-	}
-
-	public BigDecimal getSiteCost() {
-		return siteCost;
-	}
-
-	public void setSiteCost(BigDecimal siteCost) {
-		this.siteCost = siteCost;
-	}
-
-	public BigDecimal getTaxPercent() {
-		return taxPercent;
-	}
-
-	public void setTaxPercent(BigDecimal taxPercent) {
-		this.taxPercent = taxPercent;
-	}
-
-	public BigDecimal getPlatformFeePercent() {
-		return platformFeePercent;
-	}
-
-	public void setPlatformFeePercent(BigDecimal platformFeePercent) {
-		this.platformFeePercent = platformFeePercent;
-	}
-
-	public BigDecimal getLossPercent() {
-		return lossPercent;
-	}
-
-	public void setLossPercent(BigDecimal lossPercent) {
-		this.lossPercent = lossPercent;
 	}
 
 	public String getNotes() {

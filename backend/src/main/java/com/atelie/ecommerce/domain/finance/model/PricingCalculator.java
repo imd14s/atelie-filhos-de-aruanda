@@ -7,14 +7,20 @@ import java.util.List;
 import com.atelie.ecommerce.domain.exception.InvalidPricingException;
 
 /**
- * Calculadora pura de custos de insumos e preço sugerido de venda.
+ * Calculadora pura de custos de produção e preços de venda sugeridos.
  *
  * <p>
- * Reproduz exatamente a fórmula da planilha de precificação: divide os custos
- * diretos totais (insumos + mão de obra + fixos + embalagem + site) por
- * {@code 1 - (margem + impostos + taxa de plataforma + perda)}, usando
- * precisão intermediária de 10 casas e arredondamento {@code HALF_UP} para
- * duas casas no preço sugerido final.
+ * A precificação separa o que é custo do produto do que é taxa da empresa e
+ * taxa do canal de venda. O custo de produção soma insumos, mão de obra, custo
+ * fixo rateado e embalagem. O preço base soma o custo do site da empresa e
+ * divide pelo que sobra da taxa variável (margem, impostos, taxa de pagamento
+ * e perda). Para cada canal de venda, as taxas percentuais do canal entram na
+ * taxa variável e as taxas fixas entram como custo adicional por venda.
+ * </p>
+ *
+ * <p>
+ * O preço base reproduz exatamente a fórmula da planilha de controle e as
+ * sugestões por canal aplicam as mesmas taxas sobre o mesmo custo.
  * </p>
  */
 public final class PricingCalculator {
@@ -57,22 +63,16 @@ public final class PricingCalculator {
 	}
 
 	/**
-	 * Consolida custos diretos, taxas percentuais e preço sugerido de uma ficha.
+	 * Calcula o custo de produção da ficha (insumos, mão de obra, custo fixo e embalagem).
 	 *
-	 * @param itemCosts          custos parciais de cada insumo usado
-	 * @param laborCost          custo unitário de mão de obra
-	 * @param fixedCost          rateio de custos fixos
-	 * @param packagingCost      custo de embalagem
-	 * @param siteCost           custo de operação do site
-	 * @param marginPercent      margem desejada em fração (0 a 1)
-	 * @param taxPercent         impostos em fração (0 a 1)
-	 * @param platformFeePercent taxas de pagamento/plataforma em fração (0 a 1)
-	 * @param lossPercent        perda e devolução em fração (0 a 1)
-	 * @return resumo calculado com preço sugerido arredondado em duas casas
+	 * @param itemCosts     custos parciais de cada insumo usado
+	 * @param laborCost     custo unitário de mão de obra
+	 * @param fixedCost     rateio de custos fixos (aluguel, energia, internet)
+	 * @param packagingCost custo de embalagem por unidade
+	 * @return custo de produção com precisão intermediária de dez casas
 	 */
-	public static PricingSummaryResult calculate(List<BigDecimal> itemCosts, BigDecimal laborCost,
-			BigDecimal fixedCost, BigDecimal packagingCost, BigDecimal siteCost, BigDecimal marginPercent,
-			BigDecimal taxPercent, BigDecimal platformFeePercent, BigDecimal lossPercent) {
+	public static BigDecimal calculateProductionCost(List<BigDecimal> itemCosts, BigDecimal laborCost,
+			BigDecimal fixedCost, BigDecimal packagingCost) {
 		BigDecimal suppliesCost = BigDecimal.ZERO;
 		if (itemCosts != null) {
 			for (BigDecimal cost : itemCosts) {
@@ -82,29 +82,140 @@ public final class PricingCalculator {
 			}
 		}
 
-		BigDecimal directCosts = suppliesCost
+		return suppliesCost
 				.add(nonNegativeMoney(laborCost))
 				.add(nonNegativeMoney(fixedCost))
 				.add(nonNegativeMoney(packagingCost))
-				.add(nonNegativeMoney(siteCost));
+				.setScale(INTERMEDIATE_SCALE, RoundingMode.HALF_UP);
+	}
 
-		BigDecimal variableRate = nonNegativeRate(marginPercent)
+	/**
+	 * Consolida custo de produção, taxas da empresa e preço base sugerido de uma ficha.
+	 *
+	 * @param itemCosts          custos parciais de cada insumo usado
+	 * @param laborCost          custo unitário de mão de obra
+	 * @param fixedCost          rateio de custos fixos
+	 * @param packagingCost      custo de embalagem
+	 * @param siteCost           custo fixo do site cobrado por venda
+	 * @param marginPercent      margem desejada em fração (0 a 1)
+	 * @param taxPercent         impostos em fração (0 a 1)
+	 * @param paymentFeePercent  taxa de pagamento em fração (0 a 1)
+	 * @param lossPercent        perda e devolução em fração (0 a 1)
+	 * @return resumo calculado com preço base arredondado em duas casas
+	 */
+	public static PricingSummaryResult summarize(List<BigDecimal> itemCosts, BigDecimal laborCost,
+			BigDecimal fixedCost, BigDecimal packagingCost, BigDecimal siteCost, BigDecimal marginPercent,
+			BigDecimal taxPercent, BigDecimal paymentFeePercent, BigDecimal lossPercent) {
+		BigDecimal suppliesCost = BigDecimal.ZERO;
+		if (itemCosts != null) {
+			for (BigDecimal cost : itemCosts) {
+				if (cost != null) {
+					suppliesCost = suppliesCost.add(cost);
+				}
+			}
+		}
+
+		BigDecimal productionCost = calculateProductionCost(itemCosts, laborCost, fixedCost, packagingCost);
+		BigDecimal variableRate = companyVariableRate(marginPercent, taxPercent, paymentFeePercent, lossPercent);
+		BigDecimal suggestedPrice = calculatePrice(productionCost, siteCost, variableRate, BigDecimal.ZERO);
+
+		return new PricingSummaryResult(
+				suppliesCost.setScale(2, RoundingMode.HALF_UP),
+				productionCost.setScale(2, RoundingMode.HALF_UP),
+				variableRate.setScale(4, RoundingMode.HALF_UP),
+				suggestedPrice);
+	}
+
+	/**
+	 * Calcula a sugestão de preço de venda para um canal de venda.
+	 *
+	 * <p>
+	 * O valor recebido do canal desconta apenas as taxas do próprio canal. A
+	 * margem efetiva desconta, além disso, as taxas da empresa (impostos, taxa
+	 * de pagamento e perda) e o custo de produção com o custo do site, medindo
+	 * a margem que sobra para a empresa em cada canal.
+	 * </p>
+	 *
+	 * @param channel           canal com as taxas cadastradas
+	 * @param productionCost    custo de produção da ficha
+	 * @param siteCost          custo fixo do site cobrado por venda
+	 * @param marginPercent     margem desejada em fração (0 a 1)
+	 * @param taxPercent        impostos em fração (0 a 1)
+	 * @param paymentFeePercent taxa de pagamento em fração (0 a 1)
+	 * @param lossPercent       perda e devolução em fração (0 a 1)
+	 * @return sugestão de preço com valor líquido e margem efetiva do canal
+	 */
+	public static ChannelPriceSuggestion suggestForChannel(SalesChannel channel, BigDecimal productionCost,
+			BigDecimal siteCost, BigDecimal marginPercent, BigDecimal taxPercent, BigDecimal paymentFeePercent,
+			BigDecimal lossPercent) {
+		BigDecimal percentFees = channel.totalPercentFees();
+		BigDecimal fixedFees = channel.totalFixedFees();
+		BigDecimal companyRate = companyVariableRate(marginPercent, taxPercent, paymentFeePercent, lossPercent);
+		BigDecimal variableRate = companyRate.add(percentFees);
+
+		BigDecimal suggestedPrice = calculatePrice(productionCost, siteCost, variableRate, fixedFees);
+
+		BigDecimal netRevenue = suggestedPrice.multiply(BigDecimal.ONE.subtract(percentFees))
+				.subtract(fixedFees)
+				.setScale(2, RoundingMode.HALF_UP);
+
+		BigDecimal companyFees = companyRate.subtract(nonNegativeRate(marginPercent));
+		BigDecimal netAfterCompanyFees = suggestedPrice.multiply(BigDecimal.ONE.subtract(percentFees))
+				.subtract(companyFees.multiply(suggestedPrice))
+				.subtract(fixedFees);
+
+		BigDecimal effectiveMargin = BigDecimal.ZERO;
+		if (suggestedPrice.compareTo(BigDecimal.ZERO) > 0) {
+			effectiveMargin = netAfterCompanyFees
+					.subtract(nonNegativeMoney(productionCost))
+					.subtract(nonNegativeMoney(siteCost))
+					.divide(suggestedPrice, 4, RoundingMode.HALF_UP);
+		}
+
+		return new ChannelPriceSuggestion(channel.id(), channel.name(),
+				percentFees.setScale(4, RoundingMode.HALF_UP), fixedFees.setScale(2, RoundingMode.HALF_UP),
+				suggestedPrice, netRevenue, effectiveMargin);
+	}
+
+	/**
+	 * Soma as taxas percentuais da empresa aplicadas a todas as fichas.
+	 *
+	 * @param marginPercent     margem desejada em fração (0 a 1)
+	 * @param taxPercent        impostos em fração (0 a 1)
+	 * @param paymentFeePercent taxa de pagamento em fração (0 a 1)
+	 * @param lossPercent       perda e devolução em fração (0 a 1)
+	 * @return taxa variável da empresa com precisão intermediária
+	 */
+	private static BigDecimal companyVariableRate(BigDecimal marginPercent, BigDecimal taxPercent,
+			BigDecimal paymentFeePercent, BigDecimal lossPercent) {
+		return nonNegativeRate(marginPercent)
 				.add(nonNegativeRate(taxPercent))
-				.add(nonNegativeRate(platformFeePercent))
+				.add(nonNegativeRate(paymentFeePercent))
 				.add(nonNegativeRate(lossPercent));
+	}
 
+	/**
+	 * Divide o custo total pelo que sobra da taxa variável.
+	 *
+	 * @param productionCost  custo de produção da ficha
+	 * @param siteCost        custo fixo do site
+	 * @param variableRate    taxa variável total (empresa e canal)
+	 * @param extraFixedCost  taxas fixas adicionais (canal de venda)
+	 * @return preço sugerido arredondado em duas casas
+	 */
+	private static BigDecimal calculatePrice(BigDecimal productionCost, BigDecimal siteCost,
+			BigDecimal variableRate, BigDecimal extraFixedCost) {
 		BigDecimal denominator = BigDecimal.ONE.subtract(variableRate);
 		if (denominator.compareTo(BigDecimal.ZERO) <= 0) {
 			throw new InvalidPricingException(
 					"A soma de margem, impostos, taxas e perdas deve ser menor que 100%.");
 		}
 
-		BigDecimal suggestedPrice = directCosts.divide(denominator, 2, RoundingMode.HALF_UP);
-		return new PricingSummaryResult(
-				suppliesCost.setScale(2, RoundingMode.HALF_UP),
-				directCosts.setScale(2, RoundingMode.HALF_UP),
-				variableRate.setScale(4, RoundingMode.HALF_UP),
-				suggestedPrice);
+		BigDecimal totalCost = nonNegativeMoney(productionCost)
+				.add(nonNegativeMoney(siteCost))
+				.add(nonNegativeMoney(extraFixedCost));
+
+		return totalCost.divide(denominator, 2, RoundingMode.HALF_UP);
 	}
 
 	/**
@@ -143,11 +254,11 @@ public final class PricingCalculator {
 	 * Resultado consolidado do cálculo de precificação.
 	 *
 	 * @param suppliesCost      soma dos custos de insumos em duas casas
-	 * @param directCostsTotal  soma total de custos diretos em duas casas
-	 * @param variableRateTotal soma das taxas percentuais em quatro casas
-	 * @param suggestedPrice    preço de venda sugerido em duas casas
+	 * @param productionCostTotal custo total de produção em duas casas
+	 * @param variableRateTotal soma das taxas da empresa em quatro casas
+	 * @param suggestedPrice    preço de venda base sugerido em duas casas
 	 */
-	public record PricingSummaryResult(BigDecimal suppliesCost, BigDecimal directCostsTotal,
+	public record PricingSummaryResult(BigDecimal suppliesCost, BigDecimal productionCostTotal,
 			BigDecimal variableRateTotal, BigDecimal suggestedPrice) {
 	}
 }

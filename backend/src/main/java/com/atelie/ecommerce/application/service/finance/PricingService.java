@@ -21,13 +21,23 @@ import com.atelie.ecommerce.domain.audit.model.AuditResource;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.finance.gateway.PricingRecipeGateway;
 import com.atelie.ecommerce.domain.finance.gateway.SupplyGateway;
+import com.atelie.ecommerce.domain.finance.model.ChannelPriceSuggestion;
 import com.atelie.ecommerce.domain.finance.model.PricingCalculator;
 import com.atelie.ecommerce.domain.finance.model.PricingRecipe;
 import com.atelie.ecommerce.domain.finance.model.PricingRecipeItem;
+import com.atelie.ecommerce.domain.finance.model.PricingSettings;
+import com.atelie.ecommerce.domain.finance.model.SalesChannel;
 import com.atelie.ecommerce.domain.finance.model.Supply;
 
 /**
  * Serviço de criação, edição e simulação de fichas de precificação.
+ *
+ * <p>
+ * A ficha guarda apenas o custo de produção do produto. As taxas da empresa
+ * (impostos, custo do site, taxa de pagamento e perda) vêm das configurações
+ * de precificação e as taxas dos canais de venda são aplicadas na suggestão de
+ * preço de cada canal.
+ * </p>
  */
 @Service
 @RequiredArgsConstructor
@@ -35,28 +45,36 @@ public class PricingService {
 
 	private final PricingRecipeGateway recipeGateway;
 	private final SupplyGateway supplyGateway;
+	private final PricingSettingsService pricingSettingsService;
+	private final SalesChannelService salesChannelService;
 	private final AuditService auditService;
 
 	/**
 	 * Lista todas as fichas de precificação cadastradas em ordem alfabética.
 	 *
-	 * @return lista de fichas com preço sugerido calculado
+	 * @return lista de fichas com preço base e sugestões por canal
 	 */
 	@Transactional(readOnly = true)
 	public List<PricingRecipeResponse> listAll() {
-		return recipeGateway.findAllOrderByName().stream().map(PricingRecipeResponse::from).toList();
+		PricingSettings settings = pricingSettingsService.currentSettings();
+		List<SalesChannel> channels = salesChannelService.listActiveChannels();
+		return recipeGateway.findAllOrderByName().stream()
+				.map(recipe -> buildResponse(recipe, settings, channels))
+				.toList();
 	}
 
 	/**
 	 * Simula o preço sugerido sem gravar no banco de dados.
 	 *
-	 * @param request parâmetros de custos, margem, taxas e insumos
+	 * @param request custos de produção, margem e insumos da ficha
 	 * @return resultado detalhado da simulação
 	 */
 	@Transactional(readOnly = true)
 	public PricingRecipeResponse simulate(PricingRecipeRequest request) {
+		PricingSettings settings = pricingSettingsService.currentSettings();
+		List<SalesChannel> channels = salesChannelService.listActiveChannels();
 		PricingRecipe simulated = buildCalculatedModel(null, request);
-		return PricingRecipeResponse.from(simulated);
+		return buildResponse(simulated, settings, channels);
 	}
 
 	/**
@@ -70,9 +88,11 @@ public class PricingService {
 	public PricingRecipeResponse create(PricingRecipeRequest request, UserPrincipal principal) {
 		PricingRecipe model = buildCalculatedModel(null, request);
 		PricingRecipe saved = recipeGateway.save(model);
+		PricingRecipeResponse response = buildResponse(saved, pricingSettingsService.currentSettings(),
+				salesChannelService.listActiveChannels());
 		auditService.log(AuditAction.CREATE, AuditResource.FINANCE, saved.id().toString(),
-				"Ficha de precificação criada: " + saved.name() + " - R$ " + saved.suggestedPrice(), principal);
-		return PricingRecipeResponse.from(saved);
+				"Ficha de precificação criada: " + saved.name() + " - R$ " + response.suggestedPrice(), principal);
+		return response;
 	}
 
 	/**
@@ -89,9 +109,11 @@ public class PricingService {
 				.orElseThrow(() -> new NotFoundException("Ficha de precificação não encontrada."));
 		PricingRecipe model = buildCalculatedModel(recipeId, request);
 		PricingRecipe saved = recipeGateway.save(model);
+		PricingRecipeResponse response = buildResponse(saved, pricingSettingsService.currentSettings(),
+				salesChannelService.listActiveChannels());
 		auditService.log(AuditAction.UPDATE, AuditResource.FINANCE, saved.id().toString(),
-				"Ficha de precificação atualizada: " + saved.name() + " - R$ " + saved.suggestedPrice(), principal);
-		return PricingRecipeResponse.from(saved);
+				"Ficha de precificação atualizada: " + saved.name() + " - R$ " + response.suggestedPrice(), principal);
+		return response;
 	}
 
 	/**
@@ -110,11 +132,11 @@ public class PricingService {
 	}
 
 	/**
-	 * Valida os insumos e calcula todos os custos e preço sugerido da ficha.
+	 * Valida os insumos e monta o modelo de domínio da ficha.
 	 *
 	 * @param recipeId identificador existente ou nulo
 	 * @param request  dados de entrada
-	 * @return modelo de domínio calculado
+	 * @return modelo de domínio com os insumos resolvidos
 	 */
 	private PricingRecipe buildCalculatedModel(UUID recipeId, PricingRecipeRequest request) {
 		List<PricingRecipeItem> items = new ArrayList<>();
@@ -130,27 +152,52 @@ public class PricingService {
 						supply.packageQuantity(), itemRequest.quantity());
 				rawItemCosts.add(itemCost);
 				items.add(new PricingRecipeItem(null, supply.id(), supply.name(), supply.unit(),
-						unitCost.setScale(4, RoundingMode.HALF_UP), itemRequest.quantity(),
-						itemCost.setScale(2, RoundingMode.HALF_UP)));
+						unitCost.setScale(4, RoundingMode.HALF_UP), itemRequest.quantity(), itemCost));
 			}
 		}
 
-		BigDecimal laborCost = defaultZero(request.laborCost());
-		BigDecimal fixedCost = defaultZero(request.fixedCost());
-		BigDecimal packagingCost = defaultZero(request.packagingCost());
-		BigDecimal siteCost = defaultZero(request.siteCost());
-		BigDecimal taxPercent = defaultZero(request.taxPercent());
-		BigDecimal platformFeePercent = defaultZero(request.platformFeePercent());
-		BigDecimal lossPercent = defaultZero(request.lossPercent());
-
-		PricingCalculator.PricingSummaryResult calculated = PricingCalculator.calculate(rawItemCosts, laborCost,
-				fixedCost, packagingCost, siteCost, request.marginPercent(), taxPercent, platformFeePercent,
-				lossPercent);
+		BigDecimal suppliesCost = BigDecimal.ZERO;
+		for (BigDecimal itemCost : rawItemCosts) {
+			suppliesCost = suppliesCost.add(itemCost);
+		}
 
 		return new PricingRecipe(recipeId, request.name().trim(), request.productVariantId(), request.marginPercent(),
-				laborCost, fixedCost, packagingCost, siteCost, taxPercent, platformFeePercent, lossPercent,
-				request.notes(), items, calculated.suppliesCost(), calculated.directCostsTotal(),
-				calculated.variableRateTotal(), calculated.suggestedPrice(), null, null);
+				defaultZero(request.laborCost()), defaultZero(request.fixedCost()),
+				defaultZero(request.packagingCost()), request.notes(), items,
+				suppliesCost.setScale(2, RoundingMode.HALF_UP), null, null, List.of(), null, null);
+	}
+
+	/**
+	 * Calcula o preço base e as sugestões por canal de uma ficha.
+	 *
+	 * @param recipe   ficha com os insumos resolvidos
+	 * @param settings taxas fixas da empresa
+	 * @param channels canais de venda ativos
+	 * @return resposta calculada da ficha
+	 */
+	private PricingRecipeResponse buildResponse(PricingRecipe recipe, PricingSettings settings,
+			List<SalesChannel> channels) {
+		List<BigDecimal> itemCosts = recipe.items().stream()
+				.map(PricingRecipeItem::totalCost)
+				.toList();
+
+		PricingCalculator.PricingSummaryResult summary = PricingCalculator.summarize(itemCosts, recipe.laborCost(),
+				recipe.fixedCost(), recipe.packagingCost(), settings.siteCost(), recipe.marginPercent(),
+				settings.taxPercent(), settings.paymentFeePercent(), settings.lossPercent());
+
+		BigDecimal productionCost = PricingCalculator.calculateProductionCost(itemCosts, recipe.laborCost(),
+				recipe.fixedCost(), recipe.packagingCost());
+
+		List<ChannelPriceSuggestion> suggestions = new ArrayList<>();
+		for (SalesChannel channel : channels) {
+			suggestions.add(PricingCalculator.suggestForChannel(channel, productionCost, settings.siteCost(),
+					recipe.marginPercent(), settings.taxPercent(), settings.paymentFeePercent(),
+					settings.lossPercent()));
+		}
+
+		PricingRecipe priced = recipe.withPricing(summary.productionCostTotal(), summary.suggestedPrice(),
+				suggestions);
+		return PricingRecipeResponse.from(priced, settings, summary.variableRateTotal());
 	}
 
 	/**
