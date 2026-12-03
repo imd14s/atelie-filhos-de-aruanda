@@ -14,6 +14,7 @@ import com.atelie.ecommerce.domain.finance.model.FinanceSummary;
  * @param today                recorte do dia atual
  * @param month                recorte do mês corrente
  * @param periodTotals         totais do período escolhido
+ * @param previousPeriodTotals totais da janela imediatamente anterior ao período
  * @param dailySeries          série diária de site, manual e despesas
  * @param origins              quebra por canal de venda
  * @param topProducts          produtos manuais mais vendidos no período
@@ -21,7 +22,8 @@ import com.atelie.ecommerce.domain.finance.model.FinanceSummary;
  * @param siteMarginPercent    margem do site em fração ou nula
  */
 public record FinanceSummaryResponse(String period, SnapshotResponse today, SnapshotResponse month,
-		PeriodTotalsResponse periodTotals, List<DailyPointResponse> dailySeries, List<OriginSummaryResponse> origins,
+		PeriodTotalsResponse periodTotals, PeriodTotalsResponse previousPeriodTotals,
+		List<DailyPointResponse> dailySeries, List<OriginSummaryResponse> origins,
 		List<TopProductResponse> topProducts, boolean siteMarginConfigured, BigDecimal siteMarginPercent) {
 
 	/**
@@ -103,12 +105,24 @@ public record FinanceSummaryResponse(String period, SnapshotResponse today, Snap
 				.map(product -> new TopProductResponse(product.title(), product.quantity(), product.grossValue()))
 				.toList();
 		return new FinanceSummaryResponse(summary.period(), snapshot(summary.today()), snapshot(summary.month()),
-				new PeriodTotalsResponse(summary.periodTotals().grossValueSite(),
-						summary.periodTotals().grossValueManual(), summary.periodTotals().grossValueTotal(),
-						summary.periodTotals().profitManual(), summary.periodTotals().profitSite(),
-						summary.periodTotals().expenses(), summary.periodTotals().result(),
-						summary.periodTotals().averageMargin()),
+				periodTotalsResponse(summary.periodTotals()),
+				periodTotalsResponse(summary.previousPeriodTotals()),
 				dailySeries, origins, topProducts, summary.siteMarginConfigured(), summary.siteMarginPercent());
+	}
+
+	/**
+	 * Converte um bloco de totais de período para o DTO de resposta.
+	 *
+	 * @param totals totais de domínio ou nulo
+	 * @return totais prontos para serialização ou nulo
+	 */
+	private static PeriodTotalsResponse periodTotalsResponse(FinanceSummary.PeriodTotals totals) {
+		if (totals == null) {
+			return null;
+		}
+		return new PeriodTotalsResponse(totals.grossValueSite(), totals.grossValueManual(),
+				totals.grossValueTotal(), totals.profitManual(), totals.profitSite(),
+				totals.expenses(), totals.result(), totals.averageMargin());
 	}
 
 	/**

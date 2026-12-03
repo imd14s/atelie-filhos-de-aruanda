@@ -58,8 +58,10 @@ public class FinanceSummaryService {
 		int days = resolveDays(period);
 		LocalDate today = LocalDate.now(FinanceService.SAO_PAULO_ZONE);
 		LocalDate periodStart = today.minusDays(days - 1L);
+		LocalDate previousPeriodEnd = periodStart.minusDays(1L);
+		LocalDate previousPeriodStart = previousPeriodEnd.minusDays(days - 1L);
 		LocalDate monthStart = today.withDayOfMonth(1);
-		LocalDate rangeStart = periodStart.isBefore(monthStart) ? periodStart : monthStart;
+		LocalDate rangeStart = previousPeriodStart.isBefore(monthStart) ? previousPeriodStart : monthStart;
 
 		List<ManualSale> sales = manualSaleGateway.findByDateBetween(rangeStart, today);
 		List<SiteSale> siteSales = siteSalesGateway.findPaidSalesBetween(rangeStart, today);
@@ -70,6 +72,8 @@ public class FinanceSummaryService {
 		boolean siteMarginConfigured = siteMargin != null;
 
 		Totals periodTotals = totalsBetween(sales, siteSales, expenses, periodStart, today, siteMargin);
+		Totals previousTotals = totalsBetween(sales, siteSales, expenses, previousPeriodStart, previousPeriodEnd,
+				siteMargin);
 		Totals monthTotals = totalsBetween(sales, siteSales, expenses, monthStart, today, siteMargin);
 		Totals todayTotals = totalsBetween(sales, siteSales, expenses, today, today, siteMargin);
 
@@ -77,6 +81,7 @@ public class FinanceSummaryService {
 				buildSnapshot(todayTotals),
 				buildSnapshot(monthTotals),
 				buildPeriodTotals(periodTotals),
+				buildPeriodTotals(previousTotals),
 				buildDailySeries(sales, siteSales, expenses, periodStart, today),
 				buildOrigins(sales, periodTotals, periodStart, today),
 				buildTopProducts(sales, periodStart, today),

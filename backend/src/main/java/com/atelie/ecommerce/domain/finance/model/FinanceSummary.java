@@ -18,6 +18,7 @@ import java.util.UUID;
  * @param today                recorte do dia atual
  * @param month                recorte do mês corrente
  * @param periodTotals         totais do período escolhido
+ * @param previousPeriodTotals totais da janela imediatamente anterior ao período
  * @param dailySeries          série diária de site, manual e despesas
  * @param origins              quebra por canal de venda
  * @param topProducts          produtos manuais mais vendidos no período
@@ -25,8 +26,8 @@ import java.util.UUID;
  * @param siteMarginPercent    margem do site em fração, ou nula quando não configurada
  */
 public record FinanceSummary(String period, Snapshot today, Snapshot month, PeriodTotals periodTotals,
-		List<DailyPoint> dailySeries, List<OriginSummary> origins, List<TopProduct> topProducts,
-		boolean siteMarginConfigured, BigDecimal siteMarginPercent) {
+		PeriodTotals previousPeriodTotals, List<DailyPoint> dailySeries, List<OriginSummary> origins,
+		List<TopProduct> topProducts, boolean siteMarginConfigured, BigDecimal siteMarginPercent) {
 
 	/**
 	 * Recorte resumido de um dia ou mês.
