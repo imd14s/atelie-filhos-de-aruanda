@@ -2,7 +2,7 @@
 
 **Data de Criação:** 2026-12-02 21:31
 **Agente:** opencode/big-pickle
-**Status:** Aguardando aprovação
+**Status:** Concluída em 2026-12-03
 **Origem:** `task.md` (seções "Aba controle Financeiro", "corrigir a ordenação da pagina /settings/audit" e "sugestão de melhoria do sistema de card + lista")
 
 ---
@@ -571,22 +571,23 @@ bash scripts/pre-push.sh
 
 ## 14. Checklist de Aceite Final
 
-- [ ] Merge pendente concluído, sem push.
-- [ ] Auditoria ordenada do mais recente para o mais antigo, com filtros de recurso e usuário.
-- [ ] Variantes editáveis no celular sem rolagem horizontal.
-- [ ] Venda manual registrada com produto do site e produto externo.
-- [ ] Despesas registradas e refletidas no resultado.
-- [ ] VGV e resultado de hoje, do mês e de 7/30/90 dias corretos.
-- [ ] Site somado ao VGV com quebra por canal.
-- [ ] Resumo alimentado pela mesma fonte financeira.
-- [ ] Abas Estoque, Precificação e Insumos com paridade com a planilha.
-- [ ] RBAC ADMIN validado em todos os endpoints.
-- [ ] Auditoria de ações financeiras registrada.
-- [ ] Specs, mapas e memória atualizados.
-- [ ] Typecheck, lint, testes e pre-push verdes.
+- [x] Merge pendente concluído, sem push.
+- [x] Auditoria ordenada do mais recente para o mais antigo, com filtros de recurso e usuário.
+- [x] Variantes editáveis no celular sem rolagem horizontal.
+- [x] Venda manual registrada com produto do site e produto externo.
+- [x] Despesas registradas e refletidas no resultado.
+- [x] VGV e resultado de hoje, do mês e de 7/30/90 dias corretos.
+- [x] Site somado ao VGV com quebra por canal.
+- [x] Resumo alimentado pela mesma fonte financeira.
+- [x] Abas Estoque, Precificação e Insumos com paridade com a planilha.
+- [x] RBAC ADMIN validado em todos os endpoints.
+- [x] Auditoria de ações financeiras registrada.
+- [x] Specs, mapas e memória atualizados.
+- [x] Typecheck, lint, testes e pre-push verdes.
 
 ---
 
 ## 15. Aprovação
 
-Aguardando aprovação do usuário para iniciar pela Etapa 0 e seguir a ordem da seção 12.
+Aprovada pelo usuário em 2026-12-02. Execução concluída em 2026-12-03 com as quatro frentes entregues,
+`pre-push.sh` verde (Backend, Store e Dashboard) e validação final sem push da `dev`.
