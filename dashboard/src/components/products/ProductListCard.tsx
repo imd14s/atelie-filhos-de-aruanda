@@ -74,8 +74,8 @@ export const ProductListCard: React.FC<ProductListCardProps> = ({
           <img
             src={resolvedImage}
             alt={`Foto do produto ${title}`}
-            width={18}
-            height={18}
+            width={40}
+            height={40}
             loading="lazy"
             decoding="async"
             className="h-full w-full object-cover"
@@ -87,20 +87,19 @@ export const ProductListCard: React.FC<ProductListCardProps> = ({
       }
       onClick={onOpen}
       actions={
-        <div className="flex w-full items-center justify-between gap-2">
-          <span className="text-sm font-bold text-gray-800">{formatCurrency(price)}</span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onEdit();
-              }}
-              className="flex min-h-[44px] items-center gap-1 rounded-lg bg-gray-100 px-3 text-xs font-bold text-gray-700 transition-colors active:bg-gray-200"
-            >
-              <Edit3 size={14} />
-              Editar
-            </button>
+        <div className="flex w-full items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onEdit();
+            }}
+            className="flex min-h-[44px] items-center gap-1 rounded-lg bg-gray-100 px-3 text-xs font-bold text-gray-700 transition-colors active:bg-gray-200"
+          >
+            <Edit3 size={14} />
+            {hasIntegrityError ? 'Corrigir' : 'Editar'}
+          </button>
+          {!hasIntegrityError && (
             <button
               type="button"
               onClick={(event) => {
@@ -112,7 +111,7 @@ export const ProductListCard: React.FC<ProductListCardProps> = ({
               <Layers size={14} />
               Variantes
             </button>
-          </div>
+          )}
         </div>
       }
     >

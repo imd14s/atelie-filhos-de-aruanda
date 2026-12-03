@@ -203,7 +203,9 @@ export function ProductsPage() {
    * In variant mode, each product is expanded into individual variant rows.
    * In product mode, each product is shown once with its main/parent variant.
    * Client-side filters (search, stock) are applied as fallback when backend does not filter.
-   * Expects: safeProducts array, displayMode, debouncedSearch, stockFilter.
+   * Stock ordering is applied on the loaded items (the aggregated stock column
+   * cannot be safely sorted by the database).
+   * Expects: safeProducts array, displayMode, debouncedSearch, stockFilter, stockSort.
    * Returns: Array of display items with displayId and displayVariant properties.
    */
   const displayProducts = (() => {
@@ -242,6 +244,21 @@ export function ProductsPage() {
         return true;
       });
     }
+
+    // A ordenação por estoque é aplicada no cliente (o campo `stock` do produto
+    // é uma fórmula agregada no banco e não pode ser usado em ORDER BY com
+    // segurança). Ordenamos uma cópia para não mutar a lista original.
+    if (stockSort !== 'none') {
+      const sortDirection = stockSort === 'asc' ? 1 : -1;
+      const resolveStock = (item: DisplayProduct): number => (
+        displayMode === 'variant'
+          ? (item.displayVariant?.stock ?? 0)
+          : (item.stock ?? 0)
+      );
+      items = [...items].sort((firstItem, secondItem) => (
+        (resolveStock(firstItem) - resolveStock(secondItem)) * sortDirection
+      ));
+    }
     return items;
   })();
 
@@ -255,18 +272,22 @@ export function ProductsPage() {
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
           <div className="flex w-full items-center overflow-hidden rounded-lg border sm:w-auto">
             <button
+              type="button"
+              aria-pressed={displayMode === 'product'}
               onClick={() => setDisplayMode('product')}
               className={clsx(
-                "flex-1 px-4 py-2 text-sm font-medium transition-all sm:flex-none",
+                "flex-1 px-4 py-2 text-sm font-medium transition-all sm:flex-none sm:min-h-[44px]",
                 displayMode === 'product' ? "bg-indigo-600 text-white" : "bg-white text-gray-600 hover:bg-gray-50"
               )}
             >
               Produtos
             </button>
             <button
+              type="button"
+              aria-pressed={displayMode === 'variant'}
               onClick={() => setDisplayMode('variant')}
               className={clsx(
-                "px-4 py-2 text-sm font-medium transition-all border-l",
+                "flex-1 px-4 py-2 text-sm font-medium transition-all border-l sm:flex-none sm:min-h-[44px]",
                 displayMode === 'variant' ? "bg-indigo-600 text-white" : "bg-white text-gray-600 hover:bg-gray-50"
               )}
             >
@@ -275,7 +296,7 @@ export function ProductsPage() {
           </div>
           <button
             onClick={() => navigate('/products/new')}
-            className="flex w-full items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition shadow-lg shadow-indigo-500/20 font-bold sm:w-auto"
+            className="flex w-full min-h-[44px] items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition shadow-lg shadow-indigo-500/20 font-bold sm:w-auto"
           >
             <Plus size={20} />
             Novo Produto
@@ -287,9 +308,10 @@ export function ProductsPage() {
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
           <input
-            type="text"
+            type="search"
+            aria-label="Pesquisar produtos"
             placeholder="Pesquisar por nome..."
-            className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+            className="w-full min-h-[44px] pl-10 pr-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-base sm:text-sm"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
           />
@@ -297,7 +319,8 @@ export function ProductsPage() {
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <select
-            className="w-full px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold sm:w-auto"
+            aria-label="Filtrar por estoque"
+            className="w-full min-h-[44px] px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-base sm:text-sm text-gray-700 font-bold sm:w-auto"
             value={stockFilter}
             onChange={(event) => setStockFilter(event.target.value as 'all' | 'out' | 'low')}
           >
@@ -307,7 +330,8 @@ export function ProductsPage() {
           </select>
 
           <select
-            className="w-full px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-bold sm:w-auto"
+            aria-label="Ordenar por estoque"
+            className="w-full min-h-[44px] px-4 py-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-base sm:text-sm text-gray-700 font-bold sm:w-auto"
             value={stockSort}
             onChange={(event) => setStockSort(event.target.value as 'none' | 'asc' | 'desc')}
           >
@@ -423,10 +447,9 @@ export function ProductsPage() {
         <p
           data-testid="product-title"
           className={clsx(
-            "font-bold truncate",
+            "font-bold truncate max-w-[250px]",
             hasIntegrityError ? "text-red-600" : "text-gray-800"
           )}
-          style={{ maxWidth: '250px' }}
           title={hasIntegrityError ? "Erro: Variante pai órfã" : title}
         >
           {hasIntegrityError ? `ERRO: ${title}` : title}
@@ -584,7 +607,9 @@ export function ProductsPage() {
                   hasIntegrityError={Boolean(hasIntegrityError)}
                   variantCount={item.variants?.length ?? 0}
                   onOpen={() => {
-                    if (!hasIntegrityError) {
+                    if (hasIntegrityError) {
+                      handleEdit(item.productId || item.id);
+                    } else {
                       handleOpenVariants(item);
                     }
                   }}
@@ -598,6 +623,15 @@ export function ProductsPage() {
               <span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
               <span className="text-sm text-gray-500">Carregando mais produtos...</span>
             </div>
+          )}
+          {!loading && !isFetchingNextPage && hasMore && (
+            <button
+              type="button"
+              onClick={() => loadProducts(page + 1, false)}
+              className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-indigo-600 transition-colors hover:bg-gray-50 active:bg-gray-100"
+            >
+              Carregar mais produtos
+            </button>
           )}
         </div>
       )}
