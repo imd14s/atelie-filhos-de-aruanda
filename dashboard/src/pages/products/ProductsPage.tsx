@@ -10,8 +10,9 @@ import Skeleton from '../../components/ui/Skeleton';
 import { getImageUrl } from '../../utils/imageUtils';
 import { getVariantImages } from '../../utils/productImages';
 import { ProductImageLightbox } from '../../components/common/ProductImageLightbox';
-import { ProductVariantsModal } from '../../components/products/ProductVariantsModal';
+import { ProductListCard } from '../../components/products/ProductListCard';
 import { useProductImageLightbox } from '../../hooks/useProductImageLightbox';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 
 interface DisplayProduct extends Product {
   displayId: string;
@@ -35,8 +36,7 @@ export function ProductsPage() {
 
   const [displayMode, setDisplayMode] = useState<'product' | 'variant'>('product');
   const lightbox = useProductImageLightbox();
-  const [variantsModalProduct, setVariantsModalProduct] = useState<Product | null>(null);
-  const [isVariantsModalOpen, setIsVariantsModalOpen] = useState(false);
+  const isMobileViewport = useIsMobileViewport();
 
   const [alertSettings, setAlertSettings] = useState<StockAlertSettings | null>(null);
   const navigate = useNavigate();
@@ -165,6 +165,15 @@ export function ProductsPage() {
    */
   const handleEdit = (id: string) => {
     navigate(`/products/edit/${id}`);
+  };
+
+  /**
+   * Opens the dedicated variants screen of a product.
+   * Expects: DisplayProduct - the product whose variants should be managed.
+   * Returns: void - Navigates to the variants route.
+   */
+  const handleOpenVariants = (item: DisplayProduct) => {
+    navigate(`/products/${item.productId || item.id}/variants`);
   };
 
   /**
@@ -309,6 +318,7 @@ export function ProductsPage() {
         </div>
       </div>
 
+      {!isMobileViewport && (
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="max-h-[calc(100dvh-250px)] overflow-x-auto overflow-y-auto w-full relative" onScroll={handleScroll}>
           <table className="w-full min-w-[720px] text-left">
@@ -373,7 +383,7 @@ export function ProductsPage() {
               const price = variant?.price;
 
                       return (
-                        <tr key={item.displayId} onClick={() => { if (!hasIntegrityError) { setVariantsModalProduct(item); setIsVariantsModalOpen(true); } }} className={clsx("hover:bg-gray-50 transition cursor-pointer", isVariantMode && !isMainVariant && "bg-indigo-50/20")}>
+                        <tr key={item.displayId} onClick={() => { if (!hasIntegrityError) { handleOpenVariants(item); } }} className={clsx("hover:bg-gray-50 transition cursor-pointer", isVariantMode && !isMainVariant && "bg-indigo-50/20")}>
                           <td className="p-4">
                             <div className="flex items-center gap-3">
                               <div className={clsx(
@@ -538,12 +548,59 @@ export function ProductsPage() {
           </table>
         </div>
       </div>
-    <ProductVariantsModal
-      isOpen={isVariantsModalOpen}
-      product={variantsModalProduct}
-      onClose={() => setIsVariantsModalOpen(false)}
-      onUpdated={(updatedProduct) => setProducts((previous) => previous.map((product) => (product.id === updatedProduct.id ? updatedProduct : product)))}
-    />
+      )}
+
+      {isMobileViewport && (
+        <div className="space-y-4">
+          {loading && safeProducts.length === 0 ? (
+            [...Array(4)].map((_unused, index) => (
+              <div key={index} className="h-40 animate-pulse rounded-xl bg-gray-100" />
+            ))
+          ) : displayProducts.length === 0 ? (
+            <div className="rounded-xl border border-gray-100 bg-white p-8 text-center text-gray-500">
+              Nenhum produto encontrado.
+            </div>
+          ) : (
+            displayProducts.map((item: DisplayProduct) => {
+              const variant = item.displayVariant;
+              const isVariantMode = displayMode === 'variant';
+              const hasIntegrityError = displayMode === 'product' && item.parentVariantId && !item.variants?.some(variantEntry => variantEntry.id === item.parentVariantId);
+              const rawDescription = variant?.description || 'Sem descrição';
+              const description = rawDescription.replace(/<[^>]*>/g, '').trim() || 'Sem descrição';
+              const stock = isVariantMode ? (variant?.stock ?? 0) : (item.stock ?? 0);
+
+              return (
+                <ProductListCard
+                  key={item.displayId}
+                  title={variant?.title || 'Título Indisponível'}
+                  sku={variant?.sku}
+                  description={hasIntegrityError
+                    ? 'Verifique as configurações deste produto selecionando uma nova variante pai.'
+                    : description}
+                  imageUrl={variant?.imageUrl}
+                  price={variant?.price}
+                  stock={stock}
+                  isActive={variant?.active ?? item.active ?? true}
+                  hasIntegrityError={Boolean(hasIntegrityError)}
+                  variantCount={item.variants?.length ?? 0}
+                  onOpen={() => {
+                    if (!hasIntegrityError) {
+                      handleOpenVariants(item);
+                    }
+                  }}
+                  onEdit={() => handleEdit(item.productId || item.id)}
+                />
+              );
+            })
+          )}
+          {isFetchingNextPage && (
+            <div className="flex items-center justify-center gap-2 py-4">
+              <span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+              <span className="text-sm text-gray-500">Carregando mais produtos...</span>
+            </div>
+          )}
+        </div>
+      )}
 
     <ProductImageLightbox
       isOpen={lightbox.isOpen}

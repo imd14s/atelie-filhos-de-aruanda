@@ -7,6 +7,8 @@ import GlobalOverlay from './components/ui/GlobalOverlay';
 import { LoginPage } from './pages/auth/LoginPage';
 import { DashboardHome } from './pages/dashboard/DashboardHome';
 import { ProductsPage } from './pages/products/ProductsPage';
+import { ProductVariantsPage } from './pages/products/ProductVariantsPage';
+import { VariantFormPage } from './pages/products/VariantFormPage';
 import { HomeHighlightsPage } from './pages/home/HomeHighlightsPage';
 import { OrdersPage } from './pages/orders/OrdersList';
 import { AiConfigPage } from './pages/settings/AiConfigPage';
@@ -61,6 +63,9 @@ return (
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/products/new" element={<ProductForm />} />
         <Route path="/products/edit/:id" element={<ProductForm />} />
+        <Route path="/products/:productId/variants" element={<ProductVariantsPage />} />
+        <Route path="/products/:productId/variants/new" element={<VariantFormPage />} />
+        <Route path="/products/:productId/variants/:variantId" element={<VariantFormPage />} />
         <Route path="/home-highlights" element={<HomeHighlightsPage />} />
         <Route path="/categories" element={<CategoriesPage />} />
 
