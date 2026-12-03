@@ -1,13 +1,14 @@
-# 💰 Financeiro, Estoque, Precificação e Insumos — Visão Global
+# 💰 Financeiro, Estoque, Precificação, Canais de Venda e Insumos — Visão Global
 
 ## Visão Geral e Objetivo de Negócio
 
-O módulo **Financeiro & Operação** concentra o controle financeiro do ateliê em uma única página do painel administrativo, com quatro abas:
+O módulo **Financeiro & Operação** concentra o controle financeiro do ateliê em uma única página do painel administrativo, com cinco abas:
 
 1. **Financeiro** — vendas manuais (feiras, Instagram, WhatsApp), despesas, origens de venda, margem estimada e o resumo consolidado.
 2. **Estoque** — saldo das variantes publicadas no site e itens avulsos de produção (embalagens, tecidos, materiais).
-3. **Precificação** — fichas técnicas que somam insumos, mão de obra, custos fixos, embalagem, custos do site, impostos, taxa da plataforma e perdas para chegar ao preço de venda sugerido.
-4. **Insumos** — cadastro de insumos com quantidade e preço da embalagem para calcular o custo unitário.
+3. **Precificação** — fichas técnicas que somam apenas o **custo de produção** (insumos, mão de obra, custos fixos rateados e embalagem); as taxas da empresa e de cada canal de venda são aplicadas automaticamente e o preço sugerido de cada canal aparece ao abrir a ficha.
+4. **Canais de Venda** — taxas fixas da empresa (impostos, custo do site, taxa de pagamento, perda e margem padrão) e cadastro dos canais de venda (Mercado Livre, TikTok, revenda...) com a lista livre de taxas de cada um.
+5. **Insumos** — cadastro de insumos com quantidade e preço da embalagem para calcular o custo unitário.
 
 Objetivo de negócio: substituir a planilha `controle_de_estoque.xlsx` por uma fonte de verdade única, rastreável e auditável, sem duplicar regra de cálculo entre telas.
 
@@ -22,6 +23,10 @@ Objetivo de negócio: substituir a planilha `controle_de_estoque.xlsx` por uma f
 | Margem | Persistida como **fração** (0 a 1), exibida como percentual no painel |
 | Data do corte do site | `createdAt` do pedido pago (até existir campo próprio de pagamento) |
 | Fuso dos cortes | `America/Sao_Paulo` |
+| Conteúdo da ficha | **Somente custo de produção** + margem de lucro da ficha |
+| Taxas da empresa | Cadastro único (impostos, custo do site, taxa de pagamento, perda e margem padrão) |
+| Taxas por canal | Lista livre por canal (nome + tipo `%`/`R$` + valor); soma dos `%` entra na taxa variável do canal |
+| Margem de lucro | **Por ficha**, com o padrão vindo das configurações da empresa |
 
 ## Arquitetura e Fluxo de Integração
 
@@ -32,15 +37,18 @@ flowchart LR
         OV[FinanceOverviewTab]
         ST[StockTab]
         PR[PricingTab]
+        CH[SalesChannelsTab]
         SU[SuppliesTab]
         FS[FinanceService]
         FP --> OV
         FP --> ST
         FP --> PR
+        FP --> CH
         FP --> SU
         OV --> FS
         ST --> FS
         PR --> FS
+        CH --> FS
         SU --> FS
     end
 
@@ -48,17 +56,25 @@ flowchart LR
         AFC[AdminFinanceController]
         ASC[AdminStockItemController]
         ARC[AdminPricingRecipeController]
+        APS[AdminPricingSettingsController]
+        ASL[AdminSalesChannelController]
         ASU[AdminSupplyController]
         FSS[FinanceSummaryService]
         FIN[FinanceService]
         STK[StockItemService]
         PRI[PricingService]
+        PRS[PricingSettingsService]
+        SCS[SalesChannelService]
         SUP[SupplyService]
         AFC --> FSS
         AFC --> FIN
         ASC --> STK
         ARC --> PRI
+        APS --> PRS
+        ASL --> SCS
         ASU --> SUP
+        PRI --> PRS
+        PRI --> SCS
     end
 
     subgraph Dados
@@ -69,13 +85,41 @@ flowchart LR
     FS -->|/api/admin/finance| AFC
     FS -->|/api/admin/finance/stock-items| ASC
     FS -->|/api/admin/finance/recipes| ARC
+    FS -->|/api/admin/finance/pricing-settings| APS
+    FS -->|/api/admin/finance/sales-channels| ASL
     FS -->|/api/admin/finance/supplies| ASU
     FIN --> DB
     FSS --> DB
     STK --> DB
     PRI --> DB
+    PRS --> DB
+    SCS --> DB
     SUP --> DB
     FIN -->|baixa/estorno de venda manual| INV
+```
+
+### Fluxo de cálculo do preço de venda
+
+```mermaid
+sequenceDiagram
+    participant Admin as Painel
+    participant API as AdminPricingRecipeController
+    participant Pri as PricingService
+    participant Set as PricingSettingsService
+    participant Ch as SalesChannelService
+    participant DB as PostgreSQL
+
+    Admin->>API: POST /api/admin/finance/recipes/simulate
+    API->>Pri: simulate(request)
+    Pri->>Set: currentSettings()
+    Set->>DB: Busca das taxas da empresa
+    Pri->>Ch: listActiveChannels()
+    Ch->>DB: Canais ativos com taxas
+    Pri->>Pri: Custo de produção + preço base
+    loop Para cada canal ativo
+        Pri->>Pri: Preço do canal (taxas % + fixas)
+    end
+    Pri-->>Admin: Composição, preço base e preço por canal
 ```
 
 ### Fluxo de venda manual com baixa de estoque
@@ -104,8 +148,8 @@ sequenceDiagram
 
 | Projeto | Responsabilidade |
 |---------|------------------|
-| **backend** | Endpoints ADMIN, serviços de domínio financeiro, migrations V17/V18, testes DDT e de integração |
-| **dashboard** | Página unificada com abas, modais de venda/despesa/insumo/item/movimento/ficha, cards de resumo e gráficos |
+| **backend** | Endpoints ADMIN, serviços de domínio financeiro, migrations V17/V18/V19, testes DDT e de integração |
+| **dashboard** | Página unificada com abas, modais de venda/despesa/insumo/item/movimento/ficha/canal, cards de resumo e gráficos |
 | **store** | Sem alteração direta; consome estoque e pedidos pagos que alimentam o VGV do site |
 
 ## APIs REST (todas exigem role ADMIN)
@@ -145,11 +189,27 @@ sequenceDiagram
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/recipes` | Lista fichas com custos e preço sugerido |
+| GET | `/recipes` | Lista fichas com custo de produção, preço base e preço por canal |
 | POST | `/recipes/simulate` | Simula a ficha sem gravar |
 | POST | `/recipes` | Cria ficha |
 | PUT | `/recipes/{id}` | Edita ficha |
 | DELETE | `/recipes/{id}` | Exclui ficha |
+
+### Taxas da empresa (`/api/admin/finance/pricing-settings`)
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/pricing-settings` | Lê impostos, custo do site, taxa de pagamento, perda e margem padrão |
+| PUT | `/pricing-settings` | Salva as taxas fixas da empresa |
+
+### Canais de venda (`/api/admin/finance/sales-channels`)
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/sales-channels` | Lista canais com as taxas e o total de cada tipo |
+| POST | `/sales-channels` | Cria canal com a lista livre de taxas |
+| PUT | `/sales-channels/{id}` | Edita canal e substitui a lista de taxas |
+| DELETE | `/sales-channels/{id}` | Exclui canal e suas taxas |
 
 ### Insumos (`/api/admin/finance/supplies`)
 
@@ -206,20 +266,49 @@ sequenceDiagram
 
 ### 5. Ficha de precificação
 
+A ficha guarda **somente o custo de produção** do produto e a margem de lucro desejada:
+
 ```
-custosDiretos = Σ(quantidadeUsada × custoUnitárioInsumo)
-              + mãoDeObra + custosFixos + embalagem + custoSite
+custoProducao = Σ(quantidadeUsada × custoUnitárioInsumo)
+              + mãoDeObra + custosFixosRateados + embalagem
 
-taxaVariavel = margem + impostos + taxaPlataforma + perda
+taxaVariavelEmpresa = margemFicha + impostos + taxaPagamento + perda
 
-preçoSugerido = custosDiretos ÷ (1 − taxaVariavel)
+preçoBase = (custoProducao + custoSite) ÷ (1 − taxaVariavelEmpresa)
+
+taxaVariavelCanal = taxaVariavelEmpresa + Σ(percentuais do canal)
+
+preçoCanal = (custoProducao + custoSite + Σ(taxas fixas do canal))
+             ÷ (1 − taxaVariavelCanal)
 ```
 
-- `taxaVariavel >= 1` (denominador ≤ 0) → **400 Bad Request** com mensagem clara.
+- `taxaVariavelEmpresa >= 1` ou `taxaVariavelCanal >= 1` (denominador ≤ 0) → **400 Bad Request** com mensagem clara.
 - Arredondamento `HALF_UP`, 2 casas.
-- A resposta expõe a composição (`suppliesCost`, `laborCost`, `fixedCost`, `packagingCost`, `siteCost`, `directCostsTotal`, `variableRateTotal`).
+- A resposta expõe a composição (`suppliesCost`, `laborCost`, `fixedCost`, `packagingCost`, `productionCostTotal`, `siteCost`, `variableRateTotal`, `context`) e a lista `channelSuggestions` com preço sugerido, valor recebido e margem líquida de cada canal ativo.
+- A margem líquida do canal é medida **depois de todas as taxas** (da empresa e do canal), preservando a margem desejada da ficha.
 
-### 6. Estoque avulso
+### 6. Taxas da empresa
+
+| Campo | Padrão (planilha "TABELA DE GASTOS") | Faixa |
+|-------|--------------------------------------|-------|
+| Margem padrão | 50% | 0% a 100% |
+| Impostos (DAS) | 5% | 0% a 100% |
+| Custo do site | R$ 1,20 | >= 0 |
+| Taxa de pagamento | 5% | 0% a 100% |
+| Perda e devolução | 3% | 0% a 100% |
+
+- Configuração única da empresa; quando não houver registro gravado, o padrão acima é aplicado.
+- A margem padrão é usada como valor inicial das novas fichas; cada ficha pode ter a sua própria margem.
+
+### 7. Canal de venda
+
+- Lista livre de taxas: descrição + tipo (`PERCENT` ou `FIXED`) + valor.
+- Percentuais entre 0% e 100%; valores fixos ≥ 0; taxa percentual exige percentual e taxa fixa exige valor.
+- Nome do canal único (case-insensitive); canais inativos não entram nas sugestões de preço.
+- Os percentuais do canal somam-se à taxa variável; as taxas fixas somam-se ao custo por venda.
+- Canal sem taxas cadastradas repete o preço base da ficha.
+
+### 8. Estoque avulso
 
 - `create` aceita saldo inicial; se positivo, registra movimento `IN` "Saldo inicial".
 - `update` não altera saldo — toda mudança de saldo passa por movimentação.
@@ -228,9 +317,9 @@ preçoSugerido = custosDiretos ÷ (1 − taxaVariavel)
 - `lowStock = quantity <= minimumQuantity`.
 - Nome único; unidade e mínimo obrigatórios.
 
-### 7. Auditoria
+### 9. Auditoria
 
-- Toda escrita financeira (venda, despesa, origem, margem, insumo, ficha, estoque) é registrada em `AuditService` com recurso `FINANCE`.
+- Toda escrita financeira (venda, despesa, origem, margem, insumo, ficha, canal de venda, taxas da empresa, estoque) é registrada em `AuditService` com recurso `FINANCE`.
 - A tela de auditoria lista os eventos do mais recente para o mais antigo.
 
 ## KPIs do Painel
@@ -247,10 +336,12 @@ preçoSugerido = custosDiretos ÷ (1 − taxaVariavel)
 | Itens avulsos e abaixo do mínimo | Aba Estoque |
 | Preço sugerido médio | Aba Precificação |
 | Custo unitário por insumo | Aba Insumos |
+| Preço base e preço por canal | Aba Precificação (modal da ficha) |
+| Taxas da empresa e por canal | Aba Canais de Venda |
 
 ## Dependências Externas Compartilhadas
 
-- PostgreSQL (migrations `V17` financeiro e `V18` estoque/precificação/insumos).
+- PostgreSQL (migrations `V17` financeiro, `V18` estoque/precificação/insumos e `V19` taxas da empresa + canais de venda).
 - `InventoryService` para baixa/estorno de variantes e ajuste rápido.
 - Nenhuma dependência de gateway de pagamento ou emissão fiscal.
 
@@ -266,9 +357,10 @@ preçoSugerido = custosDiretos ÷ (1 − taxaVariavel)
 | Suíte | Cobertura |
 |-------|-----------|
 | `FinanceSummaryComparisonDDTTest` | Comparativo com período anterior, margem do site e recortes |
-| `PricingCalculationDDTTest` | Custo unitário e preço sugerido com oráculos da planilha (SABONETE 21,75; VELAS RITUALÍSTICAS 22,72; VELAS AROMÁTICAS 36,73; ESCALDA-PÉ 24,76) |
+| `PricingCalculationDDTTest` | Custo unitário, custo de produção e preço base com oráculos da planilha (SABONETE 21,75; VELAS RITUALÍSTICAS 22,72; VELAS AROMÁTICAS 36,73; ESCALDA-PÉ 24,76) |
+| `ChannelPricingDDTTest` | Preço por canal (13%, 20% + R$ 1,50, sem taxas), valor recebido, margem líquida e denominador inválido |
 | `FinanceControllerIntegrationTest` | Contrato dos endpoints financeiros e RBAC |
-| `StockAndPricingIntegrationTest` | Insumos, fichas, estoque avulso, movimentações e denominador inválido (400) |
+| `StockAndPricingIntegrationTest` | Insumos, fichas, estoque avulso, movimentações, CRUD de canais, taxas da empresa, preço por canal e RBAC |
 | `FinancePage.test.tsx` | Abas, filtros, período, estados vazio/erro e comparativo |
 
 ## Variáveis de Ambiente
@@ -281,8 +373,8 @@ preçoSugerido = custosDiretos ÷ (1 − taxaVariavel)
 ## Bloco para MASTER_INDEX.md
 
 ```markdown
-### 💰 Financeiro, Estoque, Precificação e Insumos
+### 💰 Financeiro, Estoque, Precificação, Canais de Venda e Insumos
 - **Arquivo:** `spec/finance.md`
 - **Domínio:** Finance / Operations
-- **Descrição:** Vendas manuais, despesas, VGV com site, resultado, estoque híbrido, fichas de precificação e insumos em uma página com abas
+- **Descrição:** Vendas manuais, despesas, VGV com site, resultado, estoque híbrido, fichas de precificação com custo de produção, taxas da empresa, canais de venda e insumos em uma página com abas
 ```

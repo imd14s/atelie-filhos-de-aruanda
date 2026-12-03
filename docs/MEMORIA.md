@@ -4,6 +4,63 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Feature - Precificação enxuta com taxas da empresa e canais de venda (2026-12-03)
+
+### Problema Identificado
+A ficha de precificação carregava dentro de si as taxas que não pertencem ao produto (custo do site, impostos, taxa da
+plataforma e perda). Cada ficha repetia os mesmos valores e não havia como publicar o preço correto de cada canal de
+venda (Mercado Livre, TikTok, revenda), porque a comissão da plataforma mudava por canal.
+
+### Decisões Arquiteturais
+- **Ficha só com custo de produção**: insumos + mão de obra + custos fixos rateados + embalagem, mais a margem de lucro
+  da ficha. As colunas `site_cost`, `tax_percent`, `platform_fee_percent` e `loss_percent` saíram de `pricing_recipes`.
+- **Taxas da empresa em cadastro próprio** (`pricing_settings`): margem padrão, impostos (DAS), custo do site, taxa de
+  pagamento e perda. A migration V19 semeia os valores da "TABELA DE GASTOS" da planilha (50% / 5% / R$ 1,20 / 5% / 3%).
+  Sem registro gravado, o código aplica o mesmo padrão (`PricingSettings.defaults()`).
+- **Canais de venda em cadastro próprio** (`sales_channels` + `sales_channel_fees`): lista livre de taxas por canal, com
+  tipo `PERCENT` ou `FIXED`. Os percentuais somam-se à taxa variável; as taxas fixas somam-se ao custo por venda.
+- **Margem continua por ficha**: o valor padrão vem das configurações da empresa e pode ser sobrescrito em cada ficha.
+- **Fórmula mantida (paridade com a planilha)**:
+  `preçoBase = (custoProducao + custoSite) ÷ (1 − (margem + impostos + taxaPagamento + perda))` e
+  `preçoCanal = (custoProducao + custoSite + taxasFixasCanal) ÷ (1 − (… + percentuaisCanal))`.
+
+### Correções e Armadilhas
+- **Margem líquida do canal**: a primeira versão media a margem efetiva antes das taxas da empresa (0,6302 no cenário de
+  13%). O DDT obrigou a medir **depois de todas as taxas** (empresa + canal), o que preserva a margem desejada (0,50).
+  `ChannelPriceSuggestion.effectiveMarginPercent` agora desconta custos, site, taxas do canal e taxas da empresa.
+- **Arredondamento dos insumos**: o custo do insumo precisa manter 10 casas no domínio; arredondar para 2 casas antes
+  quebra os oráculos da planilha (o arredondamento fica no DTO).
+- **Testes em H2**: o profile de teste usa `ddl-auto: create` com Flyway desligado, então o schema vem das entidades JPA
+  e a migration V19 só vale no PostgreSQL. O teste de integração precisa limpar `pricing_settings` e `sales_channels` no
+  `@BeforeEach` para recomeçar com as configurações padrão.
+- **`jsonPath` com `BigDecimal.ZERO`**: `totalFixedFees` semeia `0` (inteiro) no JSON — comparar com `is(0.0)` falha;
+  use `is(0)`.
+- **Chamada encadeada no MockMvc**: o padrão do projeto fecha `mockMvc.perform(...)` logo após o `content(...)`; se a
+  cadeia `perform` ficar aberta, o `.andExpect(...)` é aplicado à `String` do conteúdo e o compilador acusa
+  `')' or ',' expected` (o plugin de ordenação de imports reporta "parse errors" sem apontar a linha).
+
+### Arquivos
+- Backend: `PricingSettings`, `SalesChannel`, `SalesChannelFee`, `SalesChannelFeeType`, `ChannelPriceSuggestion`,
+  `PricingCalculator`, `PricingService`, `PricingSettingsService`, `SalesChannelService`, controllers
+  `AdminPricingSettingsController` e `AdminSalesChannelController`, adapters JPA e migration
+  `V19__pricing_settings_sales_channels.sql`.
+- Testes backend: `PricingCalculationDDTTest` (atualizado), `ChannelPricingDDTTest` (novo),
+  `StockAndPricingIntegrationTest` (atualizado com CRUD de canais, taxas da empresa, preço por canal e RBAC).
+- Dashboard: `PricingTab`, `RecipeEditor`, `SuggestedPriceCard`, `RecipeDetailsModal`, `SalesChannelsTab`,
+  `SalesChannelModal`, `PricingSettingsPanel`, `FinancePage` (nova aba `?tab=canais`), `FinanceService` e `types/finance.ts`.
+
+### Validação
+- Backend: `mvn test` completo — 4512 testes, 0 falhas, 0 erros (BUILD SUCCESS).
+- Dashboard: `npm run typecheck`, `npm run lint` limpos e 487 testes verdes (59 suítes).
+
+### Lição Aprendida
+Taxa que não pertence ao produto não deve morar na ficha: ela é configuração da empresa ou do canal. Quando a mesma
+taxa se repete em N registros, o cálculo diverge silenciosamente — extrair para um cadastro único e calcular a variação
+por canal no servidor (o cliente nunca refaz a regra) elimina a duplicação. E a margem efetiva só vale como indicador
+depois de descontar **todas** as taxas: medir antes delas produz um número otimista que engana quem decide o preço.
+
+---
+
 ## Fix + UX - Imagem gigante nos cartões de produto no mobile e falhas da listagem (2026-12-03)
 
 - **Problema Identificado:** em `/products` (painel) a miniatura do produto ocupava a tela inteira

@@ -1,8 +1,8 @@
-# 💰 Backend — Módulo Financeiro, Estoque, Precificação e Insumos
+# 💰 Backend — Módulo Financeiro, Estoque, Precificação, Canais de Venda e Insumos
 
 ## Objetivo Técnico
 
-Expor os endpoints administrativos do controle financeiro, agregar VGV/lucro/despesas por período e manter estoque híbrido (variantes do catálogo + itens avulsos), insumos e fichas de precificação com paridade com a planilha `controle_de_estoque.xlsx`.
+Expor os endpoints administrativos do controle financeiro, agregar VGV/lucro/despesas por período e manter estoque híbrido (variantes do catálogo + itens avulsos), insumos, fichas de precificação, taxas da empresa e canais de venda com paridade com a planilha `controle_de_estoque.xlsx`.
 
 ## Localização
 
@@ -12,6 +12,8 @@ backend/src/main/java/com/atelie/ecommerce/
 │   ├── AdminFinanceController.java
 │   ├── AdminStockItemController.java
 │   ├── AdminPricingRecipeController.java
+│   ├── AdminPricingSettingsController.java
+│   ├── AdminSalesChannelController.java
 │   └── AdminSupplyController.java
 ├── application/
 │   ├── dto/finance/
@@ -20,15 +22,22 @@ backend/src/main/java/com/atelie/ecommerce/
 │       ├── FinanceSummaryService.java
 │       ├── StockItemService.java
 │       ├── SupplyService.java
-│       └── PricingService.java
+│       ├── PricingService.java
+│       ├── PricingSettingsService.java
+│       └── SalesChannelService.java
 ├── domain/finance/
 │   ├── gateway/
+│   │   ├── PricingSettingsGateway.java
+│   │   └── SalesChannelGateway.java
 │   └── model/ (ManualSale, Expense, SalesOrigin, FinanceSettings,
 │                FinanceSummary, Supply, PricingRecipe, PricingRecipeItem,
-│                PricingCalculator, StockItem, StockMovement, StockMovementType)
+│                PricingCalculator, PricingSettings, SalesChannel,
+│                SalesChannelFee, SalesChannelFeeType, ChannelPriceSuggestion,
+│                StockItem, StockMovement, StockMovementType)
 └── infrastructure/persistence/finance/
 backend/src/main/resources/db/migration/V17__create_finance_module.sql
 backend/src/main/resources/db/migration/V18__create_stock_pricing_supplies.sql
+backend/src/main/resources/db/migration/V19__pricing_settings_sales_channels.sql
 ```
 
 ## Tecnologias e Bibliotecas
@@ -58,15 +67,49 @@ backend/src/main/resources/db/migration/V18__create_stock_pricing_supplies.sql
 |------------------|------|-----------|
 | name | VARCHAR(160) | NOT NULL |
 | product_variant_id | UUID | FK `product_variants`, ON DELETE SET NULL |
-| margin_percent / tax_percent / platform_fee_percent / loss_percent | NUMERIC(5,4) | 0 a 1 |
-| labor_cost / fixed_cost / packaging_cost / site_cost | NUMERIC(12,2) | >= 0 |
+| margin_percent | NUMERIC(5,4) | 0 a 1 |
+| labor_cost / fixed_cost / packaging_cost | NUMERIC(12,2) | >= 0 |
 | notes | VARCHAR(500) | opcional |
+
+> A V19 remove `site_cost`, `tax_percent`, `platform_fee_percent` e `loss_percent` da ficha: as taxas da empresa passaram para `pricing_settings` e as taxas por canal para `sales_channels`.
 
 | Coluna (items) | Tipo | Restrição |
 |----------------|------|-----------|
 | recipe_id | UUID | FK `pricing_recipes`, ON DELETE CASCADE |
 | supply_id | UUID | FK `supplies` |
 | quantity | NUMERIC(12,3) | > 0 |
+
+### `pricing_settings` (V19)
+
+| Coluna | Tipo | Restrição | Descrição |
+|--------|------|-----------|-----------|
+| id | UUID | PK | Identificador |
+| default_margin_percent | NUMERIC(5,4) | 0 a 1 | Margem padrão das novas fichas |
+| tax_percent | NUMERIC(5,4) | 0 a 1 | Impostos (DAS) |
+| site_cost | NUMERIC(12,2) | >= 0 | Custo fixo do site por venda |
+| payment_fee_percent | NUMERIC(5,4) | 0 a 1 | Taxa de pagamento |
+| loss_percent | NUMERIC(5,4) | 0 a 1 | Perda e devolução |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL | Auditoria temporal |
+
+### `sales_channels` / `sales_channel_fees` (V19)
+
+| Coluna (channels) | Tipo | Restrição | Descrição |
+|-------------------|------|-----------|-----------|
+| id | UUID | PK | Identificador |
+| name | VARCHAR(120) | UNIQUE, NOT NULL | Nome do canal |
+| active | BOOLEAN | NOT NULL, default true | Entra nas sugestões de preço |
+| notes | VARCHAR(500) | opcional | Observações livres |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL | Auditoria temporal |
+
+| Coluna (fees) | Tipo | Restrição | Descrição |
+|---------------|------|-----------|-----------|
+| id | UUID | PK | Identificador |
+| channel_id | UUID | FK `sales_channels`, ON DELETE CASCADE | Canal dono da taxa |
+| description | VARCHAR(160) | NOT NULL | Descrição da taxa |
+| fee_type | VARCHAR(20) | PERCENT ou FIXED | Tipo da taxa |
+| percent | NUMERIC(5,4) | 0 a 1 | Percentual quando `fee_type = PERCENT` |
+| amount | NUMERIC(12,2) | >= 0 | Valor quando `fee_type = FIXED` |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL | Auditoria temporal |
 
 ### `stock_items` / `stock_movements`
 
@@ -94,6 +137,7 @@ erDiagram
     PRICING_RECIPES ||--o{ PRICING_RECIPE_ITEMS : possui
     PRODUCT_VARIANTS |o--o{ PRICING_RECIPES : referencia
     STOCK_ITEMS ||--o{ STOCK_MOVEMENTS : historico
+    SALES_CHANNELS ||--o{ SALES_CHANNEL_FEES : possui
 ```
 
 ## Contrato de Interface (API)
@@ -111,6 +155,9 @@ erDiagram
 | GET/POST | `/api/admin/finance/recipes` | Lista/cria fichas | 200/201 |
 | POST | `/api/admin/finance/recipes/simulate` | Simula ficha | 200 |
 | PUT/DELETE | `/api/admin/finance/recipes/{id}` | Edita/exclui ficha | 200/204 |
+| GET/PUT | `/api/admin/finance/pricing-settings` | Taxas fixas da empresa | 200 |
+| GET/POST | `/api/admin/finance/sales-channels` | Lista/cria canais de venda | 200/201 |
+| PUT/DELETE | `/api/admin/finance/sales-channels/{id}` | Edita/exclui canal | 200/204 |
 | GET/POST | `/api/admin/finance/supplies` | Lista/cria insumos | 200/201 |
 | PUT/DELETE | `/api/admin/finance/supplies/{id}` | Edita/exclui insumo | 200/204 |
 
@@ -130,10 +177,6 @@ POST /api/admin/finance/recipes/simulate
   "laborCost": 3.5,
   "fixedCost": 1.2,
   "packagingCost": 2.0,
-  "siteCost": 0.8,
-  "taxPercent": 0.06,
-  "platformFeePercent": 0.04,
-  "lossPercent": 0.02,
   "items": [
     { "supplyId": "uuid-supply", "quantity": 250 }
   ]
@@ -146,11 +189,32 @@ POST /api/admin/finance/recipes/simulate
   "id": null,
   "name": "Sabonete de Lavanda",
   "suppliesCost": 9.52,
-  "directCostsTotal": 17.02,
-  "variableRateTotal": 0.62,
-  "suggestedPrice": 44.79
+  "productionCostTotal": 16.22,
+  "siteCost": 1.20,
+  "variableRateTotal": 0.63,
+  "suggestedPrice": 47.08,
+  "context": {
+    "defaultMarginPercent": 0.50,
+    "taxPercent": 0.05,
+    "siteCost": 1.20,
+    "paymentFeePercent": 0.05,
+    "lossPercent": 0.03
+  },
+  "channelSuggestions": [
+    {
+      "channelId": "uuid-channel",
+      "channelName": "Mercado Livre",
+      "percentFees": 0.13,
+      "fixedFees": 0.00,
+      "suggestedPrice": 72.58,
+      "netRevenue": 63.14,
+      "effectiveMarginPercent": 0.50
+    }
+  ]
 }
 ```
+
+> O preço base usa as taxas da empresa (`pricing_settings`); o preço de cada canal soma as taxas cadastradas no canal. Canais inativos não aparecem em `channelSuggestions`.
 
 ### Erros esperados
 
@@ -166,9 +230,10 @@ POST /api/admin/finance/recipes/simulate
 
 ### Sucesso
 
-- `PricingCalculationDDTTest` reproduz os oráculos da planilha (custo unitário e preço sugerido).
+- `PricingCalculationDDTTest` reproduz os oráculos da planilha (custo unitário, custo de produção e preço base).
+- `ChannelPricingDDTTest` valida o preço por canal (13%, 20% + R$ 1,50 e canal sem taxas), o valor recebido, a margem líquida e o denominador inválido.
 - `FinanceSummaryComparisonDDTTest` valida o comparativo com o período anterior e a margem do site.
-- `StockAndPricingIntegrationTest` exercita insumos, fichas, itens avulsos, movimentações e o 400 de denominador inválido.
+- `StockAndPricingIntegrationTest` exercita insumos, fichas, itens avulsos, movimentações, CRUD de canais, taxas da empresa, preço por canal, o 400 de denominador inválido e o RBAC.
 - `FinanceControllerIntegrationTest` valida o contrato financeiro e o bloqueio de roles inferiores.
 
 ### Falha
@@ -176,6 +241,8 @@ POST /api/admin/finance/recipes/simulate
 - Venda com estoque insuficiente retorna 409 e não altera o saldo.
 - Insumo usado por ficha não pode ser excluído (409).
 - Movimentação `OUT` maior que o saldo retorna 409 sem persistir a movimentação.
+- Nome de canal de venda duplicado retorna 409.
+- Taxa percentual sem percentual (ou taxa fixa sem valor) retorna 400 com mensagem específica.
 
 ## Credenciais e Variáveis de Ambiente
 
@@ -191,5 +258,5 @@ POST /api/admin/finance/recipes/simulate
 ```bash
 cd backend
 mvn clean compile
-mvn test -Dtest="FinanceControllerIntegrationTest,FinanceSummaryComparisonDDTTest,PricingCalculationDDTTest,StockAndPricingIntegrationTest"
+mvn test -Dtest="FinanceControllerIntegrationTest,FinanceSummaryComparisonDDTTest,PricingCalculationDDTTest,ChannelPricingDDTTest,StockAndPricingIntegrationTest"
 ```

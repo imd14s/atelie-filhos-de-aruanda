@@ -2,7 +2,7 @@
 
 ## Objetivo Técnico
 
-Concentrar em uma única página, com quatro abas, o controle financeiro, o estoque híbrido, as fichas de precificação e os insumos do ateliê — sem recarregar a página e mantendo o estado sincronizado com a URL (`?tab=`).
+Concentrar em uma única página, com cinco abas, o controle financeiro, o estoque híbrido, as fichas de precificação, as taxas da empresa, os canais de venda e os insumos do ateliê — sem recarregar a página e mantendo o estado sincronizado com a URL (`?tab=`).
 
 ## Localização
 
@@ -21,7 +21,11 @@ dashboard/src/
 │   ├── StockMovementModal.tsx
 │   ├── PricingTab.tsx
 │   ├── RecipeEditor.tsx
+│   ├── RecipeDetailsModal.tsx
 │   ├── SuggestedPriceCard.tsx
+│   ├── SalesChannelsTab.tsx
+│   ├── SalesChannelModal.tsx
+│   ├── PricingSettingsPanel.tsx
 │   ├── SuppliesTab.tsx
 │   └── SupplyModal.tsx
 ├── services/FinanceService.ts
@@ -43,8 +47,9 @@ dashboard/src/
 |-----|-------|----------|
 | Financeiro | `financeiro` | Cards de KPI, gráfico diário, canais, vendas e despesas |
 | Estoque | `estoque` | Saldo das variantes do site + itens avulsos com movimentações |
-| Precificação | `precificacao` | Fichas técnicas com preço sugerido |
+| Precificação | `precificacao` | Fichas técnicas com custo de produção e preço base (modal com o preço por canal) |
 | Insumos | `insumos` | Cadastro de insumos e custo unitário |
+| Canais de Venda | `canais` | Taxas da empresa + canais de venda com a lista de taxas |
 
 - `role="tab"` + `aria-selected`, alvo mínimo de 44px, rolagem horizontal apenas na barra de abas.
 - Os dados de cada aba são carregados sob demanda (`useEffect` por aba ativa).
@@ -75,9 +80,23 @@ dashboard/src/
 | `supplies` | `Supply[]` | Sim | Insumos disponíveis |
 | `loading` | `boolean` | Sim | Carregamento |
 | `errorMessage` | `string \| null` | Sim | Erro |
+| `defaultMarginPercent` | `number` (opcional) | Não | Margem padrão da empresa usada em novas fichas |
 | `onRetry` | `() => void` | Sim | Nova tentativa |
 | `onRefresh` | `() => Promise<void>` | Sim | Recarrega após gravar |
 | `onDelete` | `(recipe: PricingRecipe) => Promise<void>` | Sim | Exclusão |
+
+### Contrato de Props — `SalesChannelsTab`
+
+| Nome | Tipo | Obrigatório | Descrição |
+|------|------|-------------|-----------|
+| `channels` | `SalesChannel[]` | Sim | Canais cadastrados |
+| `settings` | `PricingSettings \| null` | Sim | Taxas da empresa vigentes |
+| `loading` | `boolean` | Sim | Carregamento |
+| `errorMessage` | `string \| null` | Sim | Erro |
+| `onRetry` | `() => void` | Sim | Nova tentativa |
+| `onRefresh` | `() => Promise<void>` | Sim | Recarrega após gravar |
+| `onDelete` | `(channel: SalesChannel) => Promise<void>` | Sim | Exclusão |
+| `onSettingsSaved` | `(settings: PricingSettings) => void` | Sim | Confirma a gravação das taxas da empresa |
 
 ### Contrato de Props — `SuppliesTab`
 
@@ -100,8 +119,13 @@ dashboard/src/
 | `StockItemModal` | Criar/editar item avulso | `createStockItem`, `updateStockItem` |
 | `StockMovementModal` | Movimentar variante ou item avulso | `adjustCatalogVariantStock`, `addStockMovement` |
 | `RecipeEditor` | Criar/editar ficha + simulação | `simulateRecipe`, `createRecipe`, `updateRecipe` |
+| `RecipeDetailsModal` | Detalhes da ficha + preço por canal | — (usa os dados da ficha) |
+| `SalesChannelModal` | Criar/editar canal de venda | `createSalesChannel`, `updateSalesChannel` |
+| `PricingSettingsPanel` | Taxas fixas da empresa | `updatePricingSettings` |
 
-- `RecipeEditor` aceita percentuais como texto, converte para fração com 4 casas e exibe `SuggestedPriceCard` com a composição de custos.
+- `RecipeEditor` aceita percentuais como texto, converte para fração com 4 casas e exibe `SuggestedPriceCard` com a composição de custos e o preço por canal.
+- A ficha edita **apenas** nome, margem, mão de obra, custos fixos, embalagem, insumos e observações; as taxas da empresa e do canal ficam nos seus próprios cadastros.
+- `RecipeDetailsModal` abre ao clicar no card da ficha (mobile) ou no nome/botão de informações (desktop) e mostra o custo de produção, o preço base e o preço de cada canal ativo.
 - Todos os modais usam `BaseModal`, `role="alert"` para erros e `isLoading` no botão de envio.
 
 ## Estado e Reatividade
@@ -111,12 +135,14 @@ dashboard/src/
 | `activeTab` | `FinancePage` (derivado de `useSearchParams`) | Aba atual |
 | `period` | `FinancePage` | 7d, 30d ou 90d |
 | `supplies` / `recipes` / `stockItems` | `FinancePage` | Dados das abas operacionais |
+| `salesChannels` / `pricingSettings` | `FinancePage` | Canais de venda e taxas da empresa |
 | `catalogPage` + `catalogSearch` | `FinancePage` | Paginação/busca de variantes |
 | Flags `*Loading` / `*Error` | `FinancePage` | Feedback por seção |
 | Estados de formulário | Modais | Criação/edição |
 
 - Nenhum componente visual importa `axios`; toda rede passa por `FinanceService`.
 - Após gravar/excluir, o callback recarrega apenas a fonte afetada e dispara `addToast`.
+- A aba Canais de Venda carrega canais e taxas da empresa; a aba Precificação carrega a taxa da empresa para sugerir a margem padrão das novas fichas.
 
 ### Implementação
 
@@ -130,6 +156,12 @@ Trocar de aba sem recarregar:
 
 ```tsx
 setSearchParams({ tab: 'precificacao' });
+```
+
+Acessar a aba de canais de venda:
+
+```tsx
+setSearchParams({ tab: 'canais' });
 ```
 
 ## Garantia de Qualidade

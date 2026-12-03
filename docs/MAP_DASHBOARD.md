@@ -69,10 +69,11 @@ O componente pai de todas as páginas privadas (`src/components/layout/Dashboard
 - **Audit Log**: Rastreamento de ações administrativas para segurança, ordenado do mais recente para o mais antigo, com filtros de recurso e usuário.
 
 ### 💰 4.5 Financeiro & Operação (`/financeiro`)
-- **Página única com abas** (`?tab=financeiro|estoque|precificacao|insumos`), sem recarregar.
+- **Página única com abas** (`?tab=financeiro|estoque|precificacao|insumos|canais`), sem recarregar.
 - **Financeiro**: VGV de hoje/mês/7-30-90 dias, lucro estimado, despesas, resultado, comparativo com período anterior, canais, top produtos, vendas manuais e despesas.
 - **Estoque**: saldo das variantes do site com ajuste rápido + itens avulsos com histórico de movimentações.
-- **Precificação**: fichas técnicas com simulação e preço sugerido (oráculos da planilha).
+- **Precificação**: fichas técnicas com **custo de produção** (insumos, mão de obra, custos fixos, embalagem) e margem por ficha; clicar no card abre o modal com a composição, o preço base e o preço de cada canal de venda.
+- **Canais de Venda**: taxas fixas da empresa (impostos, custo do site, taxa de pagamento, perda e margem padrão) + canais de venda com lista livre de taxas (`%` e `R$`).
 - **Insumos**: cadastro com quantidade/preço da embalagem e custo unitário calculado.
 - **Serviço**: `src/services/FinanceService.ts`; **tipos**: `src/types/finance.ts`; **spec**: `docs/spec/finance.md`; **doc do painel**: `dashboard/docs/finance.md`.
 
