@@ -2,7 +2,7 @@
 
 **Data de Criação:** 2026-12-03 15:55
 **Agente:** opencode/Minimax-M3.1-Flash
-**Status:** Em execução
+**Status:** Concluída em 2026-12-03
 **Origem:** solicitação do usuário — "a página products está com erro nos cards, a imagem está gigantesca na versão mobile; revise a página para identificar outras falhas" (`http://localhost:3000/products`)
 
 ---
@@ -79,5 +79,5 @@ Corrigir a listagem de produtos do painel administrativo (`/products`) no celula
 - [x] `npm run build` do painel verde.
 - [x] `scripts/pre-push.sh` verde (backend, loja e painel).
 - [x] Documentação (`docs/spec/catalog.md`, `docs/MAP_DASHBOARD.md`, `docs/MEMORIA.md`) refletindo a implementação.
-- [ ] Alterações do usuário (`README.md`, `task.md`, `controle_de_estoque.xlsx`) preservadas fora dos commits.
-- [ ] Sem push da `dev`.
+- [x] Alterações do usuário (`README.md`, `task.md`, `controle_de_estoque.xlsx`) preservadas fora dos commits.
+- [x] Sem push da `dev`.
