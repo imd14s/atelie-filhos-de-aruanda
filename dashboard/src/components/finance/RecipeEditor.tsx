@@ -11,6 +11,7 @@ interface RecipeEditorProps {
   onClose: () => void;
   supplies: Supply[];
   initialRecipe?: PricingRecipe | null;
+  defaultMarginPercent?: number;
   onSaved: () => Promise<void> | void;
 }
 
@@ -60,16 +61,19 @@ function percentInputToFraction(percentInput: string): number {
  * @param props controle de abertura, insumos disponíveis e callback de atualização
  * @returns elemento React do editor de ficha
  */
-export function RecipeEditor({ isOpen, onClose, supplies, initialRecipe, onSaved }: RecipeEditorProps) {
+export function RecipeEditor({
+  isOpen,
+  onClose,
+  supplies,
+  initialRecipe,
+  defaultMarginPercent,
+  onSaved
+}: RecipeEditorProps) {
   const [name, setName] = useState('');
   const [marginPercent, setMarginPercent] = useState('50');
   const [laborCost, setLaborCost] = useState('');
   const [fixedCost, setFixedCost] = useState('');
   const [packagingCost, setPackagingCost] = useState('');
-  const [siteCost, setSiteCost] = useState('');
-  const [taxPercent, setTaxPercent] = useState('');
-  const [platformFeePercent, setPlatformFeePercent] = useState('');
-  const [lossPercent, setLossPercent] = useState('');
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<EditableItem[]>([]);
   const [preview, setPreview] = useState<PricingRecipe | null>(null);
@@ -87,10 +91,6 @@ export function RecipeEditor({ isOpen, onClose, supplies, initialRecipe, onSaved
       setLaborCost(String(initialRecipe.laborCost));
       setFixedCost(String(initialRecipe.fixedCost));
       setPackagingCost(String(initialRecipe.packagingCost));
-      setSiteCost(String(initialRecipe.siteCost));
-      setTaxPercent(fractionToPercentInput(initialRecipe.taxPercent));
-      setPlatformFeePercent(fractionToPercentInput(initialRecipe.platformFeePercent));
-      setLossPercent(fractionToPercentInput(initialRecipe.lossPercent));
       setNotes(initialRecipe.notes ?? '');
       setItems(
         initialRecipe.items.map((item) => ({
@@ -105,18 +105,14 @@ export function RecipeEditor({ isOpen, onClose, supplies, initialRecipe, onSaved
 
     const firstSupplyId = supplies[0]?.id ?? '';
     setName('');
-    setMarginPercent('50');
+    setMarginPercent(fractionToPercentInput(defaultMarginPercent ?? 0.5));
     setLaborCost('');
     setFixedCost('');
     setPackagingCost('');
-    setSiteCost('');
-    setTaxPercent('');
-    setPlatformFeePercent('');
-    setLossPercent('');
     setNotes('');
     setItems(firstSupplyId ? [{ key: ++itemKeySequence, supplyId: firstSupplyId, quantity: '1' }] : []);
     setPreview(null);
-  }, [isOpen, initialRecipe, supplies]);
+  }, [isOpen, initialRecipe, supplies, defaultMarginPercent]);
 
   /**
    * Adiciona uma nova linha de insumo à ficha.
@@ -165,8 +161,7 @@ export function RecipeEditor({ isOpen, onClose, supplies, initialRecipe, onSaved
     const numericCosts: Array<{ label: string; value: string }> = [
       { label: 'mão de obra', value: laborCost },
       { label: 'custos fixos', value: fixedCost },
-      { label: 'embalagem', value: packagingCost },
-      { label: 'site', value: siteCost }
+      { label: 'embalagem', value: packagingCost }
     ];
     for (const entry of numericCosts) {
       const parsed = Number.parseFloat(entry.value.replace(',', '.'));
@@ -196,10 +191,6 @@ export function RecipeEditor({ isOpen, onClose, supplies, initialRecipe, onSaved
       laborCost: Number.parseFloat(laborCost.replace(',', '.')) || 0,
       fixedCost: Number.parseFloat(fixedCost.replace(',', '.')) || 0,
       packagingCost: Number.parseFloat(packagingCost.replace(',', '.')) || 0,
-      siteCost: Number.parseFloat(siteCost.replace(',', '.')) || 0,
-      taxPercent: percentInputToFraction(taxPercent),
-      platformFeePercent: percentInputToFraction(platformFeePercent),
-      lossPercent: percentInputToFraction(lossPercent),
       notes: notes.trim() || null,
       items: validItems
     };
@@ -345,69 +336,6 @@ export function RecipeEditor({ isOpen, onClose, supplies, initialRecipe, onSaved
               inputMode="decimal"
               value={packagingCost}
               onChange={(event) => setPackagingCost(event.target.value)}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="recipe-site" className="mb-1 block text-sm font-medium text-gray-700">
-              Custo do site (R$)
-            </label>
-            <input
-              id="recipe-site"
-              type="number"
-              min={0}
-              step="0.01"
-              inputMode="decimal"
-              value={siteCost}
-              onChange={(event) => setSiteCost(event.target.value)}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="recipe-tax" className="mb-1 block text-sm font-medium text-gray-700">
-              Impostos (%)
-            </label>
-            <input
-              id="recipe-tax"
-              type="number"
-              min={0}
-              max={100}
-              step="0.1"
-              inputMode="decimal"
-              value={taxPercent}
-              onChange={(event) => setTaxPercent(event.target.value)}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="recipe-platform-fee" className="mb-1 block text-sm font-medium text-gray-700">
-              Taxa da plataforma (%)
-            </label>
-            <input
-              id="recipe-platform-fee"
-              type="number"
-              min={0}
-              max={100}
-              step="0.1"
-              inputMode="decimal"
-              value={platformFeePercent}
-              onChange={(event) => setPlatformFeePercent(event.target.value)}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="recipe-loss" className="mb-1 block text-sm font-medium text-gray-700">
-              Perda e devolução (%)
-            </label>
-            <input
-              id="recipe-loss"
-              type="number"
-              min={0}
-              max={100}
-              step="0.1"
-              inputMode="decimal"
-              value={lossPercent}
-              onChange={(event) => setLossPercent(event.target.value)}
               className={inputClass}
             />
           </div>

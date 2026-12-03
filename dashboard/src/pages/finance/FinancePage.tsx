@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Calculator, Layers, Package, Wallet } from 'lucide-react';
+import { Calculator, Layers, Package, Store, Wallet } from 'lucide-react';
 import { FinanceOverviewTab } from '../../components/finance/FinanceOverviewTab';
 import { PricingTab } from '../../components/finance/PricingTab';
 import { SaleModal } from '../../components/finance/SaleModal';
 import { ExpenseModal } from '../../components/finance/ExpenseModal';
 import { StockTab } from '../../components/finance/StockTab';
 import { SuppliesTab } from '../../components/finance/SuppliesTab';
+import { SalesChannelsTab } from '../../components/finance/SalesChannelsTab';
 import { useToast } from '../../context/ToastContext';
 import { FinanceService } from '../../services/FinanceService';
 import type {
@@ -18,18 +19,21 @@ import type {
   FinanceSummary,
   ManualSale,
   PricingRecipe,
+  PricingSettings,
+  SalesChannel,
   SalesOrigin,
   StockItem,
   Supply
 } from '../../types/finance';
 
-export type FinanceTabKey = 'financeiro' | 'estoque' | 'precificacao' | 'insumos';
+export type FinanceTabKey = 'financeiro' | 'estoque' | 'precificacao' | 'insumos' | 'canais';
 
 const FINANCE_TABS: ReadonlyArray<{ key: FinanceTabKey; label: string; icon: typeof Wallet }> = [
   { key: 'financeiro', label: 'Financeiro', icon: Wallet },
   { key: 'estoque', label: 'Estoque', icon: Package },
   { key: 'precificacao', label: 'Precificação', icon: Calculator },
-  { key: 'insumos', label: 'Insumos', icon: Layers }
+  { key: 'insumos', label: 'Insumos', icon: Layers },
+  { key: 'canais', label: 'Canais de Venda', icon: Store }
 ];
 
 interface ApiConflictError {
@@ -48,14 +52,19 @@ interface ApiConflictError {
  * @returns chave válida da aba do módulo financeiro
  */
 function resolveTabKey(tabParam: string | null): FinanceTabKey {
-  if (tabParam === 'estoque' || tabParam === 'precificacao' || tabParam === 'insumos') {
+  if (
+    tabParam === 'estoque' ||
+    tabParam === 'precificacao' ||
+    tabParam === 'insumos' ||
+    tabParam === 'canais'
+  ) {
     return tabParam;
   }
   return 'financeiro';
 }
 
 /**
- * Página unificada de Controle Financeiro, Estoque, Precificação e Insumos.
+ * Página unificada de Controle Financeiro, Estoque, Precificação, Canais de Venda e Insumos.
  *
  * @returns página completa com abas navegáveis sem recarregamento
  */
@@ -89,6 +98,14 @@ export function FinancePage() {
   const [stockItems, setStockItems] = useState<StockItem[]>([]);
   const [stockLoading, setStockLoading] = useState(false);
   const [stockError, setStockError] = useState<string | null>(null);
+
+  const [salesChannels, setSalesChannels] = useState<SalesChannel[]>([]);
+  const [channelsLoading, setChannelsLoading] = useState(false);
+  const [channelsError, setChannelsError] = useState<string | null>(null);
+
+  const [pricingSettings, setPricingSettings] = useState<PricingSettings | null>(null);
+  const [pricingSettingsLoading, setPricingSettingsLoading] = useState(false);
+  const [pricingSettingsError, setPricingSettingsError] = useState<string | null>(null);
 
   const [catalogPage, setCatalogPage] = useState<FinancePageResult<FinanceProductOption> | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(false);
@@ -181,6 +198,36 @@ export function FinancePage() {
   }, []);
 
   /**
+   * Carrega os canais de venda com as taxas praticadas.
+   */
+  const loadSalesChannels = useCallback(async () => {
+    setChannelsLoading(true);
+    setChannelsError(null);
+    try {
+      setSalesChannels(await FinanceService.listSalesChannels());
+    } catch {
+      setChannelsError('Não foi possível carregar os canais de venda.');
+    } finally {
+      setChannelsLoading(false);
+    }
+  }, []);
+
+  /**
+   * Carrega as taxas fixas da empresa usadas na precificação.
+   */
+  const loadPricingSettings = useCallback(async () => {
+    setPricingSettingsLoading(true);
+    setPricingSettingsError(null);
+    try {
+      setPricingSettings(await FinanceService.getPricingSettings());
+    } catch {
+      setPricingSettingsError('Não foi possível carregar as taxas da empresa.');
+    } finally {
+      setPricingSettingsLoading(false);
+    }
+  }, []);
+
+  /**
    * Carrega a página atual das variantes publicadas no site.
    */
   const loadCatalogVariants = useCallback(async () => {
@@ -205,8 +252,16 @@ export function FinancePage() {
     if (activeTab === 'precificacao') {
       loadSupplies();
       loadRecipes();
+      loadPricingSettings();
     }
-  }, [activeTab, loadSupplies, loadRecipes]);
+  }, [activeTab, loadSupplies, loadRecipes, loadPricingSettings]);
+
+  useEffect(() => {
+    if (activeTab === 'canais') {
+      loadSalesChannels();
+      loadPricingSettings();
+    }
+  }, [activeTab, loadSalesChannels, loadPricingSettings]);
 
   useEffect(() => {
     if (activeTab === 'estoque') {
@@ -382,12 +437,38 @@ export function FinancePage() {
     }
   };
 
+  /**
+   * Exclui um canal de venda e suas taxas.
+   *
+   * @param channel canal de venda selecionado
+   */
+  const handleDeleteSalesChannel = async (channel: SalesChannel) => {
+    try {
+      await FinanceService.deleteSalesChannel(channel.id);
+      addToast('Canal de venda removido com sucesso.', 'success');
+      await loadSalesChannels();
+    } catch (error) {
+      const apiError = error as ApiConflictError;
+      addToast(apiError.response?.data?.detail || 'Não foi possível remover o canal de venda.', 'error');
+    }
+  };
+
+  /**
+   * Atualiza as taxas fixas da empresa e recarrega a configuração vigente.
+   *
+   * @param updatedSettings configuração salva no servidor
+   */
+  const handleSavePricingSettings = (updatedSettings: PricingSettings) => {
+    setPricingSettings(updatedSettings);
+    addToast('Taxas da empresa atualizadas.', 'success');
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-800">Financeiro &amp; Operação</h1>
         <p className="text-sm text-gray-500">
-          Controle de vendas externas, vendas do site, despesas, estoque, precificação e insumos.
+          Controle de vendas externas, vendas do site, despesas, estoque, precificação, insumos e canais de venda.
         </p>
       </div>
 
@@ -484,9 +565,26 @@ export function FinancePage() {
           supplies={supplies}
           loading={recipesLoading}
           errorMessage={recipesError}
+          defaultMarginPercent={pricingSettings?.defaultMarginPercent}
           onRetry={loadRecipes}
           onRefresh={loadRecipes}
           onDelete={handleDeleteRecipe}
+        />
+      )}
+
+      {activeTab === 'canais' && (
+        <SalesChannelsTab
+          channels={salesChannels}
+          settings={pricingSettings}
+          loading={channelsLoading || pricingSettingsLoading}
+          errorMessage={channelsError ?? pricingSettingsError}
+          onRetry={() => {
+            loadSalesChannels();
+            loadPricingSettings();
+          }}
+          onRefresh={loadSalesChannels}
+          onDelete={handleDeleteSalesChannel}
+          onSettingsSaved={handleSavePricingSettings}
         />
       )}
 

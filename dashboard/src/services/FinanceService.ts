@@ -13,6 +13,10 @@ import type {
   ManualSalePayload,
   PricingRecipe,
   PricingRecipePayload,
+  PricingSettings,
+  PricingSettingsPayload,
+  SalesChannel,
+  SalesChannelPayload,
   SalesOrigin,
   SalesOriginPayload,
   StockItem,
@@ -441,6 +445,70 @@ export const FinanceService = {
    */
   deleteRecipe: async (recipeId: string): Promise<void> => {
     await api.delete(`/admin/finance/recipes/${recipeId}`);
+  },
+
+  /**
+   * Lista os canais de venda com as taxas praticadas em cada um.
+   *
+   * @returns lista de canais de venda
+   */
+  listSalesChannels: async (): Promise<SalesChannel[]> => {
+    const { data } = await api.get<SalesChannel[]>('/admin/finance/sales-channels');
+    return data;
+  },
+
+  /**
+   * Cadastra um novo canal de venda com suas taxas.
+   *
+   * @param payload dados do canal e das taxas
+   * @returns canal criado
+   */
+  createSalesChannel: async (payload: SalesChannelPayload): Promise<SalesChannel> => {
+    const { data } = await api.post<SalesChannel>('/admin/finance/sales-channels', payload);
+    return data;
+  },
+
+  /**
+   * Atualiza um canal de venda e substitui a lista de suas taxas.
+   *
+   * @param channelId identificador do canal
+   * @param payload novos dados do canal
+   * @returns canal atualizado
+   */
+  updateSalesChannel: async (channelId: string, payload: SalesChannelPayload): Promise<SalesChannel> => {
+    const { data } = await api.put<SalesChannel>(`/admin/finance/sales-channels/${channelId}`, payload);
+    return data;
+  },
+
+  /**
+   * Exclui um canal de venda e suas taxas.
+   *
+   * @param channelId identificador do canal
+   * @returns promessa resolvida após a exclusão
+   */
+  deleteSalesChannel: async (channelId: string): Promise<void> => {
+    await api.delete(`/admin/finance/sales-channels/${channelId}`);
+  },
+
+  /**
+   * Lê as taxas fixas da empresa usadas na precificação.
+   *
+   * @returns configuração vigente
+   */
+  getPricingSettings: async (): Promise<PricingSettings> => {
+    const { data } = await api.get<PricingSettings>('/admin/finance/pricing-settings');
+    return data;
+  },
+
+  /**
+   * Atualiza as taxas fixas da empresa usadas na precificação.
+   *
+   * @param payload novos valores das taxas
+   * @returns configuração atualizada
+   */
+  updatePricingSettings: async (payload: PricingSettingsPayload): Promise<PricingSettings> => {
+    const { data } = await api.put<PricingSettings>('/admin/finance/pricing-settings', payload);
+    return data;
   },
 
   /**

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Calculator, Edit2, Plus, Search, Trash2 } from 'lucide-react';
+import { Calculator, Edit2, Info, Plus, Search, Trash2 } from 'lucide-react';
 import type { PricingRecipe, Supply } from '../../types/finance';
 import { formatCurrency, formatPercent } from '../../utils/currency';
 import Button from '../ui/Button';
 import { MobileCard, MobileCardItem } from '../ui/MobileCard';
 import Skeleton from '../ui/Skeleton';
+import { RecipeDetailsModal } from './RecipeDetailsModal';
 import { RecipeEditor } from './RecipeEditor';
 
 interface PricingTabProps {
@@ -12,6 +13,7 @@ interface PricingTabProps {
   supplies: Supply[];
   loading: boolean;
   errorMessage: string | null;
+  defaultMarginPercent?: number;
   onRetry: () => void;
   onRefresh: () => Promise<void>;
   onDelete: (recipe: PricingRecipe) => Promise<void>;
@@ -28,6 +30,7 @@ export function PricingTab({
   supplies,
   loading,
   errorMessage,
+  defaultMarginPercent,
   onRetry,
   onRefresh,
   onDelete
@@ -35,6 +38,7 @@ export function PricingTab({
   const [search, setSearch] = useState('');
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingRecipe, setEditingRecipe] = useState<PricingRecipe | null>(null);
+  const [detailsRecipe, setDetailsRecipe] = useState<PricingRecipe | null>(null);
 
   const filteredRecipes = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -66,6 +70,15 @@ export function PricingTab({
     setEditorOpen(true);
   };
 
+  /**
+   * Abre os detalhes da ficha com a composição de custos e os preços por canal.
+   *
+   * @param recipe ficha selecionada
+   */
+  const handleOpenDetails = (recipe: PricingRecipe) => {
+    setDetailsRecipe(recipe);
+  };
+
   return (
     <div className="space-y-6">
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -90,7 +103,8 @@ export function PricingTab({
               <strong>Precificação</strong> de produtos
             </h2>
             <p className="text-xs text-gray-500">
-              Some insumos, mão de obra, custos fixos, impostos e perdas para chegar ao preço de venda.
+              Some insumos, mão de obra, custos fixos e embalagem. As taxas da empresa e de cada canal de venda são
+              aplicadas automaticamente.
             </p>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
@@ -146,6 +160,7 @@ export function PricingTab({
                   title={recipe.name}
                   subtitle={`${recipe.items.length} insumo(s) na ficha`}
                   icon={<Calculator className="h-5 w-5" />}
+                  onClick={() => handleOpenDetails(recipe)}
                   status={
                     <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
                       {formatCurrency(recipe.suggestedPrice)}
@@ -153,6 +168,16 @@ export function PricingTab({
                   }
                   actions={
                     <>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        className="min-h-[44px] flex-1"
+                        onClick={() => handleOpenDetails(recipe)}
+                      >
+                        <Info className="h-4 w-4" />
+                        Detalhes
+                      </Button>
                       <Button
                         type="button"
                         variant="secondary"
@@ -176,7 +201,7 @@ export function PricingTab({
                     </>
                   }
                 >
-                  <MobileCardItem label="Custos diretos" value={formatCurrency(recipe.directCostsTotal)} />
+                  <MobileCardItem label="Custo de produção" value={formatCurrency(recipe.productionCostTotal)} />
                   <MobileCardItem label="Margem desejada" value={formatPercent(recipe.marginPercent * 100)} />
                 </MobileCard>
               ))}
@@ -188,7 +213,7 @@ export function PricingTab({
                   <tr>
                     <th className="px-4 py-3">Ficha</th>
                     <th className="px-4 py-3 text-right">Insumos</th>
-                    <th className="px-4 py-3 text-right">Custos diretos</th>
+                    <th className="px-4 py-3 text-right">Custo de produção</th>
                     <th className="px-4 py-3 text-right">Margem</th>
                     <th className="px-4 py-3 text-right">Preço sugerido</th>
                     <th className="px-4 py-3 text-right">Ações</th>
@@ -198,7 +223,13 @@ export function PricingTab({
                   {filteredRecipes.map((recipe) => (
                     <tr key={recipe.id ?? recipe.name} className="hover:bg-gray-50/70">
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-gray-800">{recipe.name}</p>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDetails(recipe)}
+                          className="text-left font-semibold text-gray-800 underline-offset-2 hover:text-indigo-700 hover:underline focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                          {recipe.name}
+                        </button>
                         <p className="text-xs text-gray-500">
                           {recipe.items.length} insumo(s)
                           {recipe.notes ? ` • ${recipe.notes}` : ''}
@@ -206,7 +237,7 @@ export function PricingTab({
                       </td>
                       <td className="px-4 py-3 text-right text-gray-600">{formatCurrency(recipe.suppliesCost)}</td>
                       <td className="px-4 py-3 text-right text-gray-700">
-                        {formatCurrency(recipe.directCostsTotal)}
+                        {formatCurrency(recipe.productionCostTotal)}
                       </td>
                       <td className="px-4 py-3 text-right text-gray-600">
                         {formatPercent(recipe.marginPercent * 100)}
@@ -216,6 +247,14 @@ export function PricingTab({
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            aria-label={`Ver detalhes da ficha ${recipe.name}`}
+                            onClick={() => handleOpenDetails(recipe)}
+                            className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 hover:bg-indigo-50 hover:text-indigo-600"
+                          >
+                            <Info className="h-4 w-4" />
+                          </button>
                           <button
                             type="button"
                             aria-label={`Editar ficha ${recipe.name}`}
@@ -248,7 +287,14 @@ export function PricingTab({
         onClose={() => setEditorOpen(false)}
         supplies={supplies}
         initialRecipe={editingRecipe}
+        defaultMarginPercent={defaultMarginPercent}
         onSaved={onRefresh}
+      />
+
+      <RecipeDetailsModal
+        isOpen={detailsRecipe !== null}
+        recipe={detailsRecipe}
+        onClose={() => setDetailsRecipe(null)}
       />
     </div>
   );

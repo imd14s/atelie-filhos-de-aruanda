@@ -193,6 +193,30 @@ export interface PricingRecipeItem {
   totalCost: number;
 }
 
+/**
+ * Taxas fixas da empresa aplicadas ao cálculo de preço de venda.
+ */
+export interface PricingContext {
+  defaultMarginPercent: number;
+  taxPercent: number;
+  siteCost: number;
+  paymentFeePercent: number;
+  lossPercent: number;
+}
+
+/**
+ * Sugestão de preço de venda para um canal de venda.
+ */
+export interface ChannelPriceSuggestion {
+  channelId: string;
+  channelName: string;
+  percentFees: number;
+  fixedFees: number;
+  suggestedPrice: number;
+  netRevenue: number;
+  effectiveMarginPercent: number;
+}
+
 export interface PricingRecipe {
   id: string | null;
   name: string;
@@ -201,16 +225,15 @@ export interface PricingRecipe {
   laborCost: number;
   fixedCost: number;
   packagingCost: number;
-  siteCost: number;
-  taxPercent: number;
-  platformFeePercent: number;
-  lossPercent: number;
   notes: string | null;
   items: PricingRecipeItem[];
   suppliesCost: number;
-  directCostsTotal: number;
+  productionCostTotal: number;
+  siteCost: number;
   variableRateTotal: number;
   suggestedPrice: number;
+  context: PricingContext;
+  channelSuggestions: ChannelPriceSuggestion[];
   updatedAt: string | null;
 }
 
@@ -221,12 +244,70 @@ export interface PricingRecipePayload {
   laborCost: number;
   fixedCost: number;
   packagingCost: number;
-  siteCost: number;
-  taxPercent: number;
-  platformFeePercent: number;
-  lossPercent: number;
   notes?: string | null;
   items: PricingRecipeItemInput[];
+}
+
+/**
+ * Configuração das taxas fixas da empresa usadas na precificação.
+ */
+export interface PricingSettings {
+  id: string | null;
+  defaultMarginPercent: number;
+  taxPercent: number;
+  siteCost: number;
+  paymentFeePercent: number;
+  lossPercent: number;
+  updatedAt: string | null;
+}
+
+export interface PricingSettingsPayload {
+  defaultMarginPercent: number;
+  taxPercent: number;
+  siteCost: number;
+  paymentFeePercent: number;
+  lossPercent: number;
+}
+
+export type SalesChannelFeeType = 'PERCENT' | 'FIXED';
+
+/**
+ * Taxa cobrada por um canal de venda.
+ */
+export interface SalesChannelFee {
+  id: string | null;
+  description: string;
+  feeType: SalesChannelFeeType;
+  percent: number | null;
+  amount: number | null;
+}
+
+export interface SalesChannelFeePayload {
+  description: string;
+  feeType: SalesChannelFeeType;
+  percent?: number | null;
+  amount?: number | null;
+}
+
+/**
+ * Canal de venda com as taxas praticadas e o total de cada tipo.
+ */
+export interface SalesChannel {
+  id: string;
+  name: string;
+  active: boolean;
+  notes: string | null;
+  fees: SalesChannelFee[];
+  totalPercentFees: number;
+  totalFixedFees: number;
+  updatedAt: string | null;
+}
+
+export interface SalesChannelPayload {
+  name: string;
+  active: boolean;
+  notes?: string | null;
+  fees: SalesChannelFeePayload[];
 }
 
 export type StockMovementType = 'IN' | 'OUT' | 'ADJUST';
