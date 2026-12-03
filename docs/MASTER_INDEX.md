@@ -165,7 +165,13 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 ### 📦 Inventory & Stock
 - **Arquivo:** `spec/inventory-stock.md`
 - **Domínio:** Inventory
-- **Descrição:** Gestão de estoque, movimentos, ajustes e alertas de estoque baixo
+- **Descrição:** Gestão de estoque, movimentos, ajustes, itens avulsos de produção e alertas de estoque baixo
+
+### 💰 Financeiro, Estoque, Precificação e Insumos
+- **Arquivo:** `spec/finance.md`
+- **Domínio:** Finance / Operations
+- **Descrição:** Vendas manuais, despesas, VGV somado aos pedidos pagos do site, lucro estimado, resultado, estoque híbrido, fichas de precificação e insumos em uma página com abas
+- **Docs específicas:** `backend/docs/finance.md`, `dashboard/docs/finance.md`
 
 ### 📧 Marketing & Email
 - **Arquivo:** `spec/marketing-email.md`

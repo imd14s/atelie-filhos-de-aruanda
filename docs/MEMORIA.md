@@ -4,6 +4,49 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Feature - Financeiro, Estoque, Precificação e Insumos (2026-12-03)
+
+### Objetivo
+Concentrar em `/financeiro` quatro abas (Financeiro, Estoque, Precificação e Insumos) com paridade
+com a planilha `controle_de_estoque.xlsx`, somando vendas manuais aos pedidos pagos do site.
+
+### Decisões Arquiteturais
+- **Margem em fração (0 a 1)**: banco, DTO e cálculos usam fração; o painel converte para percentual
+  apenas na digitação/exibição. Evita divergência de 100x entre planilha e sistema.
+- **Site via pedidos pagos**: o VGV do site vem de `SiteSalesGateway.findPaidSalesBetween` e o corte
+  usa `createdAt` até existir campo próprio de data de pagamento.
+- **Estoque híbrido**: variantes publicadas continuam em `product_variants` + `inventory_movements`;
+  itens avulsos usam `stock_items` + `stock_movements`. Nunca duplicar a mesma entidade.
+- **Página de variantes no mobile**: substituiu o modal com tabela horizontal por página dedicada
+  com cartões e edição, eliminando rolagem lateral em telas pequenas.
+- **Comparativo**: `previousPeriodTotals` calcula a janela imediatamente anterior e alimenta o
+  comparativo percentual dos cards sem recalcular no cliente.
+- **Abas sob demanda**: `FinancePage` carrega insumos/fichas/estoque apenas quando a aba fica ativa,
+  reduzindo chamadas desnecessárias e mantendo o estado da aba Financeiro.
+
+### Correções e Armadilhas
+- `IllegalArgumentException` é tratado como **422** no `GlobalExceptionHandler`. Para o contrato do
+  módulo financeiro exigir **400** em denominador inválido, foi criada `InvalidPricingException`
+  (estende `IllegalArgumentException`) com handler dedicado retornando 400. O teste não foi alterado.
+- Quantidades em `StockItemResponse` precisam de escala 3 (`HALF_UP`) para bater com `NUMERIC(12,3)`
+  e com o `jsonPath` dos testes de integração.
+- Ficha de precificação: `taxaVariavel = margem + impostos + taxa + perda`; `preço = custosDiretos ÷
+  (1 − taxaVariavel)`. Denominador ≤ 0 é erro de validação, não resultado negativo.
+- Movimentação `OUT` de estoque avulso não pode deixar saldo negativo (409); `ADJUST` grava o saldo
+  alvo e não um delta.
+
+### Validação
+- Backend: `mvn compile`, `mvn test-compile`; `StockAndPricingIntegrationTest` (4/4) e
+  `PricingCalculationDDTTest` (8/8) verdes.
+- Dashboard: `npm run typecheck`, `npm run lint` limpos; `FinancePage.test.tsx` e testes de
+  componentes financeiros (8/8) verdes.
+
+### Lição Aprendida
+Quando o teste de contrato espera um status diferente do handler global, crie uma exceção específica
+de domínio com handler próprio em vez de afrouxar o teste ou mudar o comportamento de toda a API.
+
+---
+
 ## Feature - Botão "Ver todos" e fundos alternados na Home (2026-11-21)
 
 ### Objetivo

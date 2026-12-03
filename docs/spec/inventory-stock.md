@@ -161,6 +161,42 @@ Todo movimento registrado com:
 - **StockAlertConfigPage**: Configuração de alertas (threshold, intervalo)
 - **StockAlertTest**: Botão para testar alerta
 
+## Integração com o Financeiro
+
+### Estoque híbrido
+
+| Origem | Fonte de verdade | Onde é ajustado |
+|--------|------------------|-----------------|
+| Produto do catálogo | `product_variants.stock` + `inventory_movements` | `POST /api/inventory/{variantId}` |
+| Item avulso (embalagem, tecido, material) | `stock_items` + `stock_movements` | CRUD `/api/admin/finance/stock-items` |
+
+Não há duplicidade: itens avulsos são entidades separadas e nunca representam uma variante publicada na loja.
+
+### Vendas manuais e baixa de estoque
+
+- Venda manual vinculada a uma variante pode dar baixa no estoque (`affectsStock = true`).
+- A baixa reutiliza o `InventoryService`, registra movimento `OUT` e marca a venda com `stockApplied = true`.
+- Edição que reduz a quantidade ou exclusão da venda devolve o saldo com movimento `IN`.
+- Estoque insuficiente retorna **409** e a venda não é gravada.
+
+### Itens avulsos — API
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/admin/finance/stock-items` | Lista itens em ordem alfabética |
+| POST | `/api/admin/finance/stock-items` | Cria item (saldo inicial gera movimento IN) |
+| PUT | `/api/admin/finance/stock-items/{id}` | Edita nome, unidade e mínimo sem mexer no saldo |
+| DELETE | `/api/admin/finance/stock-items/{id}` | Exclui item e histórico |
+| POST | `/api/admin/finance/stock-items/{id}/movements` | Registra IN, OUT ou ADJUST |
+| GET | `/api/admin/finance/stock-items/{id}/movements` | Histórico do mais recente para o mais antigo |
+
+### Regras dos itens avulsos
+
+- `IN`/`OUT` exigem quantidade > 0; `OUT` não pode deixar saldo negativo (**409**).
+- `ADJUST` define o saldo alvo (não pode ser negativo) e é usado em inventário.
+- `lowStock = quantity <= minimumQuantity`, usado nos cards da aba Estoque.
+- Nome único (case-insensitive); toda escrita é auditada com `resource = FINANCE`.
+
 ## Security Considerations
 
 - Todos os endpoints de inventory exigem role ADMIN
@@ -183,5 +219,5 @@ Todo movimento registrado com:
 ### 📦 Inventory & Stock
 - **Arquivo:** `docs/spec/inventory-stock.md`
 - **Domínio:** Inventory
-- **Descrição:** Gestão de estoque, movimentos (IN/OUT/ADJUST), ajustes e alertas de estoque baixo
+- **Descrição:** Gestão de estoque, movimentos (IN/OUT/ADJUST), ajustes, itens avulsos de produção e alertas de estoque baixo
 ```

@@ -93,6 +93,16 @@ sequenceDiagram
 | GET | `/api/dashboard/automation/status` | Status de automações | Público |
 | GET | `/api/dashboard/products` | Gestão de produtos | ADMIN |
 
+### Bloco financeiro do Resumo (`/api/admin/finance/summary`) - ADMIN
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/admin/finance/summary?period=7d\|30d\|90d` | VGV, lucro estimado, despesas, resultado, margem média, série diária e canais |
+
+- O Resumo do painel consome **a mesma fonte** do módulo financeiro; não recalcula margem nem VGV no frontend.
+- `previousPeriodTotals` traz a janela imediatamente anterior para o comparativo percentual exibido nos cards.
+- O lucro do site só é estimado quando a margem do site está configurada; caso contrário vem zerado e o painel sinaliza "Margem do site não configurada".
+
 ### Marketing Metrics (`/api/marketing/metrics`) - Público
 
 | Método | Endpoint | Descrição |
@@ -203,6 +213,7 @@ Visitantes → Visualização Produto → Adição Carrinho → Checkout → Com
 ### Dashboard Admin
 
 - **DashboardPage**: Métricas gerais (cards de totalOrders, revenue, etc.)
+- **FinanceSummarySection**: Cards de VGV, resultado, despesas e margem, comparativo com período anterior e série diária alimentados por `/api/admin/finance/summary`
 - **FunnelChart**: Visualização do funil de conversão
 - **ProductPerformanceTable**: Tabela de performance de produtos
 - **RetentionChart**: Gráfico de retenção

@@ -145,7 +145,11 @@ sequenceDiagram
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/admin/audit-logs` | Listar logs de auditoria |
+| GET | `/api/admin/audit-logs` | Listar logs de auditoria (mais recentes primeiro) |
+
+- Ordenação padrão: `timestamp DESC`, com desempate por `logId DESC` para manter a paginação estável.
+- Filtros de query: `action`, `startDate`, `endDate`, `resource` (trecho do recurso, ex.: `FINANCE`, `PRODUCT`) e `performedBy` (e-mail/identificador do usuário).
+- A ordenação é aplicada no backend; o painel não reordena a página no cliente.
 
 ### Admin Configs (`/api/admin/configs`) - RBAC: ADMIN
 
@@ -305,6 +309,10 @@ sequenceDiagram
 
 ### 5. Auditoria
 
+- A listagem segue ordem decrescente de `timestamp`; erros, avisos e ações recentes aparecem no topo.
+- Filtros de `resource` e `performedBy` são combináveis com o intervalo de datas e mantêm a ordenação.
+- Ações financeiras (vendas, despesas, origens, margem do site, insumos, fichas e estoque avulso) registram `resource = FINANCE` com o usuário autenticado.
+
 | Campo | Descrição |
 |-------|-----------|
 | action | CREATE, UPDATE, DELETE, LOGIN |
@@ -320,7 +328,7 @@ sequenceDiagram
 ### Dashboard Admin
 
 - **UserManagementPage**: CRUD de usuários, listagem, filtros
-- **AuditLogPage**: Visualização de logs de auditoria
+- **AuditLogPage**: Visualização de logs de auditoria em ordem decrescente, com filtros de recurso e usuário
 - **FeatureFlagPage**: Gestão de feature flags
 - **CacheSettings**: Controle de cache
 - **TenantManagement**: Gestão de tenants

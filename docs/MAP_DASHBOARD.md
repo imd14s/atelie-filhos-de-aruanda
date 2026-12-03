@@ -64,7 +64,15 @@ O componente pai de todas as páginas privadas (`src/components/layout/Dashboard
 ### ⚙️ 4.4 Configurações Críticas
 - **IA (Gemini)**: Configuração de chaves e prompts para geração de descrições automáticas.
 - **Integrações**: Configuração de Meios de Pagamento (Mercado Pago) e Fretes (Melhor Envio/J3Flex).
-- **Audit Log**: Rastreamento de ações administrativas para segurança.
+- **Audit Log**: Rastreamento de ações administrativas para segurança, ordenado do mais recente para o mais antigo, com filtros de recurso e usuário.
+
+### 💰 4.5 Financeiro & Operação (`/financeiro`)
+- **Página única com abas** (`?tab=financeiro|estoque|precificacao|insumos`), sem recarregar.
+- **Financeiro**: VGV de hoje/mês/7-30-90 dias, lucro estimado, despesas, resultado, comparativo com período anterior, canais, top produtos, vendas manuais e despesas.
+- **Estoque**: saldo das variantes do site com ajuste rápido + itens avulsos com histórico de movimentações.
+- **Precificação**: fichas técnicas com simulação e preço sugerido (oráculos da planilha).
+- **Insumos**: cadastro com quantidade/preço da embalagem e custo unitário calculado.
+- **Serviço**: `src/services/FinanceService.ts`; **tipos**: `src/types/finance.ts`; **spec**: `docs/spec/finance.md`; **doc do painel**: `dashboard/docs/finance.md`.
 
 ---
 
