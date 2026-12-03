@@ -2,6 +2,8 @@ import type { Order } from '../../types/order';
 import BaseModal from '../../components/ui/BaseModal';
 import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, RefreshCcw, CheckCircle, AlertTriangle, Loader2, User, Mail, Hash, MapPin, XCircle, Ban, Phone, Printer, Eye, Download } from 'lucide-react';
 import { getImageUrl } from '../../utils/imageUtils';
+import { ProductImageLightbox } from '../../components/common/ProductImageLightbox';
+import { useProductImageLightbox } from '../../hooks/useProductImageLightbox';
 import { useState, useEffect } from 'react';
 import { OrderService } from '../../services/OrderService';
 import { useToast } from '../../context/ToastContext';
@@ -35,6 +37,7 @@ interface OrderDetailModalProps {
 }
 
 export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetailModalProps) {
+    const lightbox = useProductImageLightbox();
     const [isGeneratingReverse, setIsGeneratingReverse] = useState(false);
     const [isRefunding, setIsRefunding] = useState(false);
     const [showRefundConfirm, setShowRefundConfirm] = useState(false);
@@ -852,14 +855,16 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                                 {(item.productImage && item.productImage.match(/\.(mp4|webm|ogg)$/i)) ? (
                                                     <video src={getImageUrl(item.productImage)} className="w-10 h-10 object-cover rounded-lg border bg-gray-100" muted loop playsInline />
                                                 ) : (
-                                                    <img 
-                                                        src={getImageUrl(item.productImage)} 
-                                                        alt={item.productName} 
-                                                        className="w-10 h-10 object-cover rounded-lg border bg-gray-100" 
-                                                        onError={(event) => {
-                                                            (event.target as HTMLImageElement).src = '/logo.png';
-                                                        }} 
-                                                    />
+                                                    <button type="button" onClick={() => { if (item.productImage) lightbox.open([item.productImage], item.productName || 'Produto'); }} aria-label="Visualizar imagem do produto" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg">
+                                                        <img
+                                                            src={getImageUrl(item.productImage)}
+                                                            alt={item.productName}
+                                                            className="w-10 h-10 object-cover rounded-lg border bg-gray-100"
+                                                            onError={(event) => {
+                                                                (event.target as HTMLImageElement).src = '/logo.png';
+                                                            }}
+                                                        />
+                                                    </button>
                                                 )}
 						<div className="min-w-0">
 							<span className="font-medium text-gray-800 truncate max-w-[150px] md:max-w-[250px] block" title={item.productName}>
@@ -925,6 +930,13 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                             </button>
                         </div>
                     </div>
+    <ProductImageLightbox
+      isOpen={lightbox.isOpen}
+      images={lightbox.images}
+      initialIndex={lightbox.initialIndex}
+      title={lightbox.title}
+      onClose={lightbox.close}
+    />
                 </div>
             )}
         </BaseModal>

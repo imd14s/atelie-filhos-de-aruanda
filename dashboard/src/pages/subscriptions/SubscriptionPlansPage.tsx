@@ -7,6 +7,9 @@ import BaseModal from '../../components/ui/BaseModal';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../context/ToastContext';
 import { getImageUrl } from '../../utils/imageUtils';
+import { getProductImages } from '../../utils/productImages';
+import { ProductImageLightbox } from '../../components/common/ProductImageLightbox';
+import { useProductImageLightbox } from '../../hooks/useProductImageLightbox';
 
 interface SubscriptionProduct {
     productId?: string;
@@ -71,6 +74,7 @@ export function SubscriptionPlansPage() {
     const [showModal, setShowModal] = useState(false);
     const [editingPlan, setEditingPlan] = useState<SubscriptionPlan>(INITIAL_PLAN_STATE);
     const [availableProducts, setAvailableProducts] = useState<Product[]>([]);
+    const lightbox = useProductImageLightbox();
     const [searchTerm, setSearchTerm] = useState('');
     const { addToast } = useToast();
     const [isSaving, setIsSaving] = useState(false);
@@ -450,7 +454,9 @@ export function SubscriptionPlansPage() {
                                 {(editingPlan.products || []).map((_subProduct: SubscriptionProduct) => (
                                     <div key={_subProduct.product?.id || _subProduct.productId} className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100 shadow-sm">
                                         <div className="flex items-center gap-3 min-w-0">
-                                            <img src={getImageUrl(_subProduct.product?.media?.[0]?.url || _subProduct.product?.imageUrl || '')} alt="" className="w-10 h-10 rounded object-cover border bg-white flex-shrink-0" />
+                                            <button type="button" onClick={() => lightbox.open(getProductImages(_subProduct.product), _subProduct.product?.title || _subProduct.product?.name || 'Produto')} aria-label="Visualizar imagem do produto" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded">
+                                              <img src={getImageUrl(_subProduct.product?.media?.[0]?.url || _subProduct.product?.imageUrl || '')} alt="" className="w-10 h-10 rounded object-cover border bg-white flex-shrink-0" />
+                                            </button>
                                             <div className="min-w-0">
                                                 <p className="text-sm font-medium text-gray-900 truncate">{_subProduct.product?.title || _subProduct.product?.name}</p>
                                                 <p className="text-xs text-gray-500">R$ {_subProduct.product?.price?.toFixed(2)}</p>
@@ -502,7 +508,9 @@ export function SubscriptionPlansPage() {
                                             }}
                                             className="flex items-center gap-3 p-2 hover:bg-indigo-50 rounded-lg text-left transition text-sm group"
                                         >
-                                            <img src={getImageUrl(product.media?.[0]?.url || product.imageUrl || '')} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
+                                            <button type="button" onClick={() => lightbox.open(getProductImages(product), product.title || product.name || 'Produto')} aria-label="Visualizar imagem do produto" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded">
+                                              <img src={getImageUrl(product.media?.[0]?.url || product.imageUrl || '')} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
+                                            </button>
                                             <span className="flex-1 truncate font-medium text-gray-700 group-hover:text-indigo-600">{product.title || product.name}</span>
                                             <Plus size={14} className="text-indigo-400 group-hover:scale-110 transition" />
                                         </button>
@@ -564,6 +572,13 @@ export function SubscriptionPlansPage() {
                     </div>
                 </form>
             </BaseModal>
+    <ProductImageLightbox
+      isOpen={lightbox.isOpen}
+      images={lightbox.images}
+      initialIndex={lightbox.initialIndex}
+      title={lightbox.title}
+      onClose={lightbox.close}
+    />
         </div>
     );
 }

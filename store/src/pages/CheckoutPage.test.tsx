@@ -79,6 +79,8 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+        // jsdom não implementa window.scrollTo; mocka para silenciar o erro e permitir asserts.
+        jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
         localStorage.clear();
         const userStr = JSON.stringify({ id: 'user-123', name: 'Maria Silva', email: 'test@example.com' });
         localStorage.setItem('user', userStr);
@@ -215,23 +217,75 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         expect(await screen.findByText(/Desconto Pix/i)).toBeInTheDocument();
     });
 
-    it('should open auth modal for visitors', async () => {
-        (Storage.prototype.getItem as jest.Mock).mockImplementation((key) => {
-            if (key === 'user' || key === 'token') return null;
-            return null;
-        });
+    it('should keep a discrete login shortcut for visitors', async () => {
+        // Visitante: sem usuário/token no storage.
+        (Storage.prototype.getItem as jest.Mock).mockImplementation(() => null);
         const dispatchSpy = jest.spyOn(window, 'dispatchEvent');
 
         render(<CheckoutPage />);
         await screen.findByText(/Item/i);
 
-        const finalizeBtn = screen.getByText(/Finalizar/i);
-        fireEvent.click(finalizeBtn);
+        // O CTA principal agora finaliza a compra (guest); o login vira atalho discreto.
+        fireEvent.click(screen.getByRole('button', { name: /Entrar \/ Cadastrar/i }));
 
         expect(dispatchSpy).toHaveBeenCalledWith(expect.anything());
         const lastCall = dispatchSpy.mock.calls.find(category => (category[0] as CustomEvent).type === 'open-auth-modal');
         expect(lastCall).toBeDefined();
     });
+
+    it('should show Pix discount for visitors too (guest checkout)', async () => {
+        (Storage.prototype.getItem as jest.Mock).mockImplementation(() => null);
+        (authService.fetchMe as jest.Mock).mockResolvedValue(null);
+
+        render(<CheckoutPage />);
+        await screen.findByText(/Item/i);
+
+        // O desconto PIX deixou de exigir conta.
+        fireEvent.click(screen.getByText(/Pix com 5%/i));
+
+        expect(await screen.findByText(/Desconto Pix/i)).toBeInTheDocument();
+    });
+
+    it('should allow visitors to complete checkout without an account (guest)', async () => {
+        (Storage.prototype.getItem as jest.Mock).mockImplementation(() => null);
+        (authService.fetchMe as jest.Mock).mockResolvedValue(null);
+        (orderService.createOrder as jest.Mock).mockResolvedValue({
+            orderId: 'ORD-GUEST',
+            payment: {
+                status: 'pending',
+                provider: 'mercadopago',
+                amount: 30,
+                sandbox: true,
+                metadata: { qr_code: 'qr', qr_code_base64: 'b64', copy_paste: 'cp' }
+            }
+        });
+        (orderService.validateDocument as jest.Mock).mockResolvedValue(undefined);
+
+        render(<CheckoutPage />);
+        await screen.findByText(/Item/i, {}, { timeout: 10000 });
+
+        fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'visitante@test.com', name: 'email' } });
+        fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
+        fireEvent.change(screen.getByPlaceholderText('000.000.000-00'), { target: { value: '12345678909', name: 'documento' } });
+        fireEvent.change(screen.getByPlaceholderText('Seu nome completo'), { target: { value: 'Visitante Teste', name: 'nomeCompleto' } });
+        fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
+        fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
+
+        await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
+
+        fireEvent.change(screen.getByPlaceholderText('Nome da rua'), { target: { value: 'Rua das Flores', name: 'rua' } });
+
+        await waitFor(() => {
+            const button = screen.getByText(/Finalizar Pedido/i);
+            expect(button).not.toBeDisabled();
+            fireEvent.click(button);
+        }, { timeout: 10000 });
+
+        await waitFor(() => {
+            expect(orderService.createOrder).toHaveBeenCalled();
+            expect(screen.getByText(/Que o Axé te acompanhe/i)).toBeInTheDocument();
+        }, { timeout: 12000 });
+    }, 30000);
 
   it('should select a saved card and process payment', async () => {
     const card = { id: 'c1', last_four_digits: '4444', payment_method: { id: 'visa' }, expiration_month: 12, expiration_year: 2025 };
@@ -530,5 +584,82 @@ jest.mocked(useLocation).mockReturnValue({
         }
       }, 30000);
     }
+  });
+
+  describe('Finalização sempre ativa + banner de erros', () => {
+    it('mantém o botão "Finalizar Pedido" ativo mesmo com todos os campos vazios', async () => {
+      render(<CheckoutPage />);
+      await screen.findByText(/Item/i, {}, { timeout: 10000 });
+
+      expect(screen.getByText(/Finalizar Pedido/i)).not.toBeDisabled();
+    }, 20000);
+
+    it('ao clicar sem preencher, exibe o banner no topo com os campos obrigatórios e não chama a API', async () => {
+      render(<CheckoutPage />);
+      await screen.findByText(/Item/i, {}, { timeout: 10000 });
+
+      fireEvent.click(screen.getByText(/Finalizar Pedido/i));
+
+      const banner = await screen.findByRole('alert');
+      expect(banner).toHaveTextContent('Não foi possível finalizar o pedido');
+      expect(banner).toHaveTextContent('Corrija os campos abaixo e tente novamente.');
+      expect(banner).toHaveTextContent('Telefone é obrigatório');
+      expect(banner).toHaveTextContent('Documento é obrigatório');
+      expect(banner).toHaveTextContent('Rua é obrigatória');
+      expect(banner).toHaveTextContent('Número é obrigatório');
+      expect(banner).toHaveTextContent('Bairro é obrigatório');
+      expect(banner).toHaveTextContent('Cidade é obrigatória');
+      expect(banner).toHaveTextContent('Estado é obrigatório');
+      expect(orderService.createOrder).not.toHaveBeenCalled();
+
+      // A rolagem vai para o topo da página (e não para o banner), pois a barra
+      // sticky do topo encobriria o banner.
+      await waitFor(() => {
+        expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+      });
+    }, 20000);
+
+    it('exibe no banner as mensagens por campo do backend (422) em vez do detalhe genérico em inglês', async () => {
+      (orderService.validateDocument as jest.Mock).mockResolvedValue(undefined);
+      (orderService.createOrder as jest.Mock).mockRejectedValue({
+        response: {
+          status: 422,
+          data: {
+            detail: 'One or more fields have invalid values',
+            errors: { customerPhone: 'Telefone é obrigatório' }
+          }
+        }
+      });
+      const { useToast } = jest.requireMock('../context/ToastContext');
+      const mockAddToast = useToast().addToast;
+      mockAddToast.mockClear();
+
+      render(<CheckoutPage />);
+      await screen.findByText(/Item/i, {}, { timeout: 10000 });
+
+      // Preenche tudo localmente para que a validação local passe e a API seja chamada.
+      fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
+      fireEvent.change(screen.getByPlaceholderText('(00) 00000-0000'), { target: { value: '11999999999', name: 'telefone' } });
+      fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
+      fireEvent.change(screen.getByPlaceholderText('Seu nome completo'), { target: { value: 'Maria Silva', name: 'nomeCompleto' } });
+      fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
+
+      await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
+
+      fireEvent.change(screen.getByPlaceholderText('Nome da rua'), { target: { value: 'Rua Teste', name: 'rua' } });
+      fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
+
+      await waitFor(() => {
+        fireEvent.click(screen.getByText(/Finalizar Pedido/i));
+      }, { timeout: 10000 });
+
+      const banner = await screen.findByRole('alert', {}, { timeout: 15000 });
+      expect(banner).toHaveTextContent('Telefone é obrigatório');
+      expect(banner).not.toHaveTextContent('One or more fields have invalid values');
+      expect(mockAddToast).not.toHaveBeenCalledWith(
+        expect.stringContaining('One or more fields have invalid values'),
+        'error'
+      );
+    }, 30000);
   });
 });

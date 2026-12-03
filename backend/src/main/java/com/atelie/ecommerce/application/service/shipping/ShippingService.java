@@ -8,6 +8,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
@@ -25,6 +26,11 @@ public class ShippingService {
 
 	private final ServiceOrchestrator orchestrator;
 	private final ServiceProviderGateway providerGateway;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 
 	public ShippingService(ServiceOrchestrator orchestrator, ServiceProviderGateway providerGateway) {
 		this.orchestrator = orchestrator;
@@ -48,6 +54,7 @@ public class ShippingService {
 				providers.stream().map(ServiceProvider::getCode).collect(java.util.stream.Collectors.toList()));
 
 		List<ShippingOptionVO> allOptions = new ArrayList<>();
+		boolean anyFailure = false;
 
 		String mainProviderName = "Nenhum disponível";
 		boolean anyEligible = false;
@@ -106,6 +113,7 @@ public class ShippingService {
 				}
 			} else {
 				log.warn(" FALHA na cotação do driver {}: {}", provider.getCode(), result.error());
+				anyFailure = true;
 			}
 		}
 
@@ -115,6 +123,9 @@ if (allOptions.isEmpty() && providers.isEmpty()) {
     }
 
     if (allOptions.isEmpty() && !providers.isEmpty()) {
+        if (anyFailure) {
+            sendAllShippingProvidersFailedAlert(normalizedPostalCode, "Todos os providers falharam");
+        }
         return new ShippingQuoteVO(mainProviderName, false, false, BigDecimal.ZERO, BigDecimal.ZERO,
             new ArrayList<>());
     }
@@ -129,6 +140,25 @@ if (allOptions.isEmpty() && providers.isEmpty()) {
 		}
 
 		return new ShippingQuoteVO(mainProviderName, anyEligible, false, bestCost != null ? bestCost : BigDecimal.ZERO, freeShippingThreshold, allOptions);
+	}
+
+	private void sendAllShippingProvidersFailedAlert(String cep, String reason) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "ALL_SHIPPING_PROVIDERS_FAILED:" + (cep == null ? "NA" : cep);
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P2_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("cep", cep == null ? "" : cep);
+			context.put("reason", reason == null ? "" : reason);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.ALL_SHIPPING_PROVIDERS_FAILED, context);
+		} catch (Exception ignored) {
+		}
 	}
 
 	private BigDecimal toBigDecimal(Object value) {

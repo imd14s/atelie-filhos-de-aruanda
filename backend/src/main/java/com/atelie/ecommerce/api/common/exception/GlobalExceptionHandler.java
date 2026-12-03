@@ -9,10 +9,12 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -20,6 +22,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 import com.atelie.ecommerce.application.dto.common.ErrorResponse;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.audit.ErrorLogService;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
@@ -47,12 +51,23 @@ public class GlobalExceptionHandler {
 
 	private final Counter error4xxCounter;
 	private final Counter error5xxCounter;
+	private ErrorLogService errorLogService;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 
 	public GlobalExceptionHandler(MeterRegistry meterRegistry) {
 		this.error4xxCounter = Counter.builder("api.errors.4xx").description("Total de erros 4xx")
 				.register(meterRegistry);
 		this.error5xxCounter = Counter.builder("api.errors.5xx").description("Total de erros 5xx")
 				.register(meterRegistry);
+	}
+
+	@Autowired(required = false)
+	public void setErrorLogService(ErrorLogService errorLogService) {
+		this.errorLogService = errorLogService;
 	}
 
 	private ResponseEntity<ErrorResponse> buildErrorResponse(HttpStatus status, String code, String message,
@@ -180,6 +195,20 @@ public class GlobalExceptionHandler {
 
 		error4xxCounter.increment();
 		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+	}
+
+	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+	public ResponseEntity<ErrorResponse> handleMethodNotAllowed(HttpRequestMethodNotSupportedException exception,
+			HttpServletRequest request) {
+		log.warn("Método não suportado (405): {} {}", request.getMethod(), request.getRequestURI());
+
+		sendMethodNotAllowedScanAlert(request.getRemoteAddr(), request.getRequestURI(), request.getMethod());
+
+		ErrorResponse response = new ErrorResponse("about:blank", "Método Não Permitido", HttpStatus.METHOD_NOT_ALLOWED.value(),
+				"O método HTTP utilizado não é suportado para esta rota.", request.getRequestURI());
+
+		error4xxCounter.increment();
+		return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(response);
 	}
 
 	/** Trata recursos não encontrados. Retorna 404 Not Found. */
@@ -357,6 +386,8 @@ public class GlobalExceptionHandler {
 
         log.error("Erro no armazenamento de mídia: {}", exception.getMessage(), exception);
 
+        sendDatabaseOrStorageUnavailableAlert("STORAGE", exception.getMessage());
+
         ErrorResponse response = new ErrorResponse("about:blank", "Erro no Upload",
                 HttpStatus.SERVICE_UNAVAILABLE.value(), exception.getMessage(), request.getRequestURI());
 
@@ -456,6 +487,11 @@ public class GlobalExceptionHandler {
 
 		log.error("Erro JPA (PersistenceException): {}", exception.getMessage());
 
+		if (errorLogService != null) {
+			errorLogService.logSystemError(exception, request, resolvePrincipal());
+		}
+		sendDatabaseOrStorageUnavailableAlert("DATABASE", exception.getMessage());
+
 		String message = "Ocorreu um erro ao processar a requisição devido a dados inválidos ou malformados. Revise o corpo da requisição e tente novamente.";
 		if (exception.getMessage() != null && exception.getMessage().contains("detached entity")) {
 			message = "Conflito de estado: A imagem ou variante já existe e não pôde ser atualizada de forma atômica.";
@@ -478,6 +514,11 @@ public class GlobalExceptionHandler {
 			org.springframework.dao.InvalidDataAccessApiUsageException exception, HttpServletRequest request) {
 
 		log.error("Erro de persistência (InvalidDataAccessApiUsageException): {}", exception.getMessage());
+
+		if (errorLogService != null) {
+			errorLogService.logSystemError(exception, request, resolvePrincipal());
+		}
+		sendDatabaseOrStorageUnavailableAlert("DATABASE", exception.getMessage());
 
 		String message = "O servidor não conseguiu ler ou interpretar os dados enviados. Certifique-se de que o formato (JSON/XML) está correto e sem caracteres inválidos.";
 		if (exception.getMessage() != null && exception.getMessage().contains("detached entity passed to persist")) {
@@ -535,12 +576,69 @@ public class GlobalExceptionHandler {
 		// Log detalhado para o desenvolvedor (no console/logs)
 		log.error("Erro inesperado [{}]: {}", exception.getClass().getSimpleName(), exception.getMessage(), exception);
 
+		if (errorLogService != null) {
+			errorLogService.logSystemError(exception, request, resolvePrincipal());
+		}
+
 		ErrorResponse response = new ErrorResponse("about:blank", "Erro Interno do Servidor",
 				HttpStatus.INTERNAL_SERVER_ERROR.value(),
 				"Ocorreu um erro inesperado. Por favor, tente novamente mais tarde.", request.getRequestURI());
 
 		error5xxCounter.increment();
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+	}
+
+
+	private UserPrincipal resolvePrincipal() {
+		try {
+			org.springframework.security.core.Authentication auth =
+					org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+			if (auth != null && auth.getPrincipal() instanceof UserPrincipal userPrincipal) {
+				return userPrincipal;
+			}
+		} catch (Exception ignored) {
+			// ignore
+		}
+		return null;
+	}
+
+	private void sendDatabaseOrStorageUnavailableAlert(String component, String reason) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "DATABASE_OR_STORAGE_UNAVAILABLE:" + component;
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P1_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("component", component == null ? "" : component);
+			context.put("reason", reason == null ? "" : reason);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.DATABASE_OR_STORAGE_UNAVAILABLE, context);
+		} catch (Exception ignored) {
+		}
+	}
+
+	private void sendMethodNotAllowedScanAlert(String clientIp, String endpoint, String method) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "METHOD_NOT_ALLOWED_SCAN:" + (clientIp == null ? "NA" : clientIp);
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P3_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("client_ip", clientIp == null ? "" : clientIp);
+			context.put("endpoint", endpoint == null ? "" : endpoint);
+			context.put("method", method == null ? "" : method);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.METHOD_NOT_ALLOWED_SCAN, context);
+		} catch (Exception ignored) {
+		}
 	}
 
 	private String extractSqlState(Throwable throwable) {

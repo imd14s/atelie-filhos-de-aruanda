@@ -27,7 +27,7 @@ public class JpaAuditGateway implements AuditGateway {
 		AuditLogEntity entity = AuditLogEntity.builder().action(auditLog.getAction()).resource(auditLog.getResource())
 				.resourceId(auditLog.getResourceId()).details(auditLog.getDetails()).performedByUserId(auditLog.getPerformedByUserId())
 				.performedByUserName(auditLog.getPerformedByUserName()).performedByUserEmail(auditLog.getPerformedByUserEmail())
-				.tenantId(auditLog.getTenantId())
+				.performedByUserPhone(auditLog.getPerformedByUserPhone()).tenantId(auditLog.getTenantId())
 				.timestamp(auditLog.getTimestamp() != null
 						? auditLog.getTimestamp().atZone(ZoneId.systemDefault()).toInstant()
 						: Instant.now())
@@ -67,7 +67,8 @@ public class JpaAuditGateway implements AuditGateway {
 		return new AuditLog().id(entity.getLogId()).action(entity.getAction()).resource(entity.getResource())
 				.resourceId(entity.getResourceId()).details(entity.getDetails())
 				.performedByUserId(entity.getPerformedByUserId()).performedByUserName(entity.getPerformedByUserName())
-				.performedByUserEmail(entity.getPerformedByUserEmail()).tenantId(entity.getTenantId())
+				.performedByUserEmail(entity.getPerformedByUserEmail()).performedByUserPhone(entity.getPerformedByUserPhone())
+				.tenantId(entity.getTenantId())
 				.timestamp(LocalDateTime.ofInstant(entity.getTimestamp(), ZoneId.systemDefault()));
 	}
 }

@@ -3,6 +3,7 @@ package com.atelie.ecommerce.application.service.integration;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -15,6 +16,11 @@ public class N8nService {
 
 	private final RestTemplate restTemplate;
 	private final DynamicConfigService configService;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 
 	private static final String N8N_URL_KEY = "N8N_WEBHOOK_URL";
 	private static final String N8N_ENABLED_KEY = "N8N_Automation_Enabled";
@@ -47,6 +53,28 @@ public class N8nService {
 			log.info("N8N Alert Sent: Product={} Stock={}", productName, currentStock);
 		} catch (Exception exception) {
 			log.error("Failed to send N8N alert", exception);
+		}
+
+		sendLowStockAlertEmail(productName, currentStock, threshold);
+	}
+
+	private void sendLowStockAlertEmail(String productName, Integer currentStock, int threshold) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "LOW_STOCK_ALERT:" + (productName == null ? "NA" : productName);
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P2_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("product_name", productName == null ? "" : productName);
+			context.put("current_stock", currentStock == null ? "" : currentStock.toString());
+			context.put("threshold", String.valueOf(threshold));
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.LOW_STOCK_ALERT, context);
+		} catch (Exception ignored) {
 		}
 	}
 }

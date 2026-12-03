@@ -115,6 +115,33 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 - **Domínio:** Catalog / Merchandising
 - **Descrição:** Curadoria do carrossel "Destaques do Ateliê" da vitrine — variantes marcadas como destaque, ordem de exibição e painel administrativo de seleção
 
+### 🎁 Promoções da Home
+- **Arquivo:** `spec/promotions.md`
+- **Domínio:** Marketing / Merchandising
+- **Descrição:** Carrosséis nomeados abaixo de "Destaques do Ateliê": criação pelo nome no painel, slug estável, curadoria por variante com arraste, ordem dos carrosséis e páginas públicas em grade `/destaques` e `/promocao/{slug}`
+- **Documentações técnicas:** `backend/docs/promotions.md`, `dashboard/docs/promotions.md`, `store/docs/promotions.md`
+
+### 🖼️ Outdoor da Loja
+- **Arquivo:** `spec/outdoor.md`
+- **Domínio:** Marketing / Merchandising
+- **Descrição:** Carrossel promocional acima do Hero da Home: banners desktop/mobile, destino para variante ou URL aberto na mesma aba, recorte no painel e upload sem logo
+- **Documentações técnicas:** `backend/docs/outdoor.md`, `dashboard/docs/outdoor.md`, `store/docs/outdoor.md`
+
+### 📱 Menu Mobile da Loja
+- **Arquivo:** `spec/mobile-menu.md`
+- **Domínio:** UI / Navegação
+- **Descrição:** Abertura pelo hambúrguer e fechamento por botão “X”, link ou arraste horizontal para a esquerda, sem trocar de rota
+
+### 🔵 Indicadores de Paginação em Bolhas
+- **Arquivo:** `spec/ui-pagination-dots.md`
+- **Domínio:** UI / Store (padrão transversal)
+- **Descrição:** Padrão obrigatório de posição em carrosséis e galerias — bolhas clicáveis substituem contadores "1 / N", com componente único `PaginationDots` na Store
+
+### 🚀 Entrega de Assets e Cache da Store
+- **Arquivo:** `spec/frontend-asset-cache.md`
+- **Domínio:** Store / Infraestrutura
+- **Descrição:** Regras de cache do HTML e dos chunks com hash, navegação do Service Worker em `NetworkFirst` e recuperação automática de chunk antigo após deploy
+
 ### 💳 Checkout & Payment
 - **Arquivo:** `spec/checkout-payment.md`
 - **Domínio:** Sales / Payment

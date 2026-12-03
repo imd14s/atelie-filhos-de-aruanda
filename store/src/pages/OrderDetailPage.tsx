@@ -162,7 +162,7 @@ const OrderDetailPage: React.FC = () => {
 
     return (
         <div className="w-full pb-12 font-lato">
-            <SEO title="Pedido" />
+            <SEO title="Pedido" noIndex={true} />
 
             <div className="max-w-4xl mx-auto px-4 pt-8">
                 {/* Header */}

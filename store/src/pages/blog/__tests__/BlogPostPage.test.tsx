@@ -111,6 +111,9 @@ describe('BlogPostPage (DDT)', () => {
 
     const productCards = screen.getAllByTestId('product-card');
     expect(productCards).toHaveLength(2);
+    // Dois cards por linha no mobile: largura metade do container e gap de 12px.
+    expect(productCards[0].parentElement).toHaveClass('w-[calc(50%-0.375rem)]');
+    expect(productCards[0].parentElement?.parentElement).toHaveClass('gap-3', 'md:gap-6');
   });
 
   it('não deve renderizar a seção de produtos quando a lista estiver vazia', async () => {

@@ -1,6 +1,8 @@
 package com.atelie.ecommerce.api.checkout;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -16,6 +18,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -242,24 +245,43 @@ public class CheckoutSecurityDDTTest {
 	}
 
 	// ============== Testes de Segurança - Access Control (SA) ==============
+	// O checkout é PÚBLICO por design (guest checkout): o visitante sem conta
+	// finaliza a compra identificado apenas pelo e-mail. A autorização deixa de
+	// ser a barreira; as barreiras são validação de entrada, limite de cupom por
+	// e-mail e ownership do histórico (GET /api/orders/** segue autenticado).
 
 	@Test
-	@DisplayName("[SA] Usuário não autenticado não pode fazer checkout")
-	void checkout_Unauthenticated_ShouldReturn401() throws Exception {
-		CheckoutProcessRequest request = createValidCheckoutRequest("Test", "test@test.com", "pix", "pix");
+	@WithAnonymousUser
+	@DisplayName("[SA] Visitante sem conta finaliza a compra e o pedido nasce sem usuário (identificado pelo e-mail)")
+	void checkout_GuestUnauthenticated_ShouldReturn201() throws Exception {
+		when(orderService.createOrder(any(), any())).thenReturn(Order.builder().id(UUID.randomUUID().toString())
+				.status(OrderStatus.PENDING).totalAmount(BigDecimal.valueOf(100)).build());
+		when(paymentService.processPayment(any()))
+				.thenReturn(new PaymentResponse("PENDING", "mercadopago", BigDecimal.valueOf(100), null, false, null));
+
+		CheckoutProcessRequest request = createValidCheckoutRequest("Visitante", "visitante@test.com", "pix", "pix");
 
 		mockMvc.perform(post("/api/checkout").contentType(MediaType.APPLICATION_JSON)
-				.content(objectMapper.writeValueAsString(request))).andExpect(status().is4xxClientError());
+				.content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated());
+
+		// Sem principal: o pedido é criado sem usuário (user_id NULL) e o e-mail
+		// é a identidade que vincula/limita depois.
+		verify(orderService).createOrder(any(), isNull());
 	}
 
 	@Test
-	@DisplayName("[SA] Usuário com role inválida não pode fazer checkout")
 	@WithMockUser(authorities = {"ROLE_INVALID"})
-	void checkout_InvalidRole_ShouldReturn403() throws Exception {
-		CheckoutProcessRequest request = createValidCheckoutRequest("Test", "test@test.com", "pix", "pix");
+	@DisplayName("[SA] Checkout público: role desconhecida não é barreira de autorização")
+	void checkout_InvalidRole_ShouldReturn201() throws Exception {
+		when(orderService.createOrder(any(), any())).thenReturn(Order.builder().id(UUID.randomUUID().toString())
+				.status(OrderStatus.PENDING).totalAmount(BigDecimal.valueOf(100)).build());
+		when(paymentService.processPayment(any()))
+				.thenReturn(new PaymentResponse("PENDING", "mercadopago", BigDecimal.valueOf(100), null, false, null));
+
+		CheckoutProcessRequest request = createValidCheckoutRequest("Visitante", "visitante@test.com", "pix", "pix");
 
 		mockMvc.perform(post("/api/checkout").contentType(MediaType.APPLICATION_JSON)
-				.content(objectMapper.writeValueAsString(request))).andExpect(status().isForbidden());
+				.content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated());
 	}
 
 	// ============== Helpers ==============

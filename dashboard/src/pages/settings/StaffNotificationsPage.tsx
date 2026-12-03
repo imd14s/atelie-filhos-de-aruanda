@@ -3,12 +3,26 @@ import { Save, User, Bell, Check, X, Search, Mail, Shield } from 'lucide-react';
 import { StaffNotificationService } from '../../services/StaffNotificationService';
 import type { StaffUser, StaffNotificationConfig } from '../../services/StaffNotificationService';
 
+const SUPPORT_ALERT_TYPES = [
+  'PAYMENT_INCONSISTENCY', 'ORDER_PAYMENT_UPDATE_FAILED', 'WEBHOOK_INVALID_SIGNATURE',
+  'STOCK_NEGATIVE', 'INVOICE_EMISSION_FAILED', 'EMAIL_DELIVERY_FAILED',
+  'DATABASE_OR_STORAGE_UNAVAILABLE', 'SECURITY_BRUTE_FORCE', 'SECURITY_TOKEN_REUSE',
+  'ALL_SHIPPING_PROVIDERS_FAILED', 'SHIPPING_LABEL_FAILED', 'SHIPPING_WEBHOOK_FAILED',
+  'LOW_STOCK_ALERT', 'SUBSCRIPTION_RENEWAL_FAILED', 'SCHEDULER_FAILURE', 'RATE_LIMIT_ABUSE',
+  'METHOD_NOT_ALLOWED_SCAN', 'CROSS_APP_ACCESS_ATTEMPT', 'COUPON_ABUSE', 'MEDIA_NOT_FOUND'
+];
+
 const NOTIFICATION_TYPES = [
   { id: 'ORDER_PLACED', label: 'Novo Pedido', description: 'Receber e-mail quando um novo pedido for realizado.' },
   { id: 'ORDER_CANCELLED', label: 'Pedido Cancelado', description: 'Receber e-mail quando um pedido for cancelado.' },
+  { id: 'ORDER_PAYMENT_CONFIRMED', label: 'Pagamento Confirmado', description: 'Receber e-mail quando o pagamento de um pedido for confirmado.' },
+  { id: 'ORDER_SHIPPED', label: 'Pedido Enviado', description: 'Receber e-mail quando um pedido for enviado/postado.' },
+  { id: 'ORDER_OUT_FOR_DELIVERY', label: 'Saiu para Entrega', description: 'Receber e-mail quando um pedido sair para entrega.' },
+  { id: 'ORDER_DELIVERED', label: 'Pedido Entregue', description: 'Receber e-mail quando um pedido for entregue.' },
   { id: 'NEW_BLOG_COMMENT', label: 'Novo Comentário', description: 'Receber e-mail quando alguém comentar em um artigo do blog.' },
   { id: 'NEW_PRODUCT_REVIEW', label: 'Nova Avaliação', description: 'Receber e-mail quando um produto receber uma nova avaliação.' },
-  { id: 'NEW_CONTACT_MESSAGE', label: 'Nova Mensagem de Contato', description: 'Receber e-mail quando alguém enviar uma mensagem pelo formulário de contato.' }
+  { id: 'NEW_CONTACT_MESSAGE', label: 'Nova Mensagem de Contato', description: 'Receber e-mail quando alguém enviar uma mensagem pelo formulário de contato.' },
+  { id: 'NOTIFICATION_SUPORT', label: 'Suporte / Alertas de Sistema', description: 'Receber todos os alertas de sistema (pagamento, segurança, estoque, frete, infraestrutura). Habilita os 20 alertas de uma vez.' }
 ];
 
 export function StaffNotificationsPage() {
@@ -45,8 +59,18 @@ export function StaffNotificationsPage() {
       
       const configMap: Record<string, boolean> = {};
       NOTIFICATION_TYPES.forEach(type => {
-        const found = data.find(_config => _config.eventType === type.id);
-        configMap[type.id] = found ? found.enabled : false;
+        if (type.id === 'NOTIFICATION_SUPORT') {
+          const supportConfigs = data.filter(_config => SUPPORT_ALERT_TYPES.includes(_config.eventType));
+          configMap[type.id] = supportConfigs.length === SUPPORT_ALERT_TYPES.length && supportConfigs.every(_cfg => _cfg.enabled);
+        } else {
+          const found = data.find(_config => _config.eventType === type.id);
+          configMap[type.id] = found ? found.enabled : false;
+        }
+      });
+      // garantir entrada para cada alerta individual (controlado pelo toggle de suporte)
+      SUPPORT_ALERT_TYPES.forEach(typeId => {
+        const found = data.find(_config => _config.eventType === typeId);
+        configMap[typeId] = found ? found.enabled : false;
       });
       setConfigs(configMap);
       setMessage(null);
@@ -59,7 +83,14 @@ export function StaffNotificationsPage() {
   };
 
   const handleToggle = (typeId: string) => {
-    setConfigs(prev => ({ ...prev, [typeId]: !prev[typeId] }));
+    setConfigs(prev => {
+      const newValue = !prev[typeId];
+      const next = { ...prev, [typeId]: newValue };
+      if (typeId === 'NOTIFICATION_SUPORT') {
+        SUPPORT_ALERT_TYPES.forEach(typeId => { next[typeId] = newValue; });
+      }
+      return next;
+    });
   };
 
   const handleSave = async () => {
@@ -67,7 +98,9 @@ export function StaffNotificationsPage() {
 
     try {
       setSaving(true);
-      const payload: StaffNotificationConfig[] = Object.entries(configs).map(([type, enabled]) => ({
+      const payload: StaffNotificationConfig[] = Object.entries(configs)
+        .filter(([type]) => type !== 'NOTIFICATION_SUPORT')
+        .map(([type, enabled]) => ({
         userId: selectedUser.id,
         eventType: type as StaffNotificationConfig['eventType'],
         enabled

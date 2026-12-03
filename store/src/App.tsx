@@ -16,12 +16,16 @@ import GoogleReviewsBadge from "./components/GoogleReviewsBadge";
 import FreeShippingBanner from "./components/FreeShippingBanner";
 import PublicCouponBanner from "./components/PublicCouponBanner";
 import LegacyStoreRedirect from "./components/LegacyStoreRedirect";
+import LegacyRouteRedirect from "./components/LegacyRouteRedirect";
 import SiteStructuredData from "./components/SiteStructuredData";
 import { initDynamicAnalytics } from "./utils/gtag";
 import { hasConsent, syncConsentModeFromStorage, CONSENT_CHANGED_EVENT } from "./utils/cookieConsent";
 
 // Carregamento Preguiçoso (Lazy Loading) das Páginas
 const Home = lazy(() => import("./pages/Home"));
+const HighlightsPage = lazy(() => import("./pages/HighlightsPage"));
+const PromotionPage = lazy(() => import("./pages/PromotionPage"));
+const PromotionsIndexPage = lazy(() => import("./pages/PromotionsIndexPage"));
 const BuscarPage = lazy(() => import("./pages/SearchPage"));
 const CategoryPage = lazy(() => import("./pages/CategoryPage"));
 const ProductPage = lazy(() => import("./pages/ProductPage"));
@@ -108,7 +112,15 @@ const AppContent: React.FC = () => {
             <Route path="/loja-de-artigos-religiosos" element={<ShopPage />} />
             {/* Redirect 301-like da URL legada para o novo slug de SEO (preserva query/hash) */}
             <Route path="/store" element={<LegacyStoreRedirect />} />
+            {/* Catálogo também em /produtos; /produto sem slug deixa de ser 404 */}
+            <Route path="/produtos" element={<ShopPage />} />
+            <Route path="/produto" element={<LegacyRouteRedirect to="/produtos" />} />
+            {/* Links de e-mail usam /unsubscribe; a página é /cancelar-inscricao */}
+            <Route path="/unsubscribe" element={<LegacyRouteRedirect to="/cancelar-inscricao" />} />
             <Route path="/buscar" element={<BuscarPage />} />
+            <Route path="/destaques" element={<HighlightsPage />} />
+            <Route path="/promocao" element={<PromotionsIndexPage />} />
+            <Route path="/promocao/:slug" element={<PromotionPage />} />
             <Route path="/sobre" element={<SobrePage />} />
             <Route path="/etica" element={<EticaPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
@@ -134,6 +146,8 @@ const AppContent: React.FC = () => {
             <Route path="/categoria/:slug" element={<CategoryPage />} />
             {/* URL pública sem IDs: o slug da variante resolve produto + variante */}
             <Route path="/produto/:slug" element={<ProductPage />} />
+            {/* Alias plural: mesma página de produto, sem mudar o contrato das URLs geradas */}
+            <Route path="/produtos/:slug" element={<ProductPage />} />
 
               <Route path="/perfil" element={<UserLayout />}>
                 <Route index element={<ProfilePage />} />

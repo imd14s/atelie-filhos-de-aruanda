@@ -111,6 +111,27 @@ return jpaRepository.findByOrderNumberAndSource(orderNumber, source).map(entity 
 		jpaRepository.deleteAll();
 	}
 
+	/**
+	 * Links guest orders made with the given e-mail to the account, so the
+	 * purchase history made as a visitor shows up in the account. Only orders
+	 * without an account (user_id NULL) are affected.
+	 *
+	 * @param email  verified account e-mail
+	 * @param userId id of the account
+	 * @return number of orders linked
+	 */
+	@Override
+	@org.springframework.transaction.annotation.Transactional
+	public int linkGuestOrdersByEmail(String email, String userId) {
+		if (email == null || email.isBlank() || userId == null) {
+			return 0;
+		}
+		com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity userRef = entityManager.getReference(
+				com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity.class,
+				UUID.fromString(userId));
+		return jpaRepository.linkGuestOrdersByEmail(email.trim(), userRef);
+	}
+
 	@Override
 	public java.math.BigDecimal sumProductSubtotalByAffiliate(java.util.UUID affiliateId) {
 		return jpaRepository.sumProductSubtotalByAffiliate(affiliateId);

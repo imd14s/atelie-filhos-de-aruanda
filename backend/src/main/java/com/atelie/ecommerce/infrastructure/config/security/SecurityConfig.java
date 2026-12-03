@@ -107,9 +107,10 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						// Carrinho: exige ROLE_CUSTOMER
 						.requestMatchers("/api/cart/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
 
-						// Checkout: exige ROLE_CUSTOMER
-						.requestMatchers("/api/checkout/**")
-						.hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
+						// Checkout público: o visitante finaliza a compra sem conta,
+						// identificado pelo e-mail do checkout (guest checkout). O
+						// histórico segue protegido (GET /api/orders/** autenticado).
+						.requestMatchers("/api/checkout/**").permitAll()
 						.requestMatchers("/api/shipping/quotes").permitAll().requestMatchers("/api/shipping/**")
 						.hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
 						.requestMatchers(HttpMethod.POST, "/api/newsletter/subscriptions").authenticated()
@@ -122,6 +123,9 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 						.requestMatchers("/api/catalog/reviews/**").authenticated()
 						.requestMatchers(HttpMethod.GET, "/api/catalog/coupons/me").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/catalog/coupons/strip").permitAll()
+						// Validação de cupom pública (guest checkout): o visitante
+						// valida pelo e-mail; cupons exclusivos seguem negados no serviço.
+						.requestMatchers(HttpMethod.POST, "/api/catalog/coupons/validations").permitAll()
 						.requestMatchers("/api/catalog/coupons/**").authenticated().requestMatchers("/api/favorites/**")
 						.hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
 						.requestMatchers("/api/history/**")

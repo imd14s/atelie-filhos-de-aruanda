@@ -106,4 +106,20 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
 
     @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.id IN (SELECT cc.orderId FROM AffiliateCommissionEntity cc WHERE cc.affiliateId = :affiliateId)")
     Integer countOrdersByAffiliate(UUID affiliateId);
+
+	/**
+	 * Links guest orders (no account, matched by checkout e-mail) to an account.
+	 * Only orders with user_id NULL are touched; the e-mail match is
+	 * case-insensitive. Used at account verification to rescue the purchase
+	 * history made as a visitor.
+	 *
+	 * @param email      verified account e-mail
+	 * @param userEntity reference of the account to link
+	 * @return number of orders linked
+	 */
+	@Modifying
+	@Transactional
+	@Query("UPDATE OrderEntity o SET o.user = :userEntity WHERE o.user IS NULL AND LOWER(o.customerEmail) = LOWER(:email)")
+	int linkGuestOrdersByEmail(@org.springframework.data.repository.query.Param("email") String email,
+			@org.springframework.data.repository.query.Param("userEntity") com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity userEntity);
 }

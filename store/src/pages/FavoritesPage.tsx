@@ -58,7 +58,7 @@ const FavoritesPage: React.FC = () => {
 
     return (
         <div className="w-full pb-12 font-lato">
-            <SEO title="Favoritos" description="Seus produtos e listas favoritos do Ateliê." />
+            <SEO title="Favoritos" description="Seus produtos e listas favoritos do Ateliê." noIndex={true} />
 
             <div className="max-w-6xl mx-auto px-4 pt-8">
                 <h1 className="text-2xl font-bold text-gray-800 mb-6 font-playfair">Favoritos</h1>

@@ -9,6 +9,9 @@ import { ProductService, type Product } from '../../services/ProductService';
 type FlatProduct = Product & { title?: string; price?: number };
 
 import { getImageUrl } from '../../utils/imageUtils';
+import { getVariantImages } from '../../utils/productImages';
+import { ProductImageLightbox } from '../../components/common/ProductImageLightbox';
+import { useProductImageLightbox } from '../../hooks/useProductImageLightbox';
 import { useToast } from '../../context/ToastContext';
 import { RichTextEditor } from '../../components/common/RichTextEditor';
 import { CreatableBlogCategorySelect } from '../../components/blog/CreatableBlogCategorySelect';
@@ -41,6 +44,7 @@ export function BlogPostForm() {
   // Product Selector State (Coupon Pattern)
   const [allProducts, setAllProducts] = useState<FlatProduct[]>([]);
   const [selectedProducts, setSelectedProducts] = useState<FlatProduct[]>([]);
+  const lightbox = useProductImageLightbox();
   const [productSearchTerm, setProductSearchTerm] = useState('');
   const [loadingProducts, setLoadingProducts] = useState(false);
 
@@ -523,6 +527,7 @@ export function BlogPostForm() {
           <RichTextEditor
             value={formData.content}
             onChange={(content) => setFormData({ ...formData, content })}
+            imageUpload="plain"
           />
         </div>
 
@@ -568,7 +573,9 @@ export function BlogPostForm() {
                       />
                       <div className="flex items-center gap-3 overflow-hidden">
                         <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 border border-gray-100 bg-white">
-                          <img src={getImageUrl(product.variants?.[0]?.imageUrl || '')} alt="" className="w-full h-full object-cover" />
+                          <button type="button" onClick={() => lightbox.open(getVariantImages(product.variants?.[0]), product.title)} aria-label="Visualizar imagem do produto" className="block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                            <img src={getImageUrl(product.variants?.[0]?.imageUrl || '')} alt="" className="w-full h-full object-cover" />
+                          </button>
                         </div>
                         <div className="flex flex-col">
                           <span className="text-xs font-black text-gray-800 uppercase tracking-tight truncate group-hover:text-indigo-600 transition-colors text-ellipsis overflow-hidden whitespace-nowrap">{product.title}</span>
@@ -755,6 +762,13 @@ export function BlogPostForm() {
           </div>
         </div>
       )}
+    <ProductImageLightbox
+      isOpen={lightbox.isOpen}
+      images={lightbox.images}
+      initialIndex={lightbox.initialIndex}
+      title={lightbox.title}
+      onClose={lightbox.close}
+    />
     </div>
   );
 }

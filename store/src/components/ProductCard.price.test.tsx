@@ -58,6 +58,6 @@ describe('ProductCard — hierarquia de preço (cash price como herói)', () => 
   it('mantém o preço original riscado e exibe o desconto do PIX', () => {
     render(<ProductCard product={product} />);
     expect(screen.getByText('R$ 75,00')).toBeInTheDocument(); // riscado
-    expect(screen.getByText(/no PIX.*5%/i)).toBeInTheDocument();
+    expect(screen.getByText(/^PIX 5% OFF$/i)).toBeInTheDocument();
   });
 });

@@ -20,7 +20,8 @@ public class AuditMapper {
             new PerformedBy(
                 model.getPerformedByUserId(),
                 model.getPerformedByUserName(), 
-                model.getPerformedByUserEmail()
+                model.getPerformedByUserEmail(),
+                model.getPerformedByUserPhone()
             ),
             model.getTimestamp() != null ? model.getTimestamp().toString() : null, 
             model.getTenantId()

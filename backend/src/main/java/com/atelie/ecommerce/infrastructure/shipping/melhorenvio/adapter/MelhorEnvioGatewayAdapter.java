@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
@@ -27,6 +28,11 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 	private final MelhorEnvioClient client;
 	private final MelhorEnvioAuthService authService;
 	private final JpaProductRepository productRepository;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 	private static final String PROVIDER_NAME = "Melhor Envio";
 
 	public MelhorEnvioGatewayAdapter(MelhorEnvioClient client, MelhorEnvioAuthService authService,
@@ -96,6 +102,7 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 			return true;
 		} catch (Exception exception) {
 			log.error("Erro ao gerar etiqueta {}: {}", shippingExternalId, exception.getMessage());
+			sendShippingLabelFailedAlert(shippingExternalId, "Melhor Envio", exception.getMessage());
 			return false;
 		}
 	}
@@ -129,6 +136,26 @@ public class MelhorEnvioGatewayAdapter implements ShippingGateway {
 		} catch (Exception exception) {
 			log.error("Erro ao capturar tracking para {}: {}", shippingExternalId, exception.getMessage());
 			return Optional.empty();
+		}
+	}
+
+	private void sendShippingLabelFailedAlert(String orderId, String provider, String reason) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "SHIPPING_LABEL_FAILED:" + (orderId == null ? "NA" : orderId);
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P2_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("order_id", orderId == null ? "" : orderId);
+			context.put("provider", provider == null ? "" : provider);
+			context.put("reason", reason == null ? "" : reason);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.SHIPPING_LABEL_FAILED, context);
+		} catch (Exception ignored) {
 		}
 	}
 

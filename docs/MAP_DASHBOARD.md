@@ -53,6 +53,7 @@ O componente pai de todas as páginas privadas (`src/components/layout/Dashboard
 ### 📢 4.2 Marketing & Comunicação
 - **E-mail Marketing (`/marketing/email`)**: Envio de campanhas e automações.
 - **Cupons (`/marketing/coupons`)**: Gestão de descontos e validade (Padrão DDT).
+- **Outdoor (`/marketing/outdoor`)**: Banners da Home com prévia, recorte (`react-easy-crop`) e ordenação. Ver `docs/spec/outdoor.md`.
 - **Recuperação de Carrinho**: Automação para carrinhos abandonados.
 
 ### 📝 4.3 Blog & Conteúdo

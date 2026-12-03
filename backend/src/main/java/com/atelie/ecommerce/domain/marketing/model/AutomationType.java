@@ -28,7 +28,30 @@ public enum AutomationType {
 																																											"Alerta para equipe: Pedido entregue."), STAFF_ORDER_CANCELLED(
 																																													"Alerta para equipe: Pedido cancelado."), STAFF_BLOG_COMMENT(
 																																							"Alerta para equipe: Novo comentário pendente no blog."), STAFF_PRODUCT_REVIEW(
-																																									"Alerta para equipe: Nova avaliação de produto recebida.");
+																																									"Alerta para equipe: Nova avaliação de produto recebida."),
+	// P1 - Crítico
+	STAFF_PAYMENT_INCONSISTENCY("Alerta crítico: inconsistência de pagamento."),
+	STAFF_ORDER_PAYMENT_UPDATE_FAILED("Alerta crítico: falha ao atualizar pedido pós-pagamento."),
+	STAFF_WEBHOOK_INVALID_SIGNATURE("Alerta crítico: assinatura de webhook inválida."),
+	STAFF_STOCK_NEGATIVE("Alerta crítico: estoque negativo."),
+	STAFF_INVOICE_EMISSION_FAILED("Alerta crítico: falha na emissão de nota fiscal."),
+	STAFF_EMAIL_DELIVERY_FAILED("Alerta crítico: falha no envio de e-mail."),
+	STAFF_DATABASE_OR_STORAGE_UNAVAILABLE("Alerta crítico: banco/storage indisponível."),
+	STAFF_SECURITY_BRUTE_FORCE("Alerta crítico: brute force detectado."),
+	STAFF_SECURITY_TOKEN_REUSE("Alerta crítico: reúso de token detectado."),
+	// P2 - Alto
+	STAFF_ALL_SHIPPING_PROVIDERS_FAILED("Alerta alto: todos os providers de frete falharam."),
+	STAFF_SHIPPING_LABEL_FAILED("Alerta alto: falha ao gerar etiqueta."),
+	STAFF_SHIPPING_WEBHOOK_FAILED("Alerta alto: webhook de frete não processado."),
+	STAFF_LOW_STOCK_ALERT("Alerta alto: estoque baixo."),
+	STAFF_SUBSCRIPTION_RENEWAL_FAILED("Alerta alto: falha na renovação de assinatura."),
+	STAFF_SCHEDULER_FAILURE("Alerta alto: falha em job agendado."),
+	STAFF_RATE_LIMIT_ABUSE("Alerta alto: abuso de rate limit."),
+	// P3 - Médio
+	STAFF_METHOD_NOT_ALLOWED_SCAN("Alerta médio: scan de métodos não permitidos."),
+	STAFF_CROSS_APP_ACCESS_ATTEMPT("Alerta médio: tentativa de acesso cross-app."),
+	STAFF_COUPON_ABUSE("Alerta médio: abuso de cupom."),
+	STAFF_MEDIA_NOT_FOUND("Alerta médio: mídia não encontrada.");
 
 	private final String description;
 

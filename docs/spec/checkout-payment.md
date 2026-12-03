@@ -94,11 +94,30 @@ sequenceDiagram
 | PUT | `/api/cart` | Sincronizar carrinho (itens, quantidades) |
 | DELETE | `/api/cart` | Limpar carrinho |
 
-### Checkout (`/api/checkout`) - Authenticated
+### Checkout (`/api/checkout`) - Público (guest checkout)
+
+O checkout é **público por design**: o visitante finaliza a compra sem criar conta,
+identificado pelo e-mail informado no formulário. Quando esse e-mail pertence a uma
+conta **ativa e verificada**, o pedido já nasce vinculado ao `user_id` da conta; caso
+contrário, fica identificado apenas pelo `customer_email`.
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
 | POST | `/api/checkout` | Processar checkout unificado (cria pedido + inicia pagamento) |
+
+> O histórico continua protegido: `GET /api/orders/**` segue **autenticado**. Não há
+> rota pública de consulta de pedido — o visitante acompanha a compra pelo e-mail.
+
+### Public Coupons (`/api/catalog/coupons`) - Público / Authenticated
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/catalog/coupons/me` | Cupons disponíveis para o usuário logado |
+| GET | `/api/catalog/coupons/strip` | Faixa de cupons curada pelo admin |
+| POST | `/api/catalog/coupons/validations` | Validar cupom (público: o visitante valida enviando o e-mail do checkout) |
+
+> Cupons exclusivos/de afiliado continuam exigindo login. Cupons públicos valem para
+> visitantes; o limite "1x por usuário" é contado por e-mail quando não há conta.
 
 ### Admin Orders (`/api/admin/orders`) - ADMIN
 
@@ -202,6 +221,13 @@ SHIPPED → DELIVERED (entregue)
 - Cupons de afiliado não são cumulativos com outros cupons
 - Desconto calculado sobre valor dos produtos (frete não incluso)
 - Cupom validado via POST /api/catalog/coupons/validations
+- **Limite por usuário** (normalmente 1x): para contas, contado por `user_id`; para
+  visitantes, contado por `customer_email` (a mesma pessoa com dois e-mails equivale a
+  dois "usuários" — paridade aceita com duas contas)
+- **Limite global** do cupom é o próprio limite cadastrado no cupom
+- **Cupons exclusivos/de afiliado exigem login**; cupons públicos funcionam para visitantes
+- O uso é registrado em `coupon_usages` na **aprovação** do pagamento e liberado no
+  **cancelamento**; para visitantes o registro guarda `customer_email` com `user_id` nulo
 
 ### 5. Estoque
 
@@ -215,6 +241,17 @@ SHIPPED → DELIVERED (entregue)
 - Associados ao customer_id do Mercado Pago
 - Podem ser reutilizados em compras futuras
 
+### 7. Guest Checkout (compra sem conta)
+
+1. O visitante preenche contato (nome, e-mail, telefone, CPF/CNPJ) e endereço no checkout
+2. O **desconto PIX vale para todos** — visitantes e logados
+3. No checkout, se o e-mail informado pertence a uma conta **ativa e verificada**, o pedido
+   é criado já vinculado ao `user_id` dessa conta; senão, `user_id` fica nulo
+4. Ao **verificar o e-mail** (ou criar conta com o mesmo e-mail), os pedidos e usos de cupom
+   feitos como visitante são **vinculados retroativamente** à conta
+   (`linkGuestOrdersByEmail` / `linkGuestUsagesByEmail`) — prova de posse do e-mail (LGPD)
+5. Duas compras guest com o mesmo e-mail são permitidas (não há unicidade em `customer_email`)
+
 ## Security Considerations
 
 - **HMAC Validation**: Webhooks validados via X-Signature (anti-spoofing)
@@ -222,13 +259,29 @@ SHIPPED → DELIVERED (entregue)
 - **PCI Compliance**: Dados de cartão processados diretamente pelo MP (via CardPaymentBrick)
 - **HTTPS Only**: Todas as transações em ambiente seguro
 - **Rate Limiting**: Endpoints de checkout e cartão protegidos
+- **Checkout público (guest)**: `/api/checkout` e `POST /api/catalog/coupons/validations`
+  são `permitAll` por design. As barreiras passam a ser validação/sanitização de entrada,
+  limite de cupom por e-mail e ownership do histórico — `GET /api/orders/**` segue autenticado
+  e **não existe rota pública de consulta de pedido**
 
 ## Frontend Components
 
 ### Store (Frontend)
 
 - **CartPage**: Visualização e edição do carrinho
-- **CheckoutPage**: Formulário completo de checkout (endereço, pagamento, cupom)
+- **CheckoutPage**: Formulário completo de checkout (endereço, pagamento, cupom). Aceita
+  **visitantes sem conta** (guest checkout): o CTA principal finaliza o pedido direto, o
+  desconto PIX vale para todos e cupons públicos podem ser aplicados sem login; o login
+  vira um atalho discreto ("Entrar / Cadastrar").
+  - **Botão "Finalizar Pedido" sempre ativo** (só desabilita durante o `loading`): a ausência de
+    campos obrigatórios não bloqueia o clique.
+  - Ao clicar, uma **validação local** (`store/src/utils/checkoutValidation.ts` →
+    `validateCheckoutForm`) espelha os campos exigidos pelo backend e, se algo faltar, exibe um
+    **banner no topo** (`role="alert"`) com a lista de pendências e rolagem suave até ele.
+  - **Erros 422 por campo**: quando o backend devolve `response.data.errors` (mapa campo→mensagem
+    pt-BR), o frontend prioriza essas mensagens (`extractFieldErrors` /
+    `getFriendlyPaymentError`) em vez do `detail` genérico em inglês
+    ("One or more fields have invalid values").
 - **CardPaymentBrick**: Componente Mercado Pago para cartão de crédito
 - **PixPayment**: Exibição do QR Code PIX
 - **SavedCardsSelector**: Seleção de cartão salvo

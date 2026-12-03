@@ -1,6 +1,6 @@
 import api from './api';
 import { Coupon } from '../types';
-import { CouponStrip, CouponStripCoupon } from '../types/marketing';
+import { CouponStrip, CouponStripCoupon, OutdoorBanner } from '../types/marketing';
 import { TENANT_HEADER } from './productService';
 import { extractErrorMessage } from './errorUtils';
 
@@ -99,21 +99,29 @@ const marketingService = {
    * - HTTP 4xx/5xx (e.g. coupon not found → 404 with RFC 7807 detail).
    * - HTTP 200 with `valid:false` (axios does not throw on 200, so we inspect the payload).
    * @param code          - Coupon code
-   * @param _userId       - User ID (unused - backend extracts from JWT)
+   * @param _userId       - User ID (unused - backend extracts from JWT when logged; undefined for guests)
    * @param cartTotal     - Cart total (sent as "total" to backend)
    * @param productIds    - Optional product IDs (sent as "items" to backend)
    * @param paymentMethod - Optional payment method ("pix" or "card") — determines cap (30% vs 25%)
+   * @param customerEmail - Optional checkout e-mail. Required for guests: the backend
+   *                        uses it as the per-user identity for the "1x per user" limit.
    * @returns Promise with validated and normalized Coupon object
    * @throws Error with a friendly pt-BR message when the backend rejects the coupon
    */
-  validateCoupon: async (code: string, _userId: string, cartTotal: number, productIds?: string[], paymentMethod?: string): Promise<Coupon> => {
+  validateCoupon: async (code: string, _userId: string | undefined, cartTotal: number, productIds?: string[], paymentMethod?: string, customerEmail?: string): Promise<Coupon> => {
     try {
-      const response = await api.post('/catalog/coupons/validations', {
+      const payload: Record<string, unknown> = {
         code,
         total: cartTotal,
         items: productIds || [],
         paymentMethod: paymentMethod || null
-      }, { headers: TENANT_HEADER });
+      };
+      // Guests have no JWT: the checkout e-mail is the identity that applies the
+      // coupon usage limit. Omitted for logged users so the payload stays the same.
+      if (customerEmail) {
+        payload.customerEmail = customerEmail;
+      }
+      const response = await api.post('/catalog/coupons/validations', payload, { headers: TENANT_HEADER });
       const wrapper = response.data;
       if (wrapper && wrapper.valid === false) {
         throw new Error(friendlyCouponMessage(wrapper.message));
@@ -180,6 +188,22 @@ const marketingService = {
     } catch (error: unknown) {
       console.error('[marketingService] Error fetching the coupon strip:', error);
       return { enabled: false, coupon: null };
+    }
+  },
+
+  /**
+   * Busca os banners do outdoor cadastrados pelo administrador.
+   * O outdoor só aparece quando há ao menos um banner salvo; falhas de rede
+   * nunca impeçam a Home de carregar.
+   * @returns Lista de banners na ordem de exibição (vazia quando não há nenhum)
+   */
+  getOutdoorBanners: async (): Promise<OutdoorBanner[]> => {
+    try {
+      const response = await api.get('/home/outdoor', { headers: TENANT_HEADER });
+      return Array.isArray(response.data) ? (response.data as OutdoorBanner[]) : [];
+    } catch (error: unknown) {
+      console.error('[marketingService] Error fetching outdoor banners:', error);
+      return [];
     }
   }
 };

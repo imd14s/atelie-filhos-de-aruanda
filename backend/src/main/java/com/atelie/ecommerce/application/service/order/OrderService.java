@@ -67,6 +67,9 @@ public class OrderService {
 	private final InventoryService inventoryService;
 	private final AuditService auditService;
 	private final CommunicationService communicationService;
+
+	@org.springframework.beans.factory.annotation.Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 	private final InvoiceService invoiceService;
 	private final ShippingAutomationService shippingAutomationService;
 	private final PaymentService paymentService;
@@ -135,6 +138,21 @@ this.affiliateService = affiliateService;
 
 		String userId = (principal != null) ? principal.getId()
 				: (request.userId() != null ? request.userId().toString() : null);
+
+		// Guest checkout identity: when there is no authenticated principal and
+		// no explicit user, attach the order to an ACTIVE + VERIFIED account
+		// matching the checkout e-mail (lookup by e-mail, identity by id). A
+		// pending/inactive account is ignored — the order stays guest (user_id
+		// null) and is linked later at account verification.
+		if (principal == null && userId == null && request.customerEmail() != null
+				&& !request.customerEmail().isBlank()) {
+			userId = userRepository
+					.findByEmail(request.customerEmail().trim())
+					.filter(account -> Boolean.TRUE.equals(account.getActive())
+							&& Boolean.TRUE.equals(account.getEmailVerified()))
+					.map(account -> account.getId().toString())
+					.orElse(null);
+		}
 
 		String orderId = UUID.randomUUID().toString();
 		Order order = Order.builder().id(orderId).userId(userId).source(request.source())
@@ -386,12 +404,17 @@ this.affiliateService = affiliateService;
 			UserPrincipal systemPrincipal = UserPrincipal.create("SYSTEM", "Order System", "system@atelie.com", null,
 					List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")),
 					false);
-			this.updatePaymentInfo(orderId, externalPaymentId);
-			// Persist the actual amount charged by the provider so refunds can target
-			// the real value instead of the locally calculated finalTotal.
-			order.setPaidAmount(paidAmount);
-			orderRepository.save(order);
-			this.approveOrder(orderId, systemPrincipal);
+			try {
+				this.updatePaymentInfo(orderId, externalPaymentId);
+				// Persist the actual amount charged by the provider so refunds can target
+				// the real value instead of the locally calculated finalTotal.
+				order.setPaidAmount(paidAmount);
+				orderRepository.save(order);
+				this.approveOrder(orderId, systemPrincipal);
+			} catch (Exception exception) {
+				sendOrderPaymentUpdateFailedAlert(orderId, order.getCustomerName(), exception.getMessage());
+				throw exception;
+			}
 		} else if ("rejected".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status)) {
 			if (order.getCustomerEmail() != null) {
 				Map<String, Object> rejectCtx = new HashMap<>();
@@ -423,7 +446,10 @@ this.affiliateService = affiliateService;
 
 		if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
 			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
-			couponService.incrementUsage(order.getCouponCode(), userId, UUID.fromString(order.getId()));
+			// Guest orders (no account) are tracked by the checkout e-mail, so the
+			// per-user coupon limit also applies to accountless purchases.
+			couponService.incrementUsage(order.getCouponCode(), userId, UUID.fromString(order.getId()),
+					order.getCustomerEmail());
 
 			// Integrar comissão do criador
 			try {
@@ -577,6 +603,26 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 	}
 
 	@Transactional
+	private void sendOrderPaymentUpdateFailedAlert(UUID orderId, String customerName, String reason) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "ORDER_PAYMENT_UPDATE_FAILED:" + (orderId == null ? "NA" : orderId.toString());
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P1_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("order_id", orderId == null ? "" : orderId.toString());
+			context.put("customer_name", customerName == null ? "" : customerName);
+			context.put("reason", reason == null ? "" : reason);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.ORDER_PAYMENT_UPDATE_FAILED, context);
+		} catch (Exception ignored) {
+		}
+	}
+
 	public void cancelOrder(UUID orderId, String reason, UserPrincipal principal) {
 		Order order = orderRepository.findById(orderId.toString())
 				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
@@ -620,7 +666,14 @@ log.error("Falha ao registrar comissão para o criador no pedido {}", order.getI
 		if (wasPaid && order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
 			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
 			try {
-				couponService.decrementUsage(order.getCouponCode(), userId);
+				// Release the usage with the same identity it was recorded with:
+				// guest orders (no account) by the checkout e-mail, logged orders
+				// by the legacy account path.
+				if (userId != null) {
+					couponService.decrementUsage(order.getCouponCode(), userId);
+				} else {
+					couponService.decrementUsage(order.getCouponCode(), null, order.getCustomerEmail());
+				}
 			} catch (Exception exception) {
 				log.error("Falha ao liberar uso do cupom {} no cancelamento do pedido {}",
 						order.getCouponCode(), order.getId(), exception);

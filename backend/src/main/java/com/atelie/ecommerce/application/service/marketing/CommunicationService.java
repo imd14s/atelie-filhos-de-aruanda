@@ -213,6 +213,29 @@ public class CommunicationService {
 			case STAFF_BLOG_COMMENT -> new DefaultTemplate("Novo coment\u00e1rio no blog", body);
 			case STAFF_PRODUCT_REVIEW -> new DefaultTemplate("Nova avalia\u00e7\u00e3o de produto", body);
 			case ADMIN_NEW_CONTACT -> new DefaultTemplate("Nova mensagem de contato", body);
+			// P1
+			case STAFF_PAYMENT_INCONSISTENCY -> new DefaultTemplate("ALERTA CRÍTICO: inconsistência de pagamento", body);
+			case STAFF_ORDER_PAYMENT_UPDATE_FAILED -> new DefaultTemplate("ALERTA CRÍTICO: falha ao atualizar pedido pós-pagamento", body);
+			case STAFF_WEBHOOK_INVALID_SIGNATURE -> new DefaultTemplate("ALERTA CRÍTICO: assinatura de webhook inválida", body);
+			case STAFF_STOCK_NEGATIVE -> new DefaultTemplate("ALERTA CRÍTICO: estoque negativo", body);
+			case STAFF_INVOICE_EMISSION_FAILED -> new DefaultTemplate("ALERTA CRÍTICO: falha na emissão de nota fiscal", body);
+			case STAFF_EMAIL_DELIVERY_FAILED -> new DefaultTemplate("ALERTA CRÍTICO: falha no envio de e-mail", body);
+			case STAFF_DATABASE_OR_STORAGE_UNAVAILABLE -> new DefaultTemplate("ALERTA CRÍTICO: banco/storage indisponível", body);
+			case STAFF_SECURITY_BRUTE_FORCE -> new DefaultTemplate("ALERTA CRÍTICO: brute force detectado", body);
+			case STAFF_SECURITY_TOKEN_REUSE -> new DefaultTemplate("ALERTA CRÍTICO: reúso de token detectado", body);
+			// P2
+			case STAFF_ALL_SHIPPING_PROVIDERS_FAILED -> new DefaultTemplate("ALERTA ALTO: providers de frete falharam", body);
+			case STAFF_SHIPPING_LABEL_FAILED -> new DefaultTemplate("ALERTA ALTO: falha ao gerar etiqueta", body);
+			case STAFF_SHIPPING_WEBHOOK_FAILED -> new DefaultTemplate("ALERTA ALTO: webhook de frete não processado", body);
+			case STAFF_LOW_STOCK_ALERT -> new DefaultTemplate("ALERTA ALTO: estoque baixo", body);
+			case STAFF_SUBSCRIPTION_RENEWAL_FAILED -> new DefaultTemplate("ALERTA ALTO: falha na renovação de assinatura", body);
+			case STAFF_SCHEDULER_FAILURE -> new DefaultTemplate("ALERTA ALTO: falha em job agendado", body);
+			case STAFF_RATE_LIMIT_ABUSE -> new DefaultTemplate("ALERTA ALTO: abuso de rate limit", body);
+			// P3
+			case STAFF_METHOD_NOT_ALLOWED_SCAN -> new DefaultTemplate("ALERTA MÉDIO: scan de métodos", body);
+			case STAFF_CROSS_APP_ACCESS_ATTEMPT -> new DefaultTemplate("ALERTA MÉDIO: acesso cross-app", body);
+			case STAFF_COUPON_ABUSE -> new DefaultTemplate("ALERTA MÉDIO: abuso de cupom", body);
+			case STAFF_MEDIA_NOT_FOUND -> new DefaultTemplate("ALERTA MÉDIO: mídia não encontrada", body);
 			default -> new DefaultTemplate("Ateli\u00ea Filhos de Aruanda", body);
 		};
 	}

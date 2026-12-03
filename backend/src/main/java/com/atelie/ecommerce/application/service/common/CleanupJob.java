@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,10 +27,16 @@ public class CleanupJob {
 	private final NewsletterGateway newsletterGateway;
 	private final DynamicConfigService configService;
 
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
+
 	/** Run every hour to cleanup unverified accounts and subscribers. */
 	@Scheduled(cron = "0 0 * * * *")
 	@Transactional
 	public void cleanupUnverified() {
+		try {
 		String waitTime = configService.get("SECURITY_UNVERIFIED_WAIT_TIME", "24h");
 		int hours;
 		switch (waitTime) {
@@ -62,6 +69,29 @@ public class CleanupJob {
 		if (deletedUsers > 0 || deletedSubscribers > 0) {
 			log.info("Cleanup completed: Deleted {} unverified users and {} unverified subscribers.", deletedUsers,
 					deletedSubscribers);
+		}
+		} catch (Exception exception) {
+			sendSchedulerFailureAlert("CleanupJob", exception.getMessage());
+			throw exception;
+		}
+	}
+
+	private void sendSchedulerFailureAlert(String jobName, String reason) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "SCHEDULER_FAILURE:" + jobName;
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P2_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("job_name", jobName);
+			context.put("reason", reason == null ? "" : reason);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.SCHEDULER_FAILURE, context);
+		} catch (Exception ignored) {
 		}
 	}
 }

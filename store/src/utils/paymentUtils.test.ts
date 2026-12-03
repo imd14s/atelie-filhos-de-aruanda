@@ -1,4 +1,4 @@
-import { getFriendlyPaymentError, MAINTENANCE_MESSAGE, translateMPError, mapCardFormErrors } from './paymentUtils';
+import { getFriendlyPaymentError, extractFieldErrors, MAINTENANCE_MESSAGE, translateMPError, mapCardFormErrors } from './paymentUtils';
 
 describe('getFriendlyPaymentError', () => {
   describe('5xx responses (sistema/manutenção)', () => {
@@ -52,6 +52,35 @@ describe('getFriendlyPaymentError', () => {
       const error = { response: { status: 400, data: {} } };
       expect(getFriendlyPaymentError(error)).toBe(MAINTENANCE_MESSAGE);
     });
+
+    it('prioriza o mapa de erros por campo (422) sobre o detail genérico em inglês', () => {
+      const error = {
+        response: {
+          status: 422,
+          data: {
+            detail: 'One or more fields have invalid values',
+            errors: { customerPhone: 'Telefone é obrigatório' }
+          }
+        }
+      };
+      expect(getFriendlyPaymentError(error)).toBe('Telefone é obrigatório');
+    });
+
+    it('junta múltiplas mensagens de campo (422) separadas por ponto e vírgula', () => {
+      const error = {
+        response: {
+          status: 422,
+          data: {
+            detail: 'One or more fields have invalid values',
+            errors: {
+              customerEmail: 'E-mail é obrigatório',
+              'shipping.state': 'UF deve ter 2 letras'
+            }
+          }
+        }
+      };
+      expect(getFriendlyPaymentError(error)).toBe('E-mail é obrigatório; UF deve ter 2 letras');
+    });
   });
 
   describe('Errors técnicos do axios (NUNCA vazar)', () => {
@@ -102,6 +131,40 @@ describe('getFriendlyPaymentError', () => {
     it('retorna manutenção para strings cruas', () => {
       expect(getFriendlyPaymentError('algum erro')).toBe(MAINTENANCE_MESSAGE);
     });
+  });
+});
+
+describe('extractFieldErrors', () => {
+  it('extrai o mapa field -> mensagem devolvido pelo backend (422)', () => {
+    const error = {
+      response: {
+        status: 422,
+        data: {
+          detail: 'One or more fields have invalid values',
+          errors: { customerPhone: 'Telefone é obrigatório', 'shipping.zipCode': 'CEP inválido' }
+        }
+      }
+    };
+    expect(extractFieldErrors(error)).toEqual({
+      customerPhone: 'Telefone é obrigatório',
+      'shipping.zipCode': 'CEP inválido'
+    });
+  });
+
+  it('retorna objeto vazio quando não há response/errors', () => {
+    expect(extractFieldErrors(new Error('Network Error'))).toEqual({});
+    expect(extractFieldErrors({ response: { status: 422, data: { detail: 'x' } } })).toEqual({});
+    expect(extractFieldErrors(null)).toEqual({});
+  });
+
+  it('ignora valores vazios, não-string e arrays', () => {
+    const error = {
+      response: {
+        status: 422,
+        data: { errors: { a: '  ', b: 42, c: ['x'], d: 'Mensagem válida' } }
+      }
+    };
+    expect(extractFieldErrors(error)).toEqual({ d: 'Mensagem válida' });
   });
 });
 

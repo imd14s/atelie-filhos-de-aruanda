@@ -254,11 +254,32 @@ private final AffiliateCouponService affiliateCouponService;
      */
     public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal,
             List<String> cartProductIds, String paymentMethod) {
+        return validate(code, userId, null, cartTotal, cartProductIds, paymentMethod);
+    }
+
+    /**
+     * Canonical validation including the checkout e-mail as identity fallback
+     * for guest checkouts. A visitor without an account is identified by the
+     * e-mail typed at checkout: the per-user limit ("usage limit per user",
+     * usually 1x) is enforced against that e-mail, exactly like the account
+     * behavior. Exclusive/affiliate coupons still require an account.
+     *
+     * @param code           the coupon code
+     * @param userId         the account attempting to use the coupon (null for guest)
+     * @param customerEmail  e-mail typed at checkout (null when unknown)
+     * @param cartTotal      the product subtotal (before shipping)
+     * @param cartProductIds product IDs in the cart (for product-restricted coupons)
+     * @param paymentMethod  the payment method ("pix", "card", etc.) — null treated as non-PIX
+     * @return validation result with discount amount or rejection message
+     */
+    public CouponValidationResult validate(String code, UUID userId, String customerEmail, BigDecimal cartTotal,
+            List<String> cartProductIds, String paymentMethod) {
         String normalized = normalizeCode(code);
         Optional<Coupon> regularCoupon = couponGateway.findByCode(normalized);
 
         if (regularCoupon.isPresent()) {
-            return validateRegularCoupon(regularCoupon.get(), userId, cartTotal, cartProductIds, paymentMethod);
+            return validateRegularCoupon(regularCoupon.get(), userId, customerEmail, cartTotal, cartProductIds,
+                    paymentMethod);
         }
 
         // Fallback: check affiliate coupons
@@ -272,14 +293,15 @@ private final AffiliateCouponService affiliateCouponService;
      * is rejected immediately — preventing over-discount scenarios.
      *
      * @param coupon         the coupon entity from the database
-     * @param userId         the user attempting to use the coupon
+     * @param userId         the account attempting to use the coupon (null for guest)
+     * @param customerEmail  e-mail typed at checkout (identity fallback for guest)
      * @param cartTotal      the product subtotal (before shipping)
      * @param cartProductIds product IDs in the cart (for product-restricted coupons)
      * @param paymentMethod  the payment method ("pix", "card", etc.) — null treated as non-PIX
      * @return validation result with discount amount or rejection message
      */
-    private CouponValidationResult validateRegularCoupon(Coupon coupon, UUID userId, BigDecimal cartTotal,
-            List<String> cartProductIds, String paymentMethod) {
+    private CouponValidationResult validateRegularCoupon(Coupon coupon, UUID userId, String customerEmail,
+            BigDecimal cartTotal, List<String> cartProductIds, String paymentMethod) {
 
 		// 1. Expiry
 		if (coupon.getEndDate() != null && coupon.getEndDate().isBefore(LocalDateTime.now())) {
@@ -297,8 +319,10 @@ private final AffiliateCouponService affiliateCouponService;
 		}
 
 		// 4. Public vs Exclusive (isPublic)
+		// Null-safe for guests: an accountless visitor never owns the coupon,
+		// so the exclusive coupon is politely rejected instead of crashing (NPE).
 		if (Boolean.FALSE.equals(coupon.getIsPublic())) {
-			if (coupon.getOwnerId() == null || !userId.equals(coupon.getOwnerId())) {
+			if (coupon.getOwnerId() == null || userId == null || !userId.equals(coupon.getOwnerId())) {
 				return CouponValidationResult.invalid("Este cupom é exclusivo.");
 			}
 		}
@@ -316,9 +340,16 @@ private final AffiliateCouponService affiliateCouponService;
 			}
 		}
 
-		// 6. Per-user usage limit
+		// 6. Per-user usage limit — enforced by ANY identity (account id or checkout
+		// e-mail): a guest with the same e-mail as an earlier redemption is the
+		// same person, so the limit applies exactly like for accounts. The
+		// e-mail-aware counting is only used when a checkout e-mail is present,
+		// keeping the legacy account-only path untouched.
 		if (coupon.getUsageLimitPerUser() != null && coupon.getUsageLimitPerUser() > 0) {
-			int userUsageCount = couponUserUsageGateway.getUsageCount(coupon.getId(), userId);
+			int userUsageCount = hasCheckoutEmail(customerEmail)
+					? couponUserUsageGateway.getUsageCount(coupon.getId(), userId,
+							normalizeEmail(customerEmail))
+					: couponUserUsageGateway.getUsageCount(coupon.getId(), userId);
 			if (userUsageCount >= coupon.getUsageLimitPerUser()) {
 				return CouponValidationResult.invalid("Você atingiu o limite de uso deste cupom.");
 			}
@@ -418,8 +449,58 @@ affiliateCouponService.incrementUsage(normalized, userId, orderId);
 }
 }
 
+/**
+ * Canonical approval flow: records the coupon usage with the full identity —
+ * account id when logged and ALWAYS the checkout e-mail when available. For
+ * guest orders (no account) the e-mail alone is recorded, which is what makes
+ * the per-user limit enforceable for visitors. The global counter increments
+ * in every case.
+ *
+ * @param code   coupon code consumed by the order
+ * @param userId account that made the order (null for guest)
+ * @param orderId order that consumed the coupon
+ * @param customerEmail e-mail typed at checkout (nullable)
+ */
+@Transactional
+public void incrementUsage(String code, UUID userId, UUID orderId, String customerEmail) {
+String normalized = normalizeCode(code);
+Optional<Coupon> regularCoupon = couponGateway.findByCode(normalized);
+if (regularCoupon.isPresent()) {
+Coupon coupon = regularCoupon.get();
+coupon.setUsedCount((coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1);
+couponGateway.save(coupon);
+
+boolean hasEmail = hasCheckoutEmail(customerEmail);
+if (userId != null && hasEmail) {
+couponUserUsageGateway.incrementUsage(coupon.getId(), userId, orderId, customerEmail);
+} else if (userId != null) {
+// legacy path: account without checkout e-mail
+couponUserUsageGateway.incrementUsage(coupon.getId(), userId, orderId);
+} else if (hasEmail) {
+// guest checkout: the checkout e-mail is the usage identity
+couponUserUsageGateway.incrementUsage(coupon.getId(), null, orderId, customerEmail);
+}
+} else {
+// Fallback: increment affiliate coupon usage
+affiliateCouponService.incrementUsage(normalized, userId, orderId);
+}
+}
+
 @Transactional
 public void decrementUsage(String code, UUID userId) {
+decrementUsage(code, userId, null);
+}
+
+/**
+ * Releases one redemption after refund/cancel, matching the identity the
+ * usage was recorded with: account id, checkout e-mail, or both.
+ *
+ * @param code   coupon code to release
+ * @param userId account that made the order (null for guest)
+ * @param customerEmail e-mail typed at checkout (nullable)
+ */
+@Transactional
+public void decrementUsage(String code, UUID userId, String customerEmail) {
 String normalized = normalizeCode(code);
 Optional<Coupon> regularCoupon = couponGateway.findByCode(normalized);
 if (regularCoupon.isPresent()) {
@@ -429,12 +510,39 @@ coupon.setUsedCount(coupon.getUsedCount() - 1);
 couponGateway.save(coupon);
 }
 
-if (userId != null) {
+if (hasCheckoutEmail(customerEmail)) {
+couponUserUsageGateway.decrementUsage(coupon.getId(), userId, customerEmail);
+} else if (userId != null) {
+// legacy path: account without checkout e-mail
 couponUserUsageGateway.decrementUsage(coupon.getId(), userId);
 }
 } else {
 // Fallback: decrement affiliate coupon usage
 affiliateCouponService.decrementUsage(normalized, userId);
 }
+}
+
+/**
+ * Tells whether a checkout e-mail was informed and is usable as identity.
+ * Blank e-mails are ignored so legacy calls are never affected.
+ * @param customerEmail e-mail typed at checkout
+ * @return true when the e-mail is present and non-blank
+ */
+private boolean hasCheckoutEmail(String customerEmail) {
+return customerEmail != null && !customerEmail.isBlank();
+}
+
+/**
+ * Normalizes an e-mail for identity comparison: trims and lowercases,
+ * returning null for blank input so blank e-mails are never counted.
+ * @param email raw e-mail typed at checkout
+ * @return normalized e-mail, or null when blank
+ */
+private String normalizeEmail(String email) {
+if (email == null) {
+return null;
+}
+String trimmed = email.trim().toLowerCase();
+return trimmed.isEmpty() ? null : trimmed;
 }
 }

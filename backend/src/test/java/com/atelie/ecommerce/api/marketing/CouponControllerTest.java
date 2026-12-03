@@ -3,6 +3,7 @@ package com.atelie.ecommerce.api.marketing;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -138,14 +139,27 @@ class CouponControllerTest {
 	}
 
 	@Test
-	@DisplayName("Security - POST /api/catalog/coupons/validations - Should deny unauthenticated access")
-	void validateCoupon_ShouldDenyUnauthenticatedAccess() throws Exception {
+	@DisplayName("Guest - POST /api/catalog/coupons/validations - anônimo valida cupom usando o e-mail do checkout")
+	void validateCoupon_Unauthenticated_UsesGuestEmailIdentity() throws Exception {
 		clearAuthentication();
+		BigDecimal total = new BigDecimal("100.00");
+		CouponValidationResult result = CouponValidationResult.valid(null, new BigDecimal("10.00"));
+		CouponValidationResponse response = new CouponValidationResponse(true, "Cupom válido.", null,
+				new BigDecimal("10.00"), new BigDecimal("90.00"));
+
+		when(couponService.validate(eq("TEST"), isNull(), eq("visitante@test.com"), eq(total), any(), any()))
+				.thenReturn(result);
+		when(couponMapper.toValidationResponse(eq(result), any())).thenReturn(response);
 
 		mockMvc.perform(post("/api/catalog/coupons/validations").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"code\":\"TEST\",\"total\":100.00,\"items\":[]}")).andExpect(status().isUnauthorized());
+				.content("{\"code\":\"TEST\",\"total\":100.00,\"items\":[],\"customerEmail\":\"visitante@test.com\"}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.valid").value(true));
 
-        verify(couponService, never()).validate(any(), any(), any(), any(), any());
+		// Visitante: a identidade é o e-mail do checkout — é ele que aplica o
+		// limite "1x por usuário" sem conta.
+		verify(couponService, times(1)).validate(eq("TEST"), isNull(), eq("visitante@test.com"), eq(total), any(),
+				any());
+		verify(couponService, never()).validate(any(), any(), any(), any(), any());
 	}
 
 	@Test

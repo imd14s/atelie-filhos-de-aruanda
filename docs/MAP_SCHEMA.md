@@ -109,6 +109,22 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 **Uso:** curadoria do carrossel "Destaques do Ateliê" da vitrine. A ordem do carrossel é a ordem
 crescente de `position`. Sem limite de quantidade. Ver `docs/spec/home-highlights.md`.
 
+### Tabela: `outdoor_banners` (Novo V14)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK**, default `gen_random_uuid()` | Identificador do banner. |
+| `title` | `VARCHAR(255)` | **NOT NULL** | Nome interno do banner. |
+| `alt_text` | `VARCHAR(255)` | opcional | Texto alternativo da arte. |
+| `image_desktop_url` | `VARCHAR(512)` | **NOT NULL** | Arte 1920x600 salva sem logo. |
+| `image_mobile_url` | `VARCHAR(512)` | **NOT NULL** | Arte 800x600 salva sem logo. |
+| `link_type` | `VARCHAR(20)` | **NOT NULL** | `VARIANT` ou `CUSTOM_URL`. |
+| `variant_id` | `UUID` | **FK** (`product_variants.id`) **ON DELETE SET NULL** | Variante de destino; banner inválido continua editável no painel. |
+| `custom_url` | `VARCHAR(2048)` | opcional | URL interna (`/`) ou externa (`http(s)://`). |
+| `position` | `INTEGER` | **NOT NULL** | Ordem de exibição (0 = primeiro). |
+| `created_at` / `updated_at` | `TIMESTAMPTZ` | **NOT NULL**, default `now()` | Auditoria. |
+
+**Uso:** outdoor exibido antes do Hero na Home. Sem limite de banners; sem flag ativa. Ver `docs/spec/outdoor.md`.
+
 ---
 
 ## 🛒 3. VENDAS E CARRINHO
@@ -117,13 +133,13 @@ crescente de `position`. Sem limite de quantidade. Ver `docs/spec/home-highlight
 | Campo | Tipo | Constraints | Uso / Observações |
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | **PK** | |
-| `user_id` | `UUID` | **FK** (`users.id`) | |
+| `user_id` | `UUID` | **FK** (`users.id`) | **Nulo em pedidos guest** (V13): sem conta, a identidade é o `customer_email`. |
 | `status` | `VARCHAR(100)` | **NOT NULL** | Status pedido (V2). |
 | `total_amount` | `DECIMAL(19,2)` | **NOT NULL** | Valor final. |
 | `shipping_cost` | `DECIMAL(19,2)` | | Frete calculado. |
 | `tracking_code` | `VARCHAR(100)` | | Rastreio. |
 | `customer_name` | `VARCHAR(255)` | | Nome no ato da compra. |
-| `customer_email` | `VARCHAR(255)` | | E-mail no ato da compra. |
+| `customer_email` | `VARCHAR(255)` | Index parcial `idx_orders_guest_email` (V13) | E-mail no ato da compra. Identidade do pedido guest. |
 | `customer_phone` | `VARCHAR(50)` | | Telefone no ato da compra (V2). |
 | `customer_document` | `VARCHAR(255)` | | Documento no ato da compra. |
 | `payment_id` | `VARCHAR(255)` | | Ref. Mercado Pago. |
@@ -176,7 +192,8 @@ crescente de `position`. Sem limite de quantidade. Ver `docs/spec/home-highlight
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | **PK** | |
 | `coupon_id` | `UUID` | **FK** (`coupons.id`) | |
-| `user_id` | `UUID` | | Quem usou. |
+| `user_id` | `UUID` | | Quem usou. **Nulo em uso guest** (V13). |
+| `customer_email` | `VARCHAR(255)` | Index `idx_coupon_usages_coupon_email` (V13) | Identidade do uso guest — aplica o limite "1x por e-mail". |
 | `order_id` | `UUID` | | Em qual pedido. |
 
 ### Tabela: `coupon_strip` (Novo V12)

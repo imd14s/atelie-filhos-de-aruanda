@@ -105,7 +105,30 @@ const AUTOMATION_TYPES = [
     { id: 'STAFF_ORDER_PAYMENT_CONFIRMED', label: 'Equipe: Pagamento Confirmado', icon: '🛒', isStaff: true },
     { id: 'STAFF_ORDER_SHIPPED', label: 'Equipe: Pedido Enviado', icon: '📬', isStaff: true },
     { id: 'STAFF_ORDER_OUT_FOR_DELIVERY', label: 'Equipe: Saiu p/ Entrega', icon: '🚚', isStaff: true },
-    { id: 'STAFF_ORDER_DELIVERED', label: 'Equipe: Pedido Entregue', icon: '✅', isStaff: true }
+    { id: 'STAFF_ORDER_DELIVERED', label: 'Equipe: Pedido Entregue', icon: '✅', isStaff: true },
+    // P1 - Crítico
+    { id: 'PAYMENT_INCONSISTENCY', label: 'Equipe: Inconsistência de Pagamento', icon: '🚨', isStaff: true },
+    { id: 'ORDER_PAYMENT_UPDATE_FAILED', label: 'Equipe: Falha Pós-Pagamento', icon: '🚨', isStaff: true },
+    { id: 'WEBHOOK_INVALID_SIGNATURE', label: 'Equipe: Webhook Inválido', icon: '🚨', isStaff: true },
+    { id: 'STOCK_NEGATIVE', label: 'Equipe: Estoque Negativo', icon: '🚨', isStaff: true },
+    { id: 'INVOICE_EMISSION_FAILED', label: 'Equipe: Falha NF-e', icon: '🚨', isStaff: true },
+    { id: 'EMAIL_DELIVERY_FAILED', label: 'Equipe: Falha E-mail', icon: '🚨', isStaff: true },
+    { id: 'DATABASE_OR_STORAGE_UNAVAILABLE', label: 'Equipe: DB/Storage Indisponível', icon: '🚨', isStaff: true },
+    { id: 'SECURITY_BRUTE_FORCE', label: 'Equipe: Brute Force', icon: '🚨', isStaff: true },
+    { id: 'SECURITY_TOKEN_REUSE', label: 'Equipe: Reúso de Token', icon: '🚨', isStaff: true },
+    // P2 - Alto
+    { id: 'ALL_SHIPPING_PROVIDERS_FAILED', label: 'Equipe: Frete Indisponível', icon: '⚠️', isStaff: true },
+    { id: 'SHIPPING_LABEL_FAILED', label: 'Equipe: Falha Etiqueta', icon: '⚠️', isStaff: true },
+    { id: 'SHIPPING_WEBHOOK_FAILED', label: 'Equipe: Webhook Frete', icon: '⚠️', isStaff: true },
+    { id: 'LOW_STOCK_ALERT', label: 'Equipe: Estoque Baixo', icon: '⚠️', isStaff: true },
+    { id: 'SUBSCRIPTION_RENEWAL_FAILED', label: 'Equipe: Renovação Falhou', icon: '⚠️', isStaff: true },
+    { id: 'SCHEDULER_FAILURE', label: 'Equipe: Job Falhou', icon: '⚠️', isStaff: true },
+    { id: 'RATE_LIMIT_ABUSE', label: 'Equipe: Abuso Rate Limit', icon: '⚠️', isStaff: true },
+    // P3 - Médio
+    { id: 'METHOD_NOT_ALLOWED_SCAN', label: 'Equipe: Scan de Métodos', icon: 'ℹ️', isStaff: true },
+    { id: 'CROSS_APP_ACCESS_ATTEMPT', label: 'Equipe: Acesso Cross-App', icon: 'ℹ️', isStaff: true },
+    { id: 'COUPON_ABUSE', label: 'Equipe: Abuso de Cupom', icon: 'ℹ️', isStaff: true },
+    { id: 'MEDIA_NOT_FOUND', label: 'Equipe: Mídia Não Encontrada', icon: 'ℹ️', isStaff: true }
 ];
 
 

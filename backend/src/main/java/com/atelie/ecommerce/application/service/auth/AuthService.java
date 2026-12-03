@@ -2,10 +2,12 @@ package com.atelie.ecommerce.application.service.auth;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -38,11 +40,20 @@ public class AuthService {
 	private final CommunicationService communicationService;
 	private final com.atelie.ecommerce.application.service.audit.AuditService auditService;
 	private final GoogleAuthService googleAuthService;
- 
+	private final com.atelie.ecommerce.domain.order.repository.OrderRepository orderRepository;
+	private final com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway couponUserUsageGateway;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
+
 	public AuthService(AuthenticationManager authenticationManager, TokenProvider tokenProvider,
 			PasswordEncoder passwordEncoder, UserRepository userRepository,
 			com.atelie.ecommerce.application.service.audit.AuditService auditService,
-			CommunicationService communicationService, GoogleAuthService googleAuthService) {
+			CommunicationService communicationService, GoogleAuthService googleAuthService,
+			com.atelie.ecommerce.domain.order.repository.OrderRepository orderRepository,
+			com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway couponUserUsageGateway) {
 		this.authenticationManager = authenticationManager;
 		this.tokenProvider = tokenProvider;
 		this.passwordEncoder = passwordEncoder;
@@ -50,6 +61,8 @@ public class AuthService {
 		this.auditService = auditService;
 		this.communicationService = communicationService;
 		this.googleAuthService = googleAuthService;
+		this.orderRepository = orderRepository;
+		this.couponUserUsageGateway = couponUserUsageGateway;
 	}
 
 @Transactional
@@ -187,7 +200,37 @@ throw exception;
 		user.setVerificationCode(null);
 		userRepository.save(user);
 
+		// The e-mail is now proven: rescue the purchase history made as a guest
+		// (orders and coupon usages linked only by e-mail).
+		rescueGuestHistory(user);
+
 		return "Conta verificada com sucesso.";
+	}
+
+	/**
+	 * Links past guest orders (and their coupon usages) made with the account
+	 * e-mail to the account, so the visitor's purchase history appears in the
+	 * account. Best-effort by design: a rescue failure is logged and NEVER
+	 * blocks account activation.
+	 *
+	 * @param account the account being activated (active + verified)
+	 */
+	private void rescueGuestHistory(User account) {
+		try {
+			if (account.getId() == null || account.getEmail() == null || account.getEmail().isBlank()) {
+				return;
+			}
+			int linkedOrders = orderRepository.linkGuestOrdersByEmail(account.getEmail().trim(), account.getId().toString());
+			int linkedUsages = couponUserUsageGateway.linkGuestUsagesByEmail(account.getEmail().trim(), account.getId());
+			if (linkedOrders > 0 || linkedUsages > 0) {
+				log.info("[AuthService] Guest history rescued for {}: {} order(s), {} coupon usage(s) linked to account {}",
+						com.atelie.ecommerce.core.util.PiiMaskingUtil.maskEmail(account.getEmail()),
+						linkedOrders, linkedUsages, account.getId());
+			}
+		} catch (Exception exception) {
+			log.error("[AuthService] Failed to rescue guest history for account {} — verification continues",
+					account.getId(), exception);
+		}
 	}
 
 	/**
@@ -246,6 +289,10 @@ throw exception;
 		user.setVerificationCodeLockedUntil(null);
 		userRepository.save(user);
 
+		// The e-mail is now proven: rescue the purchase history made as a guest
+		// (orders and coupon usages linked only by e-mail).
+		rescueGuestHistory(user);
+
 		// Gerar token de acesso
 		String token = tokenProvider.generateToken(
 				new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(email, null));
@@ -277,13 +324,20 @@ throw exception;
         final String resolvedPicture = googleUser.picture();
         final String resolvedGoogleId = googleUser.googleId();
 
-        User user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
+        Optional<User> existingAccount = userRepository.findByEmail(resolvedEmail);
+        boolean accountCreatedNow = existingAccount.isEmpty();
+        User user = existingAccount.orElseGet(() -> {
             log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", PiiMaskingUtil.maskEmail(resolvedEmail));
             User newUser = User.builder().name(resolvedName).email(resolvedEmail)
                     .password(passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID())).role(Role.CUSTOMER)
                     .emailVerified(true).active(true).build();
             return userRepository.save(newUser);
         });
+        // Google already proves e-mail ownership: a brand-new account rescues
+        // the guest purchase history made with this e-mail.
+        if (accountCreatedNow) {
+            rescueGuestHistory(user);
+        }
 
         validateAppAccess(user.getRole(), appId, resolvedEmail);
 
@@ -472,15 +526,37 @@ boolean isAdmin = principal != null
 		if ("dashboard".equalsIgnoreCase(appId)) {
 			if (role != Role.ADMIN && role != Role.EMPLOYEE) {
 				log.warn("[AuthService] Access denied to Dashboard for CLIENT: {}", PiiMaskingUtil.maskEmail(email));
+				sendCrossAppAccessAttemptAlert(email, "store", "dashboard");
 				throw new AccessDeniedException("Access denied: Customers cannot access the Dashboard.");
 			}
 		} else if ("store".equalsIgnoreCase(appId)) {
 			if (role != Role.CUSTOMER) {
 				log.warn("[AuthService] Access denied to Store for ADMIN/EMPLOYEE: {}", PiiMaskingUtil.maskEmail(email));
+				sendCrossAppAccessAttemptAlert(email, "dashboard", "store");
 				throw new AccessDeniedException("Access denied: Staff must use the Dashboard.");
 			}
 		} else {
 			throw new AccessDeniedException("Invalid application identifier.");
+		}
+	}
+
+	private void sendCrossAppAccessAttemptAlert(String email, String sourceApp, String targetApp) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "CROSS_APP_ACCESS_ATTEMPT:" + (email == null ? "NA" : email);
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P3_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("account_masked", com.atelie.ecommerce.core.util.PiiMaskingUtil.maskEmail(email));
+			context.put("source_app", sourceApp == null ? "" : sourceApp);
+			context.put("target_app", targetApp == null ? "" : targetApp);
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.CROSS_APP_ACCESS_ATTEMPT, context);
+		} catch (Exception ignored) {
 		}
 	}
 
@@ -520,8 +596,28 @@ boolean isAdmin = principal != null
 		}
 	}
 
-@Transactional
-public void recordFailedLogin(User user) {
+private void sendBruteForceAlert(String email, int attempts) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "SECURITY_BRUTE_FORCE:" + (email == null ? "NA" : email);
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P1_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("account_masked", com.atelie.ecommerce.core.util.PiiMaskingUtil.maskEmail(email));
+			context.put("attempts", String.valueOf(attempts));
+			context.put("client_ip", "N/A");
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.SECURITY_BRUTE_FORCE, context);
+		} catch (Exception ignored) {
+		}
+	}
+
+	@Transactional
+	public void recordFailedLogin(User user) {
 int attempts = user.getLoginAttempts() != null ? user.getLoginAttempts() : 0;
 attempts++;
 
@@ -530,6 +626,7 @@ log.warn("[SECURITY] Failed login attempt {} for user {}", attempts, PiiMaskingU
 if (attempts >= 10) {
 user.setLoginLockedUntil(LocalDateTime.now().plusMinutes(15));
 log.warn("[SECURITY] User {} blocked after {} failed login attempts", PiiMaskingUtil.maskEmail(user.getEmail()), attempts);
+sendBruteForceAlert(user.getEmail(), attempts);
 }
 
 user.setLoginAttempts(attempts);

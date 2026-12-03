@@ -15,6 +15,7 @@ const CartPage: React.FC = () => {
     <SEO
       title="Carrinho | Ateliê Filhos de Aruanda"
       description="Seu carrinho de compras no Ateliê Filhos de Aruanda"
+      noIndex={true}
     />
     <div className="min-h-[60vh] flex items-center justify-center py-20 px-4">
       {isEmpty ? (

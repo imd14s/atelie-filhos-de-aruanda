@@ -72,6 +72,13 @@ export function resolveMainMedia(
     return '';
 }
 
+/**
+ * Normaliza a URL de uma mídia para uso no navegador.
+ * Promove URLs http:// para https:// quando a página roda em HTTPS, evitando
+ * Mixed Content. URLs de localhost são preservadas para não quebrar o dev.
+ * @param url URL bruta vinda do backend
+ * @returns URL pronta para uso em img/video
+ */
 export function getImageUrl(url?: string | null): string {
     if (!url || url.startsWith('blob:') || url.startsWith('cid:') || url.startsWith('data:')) {
         return '/images/default.webp';
@@ -83,7 +90,15 @@ export function getImageUrl(url?: string | null): string {
         parsedUrl = parsedUrl.split(',')[0].trim();
     }
 
-    if (parsedUrl.startsWith('http') || parsedUrl.startsWith('/images/') || parsedUrl.startsWith('/assets/')) {
+    if (parsedUrl.startsWith('http://')) {
+        const isLocalhost = /^http:\/\/(localhost|127\.0\.0\.1)(?::\d+)?\//i.test(parsedUrl);
+        const mustUpgrade = typeof window !== 'undefined'
+            && window.location.protocol === 'https:'
+            && !isLocalhost;
+        return mustUpgrade ? parsedUrl.replace(/^http:\/\//i, 'https://') : parsedUrl;
+    }
+
+    if (parsedUrl.startsWith('https://') || parsedUrl.startsWith('/images/') || parsedUrl.startsWith('/assets/')) {
         return parsedUrl;
     }
 

@@ -6,7 +6,7 @@
 # `traefik-public` e labels do Traefik, inexistentes na máquina local).
 #
 # Uso:
-#   docker compose -f docker-compose.local.yml up --build -d
+#   docker compose -f docker-compose.local.yml down && docker compose -f docker-compose.local.yml up --build -d
 #   docker compose -f docker-compose.local.yml logs -f backend
 #   docker compose -f docker-compose.local.yml down        # parar
 #   docker compose -f docker-compose.local.yml down -v     # parar + zerar banco
@@ -71,6 +71,10 @@ services:
       - TZ=America/Sao_Paulo
     volumes:
       # Uploads persistem no host em ./backend/uploads (sobrevive a down/up).
+      # ATENÇÃO: o caminho é relativo a este arquivo. Como o nome de projeto é
+      # fixo (`atelie-local`), o banco é compartilhado entre worktrees — suba
+      # sempre a partir da raiz do worktree principal, senão o container aponta
+      # para o uploads de outro worktree e as mídias parecem desaparecer.
       - ./backend/uploads:/uploads
     depends_on:
       db:

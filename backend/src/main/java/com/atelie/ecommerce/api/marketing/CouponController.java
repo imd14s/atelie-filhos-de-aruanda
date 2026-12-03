@@ -10,7 +10,6 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -50,12 +49,18 @@ public class CouponController {
 	}
 
 	@PostMapping("/validations")
-	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<CouponValidationResponse> validate(@Valid @RequestBody CouponValidationRequest request,
 			@AuthenticationPrincipal UserPrincipal principal) {
-		UUID userId = UUID.fromString(principal.getId());
-        CouponValidationResult result = couponService.validate(request.code(), userId, request.total(),
-                request.items(), request.paymentMethod());
+		// Public since guest checkout: an accountless visitor validates coupons
+		// with the checkout e-mail as identity. Exclusive/affiliate coupons are
+		// still rejected for null users inside the service (polite message).
+		// Logged customers keep the legacy identity path (account id).
+		UUID userId = (principal != null) ? UUID.fromString(principal.getId()) : null;
+		CouponValidationResult result = (principal != null)
+				? couponService.validate(request.code(), userId, request.total(), request.items(),
+						request.paymentMethod())
+				: couponService.validate(request.code(), null, request.customerEmail(), request.total(),
+						request.items(), request.paymentMethod());
 		return ResponseEntity
 				.ok(couponMapper.toValidationResponse(result, request.total().subtract(result.discountAmount())));
 	}

@@ -469,4 +469,11 @@ O projeto utiliza o sistema de **Spring Profiles** multi-arquivo para garantir a
 
 ---
 
-*Este documento será atualizado conforme a evolução do faturamento e integrações. Última atualização: 2026-05-19 (Google Shopping Feed).*
+### Outdoor da loja (V14)
+- Domínio em `domain/outdoor`, serviço em `application/service/outdoor`, DTOs em `application/dto/outdoor`.
+- APIs: `GET /api/home/outdoor` (público) e CRUD em `/api/admin/outdoor/banners` (admin).
+- Detalhes em `docs/spec/outdoor.md` e `backend/docs/outdoor.md`.
+
+---
+
+*Este documento será atualizado conforme a evolução do faturamento e integrações. Última atualização: 2026-11-18 (Outdoor da loja).*

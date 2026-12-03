@@ -38,6 +38,7 @@ const SearchPage: React.FC = () => {
             <SEO
                 title={query ? `Busca: ${query}` : "Nossa Coleção"}
                 description={`Resultados de busca para ${query || 'artigos religiosos'} no Ateliê Filhos de Aruanda.`}
+                noIndex={!!query}
             />
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Cabeçalho de Busca */}
@@ -71,7 +72,7 @@ const SearchPage: React.FC = () => {
 
                 {loading ? (
                     /* Estado de Carregamento (Skeleton Animado) */
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-8">
                         {[1, 2, 3, 4, 5, 6, 7, 8].map((index) => (
                             <div key={index} className="space-y-5 animate-pulse">
                                 <div className="aspect-[4/5] bg-[#0f2A44]/5"></div>
@@ -85,7 +86,7 @@ const SearchPage: React.FC = () => {
                     </div>
                 ) : results.length > 0 ? (
                     /* Grade de Resultados usando o componente oficial ProductCard */
-                    <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
+                    <div data-testid="product-grid" className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-x-8 sm:gap-y-16">
                         {results.map((product) => (
                             <div key={`${product.id}-${product.parentVariantId || 'base'}`} className="animate-fade-in">
                                 <ProductCard product={product} />

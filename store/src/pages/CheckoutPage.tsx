@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, User as UserIcon, Pencil, Trash2 } from 'lucide-react';
+import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, Pencil, Trash2 } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
@@ -20,7 +20,8 @@ import { useMercadoPago } from '../hooks/useMercadoPago';
 import CheckoutCardForm, { CheckoutCardFormHandle } from '../components/checkout/CheckoutCardForm';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
-import { getFriendlyPaymentError } from '../utils/paymentUtils';
+import { getFriendlyPaymentError, extractFieldErrors } from '../utils/paymentUtils';
+import { validateCheckoutForm } from '../utils/checkoutValidation';
 import { calculateCouponDiscount, calculateFinalTotal, calculatePixDiscount, calculateInstallmentInterest, CartItemForTotals } from '../utils/checkoutCalculations';
 import { filterShippingOptions, J3FLEX_PROVIDER_CODE } from '../utils/shippingUtils';
 import { buildProductPath } from '../utils/productUtils';
@@ -109,6 +110,10 @@ const CheckoutPage: React.FC = () => {
 
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
+    // Mensagens exibidas no banner do topo quando o envio é bloqueado por campos
+    // obrigatórios ausentes/inválidos (validação local ou 422 do backend).
+    const [submitErrorMessages, setSubmitErrorMessages] = useState<string[]>([]);
+
     const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
     const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
     const [isAddingNewAddress, setIsAddingNewAddress] = useState<boolean>(true); // Sempre true por padrão para visitantes
@@ -147,7 +152,8 @@ const CheckoutPage: React.FC = () => {
     const subtotal = Array.isArray(cart) ? cart.reduce((accumulator, item) => accumulator + (item.price * item.quantity), 0) : 0;
     const discount = calculateCouponDiscount(cart as CartItemForTotals[], appliedCoupon);
     const effectivePixDiscountPercent = config?.pix?.discountPercent ?? 0;
-    const pixDiscount = calculatePixDiscount(subtotal, formData.metodoPagamento, effectivePixDiscountPercent, !!user.id);
+    // Guest checkout: o desconto PIX é universal — vale para visitantes e logados.
+    const pixDiscount = calculatePixDiscount(subtotal, formData.metodoPagamento, effectivePixDiscountPercent, true);
     const total = calculateFinalTotal(subtotal, currentShipping?.price || 0, discount, pixDiscount);
     const hasJ3Flex = shippingOptions.some(option => option.providerCode === J3FLEX_PROVIDER_CODE);
 
@@ -343,6 +349,15 @@ const CheckoutPage: React.FC = () => {
         }
     }, [successOrder]);
 
+    // Rola até o topo da página quando o banner de erros aparece, para garantir que
+    // ele fique visível. Não usamos scrollIntoView no banner porque a barra sticky do
+    // topo (App.tsx: banners + Header) o encobriria — em top:0 a barra volta à posição
+    // natural e o banner aparece logo abaixo dela.
+    useEffect(() => {
+        if (submitErrorMessages.length === 0) return;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, [submitErrorMessages]);
+
     // Scroll suave ao selecionar o método de pagamento no formulário
     useEffect(() => {
         if (formData.metodoPagamento === 'pix' && !successOrder) {
@@ -355,10 +370,11 @@ const CheckoutPage: React.FC = () => {
         }
     }, [formData.metodoPagamento, successOrder]);
 
-// Polling de status para PIX
+// Polling de status para PIX (apenas usuários logados: GET /api/orders/{id}
+// exige autenticação). O visitante acompanha a confirmação pelo e-mail informado.
 useEffect(() => {
   let intervalId: ReturnType<typeof setTimeout>;
-  if (successOrder && formData.metodoPagamento === 'pix' && !isPaid) {
+  if (successOrder && formData.metodoPagamento === 'pix' && !isPaid && !!user.id) {
             intervalId = setInterval(async () => {
                 try {
                     const orderId = String(successOrder.orderId);
@@ -376,7 +392,7 @@ useEffect(() => {
         return () => {
             if (intervalId) clearInterval(intervalId);
         };
-    }, [successOrder, isPaid, formData.metodoPagamento]);
+    }, [successOrder, isPaid, formData.metodoPagamento, user.id]);
 
     // Google Avaliações do Consumidor: dispara o opt-in uma única vez quando o
     // pagamento está confirmado (cartão = pedido criado; PIX = pago no polling).
@@ -475,7 +491,17 @@ useEffect(() => {
     };
 
     const validateCurrentCoupon = useCallback(async (code: string) => {
-        if (!code || !user.id || cart.length === 0) return;
+        // Guest checkout: public coupons also work for visitors. Without an
+        // account, the checkout e-mail is the identity used by the per-user limit.
+        if (!code || cart.length === 0) return;
+
+        // The button stays enabled while the form is being filled; asking for the
+        // e-mail here avoids the silent no-op that looked like a broken button.
+        if (!user.id && !formData.email?.trim()) {
+            setCouponError('Informe seu e-mail para aplicar o cupom.');
+            setAppliedCoupon(null);
+            return;
+        }
 
         setValidatingCoupon(true);
         setCouponError('');
@@ -484,7 +510,7 @@ useEffect(() => {
             const variantIds = cart.filter(item => item.variantId).map(item => item.variantId);
             const allIds = [...new Set([...productIds, ...variantIds])];
 
-            const result = await marketingService.validateCoupon(code, user.id, subtotal, allIds, formData.metodoPagamento);
+            const result = await marketingService.validateCoupon(code, user.id, subtotal, allIds, formData.metodoPagamento, formData.email);
             setAppliedCoupon(result);
             setCouponError('');
         } catch (error: unknown) {
@@ -493,7 +519,7 @@ useEffect(() => {
         } finally {
             setValidatingCoupon(false);
         }
-    }, [user.id, cart, subtotal, formData.metodoPagamento]);
+    }, [user.id, formData.email, cart, subtotal, formData.metodoPagamento]);
 
 const handleApplyCoupon = () => {
   validateCurrentCoupon(couponCode);
@@ -616,6 +642,11 @@ const handleRemoveCoupon = () => {
             return;
         }
 
+        // Clear the coupon prompt as soon as the visitor supplies the e-mail.
+        if (name === 'email' && couponError.includes('e-mail')) {
+            setCouponError('');
+        }
+
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
@@ -630,6 +661,29 @@ const handleRemoveCoupon = () => {
 
  const handleSubmit = async (submitEvent: React.FormEvent) => {
  submitEvent.preventDefault();
+
+ // Validação local de todos os campos obrigatórios ANTES de chamar a API.
+ // Se algo faltar, exibe o banner do topo (com rolagem) e interrompe o envio.
+ const validationMessages = validateCheckoutForm({
+   email: formData.email,
+   customerName: formData.nomeCompleto,
+   phone: formData.telefone,
+   document: formData.documento,
+   zipCode: formData.cep,
+   street: formData.rua,
+   number: formData.numero,
+   neighborhood: formData.bairro,
+   city: formData.cidade,
+   state: formData.estado,
+   hasShipping: !!currentShipping,
+   isAddingNewAddress,
+ });
+ if (validationMessages.length > 0) {
+   setSubmitErrorMessages(validationMessages);
+   return;
+ }
+ setSubmitErrorMessages([]);
+
  setLoading(true);
  try {
  const userId = user.id || user.googleId;
@@ -643,25 +697,8 @@ const handleRemoveCoupon = () => {
  throw new Error(docError.response?.data?.message || `${formData.tipoDocumento} inválido`);
             }
         }
-            
-            // 1a. Validação dos campos obrigatórios do endereço — roda sempre que o usuário
-            // está digitando um endereço novo (não escolheu um salvo), independente de marcar
-            // "salvar". Sem isto o backend rejeita com 422 quando algum campo vem vazio.
-            if (isAddingNewAddress) {
-                const missingFields: string[] = [];
-                if (!formData.rua.trim()) missingFields.push('Rua');
-                if (!formData.numero.trim()) missingFields.push('Número');
-                if (!formData.bairro.trim()) missingFields.push('Bairro');
-                if (!formData.cidade.trim()) missingFields.push('Cidade');
-                if (!formData.estado.trim()) missingFields.push('Estado');
-                if (!formData.cep.trim() || formData.cep.replace(/\D/g, '').length !== 8) missingFields.push('CEP');
 
-                if (missingFields.length > 0) {
-                    throw new Error(`Preencha os campos obrigatórios do endereço: ${missingFields.join(', ')}`);
-                }
-            }
-
-            // 1b. Salvar ou Atualizar endereço se solicitado (agenda de endereços)
+            // 1. Salvar ou Atualizar endereço se solicitado (agenda de endereços)
             if ((formData.saveAddress || isEditingAddress) && isAddingNewAddress && userId) {
                 const normalizedState = formData.estado.trim().toUpperCase();
                 const normalizedCep = formData.cep.replace(/\D/g, '');
@@ -811,7 +848,15 @@ const handleRemoveCoupon = () => {
                 await cartService.clear();
             }
  } catch (orderError: unknown) {
- addToast(getFriendlyPaymentError(orderError), 'error');
+ // Erros de validação do backend (422) trazem o mapa `errors` com mensagens
+ // pt-BR por campo — exibimos todas no banner do topo. Demais falhas (rede,
+ // estoque, pagamento) continuam no toast.
+ const backendFieldMessages = Object.values(extractFieldErrors(orderError));
+ if (backendFieldMessages.length > 0) {
+     setSubmitErrorMessages(backendFieldMessages);
+ } else {
+     addToast(getFriendlyPaymentError(orderError), 'error');
+ }
             setCvv('');
         } finally {
             setLoading(false);
@@ -821,7 +866,7 @@ const handleRemoveCoupon = () => {
     if (successOrder) {
         return (
             <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4 text-center">
-                <SEO title="Pedido Confirmado" />
+                <SEO title="Pedido Confirmado" noIndex={true} />
                 <div ref={successRef} className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-8 animate-bounce">
                     <CheckCircle size={40} />
                 </div>
@@ -867,7 +912,7 @@ const handleRemoveCoupon = () => {
     if (cart.length === 0 && !successOrder) {
         return (
             <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4">
-                <SEO title="Checkout" />
+                <SEO title="Checkout" noIndex={true} />
                 <p className="font-playfair text-xl text-[var(--azul-profundo)] mb-8">Sua sacola está vazia.</p>
                 <Link to="/loja-de-artigos-religiosos" className="text-[var(--dourado-suave)] font-lato text-xs uppercase tracking-widest border-b border-[var(--dourado-suave)]">Ir para a Loja</Link>
             </div>
@@ -876,7 +921,7 @@ const handleRemoveCoupon = () => {
 
     return (
         <div className="min-h-screen bg-[var(--branco-off-white)] pt-12 pb-24 px-4">
-            <SEO title="Checkout" description="Finalize sua compra com segurança no Ateliê Filhos de Aruanda." />
+            <SEO title="Checkout" description="Finalize sua compra com segurança no Ateliê Filhos de Aruanda." noIndex={true} />
 
             {(configMissing.mp || configMissing.shipping || mpError) && (
                 <div className="max-w-6xl mx-auto mb-12 p-6 border border-amber-200 bg-amber-50 flex items-start gap-4 animate-in fade-in slide-in-from-top-4">
@@ -894,6 +939,31 @@ const handleRemoveCoupon = () => {
             )}
 
             <div className="max-w-7xl mx-auto">
+                {submitErrorMessages.length > 0 && (
+                    <div
+                        role="alert"
+                        aria-live="assertive"
+                        className="mb-8 p-6 border border-red-200 bg-red-50 flex items-start gap-4 animate-in fade-in slide-in-from-top-4"
+                    >
+                        <AlertCircle className="text-red-600 shrink-0" size={20} />
+                        <div>
+                            <h3 className="font-lato text-xs font-bold uppercase tracking-widest text-red-900 mb-1">
+                                Não foi possível finalizar o pedido
+                            </h3>
+                            <p className="font-lato text-xs text-red-800/80 leading-relaxed mb-2">
+                                Corrija os campos abaixo e tente novamente.
+                            </p>
+                            <ul className="list-disc list-inside space-y-0.5">
+                                {submitErrorMessages.map((errorMessage) => (
+                                    <li key={errorMessage} className="font-lato text-xs text-red-700">
+                                        {errorMessage}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    </div>
+                )}
+
                 <Breadcrumbs />
 
                 <div className="flex flex-col lg:flex-row gap-16">
@@ -1187,7 +1257,7 @@ const handleRemoveCoupon = () => {
                                 <div className="p-8 flex justify-center">
                                     <Loader2 size={32} className="animate-spin text-[var(--dourado-suave)]" />
                                 </div>
-                            ) : user.id ? (
+                            ) : (
                                 <div className="space-y-4">
                                     {isConfigured && config?.pix.active && (
                                         <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'pix' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
@@ -1281,31 +1351,20 @@ const handleRemoveCoupon = () => {
       </div>
     )}
   </div>
-) : (
-  <div className="p-8 border border-[var(--azul-profundo)]/10 bg-gray-50/50 text-center animate-in fade-in zoom-in-95 duration-700">
-    <p className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">Aguardando identificação para processar pagamento</p>
-  </div>
 )}
 </section>
 
                         {!user.id && (
-                            <div className="p-6 border border-dashed border-[var(--azul-profundo)]/20 bg-white/50 flex flex-col items-center gap-4 text-center mt-8 group hover:border-[var(--dourado-suave)]/40 transition-all duration-500">
-                                <div className="w-10 h-10 rounded-full bg-[var(--azul-profundo)]/5 flex items-center justify-center text-[var(--azul-profundo)]/40 group-hover:bg-[var(--dourado-suave)]/10 group-hover:text-[var(--dourado-suave)] transition-all">
-                                    <UserIcon size={18} />
-                                </div>
-                                <div className="max-w-xs">
-                                    <p className="font-playfair text-lg text-[var(--azul-profundo)] mb-1">Finalização Restrita</p>
-                                    <p className="font-lato text-[10px] text-[var(--azul-profundo)]/50 uppercase tracking-widest leading-relaxed">
-                                        Logue para concluir seu pedido no Ateliê.
-                                    </p>
-                                </div>
+                            <p className="font-lato text-[10px] text-[var(--azul-profundo)]/40 uppercase tracking-widest text-center mt-8">
+                                Já tem conta?{' '}
                                 <button
+                                    type="button"
                                     onClick={() => window.dispatchEvent(new CustomEvent('open-auth-modal'))}
-                                    className="text-[var(--dourado-suave)] font-lato text-[9px] font-bold uppercase tracking-widest border-b border-[var(--dourado-suave)] pb-1 hover:text-[var(--azul-profundo)] hover:border-[var(--azul-profundo)] transition-all"
+                                    className="text-[var(--dourado-suave)] font-bold border-b border-[var(--dourado-suave)] pb-0.5 hover:text-[var(--azul-profundo)] hover:border-[var(--azul-profundo)] transition-all"
                                 >
                                     Entrar / Cadastrar
                                 </button>
-                            </div>
+                            </p>
                         )}
                     </div>
 
@@ -1401,7 +1460,7 @@ const handleRemoveCoupon = () => {
 
                                     {(() => {
                                         const hasCoupon = !!appliedCoupon;
-                                        const hasPix = !!user.id && effectivePixDiscountPercent > 0 && formData.metodoPagamento === 'pix';
+                                        const hasPix = effectivePixDiscountPercent > 0 && formData.metodoPagamento === 'pix';
 
                                         if (hasCoupon && hasPix) {
                                             return (
@@ -1541,30 +1600,22 @@ const handleRemoveCoupon = () => {
   )}
 </div>
 
-                                {(!user.id) ? (
-                                    <button
-                                        onClick={() => window.dispatchEvent(new CustomEvent('open-auth-modal'))}
-                                        className="w-full bg-[var(--dourado-suave)] text-white py-5 font-lato text-xs uppercase tracking-[0.3em] hover:bg-[var(--azul-profundo)] transition-all flex items-center justify-center gap-3 shadow-lg"
-                                    >
-                                        Entrar para Finalizar Pedido
-                                    </button>
-                                ) : (
-                                    <button
-                                        onClick={handleSubmit}
-                                        disabled={
-                                            loading ||
-                                            !currentShipping ||
-                                            !formData.email ||
-                                            !formData.nomeCompleto ||
-                                            !formData.documento ||
-                                            Object.keys(formErrors).length > 0 ||
-                                            (formData.metodoPagamento === 'card' && isAddingNewCard && !isConfigured)
-                                        }
-                                        className="w-full bg-[var(--azul-profundo)] text-white py-5 font-lato text-xs uppercase tracking-[0.3em] hover:bg-[var(--dourado-suave)] transition-all disabled:opacity-30 flex items-center justify-center gap-3 shadow-lg"
-                                    >
-                                        {loading ? <Loader2 size={20} className="animate-spin" /> : 'Finalizar Pedido'}
-                                    </button>
-                                )}
+                                <button
+                                    type="button"
+                                    onClick={handleSubmit}
+                                    disabled={loading}
+                                    className="w-full bg-[var(--azul-profundo)] text-white py-5 font-lato text-xs uppercase tracking-[0.3em] hover:bg-[var(--dourado-suave)] transition-all disabled:opacity-30 flex items-center justify-center gap-3 shadow-lg"
+                                >
+                                    {loading ? <Loader2 size={20} className="animate-spin" /> : 'Finalizar Pedido'}
+                                </button>
+
+                                {/* LGPD (execução de contrato): o visitante compra sem conta e os
+                                    dados informados são usados para processar/entregar o pedido e
+                                    enviar as atualizações da compra por e-mail. */}
+                                <p className="font-lato text-[9px] text-[var(--azul-profundo)]/40 leading-relaxed text-center mt-4">
+                                    Ao concluir o pedido, você concorda com o uso dos dados informados para processar e
+                                    entregar o seu pedido e para enviar as atualizações da compra por e-mail.
+                                </p>
                             </div>
 
                             <div className="flex flex-col items-center gap-4 opacity-40 grayscale">

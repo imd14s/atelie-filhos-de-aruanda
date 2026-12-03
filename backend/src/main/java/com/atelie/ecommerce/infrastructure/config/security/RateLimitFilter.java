@@ -8,6 +8,7 @@ import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -39,6 +40,11 @@ public class RateLimitFilter implements Filter {
 			.expireAfterAccess(Duration.ofMinutes(5)).build();
 
 	private final Environment springEnvironment;
+
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
+	@Autowired(required = false)
+	private com.atelie.ecommerce.application.service.notification.AlertDeduplicationService alertDeduplicationService;
 
 	public RateLimitFilter(Environment springEnvironment) {
 		this.springEnvironment = springEnvironment;
@@ -72,6 +78,7 @@ public class RateLimitFilter implements Filter {
 		if (bucket.tryConsume(1)) {
 			chain.doFilter(request, response);
 		} else {
+			sendRateLimitAbuseAlert(clientIp, path);
 			HttpServletResponse httpResponse = (HttpServletResponse) response;
 			httpResponse.setStatus(429);
 			httpResponse.setContentType("application/json");
@@ -119,6 +126,26 @@ public class RateLimitFilter implements Filter {
     String getClientIpForTest(HttpServletRequest request) {
         return request.getRemoteAddr();
     }
+
+	private void sendRateLimitAbuseAlert(String clientIp, String endpoint) {
+		if (staffNotificationService == null || alertDeduplicationService == null) {
+			return;
+		}
+		String alertKey = "RATE_LIMIT_ABUSE:" + (clientIp == null ? "NA" : clientIp);
+		if (!alertDeduplicationService.shouldSend(alertKey, com.atelie.ecommerce.application.service.notification.AlertDeduplicationService.P2_WINDOW,
+				System.currentTimeMillis())) {
+			return;
+		}
+		try {
+			java.util.Map<String, Object> context = new java.util.HashMap<>();
+			context.put("client_ip", clientIp == null ? "" : clientIp);
+			context.put("endpoint", endpoint == null ? "" : endpoint);
+			context.put("attempts", "0");
+			staffNotificationService.notifyStaff(
+					com.atelie.ecommerce.domain.notification.model.StaffNotificationType.RATE_LIMIT_ABUSE, context);
+		} catch (Exception ignored) {
+		}
+	}
 
 	private record RateConfig(String name, long capacity, Duration duration) {
 	}

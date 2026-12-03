@@ -21,6 +21,8 @@ import {
     Activity, Zap, Clock, AlertCircle, Server, Loader2
 } from 'lucide-react';
 import Skeleton from '../../components/ui/Skeleton';
+import { ProductImageLightbox } from '../../components/common/ProductImageLightbox';
+import { useProductImageLightbox } from '../../hooks/useProductImageLightbox';
 import OrderDetailModal from '../orders/OrderDetailModal';
 import { OrderService } from '../../services/OrderService';
 import type { Order } from '../../types/order';
@@ -69,6 +71,7 @@ const TABS: { key: TabKey; label: string }[] = [
 
 export const DashboardHome = () => {
     const navigate = useNavigate();
+    const lightbox = useProductImageLightbox();
     const [activeTab, setActiveTab] = useState<TabKey>('geral');
     const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
     const [funnel, setFunnel] = useState<FunnelMetrics | null>(null);
@@ -723,7 +726,9 @@ animationDuration={1500}
                                                     <div key={index} className="p-4 flex items-center gap-4 hover:bg-gray-50 transition-colors">
                                                         <div className="w-12 h-12 rounded-lg bg-gray-100 flex-shrink-0 overflow-hidden border border-gray-100">
 {item.imageUrl ? (
-                  <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" onError={(event) => { (event.target as HTMLImageElement).style.display = 'none'; }} />
+                  <button type="button" onClick={() => lightbox.open([item.imageUrl], item.name)} aria-label="Visualizar imagem do produto" className="block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                    <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" onError={(event) => { (event.target as HTMLImageElement).style.display = 'none'; }} />
+                  </button>
                 ) : (
                                                                 <div className="w-full h-full flex items-center justify-center text-gray-300">
                                                                     <Package size={20} />
@@ -770,7 +775,9 @@ animationDuration={1500}
                                                     <div key={item.productId} className="bg-white p-4 flex items-center gap-3 hover:bg-gray-50 transition-colors">
                                                         <div className="w-10 h-10 rounded bg-gray-50 flex-shrink-0 overflow-hidden border border-gray-100">
 {item.imageUrl ? (
-                  <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" onError={(event) => { (event.target as HTMLImageElement).style.display = 'none'; }} />
+                  <button type="button" onClick={() => lightbox.open([item.imageUrl], item.name)} aria-label="Visualizar imagem do produto" className="block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                    <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" onError={(event) => { (event.target as HTMLImageElement).style.display = 'none'; }} />
+                  </button>
                 ) : (
                                                                 <div className="w-full h-full flex items-center justify-center text-gray-300">
                                                                     <Package size={16} />
@@ -816,7 +823,9 @@ animationDuration={1500}
                                                 >
                                                     <div className="w-32 h-32 rounded-lg bg-gray-50 overflow-hidden border border-gray-100 mb-2 transition-transform group-hover:scale-95">
                                                         {item.imageUrl ? (
-                                                            <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+                                                            <button type="button" onClick={() => lightbox.open([item.imageUrl], item.name)} aria-label="Visualizar imagem do produto" className="block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                                                              <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+                                                            </button>
                                                         ) : (
                                                                 <div className="w-full h-full flex items-center justify-center text-gray-300">
                                                                     <Package size={24} />
@@ -941,6 +950,13 @@ animationDuration={1500}
                     <Loader2 className="w-5 h-5 text-indigo-600 animate-spin" />
                     <span className="text-sm font-medium text-gray-700">Carregando detalhes...</span>
                 </div>
+    <ProductImageLightbox
+      isOpen={lightbox.isOpen}
+      images={lightbox.images}
+      initialIndex={lightbox.initialIndex}
+      title={lightbox.title}
+      onClose={lightbox.close}
+    />
             </div>
         )}
     </>

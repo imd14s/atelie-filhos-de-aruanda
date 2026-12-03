@@ -45,21 +45,24 @@ export function calculateCouponDiscount(cart: CartItemForTotals[], appliedCoupon
  * Computes the PIX discount, summed with the coupon. The base is the full
  * subtotal (the discounts are additive, not compounded), mirroring the backend
  * rule so the displayed total matches what MP actually charges. Returns 0 when
- * method is not PIX, the user is not authenticated, or the percent is non-positive.
+ * the method is not PIX, the buyer is not eligible, or the percent is non-positive.
+ *
+ * The PIX discount is universal since guest checkout: both logged users and
+ * visitors are eligible, so callers pass `true` for `pixDiscountEligible`.
  *
  * @param subtotal           cart subtotal (sum of item.price * quantity)
  * @param paymentMethod      'pix' or 'card'
  * @param pixDiscountPercent percent configured by the backend (0 disables)
- * @param userAuthenticated  true if the customer is logged in
+ * @param pixDiscountEligible true when the buyer is eligible for the PIX discount
  * @returns PIX discount in BRL
  */
 export function calculatePixDiscount(
   subtotal: number,
   paymentMethod: string,
   pixDiscountPercent: number,
-  userAuthenticated: boolean,
+  pixDiscountEligible: boolean,
 ): number {
-  if (!userAuthenticated) return 0;
+  if (!pixDiscountEligible) return 0;
   if (paymentMethod !== 'pix') return 0;
   if (!pixDiscountPercent || pixDiscountPercent <= 0) return 0;
   return subtotal * (pixDiscountPercent / 100);

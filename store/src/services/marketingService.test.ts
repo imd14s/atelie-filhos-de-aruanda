@@ -180,6 +180,62 @@ describe('marketingService.validateCoupon', () => {
       paymentMethod: 'card',
     }, expect.any(Object));
   });
+
+  it('should send customerEmail for guest coupon validation (per-e-mail usage limit)', async () => {
+    mockPost.mockResolvedValue({
+      data: {
+        valid: true,
+        message: 'Cupom válido.',
+        coupon: {
+          id: 'c3',
+          code: 'PUBLIC10',
+          discountType: 'PERCENTAGE',
+          discountValue: 10,
+          active: true,
+        },
+        discountAmount: 10,
+        finalTotal: 90,
+      },
+    });
+
+    await marketingService.validateCoupon('PUBLIC10', undefined, 100, [], 'pix', 'visitante@test.com');
+
+    // Guest: no JWT, so the checkout e-mail is the identity sent to the backend.
+    expect(mockPost).toHaveBeenCalledWith('/catalog/coupons/validations', {
+      code: 'PUBLIC10',
+      total: 100,
+      items: [],
+      paymentMethod: 'pix',
+      customerEmail: 'visitante@test.com',
+    }, expect.any(Object));
+  });
+
+  it('should omit customerEmail for logged users to keep the payload unchanged', async () => {
+    mockPost.mockResolvedValue({
+      data: {
+        valid: true,
+        message: 'Cupom válido.',
+        coupon: {
+          id: 'c4',
+          code: 'PROMO10',
+          discountType: 'PERCENTAGE',
+          discountValue: 10,
+          active: true,
+        },
+        discountAmount: 10,
+        finalTotal: 90,
+      },
+    });
+
+    await marketingService.validateCoupon('PROMO10', 'user1', 100, [], 'pix');
+
+    expect(mockPost).toHaveBeenCalledWith('/catalog/coupons/validations', {
+      code: 'PROMO10',
+      total: 100,
+      items: [],
+      paymentMethod: 'pix',
+    }, expect.any(Object));
+  });
 });
 
 describe('marketingService.getAvailableCoupons', () => {
