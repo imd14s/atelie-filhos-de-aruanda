@@ -68,6 +68,29 @@ public class AuditService {
 	}
 
 	public Page<AuditLog> findAll(String action, String startDate, String endDate, Pageable pageable) {
+		return findAll(action, startDate, endDate, null, null, pageable);
+	}
+
+	/**
+	 * Lista logs aplicando ação, período e filtros textuais de recurso e autor.
+	 *
+	 * <p>
+	 * Os cortes de data são interpretados no fuso padrão do servidor: a data
+	 * inicial começa à meia-noite e a final termina às 23:59:59. Quando nenhum
+	 * filtro é informado, a consulta simples (sem cláusulas extras) é usada por ser
+	 * mais barata no banco.
+	 * </p>
+	 *
+	 * @param action      ação exata (CREATE, UPDATE, DELETE, LOGIN, ERROR...)
+	 * @param startDate   data inicial no formato yyyy-MM-dd (opcional)
+	 * @param endDate     data final no formato yyyy-MM-dd (opcional)
+	 * @param resource    trecho do recurso, sem diferenciar maiúsculas (opcional)
+	 * @param performedBy trecho do nome ou e-mail do autor (opcional)
+	 * @param pageable    paginação e ordenação
+	 * @return página de logs encontrados
+	 */
+	public Page<AuditLog> findAll(String action, String startDate, String endDate, String resource, String performedBy,
+			Pageable pageable) {
 		java.time.Instant startInstant = null;
 		java.time.Instant endInstant = null;
 
@@ -79,13 +102,32 @@ public class AuditService {
 					.toInstant();
 		}
 
+		String resourceFilter = normalizeFilter(resource);
+		String performedByFilter = normalizeFilter(performedBy);
+
 		// Sem nenhum filtro, delega para o findAll(pageable) simples. Evita
 		// uma query com parâmetros nullable e é mais barato no DB.
 		boolean hasAction = action != null && !action.isBlank();
-		if (!hasAction && startInstant == null && endInstant == null) {
+		if (!hasAction && startInstant == null && endInstant == null && resourceFilter == null
+				&& performedByFilter == null) {
 			return auditGateway.findAll(pageable);
 		}
 
-		return auditGateway.findByFilters(action, startInstant, endInstant, pageable);
+		return auditGateway.findByFilters(action, startInstant, endInstant, resourceFilter, performedByFilter,
+				pageable);
+	}
+
+	/**
+	 * Normaliza um filtro textual, convertendo texto vazio em {@code null}.
+	 *
+	 * @param value texto informado pelo cliente
+	 * @return texto sem espaços nas pontas ou {@code null} quando vazio
+	 */
+	private String normalizeFilter(String value) {
+		if (value == null) {
+			return null;
+		}
+		String trimmed = value.trim();
+		return trimmed.isEmpty() ? null : trimmed;
 	}
 }

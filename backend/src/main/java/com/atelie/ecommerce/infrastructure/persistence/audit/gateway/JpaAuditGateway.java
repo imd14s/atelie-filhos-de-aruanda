@@ -51,7 +51,8 @@ public class JpaAuditGateway implements AuditGateway {
 	}
 
 	@Override
-	public Page<AuditLog> findByFilters(String action, Instant startDate, Instant endDate, Pageable pageable) {
+	public Page<AuditLog> findByFilters(String action, Instant startDate, Instant endDate, String resource,
+			String performedBy, Pageable pageable) {
 		com.atelie.ecommerce.domain.audit.model.AuditAction auditAction = null;
 		if (action != null && !action.isBlank()) {
 			try {
@@ -60,7 +61,8 @@ public class JpaAuditGateway implements AuditGateway {
 				// Ignore invalid action
 			}
 		}
-		return auditLogRepository.findByFilters(auditAction, startDate, endDate, pageable).map(this::toDomain);
+		return auditLogRepository.findByFilters(auditAction, startDate, endDate, resource, performedBy, pageable)
+				.map(this::toDomain);
 	}
 
 	private AuditLog toDomain(AuditLogEntity entity) {
