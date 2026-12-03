@@ -41,7 +41,7 @@ export function AuditLogPage() {
 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
   <div>
     <h1 data-testid="audit-title" className="text-2xl font-bold text-gray-800">Auditoria</h1>
-    <p className="text-gray-500">Histórico de ações e segurança (Retenção 90 dias)</p>
+    <p className="text-gray-500">Histórico de ações e segurança · mais recentes primeiro · retenção de 90 dias</p>
   </div>
   <div className="flex flex-wrap items-center gap-2 sm:gap-4">
     <div className="flex flex-wrap items-center gap-2">
