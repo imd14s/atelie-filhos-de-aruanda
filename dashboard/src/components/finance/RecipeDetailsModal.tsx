@@ -72,10 +72,6 @@ export function RecipeDetailsModal({ isOpen, recipe, onClose }: RecipeDetailsMod
               <dt className="font-semibold text-gray-700">Lucro em reais</dt>
               <dd className="font-bold text-emerald-700">{formatCurrency(recipe.profit)}</dd>
             </div>
-            <div className="flex items-center justify-between gap-2 sm:col-span-2">
-              <dt className="font-semibold text-gray-700">Total das taxas aplicadas</dt>
-              <dd className="font-bold text-gray-900">{formatPercent(recipe.variableRateTotal * 100)}</dd>
-            </div>
           </dl>
         </section>
 
@@ -84,9 +80,6 @@ export function RecipeDetailsModal({ isOpen, recipe, onClose }: RecipeDetailsMod
             <Store className="h-4 w-4 text-indigo-600" />
             Preço sugerido por canal de venda
           </h3>
-          <p className="mt-1 text-xs text-gray-500">
-            O preço do canal sobe apenas para cobrir as taxas dele. O lucro em reais continua o mesmo do site.
-          </p>
           {recipe.channelSuggestions.length === 0 ? (
             <p className="mt-2 rounded-lg border border-dashed border-gray-200 p-4 text-sm text-gray-500">
               Nenhum canal de venda ativo cadastrado. Cadastre um canal para ver o preço sugerido em cada um.
@@ -110,16 +103,6 @@ export function RecipeDetailsModal({ isOpen, recipe, onClose }: RecipeDetailsMod
                     <div className="flex items-center justify-between gap-2 sm:block">
                       <dt>Valor recebido</dt>
                       <dd className="font-medium text-gray-800">{formatCurrency(suggestion.netRevenue)}</dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 sm:block">
-                      <dt>Lucro preservado</dt>
-                      <dd className="font-medium text-emerald-700">{formatCurrency(suggestion.profit)}</dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 sm:block">
-                      <dt>Margem resultante</dt>
-                      <dd className="font-medium text-gray-800">
-                        {formatPercent(suggestion.effectiveMarginPercent * 100)}
-                      </dd>
                     </div>
                   </dl>
                 </li>

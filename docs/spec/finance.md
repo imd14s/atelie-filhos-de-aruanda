@@ -367,7 +367,7 @@ preçoCanal = (custoProducao + custoSite + Σ(taxas fixas do canal) + lucroBase)
 | `StockAndPricingIntegrationTest` | Insumos, fichas, estoque avulso, movimentações, CRUD de canais, taxas da empresa, preço/lucro por canal e RBAC |
 | `FinancePage.test.tsx` | Abas, filtros, período, estados vazio/erro e comparativo |
 | `RecipeEditor.test.tsx` | Insumo novo em branco no topo com seleção consciente, simulação e lucro em reais |
-| `RecipeDetailsModal.test.tsx` | Preço sugerido e lucro preservado por canal |
+| `RecipeDetailsModal.test.tsx` | Preço sugerido por canal |
 
 ## Variáveis de Ambiente
 

@@ -182,7 +182,7 @@ setSearchParams({ tab: 'canais' });
 - Ficha nova começa com uma linha de insumo em branco, destacada e sem pré-seleção.
 - "Adicionar insumo" cria a linha em branco no topo.
 - Simulação envia apenas os insumos escolhidos e exibe o lucro em reais.
-- Modal de detalhes mostra o preço sugerido e o lucro preservado por canal.
+- Modal de detalhes mostra o preço sugerido por canal.
 
 ### Comandos
 

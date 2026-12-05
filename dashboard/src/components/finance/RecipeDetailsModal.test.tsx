@@ -79,15 +79,16 @@ describe('RecipeDetailsModal', () => {
     expect(profitRow).toHaveTextContent('13,78');
   });
 
-  it('T02: mostra o preço sugerido e o lucro preservado de cada canal', () => {
+  it('T02: mostra o preço sugerido de cada canal', () => {
     render(<RecipeDetailsModal isOpen recipe={recipe} onClose={jest.fn()} />);
 
     expect(screen.getByText('Mercado Livre')).toBeInTheDocument();
     expect(screen.getByText('TikTok Shop')).toBeInTheDocument();
     expect(screen.getByText(/32,41/)).toBeInTheDocument();
     expect(screen.getByText(/38,03/)).toBeInTheDocument();
-
-    const preservedProfitRows = screen.getAllByText('Lucro preservado');
-    expect(preservedProfitRows).toHaveLength(2);
+    expect(screen.queryByText('Lucro preservado')).not.toBeInTheDocument();
+    expect(screen.queryByText('Margem resultante')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total das taxas aplicadas')).not.toBeInTheDocument();
+    expect(screen.queryByText(/O preço do canal sobe/)).not.toBeInTheDocument();
   });
 });
