@@ -207,7 +207,7 @@ O painel usa apenas estes endpoints (`EmailPreviewPanel`); os de prévia legados
 | `EmailTemplateRenderer` | Geração de HTML do card com identidade visual |
 | `EmailRenderPipeline` | **Caminho único** de montagem do e-mail final (substituição, assinatura/logo, descadastro com token, preheader, layout). Usado pelo envio real (`EmailService.sendEmail`) e pela prévia |
 | `EmailSampleScenarioCatalog` | Cenários de dados simulados por tipo de automação (produtos ativos reais nos itens de pedido) |
-| `EmailPreviewService` | Prévia fiel e envio de teste ao próprio admin (bloqueio de 30s) |
+| `EmailPreviewService` | Prévia fiel e envio de teste ao próprio admin (bloqueio de 30s). Recebe `EmailPreviewDraft`; o controller converte o `EmailPreviewRequest` validado (regra de arquitetura do Marketing) |
 | `NewsletterService` | Gestão de assinantes |
 | `AbandonedCartService` | Configuração e recuperação de carrinhos |
 | `AbandonedCartScheduler` | Job agendado de verificação |
