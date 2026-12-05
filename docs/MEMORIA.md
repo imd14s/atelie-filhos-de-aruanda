@@ -24,8 +24,9 @@ o canal cobrava comissão, e a margem exibida não refletia o ganho real.
 - Canal sem taxas reproduz exatamente o preço base; com comissão, sobe apenas o necessário para manter o mesmo lucro.
 - `PricingSummaryResult`, `ChannelPriceSuggestion`, `PricingRecipeResponse` e `ChannelPriceSuggestionResponse` passaram a
   expor `profit`; `PricingService` repassa o lucro base para a resposta.
-- Painel: `profit` em `PricingRecipe`/`ChannelPriceSuggestion`, lucro em reais nos cards e no modal de detalhes,
-  conferência da soma dos insumos, memória de cálculo por canal e rótulo "margem de contribuição (sobre o preço de venda)".
+- Painel: `profit` em `PricingRecipe`/`ChannelPriceSuggestion`, lucro em reais nos cards e no modal de detalhes, com o
+  rótulo da margem simplificado para "Margem". A pedido do usuário, não foram mantidos detalhamentos extras de insumos
+  nem memória de cálculo na interface.
 - UX de cadastro: ficha nova e canal novo começam com uma linha em branco destacada; "Adicionar insumo" e "Adicionar taxa"
   inserem no topo; linhas em branco são ignoradas ao salvar (evita salvar o primeiro insumo da lista por engano).
 

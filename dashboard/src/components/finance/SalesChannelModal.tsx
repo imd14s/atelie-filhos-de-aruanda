@@ -245,10 +245,6 @@ export function SalesChannelModal({ isOpen, onClose, initialChannel, onSaved }: 
             </Button>
           </div>
 
-          <p className="text-xs text-gray-500">
-            A linha em destaque está em branco. Preencha a descrição e o valor; linhas não preenchidas são ignoradas.
-          </p>
-
           {fees.length === 0 ? (
             <p className="text-sm text-gray-500">
               Nenhuma taxa cadastrada. O canal entra na precificação sem taxas adicionais.

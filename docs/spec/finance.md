@@ -23,10 +23,10 @@ Objetivo de negócio: substituir a planilha `controle_de_estoque.xlsx` por uma f
 | Margem | Persistida como **fração** (0 a 1), exibida como percentual no painel |
 | Data do corte do site | `createdAt` do pedido pago (até existir campo próprio de pagamento) |
 | Fuso dos cortes | `America/Sao_Paulo` |
-| Conteúdo da ficha | **Somente custo de produção** + margem de contribuição desejada da ficha |
+| Conteúdo da ficha | **Somente custo de produção** + margem desejada da ficha |
 | Taxas da empresa | Cadastro único (impostos, custo do site, taxa de pagamento, perda e margem padrão) |
 | Taxas por canal | Lista livre por canal (nome + tipo `%`/`R$` + valor); soma dos `%` entra na taxa variável do canal |
-| Margem de contribuição | **Por ficha**, com o padrão vindo das configurações da empresa; medida sobre o preço de venda |
+| Margem | **Por ficha**, com o padrão vindo das configurações da empresa; medida sobre o preço de venda |
 | Lucro por canal | O preço do canal **preserva o mesmo lucro em R$** do preço base do site |
 
 ## Arquitetura e Fluxo de Integração
@@ -267,7 +267,7 @@ sequenceDiagram
 
 ### 5. Ficha de precificação
 
-A ficha guarda **somente o custo de produção** do produto e a margem de contribuição desejada (sobre o preço de venda):
+A ficha guarda **somente o custo de produção** do produto e a margem desejada (sobre o preço de venda):
 
 ```
 custoProducao = Σ(quantidadeUsada × custoUnitárioInsumo)
@@ -367,7 +367,7 @@ preçoCanal = (custoProducao + custoSite + Σ(taxas fixas do canal) + lucroBase)
 | `StockAndPricingIntegrationTest` | Insumos, fichas, estoque avulso, movimentações, CRUD de canais, taxas da empresa, preço/lucro por canal e RBAC |
 | `FinancePage.test.tsx` | Abas, filtros, período, estados vazio/erro e comparativo |
 | `RecipeEditor.test.tsx` | Insumo novo em branco no topo com seleção consciente, simulação e lucro em reais |
-| `RecipeDetailsModal.test.tsx` | Lucro preservado, conferência dos insumos e memória de cálculo por canal |
+| `RecipeDetailsModal.test.tsx` | Preço sugerido e lucro preservado por canal |
 
 ## Variáveis de Ambiente
 

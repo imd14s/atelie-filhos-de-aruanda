@@ -132,8 +132,7 @@ describe('RecipeEditor', () => {
     });
 
     expect(await screen.findByText(/Lucro em reais:/)).toBeInTheDocument();
-    expect(screen.getByText('Margem de contribuição (sobre o preço de venda)')).toBeInTheDocument();
+    expect(screen.getByText('Margem')).toBeInTheDocument();
     expect(screen.getByText('Mercado Livre')).toBeInTheDocument();
-    expect(screen.getByText(/\(R\$ 13,50 \+ R\$ 1,20 \+ R\$ 0,00 \+ R\$ 19,86\)/)).toBeInTheDocument();
   });
 });

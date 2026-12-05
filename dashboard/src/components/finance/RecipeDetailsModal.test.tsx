@@ -70,38 +70,24 @@ const recipe: PricingRecipe = {
 };
 
 describe('RecipeDetailsModal', () => {
-  it('T01: exibe o lucro em reais e o rótulo correto da margem de contribuição', () => {
+  it('T01: exibe o lucro em reais e o rótulo da margem', () => {
     render(<RecipeDetailsModal isOpen recipe={recipe} onClose={jest.fn()} />);
 
-    expect(screen.getByText('Margem de contribuição (sobre o preço de venda)')).toBeInTheDocument();
+    expect(screen.getByText('Margem')).toBeInTheDocument();
 
-    const profitRow = screen.getByText('Lucro em reais (preservado em todos os canais)').closest('div');
+    const profitRow = screen.getByText('Lucro em reais').closest('div');
     expect(profitRow).toHaveTextContent('13,78');
   });
 
-  it('T02: confere a soma dos insumos com o custo de insumos da ficha', () => {
-    render(<RecipeDetailsModal isOpen recipe={recipe} onClose={jest.fn()} />);
-
-    const conferenceRow = screen.getByText('Conferência: soma dos insumos').closest('div');
-    expect(conferenceRow).toHaveTextContent('4,50');
-    expect(conferenceRow).toHaveTextContent('= custo de insumos');
-  });
-
-  it('T03: mostra o lucro preservado e a memória de cálculo de cada canal', () => {
+  it('T02: mostra o preço sugerido e o lucro preservado de cada canal', () => {
     render(<RecipeDetailsModal isOpen recipe={recipe} onClose={jest.fn()} />);
 
     expect(screen.getByText('Mercado Livre')).toBeInTheDocument();
     expect(screen.getByText('TikTok Shop')).toBeInTheDocument();
+    expect(screen.getByText(/32,41/)).toBeInTheDocument();
+    expect(screen.getByText(/38,03/)).toBeInTheDocument();
 
-    const preservedProfitRows = screen.getAllByText('Lucro preservado (igual ao site)');
+    const preservedProfitRows = screen.getAllByText('Lucro preservado');
     expect(preservedProfitRows).toHaveLength(2);
-
-    const mercadoLivreCalculation = screen.getByText(/\(R\$ 9,00 \+ R\$ 1,20 \+ R\$ 0,00 \+ R\$ 13,78\)/);
-    expect(mercadoLivreCalculation).toHaveTextContent('32,41');
-    expect(mercadoLivreCalculation).toHaveTextContent('26,0%');
-
-    const tiktokCalculation = screen.getByText(/\(R\$ 9,00 \+ R\$ 1,20 \+ R\$ 1,50 \+ R\$ 13,78\)/);
-    expect(tiktokCalculation).toHaveTextContent('38,03');
-    expect(tiktokCalculation).toHaveTextContent('33,0%');
   });
 });

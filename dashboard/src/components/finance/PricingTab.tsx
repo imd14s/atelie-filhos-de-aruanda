@@ -202,10 +202,7 @@ export function PricingTab({
                   }
                 >
                   <MobileCardItem label="Custo de produção" value={formatCurrency(recipe.productionCostTotal)} />
-                  <MobileCardItem
-                    label="Margem de contribuição"
-                    value={formatPercent(recipe.marginPercent * 100)}
-                  />
+                  <MobileCardItem label="Margem" value={formatPercent(recipe.marginPercent * 100)} />
                   <MobileCardItem label="Lucro em reais" value={formatCurrency(recipe.profit)} />
                 </MobileCard>
               ))}

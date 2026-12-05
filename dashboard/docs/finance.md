@@ -124,10 +124,10 @@ dashboard/src/
 | `PricingSettingsPanel` | Taxas fixas da empresa | `updatePricingSettings` |
 
 - `RecipeEditor` aceita percentuais como texto, converte para fração com 4 casas e exibe `SuggestedPriceCard` com a composição de custos, o lucro em reais e o preço por canal.
-- A ficha edita **apenas** nome, margem de contribuição, mão de obra, custos fixos, embalagem, insumos e observações; as taxas da empresa e do canal ficam nos seus próprios cadastros.
+- A ficha edita **apenas** nome, margem, mão de obra, custos fixos, embalagem, insumos e observações; as taxas da empresa e do canal ficam nos seus próprios cadastros.
 - `RecipeEditor` inicia uma ficha nova com uma linha de insumo em branco e destacada. "Adicionar insumo" insere uma nova linha em branco no topo, com a opção "SELECIONAR — escolha o insumo"; linhas sem insumo são ignoradas ao salvar.
 - `SalesChannelModal` inicia um canal novo com uma linha de taxa em branco e destacada. "Adicionar taxa" insere a linha no topo; linhas completamente vazias são ignoradas ao salvar.
-- `RecipeDetailsModal` abre ao clicar no card da ficha (mobile) ou no nome/botão de informações (desktop) e mostra o custo de produção, a conferência dos insumos, o lucro em reais preservado, o preço base, o preço de cada canal ativo e a memória de cálculo.
+- `RecipeDetailsModal` abre ao clicar no card da ficha (mobile) ou no nome/botão de informações (desktop) e mostra o custo de produção, o lucro em reais preservado, o preço base e o preço de cada canal ativo.
 - O lucro em reais é o mesmo no site e em todos os canais; a margem percentual resultante do canal cai quando ele cobra comissão.
 - Todos os modais usam `BaseModal`, `role="alert"` para erros e `isLoading` no botão de envio.
 
@@ -182,7 +182,7 @@ setSearchParams({ tab: 'canais' });
 - Ficha nova começa com uma linha de insumo em branco, destacada e sem pré-seleção.
 - "Adicionar insumo" cria a linha em branco no topo.
 - Simulação envia apenas os insumos escolhidos e exibe o lucro em reais.
-- Modal de detalhes confere a soma dos insumos, mostra o lucro preservado e a memória de cálculo por canal.
+- Modal de detalhes mostra o preço sugerido e o lucro preservado por canal.
 
 ### Comandos
 

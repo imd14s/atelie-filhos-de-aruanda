@@ -29,10 +29,7 @@ export function SuggestedPriceCard({ recipe }: SuggestedPriceCardProps) {
   ];
 
   const companyRates = [
-    {
-      label: 'Margem de contribuição (sobre o preço de venda)',
-      value: formatPercent(recipe.marginPercent * 100)
-    },
+    { label: 'Margem', value: formatPercent(recipe.marginPercent * 100) },
     { label: 'Impostos', value: formatPercent(recipe.context.taxPercent * 100) },
     { label: 'Taxa de pagamento', value: formatPercent(recipe.context.paymentFeePercent * 100) },
     { label: 'Perda e devolução', value: formatPercent(recipe.context.lossPercent * 100) },
@@ -90,43 +87,20 @@ export function SuggestedPriceCard({ recipe }: SuggestedPriceCardProps) {
             O preço do canal sobe apenas para cobrir as taxas dele. O lucro em reais continua o mesmo do site.
           </p>
           <ul className="mt-2 space-y-2 text-sm">
-            {recipe.channelSuggestions.map((suggestion) => {
-              const channelVariableRate =
-                recipe.context.taxPercent +
-                recipe.context.paymentFeePercent +
-                recipe.context.lossPercent +
-                suggestion.percentFees;
-              return (
-                <li key={suggestion.channelId} className="rounded-lg border border-indigo-100 bg-white p-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-gray-700">{suggestion.channelName}</span>
-                    <span className="font-semibold text-gray-900">{formatCurrency(suggestion.suggestedPrice)}</span>
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs text-gray-500">
-                    <span>
-                      Recebe {formatCurrency(suggestion.netRevenue)} • margem{' '}
-                      {formatPercent(suggestion.effectiveMarginPercent * 100)}
-                    </span>
-                    <span className="font-medium text-emerald-700">
-                      Lucro {formatCurrency(suggestion.profit)}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-gray-500">
-                    ({formatCurrency(recipe.productionCostTotal)} + {formatCurrency(recipe.siteCost)} +{' '}
-                    {formatCurrency(suggestion.fixedFees)} + {formatCurrency(suggestion.profit)}) ÷ (1 −{' '}
-                    {formatPercent(channelVariableRate * 100)}) ≈ {formatCurrency(suggestion.suggestedPrice)}
-                  </p>
-                </li>
-              );
-            })}
+            {recipe.channelSuggestions.map((suggestion) => (
+              <li key={suggestion.channelId} className="rounded-lg border border-indigo-100 bg-white p-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-gray-700">{suggestion.channelName}</span>
+                  <span className="font-semibold text-gray-900">{formatCurrency(suggestion.suggestedPrice)}</span>
+                </div>
+                <p className="mt-1 text-xs font-medium text-emerald-700">
+                  Lucro {formatCurrency(suggestion.profit)}
+                </p>
+              </li>
+            ))}
           </ul>
         </div>
       )}
-
-      <p className="text-xs text-indigo-800/80">
-        Fórmula do site: (custo de produção + custo do site) ÷ (1 − margem de contribuição − impostos − taxa de
-        pagamento − perda). No canal, a margem vira lucro em reais e entra no numerador para preservar o mesmo lucro.
-      </p>
     </div>
   );
 }

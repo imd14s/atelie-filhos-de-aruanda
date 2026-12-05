@@ -282,7 +282,7 @@ export function RecipeEditor({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="recipe-margin" className="mb-1 block text-sm font-medium text-gray-700">
-              Margem de contribuição desejada (%) *
+              Margem desejada (%) *
             </label>
             <input
               id="recipe-margin"
@@ -295,9 +295,6 @@ export function RecipeEditor({
               onChange={(event) => setMarginPercent(event.target.value)}
               className={inputClass}
             />
-            <p className="mt-1 text-xs text-gray-500">
-              O lucro em reais é calculado sobre o preço de venda e preservado em todos os canais.
-            </p>
           </div>
           <div>
             <label htmlFor="recipe-labor" className="mb-1 block text-sm font-medium text-gray-700">
@@ -354,11 +351,6 @@ export function RecipeEditor({
               Adicionar insumo
             </Button>
           </div>
-
-          <p className="text-xs text-gray-500">
-            A linha em destaque está em branco. Escolha o insumo em “SELECIONAR — escolha o insumo”; linhas sem insumo
-            são ignoradas ao salvar.
-          </p>
 
           {items.length === 0 ? (
             <p className="text-sm text-gray-500">Nenhum insumo adicionado. A ficha pode ser salva apenas com custos fixos.</p>
