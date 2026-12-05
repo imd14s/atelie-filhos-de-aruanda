@@ -10,7 +10,8 @@ import {
   Search,
   Tag as TagIcon,
   Eye,
-  X
+  X,
+  ArrowLeft
 } from 'lucide-react';
 import type { BlogComment } from '../../services/api/blog.service';
 import { BlogService } from '../../services/api/blog.service';
@@ -139,9 +140,9 @@ export function BlogCommentsPage() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-80px)] bg-gray-50 -m-6">
+    <div className="flex min-h-[calc(100dvh-5rem)] flex-col bg-gray-50 md:-m-6 md:h-[calc(100dvh-80px)]">
       {/* Header com Tabs */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
+      <div className="bg-white border-b border-gray-200 px-4 py-4 sm:px-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h1 className="text-xl font-bold text-gray-800 flex items-center gap-2">
@@ -155,7 +156,7 @@ export function BlogCommentsPage() {
               <button
                 key={_filterType}
                 onClick={() => setFilter(_filterType)}
-                className={`px-4 py-2 text-xs font-bold rounded-md transition-all whitespace-nowrap ${
+                className={`min-h-11 px-4 py-2 text-xs font-bold rounded-md transition-all whitespace-nowrap ${
                   filter === _filterType 
                     ? 'bg-white text-indigo-600 shadow-sm' 
                     : 'text-gray-500 hover:text-gray-700'
@@ -170,14 +171,14 @@ export function BlogCommentsPage() {
 
       <div className="flex flex-1 overflow-hidden">
         {/* Lado Esquerdo: Lista */}
-        <div className="w-full md:w-1/3 lg:w-1/4 border-r border-gray-200 bg-white flex flex-col h-full overflow-hidden">
+        <div className={`w-full md:flex md:w-1/3 lg:w-1/4 border-r border-gray-200 bg-white flex-col h-full overflow-hidden ${selectedComment ? 'hidden' : 'flex'}`}>
           <div className="p-4 border-b border-gray-100 bg-gray-50/50">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
               <input 
                 type="text" 
                 placeholder="Buscar por autor..." 
-                className="w-full pl-10 pr-4 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                className="w-full pl-10 pr-4 py-2 text-base sm:text-sm bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
               />
             </div>
           </div>
@@ -246,12 +247,20 @@ export function BlogCommentsPage() {
         </div>
 
         {/* Lado Direito: Detalhes */}
-        <div className="hidden md:flex flex-1 bg-gray-50 flex-col overflow-hidden h-full">
+        <div className={`flex-1 bg-gray-50 flex-col overflow-hidden h-full ${selectedComment ? 'flex' : 'hidden md:flex'}`}>
           {selectedComment ? (
             <>
-              <div className="flex-1 overflow-y-auto p-8">
+              <div className="flex items-center border-b border-gray-200 bg-white px-4 py-2 md:hidden">
+                <button
+                  onClick={() => { setSelectedComment(null); setReply(''); }}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100"
+                >
+                  <ArrowLeft size={18} /> Voltar para a lista
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4 sm:p-8">
                 {/* Cabeçalho do Comentário */}
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-6">
+                <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100 mb-6">
                   <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
                     <div className="flex items-center gap-4">
                       {selectedComment.userPhotoUrl ? (
@@ -281,11 +290,11 @@ export function BlogCommentsPage() {
                       </div>
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {selectedComment.status !== 'APPROVED' && (
                         <Button 
                           onClick={() => handleUpdateStatus(selectedComment.id, 'APPROVED')}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-2 shadow-lg shadow-emerald-100"
+                          className="flex min-h-11 flex-1 items-center justify-center gap-2 bg-emerald-600 text-white shadow-lg shadow-emerald-100 hover:bg-emerald-700 sm:flex-none"
                           disabled={sending}
                         >
                           <CheckCircle size={16} /> Aprovar
@@ -294,7 +303,7 @@ export function BlogCommentsPage() {
                       {selectedComment.status !== 'REJECTED' && (
                         <Button 
                           onClick={() => handleUpdateStatus(selectedComment.id, 'REJECTED')}
-                          className="bg-amber-50 text-amber-600 hover:bg-amber-100 border-amber-200 flex items-center gap-2"
+                          className="flex min-h-11 flex-1 items-center justify-center gap-2 border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-100 sm:flex-none"
                           disabled={sending}
                         >
                           <XCircle size={16} /> Rejeitar
@@ -302,16 +311,17 @@ export function BlogCommentsPage() {
                       )}
                       <Button 
                         onClick={() => handleDelete(selectedComment.id)}
-                        className="bg-red-500 hover:bg-red-600 text-white p-2 shadow-md shadow-red-100"
+                        className="flex h-11 w-11 items-center justify-center bg-red-500 p-2 text-white shadow-md shadow-red-100 hover:bg-red-600"
                         disabled={sending}
                         title="Excluir Permanentemente"
+                        aria-label="Excluir comentário permanentemente"
                       >
                         <Trash2 size={16} />
                       </Button>
                     </div>
                   </div>
 
-                  <div className="bg-gray-50 p-6 rounded-xl border border-gray-200 relative mb-4">
+                  <div className="bg-gray-50 p-4 sm:p-6 rounded-xl border border-gray-200 relative mb-4">
                     <div className="absolute -top-3 left-6 px-2 bg-gray-50 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Conteúdo do Comentário</div>
                     <p className="text-gray-700 italic leading-relaxed">
                       "{selectedComment.content}"
@@ -321,7 +331,7 @@ export function BlogCommentsPage() {
 
                 {/* Histórico de Resposta */}
                 {selectedComment.reply && (
-                  <div className="bg-indigo-50 p-6 rounded-2xl border border-indigo-100 animate-in fade-in slide-in-from-bottom-4 duration-500 shadow-sm">
+                  <div className="bg-indigo-50 p-4 sm:p-6 rounded-2xl border border-indigo-100 animate-in fade-in slide-in-from-bottom-4 duration-500 shadow-sm">
                     <div className="flex items-center gap-2 text-indigo-700 font-black text-[10px] uppercase tracking-widest mb-4">
                       <CheckCircle size={14} /> Resposta enviada em {selectedComment.repliedAt ? new Date(selectedComment.repliedAt).toLocaleString() : 'Data não registrada'}
                     </div>
@@ -334,23 +344,23 @@ export function BlogCommentsPage() {
 
               {/* Área de Resposta (Se ainda não respondido) */}
               {!selectedComment.reply && (
-                <div className="p-6 bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.03)] z-10">
+                <div className="p-4 sm:p-6 bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.03)] z-10">
                   <div className="max-w-4xl mx-auto">
                     <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 px-1">Sua Resposta Oficial</label>
                     <textarea
                       value={reply}
                       onChange={(event) => setReply(event.target.value)}
-                      className="w-full h-32 p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all resize-none text-sm placeholder:text-gray-400"
+                      className="w-full h-32 p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all resize-none text-base sm:text-sm placeholder:text-gray-400"
                       placeholder="Escreva sua resposta aqui... O autor receberá um e-mail automático com este texto e o comentário será aprovado."
                     />
-                    <div className="flex justify-between items-center mt-4">
+                    <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <p className="text-[10px] text-gray-400 italic">
                         * Ao responder, o comentário será marcado como aprovado automaticamente.
                       </p>
                       <Button
                         onClick={handleReply}
                         disabled={!reply.trim() || sending}
-                        className="px-8 bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2 shadow-lg shadow-indigo-100 h-11"
+                        className="flex h-11 w-full items-center justify-center gap-2 bg-indigo-600 px-8 text-white shadow-lg shadow-indigo-100 hover:bg-indigo-700 sm:w-auto"
                       >
                         {sending ? <Spinner size={16} /> : <Send size={16} />} 
                         Enviar e Aprovar
@@ -374,10 +384,10 @@ export function BlogCommentsPage() {
 
       {/* Preview Modal (Idêntico ao do BlogPostForm) */}
       {previewOpen && previewPost && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
-            <div className="px-6 py-4 border-b flex justify-between items-center bg-gray-50">
-              <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-sm animate-in fade-in duration-300 sm:p-4">
+          <div className="flex max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl animate-in zoom-in-95 duration-300">
+            <div className="flex items-center justify-between gap-2 border-b bg-gray-50 px-4 py-4 sm:px-6">
+              <h2 className="text-lg sm:text-xl font-bold text-gray-800 flex items-center gap-2">
                 <Eye className="text-indigo-600" />
                 Dando uma olhada no Artigo
               </h2>
@@ -386,7 +396,8 @@ export function BlogCommentsPage() {
                   setPreviewOpen(false);
                   setPreviewPost(null);
                 }} 
-                className="text-gray-500 hover:text-gray-900 p-2 rounded-full hover:bg-gray-200 transition"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-200 hover:text-gray-900"
+                aria-label="Fechar pré-visualização"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -394,7 +405,7 @@ export function BlogCommentsPage() {
             <div className="overflow-y-auto w-full">
               {/* Cover Image Preview */}
               {previewPost.coverImageUrl && (
-                <div className="w-full h-64 overflow-hidden">
+                <div className="h-48 w-full overflow-hidden sm:h-64">
                   <img 
                     src={getImageUrl(previewPost.coverImageUrl)} 
                     alt="Capa" 
@@ -404,14 +415,14 @@ export function BlogCommentsPage() {
                 </div>
               )}
 
-              <div className="p-8 prose prose-indigo max-w-none break-words" style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}>
-                <h1 className="text-4xl font-extrabold text-gray-900 mb-6 font-serif">
+              <div className="p-4 sm:p-8 prose prose-indigo max-w-none break-words" style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}>
+                <h1 className="text-2xl sm:text-4xl font-extrabold text-gray-900 mb-6 font-serif">
                   {previewPost.title}
                 </h1>
 
                 {/* Corpo do Artigo */}
                 <div
-                  className="mt-6 text-gray-800 leading-relaxed text-lg break-words [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:rounded-xl [&_iframe]:my-6 [&_iframe]:shadow-lg [&_iframe]:border [&_iframe]:border-gray-100"
+                  className="mt-6 text-gray-800 leading-relaxed text-base sm:text-lg break-words [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:rounded-xl [&_iframe]:my-6 [&_iframe]:shadow-lg [&_iframe]:border [&_iframe]:border-gray-100"
                   style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
                 >
                   <div 
@@ -421,7 +432,7 @@ export function BlogCommentsPage() {
                 </div>
               </div>
             </div>
-            <div className="p-4 border-t bg-gray-50 flex justify-end">
+            <div className="flex justify-end border-t bg-gray-50 p-4">
               <button
                 type="button"
                 onClick={() => {

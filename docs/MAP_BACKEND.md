@@ -123,6 +123,26 @@ O backend expõe endpoints agrupados por domínios de negócio.
 | GET | `/api/inventory/{variantId}` | Consulta saldo. | ✅ ADMIN |
 | POST | `/api/inventory/{variantId}` | Ajusta estoque. | ✅ ADMIN |
 
+### 💰 Financeiro & Operação (`/api/admin/finance`)
+| Método | Rota | Descrição | Auth |
+|--------|------|-----------|------|
+| GET | `/api/admin/finance/summary?period=7d\|30d\|90d` | Resumo consolidado (VGV, lucro, despesas, resultado, canais). | ✅ ADMIN |
+| GET/POST | `/api/admin/finance/sales` | Lista e registra vendas manuais. | ✅ ADMIN |
+| PUT/DELETE | `/api/admin/finance/sales/{id}` | Edita/exclui venda e reconcilia estoque. | ✅ ADMIN |
+| GET/POST | `/api/admin/finance/expenses` | Lista e registra despesas. | ✅ ADMIN |
+| PUT/DELETE | `/api/admin/finance/expenses/{id}` | Edita/exclui despesa. | ✅ ADMIN |
+| GET/POST | `/api/admin/finance/origins` | Lista e cria origens de venda/despesa. | ✅ ADMIN |
+| PUT/DELETE | `/api/admin/finance/origins/{id}` | Edita/exclui origem sem uso. | ✅ ADMIN |
+| GET/PUT | `/api/admin/finance/settings` | Lê/salva a margem do site (fração). | ✅ ADMIN |
+| GET/POST | `/api/admin/finance/stock-items` | Lista e cria itens avulsos de estoque. | ✅ ADMIN |
+| PUT/DELETE | `/api/admin/finance/stock-items/{id}` | Edita/exclui item avulso. | ✅ ADMIN |
+| POST/GET | `/api/admin/finance/stock-items/{id}/movements` | Movimenta e lista histórico do item. | ✅ ADMIN |
+| GET/POST | `/api/admin/finance/recipes` | Lista e cria fichas de precificação. | ✅ ADMIN |
+| POST | `/api/admin/finance/recipes/simulate` | Simula preço sugerido sem gravar. | ✅ ADMIN |
+| PUT/DELETE | `/api/admin/finance/recipes/{id}` | Edita/exclui ficha. | ✅ ADMIN |
+| GET/POST | `/api/admin/finance/supplies` | Lista e cria insumos. | ✅ ADMIN |
+| PUT/DELETE | `/api/admin/finance/supplies/{id}` | Edita/exclui insumo. | ✅ ADMIN |
+
 ### 📰 Blog (`/api/blog`)
 | Método | Rota | Descrição | Auth |
 |--------|------|-----------|------|

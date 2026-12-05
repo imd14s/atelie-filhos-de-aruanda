@@ -4,6 +4,215 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Filtro por origem recorta todos os indicadores do Financeiro (2026-12-04)
+
+### Problema Identificado
+Na aba Financeiro, escolher uma origem alterava apenas as listas de vendas manuais e despesas. Os cards de KPI, o gráfico
+diário, a quebra por canal, os produtos mais vendidos e o comparativo com o período anterior continuavam mostrando o
+consolidado de todas as origens, o que impedia avaliar a viabilidade de investir em um canal específico.
+
+### Causa Raiz
+O filtro de origem era enviado apenas para `GET /sales` e `GET /expenses`. O resumo financeiro (`GET /summary`) não aceitava
+o parâmetro e sempre carregava todas as origens.
+
+### Correção
+- `FinanceSummaryService.summary(period, originId)` passou a recortar vendas manuais, despesas e pedidos do site antes de
+  calcular qualquer indicador; o método antigo `summary(period)` continua delegando sem filtro.
+- `GET /api/admin/finance/summary` aceita `originId` opcional e o `FinanceService.getSummary` do painel repassa o valor.
+- A origem especial `SITE` é reconhecida pelo nome cadastrado: ao filtrá-la, o VGV dos pedidos pagos é preservado e as
+  vendas manuais saem do recorte; nas demais origens ocorre o inverso.
+- A página Financeiro inclui o filtro na mesma consulta do resumo e das listas, e o efeito já dependia de `originFilter`,
+  então a tela inteira é atualizada.
+
+### Validação
+- Backend: `mvn test -Dtest="FinanceControllerIntegrationTest,FinanceSummaryComparisonDDTTest"` — 25 testes, 0 falhas,
+  incluindo recorte por FEIRA (site zerado) e por SITE (pedidos pagos preservados).
+- Dashboard: `npm run typecheck`, `npm run lint` e `npx jest src/components/finance src/pages/finance` — 14 testes, 0 falhas.
+
+### Lição Aprendida
+Filtro de tela precisa ser propagado para todas as fontes de dados que alimentam a visão, não só para as listas. Quando um
+indicador é agregado no backend, o recorte tem que acontecer antes da agregação; filtrar no frontend depois seria frágil e
+divergiria entre os cards. A origem `SITE` é um caso especial porque seu faturamento vem dos pedidos pagos, e não de
+lançamentos manuais.
+
+---
+
+## Fix - Preço por canal preservando o mesmo lucro em reais (2026-12-04)
+
+### Problema Identificado
+O preço sugerido de cada canal preservava a **margem percentual** da ficha, não o lucro em reais. Como o preço do canal
+crescia para absorver a comissão, o lucro absoluto mudava conforme o canal e o painel não mostrava quanto a empresa
+realmente ganhava em reais. Além disso, o rótulo "margem de lucro" dava a entender que o percentual era o lucro final.
+
+### Causa Raiz
+A fórmula antiga somava a margem tanto no denominador (`preçoCanal = custo ÷ (1 − margem − taxas...)`) quanto
+implicitamente no preço, e o DTO não expunha o lucro. O resultado era matematicamente diferente do preço base sempre que
+o canal cobrava comissão, e a margem exibida não refletia o ganho real.
+
+### Correção
+- O preço base permanece igual à planilha: `preçoBase = (custoProdução + custoSite) ÷ (1 − margem − impostos − pagamento − perda)`.
+- O lucro desejado passa a ser calculado em reais: `lucroBase = preçoBaseExato × margem` (2 casas para exibição).
+- O preço do canal move o lucro para o numerador e remove a margem do denominador:
+  `preçoCanal = (custoProdução + custoSite + taxasFixasCanal + lucroBase) ÷ (1 − impostos − pagamento − perda − percentuaisCanal)`.
+- Canal sem taxas reproduz exatamente o preço base; com comissão, sobe apenas o necessário para manter o mesmo lucro.
+- `PricingSummaryResult`, `ChannelPriceSuggestion`, `PricingRecipeResponse` e `ChannelPriceSuggestionResponse` passaram a
+  expor `profit`; `PricingService` repassa o lucro base para a resposta.
+- Painel: `profit` em `PricingRecipe`/`ChannelPriceSuggestion`, lucro em reais nos cards e no modal de detalhes, com o
+  rótulo da margem simplificado para "Margem". A pedido do usuário, não foram mantidos detalhamentos extras de insumos
+  nem memória de cálculo na interface.
+- UX de cadastro: ficha nova e canal novo começam com uma linha em branco destacada; "Adicionar insumo" e "Adicionar taxa"
+  inserem no topo; linhas em branco são ignoradas ao salvar (evita salvar o primeiro insumo da lista por engano).
+
+### Oráculos validados
+- DDT (custo base 14,70; margem 50%; empresa 13%): preço base 39,73, lucro 19,86.
+  Canal 13% → 46,71 (recebe 40,64; margem resultante 0,4253); 20% + R$ 1,50 → 53,83 (recebe 41,56; 0,3691);
+  sem taxas → 39,73 (0,5000).
+- VELA MENINA (custo base 8,4064266667; margem 50%): base 22,72, lucro 11,36; Mercado Livre 15% → 27,45 (recebe 23,33;
+  margem resultante 0,4138).
+- Integração Sabonete: base 10,81 e lucro 5,41; canal 13% → 12,71 (recebe 11,06).
+
+### Validação
+- Backend: `mvn test -Dtest="PricingCalculationDDTTest,ChannelPricingDDTTest,StockAndPricingIntegrationTest"` — 24 testes,
+  0 falhas.
+- Dashboard: `npm run typecheck`, `npm run lint` e os novos `RecipeEditor.test.tsx` + `RecipeDetailsModal.test.tsx` verdes.
+
+### Lição Aprendida
+Margem percentual e lucro absoluto são alvos diferentes. Quando o preço muda por causa de uma taxa externa, preservar o
+percentual faz o lucro em reais variar; preservar o lucro em reais é o que mantém a empresa indiferente ao canal. A regra
+correta é tirar a margem do denominador e somar o lucro desejado no numerador — assim um canal sem taxas devolve
+exatamente o preço base, o que serve de teste invariante do cálculo.
+
+---
+
+## Feature - Precificação enxuta com taxas da empresa e canais de venda (2026-12-03)
+
+### Problema Identificado
+A ficha de precificação carregava dentro de si as taxas que não pertencem ao produto (custo do site, impostos, taxa da
+plataforma e perda). Cada ficha repetia os mesmos valores e não havia como publicar o preço correto de cada canal de
+venda (Mercado Livre, TikTok, revenda), porque a comissão da plataforma mudava por canal.
+
+### Decisões Arquiteturais
+- **Ficha só com custo de produção**: insumos + mão de obra + custos fixos rateados + embalagem, mais a margem de lucro
+  da ficha. As colunas `site_cost`, `tax_percent`, `platform_fee_percent` e `loss_percent` saíram de `pricing_recipes`.
+- **Taxas da empresa em cadastro próprio** (`pricing_settings`): margem padrão, impostos (DAS), custo do site, taxa de
+  pagamento e perda. A migration V19 semeia os valores da "TABELA DE GASTOS" da planilha (50% / 5% / R$ 1,20 / 5% / 3%).
+  Sem registro gravado, o código aplica o mesmo padrão (`PricingSettings.defaults()`).
+- **Canais de venda em cadastro próprio** (`sales_channels` + `sales_channel_fees`): lista livre de taxas por canal, com
+  tipo `PERCENT` ou `FIXED`. Os percentuais somam-se à taxa variável; as taxas fixas somam-se ao custo por venda.
+- **Margem continua por ficha**: o valor padrão vem das configurações da empresa e pode ser sobrescrito em cada ficha.
+- **Fórmula mantida (paridade com a planilha)**:
+  `preçoBase = (custoProducao + custoSite) ÷ (1 − (margem + impostos + taxaPagamento + perda))` e
+  `preçoCanal = (custoProducao + custoSite + taxasFixasCanal) ÷ (1 − (… + percentuaisCanal))`.
+
+### Correções e Armadilhas
+- **Margem líquida do canal**: a primeira versão media a margem efetiva antes das taxas da empresa (0,6302 no cenário de
+  13%). O DDT obrigou a medir **depois de todas as taxas** (empresa + canal), o que preserva a margem desejada (0,50).
+  `ChannelPriceSuggestion.effectiveMarginPercent` agora desconta custos, site, taxas do canal e taxas da empresa.
+- **Arredondamento dos insumos**: o custo do insumo precisa manter 10 casas no domínio; arredondar para 2 casas antes
+  quebra os oráculos da planilha (o arredondamento fica no DTO).
+- **Testes em H2**: o profile de teste usa `ddl-auto: create` com Flyway desligado, então o schema vem das entidades JPA
+  e a migration V19 só vale no PostgreSQL. O teste de integração precisa limpar `pricing_settings` e `sales_channels` no
+  `@BeforeEach` para recomeçar com as configurações padrão.
+- **`jsonPath` com `BigDecimal.ZERO`**: `totalFixedFees` semeia `0` (inteiro) no JSON — comparar com `is(0.0)` falha;
+  use `is(0)`.
+- **Chamada encadeada no MockMvc**: o padrão do projeto fecha `mockMvc.perform(...)` logo após o `content(...)`; se a
+  cadeia `perform` ficar aberta, o `.andExpect(...)` é aplicado à `String` do conteúdo e o compilador acusa
+  `')' or ',' expected` (o plugin de ordenação de imports reporta "parse errors" sem apontar a linha).
+
+### Arquivos
+- Backend: `PricingSettings`, `SalesChannel`, `SalesChannelFee`, `SalesChannelFeeType`, `ChannelPriceSuggestion`,
+  `PricingCalculator`, `PricingService`, `PricingSettingsService`, `SalesChannelService`, controllers
+  `AdminPricingSettingsController` e `AdminSalesChannelController`, adapters JPA e migration
+  `V19__pricing_settings_sales_channels.sql`.
+- Testes backend: `PricingCalculationDDTTest` (atualizado), `ChannelPricingDDTTest` (novo),
+  `StockAndPricingIntegrationTest` (atualizado com CRUD de canais, taxas da empresa, preço por canal e RBAC).
+- Dashboard: `PricingTab`, `RecipeEditor`, `SuggestedPriceCard`, `RecipeDetailsModal`, `SalesChannelsTab`,
+  `SalesChannelModal`, `PricingSettingsPanel`, `FinancePage` (nova aba `?tab=canais`), `FinanceService` e `types/finance.ts`.
+
+### Validação
+- Backend: `mvn test` completo — 4512 testes, 0 falhas, 0 erros (BUILD SUCCESS).
+- Dashboard: `npm run typecheck`, `npm run lint` limpos e 487 testes verdes (59 suítes).
+
+### Lição Aprendida
+Taxa que não pertence ao produto não deve morar na ficha: ela é configuração da empresa ou do canal. Quando a mesma
+taxa se repete em N registros, o cálculo diverge silenciosamente — extrair para um cadastro único e calcular a variação
+por canal no servidor (o cliente nunca refaz a regra) elimina a duplicação. E a margem efetiva só vale como indicador
+depois de descontar **todas** as taxas: medir antes delas produz um número otimista que engana quem decide o preço.
+
+---
+
+## Fix + UX - Imagem gigante nos cartões de produto no mobile e falhas da listagem (2026-12-03)
+
+- **Problema Identificado:** em `/products` (painel) a miniatura do produto ocupava a tela inteira
+  no celular. A revisão da página revelou outras falhas: a ordenação por estoque não fazia nada,
+  o mobile parava na primeira página (sem "carregar mais"), os selects usavam fonte de 14px
+  (zoom automático no iOS), o cartão com variante pai órfã não reagia ao toque e o título usava
+  `style` inline.
+- **Causa Raiz:** o slot de ícone do `MobileCard` não tinha tamanho fixo (`p-2` sem `h/w`) e a
+  imagem usava `w-full h-full`: o navegador resolveria a dependência circular usando o tamanho
+  intrínseco da foto, esticando-a. A ordenação por estoque existia no estado e no seletor, mas
+  nunca era aplicada em `displayProducts`. O scroll infinito estava ligado apenas ao `onScroll`
+  da tabela do desktop, invisível no mobile.
+- **Correção:** `MobileCard` passou a ter slot fixo de 40×40 (`flex h-10 w-10 items-center
+  justify-center overflow-hidden`), a miniatura do produto usa `object-cover` com `width/height`
+  40 e o `alt` descritivo; a ordenação por estoque foi implementada no painel (cópia da lista,
+  sem mutar a original); o mobile ganhou o botão "Carregar mais produtos"; selects e busca
+  passaram a ter `min-h-[44px]` e fonte ≥16px no mobile; o cartão com erro de integridade
+  passou a oferecer "Corrigir" (vai para a edição) em vez de uma ação sem efeito; o `style`
+  inline do título virou classe `max-w-[250px]`.
+- **Validação:** `npm run typecheck`, `npm run lint`, 484 testes do dashboard (58 suítes, com
+  novo `ProductListCard.test.tsx`) e `npm run build` verdes; servidor de desenvolvimento
+  validado no WSL (Ubuntu) e o build validado no Windows.
+- **Lição:** imagem dentro de slot flexível precisa de caixa fixa no container (o `w-full` no
+  filho não dimensiona o pai). Controles de ordenação/filtro só existem para o usuário se
+  houverem no efeito de renderização que os consome. Componentes compartilhados (`MobileCard`)
+  devem ter dimensões de imagem fixas para não quebrar em qualquer página.
+
+---
+
+## Feature - Financeiro, Estoque, Precificação e Insumos (2026-12-03)
+
+### Objetivo
+Concentrar em `/financeiro` quatro abas (Financeiro, Estoque, Precificação e Insumos) com paridade
+com a planilha `controle_de_estoque.xlsx`, somando vendas manuais aos pedidos pagos do site.
+
+### Decisões Arquiteturais
+- **Margem em fração (0 a 1)**: banco, DTO e cálculos usam fração; o painel converte para percentual
+  apenas na digitação/exibição. Evita divergência de 100x entre planilha e sistema.
+- **Site via pedidos pagos**: o VGV do site vem de `SiteSalesGateway.findPaidSalesBetween` e o corte
+  usa `createdAt` até existir campo próprio de data de pagamento.
+- **Estoque híbrido**: variantes publicadas continuam em `product_variants` + `inventory_movements`;
+  itens avulsos usam `stock_items` + `stock_movements`. Nunca duplicar a mesma entidade.
+- **Página de variantes no mobile**: substituiu o modal com tabela horizontal por página dedicada
+  com cartões e edição, eliminando rolagem lateral em telas pequenas.
+- **Comparativo**: `previousPeriodTotals` calcula a janela imediatamente anterior e alimenta o
+  comparativo percentual dos cards sem recalcular no cliente.
+- **Abas sob demanda**: `FinancePage` carrega insumos/fichas/estoque apenas quando a aba fica ativa,
+  reduzindo chamadas desnecessárias e mantendo o estado da aba Financeiro.
+
+### Correções e Armadilhas
+- `IllegalArgumentException` é tratado como **422** no `GlobalExceptionHandler`. Para o contrato do
+  módulo financeiro exigir **400** em denominador inválido, foi criada `InvalidPricingException`
+  (estende `IllegalArgumentException`) com handler dedicado retornando 400. O teste não foi alterado.
+- Quantidades em `StockItemResponse` precisam de escala 3 (`HALF_UP`) para bater com `NUMERIC(12,3)`
+  e com o `jsonPath` dos testes de integração.
+- Ficha de precificação: `taxaVariavel = margem + impostos + taxa + perda`; `preço = custosDiretos ÷
+  (1 − taxaVariavel)`. Denominador ≤ 0 é erro de validação, não resultado negativo.
+- Movimentação `OUT` de estoque avulso não pode deixar saldo negativo (409); `ADJUST` grava o saldo
+  alvo e não um delta.
+
+### Validação
+- Backend: `mvn compile`, `mvn test-compile`; `StockAndPricingIntegrationTest` (4/4) e
+  `PricingCalculationDDTTest` (8/8) verdes.
+- Dashboard: `npm run typecheck`, `npm run lint` limpos; `FinancePage.test.tsx` e testes de
+  componentes financeiros (8/8) verdes.
+
+### Lição Aprendida
+Quando o teste de contrato espera um status diferente do handler global, crie uma exceção específica
+de domínio com handler próprio em vez de afrouxar o teste ou mudar o comportamento de toda a API.
+
+---
+
 ## Feature - Botão "Ver todos" e fundos alternados na Home (2026-11-21)
 
 ### Objetivo
@@ -6649,6 +6858,33 @@ Antes de posser imagem com texto sobre fundo colorido, **calcular o contraste WC
 
 ---
 
+## Decisão - Adaptação mobile do Dashboard Admin em duas fases (2026-12-02)
+
+**Objetivo**
+Deixar o Dashboard Admin utilizável em telas de 320px/375px sem alterar regras de negócio ou testes existentes.
+
+**Decisões**
+1. **Fase 1 priorizou o crítico:** shell/layout, modais base, fluxos quebrados (Mensagens e Moderação de Blog) e tabelas de alto uso.
+2. **Fase 2 cobriu o restante:** cabeçalhos de página, grids densos, filtros, tipografia pequena e tabelas remanescentes.
+3. **Estratégia híbrida para listas:** cards mobile em Equipe, Clientes e Pedidos; scroll horizontal com `min-w-*` em tabelas densas de administração.
+4. **Globais seguros em CSS** para evitar zoom no iOS e ampliar alvos de toque: campos com 16px, botões com altura mínima de 44px e ícones de ação com 44x44px no mobile.
+5. **Alturas dinâmicas (`100dvh`)** em vez de `100vh` em layouts e áreas de rolagem, evitando corte pela barra do navegador mobile.
+6. **Sem mexer em testes:** as mudanças foram apenas de classes/estrutura visual e CSS.
+
+**Arquivos principais**
+- `dashboard/index.html`, `dashboard/src/index.css`
+- `dashboard/src/components/layout/DashboardLayout.tsx`
+- `dashboard/src/components/ui/BaseModal.tsx`
+- Páginas de Pedidos, Produtos, Clientes, Equipe, CRM, Blog, Marketing, Configurações e Assinaturas.
+
+**Validação**
+`npm run typecheck`, `npm run lint`, 46 suítes / 422 testes Jest verdes (1 ignorado) e `npm run build` via `scripts/dashboard.sh`.
+
+**Lição**
+Corrigir o shell e os fluxos quebrados primeiro rende mais que varrer páginas isoladas; e um conjunto pequeno de regras CSS mobile (fonte de campo, alvo de botão, `dvh`) resolve recorências sem duplicar classes em dezenas de telas.
+
+---
+
 ## Feature - Outdoor da loja e imagens sem logo (2026-11-18)
 
 **Objetivo**
@@ -7227,4 +7463,3 @@ permanentemente. Além disso, hooks novos precisam ficar acima de qualquer `retu
 ### Validação
 Store: `BlogCarousel.test.tsx` (6/6), `Carousel.test.tsx` (26/26, incluindo C07–C09) e
 `Home.test.tsx` (12/12); `npm run typecheck` e `npm run lint` limpos.
-

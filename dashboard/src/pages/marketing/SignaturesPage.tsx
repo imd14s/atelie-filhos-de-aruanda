@@ -162,7 +162,7 @@ const loadSignatures = useCallback(async () => {
 
     return (
         <div className="space-y-6 max-w-6xl mx-auto">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
                         <PenTool className="text-indigo-600" />
@@ -172,7 +172,7 @@ const loadSignatures = useCallback(async () => {
                 </div>
                 <button
                     onClick={handleNew}
-                    className="px-4 py-2 bg-indigo-600 text-white rounded-lg font-bold shadow-lg hover:bg-indigo-700 transition flex items-center gap-2"
+                    className="flex w-full items-center justify-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg font-bold shadow-lg hover:bg-indigo-700 transition sm:w-auto"
                 >
                     <Plus size={20} /> Nova Assinatura
                 </button>

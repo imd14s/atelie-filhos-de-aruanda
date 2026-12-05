@@ -55,18 +55,18 @@ export function BlogCategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-800">Categorias do Blog</h1>
           <p className="text-sm text-gray-500">Gerencie as categorias dos seus artigos.</p>
         </div>
-        <Button onClick={handleCreate} className="shadow-sm">
+        <Button onClick={handleCreate} className="w-full shadow-sm sm:w-auto">
           <Plus className="w-4 h-4 mr-2" /> Nova Categoria
         </Button>
       </div>
 
-      <div className="border rounded-xl shadow-sm bg-white overflow-hidden border-gray-100">
-        <table className="w-full text-sm text-left">
+      <div className="border rounded-xl shadow-sm bg-white overflow-x-auto border-gray-100">
+        <table className="w-full min-w-[720px] text-sm text-left">
           <thead className="text-xs text-gray-500 uppercase bg-gray-50/50 border-b border-gray-100">
             <tr>
               <th className="px-6 py-4 font-semibold">Nome</th>

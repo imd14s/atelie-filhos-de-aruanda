@@ -122,4 +122,28 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
 	@Query("UPDATE OrderEntity o SET o.user = :userEntity WHERE o.user IS NULL AND LOWER(o.customerEmail) = LOWER(:email)")
 	int linkGuestOrdersByEmail(@org.springframework.data.repository.query.Param("email") String email,
 			@org.springframework.data.repository.query.Param("userEntity") com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity userEntity);
+
+	/**
+	 * Lista data e valor dos pedidos pagos no intervalo informado.
+	 *
+	 * <p>
+	 * Usado pelo controle financeiro para somar o VGV do site. O status
+	 * {@code OUT_FOR_DELIVERY} entra na conta porque o pedido já foi pago, mesmo
+	 * antes da entrega. O corte usa {@code createdAt}, pois o projeto ainda não
+	 * guarda a data efetiva de pagamento.
+	 * </p>
+	 *
+	 * @param start início do intervalo (inclusivo)
+	 * @param end   fim do intervalo (exclusivo)
+	 * @return pares data/valor dos pedidos pagos
+	 */
+	@Query("""
+			SELECT o.createdAt, o.totalAmount FROM OrderEntity o
+			WHERE o.status IN ('PAID', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED')
+			AND o.createdAt >= :rangeStart AND o.createdAt < :rangeEnd
+			ORDER BY o.createdAt
+			""")
+	java.util.List<Object[]> findPaidSalesBetween(
+			@org.springframework.data.repository.query.Param("rangeStart") OffsetDateTime rangeStart,
+			@org.springframework.data.repository.query.Param("rangeEnd") OffsetDateTime rangeEnd);
 }

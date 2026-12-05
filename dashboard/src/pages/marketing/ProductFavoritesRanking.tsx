@@ -79,19 +79,19 @@ export default function ProductFavoritesRanking() {
                     <h1 className="text-3xl font-black text-gray-900 tracking-tight flex items-center gap-3">
                         <Heart className="text-rose-500 fill-rose-500" size={32} /> Ranking de Favoritos
                     </h1>
-                    <div className="flex items-center gap-4 mt-2">
+                    <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
                         <p className="text-gray-500 font-medium">Veja quais produtos são os mais desejados pelos clientes.</p>
-                        <div className="h-4 w-px bg-gray-200"></div>
-                        <div className="flex bg-gray-100 p-1 rounded-lg">
+                        <div className="hidden h-4 w-px bg-gray-200 sm:block"></div>
+                        <div className="flex w-full bg-gray-100 p-1 rounded-lg sm:w-auto">
                             <button
                                 onClick={() => setSortBy('favCount')}
-                                className={clsx("px-3 py-1 text-[10px] font-bold rounded-md transition-all", sortBy === 'favCount' ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500 hover:text-gray-700")}
+                                className={clsx("flex-1 px-3 py-2 text-[11px] font-bold rounded-md transition-all sm:flex-none", sortBy === 'favCount' ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500 hover:text-gray-700")}
                             >
                                 MAIS FAVORITADOS
                             </button>
                             <button
                                 onClick={() => setSortBy('productPrice')}
-                                className={clsx("px-3 py-1 text-[10px] font-bold rounded-md transition-all", sortBy === 'productPrice' ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500 hover:text-gray-700")}
+                                className={clsx("flex-1 px-3 py-2 text-[11px] font-bold rounded-md transition-all sm:flex-none", sortBy === 'productPrice' ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500 hover:text-gray-700")}
                             >
                                 MAIOR PREÇO
                             </button>
@@ -112,7 +112,7 @@ export default function ProductFavoritesRanking() {
             </div>
 
             {loading ? (
-                <div className="flex flex-col items-center justify-center p-20 text-gray-400 space-y-4">
+                <div className="flex flex-col items-center justify-center space-y-4 p-10 text-gray-400 sm:p-20">
                     <div className="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
                     <p className="font-bold tracking-widest uppercase text-[10px]">Carregando ranking...</p>
                 </div>
@@ -129,8 +129,8 @@ export default function ProductFavoritesRanking() {
                     <p className="text-gray-500 max-w-md">Não encontramos nenhum produto que corresponda à sua busca: "{searchTerm}".</p>
                 </div>
             ) : (
-                <div className="bg-white rounded-3xl shadow-sm border overflow-hidden">
-                    <table className="w-full text-left">
+                <div className="bg-white rounded-3xl shadow-sm border overflow-x-auto">
+                    <table className="w-full min-w-[720px] text-left">
                         <thead className="bg-gray-50 text-[10px] text-gray-500 uppercase font-black tracking-widest">
                             <tr>
                                 <th className="px-6 py-4">Pos</th>

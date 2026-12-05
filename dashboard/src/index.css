@@ -3,11 +3,39 @@
 @tailwind utilities;
 
 @layer base {
-  html, body {
-    @apply bg-gray-50 text-gray-900 antialiased overflow-hidden h-screen;
+  html, body, #root {
     height: 100%;
+  }
+
+  body {
+    @apply bg-gray-50 text-gray-900 antialiased;
     margin: 0;
     padding: 0;
+    overflow: hidden;
+  }
+
+}
+
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  button:not([role='switch']) {
+    min-height: 44px;
+  }
+
+  button[aria-label]:not([role='switch']),
+  button[title]:not([role='switch']) {
+    min-width: 44px;
+  }
+
+  .text-\[9px\],
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: 12px;
   }
 }
 

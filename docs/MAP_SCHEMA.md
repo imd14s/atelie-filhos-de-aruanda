@@ -541,6 +541,103 @@ crescente de `position`. Sem limite de quantidade. Ver `docs/spec/home-highlight
 > Filtra cartões herdados de outras integrações do MP: só cartões com registro nesta tabela aparecem na listagem do sistema.
 
 ---
+## 💰 16. FINANCEIRO, ESTOQUE AVULSO, PRECIFICAÇÃO E INSUMOS (V17/V18)
+
+### Tabela: `sales_origins` (V17)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `name` | `VARCHAR(60)` | **NOT NULL**, **UNIQUE** | FEIRA, MERCADO LIVRE, INSTAGRAM, WHATSAPP, SITE, OUTRO |
+| `active` | `BOOLEAN` | **NOT NULL**, **DEFAULT TRUE** | |
+| `created_at` / `updated_at` | `TIMESTAMPTZ` | **DEFAULT NOW()** | |
+
+### Tabela: `manual_sales` (V17)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `sale_date` | `DATE` | **NOT NULL** | Data da venda (fuso America/Sao_Paulo). |
+| `quantity` | `INTEGER` | **NOT NULL**, **CHECK > 0** | |
+| `variant_id` | `UUID` | **FK** (`product_variants.id`) **SET NULL** | Nulo = produto externo. |
+| `product_title` | `VARCHAR(200)` | **NOT NULL** | Snapshot do momento da venda. |
+| `product_sku` / `variant_label` / `product_image_url` | `VARCHAR` | | Snapshot do catálogo. |
+| `unit_price` / `gross_value` | `NUMERIC(12,2)` | **CHECK >= 0** | |
+| `origin_id` | `UUID` | **FK** (`sales_origins.id`), **NOT NULL** | Canal da venda. |
+| `margin_percent` | `NUMERIC(5,4)` | **CHECK 0..1** | Margem em fração. |
+| `estimated_profit` | `NUMERIC(12,2)` | **NOT NULL** | VGV × margem. |
+| `affects_stock` / `stock_applied` | `BOOLEAN` | **DEFAULT TRUE/FALSE** | Controle de baixa e estorno. |
+| `created_by` | `VARCHAR(64)` | | Usuário autenticado (texto, sem FK). |
+
+### Tabela: `expenses` (V17)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `expense_date` | `DATE` | **NOT NULL** | |
+| `reason` | `VARCHAR(200)` | **NOT NULL** | |
+| `origin_id` | `UUID` | **FK** (`sales_origins.id`), **NOT NULL** | |
+| `amount` | `NUMERIC(12,2)` | **CHECK > 0** | |
+| `notes` / `created_by` | `VARCHAR` | | |
+
+### Tabela: `finance_settings` (V17)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | Linha única de parâmetros. |
+| `site_margin_percent` | `NUMERIC(5,4)` | **CHECK 0..1** | Margem do site em fração; nula = não configurada. |
+| `updated_at` | `TIMESTAMPTZ` | **DEFAULT NOW()** | |
+
+### Tabela: `supplies` (V18)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `name` | `VARCHAR(120)` | **NOT NULL**, **UNIQUE** | |
+| `package_quantity` | `NUMERIC(12,3)` | **CHECK > 0** | Base do custo unitário. |
+| `unit` | `VARCHAR(20)` | **NOT NULL** | GRAMA, ML, UNIDADE, LITRO, QUILOGRAMA, CENTIMETRO. |
+| `package_price` | `NUMERIC(12,2)` | **CHECK >= 0** | |
+| `active` | `BOOLEAN` | **DEFAULT TRUE** | |
+
+### Tabela: `pricing_recipes` (V18)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `name` | `VARCHAR(160)` | **NOT NULL** | |
+| `product_variant_id` | `UUID` | **FK** (`product_variants.id`) **SET NULL** | Vínculo opcional com o catálogo. |
+| `margin_percent` / `tax_percent` / `platform_fee_percent` / `loss_percent` | `NUMERIC(5,4)` | **CHECK 0..1** | Percentuais em fração. |
+| `labor_cost` / `fixed_cost` / `packaging_cost` / `site_cost` | `NUMERIC(12,2)` | **CHECK >= 0** | Custos diretos. |
+| `notes` | `VARCHAR(500)` | | |
+| `created_at` / `updated_at` | `TIMESTAMPTZ` | **DEFAULT NOW()** | |
+
+### Tabela: `pricing_recipe_items` (V18)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `recipe_id` | `UUID` | **FK** (`pricing_recipes.id`) **CASCADE** | |
+| `supply_id` | `UUID` | **FK** (`supplies.id`) | |
+| `quantity` | `NUMERIC(12,3)` | **CHECK > 0** | Quantidade usada do insumo. |
+
+### Tabela: `stock_items` (V18)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `name` | `VARCHAR(160)` | **NOT NULL**, **UNIQUE** | Item avulso (não é variante). |
+| `unit` | `VARCHAR(20)` | **NOT NULL** | |
+| `quantity` | `NUMERIC(12,3)` | **CHECK >= 0** | Saldo atual. |
+| `minimum_quantity` | `NUMERIC(12,3)` | **CHECK >= 0** | Alerta de estoque baixo. |
+
+### Tabela: `stock_movements` (V18)
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `stock_item_id` | `UUID` | **FK** (`stock_items.id`) **CASCADE** | |
+| `movement_type` | `VARCHAR(20)` | **CHECK IN/OUT/ADJUST** | |
+| `quantity` | `NUMERIC(12,3)` | | Delta ou saldo alvo em ADJUST. |
+| `reason` | `VARCHAR(200)` | **NOT NULL** | |
+| `reference_id` | `VARCHAR(100)` | | Pedido, NF ou inventário. |
+| `created_by` | `VARCHAR(64)` | | Usuário autenticado. |
+| `created_at` | `TIMESTAMPTZ` | **DEFAULT NOW()** | Índice `(stock_item_id, created_at DESC)`. |
+
+> O estoque das variantes do catálogo continua em `product_variants` + `inventory_movements`; as tabelas acima cobrem apenas itens avulsos e não duplicam o saldo da loja.
+
+---
+
 > [!IMPORTANT]
 > **Padronização Global de IDs (UUID)**: A partir da versão V44, todas as tabelas utilizam obrigatoriamente o campo `id` como chave primária do tipo `UUID`. Nomes legados de IDs foram depreciados.
 > Este documento reflete 100% das **56 tabelas** mapeadas no sistema. Todas as chaves estrangeiras (FKs) possuem índices para garantia de integridade e performance.

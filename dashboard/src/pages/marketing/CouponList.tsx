@@ -211,7 +211,7 @@ export function CouponList() {
                     <h1 className="text-2xl font-bold text-gray-800">Cupons de Desconto</h1>
                     <p className="text-gray-500">Crie campanhas promocionais</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                     <button
                         type="button"
                         role="switch"
@@ -220,7 +220,7 @@ export function CouponList() {
                         onClick={handleToggleStrip}
                         disabled={savingStrip}
                         data-testid="strip-toggle"
-                        className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 hover:bg-gray-50 transition disabled:opacity-60"
+                        className="flex w-full items-center justify-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 hover:bg-gray-50 transition disabled:opacity-60 sm:w-auto"
                     >
                         {strip.enabled
                             ? <ToggleRight size={24} className="text-indigo-600" />
@@ -229,7 +229,7 @@ export function CouponList() {
                     </button>
                     <button
                         onClick={handleOpenCreate}
-                        className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
+                        className="flex w-full items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition sm:w-auto"
                     >
                         <Plus size={20} />
                         Criar Cupom
@@ -250,7 +250,7 @@ export function CouponList() {
                 />
             )}
 
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
                 {loading ? (
                     <div className="p-8 text-center text-gray-500">Carregando cupons...</div>
                 ) : coupons.length === 0 ? (
@@ -259,7 +259,7 @@ export function CouponList() {
                         <p>Nenhum cupom ativo no momento.</p>
                     </div>
                 ) : (
-                    <table className="w-full text-left">
+                    <table className="w-full min-w-[720px] text-left">
                         <thead className="bg-gray-50 border-b">
                             <tr>
                                 <th className="p-4 text-sm font-semibold text-gray-600">Código</th>

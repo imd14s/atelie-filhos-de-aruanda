@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { User as UserIcon, CheckCircle, XCircle, Search, Loader2, Mail } from 'lucide-react';
 import { UserService } from '../../services/UserService';
 import type { User } from '../../types/user';
+import { MobileCard, MobileCardItem } from '../../components/ui/MobileCard';
 
 export function ClientsPage() {
     const [clients, setClients] = useState<User[]>([]);
@@ -31,7 +32,7 @@ export function ClientsPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-800">Gestão de Clientes</h1>
                     <p className="text-sm text-gray-500 mt-1">Lista de clientes cadastrados via Loja</p>
@@ -44,21 +45,22 @@ export function ClientsPage() {
                     <input
                         type="text"
                         placeholder="Buscar cliente..."
-                        className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                        className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-base sm:text-sm"
                         value={searchTerm}
                         onChange={(event) => setSearchTerm(event.target.value)}
                     />
                 </div>
             </div>
 
-            <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
+            <div className="bg-white rounded-xl shadow-sm border overflow-x-auto">
                 {loading ? (
                     <div className="flex flex-col items-center justify-center p-12 space-y-4">
                         <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
                         <p className="text-sm text-gray-500">Carregando clientes...</p>
                     </div>
                 ) : filteredClients.length > 0 ? (
-                    <table className="w-full text-left">
+                    <>
+                    <table className="hidden w-full min-w-[720px] text-left md:table">
                         <thead className="bg-gray-50 border-b">
                             <tr>
                                 <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase">Cliente</th>
@@ -113,6 +115,39 @@ export function ClientsPage() {
                             ))}
                         </tbody>
                     </table>
+                    <div className="divide-y divide-gray-100 md:hidden">
+                        {filteredClients.map(_clientItem => (
+                            <MobileCard
+                                key={_clientItem.id}
+                                title={_clientItem.name}
+                                subtitle={_clientItem.email}
+                                icon={
+                                    _clientItem.avatarUrl ? (
+                                        <img src={_clientItem.avatarUrl} alt={_clientItem.name} className="h-6 w-6 rounded-full object-cover" />
+                                    ) : (
+                                        <UserIcon size={18} />
+                                    )
+                                }
+                                status={
+                                    <span className={`text-[10px] font-bold uppercase ${_clientItem.active ? 'text-green-600' : 'text-red-500'}`}>
+                                        {_clientItem.active ? 'Ativa' : 'Inativa'}
+                                    </span>
+                                }
+                            >
+                                <div className="space-y-1">
+                                    <MobileCardItem
+                                        label="Newsletter"
+                                        value={_clientItem.subscribedNewsletter ? 'Assinante' : 'Não assina'}
+                                    />
+                                    <MobileCardItem
+                                        label="Cadastro"
+                                        value={_clientItem.createdAt ? new Date(_clientItem.createdAt).toLocaleDateString('pt-BR') : 'N/A'}
+                                    />
+                                </div>
+                            </MobileCard>
+                        ))}
+                    </div>
+                    </>
                 ) : (
                     <div className="p-12 text-center text-gray-500">
                         Nenhum cliente encontrado.

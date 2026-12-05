@@ -158,7 +158,7 @@ const loadCampaigns = async () => {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
                         <Mail className="text-indigo-600" />
@@ -175,7 +175,7 @@ const loadCampaigns = async () => {
                         setIsModalOpen(true);
                     }}
                     variant="primary"
-                    className="shadow-lg"
+                    className="w-full shadow-lg sm:w-auto"
                 >
                     <Plus size={20} />
                     Nova Campanha
@@ -293,8 +293,8 @@ const loadCampaigns = async () => {
                 </div>
             </div>
 
-            <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
-                <table className="w-full text-left">
+            <div className="bg-white rounded-xl border shadow-sm overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left">
                     <thead className="bg-gray-50 border-b">
                         <tr>
                             <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase">Campanha</th>

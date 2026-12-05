@@ -80,14 +80,14 @@ useEffect(() => {
   return (
     <div className="space-y-6" data-testid="affiliates-page">
       {/* Page Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Affiliate Program</h1>
           <p className="text-gray-500">Gerencie afiliadoes de conteúdo e suas comissões</p>
         </div>
         <button
           onClick={() => setIsCreateModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm"
+          className="flex w-full items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm sm:w-auto"
         >
           <Plus size={18} />
           Novo Afiliado

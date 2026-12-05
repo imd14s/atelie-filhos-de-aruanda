@@ -30,6 +30,8 @@ Identifique a área de atuação e leia o respective mapa:
   - E-commerce do cliente, UI/UX e validações de interface.
 - [📊 Dashboard (React / Vite)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MAP_DASHBOARD.md)
   - Painel de gestão, RBAC e métricas.
+- [🎯 Padrões de UI/UX (SKILL.md)](.claude/skills/ui-ux-engineering/SKILL.md)
+  - Regras obrigatórias de mobile-first, toque, formulários, acessibilidade, estados de feedback e performance para Loja e Dashboard.
 - [🗄️ Database Schema](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MAP_SCHEMA.md)
   - Dicionário de dados e relacionamentos.
 - [🏛️ Hierarquia do Projeto](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/HIERARQUIA_PROJETO.md)
@@ -45,7 +47,7 @@ Identifique a área de atuação e leia o respective mapa:
   - Usando o padrão camelCase para renomear variáveis e funções.
   - Nunca deve usar apenas uma letra para renomear, sempre um use nomes descritivos.
    - Sempre comentar cada função explicando o que ela faz oque ela espera e oque ele retorna.
-   - Sempre que for criar um novo elemento nos projetos Store e Dashboard leia ./agents/skills/ui-ux.md e siga as regras de ui-ux.
+   - Sempre que for criar um novo elemento nos projetos Store e Dashboard leia `.claude/skills/ui-ux-engineering/SKILL.md` e siga as regras de UI/UX.
    - **FLUXO TDD - Testes Primeiro:** Antes de implementar qualquer funcionalidade, leia ./agents/skills/ddt.md. Os testes são escritos ANTES da implementação e IRÃO FALHAR até que a lógica seja implementada:
 
      1. Escrever teste conforme especificação (MAP_SPEC.md)
@@ -163,7 +165,13 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 ### 📦 Inventory & Stock
 - **Arquivo:** `spec/inventory-stock.md`
 - **Domínio:** Inventory
-- **Descrição:** Gestão de estoque, movimentos, ajustes e alertas de estoque baixo
+- **Descrição:** Gestão de estoque, movimentos, ajustes, itens avulsos de produção e alertas de estoque baixo
+
+### 💰 Financeiro, Estoque, Precificação, Canais de Venda e Insumos
+- **Arquivo:** `spec/finance.md`
+- **Domínio:** Finance / Operations
+- **Descrição:** Vendas manuais, despesas, VGV somado aos pedidos pagos do site, lucro estimado, resultado, estoque híbrido, fichas de precificação com custo de produção, taxas da empresa, canais de venda e insumos em uma página com abas
+- **Docs específicas:** `backend/docs/finance.md`, `dashboard/docs/finance.md`
 
 ### 📧 Marketing & Email
 - **Arquivo:** `spec/marketing-email.md`

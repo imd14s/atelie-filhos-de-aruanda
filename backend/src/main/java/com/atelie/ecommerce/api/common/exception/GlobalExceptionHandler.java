@@ -30,6 +30,7 @@ import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
 import com.atelie.ecommerce.domain.exception.ForbiddenException;
 import com.atelie.ecommerce.domain.exception.InsufficientStockException;
 import com.atelie.ecommerce.domain.exception.InvalidEntityException;
+import com.atelie.ecommerce.domain.exception.InvalidPricingException;
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.exception.UnauthorizedException;
@@ -306,6 +307,22 @@ public class GlobalExceptionHandler {
 
 		error4xxCounter.increment();
 		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+	}
+
+	/**
+	 * Trata erros de validação da precificação. Retorna 400 Bad Request,
+	 * conforme o contrato do módulo financeiro.
+	 */
+	@ExceptionHandler(InvalidPricingException.class)
+	public ResponseEntity<ErrorResponse> handleInvalidPricing(InvalidPricingException exception,
+			HttpServletRequest request) {
+
+		log.warn("Precificação inválida interceptada (400 Bad Request): {}", exception.getMessage());
+		ErrorResponse response = new ErrorResponse("about:blank", "Precificação Inválida",
+				HttpStatus.BAD_REQUEST.value(), exception.getMessage(), request.getRequestURI());
+
+		error4xxCounter.increment();
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	/**

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import * as Icons from 'lucide-react';
@@ -8,7 +8,7 @@ const {
 LayoutDashboard, ShoppingBag, Settings, LogOut, Package,
 Zap, Users, Shield, Truck, CreditCard, Ticket, Mail, FileText,
 ChevronDown, ChevronRight, Star, Tag, Plug, Repeat, Menu, X, Bell,
-TrendingUp, BookOpen, MessageSquare, Users2
+TrendingUp, BookOpen, MessageSquare, Users2, Wallet
 } = Icons;
 
 
@@ -26,6 +26,7 @@ export function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
     'Produtos': true,
+    'Financeiro': true,
     'Configurações': true,
     'Marketing': true,
     'Assinaturas': true
@@ -37,9 +38,31 @@ export function DashboardLayout() {
 
   const closeSidebar = () => setSidebarOpen(false);
 
+  /**
+   * Fecha o menu mobile ao pressionar Escape.
+   */
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSidebarOpen(false);
+    };
+
+    if (sidebarOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [sidebarOpen]);
+
   const navItems: NavItem[] = [
     { icon: LayoutDashboard, label: 'Resumo', path: '/' },
     { icon: ShoppingBag, label: 'Pedidos', path: '/orders' },
+    {
+      icon: Wallet,
+      label: 'Financeiro',
+      children: [
+        { icon: Wallet, label: 'Financeiro', path: '/financeiro' }
+      ]
+    },
     { icon: Mail, label: 'Mensagens', path: '/messages' },
     {
       icon: Package,
@@ -174,13 +197,15 @@ children: [
   );
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-[100dvh] bg-gray-100">
       {/* Mobile Header */}
-      <div className="fixed top-0 left-0 right-0 z-40 bg-white border-b shadow-sm flex items-center justify-between px-4 h-14 md:hidden">
+      <div className="fixed top-0 left-0 right-0 z-40 bg-white border-b shadow-sm flex items-center justify-between px-4 min-h-14 pt-[env(safe-area-inset-top)] md:hidden">
         <button
           onClick={() => setSidebarOpen(true)}
-          className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition"
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 transition"
           aria-label="Abrir menu"
+          aria-expanded={sidebarOpen}
+          aria-controls="mobile-navigation"
         >
           <Menu size={24} />
         </button>
@@ -203,17 +228,19 @@ children: [
 
       {/* Mobile Drawer */}
       <aside
+        id="mobile-navigation"
         className={clsx(
-          "fixed inset-y-0 left-0 w-72 bg-white shadow-xl flex flex-col z-50 transition-transform duration-300 md:hidden",
+          "fixed inset-y-0 left-0 w-72 max-w-[calc(100vw-3rem)] bg-white shadow-xl flex flex-col z-50 transition-transform duration-300 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:hidden",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
+        aria-hidden={!sidebarOpen}
       >
         {/* Mobile close button */}
         <div className="flex items-center justify-between p-4 border-b">
           <span className="font-semibold text-gray-800">Menu</span>
           <button
             onClick={closeSidebar}
-            className="p-1 rounded-lg text-gray-500 hover:bg-gray-100 transition"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 transition"
             aria-label="Fechar menu"
           >
             <X size={20} />
@@ -224,7 +251,7 @@ children: [
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 pt-20 md:p-8 md:pt-8">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 pt-[calc(5rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] md:p-8 md:pt-8 md:pb-8">
         <div className="max-w-7xl mx-auto">
           <Outlet />
         </div>

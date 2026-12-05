@@ -65,7 +65,7 @@ export function ConfigPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-800">Configurações do Sistema</h1>
                     <p className="text-gray-500">Feature Flags e Variáveis Globais</p>
@@ -73,18 +73,18 @@ export function ConfigPage() {
                 <Button
                     onClick={() => setIsModalOpen(true)}
                     variant="primary"
-                    className="shadow-lg"
+                    className="w-full shadow-lg sm:w-auto"
                 >
                     <Plus size={20} />
                     Nova Configuração
                 </Button>
             </div>
 
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
                 {loading ? (
                     <div className="p-8 text-center text-gray-500">Carregando configurações...</div>
                 ) : (
-                    <table className="w-full text-left">
+                    <table className="w-full min-w-[720px] text-left">
                         <thead className="bg-gray-50 border-b">
                             <tr>
                                 <th className="p-4 text-sm font-semibold text-gray-600">Chave (Key)</th>

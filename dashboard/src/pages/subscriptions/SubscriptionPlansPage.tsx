@@ -195,7 +195,7 @@ export function SubscriptionPlansPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Assinaturas (Ateliê+)</h1>
                     <p className="text-gray-500">Gerencie seus planos de recorrência e combos exclusivos.</p>
@@ -205,7 +205,7 @@ export function SubscriptionPlansPage() {
                         setEditingPlan(INITIAL_PLAN_STATE);
                         setShowModal(true);
                     }}
-                    className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
+                    className="flex w-full items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition sm:w-auto"
                 >
                     <Plus size={20} />
                     Novo Plano
@@ -302,7 +302,7 @@ export function SubscriptionPlansPage() {
                 maxWidth="max-w-2xl"
             >
                 <form onSubmit={handleSave} className="space-y-6">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-1">
                             <label className="text-xs font-bold text-gray-500 uppercase">Tipo</label>
                             <select
@@ -409,7 +409,7 @@ export function SubscriptionPlansPage() {
                             <div className="flex items-center gap-2 text-amber-700 font-bold text-sm">
                                 <Ticket size={18} /> Configuração do Pacote de Cupons
                             </div>
-                            <div className="grid grid-cols-3 gap-4">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                 <div className="space-y-1">
                                     <label className="text-[10px] font-bold text-amber-600 uppercase">Qtd. Cupons</label>
                                     <input
@@ -527,7 +527,7 @@ export function SubscriptionPlansPage() {
                         <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-1">
                             <Percent size={14} /> Frequências e Descontos
                         </label>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                             {[
                                 { key: 'WEEKLY', label: 'Semanal' },
                                 { key: 'BIWEEKLY', label: 'Quinzenal' },

@@ -59,9 +59,9 @@ AtelieFilhosDeAruanda-/
 ├── scripts/          # Scripts de validação automática
 ├── docs/             # Documentação técnica
 ├── task/             # Tasks e tarefas de desenvolvimento
-├── docker-compose.yml # Orquestração de containers (DB + Backend)
+├── docker-compose.yml # Orquestração de produção (DB + Backend)
+├── docker-compose.local.yml # Stack local isolada (DB + Backend, sem Traefik)
 ├── .env              # Variáveis de ambiente
-├── pre-push.sh       # Entry point do Pipeline Guardian
 └── CLAUDE.md         # Regras do agente de IA
 ```
 
@@ -118,9 +118,17 @@ docker compose logs db
 
 O banco expõe a porta `5432` apenas no loopback (`127.0.0.1`).
 
+Para subir **banco + backend localmente** sem Traefik, use o compose local isolado. O comando abaixo derruba e sobe tudo de novo, já rebuildando a imagem do backend:
+
+```bash
+docker compose -f docker-compose.local.yml down && docker compose -f docker-compose.local.yml up -d --build
+```
+
+> No PowerShell 5.1, troque `&&` por `;`. Para apagar também o banco local, use `down -v` no primeiro comando. A stack local usa o projeto `atelie-local` e não interfere nos containers de produção.
+
 ### 2. Variáveis de Ambiente (.env)
 
-O arquivo `.env` na raiz do projeto é lido pelo `docker-compose.yml` e injetado nos containers. **NÃO crie `.env` dentro de `backend/`** — o container Spring lê variáveis de ambiente injetadas pelo compose.
+O arquivo `.env` na raiz do projeto é lido pelos arquivos compose (`docker-compose.yml` e `docker-compose.local.yml`) e injetado nos containers. **NÃO crie `.env` dentro de `backend/`** — o container Spring lê variáveis de ambiente injetadas pelo compose.
 
 ```bash
 # Copie o .env existente ou crie um novo com as variáveis abaixo
@@ -270,10 +278,8 @@ O `pre-push.sh` é o guardião central — orquestra a validação de todos os m
 ### Configuração
 
 ```bash
-# Após clonar o repositório
+# Após clonar o repositório (Git Bash/WSL)
 chmod +x scripts/pre-push.sh
-# Ou rodar o setup se disponível
-./setup-hooks.sh
 ```
 
 ### O que é verificado
@@ -307,9 +313,10 @@ chmod +x scripts/pre-push.sh
 | Ação | Comando |
 |------|---------|
 | Subir banco de dados | `docker compose up -d db` |
+| Derrubar e subir compose local (DB + backend) | `docker compose -f docker-compose.local.yml down && docker compose -f docker-compose.local.yml up -d --build` |
 | Subir backend (dev) | `cd backend && mvn spring-boot:run` |
 | Subir store (dev) | `cd store && npm run dev` |
-| Subar dashboard (dev) | `cd dashboard && npm run dev` |
+| Subir dashboard (dev) | `cd dashboard && npm run dev` |
 | Rodar todos os testes | `./scripts/pre-push.sh` |
 | Testar backend | `./scripts/backend.sh` |
 | Testar store | `./scripts/store.sh` |
@@ -338,6 +345,7 @@ chmod +x scripts/pre-push.sh
 
 ## 📚 Documentação Adicional
 
-- [PIPELINE_VALIDACAO.md](./PIPELINE_VALIDACAO.md) — Detalhes da pipeline de validação
-- [CLAUDE.md](./CLAUDE.md) — Regras do agente de IA
+- [AGENTS.md](./AGENTS.md) — Regras do agente de IA
+- [CLAUDE.md](./CLAUDE.md) — Regras do agente de IA via CLI
+- [scripts/pre-push.sh](./scripts/pre-push.sh) — Pipeline de validação pré-push
 - [docs/](./docs/) — Documentação técnica do projeto

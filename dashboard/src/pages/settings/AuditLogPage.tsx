@@ -38,13 +38,13 @@ export function AuditLogPage() {
 
     return (
         <div className="space-y-6">
-<div className="flex justify-between items-center">
+<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
   <div>
     <h1 data-testid="audit-title" className="text-2xl font-bold text-gray-800">Auditoria</h1>
-    <p className="text-gray-500">Histórico de ações e segurança (Retenção 90 dias)</p>
+    <p className="text-gray-500">Histórico de ações e segurança · mais recentes primeiro · retenção de 90 dias</p>
   </div>
-  <div className="flex gap-4 items-center">
-    <div className="flex gap-2 items-center">
+  <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+    <div className="flex flex-wrap items-center gap-2">
       <label className="text-xs font-bold text-gray-500 uppercase">Período:</label>
 <input
   type="date"
@@ -52,7 +52,7 @@ export function AuditLogPage() {
   data-testid="audit-startDate"
   value={startDate}
       onChange={(event) => setStartDate(event.target.value)}
-  className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+  className="w-full p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500 sm:w-auto"
 />
       <span className="text-gray-400">até</span>
 <input
@@ -61,7 +61,7 @@ export function AuditLogPage() {
   data-testid="audit-endDate"
   value={endDate}
       onChange={(event) => setEndDate(event.target.value)}
-  className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+  className="w-full p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500 sm:w-auto"
 />
     </div>
 <select
@@ -69,7 +69,7 @@ export function AuditLogPage() {
   data-testid="audit-action"
   value={filterAction}
       onChange={(event) => setFilterAction(event.target.value)}
-  className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+  className="w-full p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500 sm:w-auto"
 >
       <option value="">Todas as Ações</option>
       <option value="CREATE">Criar</option>
@@ -87,7 +87,7 @@ export function AuditLogPage() {
       placeholder="Recurso"
       value={filterResource}
       onChange={(event) => setFilterResource(event.target.value)}
-      className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+      className="w-full p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500 sm:w-auto"
     />
     <input
       type="text"
@@ -96,16 +96,16 @@ export function AuditLogPage() {
       placeholder="Usuário"
       value={filterPerformedBy}
       onChange={(event) => setFilterPerformedBy(event.target.value)}
-      className="p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+      className="w-full p-2 border rounded-lg bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500 sm:w-auto"
     />
   </div>
 </div>
 
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
                 {loading ? (
                     <div className="p-8 text-center text-gray-500">Carregando logs...</div>
                 ) : (
-                    <table className="w-full text-left">
+                    <table className="w-full min-w-[720px] text-left">
                         <thead className="bg-gray-50 border-b">
                             <tr>
                                 <th className="p-4 text-sm font-semibold text-gray-600">Ação</th>

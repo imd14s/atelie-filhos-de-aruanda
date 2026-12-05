@@ -35,7 +35,7 @@ const BaseModal: React.FC<BaseModalProps> = ({
 
   return createPortal(
     <div 
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-4"
       role="dialog"
       aria-modal="true"
       data-testid="modal"
@@ -49,21 +49,21 @@ const BaseModal: React.FC<BaseModalProps> = ({
 
       {/* Content */}
       <div 
-        className={`bg-white rounded-xl shadow-2xl w-full ${maxWidth} relative z-10 overflow-hidden animate-in zoom-in-95 fade-in duration-200`}
+        className={`bg-white rounded-xl shadow-2xl w-full ${maxWidth} relative z-10 overflow-hidden flex flex-col max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] animate-in zoom-in-95 fade-in duration-200`}
         role="document"
       >
-        <div className="p-6 border-b flex justify-between items-center bg-gray-50/50">
-          <h2 className="text-xl font-bold text-gray-800">{title}</h2>
+        <div className="p-4 sm:p-6 border-b flex justify-between items-center gap-2 bg-gray-50/50">
+          <h2 className="text-lg sm:text-xl font-bold text-gray-800">{title}</h2>
           <button
             onClick={onClose}
             data-testid="close-modal"
-            className="p-1 hover:bg-gray-200 rounded-full text-gray-400 hover:text-gray-600 transition-colors"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-gray-200 hover:text-gray-600 transition-colors"
             aria-label="Fechar modal"
           >
             <X size={24} />
           </button>
         </div>
-        <div className="p-6 overflow-y-auto max-h-[85vh]">
+        <div className="p-4 sm:p-6 overflow-y-auto">
           {children}
         </div>
       </div>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { UserService } from '../../services/UserService';
 import type { User } from '../../types/user';
 import { UserPlus, Shield, Trash2, Edit } from 'lucide-react';
+import { MobileCard, MobileCardItem } from '../../components/ui/MobileCard';
 
 export function TeamPage() {
     const [users, setUsers] = useState<User[]>([]);
@@ -85,7 +86,7 @@ export function TeamPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 data-testid="team-title" className="text-2xl font-bold text-gray-800">Equipe</h1>
                     <p className="text-gray-500">Gerencie quem tem acesso à loja</p>
@@ -93,7 +94,7 @@ export function TeamPage() {
 <button
   name="add-member"
   onClick={() => { setIsEditMode(false); setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE', cellphone: '', birthDate: '', gender: '' }); setIsModalOpen(true); }}
-  className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
+  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-white transition hover:bg-indigo-700 sm:w-auto"
 >
   <UserPlus size={20} />
   Convidar Membro
@@ -104,7 +105,8 @@ export function TeamPage() {
                 {loading ? (
                     <div className="p-8 text-center text-gray-500">Carregando equipe...</div>
                 ) : (
-                    <table className="w-full text-left">
+                    <div className="overflow-x-auto">
+                    <table className="hidden w-full min-w-[640px] text-left md:table">
                         <thead className="bg-gray-50 border-b">
                             <tr>
                                 <th className="p-4 text-sm font-semibold text-gray-600">Nome</th>
@@ -147,16 +149,18 @@ export function TeamPage() {
   <button
     name="edit-member"
     onClick={() => handleEdit(user)}
-    className="text-gray-400 hover:text-indigo-600 mx-2 transition lucide-edit"
+    className="inline-flex h-11 w-11 items-center justify-center text-gray-400 hover:text-indigo-600 transition lucide-edit"
     data-testid="edit-member"
+    aria-label={`Editar ${user.name}`}
   >
     <Edit size={18} className="lucide lucide-edit" />
   </button>
   <button
     name="delete-member"
     onClick={() => handleDelete(user.id)}
-    className="text-gray-400 hover:text-red-600 transition lucide-trash"
+    className="inline-flex h-11 w-11 items-center justify-center text-gray-400 hover:text-red-600 transition lucide-trash"
     data-testid="delete-member"
+    aria-label={`Remover ${user.name}`}
   >
     <Trash2 size={18} className="lucide lucide-trash" />
   </button>
@@ -166,12 +170,56 @@ export function TeamPage() {
                             )}
                         </tbody>
                     </table>
+                    <div className="divide-y divide-gray-100 md:hidden">
+                        {users.length === 0 && (
+                            <p className="p-8 text-center text-sm italic text-gray-500">Nenhum membro da equipe encontrado.</p>
+                        )}
+                        {users.map((user) => (
+                            <MobileCard
+                                key={user.id}
+                                title={user.name}
+                                subtitle={user.email}
+                                icon={<Shield size={18} />}
+                                status={
+                                    <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${user.role === 'ADMIN' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                                        {user.role}
+                                    </span>
+                                }
+                                actions={
+                                    <div className="flex w-full items-center justify-between">
+                                        <span className={`text-xs font-semibold ${user.active ? 'text-green-600' : 'text-red-500'}`}>
+                                            {user.active ? 'Ativo' : 'Inativo'}
+                                        </span>
+                                        <div className="flex gap-1">
+                                            <button
+                                                onClick={() => handleEdit(user)}
+                                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-indigo-50 hover:text-indigo-600"
+                                                aria-label={`Editar ${user.name}`}
+                                            >
+                                                <Edit size={18} />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDelete(user.id)}
+                                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600"
+                                                aria-label={`Remover ${user.name}`}
+                                            >
+                                                <Trash2 size={18} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            >
+                                <MobileCardItem label="Função" value={user.role === 'ADMIN' ? 'Administrador' : 'Funcionário'} />
+                            </MobileCard>
+                        ))}
+                    </div>
+                    </div>
                 )}
             </div>
 
             {isModalOpen && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white p-6 rounded-lg shadow-lg w-96">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                    <div className="max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-md overflow-y-auto rounded-lg bg-white p-4 shadow-lg sm:p-6">
                         <h2 className="text-xl font-bold mb-4">{isEditMode ? 'Editar Membro' : 'Adicionar Membro'}</h2>
                         <form onSubmit={handleSubmit} className="space-y-4">
       <div>
@@ -267,19 +315,19 @@ export function TeamPage() {
           <option value="ADMIN">Administrador</option>
         </select>
       </div>
-                            <div className="flex justify-end gap-2 mt-4">
+                            <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
 <button
   type="button"
   name="cancel"
   onClick={() => setIsModalOpen(false)}
-  className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
+  className="min-h-11 rounded px-4 py-2 text-gray-600 hover:bg-gray-100"
 >
   Cancelar
 </button>
 <button
   type="submit"
   name="submit"
-  className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700"
+  className="min-h-11 rounded bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
 >
   {isEditMode ? 'Atualizar' : 'Salvar'}
 </button>

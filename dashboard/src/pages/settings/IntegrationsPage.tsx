@@ -202,7 +202,7 @@ export function IntegrationsPage() {
 
     return (
         <div className="space-y-8 pb-20">
-            <header className="flex justify-between items-center">
+            <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-3xl font-extrabold text-gray-900 flex items-center gap-3">
                         <div className="p-2 bg-indigo-600 rounded-xl shadow-lg shadow-indigo-100">
@@ -214,7 +214,7 @@ export function IntegrationsPage() {
                 </div>
                 <button
                     onClick={() => setIsAddModalOpen(true)}
-                    className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition flex items-center gap-2"
+                    className="flex w-full items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition sm:w-auto"
                 >
                     <Plus size={20} />
                     Adicionar Canal
