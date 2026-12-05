@@ -4,6 +4,39 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Filtro por origem recorta todos os indicadores do Financeiro (2026-12-04)
+
+### Problema Identificado
+Na aba Financeiro, escolher uma origem alterava apenas as listas de vendas manuais e despesas. Os cards de KPI, o gráfico
+diário, a quebra por canal, os produtos mais vendidos e o comparativo com o período anterior continuavam mostrando o
+consolidado de todas as origens, o que impedia avaliar a viabilidade de investir em um canal específico.
+
+### Causa Raiz
+O filtro de origem era enviado apenas para `GET /sales` e `GET /expenses`. O resumo financeiro (`GET /summary`) não aceitava
+o parâmetro e sempre carregava todas as origens.
+
+### Correção
+- `FinanceSummaryService.summary(period, originId)` passou a recortar vendas manuais, despesas e pedidos do site antes de
+  calcular qualquer indicador; o método antigo `summary(period)` continua delegando sem filtro.
+- `GET /api/admin/finance/summary` aceita `originId` opcional e o `FinanceService.getSummary` do painel repassa o valor.
+- A origem especial `SITE` é reconhecida pelo nome cadastrado: ao filtrá-la, o VGV dos pedidos pagos é preservado e as
+  vendas manuais saem do recorte; nas demais origens ocorre o inverso.
+- A página Financeiro inclui o filtro na mesma consulta do resumo e das listas, e o efeito já dependia de `originFilter`,
+  então a tela inteira é atualizada.
+
+### Validação
+- Backend: `mvn test -Dtest="FinanceControllerIntegrationTest,FinanceSummaryComparisonDDTTest"` — 25 testes, 0 falhas,
+  incluindo recorte por FEIRA (site zerado) e por SITE (pedidos pagos preservados).
+- Dashboard: `npm run typecheck`, `npm run lint` e `npx jest src/components/finance src/pages/finance` — 14 testes, 0 falhas.
+
+### Lição Aprendida
+Filtro de tela precisa ser propagado para todas as fontes de dados que alimentam a visão, não só para as listas. Quando um
+indicador é agregado no backend, o recorte tem que acontecer antes da agregação; filtrar no frontend depois seria frágil e
+divergiria entre os cards. A origem `SITE` é um caso especial porque seu faturamento vem dos pedidos pagos, e não de
+lançamentos manuais.
+
+---
+
 ## Fix - Preço por canal preservando o mesmo lucro em reais (2026-12-04)
 
 ### Problema Identificado

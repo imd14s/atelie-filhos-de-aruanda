@@ -144,6 +144,8 @@ dashboard/src/
 | Estados de formulário | Modais | Criação/edição |
 
 - Nenhum componente visual importa `axios`; toda rede passa por `FinanceService`.
+- O filtro de origem da aba Financeiro é enviado ao resumo e às listas de vendas/despesas, de modo que KPIs, gráfico diário, quebra por canal, top produtos e comparativo também passam a refletir a origem escolhida.
+- Ao filtrar a origem `SITE`, os pedidos pagos continuam no resumo e as vendas manuais saem do recorte; nas demais origens o site sai e as vendas/despesas da origem permanecem.
 - Após gravar/excluir, o callback recarrega apenas a fonte afetada e dispara `addToast`.
 - A aba Canais de Venda carrega canais e taxas da empresa; a aba Precificação carrega a taxa da empresa para sugerir a margem padrão das novas fichas.
 
@@ -174,8 +176,9 @@ setSearchParams({ tab: 'canais' });
 - T01: KPIs, canais, vendas, despesas e comparativo com período anterior.
 - T02: troca de aba mantendo `aria-selected` e conteúdo.
 - T03: refaz a consulta ao mudar 7d/30d/90d.
-- T04: valores zerados e estados vazios sem quebrar.
-- T05: erro de API com nova tentativa.
+- T04: filtro por origem refaz o resumo e as listas com o mesmo `originId`.
+- T05: valores zerados e estados vazios sem quebrar.
+- T06: erro de API com nova tentativa.
 
 ### Unitários (`RecipeEditor.test.tsx` e `RecipeDetailsModal.test.tsx`)
 

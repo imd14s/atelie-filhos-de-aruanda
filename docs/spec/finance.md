@@ -159,7 +159,7 @@ sequenceDiagram
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/summary?period=7d\|30d\|90d` | Totais de hoje, mês, período, período anterior, série diária, canais e top produtos |
+| GET | `/summary?period=7d\|30d\|90d&originId={id}` | Totais de hoje, mês, período, período anterior, série diária, canais e top produtos; `originId` recorta todos os indicadores |
 | GET | `/sales` | Lista vendas manuais paginadas (`startDate`, `endDate`, `originId`, `q`) |
 | POST | `/sales` | Registra venda manual (produto do site ou produto externo) |
 | PUT | `/sales/{id}` | Edita venda manual e reconcilia estoque |
@@ -258,6 +258,8 @@ sequenceDiagram
 - Recortes: hoje, mês corrente e período (7/30/90 dias).
 - `previousPeriodTotals` é `null` quando não há janela anterior calculável.
 - Canal "SITE" é sintetizado na quebra por canal, sem origem cadastrada.
+- O parâmetro opcional `originId` aplica o recorte da origem a **todos** os indicadores (hoje, mês, período atual e anterior, série diária, canais e top produtos), não apenas às listas.
+- Ao filtrar uma origem que não é o `SITE`, os pedidos pagos do site saem do recorte e as despesas da origem permanecem. Ao filtrar a origem `SITE`, o VGV dos pedidos pagos é preservado e as vendas manuais saem do recorte.
 
 ### 4. Insumo
 
@@ -365,7 +367,7 @@ preçoCanal = (custoProducao + custoSite + Σ(taxas fixas do canal) + lucroBase)
 | `ChannelPricingDDTTest` | Preço por canal preservando o lucro (13%, 20% + R$ 1,50, sem taxas), valor recebido, lucro preservado, margem resultante e denominador inválido |
 | `FinanceControllerIntegrationTest` | Contrato dos endpoints financeiros e RBAC |
 | `StockAndPricingIntegrationTest` | Insumos, fichas, estoque avulso, movimentações, CRUD de canais, taxas da empresa, preço/lucro por canal e RBAC |
-| `FinancePage.test.tsx` | Abas, filtros, período, estados vazio/erro e comparativo |
+| `FinancePage.test.tsx` | Abas, filtros (período e origem), estados vazio/erro e comparativo |
 | `RecipeEditor.test.tsx` | Insumo novo em branco no topo com seleção consciente, simulação e lucro em reais |
 | `RecipeDetailsModal.test.tsx` | Preço sugerido por canal |
 
