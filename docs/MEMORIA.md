@@ -7491,3 +7491,36 @@ permanentemente. Além disso, hooks novos precisam ficar acima de qualquer `retu
 ### Validação
 Store: `BlogCarousel.test.tsx` (6/6), `Carousel.test.tsx` (26/26, incluindo C07–C09) e
 `Home.test.tsx` (12/12); `npm run typecheck` e `npm run lint` limpos.
+
+---
+
+## Fix - Ícones sociais quebrados nos e-mails + escape de placeholders (2026-12-05)
+
+### Problema Identificado
+Clientes recebiam e-mails da loja com os ícones das redes sociais do rodapé quebrados (todos os
+e-mails: pedidos, newsletter, campanhas, alertas da equipe). Auditoria encontrou ainda: dados
+digitados por visitantes inseridos no HTML sem escape, e-mail cru no link de descadastro, campos
+da assinatura sem escape, copyright fixo "© 2026" e `<img src="">` para itens sem foto.
+
+### Causa Raiz
+`EmailTemplateRenderer.buildSocialLinksRow` usava `<img src="data:image/svg+xml;utf8,...">`.
+Gmail, Outlook e Yahoo bloqueiam imagens `data:` e SVG. O teste `SOC01` exigia o data URI, o que
+"travou" o defeito como comportamento esperado. Os glifos também estavam errados (TikTok era uma
+nota musical, Mercado Livre uma sacola).
+
+### Correção
+- PNGs dourados 40×40 em `store/public/images/email/` (gerados com `sharp` a partir de SVG) e
+  `src` absoluto `{frontendUrl}/images/email/<rede>.png`. `SOC01` reescrito (autorizado pelo usuário).
+- `CommunicationService.toBodyValue` escapa valores no corpo; `TRUSTED_HTML_KEYS` = `order_items`.
+- `URLEncoder` no `email` do link de descadastro; assinatura escapada; ano via `Year.now()`;
+  item sem foto exibe espaço vazio.
+
+### Validação
+`EmailRenderingSafetyDDTTest` (ESC01–06, SIG01, LAY01–02) + suíte de e-mail existente.
+
+### Lição
+**E-mail não é navegador.** Nunca usar `data:` URI, SVG, `<link>`/CSS externo como requisito
+visual: imagens devem ser PNG/JPG em URL absoluta pública. Testes que fixam um detalhe de
+implementação (ex.: "contém data:image/svg") podem consolidar bugs — teste o resultado visível
+(URL absoluta de imagem raster). Ícones só aparecem após o **deploy da loja** com os PNGs.
+Todo valor vindo de usuário em HTML de e-mail deve ser escapado por padrão (allowlist de HTML confiável).

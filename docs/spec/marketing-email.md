@@ -291,9 +291,12 @@ O HTML gerado por `EmailTemplateRenderer.renderLayout()` segue esta estrutura:
 - **Tagline** "Artesanato com Alma": Lato 11px, off-white opacidade 0.7
 - **Divisores**: `1px solid rgba(247,247,244,0.2)`, 60% width, centralizado
 - **Labels de seção**: uppercase Lato 10px, opacidade 0.6, letter-spacing 1.2px
-- **Ícones sociais**: 20×20px SVG inline, espaçamento 8px entre eles
+- **Ícones sociais**: PNG dourado (`#C9A24D`, 40×40 transparente, exibido 20×20) hospedado na loja em
+  `{frontendUrl}/images/email/{instagram,tiktok,youtube,mercadolivre}.png` (arquivos em
+  `store/public/images/email/`), espaçamento 8px. **Proibido** `data:` URI e SVG em `<img>` —
+  Gmail, Outlook e Yahoo bloqueiam e exibem imagem quebrada (teste `SOC01`)
 - **Links legais**: bullet (`&bull;`) como separador, opacidade 0.7 com underline no hover
-- **Copyright**: Lato 10px, opacidade 0.5
+- **Copyright**: Lato 10px, opacidade 0.5, ano corrente (`Year.now()`) — teste `LAY01`
 
 **Classes CSS disponíveis no `EMAIL_STYLE_BLOCK`:**
 
@@ -474,7 +477,17 @@ no HTML apenas quando existem no context map — evitando linhas vazias.
 
 O placeholder `{{{order_items}}}` deve conter HTML pré-renderizado — para clientes
 gerado por `EmailTemplateRenderer.buildCustomerItemsHtml()`, para staff por
-`EmailTemplateRenderer.buildStaffItemsTable()`.
+`EmailTemplateRenderer.buildStaffItemsTable()`. Item sem foto não gera `<img src="">`
+(exibe espaço vazio no card) — teste `LAY02`.
+
+**Escape de placeholders (segurança):** no **corpo** do e-mail todo valor de placeholder é
+escapado com `EmailTemplateRenderer.escapeHtml()` (`&`, `<`, `>`, `"`) por
+`CommunicationService.toBodyValue()` — também usado por `PriceDropNotificationService`.
+Exceção: chaves em `CommunicationService.TRUSTED_HTML_KEYS` (hoje só `order_items`), que
+contêm HTML gerado pelo próprio sistema. O **assunto** não é escapado (texto puro). Impede que
+dados digitados por visitantes (nome, mensagem de contato, comentário, avaliação) injetem links
+de phishing ou HTML nos e-mails — testes `ESC01`–`ESC06` em `EmailRenderingSafetyDDTTest`.
+Novas chaves com HTML gerado pelo backend **devem** ser adicionadas a `TRUSTED_HTML_KEYS`.
 
 ### 10. Sistema de Unsubscribe
 
@@ -490,7 +503,8 @@ O sistema implementa descadastro via **HMAC-SHA256** com validade de 365 dias:
 | **Header List-Unsubscribe-Post** | `List-Unsubscribe=One-Click` |
 
 **Fluxo de descadastro:**
-1. `EmailService` gera token via `UnsubscribeTokenUtil.generateToken(email, secret)` ao renderizar cada email
+1. `EmailService` gera token via `UnsubscribeTokenUtil.generateToken(email, secret)` ao renderizar cada email;
+   o parâmetro `email` do link é codificado com `URLEncoder` (e-mails com `+` não quebram o link)
 2. Insere nos headers `List-Unsubscribe` e `List-Unsubscribe-Post`
 3. Insere `{{{unsubscribe_url}}}` no contexto do template
 4. Ao receber requisição de descadastro, valida token com `UnsubscribeTokenUtil.validateToken(token, secret)`
@@ -532,6 +546,8 @@ O template `PRODUCT_PRICE_DROP` (`priceDropBody`) exibe:
 
 - Endpoints de administração de marketing protegidos por role ADMIN/EMPLOYEE
 - Newsletter unsubscribe público via token (proteção contra remoção em massa)
+- Valores de placeholder escapados no corpo do e-mail (anti HTML injection/phishing); campos da
+  assinatura escapados em `EmailSignatureService.generateHtml` (teste `SIG01`)
 - Email settings GET é público (para configuração do frontend), POST é autenticado
 - Rate limiting em endpoints de newsletter e contato
 
