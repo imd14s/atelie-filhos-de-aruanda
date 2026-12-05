@@ -101,6 +101,28 @@ sequenceDiagram
 | `OUT` | Saída (pedido) | - |
 | `ADJUST` | Ajuste manual (inventário) | +/- |
 
+> Para variantes do catálogo o banco aceita apenas `IN`, `OUT` e `RESERVED` em
+> `inventory_movements.movement_type`; ajustes manuais são gravados como `IN` ou `OUT`
+> com a diferença, motivo "Ajuste manual de estoque".
+
+### 1.1 Fonte de verdade do saldo (variantes do catálogo)
+
+- O saldo é **`product_variants.stock`** — o mesmo número exibido no painel, na loja, no
+  modal de venda manual e usado na validação do checkout.
+- A **baixa** (`InventoryPersistenceGateway.decrementStockWithValidation`, usada por pedidos
+  da loja e vendas manuais) trava a linha da variante (`findByIdWithLock`, `FOR UPDATE`) e
+  valida contra `product_variants.stock`. A soma de `inventory_movements` **não** decide se
+  há saldo; é histórico/auditoria.
+- **Toda alteração de saldo gera movimento** para o histórico bater com o saldo:
+  - Adicionar variante com estoque inicial (`POST /api/products/{id}/variants`) → `IN` do inicial.
+  - Edição da variante (`PATCH /api/products/{id}/variants/{variantId}` com `stock`) → `IN`/`OUT` da diferença.
+  - Edição do produto (`PATCH`/`PUT /api/products/{id}` com `variants[].stock`) → grava o
+    novo saldo uma única vez e registra `IN`/`OUT` da diferença
+    (`InventoryService.recordStockAdjustment`).
+- Migration `V20__reconcile_variant_stock_movements` inseriu um movimento
+  "Reconciliação de saldo" para cada variante cujo histórico divergia do saldo, sem alterar o saldo.
+- Teste de referência: `VariantStockSourceOfTruthIntegrationTest`.
+
 ### 2. Fluxo de Pedido
 
 - Estoque **decrementado no momento da criação do pedido** (status PENDING) — `OrderService.createOrder()`
@@ -175,7 +197,7 @@ Não há duplicidade: itens avulsos são entidades separadas e nunca representam
 ### Vendas manuais e baixa de estoque
 
 - Venda manual vinculada a uma variante pode dar baixa no estoque (`affectsStock = true`).
-- A baixa reutiliza o `InventoryService`, registra movimento `OUT` e marca a venda com `stockApplied = true`.
+- A baixa reutiliza o `InventoryService`, valida contra `product_variants.stock` (ver 1.1), registra movimento `OUT` e marca a venda com `stockApplied = true`.
 - Edição que reduz a quantidade ou exclusão da venda devolve o saldo com movimento `IN`.
 - Estoque insuficiente retorna **409** e a venda não é gravada.
 
