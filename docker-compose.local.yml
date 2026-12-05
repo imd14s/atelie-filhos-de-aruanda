@@ -69,6 +69,9 @@ services:
       - STORAGE_LOCAL_PATH=/uploads
       - STORAGE_LOCAL_BASE_URL=${STORAGE_LOCAL_BASE_URL}
       - TZ=America/Sao_Paulo
+      # E-mails do perfil dev vão para a caixa local (Mailpit), nunca para fora.
+      - MAIL_OVERRIDE_HOST=mailpit
+      - MAIL_OVERRIDE_PORT=1025
     volumes:
       # Uploads persistem no host em ./backend/uploads (sobrevive a down/up).
       # ATENÇÃO: o caminho é relativo a este arquivo. Como o nome de projeto é
@@ -79,6 +82,26 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+    networks:
+      - atelie-local
+
+  # Caixa de e-mails local: captura todo e-mail enviado em dev.
+  # Interface: http://localhost:8025 (HTML Check, links, visão celular).
+  # Backend rodando fora do Docker (init.sh) usa localhost:1025 via application-dev.yml:
+  #   docker compose -f docker-compose.local.yml up -d mailpit
+  mailpit:
+    image: axllent/mailpit
+    container_name: atelie_local_mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
     networks:
       - atelie-local
 
