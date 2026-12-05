@@ -23,10 +23,11 @@ import com.atelie.ecommerce.domain.finance.model.SalesChannelFeeType;
  * Testes orientados a dados da sugestão de preço por canal de venda.
  *
  * <p>
- * Regras verificadas: taxas percentuais do canal entram na taxa variável,
- * taxas fixas entram como custo por venda, o valor recebido desconta as taxas
- * do canal e a margem líquida é medida depois de todas as taxas (da empresa e
- * do canal), devendo preservar a margem desejada na ficha.
+ * Regras verificadas: o preço do canal preserva o mesmo lucro em reais do
+ * preço base, as taxas percentuais do canal entram no denominador, as taxas
+ * fixas entram como custo por venda e o valor recebido desconta as taxas do
+ * canal. A margem percentual efetiva é medida depois de todas as taxas (da
+ * empresa e do canal) e cai quando o canal cobra comissão.
  * </p>
  */
 class ChannelPricingDDTTest {
@@ -57,13 +58,16 @@ class ChannelPricingDDTTest {
 		assertEquals(0, scenario.expectedEffectiveMargin().compareTo(suggestion.effectiveMarginPercent()),
 				scenario.scenarioId() + " - margem efetiva esperada " + scenario.expectedEffectiveMargin()
 						+ " mas foi " + suggestion.effectiveMarginPercent());
+		assertEquals(0, scenario.expectedProfit().compareTo(suggestion.profit()),
+				scenario.scenarioId() + " - lucro preservado esperado " + scenario.expectedProfit()
+						+ " mas foi " + suggestion.profit());
 	}
 
 	@Test
-	@DisplayName("Rejeita canal cujas taxas somam 100% ou mais com a margem da empresa")
+	@DisplayName("Rejeita canal cujas taxas somam 100% ou mais com as taxas da empresa")
 	void suggestForChannel_WhenDenominatorIsNotPositive_ShouldThrow() {
 		SalesChannel channel = new SalesChannel(null, "Canal inválido", true, null,
-				List.of(new SalesChannelFee(null, "Comissão", SalesChannelFeeType.PERCENT, new BigDecimal("0.50"),
+				List.of(new SalesChannelFee(null, "Comissão", SalesChannelFeeType.PERCENT, new BigDecimal("0.90"),
 						null)),
 				null, null);
 
@@ -92,17 +96,20 @@ class ChannelPricingDDTTest {
 				new ChannelScenario("C01-COMISSAO-13", UUID.randomUUID(), "Mercado Livre",
 						List.of(new SalesChannelFee(null, "Comissão", SalesChannelFeeType.PERCENT,
 								new BigDecimal("0.13"), null)),
-						new BigDecimal("61.25"), new BigDecimal("53.29"), new BigDecimal("0.5000")),
+						new BigDecimal("46.71"), new BigDecimal("40.64"), new BigDecimal("0.4253"),
+						new BigDecimal("19.86")),
 				new ChannelScenario("C02-COMISSAO-20-FIXA", UUID.randomUUID(), "TikTok Shop",
 						List.of(
 								new SalesChannelFee(null, "Comissão", SalesChannelFeeType.PERCENT,
 										new BigDecimal("0.20"), null),
 								new SalesChannelFee(null, "Taxa fixa", SalesChannelFeeType.FIXED, null,
 										new BigDecimal("1.50"))),
-						new BigDecimal("95.29"), new BigDecimal("74.73"), new BigDecimal("0.5000")),
+						new BigDecimal("53.83"), new BigDecimal("41.56"), new BigDecimal("0.3691"),
+						new BigDecimal("19.86")),
 				new ChannelScenario("C03-SEM-TAXAS", UUID.randomUUID(), "Revenda",
 						List.of(),
-						new BigDecimal("39.73"), new BigDecimal("39.73"), new BigDecimal("0.5000")));
+						new BigDecimal("39.73"), new BigDecimal("39.73"), new BigDecimal("0.5000"),
+						new BigDecimal("19.86")));
 	}
 
 	/**
@@ -115,9 +122,10 @@ class ChannelPricingDDTTest {
 	 * @param expectedSuggestedPrice preço sugerido esperado
 	 * @param expectedNetRevenue     valor recebido do canal esperado
 	 * @param expectedEffectiveMargin margem líquida esperada em fração
+	 * @param expectedProfit         lucro em reais preservado esperado
 	 */
 	record ChannelScenario(String scenarioId, UUID channelId, String channelName,
 			List<SalesChannelFee> fees, BigDecimal expectedSuggestedPrice, BigDecimal expectedNetRevenue,
-			BigDecimal expectedEffectiveMargin) {
+			BigDecimal expectedEffectiveMargin, BigDecimal expectedProfit) {
 	}
 }

@@ -239,10 +239,12 @@ class StockAndPricingIntegrationTest {
 						"items", List.of()))))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.suggestedPrice", is(10.81)))
+				.andExpect(jsonPath("$.profit", is(5.41)))
 				.andExpect(jsonPath("$.channelSuggestions", hasSize(1)))
 				.andExpect(jsonPath("$.channelSuggestions[0].channelName", is("Mercado Livre")))
-				.andExpect(jsonPath("$.channelSuggestions[0].suggestedPrice", is(16.67)))
-				.andExpect(jsonPath("$.channelSuggestions[0].netRevenue", is(14.50)));
+				.andExpect(jsonPath("$.channelSuggestions[0].suggestedPrice", is(12.71)))
+				.andExpect(jsonPath("$.channelSuggestions[0].netRevenue", is(11.06)))
+				.andExpect(jsonPath("$.channelSuggestions[0].profit", is(5.41)));
 	}
 
 	@Test
