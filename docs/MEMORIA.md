@@ -7524,3 +7524,44 @@ visual: imagens devem ser PNG/JPG em URL absoluta pública. Testes que fixam um 
 implementação (ex.: "contém data:image/svg") podem consolidar bugs — teste o resultado visível
 (URL absoluta de imagem raster). Ícones só aparecem após o **deploy da loja** com os PNGs.
 Todo valor vindo de usuário em HTML de e-mail deve ser escapado por padrão (allowlist de HTML confiável).
+
+---
+
+## Feature - Prévia fiel de e-mails, dados simulados e caixa local Mailpit (2026-12-05)
+
+### Problema Identificado
+O admin não conseguia auditar os modelos de e-mail: ao editar, a prévia mostrava a versão
+**salva**; placeholders apareciam crus (nenhum dado simulado, apesar do texto "dados de exemplo");
+a prévia seguia outro caminho que o envio (sem preheader, sem escape, sem assunto, bug
+`"{{"+key+"}}}"`); não havia visão celular nem envio de teste; em dev o SMTP vinha do banco e
+podia enviar e-mail real.
+
+### Causa Raiz
+Montagem do e-mail duplicada em três lugares (`EmailService.sendEmail`,
+`EmailTemplateService.renderPreview`, `renderDraft`), cada um com regras diferentes. A remoção do
+`MOCK_TEMPLATE_HTML` (2026-07-28) tirou os dados de exemplo sem substituí-los por nada.
+
+### Correção
+- `EmailRenderPipeline`: caminho único (substituição, assinatura/logo, descadastro, preheader,
+  layout) usado pelo envio real e pela prévia.
+- `EmailSampleScenarioCatalog`: cenários por tipo (padrão, pedido grande, rastreio, nome longo,
+  malicioso) com produtos ativos reais.
+- `/api/marketing/email-preview` (`scenarios`, `render`, `send-test` só para o usuário logado, 30s).
+- `EmailPreviewPanel` reescrito: prévia ao vivo, cenário, computador/celular, assunto + preheader,
+  avisos, envio de teste. `backgroundRequest` no axios evita o overlay global na prévia ao vivo.
+- Mailpit em `docker-compose.local.yml` + `app.mail.override.*` no perfil dev.
+- Endpoints de prévia legados mantidos (os testes existentes não foram alterados).
+
+### Validação
+Testes novos: `EmailRenderPipelineDDTTest`, `EmailSampleScenarioCatalogDDTTest` (auditoria de todos
+os tipos × cenários), `EmailPreviewServiceDDTTest`, `EmailPreviewControllerTest`,
+`EmailPreviewPanel.test.tsx`, `loadingMode.test.ts`.
+
+### Lição
+**Prévia só é confiável se usar exatamente o código do envio** — duplicar a montagem gera
+divergência silenciosa. Dados simulados precisam cobrir todos os placeholders e ter um teste que
+audite todos os tipos (novos placeholders quebram o teste em vez de aparecerem crus para o cliente).
+Requisições disparadas enquanto o usuário digita devem usar `backgroundRequest: true`.
+**Ambiente:** o `node_modules` do dashboard instalado pelo Windows traz só o binário
+`@unrs/resolver-binding-win32-x64-msvc`; o Jest 30 então falha no WSL com "Preset ts-jest not
+found". Rode o Jest no mesmo sistema em que o `npm ci` foi feito.

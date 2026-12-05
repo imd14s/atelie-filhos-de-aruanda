@@ -82,9 +82,19 @@ sequenceDiagram
 | POST | `/api/marketing/email-templates` | Criar template |
 | PUT | `/api/marketing/email-templates/{id}` | Atualizar template |
 | DELETE | `/api/marketing/email-templates/{id}` | Remover template |
-| GET | `/api/marketing/email-templates/{id}/preview` | Preview completo com layout visual |
+| GET | `/api/marketing/email-templates/{id}/preview` | (legado) Preview da versão **salva**; substitui só os query params enviados, sem dados simulados |
 | GET | `/api/marketing/email-templates/default-html/{type}` | HTML padrão para criação de template |
-| POST | `/api/marketing/email-templates/preview-draft` | Preview de rascunho (não salvo) com contexto mock + signature opcional |
+| POST | `/api/marketing/email-templates/preview-draft` | (legado) Preview de rascunho **sem** substituição de placeholders + signature opcional |
+
+### Prévia fiel e envio de teste (`/api/marketing/email-preview`) - ADMIN/EMPLOYEE
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/scenarios/{type}` | Cenários de dados simulados do tipo (`[{id, label}]`) |
+| POST | `/render` | Renderiza o template **em edição** (`{automationType, subject, content, signatureId, scenarioId}`) com o cenário → `{subject, html, preheader, unfilledPlaceholders, sizeBytes}` |
+| POST | `/send-test` | Mesmo corpo; envia **somente para o e-mail do usuário logado** com assunto `[TESTE] …` → `{recipient, subject}`. Bloqueio de 30s por usuário (422) |
+
+O painel usa apenas estes endpoints (`EmailPreviewPanel`); os de prévia legados ficam por compatibilidade.
 
 ### Email Signatures (`/api/marketing/signatures`) - ADMIN/EMPLOYEE
 
@@ -195,6 +205,9 @@ sequenceDiagram
 | `EmailQueueService` | Gestão da fila de emails |
 | `EmailConfigService` | Configuração SMTP/API |
 | `EmailTemplateRenderer` | Geração de HTML do card com identidade visual |
+| `EmailRenderPipeline` | **Caminho único** de montagem do e-mail final (substituição, assinatura/logo, descadastro com token, preheader, layout). Usado pelo envio real (`EmailService.sendEmail`) e pela prévia |
+| `EmailSampleScenarioCatalog` | Cenários de dados simulados por tipo de automação (produtos ativos reais nos itens de pedido) |
+| `EmailPreviewService` | Prévia fiel e envio de teste ao próprio admin (bloqueio de 30s) |
 | `NewsletterService` | Gestão de assinantes |
 | `AbandonedCartService` | Configuração e recuperação de carrinhos |
 | `AbandonedCartScheduler` | Job agendado de verificação |
@@ -514,12 +527,57 @@ O sistema implementa descadastro via **HMAC-SHA256** com validade de 365 dias:
 
 ### 11. Preheader (Preview Text)
 
-**Regra:** O `renderLayout()` extrai o `preheaderText` do primeiro parâmetro (body HTML) automaticamente:
-1. Se o body contiver um `<span id="preheader"`, usa o texto dele (limitado a 140 chars, sem tags HTML)
-2. Caso contrário, usa o texto puro do body (limitado a 140 chars)
-3. Se vazio, usa fallback vazio string
+**Regra:** `EmailRenderPipeline.extractPreheader(body)` gera o texto: remove tags e entidades HTML,
+normaliza espaços e corta em **120 caracteres** (+ `…`). Vazio quando o corpo não tem texto.
+O texto é passado ao 6º parâmetro de `renderLayout(...)`, que injeta o span oculto.
+A prévia do painel exibe esse texto abaixo do assunto ("Como aparece na caixa de entrada").
 
-Implementado como overload `renderLayout(body, bgColor, signature, dynamicConfig, preheaderText)` — o 6º parâmetro `preheaderText` injeta o hidden span duplicado com `mso-hide: all; display: none;`.
+### 11.1 Prévia fiel, dados simulados e envio de teste
+
+**Fidelidade:** prévia e envio real usam o mesmo `EmailRenderPipeline` — o HTML exibido é o
+HTML entregue (teste `FID01` em `EmailRenderPipelineDDTTest`). A prévia renderiza o conteúdo
+**em edição** (não precisa salvar) e mostra o **assunto final**.
+
+**Cenários (`EmailSampleScenarioCatalog`):**
+
+| Cenário | Tipos | Conteúdo |
+|---------|-------|----------|
+| `default` | todos | Valores realistas para todos os placeholders; pedidos com 2 itens |
+| `large_order` | pedidos (`*ORDER*`, `PAYMENT_REJECTED`) | 10 itens, cupom 10%, frete, cartão em 3x |
+| `with_tracking` | pedidos | Link de rastreio da transportadora |
+| `long_name` | todos | Nome longo com acentos (teste de quebra de layout) |
+| `malicious` | todos | `<script>`/link em campos digitados pelo cliente — deve aparecer escapado |
+
+- Itens de pedido usam **produtos ativos reais** (`ProductGateway.findByActiveTrue`) com imagem
+  absoluta (`BACKEND_URL` + caminho); catálogo vazio → produtos de exemplo. `order_items` é gerado
+  pelos builders reais (`buildCustomerItemsHtml` / `buildStaffItemsTable` para `STAFF_*`).
+- Auditoria automática: todo `AutomationType` × cenário renderiza o corpo padrão sem placeholder
+  pendente e sem `data:image` (`EmailSampleScenarioCatalogDDTTest`, `AUD`). Novo placeholder em
+  `renderBody` exige valor no catálogo.
+- `unfilledPlaceholders`: campos sem valor no cenário; o painel avisa ("aparecerão assim para o cliente").
+- `sizeBytes`: o painel avisa acima de 102KB (Gmail corta a mensagem).
+
+**Painel (`EmailPreviewPanel`):** prévia ao vivo (debounce 800ms, requisição em segundo plano —
+`backgroundRequest: true` não mostra o overlay global), seletor de cenário, largura Computador
+(700px) / Celular (375px), altura automática, iframe `sandbox="allow-same-origin"` (sem scripts),
+botão "Enviar teste para meu e-mail".
+
+**Envio de teste:** só para o e-mail do usuário autenticado (nunca outro destinatário), assunto
+`[TESTE] …`, envio direto (sem fila, sem checagem de duplicata), 1 envio a cada 30s por usuário;
+falha no SMTP não consome o bloqueio.
+
+### 11.2 Caixa de e-mails local (dev) — Mailpit
+
+No perfil `dev`, `app.mail.override.host/port` (`application-dev.yml`, padrão `localhost:1025`,
+`MAIL_OVERRIDE_HOST=mailpit` dentro do compose) substitui o SMTP do banco: **todo e-mail de dev é
+capturado localmente e nunca chega a destinatários reais**. Produção não define a propriedade.
+
+```bash
+docker compose -f docker-compose.local.yml up -d mailpit   # sobe só a caixa local
+# Interface: http://localhost:8025 — HTML Check (compatibilidade Gmail/Outlook), links, visão celular
+```
+
+Fluxo de auditoria: editar template no painel → "Enviar teste para meu e-mail" → abrir o Mailpit.
 
 ### 12. Footer com Suporte
 
@@ -546,6 +604,8 @@ O template `PRODUCT_PRICE_DROP` (`priceDropBody`) exibe:
 
 - Endpoints de administração de marketing protegidos por role ADMIN/EMPLOYEE
 - Newsletter unsubscribe público via token (proteção contra remoção em massa)
+- Envio de teste (`/api/marketing/email-preview/send-test`): ADMIN/EMPLOYEE, destinatário fixo = usuário logado (ignora qualquer destinatário no corpo), bloqueio de 30s
+- Prévia em iframe sem `allow-scripts`
 - Valores de placeholder escapados no corpo do e-mail (anti HTML injection/phishing); campos da
   assinatura escapados em `EmailSignatureService.generateHtml` (teste `SIG01`)
 - Email settings GET é público (para configuração do frontend), POST é autenticado
