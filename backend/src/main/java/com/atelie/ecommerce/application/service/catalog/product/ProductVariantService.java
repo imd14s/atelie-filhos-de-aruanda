@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
 import com.atelie.ecommerce.application.dto.catalog.product.UpdateVariantRequest;
+import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.ConflictException;
@@ -44,6 +45,9 @@ public class ProductVariantService {
 	private final SecurityValidator securityValidator;
 	private final MediaCleanupRegistrar mediaCleanupRegistrar;
 	private final VariantSlugGenerator slugGenerator;
+	private final InventoryService inventoryService;
+
+	private static final String STOCK_SOURCE = "ProductVariantService";
 
 	/**
 	 * Cria uma nova variante para um produto existente. Gera SKU e GTIN
@@ -109,6 +113,9 @@ public class ProductVariantService {
 		variant.setSlug(slugGenerator.generate(variant.getTitle(), request.color(), request.size(), null, null));
 
 		ProductVariantEntity saved = variantRepository.save(variant);
+
+		// Estoque inicial entra no histórico para manter a auditoria íntegra
+		inventoryService.recordStockAdjustment(saved.getId(), 0, stock, STOCK_SOURCE);
 
 		// Sincroniza mídia se fornecida na criação
 		if (request.media() != null && !request.media().isEmpty()) {
@@ -188,7 +195,9 @@ public class ProductVariantService {
       variant.setOriginalPrice(request.originalPrice());
     }
     if (request.stock() != null) {
+      int previousStock = variant.getStock() != null ? variant.getStock() : 0;
       variant.setStock(request.stock());
+      inventoryService.recordStockAdjustment(variantId, previousStock, request.stock(), STOCK_SOURCE);
     }
     if (request.weight() != null) {
       variant.setWeight(request.weight());
