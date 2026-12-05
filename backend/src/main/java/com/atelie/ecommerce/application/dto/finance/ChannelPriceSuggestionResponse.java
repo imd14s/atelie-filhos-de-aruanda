@@ -15,10 +15,11 @@ import com.atelie.ecommerce.domain.finance.model.ChannelPriceSuggestion;
  * @param suggestedPrice        preço de venda sugerido para o canal
  * @param netRevenue            valor recebido após as taxas do canal
  * @param effectiveMarginPercent margem efetiva sobre o preço após as taxas do canal
+ * @param profit                lucro em reais preservado (igual ao preço base do site)
  */
 public record ChannelPriceSuggestionResponse(UUID channelId, String channelName, BigDecimal percentFees,
 		BigDecimal fixedFees, BigDecimal suggestedPrice, BigDecimal netRevenue,
-		BigDecimal effectiveMarginPercent) {
+		BigDecimal effectiveMarginPercent, BigDecimal profit) {
 
 	/**
 	 * Converte o modelo de domínio para o DTO de resposta.
@@ -29,6 +30,6 @@ public record ChannelPriceSuggestionResponse(UUID channelId, String channelName,
 	public static ChannelPriceSuggestionResponse from(ChannelPriceSuggestion suggestion) {
 		return new ChannelPriceSuggestionResponse(suggestion.channelId(), suggestion.channelName(),
 				suggestion.percentFees(), suggestion.fixedFees(), suggestion.suggestedPrice(),
-				suggestion.netRevenue(), suggestion.effectiveMarginPercent());
+				suggestion.netRevenue(), suggestion.effectiveMarginPercent(), suggestion.profit());
 	}
 }

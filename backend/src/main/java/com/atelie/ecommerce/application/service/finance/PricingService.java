@@ -197,7 +197,7 @@ public class PricingService {
 
 		PricingRecipe priced = recipe.withPricing(summary.productionCostTotal(), summary.suggestedPrice(),
 				suggestions);
-		return PricingRecipeResponse.from(priced, settings, summary.variableRateTotal());
+		return PricingRecipeResponse.from(priced, settings, summary.variableRateTotal(), summary.profit());
 	}
 
 	/**

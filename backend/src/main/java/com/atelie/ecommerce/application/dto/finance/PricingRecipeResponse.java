@@ -25,6 +25,7 @@ import com.atelie.ecommerce.domain.finance.model.PricingSettings;
  * @param siteCost           custo fixo do site aplicado por venda
  * @param variableRateTotal  soma das taxas aplicadas (margem + empresa)
  * @param suggestedPrice     preço de venda base sugerido
+ * @param profit             lucro desejado em reais preservado nos canais
  * @param context            taxas da empresa aplicadas no cálculo
  * @param channelSuggestions sugestão de preço para cada canal de venda ativo
  * @param updatedAt          última atualização (nula em simulações)
@@ -32,20 +33,21 @@ import com.atelie.ecommerce.domain.finance.model.PricingSettings;
 public record PricingRecipeResponse(UUID id, String name, UUID productVariantId, BigDecimal marginPercent,
 		BigDecimal laborCost, BigDecimal fixedCost, BigDecimal packagingCost, String notes,
 		List<PricingRecipeItemResponse> items, BigDecimal suppliesCost, BigDecimal productionCostTotal,
-		BigDecimal siteCost, BigDecimal variableRateTotal, BigDecimal suggestedPrice,
+		BigDecimal siteCost, BigDecimal variableRateTotal, BigDecimal suggestedPrice, BigDecimal profit,
 		PricingContextResponse context, List<ChannelPriceSuggestionResponse> channelSuggestions,
 		OffsetDateTime updatedAt) {
 
 	/**
 	 * Converte o modelo de domínio calculado para o DTO de resposta.
 	 *
-	 * @param recipe           modelo de domínio com os valores calculados
-	 * @param settings         taxas da empresa vigentes
+	 * @param recipe            modelo de domínio com os valores calculados
+	 * @param settings          taxas da empresa vigentes
 	 * @param variableRateTotal soma das taxas aplicadas no cálculo
+	 * @param profit            lucro desejado em reais preservado nos canais
 	 * @return resposta pronta para serialização
 	 */
 	public static PricingRecipeResponse from(PricingRecipe recipe, PricingSettings settings,
-			BigDecimal variableRateTotal) {
+			BigDecimal variableRateTotal, BigDecimal profit) {
 		List<PricingRecipeItemResponse> itemResponses = recipe.items().stream()
 				.map(PricingRecipeItemResponse::from)
 				.toList();
@@ -55,7 +57,7 @@ public record PricingRecipeResponse(UUID id, String name, UUID productVariantId,
 		return new PricingRecipeResponse(recipe.id(), recipe.name(), recipe.productVariantId(),
 				recipe.marginPercent(), recipe.laborCost(), recipe.fixedCost(), recipe.packagingCost(),
 				recipe.notes(), itemResponses, recipe.suppliesCost(), recipe.productionCostTotal(),
-				settings.siteCost(), variableRateTotal, recipe.suggestedPrice(),
+				settings.siteCost(), variableRateTotal, recipe.suggestedPrice(), profit,
 				PricingContextResponse.from(settings), suggestionResponses, recipe.updatedAt());
 	}
 }
