@@ -2,6 +2,7 @@ import axios, { AxiosError } from 'axios';
 import type { InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 import { loadingControl } from '../context/LoadingContext';
 import { isAuthFlowEndpoint } from './authFlowEndpoints';
+import { shouldShowBlockingOverlay } from './loadingMode';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -18,7 +19,8 @@ export const api = axios.create({
 /**
  * Request interceptor.
  * Starts the loading indicator for all requests.
- * Write operations (POST, PUT, DELETE, PATCH) show a global overlay.
+ * Write operations (POST, PUT, DELETE, PATCH) show a global overlay, unless the
+ * request sets `backgroundRequest: true` (see loadingMode.ts).
  * Read operations (GET) show only a progress bar.
  */
 api.interceptors.request.use(
@@ -29,8 +31,7 @@ api.interceptors.request.use(
       }
     }
 
-    const isWriteOperation = ['post', 'put', 'delete', 'patch'].includes(config.method?.toLowerCase() || '');
-    loadingControl.start(isWriteOperation);
+    loadingControl.start(shouldShowBlockingOverlay(config.method, config.backgroundRequest));
     return config;
   },
   (error) => {
