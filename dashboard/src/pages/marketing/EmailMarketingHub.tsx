@@ -218,15 +218,9 @@ const [smtpConfig, setSmtpConfig] = useState<SMTPConfig>({
 });
     const [isSavingSMTP, setIsSavingSMTP] = useState(false);
 
-    // --- State: Template Preview ---
+    // --- State: Template Preview (faithful preview rendered by EmailPreviewPanel) ---
     const [showPreview, setShowPreview] = useState(false);
-    const [previewHtml, setPreviewHtml] = useState<string>('');
-    const [isLoadingPreview, setIsLoadingPreview] = useState(false);
-
-    // --- State: New Template Preview ---
     const [showNewPreview, setShowNewPreview] = useState(false);
-    const [newPreviewHtml, setNewPreviewHtml] = useState<string>('');
-    const [isLoadingNewPreview, setIsLoadingNewPreview] = useState(false);
 
     // --- Utils ---
     const formatPhone = (value: string) => {
@@ -389,53 +383,6 @@ const templatesContent = templatesRes.data.content || [];
             setIsLoadingDefaultContent(false);
         }
     };
-
-    const loadPreview = async () => {
-        if (!editingTemplate) return;
-        setIsLoadingPreview(true);
-        setShowPreview(true);
-        try {
-            const response = await api.get(`/marketing/email-templates/${editingTemplate.id}/preview`, {
-                responseType: 'text'
-            });
-            setPreviewHtml(response.data);
-        } catch (error) {
-            console.error('Error loading preview:', error);
-            alert('Erro ao carregar preview.');
-            setShowPreview(false);
-        } finally {
-            setIsLoadingPreview(false);
-        }
-    };
-
-    const loadNewPreview = async () => {
-        if (!newTemplate.automationType) {
-            alert('Selecione um Tipo de Automação primeiro');
-            return;
-        }
-        setIsLoadingNewPreview(true);
-        setShowNewPreview(true);
-        try {
-            const response = await api.post(
-                '/marketing/email-templates/preview-draft',
-                {
-                    automationType: newTemplate.automationType,
-                    content: newTemplate.content,
-                    signatureId: newTemplate.signatureId,
-                },
-                { responseType: 'text' },
-            );
-            setNewPreviewHtml(response.data);
-        } catch (error) {
-            console.error('Error loading new preview:', error);
-            alert('Erro ao carregar preview');
-            setShowNewPreview(false);
-        } finally {
-            setIsLoadingNewPreview(false);
-        }
-    };
-
-
 
     const handleCreateTemplate = async (event: React.FormEvent) => {
         event.preventDefault();
@@ -833,12 +780,6 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
         return () => clearInterval(interval);
     }, [activeTab, loadAnalytics]);
 
-    useEffect(() => {
-        if (showPreview && editingTemplate) {
-            loadPreview();
-        }
-    }, [editingTemplate?.id, showPreview]); // eslint-disable-line react-hooks/exhaustive-deps
-
     // --- RENDERS ---
 
     const renderAnalytics = () => (
@@ -1117,25 +1058,21 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                             <div className="flex gap-2">
                                                 <button
                                                     type="button"
-                                                    onClick={() => showNewPreview ? setShowNewPreview(false) : loadNewPreview()}
-                                                    disabled={isLoadingNewPreview}
-                                                    className="text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-lg flex items-center gap-1 transition disabled:opacity-50"
+                                                    onClick={() => setShowNewPreview(previous => !previous)}
+                                                    className="text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-lg flex items-center gap-1 transition"
                                                 >
-                                                    {isLoadingNewPreview ? (
-                                                        <div className="w-3 h-3 border border-indigo-300 border-t-indigo-600 rounded-full animate-spin" />
-                                                    ) : (
-                                                        <Eye size={12} />
-                                                    )}
-                                                    {showNewPreview ? 'Ocultar Preview' : 'Preview'}
+                                                    <Eye size={12} />
+                                                    {showNewPreview ? 'Ocultar prévia' : 'Ver prévia'}
                                                 </button>
                                             </div>
                                         </div>
                                         {showNewPreview && (
                                             <EmailPreviewPanel
-                                                html={newPreviewHtml}
-                                                isLoading={isLoadingNewPreview}
+                                                automationType={newTemplate.automationType || null}
+                                                subject={newTemplate.subject}
+                                                content={newTemplate.content}
+                                                signatureId={newTemplate.signatureId}
                                                 onClose={() => setShowNewPreview(false)}
-                                                onRefresh={loadNewPreview}
                                             />
                                         )}
                                         <div className="min-h-[400px] border rounded-2xl overflow-hidden bg-white">
@@ -1208,24 +1145,21 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         <div className="flex justify-between items-center">
                                             <label className="text-[10px] font-bold text-gray-400 uppercase">Preview</label>
                                             <button
-                                                onClick={() => showPreview ? setShowPreview(false) : loadPreview()}
-                                                disabled={isLoadingPreview}
-                                                className="flex items-center gap-1 px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition disabled:opacity-50"
+                                                type="button"
+                                                onClick={() => setShowPreview(previous => !previous)}
+                                                className="flex items-center gap-1 px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition"
                                             >
-                                                {isLoadingPreview ? (
-                                                    <div className="w-3 h-3 border border-indigo-300 border-t-indigo-600 rounded-full animate-spin" />
-                                                ) : (
-                                                    <Eye className="w-3 h-3" />
-                                                )}
-                                                {showPreview ? 'Ocultar Preview' : 'Ver como Cliente'}
+                                                <Eye className="w-3 h-3" />
+                                                {showPreview ? 'Ocultar prévia' : 'Ver como cliente'}
                                             </button>
                                         </div>
                                         {showPreview && (
                                             <EmailPreviewPanel
-                                                html={previewHtml}
-                                                isLoading={isLoadingPreview}
+                                                automationType={editingTemplate.automationType || null}
+                                                subject={editingTemplate.subject}
+                                                content={editingTemplate.content}
+                                                signatureId={editingTemplate.signatureId}
                                                 onClose={() => setShowPreview(false)}
-                                                onRefresh={loadPreview}
                                             />
                                         )}
                                     </div>
