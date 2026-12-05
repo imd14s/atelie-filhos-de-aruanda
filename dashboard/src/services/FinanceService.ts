@@ -115,11 +115,12 @@ export const FinanceService = {
    * Obtém o resumo financeiro consolidado (hoje, mês, período atual e anterior).
    *
    * @param period janela de análise ('7d', '30d' ou '90d')
+   * @param originId origem exata para recortar todos os indicadores, ou nula
    * @returns resumo financeiro completo retornado pela API
    */
-  getSummary: async (period: FinancePeriod = '30d'): Promise<FinanceSummary> => {
+  getSummary: async (period: FinancePeriod = '30d', originId?: string): Promise<FinanceSummary> => {
     const { data } = await api.get<FinanceSummary>('/admin/finance/summary', {
-      params: { period }
+      params: { period, originId }
     });
     return data;
   },

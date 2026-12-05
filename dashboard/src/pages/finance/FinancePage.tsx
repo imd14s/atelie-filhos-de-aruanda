@@ -129,8 +129,11 @@ export function FinancePage() {
         originId: originFilter || undefined,
         q: searchFilter.trim() || undefined
       };
+      const summaryRequest = originFilter
+        ? FinanceService.getSummary(period, originFilter)
+        : FinanceService.getSummary(period);
       const [summaryData, salesData, expensesData, originsData, settingsData] = await Promise.all([
-        FinanceService.getSummary(period),
+        summaryRequest,
         FinanceService.listSales({ ...listQuery, page: salesPageNumber, size: 10 }),
         FinanceService.listExpenses({ ...listQuery, page: expensesPageNumber, size: 10 }),
         FinanceService.listOrigins(),

@@ -204,7 +204,24 @@ describe('FinancePage', () => {
     });
   });
 
-  it('T04: renderiza valores zerados e estado vazio sem quebrar', async () => {
+  it('T04: refaz o resumo e as listas ao filtrar por origem', async () => {
+    renderFinancePage();
+    await screen.findByText('VGV Total (30d)');
+
+    fireEvent.change(screen.getByLabelText('Filtrar por origem'), { target: { value: 'origin-feira' } });
+
+    await waitFor(() => {
+      expect(mockedFinanceService.getSummary).toHaveBeenCalledWith('30d', 'origin-feira');
+      expect(mockedFinanceService.listSales).toHaveBeenCalledWith(
+        expect.objectContaining({ originId: 'origin-feira' })
+      );
+      expect(mockedFinanceService.listExpenses).toHaveBeenCalledWith(
+        expect.objectContaining({ originId: 'origin-feira' })
+      );
+    });
+  });
+
+  it('T05: renderiza valores zerados e estado vazio sem quebrar', async () => {
     mockedFinanceService.getSummary.mockResolvedValue(emptySummary);
     mockedFinanceService.listSales.mockResolvedValue({
       content: [],
@@ -231,7 +248,7 @@ describe('FinancePage', () => {
     expect(screen.getByText('Nenhuma venda manual encontrada com os filtros atuais.')).toBeInTheDocument();
   });
 
-  it('T05: exibe mensagem de erro e permite tentar novamente quando a API falha', async () => {
+  it('T06: exibe mensagem de erro e permite tentar novamente quando a API falha', async () => {
     mockedFinanceService.getSummary.mockRejectedValueOnce(new Error('Falha de rede'));
 
     renderFinancePage();
