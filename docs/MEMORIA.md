@@ -4,6 +4,52 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Preço por canal preservando o mesmo lucro em reais (2026-12-04)
+
+### Problema Identificado
+O preço sugerido de cada canal preservava a **margem percentual** da ficha, não o lucro em reais. Como o preço do canal
+crescia para absorver a comissão, o lucro absoluto mudava conforme o canal e o painel não mostrava quanto a empresa
+realmente ganhava em reais. Além disso, o rótulo "margem de lucro" dava a entender que o percentual era o lucro final.
+
+### Causa Raiz
+A fórmula antiga somava a margem tanto no denominador (`preçoCanal = custo ÷ (1 − margem − taxas...)`) quanto
+implicitamente no preço, e o DTO não expunha o lucro. O resultado era matematicamente diferente do preço base sempre que
+o canal cobrava comissão, e a margem exibida não refletia o ganho real.
+
+### Correção
+- O preço base permanece igual à planilha: `preçoBase = (custoProdução + custoSite) ÷ (1 − margem − impostos − pagamento − perda)`.
+- O lucro desejado passa a ser calculado em reais: `lucroBase = preçoBaseExato × margem` (2 casas para exibição).
+- O preço do canal move o lucro para o numerador e remove a margem do denominador:
+  `preçoCanal = (custoProdução + custoSite + taxasFixasCanal + lucroBase) ÷ (1 − impostos − pagamento − perda − percentuaisCanal)`.
+- Canal sem taxas reproduz exatamente o preço base; com comissão, sobe apenas o necessário para manter o mesmo lucro.
+- `PricingSummaryResult`, `ChannelPriceSuggestion`, `PricingRecipeResponse` e `ChannelPriceSuggestionResponse` passaram a
+  expor `profit`; `PricingService` repassa o lucro base para a resposta.
+- Painel: `profit` em `PricingRecipe`/`ChannelPriceSuggestion`, lucro em reais nos cards e no modal de detalhes,
+  conferência da soma dos insumos, memória de cálculo por canal e rótulo "margem de contribuição (sobre o preço de venda)".
+- UX de cadastro: ficha nova e canal novo começam com uma linha em branco destacada; "Adicionar insumo" e "Adicionar taxa"
+  inserem no topo; linhas em branco são ignoradas ao salvar (evita salvar o primeiro insumo da lista por engano).
+
+### Oráculos validados
+- DDT (custo base 14,70; margem 50%; empresa 13%): preço base 39,73, lucro 19,86.
+  Canal 13% → 46,71 (recebe 40,64; margem resultante 0,4253); 20% + R$ 1,50 → 53,83 (recebe 41,56; 0,3691);
+  sem taxas → 39,73 (0,5000).
+- VELA MENINA (custo base 8,4064266667; margem 50%): base 22,72, lucro 11,36; Mercado Livre 15% → 27,45 (recebe 23,33;
+  margem resultante 0,4138).
+- Integração Sabonete: base 10,81 e lucro 5,41; canal 13% → 12,71 (recebe 11,06).
+
+### Validação
+- Backend: `mvn test -Dtest="PricingCalculationDDTTest,ChannelPricingDDTTest,StockAndPricingIntegrationTest"` — 24 testes,
+  0 falhas.
+- Dashboard: `npm run typecheck`, `npm run lint` e os novos `RecipeEditor.test.tsx` + `RecipeDetailsModal.test.tsx` verdes.
+
+### Lição Aprendida
+Margem percentual e lucro absoluto são alvos diferentes. Quando o preço muda por causa de uma taxa externa, preservar o
+percentual faz o lucro em reais variar; preservar o lucro em reais é o que mantém a empresa indiferente ao canal. A regra
+correta é tirar a margem do denominador e somar o lucro desejado no numerador — assim um canal sem taxas devolve
+exatamente o preço base, o que serve de teste invariante do cálculo.
+
+---
+
 ## Feature - Precificação enxuta com taxas da empresa e canais de venda (2026-12-03)
 
 ### Problema Identificado

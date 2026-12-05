@@ -193,6 +193,7 @@ POST /api/admin/finance/recipes/simulate
   "siteCost": 1.20,
   "variableRateTotal": 0.63,
   "suggestedPrice": 47.08,
+  "profit": 23.54,
   "context": {
     "defaultMarginPercent": 0.50,
     "taxPercent": 0.05,
@@ -206,15 +207,16 @@ POST /api/admin/finance/recipes/simulate
       "channelName": "Mercado Livre",
       "percentFees": 0.13,
       "fixedFees": 0.00,
-      "suggestedPrice": 72.58,
-      "netRevenue": 63.14,
-      "effectiveMarginPercent": 0.50
+      "suggestedPrice": 55.35,
+      "netRevenue": 48.15,
+      "effectiveMarginPercent": 0.4253,
+      "profit": 23.54
     }
   ]
 }
 ```
 
-> O preço base usa as taxas da empresa (`pricing_settings`); o preço de cada canal soma as taxas cadastradas no canal. Canais inativos não aparecem em `channelSuggestions`.
+> O preço base usa as taxas da empresa (`pricing_settings`). O preço de cada canal preserva o **mesmo lucro em reais** do site: o lucro entra no numerador e o denominador desconta apenas impostos, taxa de pagamento, perda e percentuais do canal (a margem não é cobrada duas vezes). Canais inativos não aparecem em `channelSuggestions`.
 
 ### Erros esperados
 
@@ -230,10 +232,10 @@ POST /api/admin/finance/recipes/simulate
 
 ### Sucesso
 
-- `PricingCalculationDDTTest` reproduz os oráculos da planilha (custo unitário, custo de produção e preço base).
-- `ChannelPricingDDTTest` valida o preço por canal (13%, 20% + R$ 1,50 e canal sem taxas), o valor recebido, a margem líquida e o denominador inválido.
+- `PricingCalculationDDTTest` reproduz os oráculos da planilha (custo unitário, custo de produção, preço base e lucro em reais).
+- `ChannelPricingDDTTest` valida o preço por canal preservando o lucro (13%, 20% + R$ 1,50 e canal sem taxas), o valor recebido, o lucro preservado, a margem resultante e o denominador inválido.
 - `FinanceSummaryComparisonDDTTest` valida o comparativo com o período anterior e a margem do site.
-- `StockAndPricingIntegrationTest` exercita insumos, fichas, itens avulsos, movimentações, CRUD de canais, taxas da empresa, preço por canal, o 400 de denominador inválido e o RBAC.
+- `StockAndPricingIntegrationTest` exercita insumos, fichas, itens avulsos, movimentações, CRUD de canais, taxas da empresa, preço/lucro por canal, o 400 de denominador inválido e o RBAC.
 - `FinanceControllerIntegrationTest` valida o contrato financeiro e o bloqueio de roles inferiores.
 
 ### Falha

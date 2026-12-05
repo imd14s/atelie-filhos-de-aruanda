@@ -23,10 +23,11 @@ Objetivo de negócio: substituir a planilha `controle_de_estoque.xlsx` por uma f
 | Margem | Persistida como **fração** (0 a 1), exibida como percentual no painel |
 | Data do corte do site | `createdAt` do pedido pago (até existir campo próprio de pagamento) |
 | Fuso dos cortes | `America/Sao_Paulo` |
-| Conteúdo da ficha | **Somente custo de produção** + margem de lucro da ficha |
+| Conteúdo da ficha | **Somente custo de produção** + margem de contribuição desejada da ficha |
 | Taxas da empresa | Cadastro único (impostos, custo do site, taxa de pagamento, perda e margem padrão) |
 | Taxas por canal | Lista livre por canal (nome + tipo `%`/`R$` + valor); soma dos `%` entra na taxa variável do canal |
-| Margem de lucro | **Por ficha**, com o padrão vindo das configurações da empresa |
+| Margem de contribuição | **Por ficha**, com o padrão vindo das configurações da empresa; medida sobre o preço de venda |
+| Lucro por canal | O preço do canal **preserva o mesmo lucro em R$** do preço base do site |
 
 ## Arquitetura e Fluxo de Integração
 
@@ -266,7 +267,7 @@ sequenceDiagram
 
 ### 5. Ficha de precificação
 
-A ficha guarda **somente o custo de produção** do produto e a margem de lucro desejada:
+A ficha guarda **somente o custo de produção** do produto e a margem de contribuição desejada (sobre o preço de venda):
 
 ```
 custoProducao = Σ(quantidadeUsada × custoUnitárioInsumo)
@@ -276,16 +277,19 @@ taxaVariavelEmpresa = margemFicha + impostos + taxaPagamento + perda
 
 preçoBase = (custoProducao + custoSite) ÷ (1 − taxaVariavelEmpresa)
 
-taxaVariavelCanal = taxaVariavelEmpresa + Σ(percentuais do canal)
+lucroBase = preçoBaseExato × margemFicha        (2 casas para exibição)
 
-preçoCanal = (custoProducao + custoSite + Σ(taxas fixas do canal))
-             ÷ (1 − taxaVariavelCanal)
+taxasEmpresaSemMargem = impostos + taxaPagamento + perda
+
+preçoCanal = (custoProducao + custoSite + Σ(taxas fixas do canal) + lucroBase)
+             ÷ (1 − taxasEmpresaSemMargem − Σ(percentuais do canal))
 ```
 
-- `taxaVariavelEmpresa >= 1` ou `taxaVariavelCanal >= 1` (denominador ≤ 0) → **400 Bad Request** com mensagem clara.
-- Arredondamento `HALF_UP`, 2 casas.
-- A resposta expõe a composição (`suppliesCost`, `laborCost`, `fixedCost`, `packagingCost`, `productionCostTotal`, `siteCost`, `variableRateTotal`, `context`) e a lista `channelSuggestions` com preço sugerido, valor recebido e margem líquida de cada canal ativo.
-- A margem líquida do canal é medida **depois de todas as taxas** (da empresa e do canal), preservando a margem desejada da ficha.
+- `taxaVariavelEmpresa >= 1` ou `(taxasEmpresaSemMargem + percentuais do canal) >= 1` (denominador ≤ 0) → **400 Bad Request** com mensagem clara.
+- Arredondamento `HALF_UP`, 2 casas. O lucro do canal usa o preço base exato (sem arredondar o preço base) para não acumular diferença de centavos.
+- Canal sem taxas reproduz exatamente o preço base, porque o lucro em reais é o mesmo e o denominador é idêntico.
+- A resposta expõe a composição (`suppliesCost`, `laborCost`, `fixedCost`, `packagingCost`, `productionCostTotal`, `siteCost`, `variableRateTotal`, `profit`, `context`) e a lista `channelSuggestions` com preço sugerido, valor recebido, **lucro preservado** e margem resultante de cada canal ativo.
+- A margem resultante do canal é medida **depois de todas as taxas** (da empresa e do canal); ela cai quando o canal cobra comissão, mas o lucro em reais permanece igual ao do site.
 
 ### 6. Taxas da empresa
 
@@ -305,8 +309,8 @@ preçoCanal = (custoProducao + custoSite + Σ(taxas fixas do canal))
 - Lista livre de taxas: descrição + tipo (`PERCENT` ou `FIXED`) + valor.
 - Percentuais entre 0% e 100%; valores fixos ≥ 0; taxa percentual exige percentual e taxa fixa exige valor.
 - Nome do canal único (case-insensitive); canais inativos não entram nas sugestões de preço.
-- Os percentuais do canal somam-se à taxa variável; as taxas fixas somam-se ao custo por venda.
-- Canal sem taxas cadastradas repete o preço base da ficha.
+- Os percentuais do canal somam-se às taxas da empresa **sem a margem** (a margem vira lucro em R$ no numerador); as taxas fixas somam-se ao custo por venda.
+- Canal sem taxas cadastradas repete o preço base da ficha, mantendo o mesmo lucro em reais.
 
 ### 8. Estoque avulso
 
@@ -357,11 +361,13 @@ preçoCanal = (custoProducao + custoSite + Σ(taxas fixas do canal))
 | Suíte | Cobertura |
 |-------|-----------|
 | `FinanceSummaryComparisonDDTTest` | Comparativo com período anterior, margem do site e recortes |
-| `PricingCalculationDDTTest` | Custo unitário, custo de produção e preço base com oráculos da planilha (SABONETE 21,75; VELAS RITUALÍSTICAS 22,72; VELAS AROMÁTICAS 36,73; ESCALDA-PÉ 24,76) |
-| `ChannelPricingDDTTest` | Preço por canal (13%, 20% + R$ 1,50, sem taxas), valor recebido, margem líquida e denominador inválido |
+| `PricingCalculationDDTTest` | Custo unitário, custo de produção, preço base e lucro em reais com oráculos da planilha (SABONETE 21,75; VELAS RITUALÍSTICAS 22,72; VELAS AROMÁTICAS 36,73; ESCALDA-PÉ 24,76) |
+| `ChannelPricingDDTTest` | Preço por canal preservando o lucro (13%, 20% + R$ 1,50, sem taxas), valor recebido, lucro preservado, margem resultante e denominador inválido |
 | `FinanceControllerIntegrationTest` | Contrato dos endpoints financeiros e RBAC |
-| `StockAndPricingIntegrationTest` | Insumos, fichas, estoque avulso, movimentações, CRUD de canais, taxas da empresa, preço por canal e RBAC |
+| `StockAndPricingIntegrationTest` | Insumos, fichas, estoque avulso, movimentações, CRUD de canais, taxas da empresa, preço/lucro por canal e RBAC |
 | `FinancePage.test.tsx` | Abas, filtros, período, estados vazio/erro e comparativo |
+| `RecipeEditor.test.tsx` | Insumo novo em branco no topo com seleção consciente, simulação e lucro em reais |
+| `RecipeDetailsModal.test.tsx` | Lucro preservado, conferência dos insumos e memória de cálculo por canal |
 
 ## Variáveis de Ambiente
 
