@@ -17,6 +17,7 @@ import com.atelie.ecommerce.application.dto.marketing.EmailPreviewResponse;
 import com.atelie.ecommerce.application.dto.marketing.EmailPreviewScenarioResponse;
 import com.atelie.ecommerce.application.dto.marketing.EmailTestSendResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.marketing.EmailPreviewDraft;
 import com.atelie.ecommerce.application.service.marketing.EmailPreviewService;
 import com.atelie.ecommerce.application.service.marketing.RenderedEmail;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
@@ -62,7 +63,7 @@ public class EmailPreviewController {
     @PostMapping("/render")
     public EmailPreviewResponse render(@Validated @RequestBody final EmailPreviewRequest request,
             @AuthenticationPrincipal final UserPrincipal principal) {
-        return EmailPreviewResponse.fromRendered(previewService.preview(request, principal.getEmail()));
+        return EmailPreviewResponse.fromRendered(previewService.preview(toDraft(request), principal.getEmail()));
     }
 
     /**
@@ -75,7 +76,18 @@ public class EmailPreviewController {
     @PostMapping("/send-test")
     public EmailTestSendResponse sendTest(@Validated @RequestBody final EmailPreviewRequest request,
             @AuthenticationPrincipal final UserPrincipal principal) {
-        RenderedEmail sent = previewService.sendTest(request, principal.getEmail());
+        RenderedEmail sent = previewService.sendTest(toDraft(request), principal.getEmail());
         return new EmailTestSendResponse(principal.getEmail(), sent.subject());
+    }
+
+    /**
+     * Converts the validated HTTP request into the service-side draft.
+     *
+     * @param request validated request body
+     * @return draft consumed by the preview service
+     */
+    private EmailPreviewDraft toDraft(final EmailPreviewRequest request) {
+        return new EmailPreviewDraft(request.automationType(), request.subject(), request.content(),
+                request.signatureId(), request.scenarioId());
     }
 }

@@ -22,7 +22,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.atelie.ecommerce.application.dto.marketing.EmailPreviewRequest;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 
@@ -43,7 +42,7 @@ class EmailPreviewServiceDDTTest {
 
     private EmailPreviewService previewService;
 
-    private final EmailPreviewRequest request = new EmailPreviewRequest(
+    private final EmailPreviewDraft request = new EmailPreviewDraft(
             AutomationType.ORDER_CONFIRM, "Pedido {{{order_id}}}", "<p>{{{customer_name}}}</p>", null, "large_order");
 
     private final Map<String, Object> context = Map.of("order_id", "AFA-1", "customer_name", "Maria");
@@ -73,7 +72,7 @@ class EmailPreviewServiceDDTTest {
     @Test
     @DisplayName("PRV02: assunto nulo vira vazio, sem quebrar a prévia")
     void preview_NullSubject() {
-        EmailPreviewRequest noSubject = new EmailPreviewRequest(null, null, "<p>x</p>", null, null);
+        EmailPreviewDraft noSubject = new EmailPreviewDraft(null, null, "<p>x</p>", null, null);
         when(catalog.buildContext(null, null)).thenReturn(Map.of());
         RenderedEmail rendered = new RenderedEmail("", "<html></html>", "x", "u", List.of(), 13);
         when(pipeline.render("", "<p>x</p>", Map.of(), null, ADMIN_EMAIL)).thenReturn(rendered);

@@ -32,8 +32,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.atelie.ecommerce.EcommerceApplication;
 import com.atelie.ecommerce.TestConstants;
-import com.atelie.ecommerce.application.dto.marketing.EmailPreviewRequest;
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.marketing.EmailPreviewDraft;
 import com.atelie.ecommerce.application.service.marketing.EmailPreviewService;
 import com.atelie.ecommerce.application.service.marketing.EmailSampleScenarioCatalog;
 import com.atelie.ecommerce.application.service.marketing.RenderedEmail;
@@ -123,7 +123,7 @@ class EmailPreviewControllerTest {
     @Test
     @DisplayName("RND: render devolve assunto, html, preheader e pendências")
     void render_ReturnsRenderedEmail() throws Exception {
-        when(previewService.preview(any(EmailPreviewRequest.class), eq("admin@test.com")))
+        when(previewService.preview(any(EmailPreviewDraft.class), eq("admin@test.com")))
                 .thenReturn(sampleRendered());
 
         mockMvc.perform(post(BASE + "/render").with(user(adminPrincipal))
@@ -139,7 +139,7 @@ class EmailPreviewControllerTest {
     @Test
     @DisplayName("TST01: send-test envia só para o e-mail do usuário logado (ignora destinatário do corpo)")
     void sendTest_UsesAuthenticatedEmailOnly() throws Exception {
-        when(previewService.sendTest(any(EmailPreviewRequest.class), eq("admin@test.com")))
+        when(previewService.sendTest(any(EmailPreviewDraft.class), eq("admin@test.com")))
                 .thenReturn(sampleRendered());
 
         mockMvc.perform(post(BASE + "/send-test").with(user(adminPrincipal))
@@ -147,8 +147,8 @@ class EmailPreviewControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.recipient").value("admin@test.com"));
 
-        verify(previewService).sendTest(any(EmailPreviewRequest.class), eq("admin@test.com"));
-        verify(previewService, never()).sendTest(any(EmailPreviewRequest.class), eq("vitima@example.com"));
+        verify(previewService).sendTest(any(EmailPreviewDraft.class), eq("admin@test.com"));
+        verify(previewService, never()).sendTest(any(EmailPreviewDraft.class), eq("vitima@example.com"));
     }
 
     @Test
