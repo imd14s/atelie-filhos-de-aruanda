@@ -32,4 +32,15 @@ public interface InventoryGateway {
      * @return Optional contendo a entidade criada se sucesso, ou empty se estoque insuficiente
      */
     Optional<InventoryMovementEntity> decrementStockWithValidation(UUID variantId, Integer quantity, String reason, String source);
+
+    /**
+     * Registra uma linha de histórico de movimentação sem alterar o saldo da variante.
+     *
+     * @param variantId ID da variante
+     * @param type Tipo de movimento (IN ou OUT)
+     * @param quantity Quantidade movimentada (positiva)
+     * @param reason Motivo da movimentação
+     * @param source Fonte da movimentação
+     */
+    void recordMovement(UUID variantId, MovementType type, Integer quantity, String reason, String source);
 }
