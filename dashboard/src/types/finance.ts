@@ -215,6 +215,7 @@ export interface ChannelPriceSuggestion {
   suggestedPrice: number;
   netRevenue: number;
   effectiveMarginPercent: number;
+  profit: number;
 }
 
 export interface PricingRecipe {
@@ -232,6 +233,7 @@ export interface PricingRecipe {
   siteCost: number;
   variableRateTotal: number;
   suggestedPrice: number;
+  profit: number;
   context: PricingContext;
   channelSuggestions: ChannelPriceSuggestion[];
   updatedAt: string | null;

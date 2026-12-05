@@ -202,7 +202,11 @@ export function PricingTab({
                   }
                 >
                   <MobileCardItem label="Custo de produção" value={formatCurrency(recipe.productionCostTotal)} />
-                  <MobileCardItem label="Margem desejada" value={formatPercent(recipe.marginPercent * 100)} />
+                  <MobileCardItem
+                    label="Margem de contribuição"
+                    value={formatPercent(recipe.marginPercent * 100)}
+                  />
+                  <MobileCardItem label="Lucro em reais" value={formatCurrency(recipe.profit)} />
                 </MobileCard>
               ))}
             </div>
@@ -215,6 +219,7 @@ export function PricingTab({
                     <th className="px-4 py-3 text-right">Insumos</th>
                     <th className="px-4 py-3 text-right">Custo de produção</th>
                     <th className="px-4 py-3 text-right">Margem</th>
+                    <th className="px-4 py-3 text-right">Lucro</th>
                     <th className="px-4 py-3 text-right">Preço sugerido</th>
                     <th className="px-4 py-3 text-right">Ações</th>
                   </tr>
@@ -241,6 +246,9 @@ export function PricingTab({
                       </td>
                       <td className="px-4 py-3 text-right text-gray-600">
                         {formatPercent(recipe.marginPercent * 100)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-medium text-emerald-700">
+                        {formatCurrency(recipe.profit)}
                       </td>
                       <td className="px-4 py-3 text-right font-bold text-indigo-700">
                         {formatCurrency(recipe.suggestedPrice)}

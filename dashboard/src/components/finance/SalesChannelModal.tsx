@@ -90,16 +90,19 @@ export function SalesChannelModal({ isOpen, onClose, initialChannel, onSaved }: 
     setName('');
     setActive(true);
     setNotes('');
-    setFees([]);
+    setFees([{ key: ++feeKeySequence, description: '', feeType: 'PERCENT', value: '' }]);
   }, [isOpen, initialChannel]);
 
   /**
-   * Adiciona uma linha de taxa em branco.
+   * Adiciona uma linha de taxa em branco no topo da lista.
+   *
+   * A linha começa vazia e destacada para o operador preencher conscientemente,
+   * e linhas não preenchidas são ignoradas ao salvar.
    */
   const handleAddFee = () => {
     setFees((current) => [
-      ...current,
-      { key: ++feeKeySequence, description: '', feeType: 'PERCENT', value: '' }
+      { key: ++feeKeySequence, description: '', feeType: 'PERCENT', value: '' },
+      ...current
     ]);
   };
 
@@ -145,11 +148,15 @@ export function SalesChannelModal({ isOpen, onClose, initialChannel, onSaved }: 
     const payloadFees = [];
     for (const channelFee of fees) {
       const description = channelFee.description.trim();
+      const rawValue = channelFee.value.trim();
+      if (!description && !rawValue) {
+        continue;
+      }
       if (!description) {
         setFormError('Descreva a taxa do canal.');
         return;
       }
-      const parsedValue = Number.parseFloat(channelFee.value.replace(',', '.'));
+      const parsedValue = Number.parseFloat(rawValue.replace(',', '.'));
       if (!Number.isFinite(parsedValue) || parsedValue < 0) {
         setFormError(`O valor da taxa "${description}" deve ser um número maior ou igual a zero.`);
         return;
@@ -163,7 +170,7 @@ export function SalesChannelModal({ isOpen, onClose, initialChannel, onSaved }: 
           ? {
               description,
               feeType: 'PERCENT' as const,
-              percent: percentInputToFraction(channelFee.value),
+              percent: percentInputToFraction(rawValue),
               amount: null
             }
           : { description, feeType: 'FIXED' as const, percent: null, amount: Number(parsedValue.toFixed(2)) }
@@ -238,52 +245,66 @@ export function SalesChannelModal({ isOpen, onClose, initialChannel, onSaved }: 
             </Button>
           </div>
 
+          <p className="text-xs text-gray-500">
+            A linha em destaque está em branco. Preencha a descrição e o valor; linhas não preenchidas são ignoradas.
+          </p>
+
           {fees.length === 0 ? (
             <p className="text-sm text-gray-500">
               Nenhuma taxa cadastrada. O canal entra na precificação sem taxas adicionais.
             </p>
           ) : (
             <div className="space-y-3">
-              {fees.map((channelFee) => (
-                <div key={channelFee.key} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_150px_140px_44px]">
-                  <input
-                    type="text"
-                    value={channelFee.description}
-                    onChange={(event) => handleFeeChange(channelFee.key, 'description', event.target.value)}
-                    placeholder="Descrição da taxa"
-                    aria-label="Descrição da taxa"
-                    className={inputClass}
-                  />
-                  <select
-                    value={channelFee.feeType}
-                    onChange={(event) => handleFeeChange(channelFee.key, 'feeType', event.target.value)}
-                    aria-label="Tipo da taxa"
-                    className="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-base outline-none focus:ring-2 focus:ring-indigo-500"
+              {fees.map((channelFee) => {
+                const isBlankFee = channelFee.description.trim().length === 0 && channelFee.value.trim().length === 0;
+                return (
+                  <div
+                    key={channelFee.key}
+                    className={`grid grid-cols-1 gap-2 rounded-lg p-2 sm:grid-cols-[1fr_150px_140px_44px] ${
+                      isBlankFee ? 'border-2 border-indigo-300 bg-indigo-50/70' : 'border border-transparent'
+                    }`}
                   >
-                    <option value="PERCENT">Percentual (%)</option>
-                    <option value="FIXED">Valor fixo (R$)</option>
-                  </select>
-                  <input
-                    type="number"
-                    min={0}
-                    step={channelFee.feeType === 'PERCENT' ? '0.1' : '0.01'}
-                    inputMode="decimal"
-                    value={channelFee.value}
-                    onChange={(event) => handleFeeChange(channelFee.key, 'value', event.target.value)}
-                    placeholder={channelFee.feeType === 'PERCENT' ? 'Ex.: 13' : 'Ex.: 1,50'}
-                    aria-label="Valor da taxa"
-                    className={inputClass}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveFee(channelFee.key)}
-                    aria-label="Remover taxa do canal"
-                    className="flex h-11 w-11 items-center justify-center justify-self-end rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
+                    <input
+                      type="text"
+                      value={channelFee.description}
+                      onChange={(event) => handleFeeChange(channelFee.key, 'description', event.target.value)}
+                      placeholder="Descrição da taxa (ex.: Comissão)"
+                      aria-label="Descrição da taxa"
+                      className={`min-h-[44px] w-full rounded-lg border bg-white px-3 py-2 text-base outline-none focus:ring-2 focus:ring-indigo-500 ${
+                        isBlankFee ? 'border-indigo-400 font-medium text-indigo-900' : 'border-gray-300'
+                      }`}
+                    />
+                    <select
+                      value={channelFee.feeType}
+                      onChange={(event) => handleFeeChange(channelFee.key, 'feeType', event.target.value)}
+                      aria-label="Tipo da taxa"
+                      className="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-base outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      <option value="PERCENT">Percentual (%)</option>
+                      <option value="FIXED">Valor fixo (R$)</option>
+                    </select>
+                    <input
+                      type="number"
+                      min={0}
+                      step={channelFee.feeType === 'PERCENT' ? '0.1' : '0.01'}
+                      inputMode="decimal"
+                      value={channelFee.value}
+                      onChange={(event) => handleFeeChange(channelFee.key, 'value', event.target.value)}
+                      placeholder={channelFee.feeType === 'PERCENT' ? 'Ex.: 13' : 'Ex.: 1,50'}
+                      aria-label="Valor da taxa"
+                      className={inputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveFee(channelFee.key)}
+                      aria-label="Remover taxa do canal"
+                      className="flex h-11 w-11 items-center justify-center justify-self-end rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

@@ -1,4 +1,4 @@
-import { Calculator, Store, TrendingUp } from 'lucide-react';
+import { Calculator, CheckCircle2, Store, TrendingUp } from 'lucide-react';
 import type { PricingRecipe } from '../../types/finance';
 import { formatCurrency, formatPercent } from '../../utils/currency';
 import BaseModal from '../ui/BaseModal';
@@ -10,13 +10,16 @@ interface RecipeDetailsModalProps {
 }
 
 /**
- * Modal com a composição de custos da ficha e o preço sugerido em cada canal.
+ * Modal com a composição de custos da ficha, a conferência dos insumos e o preço sugerido em cada canal.
  *
  * @param props controle de abertura, ficha selecionada e callback de fechamento
  * @returns elemento React do modal de detalhes da ficha
  */
 export function RecipeDetailsModal({ isOpen, recipe, onClose }: RecipeDetailsModalProps) {
   if (!recipe) return null;
+
+  const suppliesSum = recipe.items.reduce((accumulated, item) => accumulated + item.totalCost, 0);
+  const suppliesMatch = Math.abs(suppliesSum - recipe.suppliesCost) < 0.011;
 
   const productionItems = [
     { label: 'Insumos', value: recipe.suppliesCost },
@@ -26,7 +29,10 @@ export function RecipeDetailsModal({ isOpen, recipe, onClose }: RecipeDetailsMod
   ];
 
   const companyRates = [
-    { label: 'Margem de lucro da ficha', value: formatPercent(recipe.marginPercent * 100) },
+    {
+      label: 'Margem de contribuição (sobre o preço de venda)',
+      value: formatPercent(recipe.marginPercent * 100)
+    },
     { label: 'Impostos', value: formatPercent(recipe.context.taxPercent * 100) },
     { label: 'Taxa de pagamento', value: formatPercent(recipe.context.paymentFeePercent * 100) },
     { label: 'Perda e devolução', value: formatPercent(recipe.context.lossPercent * 100) },
@@ -59,14 +65,29 @@ export function RecipeDetailsModal({ isOpen, recipe, onClose }: RecipeDetailsMod
               <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Insumos utilizados</p>
               <ul className="mt-1 space-y-1 text-sm text-gray-600">
                 {recipe.items.map((item) => (
-                  <li key={item.supplyId} className="flex items-center justify-between gap-2">
+                  <li key={item.supplyId} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                     <span>
                       {item.supplyName} • {item.quantity} {item.supplyUnit}
                     </span>
-                    <span className="font-medium text-gray-700">{formatCurrency(item.totalCost)}</span>
+                    <span className="text-right">
+                      <span className="font-medium text-gray-700">{formatCurrency(item.totalCost)}</span>
+                      <span className="ml-1 text-xs text-gray-500">
+                        (≈ {formatCurrency(item.unitCost)} / {item.supplyUnit})
+                      </span>
+                    </span>
                   </li>
                 ))}
               </ul>
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs sm:text-sm">
+                <span className="flex items-center gap-1.5 text-gray-600">
+                  {suppliesMatch && <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />}
+                  Conferência: soma dos insumos
+                </span>
+                <span className="text-right font-medium text-gray-800">
+                  {formatCurrency(suppliesSum)}
+                  <span className="ml-1 text-xs text-gray-500">= custo de insumos {formatCurrency(recipe.suppliesCost)}</span>
+                </span>
+              </div>
             </div>
           )}
         </section>
@@ -85,6 +106,10 @@ export function RecipeDetailsModal({ isOpen, recipe, onClose }: RecipeDetailsMod
               </div>
             ))}
             <div className="flex items-center justify-between gap-2 border-t border-indigo-100 pt-1 sm:col-span-2">
+              <dt className="font-semibold text-gray-700">Lucro em reais (preservado em todos os canais)</dt>
+              <dd className="font-bold text-emerald-700">{formatCurrency(recipe.profit)}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-2 sm:col-span-2">
               <dt className="font-semibold text-gray-700">Total das taxas aplicadas</dt>
               <dd className="font-bold text-gray-900">{formatPercent(recipe.variableRateTotal * 100)}</dd>
             </div>
@@ -96,39 +121,59 @@ export function RecipeDetailsModal({ isOpen, recipe, onClose }: RecipeDetailsMod
             <Store className="h-4 w-4 text-indigo-600" />
             Preço sugerido por canal de venda
           </h3>
+          <p className="mt-1 text-xs text-gray-500">
+            O preço do canal sobe apenas para cobrir as taxas dele. O lucro em reais continua o mesmo do site.
+          </p>
           {recipe.channelSuggestions.length === 0 ? (
             <p className="mt-2 rounded-lg border border-dashed border-gray-200 p-4 text-sm text-gray-500">
               Nenhum canal de venda ativo cadastrado. Cadastre um canal para ver o preço sugerido em cada um.
             </p>
           ) : (
             <ul className="mt-2 space-y-2">
-              {recipe.channelSuggestions.map((suggestion) => (
-                <li key={suggestion.channelId} className="rounded-lg border border-gray-200 bg-white p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold text-gray-800">{suggestion.channelName}</p>
-                    <p className="text-lg font-bold text-indigo-700">{formatCurrency(suggestion.suggestedPrice)}</p>
-                  </div>
-                  <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-gray-600 sm:grid-cols-3">
-                    <div className="flex items-center justify-between gap-2 sm:block">
-                      <dt>Taxas do canal</dt>
-                      <dd className="font-medium text-gray-800">
-                        {formatPercent(suggestion.percentFees * 100)}
-                        {suggestion.fixedFees > 0 ? ` + ${formatCurrency(suggestion.fixedFees)}` : ''}
-                      </dd>
+              {recipe.channelSuggestions.map((suggestion) => {
+                const channelVariableRate =
+                  recipe.context.taxPercent +
+                  recipe.context.paymentFeePercent +
+                  recipe.context.lossPercent +
+                  suggestion.percentFees;
+                return (
+                  <li key={suggestion.channelId} className="rounded-lg border border-gray-200 bg-white p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold text-gray-800">{suggestion.channelName}</p>
+                      <p className="text-lg font-bold text-indigo-700">{formatCurrency(suggestion.suggestedPrice)}</p>
                     </div>
-                    <div className="flex items-center justify-between gap-2 sm:block">
-                      <dt>Valor recebido</dt>
-                      <dd className="font-medium text-gray-800">{formatCurrency(suggestion.netRevenue)}</dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 sm:block">
-                      <dt>Margem líquida</dt>
-                      <dd className="font-medium text-gray-800">
-                        {formatPercent(suggestion.effectiveMarginPercent * 100)}
-                      </dd>
-                    </div>
-                  </dl>
-                </li>
-              ))}
+                    <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-gray-600 sm:grid-cols-2">
+                      <div className="flex items-center justify-between gap-2 sm:block">
+                        <dt>Taxas do canal</dt>
+                        <dd className="font-medium text-gray-800">
+                          {formatPercent(suggestion.percentFees * 100)}
+                          {suggestion.fixedFees > 0 ? ` + ${formatCurrency(suggestion.fixedFees)}` : ''}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 sm:block">
+                        <dt>Valor recebido</dt>
+                        <dd className="font-medium text-gray-800">{formatCurrency(suggestion.netRevenue)}</dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 sm:block">
+                        <dt>Lucro preservado (igual ao site)</dt>
+                        <dd className="font-medium text-emerald-700">{formatCurrency(suggestion.profit)}</dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 sm:block">
+                        <dt>Margem resultante</dt>
+                        <dd className="font-medium text-gray-800">
+                          {formatPercent(suggestion.effectiveMarginPercent * 100)}
+                        </dd>
+                      </div>
+                    </dl>
+                    <p className="mt-2 rounded-md bg-gray-50 px-2 py-1.5 text-xs text-gray-600">
+                      <span className="font-semibold text-gray-700">Memória de cálculo: </span>
+                      ({formatCurrency(recipe.productionCostTotal)} + {formatCurrency(recipe.siteCost)} +{' '}
+                      {formatCurrency(suggestion.fixedFees)} + {formatCurrency(suggestion.profit)}) ÷ (1 −{' '}
+                      {formatPercent(channelVariableRate * 100)}) ≈ {formatCurrency(suggestion.suggestedPrice)}
+                    </p>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

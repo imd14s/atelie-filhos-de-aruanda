@@ -29,7 +29,10 @@ export function SuggestedPriceCard({ recipe }: SuggestedPriceCardProps) {
   ];
 
   const companyRates = [
-    { label: 'Margem de lucro', value: formatPercent(recipe.marginPercent * 100) },
+    {
+      label: 'Margem de contribuição (sobre o preço de venda)',
+      value: formatPercent(recipe.marginPercent * 100)
+    },
     { label: 'Impostos', value: formatPercent(recipe.context.taxPercent * 100) },
     { label: 'Taxa de pagamento', value: formatPercent(recipe.context.paymentFeePercent * 100) },
     { label: 'Perda e devolução', value: formatPercent(recipe.context.lossPercent * 100) },
@@ -45,6 +48,9 @@ export function SuggestedPriceCard({ recipe }: SuggestedPriceCardProps) {
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">Preço base sugerido de venda</p>
           <p className="text-2xl font-bold text-indigo-900">{formatCurrency(recipe.suggestedPrice)}</p>
+          <p className="text-sm font-semibold text-emerald-700">
+            Lucro em reais: {formatCurrency(recipe.profit)}
+          </p>
         </div>
       </div>
 
@@ -80,20 +86,46 @@ export function SuggestedPriceCard({ recipe }: SuggestedPriceCardProps) {
             <Store className="h-4 w-4" />
             Preço por canal de venda
           </p>
-          <ul className="mt-2 space-y-1 text-sm">
-            {recipe.channelSuggestions.map((suggestion) => (
-              <li key={suggestion.channelId} className="flex items-center justify-between gap-2">
-                <span className="text-gray-600">{suggestion.channelName}</span>
-                <span className="font-semibold text-gray-900">{formatCurrency(suggestion.suggestedPrice)}</span>
-              </li>
-            ))}
+          <p className="mt-1 text-xs text-indigo-800/80">
+            O preço do canal sobe apenas para cobrir as taxas dele. O lucro em reais continua o mesmo do site.
+          </p>
+          <ul className="mt-2 space-y-2 text-sm">
+            {recipe.channelSuggestions.map((suggestion) => {
+              const channelVariableRate =
+                recipe.context.taxPercent +
+                recipe.context.paymentFeePercent +
+                recipe.context.lossPercent +
+                suggestion.percentFees;
+              return (
+                <li key={suggestion.channelId} className="rounded-lg border border-indigo-100 bg-white p-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-gray-700">{suggestion.channelName}</span>
+                    <span className="font-semibold text-gray-900">{formatCurrency(suggestion.suggestedPrice)}</span>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs text-gray-500">
+                    <span>
+                      Recebe {formatCurrency(suggestion.netRevenue)} • margem{' '}
+                      {formatPercent(suggestion.effectiveMarginPercent * 100)}
+                    </span>
+                    <span className="font-medium text-emerald-700">
+                      Lucro {formatCurrency(suggestion.profit)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-gray-500">
+                    ({formatCurrency(recipe.productionCostTotal)} + {formatCurrency(recipe.siteCost)} +{' '}
+                    {formatCurrency(suggestion.fixedFees)} + {formatCurrency(suggestion.profit)}) ÷ (1 −{' '}
+                    {formatPercent(channelVariableRate * 100)}) ≈ {formatCurrency(suggestion.suggestedPrice)}
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
 
       <p className="text-xs text-indigo-800/80">
-        Fórmula: (custo de produção + custo do site) ÷ (1 − margem − impostos − taxa de pagamento − perda), com as
-        taxas do canal somadas quando o canal cobra comissão.
+        Fórmula do site: (custo de produção + custo do site) ÷ (1 − margem de contribuição − impostos − taxa de
+        pagamento − perda). No canal, a margem vira lucro em reais e entra no numerador para preservar o mesmo lucro.
       </p>
     </div>
   );

@@ -103,24 +103,26 @@ export function RecipeEditor({
       return;
     }
 
-    const firstSupplyId = supplies[0]?.id ?? '';
     setName('');
     setMarginPercent(fractionToPercentInput(defaultMarginPercent ?? 0.5));
     setLaborCost('');
     setFixedCost('');
     setPackagingCost('');
     setNotes('');
-    setItems(firstSupplyId ? [{ key: ++itemKeySequence, supplyId: firstSupplyId, quantity: '1' }] : []);
+    setItems([{ key: ++itemKeySequence, supplyId: '', quantity: '1' }]);
     setPreview(null);
   }, [isOpen, initialRecipe, supplies, defaultMarginPercent]);
 
   /**
-   * Adiciona uma nova linha de insumo à ficha.
+   * Adiciona uma nova linha de insumo em branco no topo da lista.
+   *
+   * A linha começa vazia para o operador escolher o insumo conscientemente,
+   * sem risco de salvar a ficha com o primeiro insumo da lista por engano.
    */
   const handleAddItem = () => {
     setItems((current) => [
-      ...current,
-      { key: ++itemKeySequence, supplyId: supplies[0]?.id ?? '', quantity: '1' }
+      { key: ++itemKeySequence, supplyId: '', quantity: '1' },
+      ...current
     ]);
   };
 
@@ -280,7 +282,7 @@ export function RecipeEditor({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="recipe-margin" className="mb-1 block text-sm font-medium text-gray-700">
-              Margem desejada (%) *
+              Margem de contribuição desejada (%) *
             </label>
             <input
               id="recipe-margin"
@@ -293,6 +295,9 @@ export function RecipeEditor({
               onChange={(event) => setMarginPercent(event.target.value)}
               className={inputClass}
             />
+            <p className="mt-1 text-xs text-gray-500">
+              O lucro em reais é calculado sobre o preço de venda e preservado em todos os canais.
+            </p>
           </div>
           <div>
             <label htmlFor="recipe-labor" className="mb-1 block text-sm font-medium text-gray-700">
@@ -350,46 +355,61 @@ export function RecipeEditor({
             </Button>
           </div>
 
+          <p className="text-xs text-gray-500">
+            A linha em destaque está em branco. Escolha o insumo em “SELECIONAR — escolha o insumo”; linhas sem insumo
+            são ignoradas ao salvar.
+          </p>
+
           {items.length === 0 ? (
             <p className="text-sm text-gray-500">Nenhum insumo adicionado. A ficha pode ser salva apenas com custos fixos.</p>
           ) : (
             <div className="space-y-3">
-              {items.map((item) => (
-                <div key={item.key} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_140px_44px]">
-                  <select
-                    aria-label="Insumo da ficha"
-                    value={item.supplyId}
-                    onChange={(event) => handleItemChange(item.key, 'supplyId', event.target.value)}
-                    className="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-base outline-none focus:ring-2 focus:ring-indigo-500"
+              {items.map((item) => {
+                const isBlankItem = item.supplyId.length === 0;
+                return (
+                  <div
+                    key={item.key}
+                    className={`grid grid-cols-1 gap-2 rounded-lg p-2 sm:grid-cols-[1fr_140px_44px] ${
+                      isBlankItem ? 'border-2 border-indigo-300 bg-indigo-50/70' : 'border border-transparent'
+                    }`}
                   >
-                    <option value="">Selecione um insumo</option>
-                    {supplies.map((supply) => (
-                      <option key={supply.id} value={supply.id}>
-                        {supply.name} ({supply.unit})
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.001"
-                    inputMode="decimal"
-                    value={item.quantity}
-                    onChange={(event) => handleItemChange(item.key, 'quantity', event.target.value)}
-                    aria-label="Quantidade usada"
-                    placeholder="Qtd."
-                    className="min-h-[44px] w-full rounded-lg border border-gray-300 px-3 text-base outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveItem(item.key)}
-                    aria-label="Remover insumo da ficha"
-                    className="flex h-11 w-11 items-center justify-center justify-self-end rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
+                    <select
+                      aria-label="Insumo da ficha"
+                      value={item.supplyId}
+                      onChange={(event) => handleItemChange(item.key, 'supplyId', event.target.value)}
+                      className={`min-h-[44px] w-full rounded-lg border bg-white px-3 text-base outline-none focus:ring-2 focus:ring-indigo-500 ${
+                        isBlankItem ? 'border-indigo-400 font-medium text-indigo-900' : 'border-gray-300'
+                      }`}
+                    >
+                      <option value="">SELECIONAR — escolha o insumo</option>
+                      {supplies.map((supply) => (
+                        <option key={supply.id} value={supply.id}>
+                          {supply.name} ({supply.unit})
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.001"
+                      inputMode="decimal"
+                      value={item.quantity}
+                      onChange={(event) => handleItemChange(item.key, 'quantity', event.target.value)}
+                      aria-label="Quantidade usada"
+                      placeholder="Qtd."
+                      className="min-h-[44px] w-full rounded-lg border border-gray-300 px-3 text-base outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveItem(item.key)}
+                      aria-label="Remover insumo da ficha"
+                      className="flex h-11 w-11 items-center justify-center justify-self-end rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
