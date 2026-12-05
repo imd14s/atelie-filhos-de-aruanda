@@ -107,6 +107,17 @@ public class EmailSignatureService {
                         + "  </td>\n"
                         + " </tr>\n"
                         + "</table>",
-                logoUrl, storeName, ownerName, role, storeName, whatsapp, email, email, storeUrl, displayUrl, motto);
+                escape(logoUrl), escape(storeName), escape(ownerName), escape(role), escape(storeName),
+                escape(whatsapp), escape(email), escape(email), escape(storeUrl), escape(displayUrl), escape(motto));
+    }
+
+    /**
+     * Escapes a signature field for safe insertion into the HTML template.
+     *
+     * @param value raw field value
+     * @return HTML-escaped value
+     */
+    private static String escape(String value) {
+        return EmailTemplateRenderer.escapeHtml(value);
     }
 }

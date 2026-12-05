@@ -79,10 +79,11 @@ public class PriceDropNotificationService {
 
 		for (Map.Entry<String, String> entry : context.entrySet()) {
 			String value = entry.getValue() != null ? entry.getValue() : "";
+			String bodyValue = CommunicationService.toBodyValue(entry.getKey(), value);
 			subject = subject.replace("{{{" + entry.getKey() + "}}}", value);
 			subject = subject.replace("{{" + entry.getKey() + "}}", value);
-			content = content.replace("{{{" + entry.getKey() + "}}}", value);
-			content = content.replace("{{" + entry.getKey() + "}}", value);
+			content = content.replace("{{{" + entry.getKey() + "}}}", bodyValue);
+			content = content.replace("{{" + entry.getKey() + "}}", bodyValue);
 		}
 
 		log.info("Notificando interessados no produto {}. Audiência: PRODUCT:{}", title, product.getId());
