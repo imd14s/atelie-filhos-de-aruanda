@@ -4,6 +4,34 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Datas do Financeiro lidas um dia antes quando a JVM sobe em UTC (2026-12-05)
+
+### Problema Identificado
+A esteira de integração passou a reprovar três testes do Financeiro depois da entrega do filtro por origem. Os recortes de "hoje" e de 7 dias ignoravam o lançamento manual feito na data corrente, enquanto o recorte de 30 dias o mostrava. Na CI:
+
+- `summary_ShouldCombineSiteAndManualSales`: `today.grossValue` esperado 300, recebido 200.
+- `summary_ShouldRespectPeriodWindows`: `grossValueManual` de 7 dias esperado 20, recebido 10.
+- `summary_WhenFilteringByOrigin_ShouldRecortarTodosOsIndicadores`: `today.grossValue` esperado 100, recebido 0.
+
+### Causa Raiz
+`EcommerceApplication.initializeTimeZone()` definia o fuso padrão em um `@PostConstruct`. A camada de persistência inicializa e captura o fuso padrão da JVM antes desse método rodar. Na CI a JVM sobe em **UTC**, então as colunas `DATE` sem fuso (`sale_date`, `expense_date`, `next_delivery`) eram lidas um dia antes (05/12 voltava como 04/12). Em produção e no ambiente local o processo sobe com `TZ=America/Sao_Paulo` (docker-compose), o que mascarava o defeito.
+
+Instrumentação temporária confirmou: `today=2026-12-05`, `defaultZone=America/Sao_Paulo`, mas as vendas lidas eram `2026-11-24`, `2026-11-28` e `2026-12-04` (gravadas em 25/11, 29/11 e 05/12).
+
+### Correção
+- `EcommerceApplication` passou a fixar `TimeZone.setDefault(TimeZone.getTimeZone("America/Sao_Paulo"))` em **bloco estático**, executado no carregamento da classe, antes de qualquer bean; o `@PostConstruct` foi removido.
+- Nenhum teste foi alterado; a suíte foi validada com a JVM em UTC (mesmo cenário dos runners da CI) para provar que a aplicação não depende do fuso do host.
+
+### Validação
+- Reprodução: `mvn test -Dtest=FinanceControllerIntegrationTest -DargLine=-Duser.timezone=UTC` → 3 falhas antes, 23/23 depois.
+- Suíte backend completa com `-DargLine=-Duser.timezone=UTC` (mesmo cenário da CI): 4514 testes, 0 falhas, 2 ignorados.
+- Spec atualizada em `docs/spec/finance.md` (seção "Fuso horário da persistência").
+
+### Lição
+Fuso padrão de JVM precisa ser fixado no **carregamento da classe**, nunca em `@PostConstruct`, porque frameworks de persistência capturam o fuso durante o bootstrap. Para colunas `DATE` sem fuso, subir a JVM em UTC desloca a leitura em um dia. Testes que dependem de data devem ser executados em um fuso diferente do de negócio (UTC) para expor esse tipo de dependência.
+
+---
+
 ## Fix - Filtro por origem recorta todos os indicadores do Financeiro (2026-12-04)
 
 ### Problema Identificado
