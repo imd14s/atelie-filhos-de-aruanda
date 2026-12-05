@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.marketing;
 
 import java.text.NumberFormat;
+import java.time.Year;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -38,30 +39,13 @@ public final class EmailTemplateRenderer {
     private static final String PAD = "32px 36px";
 
     // -----------------------------------------------------------------------
-    // Social media SVG icons (data:image/svg+xml;utf8 — gold #C9A24D)
+    // Social media icons — hosted PNGs (gold #C9A24D) under {frontendUrl}/images/email/.
+    // Gmail, Outlook and Yahoo block data: URIs and SVG images, so icons must be
+    // absolute URLs to raster images.
     // -----------------------------------------------------------------------
 
-    private static final String SVG_INSTAGRAM =
-            "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
-            + "fill='none' stroke='%23C9A24D' stroke-width='2'%3E%3Crect x='2' y='2' width='20' "
-            + "height='20' rx='5'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Ccircle cx='17' cy='7' "
-            + "r='1.5'/%3E%3C/svg%3E";
-
-    private static final String SVG_TIKTOK =
-            "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
-            + "fill='none' stroke='%23C9A24D' stroke-width='2'%3E%3Cpath d='M9 18V5l12-2v13'/%3E"
-            + "%3Ccircle cx='6' cy='18' r='3'/%3E%3Ccircle cx='18' cy='16' r='3'/%3E%3C/svg%3E";
-
-    private static final String SVG_YOUTUBE =
-            "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
-            + "fill='none' stroke='%23C9A24D' stroke-width='2'%3E%3Cpolygon points='5 3 19 12 5 21' "
-            + "/%3E%3C/svg%3E";
-
-    private static final String SVG_ML =
-            "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
-            + "fill='none' stroke='%23C9A24D' stroke-width='2'%3E%3Cpath d='M6 2L3 6v14a2 2 0 0 0 2 "
-            + "2h14a2 2 0 0 0 2-2V6l-3-4z'/%3E%3Cline x1='3' y1='6' x2='21' y2='6'/%3E%3Cpath "
-            + "d='M16 10a4 4 0 0 1-8 0'/%3E%3C/svg%3E";
+    /** Public path (relative to the store frontend) where the e-mail icons live */
+    private static final String EMAIL_ICONS_PATH = "/images/email/";
 
     private static final NumberFormat CURRENCY = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
 
@@ -234,7 +218,7 @@ public final class EmailTemplateRenderer {
                 .append("letter-spacing:1.2px;text-transform:uppercase;opacity:0.6;\">\n")
                 .append("Siga-nos\n")
                 .append("</p>\n")
-                .append(buildSocialLinksRow())
+                .append(buildSocialLinksRow(frontendUrl))
 
                 .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"60%\" ")
                 .append("align=\"center\" style=\"margin:20px auto 16px;\">\n")
@@ -257,7 +241,8 @@ public final class EmailTemplateRenderer {
                 .append("</p>\n")
                 .append("<p style=\"margin:12px 0 0;color:").append(OFF_WHITE).append(";opacity:0.5;")
                 .append("font-family:").append(FONT_SECONDARY).append(";font-size:10px;\">\n")
-                .append("\u00a9 2026 Ateli\u00ea Filhos de Aruanda. Todos os direitos reservados.\n")
+                .append("\u00a9 ").append(Year.now().getValue())
+                .append(" Ateli\u00ea Filhos de Aruanda. Todos os direitos reservados.\n")
                 .append("</p>\n")
                 .append("</td></tr>\n")
 
@@ -1080,11 +1065,7 @@ public final class EmailTemplateRenderer {
                 + "background-color:#f9fafb;\">\n"
                 + "<tr><td align=\"center\" valign=\"middle\" "
                 + "style=\"padding:4px;font-size:0;line-height:0;\">\n"
-                + "<img src=\"" + escapeHtml(itemImage) + "\" "
-                + "alt=\"" + escapeHtml(itemName) + "\" "
-                + "width=\"56\" height=\"56\" "
-                + "style=\"display:block;width:56px;height:56px;object-fit:contain;"
-                + "max-width:56px;max-height:56px;\">\n"
+                + buildItemImageTag(itemImage, itemName)
                 + "</td></tr>\n"
                 + "</table>\n"
                 + "</td>\n"
@@ -1224,33 +1205,49 @@ public final class EmailTemplateRenderer {
 
     /**
      * Builds a row of social media icon links for the email footer.
-     * Uses inline SVG data URIs with gold stroke color to match the brand identity.
+     * Uses hosted gold PNG icons (absolute URLs) because e-mail clients block
+     * data URIs and SVG images.
      *
+     * @param frontendUrl base URL of the store frontend that serves the icons
      * @return HTML table row with Instagram, TikTok, YouTube and Mercado Livre icons
      */
-    private static String buildSocialLinksRow() {
+    private static String buildSocialLinksRow(final String frontendUrl) {
         String iconStyle = "display:inline-block;margin:0 8px;text-decoration:none;";
         String imgStyle  = "display:inline-block;width:20px;height:20px;";
+        String iconsBaseUrl = (frontendUrl != null ? frontendUrl : "") + EMAIL_ICONS_PATH;
 
         return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"center\" "
                 + "style=\"margin:8px auto 4px;\">\n"
                 + "<tr>\n"
-                + socialIconCell(BrandPalette.SOCIAL_INSTAGRAM, SVG_INSTAGRAM, "Instagram", iconStyle, imgStyle)
-                + socialIconCell(BrandPalette.SOCIAL_TIKTOK,    SVG_TIKTOK,    "TikTok",    iconStyle, imgStyle)
-                + socialIconCell(BrandPalette.SOCIAL_YOUTUBE,   SVG_YOUTUBE,   "YouTube",   iconStyle, imgStyle)
-                + socialIconCell(BrandPalette.SOCIAL_ML,        SVG_ML,        "Mercado Livre", iconStyle, imgStyle)
+                + socialIconCell(BrandPalette.SOCIAL_INSTAGRAM, iconsBaseUrl + "instagram.png",
+                        "Instagram", iconStyle, imgStyle)
+                + socialIconCell(BrandPalette.SOCIAL_TIKTOK, iconsBaseUrl + "tiktok.png",
+                        "TikTok", iconStyle, imgStyle)
+                + socialIconCell(BrandPalette.SOCIAL_YOUTUBE, iconsBaseUrl + "youtube.png",
+                        "YouTube", iconStyle, imgStyle)
+                + socialIconCell(BrandPalette.SOCIAL_ML, iconsBaseUrl + "mercadolivre.png",
+                        "Mercado Livre", iconStyle, imgStyle)
                 + "</tr>\n"
                 + "</table>\n";
     }
 
-    /** Builds a single social icon cell with link and alt text */
+    /**
+     * Builds a single social icon cell with link and alt text.
+     *
+     * @param href      social profile URL
+     * @param iconUrl   absolute URL of the PNG icon
+     * @param altText   accessible label shown when images are blocked
+     * @param linkStyle inline style of the anchor
+     * @param imgStyle  inline style of the image
+     * @return HTML table cell
+     */
     private static String socialIconCell(
-            final String href, final String svgUri, final String altText,
+            final String href, final String iconUrl, final String altText,
             final String linkStyle, final String imgStyle) {
         return "<td style=\"padding:0 4px;\">\n"
                 + "<a href=\"" + href + "\" target=\"_blank\" rel=\"noopener noreferrer\" "
                 + "style=\"" + linkStyle + "\">"
-                + "<img src=\"" + svgUri + "\" alt=\"" + altText + "\" "
+                + "<img src=\"" + escapeHtml(iconUrl) + "\" alt=\"" + altText + "\" "
                 + "width=\"20\" height=\"20\" style=\"" + imgStyle + "\" "
                 + "border=\"0\"></a>\n"
                 + "</td>\n";
@@ -1305,8 +1302,33 @@ public final class EmailTemplateRenderer {
         return label.toString();
     }
 
-    /** Minimal HTML escaping to prevent injection in email content */
-    private static String escapeHtml(final String value) {
+    /**
+     * Builds the product thumbnail tag for an order item row.
+     * Items without a photo get an empty 56x56 spacer instead of an
+     * {@code <img src="">}, which e-mail clients render as a broken image.
+     *
+     * @param itemImage absolute image URL (may be blank)
+     * @param itemName  product name used as alt text
+     * @return HTML for the thumbnail cell content
+     */
+    private static String buildItemImageTag(final String itemImage, final String itemName) {
+        if (itemImage == null || itemImage.isBlank()) {
+            return "<div style=\"width:56px;height:56px;\">&nbsp;</div>\n";
+        }
+        return "<img src=\"" + escapeHtml(itemImage) + "\" "
+                + "alt=\"" + escapeHtml(itemName) + "\" "
+                + "width=\"56\" height=\"56\" "
+                + "style=\"display:block;width:56px;height:56px;object-fit:contain;"
+                + "max-width:56px;max-height:56px;\">\n";
+    }
+
+    /**
+     * Minimal HTML escaping to prevent injection in email content.
+     *
+     * @param value raw text (may be null)
+     * @return text with &amp;, &lt;, &gt; and &quot; escaped; empty string when null
+     */
+    public static String escapeHtml(final String value) {
         if (value == null) {
             return "";
         }

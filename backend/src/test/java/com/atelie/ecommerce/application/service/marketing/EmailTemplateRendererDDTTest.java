@@ -610,14 +610,22 @@ class EmailTemplateRendererDDTTest {
     }
 
     @Test
-    @DisplayName("SOC01: Footer contém ícones SVG das redes sociais com links corretos")
+    @DisplayName("SOC01: Footer contém ícones PNG hospedados das redes sociais com links corretos")
     void renderLayout_SocialLinksPresent() {
         String result = EmailTemplateRenderer.renderLayout(
                 "<p>Teste</p>", LOGO_URL, FRONTEND_URL, UNSUBSCRIBE_URL, null);
 
         assertAll(
-                () -> assertTrue(result.contains("data:image/svg+xml;utf8,"),
-                        "Deve conter SVG data URI para ícones sociais"),
+                () -> assertFalse(result.contains("data:image"),
+                        "Clientes de e-mail (Gmail/Outlook) bloqueiam data URI — ícones devem ser hospedados"),
+                () -> assertTrue(result.contains("src=\"" + FRONTEND_URL + "/images/email/instagram.png\""),
+                        "Ícone do Instagram deve ser PNG com URL absoluta"),
+                () -> assertTrue(result.contains("src=\"" + FRONTEND_URL + "/images/email/tiktok.png\""),
+                        "Ícone do TikTok deve ser PNG com URL absoluta"),
+                () -> assertTrue(result.contains("src=\"" + FRONTEND_URL + "/images/email/youtube.png\""),
+                        "Ícone do YouTube deve ser PNG com URL absoluta"),
+                () -> assertTrue(result.contains("src=\"" + FRONTEND_URL + "/images/email/mercadolivre.png\""),
+                        "Ícone do Mercado Livre deve ser PNG com URL absoluta"),
                 () -> assertTrue(result.contains("target=\"_blank\""),
                         "Links sociais devem abrir em nova aba"),
                 () -> assertTrue(result.contains("rel=\"noopener noreferrer\""),
