@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -233,6 +234,79 @@ class FinanceControllerIntegrationTest {
 				.andExpect(jsonPath("$.month.grossValue", is(300.0)))
 				.andExpect(jsonPath("$.origins[*].name", hasItem("SITE")))
 				.andExpect(jsonPath("$.origins[*].name", hasItem("FEIRA")));
+	}
+
+	@Test
+	@DisplayName("Resumo recorta KPIs, série, canais e produtos pela origem")
+	void summary_WhenFilteringByOrigin_ShouldRecortarTodosOsIndicadores() throws Exception {
+		updateSiteMargin(new BigDecimal("0.5000"));
+
+		Map<String, Object> salePayload = salePayload(new BigDecimal("100.00"), 1, new BigDecimal("0.5000"));
+		salePayload.put("productTitle", "Sabonete");
+		mockMvc.perform(post("/api/admin/finance/sales").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(salePayload))).andExpect(status().isCreated());
+
+		createOrder(OrderStatus.PAID, new BigDecimal("200.00"), OffsetDateTime.now(SAO_PAULO_ZONE).withHour(12));
+
+		Map<String, Object> expense = expensePayload(new BigDecimal("30.00"));
+		mockMvc.perform(post("/api/admin/finance/expenses").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(expense))).andExpect(status().isCreated());
+
+		mockMvc.perform(get("/api/admin/finance/summary").param("period", "30d")
+				.param("originId", feiraOrigin.getOriginId().toString()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.periodTotals.grossValueSite", is(0.0)))
+				.andExpect(jsonPath("$.periodTotals.grossValueManual", is(100.0)))
+				.andExpect(jsonPath("$.periodTotals.grossValueTotal", is(100.0)))
+				.andExpect(jsonPath("$.periodTotals.profitManual", is(50.0)))
+				.andExpect(jsonPath("$.periodTotals.profitSite", is(0.0)))
+				.andExpect(jsonPath("$.periodTotals.expenses", is(30.0)))
+				.andExpect(jsonPath("$.periodTotals.result", is(20.0)))
+				.andExpect(jsonPath("$.today.grossValue", is(100.0)))
+				.andExpect(jsonPath("$.month.grossValue", is(100.0)))
+				.andExpect(jsonPath("$.origins.length()", is(1)))
+				.andExpect(jsonPath("$.origins[0].name", is("FEIRA")))
+				.andExpect(jsonPath("$.topProducts.length()", is(1)))
+				.andExpect(jsonPath("$.topProducts[0].title", is("Sabonete")))
+				.andExpect(jsonPath("$.dailySeries[*].site", everyItem(is(0.0))))
+				.andExpect(jsonPath("$.dailySeries[*].manual", hasItem(100.0)));
+	}
+
+	@Test
+	@DisplayName("Filtro pela origem SITE preserva o VGV dos pedidos pagos")
+	void summary_WhenFilteringBySiteOrigin_ShouldKeepSiteSales() throws Exception {
+		updateSiteMargin(new BigDecimal("0.5000"));
+
+		SalesOriginEntity siteOrigin = new SalesOriginEntity();
+		siteOrigin.setOriginId(UUID.randomUUID());
+		siteOrigin.setName("SITE");
+		siteOrigin.setActive(true);
+		siteOrigin = salesOriginRepository.save(siteOrigin);
+
+		Map<String, Object> salePayload = salePayload(new BigDecimal("100.00"), 1, new BigDecimal("0.5000"));
+		salePayload.put("productTitle", "Sabonete");
+		mockMvc.perform(post("/api/admin/finance/sales").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(salePayload))).andExpect(status().isCreated());
+
+		createOrder(OrderStatus.PAID, new BigDecimal("200.00"), OffsetDateTime.now(SAO_PAULO_ZONE).withHour(12));
+
+		Map<String, Object> expense = expensePayload(new BigDecimal("30.00"));
+		expense.put("originId", siteOrigin.getOriginId().toString());
+		mockMvc.perform(post("/api/admin/finance/expenses").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(expense))).andExpect(status().isCreated());
+
+		mockMvc.perform(get("/api/admin/finance/summary").param("period", "30d")
+				.param("originId", siteOrigin.getOriginId().toString()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.periodTotals.grossValueSite", is(200.0)))
+				.andExpect(jsonPath("$.periodTotals.grossValueManual", is(0.0)))
+				.andExpect(jsonPath("$.periodTotals.grossValueTotal", is(200.0)))
+				.andExpect(jsonPath("$.periodTotals.profitSite", is(100.0)))
+				.andExpect(jsonPath("$.periodTotals.expenses", is(30.0)))
+				.andExpect(jsonPath("$.periodTotals.result", is(70.0)))
+				.andExpect(jsonPath("$.origins.length()", is(1)))
+				.andExpect(jsonPath("$.origins[0].name", is("SITE")))
+				.andExpect(jsonPath("$.topProducts.length()", is(0)));
 	}
 
 	@Test

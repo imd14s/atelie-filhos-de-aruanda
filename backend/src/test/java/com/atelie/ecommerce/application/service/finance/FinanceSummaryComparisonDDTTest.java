@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import com.atelie.ecommerce.domain.finance.gateway.ExpenseGateway;
 import com.atelie.ecommerce.domain.finance.gateway.FinanceSettingsGateway;
 import com.atelie.ecommerce.domain.finance.gateway.ManualSaleGateway;
+import com.atelie.ecommerce.domain.finance.gateway.SalesOriginGateway;
 import com.atelie.ecommerce.domain.finance.gateway.SiteSalesGateway;
 import com.atelie.ecommerce.domain.finance.model.Expense;
 import com.atelie.ecommerce.domain.finance.model.FinanceSettings;
@@ -41,6 +42,7 @@ class FinanceSummaryComparisonDDTTest {
 		ExpenseGateway expenseGateway = mock(ExpenseGateway.class);
 		SiteSalesGateway siteSalesGateway = mock(SiteSalesGateway.class);
 		FinanceSettingsGateway settingsGateway = mock(FinanceSettingsGateway.class);
+		SalesOriginGateway salesOriginGateway = mock(SalesOriginGateway.class);
 
 		LocalDate today = LocalDate.now(FinanceService.SAO_PAULO_ZONE);
 		LocalDate currentStart = today.minusDays(scenario.days() - 1L);
@@ -67,7 +69,7 @@ class FinanceSummaryComparisonDDTTest {
 		when(settingsGateway.find()).thenReturn(Optional.of(new FinanceSettings(new BigDecimal("0.5000"))));
 
 		FinanceSummaryService summaryService = new FinanceSummaryService(manualSaleGateway, expenseGateway,
-				siteSalesGateway, settingsGateway);
+				siteSalesGateway, settingsGateway, salesOriginGateway);
 
 		FinanceSummary summary = summaryService.summary(scenario.periodLabel());
 

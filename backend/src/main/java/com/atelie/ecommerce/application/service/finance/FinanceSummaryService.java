@@ -18,11 +18,13 @@ import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.domain.finance.gateway.ExpenseGateway;
 import com.atelie.ecommerce.domain.finance.gateway.FinanceSettingsGateway;
 import com.atelie.ecommerce.domain.finance.gateway.ManualSaleGateway;
+import com.atelie.ecommerce.domain.finance.gateway.SalesOriginGateway;
 import com.atelie.ecommerce.domain.finance.gateway.SiteSalesGateway;
 import com.atelie.ecommerce.domain.finance.model.Expense;
 import com.atelie.ecommerce.domain.finance.model.FinanceSettings;
 import com.atelie.ecommerce.domain.finance.model.FinanceSummary;
 import com.atelie.ecommerce.domain.finance.model.ManualSale;
+import com.atelie.ecommerce.domain.finance.model.SalesOrigin;
 import com.atelie.ecommerce.domain.finance.model.SiteSale;
 
 /**
@@ -46,15 +48,36 @@ public class FinanceSummaryService {
 	private final ExpenseGateway expenseGateway;
 	private final SiteSalesGateway siteSalesGateway;
 	private final FinanceSettingsGateway financeSettingsGateway;
+	private final SalesOriginGateway salesOriginGateway;
 
 	/**
-	 * Monta o resumo financeiro do período informado.
+	 * Monta o resumo financeiro do período informado sem filtro de origem.
 	 *
 	 * @param period período desejado: 7d, 30d ou 90d (nulo usa 30d)
-	 * @return resumo consolidado
+	 * @return resumo consolidado de todas as origens
 	 */
 	@Transactional(readOnly = true)
 	public FinanceSummary summary(String period) {
+		return summary(period, null);
+	}
+
+	/**
+	 * Monta o resumo financeiro do período informado, opcionalmente recortado por origem.
+	 *
+	 * <p>
+	 * Quando uma origem é informada, vendas manuais e despesas são limitadas a ela e as
+	 * vendas do site são desconsideradas. A exceção é a origem {@code SITE}, que representa
+	 * os pedidos pagos da loja: nesse caso o VGV do site é preservado e os lançamentos
+	 * manuais é que saem do recorte. Assim os totais, a série diária, a quebra por canal e
+	 * os produtos mais vendidos refletem apenas a operação daquela origem.
+	 * </p>
+	 *
+	 * @param period   período desejado: 7d, 30d ou 90d (nulo usa 30d)
+	 * @param originId origem exata ou nula para consolidar todas
+	 * @return resumo consolidado
+	 */
+	@Transactional(readOnly = true)
+	public FinanceSummary summary(String period, UUID originId) {
 		int days = resolveDays(period);
 		LocalDate today = LocalDate.now(FinanceService.SAO_PAULO_ZONE);
 		LocalDate periodStart = today.minusDays(days - 1L);
@@ -66,6 +89,16 @@ public class FinanceSummaryService {
 		List<ManualSale> sales = manualSaleGateway.findByDateBetween(rangeStart, today);
 		List<SiteSale> siteSales = siteSalesGateway.findPaidSalesBetween(rangeStart, today);
 		List<Expense> expenses = expenseGateway.findByDateBetween(rangeStart, today);
+
+		if (originId != null) {
+			if (isSiteOrigin(originId)) {
+				sales = List.of();
+			} else {
+				sales = sales.stream().filter(sale -> originId.equals(sale.originId())).toList();
+				siteSales = List.of();
+			}
+			expenses = expenses.stream().filter(expense -> originId.equals(expense.originId())).toList();
+		}
 
 		FinanceSettings settings = financeSettingsGateway.find().orElse(new FinanceSettings(null));
 		BigDecimal siteMargin = settings.siteMarginPercent();
@@ -87,6 +120,23 @@ public class FinanceSummaryService {
 				buildTopProducts(sales, periodStart, today),
 				siteMarginConfigured,
 				siteMargin);
+	}
+
+	/**
+	 * Verifica se o identificador pertence à origem especial do site.
+	 *
+	 * <p>
+	 * O canal {@code SITE} existe no cadastro de origens, mas seu VGV vem dos pedidos
+	 * pagos e não de lançamentos manuais. Reconhecer esse identificador evita que o
+	 * filtro da tela zere os indicadores do site.
+	 * </p>
+	 *
+	 * @param originId identificador da origem selecionada
+	 * @return verdadeiro quando a origem representa o site
+	 */
+	private boolean isSiteOrigin(UUID originId) {
+		return salesOriginGateway.findById(originId).map(SalesOrigin::name)
+				.map(name -> SITE_ORIGIN_NAME.equalsIgnoreCase(name.trim())).orElse(false);
 	}
 
 	/**

@@ -59,13 +59,15 @@ public class AdminFinanceController {
 	/**
 	 * Devolve os totais financeiros do período escolhido.
 	 *
-	 * @param period período desejado (7d, 30d ou 90d)
+	 * @param period   período desejado (7d, 30d ou 90d)
+	 * @param originId origem exata para recortar todos os indicadores, ou nula
 	 * @return resumo financeiro consolidado
 	 */
 	@GetMapping("/summary")
 	public ResponseEntity<FinanceSummaryResponse> summary(
-			@RequestParam(name = "period", required = false, defaultValue = "30d") String period) {
-		return ResponseEntity.ok(FinanceSummaryResponse.from(financeSummaryService.summary(period)));
+			@RequestParam(name = "period", required = false, defaultValue = "30d") String period,
+			@RequestParam(name = "originId", required = false) UUID originId) {
+		return ResponseEntity.ok(FinanceSummaryResponse.from(financeSummaryService.summary(period, originId)));
 	}
 
 	/**
