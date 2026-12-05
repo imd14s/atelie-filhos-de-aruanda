@@ -1,6 +1,8 @@
 package com.atelie.ecommerce.application.service.marketing;
 
 import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
 import jakarta.mail.MessagingException;
@@ -110,7 +112,7 @@ public class EmailService {
         String unsubscribeLink;
         if (!unsubscribeToken.isEmpty()) {
             unsubscribeLink = frontendUrl + "/unsubscribe?token=" + unsubscribeToken
-                    + "&email=" + email.getRecipient();
+                    + "&email=" + URLEncoder.encode(email.getRecipient(), StandardCharsets.UTF_8);
         } else {
             log.warn("Unsubscribe secret not configured ({}). Using basic unsubscribe URL without token.",
                     UNSUBSCRIBE_SECRET_KEY);
