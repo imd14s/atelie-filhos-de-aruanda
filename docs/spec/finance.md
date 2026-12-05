@@ -261,6 +261,14 @@ sequenceDiagram
 - O parâmetro opcional `originId` aplica o recorte da origem a **todos** os indicadores (hoje, mês, período atual e anterior, série diária, canais e top produtos), não apenas às listas.
 - Ao filtrar uma origem que não é o `SITE`, os pedidos pagos do site saem do recorte e as despesas da origem permanecem. Ao filtrar a origem `SITE`, o VGV dos pedidos pagos é preservado e as vendas manuais saem do recorte.
 
+#### Fuso horário da persistência
+
+- Os cortes de hoje/mês/período usam `America/Sao_Paulo` explicitamente (`FinanceService.SAO_PAULO_ZONE`).
+- As colunas `sale_date`, `expense_date` e `next_delivery` são `DATE` sem fuso; por isso o fuso padrão da JVM **precisa** ser `America/Sao_Paulo` desde o carregamento da aplicação (`EcommerceApplication`), e não em um `@PostConstruct`.
+- Motivo: a camada de persistência captura o fuso padrão durante a inicialização. Quando a JVM sobe em UTC (runners da CI), a leitura de `DATE` retrocede um dia e os lançamentos de "hoje" somem dos cards de hoje/mês.
+- Containers de produção e de desenvolvimento já sobem com `TZ=America/Sao_Paulo`; a fixação no código garante o mesmo comportamento quando a variável não é informada.
+- Para evitar regressões, a suíte do backend deve ser validada também com a JVM em UTC (`-DargLine=-Duser.timezone=UTC`), provando que a aplicação não depende do fuso do host.
+
 ### 4. Insumo
 
 - `unitCost = packagePrice ÷ packageQuantity` (`HALF_UP`, 2 casas).
