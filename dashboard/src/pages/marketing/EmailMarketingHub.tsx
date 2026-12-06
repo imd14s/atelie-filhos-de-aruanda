@@ -9,6 +9,7 @@ import { api } from '../../api/axios';
 import { EmailRichTextEditor } from '../../components/common/EmailRichTextEditor';
 import { EmailPreviewPanel } from '../../components/common/EmailPreviewPanel';
 import { MediaService } from '../../services/MediaService';
+import { CompanyService } from '../../services/CompanyService';
 import clsx from 'clsx';
 
 // --- Types ---
@@ -196,14 +197,18 @@ export default function EmailMarketingHub() {
     const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null);
     const [pendingLogoPreview, setPendingLogoPreview] = useState<string | null>(null);
     const [selectedSignatureId, setSelectedSignatureId] = useState<string | null>(null);
+    // Nome, site e contato da loja vêm do cadastro da empresa (Configurações › Empresa).
+    const [companyIdentity, setCompanyIdentity] = useState<{ name: string; siteUrl: string; email: string; whatsapp: string }>({
+        name: '', siteUrl: '', email: '', whatsapp: ''
+    });
     const [signatureForm, setSignatureForm] = useState<Signature>({
         name: 'Assinatura Principal',
         ownerName: '',
         role: 'Direção',
-        storeName: 'Ateliê Filhos de Aruanda',
+        storeName: '',
         whatsapp: '',
         email: '',
-        storeUrl: 'https://mundodearuanda.com.br',
+        storeUrl: '',
         logoUrl: '',
         motto: 'Arte e Espiritualidade guiando nossos caminhos.'
     });
@@ -556,10 +561,10 @@ const loadCampaigns = useCallback(async () => {
             name: 'Nova Assinatura',
             ownerName: '',
             role: 'Direção',
-            storeName: 'Ateliê Filhos de Aruanda',
+            storeName: '',
             whatsapp: '',
             email: '',
-            storeUrl: 'https://mundodearuanda.com.br',
+            storeUrl: '',
             logoUrl: '',
             motto: ''
         });
@@ -648,7 +653,7 @@ const loadCampaigns = useCallback(async () => {
             </div>
         );
 
-        const storeUrlLabel = _signature.storeUrl?.replace(/https?:\/\//, '').replace('www.', '') || '';
+        const storeUrlLabel = (_signature.storeUrl || companyIdentity.siteUrl).replace(/https?:\/\//, '').replace('www.', '');
 
         return (
             <div className="bg-white border p-4 rounded-xl shadow-inner scale-90 origin-top">
@@ -661,7 +666,7 @@ const loadCampaigns = useCallback(async () => {
                             <td style={{ paddingLeft: '15px' }}>
                                 <h2 style={{ margin: '0 0 2px 0', color: '#1B2B42', fontSize: '16px', fontWeight: 'bold' }}>{_signature.ownerName}</h2>
                                 <p style={{ margin: '0 0 8px 0', color: '#555555', fontSize: '12px' }}>
-                                    {_signature.role} | <strong style={{ color: '#1B2B42' }}>{_signature.storeName}</strong>
+                                    {_signature.role} | <strong style={{ color: '#1B2B42' }}>{_signature.storeName || companyIdentity.name}</strong>
                                 </p>
                                 <p style={{ margin: '0', fontSize: '11px', lineHeight: '1.4', color: '#333333' }}>
                                     <strong>WhatsApp:</strong> {_signature.whatsapp}<br />
@@ -677,7 +682,7 @@ const loadCampaigns = useCallback(async () => {
     };
 
     const renderSignaturePreview = () => {
-        const storeUrlLabel = signatureForm.storeUrl?.replace(/https?:\/\//, '').replace('www.', '') || '';
+        const storeUrlLabel = (signatureForm.storeUrl || companyIdentity.siteUrl).replace(/https?:\/\//, '').replace('www.', '');
         return (
             <div className="bg-white border p-8 rounded-xl shadow-inner min-h-[200px] flex items-center justify-center">
                 <table cellPadding="0" cellSpacing="0" border={0} style={{ fontFamily: 'Arial, sans-serif', color: '#1B2B42', width: '100%', maxWidth: '500px' }}>
@@ -689,11 +694,11 @@ const loadCampaigns = useCallback(async () => {
                             <td style={{ paddingLeft: '20px' }}>
                                 <h2 style={{ margin: '0 0 4px 0', color: '#1B2B42', fontSize: '20px', fontWeight: 'bold' }}>{signatureForm.ownerName || '[Seu Nome]'}</h2>
                                 <p style={{ margin: '0 0 12px 0', color: '#555555', fontSize: '14px' }}>
-                                    {signatureForm.role} | <strong style={{ color: '#1B2B42' }}>{signatureForm.storeName}</strong>
+                                    {signatureForm.role} | <strong style={{ color: '#1B2B42' }}>{signatureForm.storeName || companyIdentity.name}</strong>
                                 </p>
                                 <p style={{ margin: '0', fontSize: '13px', lineHeight: '1.6', color: '#333333' }}>
-                                    <span style={{ color: '#D4AF37' }}>✦</span> <strong>WhatsApp:</strong> {signatureForm.whatsapp || '(00) 00000-0000'}<br />
-                                    <span style={{ color: '#D4AF37' }}>✦</span> <strong>E-mail:</strong> <span style={{ color: '#1B2B42' }}>{signatureForm.email || 'contato@empresa.com'}</span><br />
+                                    <span style={{ color: '#D4AF37' }}>✦</span> <strong>WhatsApp:</strong> {signatureForm.whatsapp || companyIdentity.whatsapp || '(00) 00000-0000'}<br />
+                                    <span style={{ color: '#D4AF37' }}>✦</span> <strong>E-mail:</strong> <span style={{ color: '#1B2B42' }}>{signatureForm.email || companyIdentity.email || 'contato@empresa.com'}</span><br />
                                     <span style={{ color: '#D4AF37' }}>✦</span> <strong>Loja:</strong> <span style={{ color: '#D4AF37', fontWeight: 'bold' }}>{storeUrlLabel || 'www.loja.com.br'}</span>
                                 </p>
                             </td>
@@ -764,6 +769,18 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
     const filteredQueue = queue.filter(_event => queueFilter === 'ALL' || _event.status === queueFilter);
 
     // --- Effects: Data Loading ---
+    useEffect(() => {
+        if (activeTab !== 'design') return;
+        CompanyService.getProfile()
+            .then((profile) => setCompanyIdentity({
+                name: profile.tradeName || profile.legalName || '',
+                siteUrl: profile.siteUrl || '',
+                email: profile.contactEmail || '',
+                whatsapp: profile.whatsapp || ''
+            }))
+            .catch(() => undefined);
+    }, [activeTab]);
+
     useEffect(() => {
         if (activeTab === 'analytics') loadAnalytics();
         if (activeTab === 'design') {
@@ -1609,9 +1626,9 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">WhatsApp</label>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">WhatsApp (opcional)</label>
                                             <input
-                                                type="text" required
+                                                type="text"
                                                 value={signatureForm.whatsapp || ''}
                                                 onChange={event => setSignatureForm({ ...signatureForm, whatsapp: formatPhone(event.target.value) })}
                                                 className="w-full px-4 py-2 border rounded-lg text-sm"
@@ -1619,24 +1636,18 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">E-mail de Contato</label>
-                                            <input type="email" required value={signatureForm.email || ''} onChange={event => setSignatureForm({ ...signatureForm, email: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">E-mail de Contato (opcional)</label>
+                                            <input type="email" placeholder="Vazio = e-mail da empresa" value={signatureForm.email || ''} onChange={event => setSignatureForm({ ...signatureForm, email: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
                                         </div>
                                     </div>
                                 </div>
                             </div>
                             <div className="space-y-4">
                                 <h4 className="font-bold text-gray-800 border-b pb-2">Detalhes da Loja</h4>
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Nome da Loja</label>
-                                        <input type="text" required value={signatureForm.storeName || ''} onChange={event => setSignatureForm({ ...signatureForm, storeName: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">URL da Loja</label>
-                                        <input type="url" required value={signatureForm.storeUrl || ''} onChange={event => setSignatureForm({ ...signatureForm, storeUrl: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
-                                    </div>
-                                </div>
+                                <p className="text-sm text-gray-600">
+                                    Nome, site e contato da loja vêm dos dados da empresa.{' '}
+                                    <a href="/settings/company" className="font-semibold text-indigo-700 underline">Editar em Configurações › Empresa</a>
+                                </p>
                                 <input type="text" required placeholder="Lema / Frase de efeito" value={signatureForm.motto || ''} onChange={event => setSignatureForm({ ...signatureForm, motto: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
                             </div>
                             <div className="flex justify-end pt-4 border-t">
@@ -1689,14 +1700,14 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                     <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Nome Exibido</label>
                                     <div className="relative">
                                         <User className="absolute left-3 top-2.5 text-gray-300" size={18} />
-                                        <input className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="Ateliê Filhos de Aruanda" value={smtpConfig.mailSenderName} onChange={event => setSmtpConfig({ ...smtpConfig, mailSenderName: event.target.value })} />
+                                        <input className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="Vazio = nome da loja (Empresa)" value={smtpConfig.mailSenderName} onChange={event => setSmtpConfig({ ...smtpConfig, mailSenderName: event.target.value })} />
                                     </div>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-600 uppercase mb-2">E-mail Remetente</label>
                                     <div className="relative">
                                         <Mail className="absolute left-3 top-2.5 text-gray-300" size={18} />
-                                        <input type="email" className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="contato@mundodearuanda.com.br" value={smtpConfig.mailSenderAddress} onChange={event => setSmtpConfig({ ...smtpConfig, mailSenderAddress: event.target.value })} />
+                                        <input type="email" className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="contato@sualoja.com.br" value={smtpConfig.mailSenderAddress} onChange={event => setSmtpConfig({ ...smtpConfig, mailSenderAddress: event.target.value })} />
                                     </div>
                                 </div>
                             </div>
