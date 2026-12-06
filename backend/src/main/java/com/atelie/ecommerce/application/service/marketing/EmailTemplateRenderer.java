@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.atelie.ecommerce.application.service.company.BrandIdentity;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.order.model.OrderItem;
 
@@ -46,6 +47,8 @@ public final class EmailTemplateRenderer {
 
     /** Public path (relative to the store frontend) where the e-mail icons live */
     private static final String EMAIL_ICONS_PATH = "/images/email/";
+    /** Chave dos dados do e-mail com o nome da loja. */
+    public static final String STORE_NAME_KEY = "store_name";
 
     private static final NumberFormat CURRENCY = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
 
@@ -112,7 +115,33 @@ public final class EmailTemplateRenderer {
             final String unsubscribeUrl,
             final String signatureHtml,
             final String preheaderText) {
+        return renderLayout(bodyContent, logoUrl, frontendUrl, unsubscribeUrl, signatureHtml, preheaderText,
+                BrandIdentity.defaults());
+    }
 
+    /**
+     * Builds the complete email HTML with the store identity from the company profile.
+     *
+     * @param bodyContent    Inner body HTML (placeholders may already be substituted)
+     * @param logoUrl        Absolute URL of the brand logo
+     * @param frontendUrl    Base URL of the store frontend
+     * @param unsubscribeUrl Full unsubscribe URL
+     * @param signatureHtml  Optional signature block (may be null or empty)
+     * @param preheaderText  Optional preheader text (null/blank to skip)
+     * @param brand          store identity (name, support e-mail, social links)
+     * @return Full HTML document with inline styles
+     */
+    public static String renderLayout(
+            final String bodyContent,
+            final String logoUrl,
+            final String frontendUrl,
+            final String unsubscribeUrl,
+            final String signatureHtml,
+            final String preheaderText,
+            final BrandIdentity brand) {
+
+        BrandIdentity safeBrand = brand != null ? brand : BrandIdentity.defaults();
+        String storeName = escapeHtml(safeBrand.storeName());
         String safeBody   = bodyContent != null ? bodyContent : "";
         String safeSig    = signatureHtml != null ? signatureHtml : "";
         String sigSection = safeSig.isEmpty() ? "" : buildSignatureRow(safeSig);
@@ -126,7 +155,7 @@ public final class EmailTemplateRenderer {
                 .append("<meta charset=\"UTF-8\">\n")
                 .append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\">\n")
                 .append("<meta name=\"x-apple-disable-message-reformatting\">\n")
-                .append("<title>Ateli\u00ea Filhos de Aruanda</title>\n")
+                .append("<title>").append(storeName).append("</title>\n")
                 .append(EMAIL_STYLE_BLOCK)
                 .append("</head>\n")
                 .append("<body style=\"margin:0;padding:0;background-color:").append(OFF_WHITE).append(";")
@@ -152,7 +181,7 @@ public final class EmailTemplateRenderer {
                 .append("<tr>\n")
                 .append("<td width=\"56\" valign=\"middle\" style=\"padding-right:16px;\">\n")
                 .append("<img src=\"").append(logoUrl).append("\" ")
-                .append("alt=\"Logo Ateli\u00ea Filhos de Aruanda \u2014 Artesanato com Alma\" ")
+                .append("alt=\"Logo ").append(storeName).append(" \u2014 Artesanato com Alma\" ")
                 .append("width=\"56\" height=\"56\" ")
                 .append("class=\"email-logo\" ")
                 .append("style=\"display:block;border-radius:50%;border:2px solid ").append(DOURADO).append(";\">\n")
@@ -161,7 +190,7 @@ public final class EmailTemplateRenderer {
                 .append("<h1 class=\"email-heading\" style=\"margin:0;color:").append(DOURADO).append(";")
                 .append("font-family:").append(FONT_PRIMARY).append(";font-size:22px;font-weight:normal;")
                 .append("letter-spacing:0.5px;\">")
-                .append("Ateli\u00ea Filhos de Aruanda</h1>\n")
+                .append(storeName).append("</h1>\n")
                 .append("</td>\n")
                 .append("</tr>\n")
                 .append("</table>\n")
@@ -186,7 +215,7 @@ public final class EmailTemplateRenderer {
                 .append("<p style=\"margin:0 0 4px;color:").append(OFF_WHITE).append(";")
                 .append("font-family:").append(FONT_PRIMARY).append(";font-size:16px;font-weight:normal;")
                 .append("letter-spacing:0.5px;\">\n")
-                .append("Ateli\u00ea Filhos de Aruanda\n")
+                .append(storeName).append("\n")
                 .append("</p>\n")
                 .append("<p style=\"margin:0 0 24px;color:").append(OFF_WHITE).append(";")
                 .append("font-family:").append(FONT_SECONDARY).append(";font-size:11px;opacity:0.7;")
@@ -206,7 +235,7 @@ public final class EmailTemplateRenderer {
                 .append("letter-spacing:1.2px;text-transform:uppercase;opacity:0.6;\">\n")
                 .append("Precisa de Ajuda?\n")
                 .append("</p>\n")
-                .append(buildSupportSection())
+                .append(buildSupportSection(safeBrand.supportEmail()))
                 .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"60%\" ")
                 .append("align=\"center\" style=\"margin:20px auto 20px;\">\n")
                 .append("<tr><td style=\"border-top:1px solid rgba(247,247,244,0.2);font-size:0;line-height:0;\">&nbsp;</td></tr>\n")
@@ -218,7 +247,7 @@ public final class EmailTemplateRenderer {
                 .append("letter-spacing:1.2px;text-transform:uppercase;opacity:0.6;\">\n")
                 .append("Siga-nos\n")
                 .append("</p>\n")
-                .append(buildSocialLinksRow(frontendUrl))
+                .append(buildSocialLinksRow(frontendUrl, safeBrand))
 
                 .append("<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"60%\" ")
                 .append("align=\"center\" style=\"margin:20px auto 16px;\">\n")
@@ -242,7 +271,7 @@ public final class EmailTemplateRenderer {
                 .append("<p style=\"margin:12px 0 0;color:").append(OFF_WHITE).append(";opacity:0.5;")
                 .append("font-family:").append(FONT_SECONDARY).append(";font-size:10px;\">\n")
                 .append("\u00a9 ").append(Year.now().getValue())
-                .append(" Ateli\u00ea Filhos de Aruanda. Todos os direitos reservados.\n")
+                .append(" ").append(storeName).append(". Todos os direitos reservados.\n")
                 .append("</p>\n")
                 .append("</td></tr>\n")
 
@@ -276,7 +305,7 @@ public final class EmailTemplateRenderer {
             case ORDER_DELIVERED        -> deliveredBody(context);
             case ORDER_CANCELLED        -> cancelledBody(context);
             case PAYMENT_REJECTED       -> paymentRejectedBody();
-            case USER_VERIFY            -> userVerifyBody();
+            case USER_VERIFY            -> userVerifyBody(context);
             case PASSWORD_RESET         -> passwordResetBody();
             case PASSWORD_CHANGE        -> passwordChangeBody();
             case NEWSLETTER_CONFIRM     -> newsletterConfirmBody();
@@ -284,8 +313,8 @@ public final class EmailTemplateRenderer {
             case CRM_REPLY              -> crmReplyBody();
             case BLOG_COMMENT_REPLY     -> blogCommentReplyBody();
             case PRODUCT_PRICE_DROP     -> priceDropBody();
-            case STAFF_ORDER_PLACED              -> staffOrderPlacedBody();
-            case STAFF_ORDER_PAYMENT_CONFIRMED   -> staffOrderPaymentConfirmedBody();
+            case STAFF_ORDER_PLACED              -> staffOrderPlacedBody(context);
+            case STAFF_ORDER_PAYMENT_CONFIRMED   -> staffOrderPaymentConfirmedBody(context);
             case STAFF_ORDER_SHIPPED             -> staffOrderShippedBody();
             case STAFF_ORDER_OUT_FOR_DELIVERY    -> staffOrderOutForDeliveryBody();
             case STAFF_ORDER_DELIVERED           -> staffOrderDeliveredBody();
@@ -316,7 +345,7 @@ public final class EmailTemplateRenderer {
             case STAFF_CROSS_APP_ACCESS_ATTEMPT -> staffCrossAppAccessAttemptBody();
             case STAFF_COUPON_ABUSE -> staffCouponAbuseBody();
             case STAFF_MEDIA_NOT_FOUND -> staffMediaNotFoundBody();
-            default -> fallbackBody();
+            default -> fallbackBody(context);
         };
     }
 
@@ -339,7 +368,7 @@ public final class EmailTemplateRenderer {
                 orderFinancialSummary(context) +
                 orderItemsSection() +
                 trackingNote +
-                signatureLine();
+                signatureLine(context);
     }
 
     private static String paymentConfirmedBody(final Map<String, Object> context) {
@@ -415,9 +444,9 @@ public final class EmailTemplateRenderer {
     // Non-order bodies
     // -----------------------------------------------------------------------
 
-    private static String userVerifyBody() {
+    private static String userVerifyBody(final Map<String, Object> context) {
         return greeting("{{{name}}}") +
-                paragraph("Obrigado por se cadastrar no Ateli\u00ea Filhos de Aruanda!") +
+                paragraph("Obrigado por se cadastrar no " + storeName(context) + "!") +
                 paragraph("Seu c\u00f3digo de verifica\u00e7\u00e3o \u00e9: " +
                         "<strong style=\"font-size:24px;color:" + DOURADO + ";\">{{{code}}}</strong>" +
                         "<br><br>Insira este c\u00f3digo no site para ativar sua conta.");
@@ -532,9 +561,9 @@ public final class EmailTemplateRenderer {
     // Staff bodies
     // -----------------------------------------------------------------------
 
-    private static String staffOrderPlacedBody() {
+    private static String staffOrderPlacedBody(final Map<String, Object> context) {
         return paragraph("Um novo pedido foi realizado no " +
-                "Ateli\u00ea Filhos de Aruanda.") +
+                storeName(context) + ".") +
                 paragraph("<strong>ID do Pedido:</strong> #{{{order_id}}}<br>" +
                         "<strong>Cliente:</strong> {{{customer_name}}}<br>" +
                         "<strong>Total:</strong> {{{total_amount}}}") +
@@ -542,9 +571,9 @@ public final class EmailTemplateRenderer {
                 italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
     }
 
-    private static String staffOrderPaymentConfirmedBody() {
+    private static String staffOrderPaymentConfirmedBody(final Map<String, Object> context) {
         return paragraph("O pagamento do pedido foi confirmado no " +
-                "Ateli\u00ea Filhos de Aruanda.") +
+                storeName(context) + ".") +
                 paragraph("<strong>ID do Pedido:</strong> #{{{order_id}}}<br>" +
                         "<strong>Cliente:</strong> {{{customer_name}}}") +
                 italicNote("Este \u00e9 um e-mail informativo autom\u00e1tico.");
@@ -811,10 +840,10 @@ public final class EmailTemplateRenderer {
                 paragraph("Acesse o dashboard para responder.");
     }
 
-    private static String fallbackBody() {
+    private static String fallbackBody(final Map<String, Object> context) {
         return paragraph("Ol\u00e1 {{{name}}}!<br><br>" +
                 "Este \u00e9 um e-mail autom\u00e1tico do " +
-                "Ateli\u00ea Filhos de Aruanda.");
+                storeName(context) + ".");
     }
 
     // -----------------------------------------------------------------------
@@ -990,26 +1019,48 @@ public final class EmailTemplateRenderer {
                 + "</div>\n";
     }
 
-    /** Customer support section for footer */
-    private static String buildSupportSection() {
+    /**
+     * Customer support section for footer.
+     *
+     * @param supportEmail support e-mail address
+     * @return HTML table
+     */
+    private static String buildSupportSection(final String supportEmail) {
+        String safeEmail = escapeHtml(supportEmail);
         return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"center\" "
                 + "style=\"margin:8px auto 8px;\">\n"
                 + "<tr>\n"
                 + "<td style=\"font-family:" + FONT_SECONDARY + ";font-size:11px;"
                 + "color:" + OFF_WHITE + ";opacity:0.85;text-align:center;\">\n"
                 + "Precisa de ajuda?<br>\n"
-                + "<a href=\"mailto:mundodearuanda@gmail.com\" "
+                + "<a href=\"mailto:" + safeEmail + "\" "
                 + "style=\"color:" + DOURADO + ";text-decoration:underline;\">"
-                + "mundodearuanda@gmail.com</a>\n"
+                + safeEmail + "</a>\n"
                 + "</td>\n"
                 + "</tr>\n"
                 + "</table>\n";
     }
 
-    /** Signature line for order emails */
-    private static String signatureLine() {
+    /**
+     * Signature line for order emails.
+     *
+     * @param context e-mail data (reads {@code store_name})
+     * @return HTML paragraph
+     */
+    private static String signatureLine(final Map<String, Object> context) {
         return paragraph("Obrigado por comprar conosco!<br><br>" +
-                "Atenciosamente,<br>Equipe Ateli\u00ea Filhos de Aruanda");
+                "Atenciosamente,<br>Equipe " + storeName(context));
+    }
+
+    /**
+     * Store name for body texts: {@code store_name} from the e-mail data or the default.
+     *
+     * @param context e-mail data (may be null)
+     * @return HTML-escaped store name
+     */
+    private static String storeName(final Map<String, Object> context) {
+        return escapeHtml(hasContextValue(context, STORE_NAME_KEY)
+                ? context.get(STORE_NAME_KEY).toString() : BrandIdentity.DEFAULT_STORE_NAME);
     }
 
     // -----------------------------------------------------------------------
@@ -1209,26 +1260,45 @@ public final class EmailTemplateRenderer {
      * data URIs and SVG images.
      *
      * @param frontendUrl base URL of the store frontend that serves the icons
-     * @return HTML table row with Instagram, TikTok, YouTube and Mercado Livre icons
+     * @param brand       store identity with the social links (blank links are skipped)
+     * @return HTML table row with the store social icons
      */
-    private static String buildSocialLinksRow(final String frontendUrl) {
+    private static String buildSocialLinksRow(final String frontendUrl, final BrandIdentity brand) {
         String iconStyle = "display:inline-block;margin:0 8px;text-decoration:none;";
         String imgStyle  = "display:inline-block;width:20px;height:20px;";
         String iconsBaseUrl = (frontendUrl != null ? frontendUrl : "") + EMAIL_ICONS_PATH;
-
+        StringBuilder cells = new StringBuilder();
+        appendSocialCell(cells, brand.instagramUrl(), iconsBaseUrl + "instagram.png", "Instagram", iconStyle, imgStyle);
+        appendSocialCell(cells, brand.tiktokUrl(), iconsBaseUrl + "tiktok.png", "TikTok", iconStyle, imgStyle);
+        appendSocialCell(cells, brand.youtubeUrl(), iconsBaseUrl + "youtube.png", "YouTube", iconStyle, imgStyle);
+        appendSocialCell(cells, brand.marketplaceUrl(), iconsBaseUrl + "mercadolivre.png", "Mercado Livre",
+                iconStyle, imgStyle);
+        if (cells.length() == 0) {
+            return "";
+        }
         return "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"center\" "
                 + "style=\"margin:8px auto 4px;\">\n"
                 + "<tr>\n"
-                + socialIconCell(BrandPalette.SOCIAL_INSTAGRAM, iconsBaseUrl + "instagram.png",
-                        "Instagram", iconStyle, imgStyle)
-                + socialIconCell(BrandPalette.SOCIAL_TIKTOK, iconsBaseUrl + "tiktok.png",
-                        "TikTok", iconStyle, imgStyle)
-                + socialIconCell(BrandPalette.SOCIAL_YOUTUBE, iconsBaseUrl + "youtube.png",
-                        "YouTube", iconStyle, imgStyle)
-                + socialIconCell(BrandPalette.SOCIAL_ML, iconsBaseUrl + "mercadolivre.png",
-                        "Mercado Livre", iconStyle, imgStyle)
+                + cells
                 + "</tr>\n"
                 + "</table>\n";
+    }
+
+    /**
+     * Appends a social icon cell when the link is filled in.
+     *
+     * @param cells     target buffer
+     * @param href      social profile URL (skipped when blank)
+     * @param iconUrl   absolute URL of the PNG icon
+     * @param altText   accessible label
+     * @param linkStyle inline style of the anchor
+     * @param imgStyle  inline style of the image
+     */
+    private static void appendSocialCell(final StringBuilder cells, final String href, final String iconUrl,
+            final String altText, final String linkStyle, final String imgStyle) {
+        if (href != null && !href.isBlank()) {
+            cells.append(socialIconCell(escapeHtml(href), iconUrl, altText, linkStyle, imgStyle));
+        }
     }
 
     /**
