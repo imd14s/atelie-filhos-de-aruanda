@@ -12,8 +12,11 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.atelie.ecommerce.application.service.company.BrandIdentity;
+import com.atelie.ecommerce.application.service.company.BrandIdentityService;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.core.util.UnsubscribeTokenUtil;
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
@@ -34,6 +37,7 @@ public class EmailRenderPipeline {
 
     private final DynamicConfigService configService;
     private final EmailSignatureService signatureService;
+    private BrandIdentityService brandIdentityService;
 
     /**
      * @param configService    dynamic configuration (frontend URL, unsubscribe secret)
@@ -90,14 +94,15 @@ public class EmailRenderPipeline {
             }
         }
 
+        BrandIdentity brand = brand();
         String logoUrl = signatureLogoUrl != null && !signatureLogoUrl.isBlank()
                 ? signatureLogoUrl
-                : frontendUrl + "/logo.png";
+                : brand.logoUrl() != null ? brand.logoUrl() : frontendUrl + "/logo.png";
         String unsubscribeLink = buildUnsubscribeLink(frontendUrl, recipient);
         String preheader = extractPreheader(safeBody);
 
         String html = EmailTemplateRenderer.renderLayout(
-                safeBody, logoUrl, frontendUrl, unsubscribeLink, signatureHtml, preheader);
+                safeBody, logoUrl, frontendUrl, unsubscribeLink, signatureHtml, preheader, brand);
 
         String safeSubject = subject != null ? subject : "";
         return new RenderedEmail(safeSubject, html, preheader, unsubscribeLink,
@@ -208,5 +213,25 @@ public class EmailRenderPipeline {
         return text.length() <= PREHEADER_MAX_LENGTH
                 ? text
                 : text.substring(0, PREHEADER_MAX_LENGTH) + "…";
+    }
+
+    /**
+     * Recebe a identidade da loja (cadastro da empresa). Opcional: sem ela, usa os
+     * valores padrão.
+     *
+     * @param brandIdentityService identidade da loja
+     */
+    @Autowired(required = false)
+    public void setBrandIdentityService(BrandIdentityService brandIdentityService) {
+        this.brandIdentityService = brandIdentityService;
+    }
+
+    /**
+     * Identidade atual da loja.
+     *
+     * @return identidade (padrão quando o serviço não está disponível)
+     */
+    private BrandIdentity brand() {
+        return BrandIdentityService.currentOrDefault(brandIdentityService);
     }
 }

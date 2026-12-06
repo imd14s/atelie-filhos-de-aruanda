@@ -8,6 +8,7 @@ import jakarta.mail.internet.MimeMessage;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
@@ -15,6 +16,8 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.application.service.audit.ErrorLogService;
+import com.atelie.ecommerce.application.service.company.BrandIdentity;
+import com.atelie.ecommerce.application.service.company.BrandIdentityService;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.marketing.model.EmailConfig;
@@ -27,6 +30,7 @@ public class EmailService {
 
     private final DynamicConfigService configService;
     private final EmailRenderPipeline renderPipeline;
+    private BrandIdentityService brandIdentityService;
     private final EmailConfigService emailConfigService;
     private final ErrorLogService errorLogService;
     private final String overrideHost;
@@ -114,6 +118,10 @@ public class EmailService {
 
         String senderEmail = emailSettings.getMailSenderAddress();
         String senderName = emailSettings.getMailSenderName();
+        if (senderName == null || senderName.isBlank()) {
+            // Nome do remetente padrão = nome da loja (cadastro da empresa).
+            senderName = brand().storeName();
+        }
 
         try {
             helper.setFrom(senderEmail, senderName);
@@ -134,5 +142,25 @@ public class EmailService {
             errorLogService.logSystemError(exception, null, null);
             throw exception;
         }
+    }
+
+    /**
+     * Recebe a identidade da loja (cadastro da empresa). Opcional: sem ela, usa os
+     * valores padrão.
+     *
+     * @param brandIdentityService identidade da loja
+     */
+    @Autowired(required = false)
+    public void setBrandIdentityService(BrandIdentityService brandIdentityService) {
+        this.brandIdentityService = brandIdentityService;
+    }
+
+    /**
+     * Identidade atual da loja.
+     *
+     * @return identidade (padrão quando o serviço não está disponível)
+     */
+    private BrandIdentity brand() {
+        return BrandIdentityService.currentOrDefault(brandIdentityService);
     }
 }

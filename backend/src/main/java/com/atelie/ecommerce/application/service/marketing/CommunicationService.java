@@ -9,9 +9,12 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.application.service.company.BrandIdentity;
+import com.atelie.ecommerce.application.service.company.BrandIdentityService;
 import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailQueueGateway;
@@ -34,6 +37,7 @@ public class CommunicationService {
 	private final EmailQueueGateway emailQueueGateway;
 	private final EmailTemplateService templateService;
 	private final EmailService emailService;
+	private BrandIdentityService brandIdentityService;
 
 	@Transactional
 	public void sendAutomation(AutomationType type, String recipient, EmailContext context) {
@@ -206,7 +210,9 @@ public class CommunicationService {
 	}
 
 	private DefaultTemplate getDefaultTemplate(AutomationType type, Map<String, Object> context) {
-		String body = EmailTemplateRenderer.renderBody(type, context);
+		Map<String, Object> bodyContext = new HashMap<>(context != null ? context : Map.of());
+		bodyContext.putIfAbsent(EmailTemplateRenderer.STORE_NAME_KEY, brand().storeName());
+		String body = EmailTemplateRenderer.renderBody(type, bodyContext);
 		if (body == null) {
 			return null;
 		}
@@ -260,5 +266,25 @@ public class CommunicationService {
 			case STAFF_MEDIA_NOT_FOUND -> new DefaultTemplate("ALERTA MÉDIO: mídia não encontrada", body);
 			default -> new DefaultTemplate("Ateli\u00ea Filhos de Aruanda", body);
 		};
+	}
+
+	/**
+	 * Recebe a identidade da loja (cadastro da empresa). Opcional: sem ela, usa os
+	 * valores padrão.
+	 *
+	 * @param brandIdentityService identidade da loja
+	 */
+	@Autowired(required = false)
+	public void setBrandIdentityService(BrandIdentityService brandIdentityService) {
+		this.brandIdentityService = brandIdentityService;
+	}
+
+	/**
+	 * Identidade atual da loja.
+	 *
+	 * @return identidade (padrão quando o serviço não está disponível)
+	 */
+	private BrandIdentity brand() {
+		return BrandIdentityService.currentOrDefault(brandIdentityService);
 	}
 }
