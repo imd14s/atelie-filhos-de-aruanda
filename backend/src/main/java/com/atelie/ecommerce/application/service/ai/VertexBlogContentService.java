@@ -7,6 +7,7 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.client.RestClient;
@@ -40,7 +41,7 @@ public class VertexBlogContentService {
 	private final AiConfigService aiConfigService;
 	private final VertexCredentialProvider credentialProvider;
 	private final ObjectMapper objectMapper;
-	private final RestClient restClient = RestClient.create();
+	private final RestClient restClient = RestClient.builder().requestFactory(new SimpleClientHttpRequestFactory()).build();
 
 	public VertexBlogContentService(AiConfigService aiConfigService, VertexCredentialProvider credentialProvider,
 			ObjectMapper objectMapper) {

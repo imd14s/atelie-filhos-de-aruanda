@@ -9,6 +9,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.client.RestClient;
@@ -46,7 +47,7 @@ public class VertexProductContentService {
 	private final AiConfigService aiConfigService;
 	private final VertexCredentialProvider credentialProvider;
 	private final ObjectMapper objectMapper;
-	private final RestClient restClient = RestClient.create();
+	private final RestClient restClient = RestClient.builder().requestFactory(new SimpleClientHttpRequestFactory()).build();
 	private final WebpWriter webpWriter = WebpWriter.DEFAULT;
 
 	public VertexProductContentService(AiConfigService aiConfigService, VertexCredentialProvider credentialProvider,

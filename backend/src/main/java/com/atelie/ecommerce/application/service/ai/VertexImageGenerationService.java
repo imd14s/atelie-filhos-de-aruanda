@@ -9,6 +9,7 @@ import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.client.RestClient;
@@ -46,7 +47,7 @@ public class VertexImageGenerationService {
 	private final VertexCredentialProvider credentialProvider;
 	private final MediaGateway mediaGateway;
 	private final ObjectMapper objectMapper;
-	private final RestClient restClient = RestClient.create();
+	private final RestClient restClient = RestClient.builder().requestFactory(new SimpleClientHttpRequestFactory()).build();
 
 	public VertexImageGenerationService(AiConfigService aiConfigService, VertexCredentialProvider credentialProvider,
 			MediaGateway mediaGateway, ObjectMapper objectMapper) {
