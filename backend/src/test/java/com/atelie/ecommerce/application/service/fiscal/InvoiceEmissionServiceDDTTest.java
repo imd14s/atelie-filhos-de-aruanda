@@ -155,6 +155,32 @@ class InvoiceEmissionServiceDDTTest {
 	}
 
 	@Test
+	@DisplayName("E09: nota presa em processamento há mais de 15 minutos pode ser reenviada com o mesmo número")
+	void emit_StaleProcessing_ShouldRetrySameNumber() {
+		FiscalInvoice stale = withUpdatedAt(invoice(FiscalInvoiceStatus.PROCESSING, 9L),
+				OffsetDateTime.now().minusMinutes(FiscalInvoice.STALE_PROCESSING_MINUTES + 1));
+		when(invoiceGateway.findBySource(FiscalInvoiceSource.ORDER, draft.sourceId().toString()))
+				.thenReturn(List.of(stale));
+		when(sefazGateway.authorize(any(), any(), any(), eq(9L), any())).thenReturn(
+				new SefazOutcome(true, true, "100", "Autorizado", ACCESS_KEY, "135", "<nfeProc/>"));
+
+		FiscalInvoice invoice = service.emit(draft, null);
+
+		assertEquals(stale.id(), invoice.id());
+		assertEquals(FiscalInvoiceStatus.AUTHORIZED, invoice.status());
+		verify(settingsGateway, never()).reserveNextInvoiceNumber();
+	}
+
+	@Test
+	@DisplayName("E10: nota em processamento recente continua bloqueando nova emissão")
+	void emit_RecentProcessing_ShouldConflict() {
+		when(invoiceGateway.findBySource(FiscalInvoiceSource.ORDER, draft.sourceId().toString()))
+				.thenReturn(List.of(withUpdatedAt(invoice(FiscalInvoiceStatus.PROCESSING, 9L), OffsetDateTime.now())));
+
+		assertThrows(ConflictException.class, () -> service.emit(draft, null));
+	}
+
+	@Test
 	@DisplayName("E05: venda com nota autorizada não emite outra")
 	void emit_AlreadyAuthorized_ShouldConflict() {
 		when(invoiceGateway.findBySource(FiscalInvoiceSource.ORDER, draft.sourceId().toString()))
@@ -248,6 +274,22 @@ class InvoiceEmissionServiceDDTTest {
 				draft.sourceId().toString(), FiscalEnvironment.HOMOLOGATION, 1, number, ACCESS_KEY, "135", status, null,
 				null, "Maria", FiscalFixtures.VALID_CPF, BigDecimal.TEN, "<nfeProc/>", draft, OffsetDateTime.now(),
 				null, null, "admin", OffsetDateTime.now(), OffsetDateTime.now());
+	}
+
+	/**
+	 * Copia a nota com outra data de atualização.
+	 *
+	 * @param invoice   nota
+	 * @param updatedAt nova data de atualização
+	 * @return nota ajustada
+	 */
+	private static FiscalInvoice withUpdatedAt(FiscalInvoice invoice, OffsetDateTime updatedAt) {
+		return new FiscalInvoice(invoice.id(), invoice.sourceType(), invoice.orderId(), invoice.manualSaleId(),
+				invoice.sourceReference(), invoice.environment(), invoice.invoiceSeries(), invoice.invoiceNumber(),
+				invoice.accessKey(), invoice.protocolNumber(), invoice.status(), invoice.statusCode(),
+				invoice.statusMessage(), invoice.recipientName(), invoice.recipientDocument(), invoice.totalAmount(),
+				invoice.authorizedXml(), invoice.draft(), invoice.issuedAt(), invoice.canceledAt(),
+				invoice.cancelReason(), invoice.createdBy(), invoice.createdAt(), updatedAt);
 	}
 
 	/**

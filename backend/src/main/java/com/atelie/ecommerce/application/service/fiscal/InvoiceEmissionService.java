@@ -278,9 +278,7 @@ public class InvoiceEmissionService {
 	 */
 	private void ensureNoLiveInvoice(List<FiscalInvoice> existing, FiscalSettings settings) {
 		boolean hasLive = existing.stream()
-				.anyMatch(invoice -> invoice.environment() == settings.environment()
-						&& (invoice.status() == FiscalInvoiceStatus.AUTHORIZED
-								|| invoice.status() == FiscalInvoiceStatus.PROCESSING));
+				.anyMatch(invoice -> invoice.environment() == settings.environment() && invoice.blocksNewEmission());
 		if (hasLive) {
 			throw new ConflictException("Esta venda já tem nota fiscal autorizada ou em processamento.");
 		}

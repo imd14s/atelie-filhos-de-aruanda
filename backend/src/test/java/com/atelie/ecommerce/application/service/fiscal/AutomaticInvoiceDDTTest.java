@@ -122,6 +122,15 @@ class AutomaticInvoiceDDTTest {
 	}
 
 	@Test
+	@DisplayName("A08: erro ao ler a configuração não interrompe a aprovação do pagamento")
+	void factory_SettingsReadFails_ShouldReturnEmpty() {
+		when(settingsGateway.findCurrent()).thenThrow(new IllegalStateException("banco fora"));
+		FiscalProviderFactory factory = new FiscalProviderFactory(settingsGateway, mock(SefazFiscalProvider.class));
+
+		assertTrue(factory.getActiveProvider().isEmpty());
+	}
+
+	@Test
 	@DisplayName("A04: dados faltando geram alerta para a equipe e não emitem")
 	void job_MissingData_ShouldAlert() {
 		when(draftService.prepareForOrder(orderId)).thenReturn(new InvoicePreparation(FiscalFixtures.readyDraft(),

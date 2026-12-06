@@ -2,6 +2,7 @@ package com.atelie.ecommerce.domain.fiscal.model;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 /**
@@ -42,12 +43,45 @@ public record FiscalInvoice(UUID id, FiscalInvoiceSource sourceType, UUID orderI
 		OffsetDateTime createdAt, OffsetDateTime updatedAt) {
 
 	/**
-	 * Indica se a nota pode ser reenviada à Sefaz (rejeitada ou com falha de
-	 * comunicação).
+	 * Minutos após os quais uma nota ainda "em processamento" é considerada presa
+	 * (queda do servidor ou do banco entre o envio e a gravação do resultado).
+	 */
+	public static final long STALE_PROCESSING_MINUTES = 15;
+
+	/**
+	 * Indica se a nota pode ser reenviada à Sefaz: rejeitada, com falha de
+	 * comunicação ou presa em processamento há mais de
+	 * {@link #STALE_PROCESSING_MINUTES} minutos.
 	 *
 	 * @return {@code true} quando o reenvio é permitido
 	 */
 	public boolean canRetry() {
-		return status == FiscalInvoiceStatus.REJECTED || status == FiscalInvoiceStatus.FAILED;
+		return canRetryAt(OffsetDateTime.now(ZoneOffset.UTC));
+	}
+
+	/**
+	 * Indica se a nota pode ser reenviada no instante informado.
+	 *
+	 * @param reference instante de referência
+	 * @return {@code true} quando o reenvio é permitido
+	 */
+	public boolean canRetryAt(OffsetDateTime reference) {
+		if (status == FiscalInvoiceStatus.REJECTED || status == FiscalInvoiceStatus.FAILED) {
+			return true;
+		}
+		OffsetDateTime lastChange = updatedAt != null ? updatedAt : createdAt;
+		return status == FiscalInvoiceStatus.PROCESSING && lastChange != null
+				&& lastChange.plusMinutes(STALE_PROCESSING_MINUTES).isBefore(reference);
+	}
+
+	/**
+	 * Indica se a nota impede uma nova emissão para a mesma venda (autorizada ou
+	 * em processamento recente).
+	 *
+	 * @return {@code true} quando bloqueia
+	 */
+	public boolean blocksNewEmission() {
+		return status == FiscalInvoiceStatus.AUTHORIZED
+				|| status == FiscalInvoiceStatus.PROCESSING && !canRetry();
 	}
 }

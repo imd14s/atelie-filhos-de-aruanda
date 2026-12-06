@@ -115,7 +115,7 @@ export function InvoiceEmissionModal({ isOpen, onClose, sourceType, sourceId, on
   }, [draft, preparation, submitted]);
 
   const liveInvoice = preparation?.existingInvoices.find(
-    (invoice) => invoice.status === 'AUTHORIZED' || invoice.status === 'PROCESSING'
+    (invoice) => invoice.status === 'AUTHORIZED' || (invoice.status === 'PROCESSING' && !invoice.canRetry)
   );
 
   const productsTotal = (draft?.items ?? []).reduce(

@@ -57,8 +57,7 @@ public class AutomaticInvoiceJob {
 		try {
 			InvoicePreparation preparation = draftService.prepareForOrder(orderId);
 			boolean alreadyIssued = preparation.existingInvoices().stream()
-					.anyMatch(invoice -> invoice.status() == FiscalInvoiceStatus.AUTHORIZED
-							|| invoice.status() == FiscalInvoiceStatus.PROCESSING);
+					.anyMatch(FiscalInvoice::blocksNewEmission);
 			if (alreadyIssued) {
 				LOGGER.info("Pedido {} já possui NF-e; emissão automática ignorada.", orderId);
 				return;
