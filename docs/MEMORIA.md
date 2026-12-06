@@ -46,6 +46,32 @@ usuário usou.
 
 ---
 
+## Fix - Prévia de e-mail violava a regra de arquitetura do Marketing (2026-12-05)
+
+### Problema Identificado
+`MarketingArchitectureDDTTest.marketingServicesShouldNotImportApiDtos` falhava (10 violações) na `dev`
+após a entrega da prévia fiel de e-mails (`dffc7a74`). Descoberto no `pre-push.sh` da task seguinte.
+
+### Causa Raiz
+`EmailPreviewService.preview/sendTest` recebiam `application.dto.marketing.EmailPreviewRequest` (formato HTTP).
+A regra proíbe serviços de `application.service.marketing..` dependerem de `application.dto..`. O
+`pre-push.sh` completo não foi rodado no fechamento daquela task.
+
+### Correção
+- Novo record `application.service.marketing.EmailPreviewDraft` (mesmos campos, sem validação HTTP).
+- `EmailPreviewController` valida o `EmailPreviewRequest` e converte com `toDraft` antes de chamar o serviço.
+- Testes ajustados com autorização do usuário: `EmailPreviewServiceDDTTest` (tipo do rascunho) e
+  `EmailPreviewControllerTest` (`any(EmailPreviewDraft.class)`); nenhuma asserção mudou.
+
+### Validação
+`MarketingArchitectureDDTTest`, `EmailPreviewServiceDDTTest`, `EmailPreviewControllerTest`: 19/19.
+
+### Lição
+Serviços de marketing recebem tipos do próprio pacote de serviço (ou domínio); o DTO HTTP para no
+controller. Testes de arquitetura (`*ArchitectureDDTTest`) devem entrar nos testes impactados sempre que uma camada nova é tocada — sem isso, a violação só aparece no `pre-push.sh` (que roda apenas quando solicitado ou antes de subir para a `main`).
+
+---
+
 ## Fix - Datas do Financeiro lidas um dia antes quando a JVM sobe em UTC (2026-12-05)
 
 ### Problema Identificado

@@ -12,7 +12,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import com.atelie.ecommerce.application.dto.marketing.EmailPreviewRequest;
 import com.atelie.ecommerce.core.util.PiiMaskingUtil;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
@@ -62,7 +61,7 @@ public class EmailPreviewService {
      * @param requesterEmail authenticated user's e-mail (used in the unsubscribe link)
      * @return rendered e-mail
      */
-    public RenderedEmail preview(final EmailPreviewRequest request, final String requesterEmail) {
+    public RenderedEmail preview(final EmailPreviewDraft request, final String requesterEmail) {
         Map<String, Object> context = scenarioCatalog.buildContext(request.automationType(), request.scenarioId());
         String subject = request.subject() != null ? request.subject() : "";
         return renderPipeline.render(subject, request.content(), context, request.signatureId(), requesterEmail);
@@ -77,7 +76,7 @@ public class EmailPreviewService {
      * @return the e-mail that was sent
      * @throws BusinessException when the user has no e-mail, is within the cooldown or delivery fails
      */
-    public RenderedEmail sendTest(final EmailPreviewRequest request, final String requesterEmail) {
+    public RenderedEmail sendTest(final EmailPreviewDraft request, final String requesterEmail) {
         if (requesterEmail == null || requesterEmail.isBlank()) {
             throw new BusinessException("Seu usuário não possui e-mail cadastrado para receber o teste.");
         }
