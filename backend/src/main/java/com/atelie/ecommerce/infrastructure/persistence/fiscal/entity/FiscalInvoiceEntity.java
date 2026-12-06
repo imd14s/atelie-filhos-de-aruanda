@@ -76,6 +76,9 @@ public class FiscalInvoiceEntity {
 	@Column(name = "authorized_xml", columnDefinition = "TEXT")
 	private String authorizedXml;
 
+	@Column(name = "draft_json", columnDefinition = "TEXT")
+	private String draftJson;
+
 	@Column(name = "issued_at")
 	private OffsetDateTime issuedAt;
 

@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS public.fiscal_invoices (
     recipient_document  VARCHAR(14),
     total_amount        NUMERIC(15, 2) NOT NULL DEFAULT 0,
     authorized_xml      TEXT,
+    draft_json          TEXT,
     issued_at           TIMESTAMPTZ,
     canceled_at         TIMESTAMPTZ,
     cancel_reason       VARCHAR(255),

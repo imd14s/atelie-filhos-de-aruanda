@@ -25,6 +25,7 @@ import java.util.UUID;
  * @param recipientDocument CPF/CNPJ do destinatário
  * @param totalAmount       valor total da nota
  * @param authorizedXml     XML autorizado (nfeProc)
+ * @param draft             dados usados na emissão (permite reenviar sem redigitar)
  * @param issuedAt          data/hora de emissão
  * @param canceledAt        data/hora do cancelamento
  * @param cancelReason      justificativa do cancelamento
@@ -36,6 +37,7 @@ public record FiscalInvoice(UUID id, FiscalInvoiceSource sourceType, UUID orderI
 		String sourceReference, FiscalEnvironment environment, int invoiceSeries, long invoiceNumber,
 		String accessKey, String protocolNumber, FiscalInvoiceStatus status, String statusCode, String statusMessage,
 		String recipientName, String recipientDocument, BigDecimal totalAmount, String authorizedXml,
+		InvoiceDraft draft,
 		OffsetDateTime issuedAt, OffsetDateTime canceledAt, String cancelReason, String createdBy,
 		OffsetDateTime createdAt, OffsetDateTime updatedAt) {
 
