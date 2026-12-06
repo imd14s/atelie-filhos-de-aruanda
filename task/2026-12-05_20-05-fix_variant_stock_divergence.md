@@ -3,7 +3,7 @@
 **Data de Criação:** 2026-12-05 20:05
 **Agente:** Claude Code
 **Branch:** `fix-variant-stock-source` (worktree `../atelie-fix-variant-stock-source`)
-**Status:** Implementado — aguardando autorização de merge na `dev`
+**Status:** Concluído — mergeado na `dev` local (2026-12-05); não enviado ao remoto
 
 ## Objetivo
 
@@ -35,5 +35,6 @@ a loja não recusa pedidos com estoque visível; o histórico de estoque bate co
 - [x] "Adicionar variante" com estoque inicial gera `IN`; venda funciona.
 - [x] Edição rápida gera `IN`/`OUT` da diferença; venda acima do novo saldo → 409.
 - [x] Edição de produto 12→15 resulta em 15 (não 18) e gera movimento.
-- [x] Suítes impactadas verdes; `pre-push.sh` verde.
+- [x] Suítes impactadas verdes.
+- [ ] `pre-push.sh` completo — pendente (roda quando solicitado ou antes de subir para a `main`). Última execução falhou só em `MarketingArchitectureDDTTest`, já corrigido na `dev` (prévia de e-mail).
 - [ ] Após deploy em prod: consulta de divergência retorna 0 linhas.
