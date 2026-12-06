@@ -192,7 +192,7 @@ if (!post) {
   return (
     <>
       <SEO 
-        title={`${post.title} | Ateliê Filhos de Aruanda`}
+        title={`${post.title}`}
         description={post.content.replace(/<[^>]+>/g, '').substring(0, 160)}
         url={window.location.href}
         type="article"

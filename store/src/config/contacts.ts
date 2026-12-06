@@ -1,6 +1,5 @@
 /**
- * Contact configuration for order-via-WhatsApp feature.
- * Centralizes phone number and labels so they can be updated in one place.
+ * Rótulo do botão de encomenda pelo WhatsApp. O número vem dos dados da empresa
+ * (`useCompany().whatsapp`), cadastrados no painel em Configurações › Empresa.
  */
-export const WHATSAPP_ORDER_PHONE = '5511952732432';
 export const WHATSAPP_ORDER_LABEL = 'Fazer Encomenda';

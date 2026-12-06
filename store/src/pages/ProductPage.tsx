@@ -47,9 +47,11 @@ import {
   displayableInstallments,
 } from "../utils/installmentUtils";
 import { buildWhatsAppOrderUrl } from "../utils/whatsappUtils";
-import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from "../config/contacts";
+import { WHATSAPP_ORDER_LABEL } from "../config/contacts";
+import { useCompany } from "../context/CompanyContext";
 
 const ProductPage: React.FC = () => {
+  const company = useCompany();
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const user = authService.getUser();
@@ -409,7 +411,7 @@ const ProductPage: React.FC = () => {
       image: product.images || [],
       description:
         stripHtml(product.description) ||
-        `Compre ${product.name} no Ateliê Filhos de Aruanda.`,
+        `Compre ${product.name} no ${company.name}.`,
       sku: product.id,
       offers: {
         "@type": "Offer",
@@ -426,7 +428,7 @@ const ProductPage: React.FC = () => {
             : "https://schema.org/OutOfStock",
         seller: {
           "@type": "Organization",
-          name: "Ateliê Filhos de Aruanda",
+          name: company.name,
         },
         // Politica de devolucao (CDC: 7 dias corridos) - melhora o aspecto
         // de itens no Google Search Console (Merchant listings).
@@ -481,11 +483,12 @@ const ProductPage: React.FC = () => {
 
     schema.brand = {
       "@type": "Brand",
-      name: "Ateliê Filhos de Aruanda",
+      name: company.name,
     };
 
     return JSON.stringify(schema);
   }, [
+    company.name,
     product,
     currentVariant?.slug,
     displayPrice,
@@ -557,7 +560,7 @@ const ProductPage: React.FC = () => {
     const productUrl = `${window.location.origin}${buildProductPath(currentVariant?.slug)}`;
     const productName = currentVariant?.name || product.name;
     const whatsappUrl = buildWhatsAppOrderUrl(
-      WHATSAPP_ORDER_PHONE,
+      company.whatsapp,
       productName,
       productUrl,
     );
@@ -770,7 +773,7 @@ const ProductPage: React.FC = () => {
           title={currentVariant?.name || product.name || "Produto"}
           description={
             stripHtml(product.description) ||
-            `Compre ${product.name} no Ateliê Filhos de Aruanda.`
+            `Compre ${product.name} no ${company.name}.`
           }
           image={mainMedia ? getImageUrl(mainMedia) : undefined}
           type="product"

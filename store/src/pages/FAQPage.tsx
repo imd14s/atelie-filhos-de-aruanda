@@ -71,7 +71,7 @@ const FAQPage: React.FC = () => {
     return (
         <div className="w-full bg-[var(--branco-off-white)] pt-12 pb-24 font-lato text-[var(--azul-profundo)]">
             <SEO 
-                title="Perguntas Frequentes | Ateliê Filhos de Aruanda" 
+                title="Perguntas Frequentes" 
                 description="Encontre respostas para as principais dúvidas sobre nossos produtos, envio e personalização." 
                 schemaString={faqSchema}
             />

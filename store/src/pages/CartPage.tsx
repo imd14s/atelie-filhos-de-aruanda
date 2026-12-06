@@ -13,7 +13,7 @@ const CartPage: React.FC = () => {
     return (
         <>
     <SEO
-      title="Carrinho | Ateliê Filhos de Aruanda"
+      title="Carrinho"
       description="Seu carrinho de compras no Ateliê Filhos de Aruanda"
       noIndex={true}
     />

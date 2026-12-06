@@ -52,7 +52,7 @@ const ShippingPolicyPage: React.FC = () => {
 
   return (
     <div className="w-full bg-[var(--branco-off-white)] pt-12 pb-24 font-lato text-[var(--azul-profundo)]">
-      <SEO title="Políticas de Envio | Ateliê Filhos de Aruanda" description="Saiba como funcionam os nossos envios." />
+      <SEO title="Políticas de Envio" description="Saiba como funcionam os nossos envios." />
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Seção de Consulta CEP */}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import Hero from "../components/Hero";
@@ -91,41 +91,6 @@ const Home: React.FC = () => {
     loadPosts();
   }, []);
 
-  const homeSchema = useMemo(() => {
-    return JSON.stringify({
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "Organization",
-          "@id": "https://mundodearuanda.com.br/#organization",
-          name: "Ateliê Filhos de Aruanda",
-          url: "https://mundodearuanda.com.br",
-          logo: {
-            "@type": "ImageObject",
-            url: "https://mundodearuanda.com.br/images/logo.png",
-          },
-          description:
-            "Artesanato afro-brasileiro, umbanda e candomblé. Velas, guias e ervas consagradas com muito axé.",
-          sameAs: [
-            "https://www.instagram.com/atelie_filhosdearuanda/",
-            "https://www.tiktok.com/@atelie_filhos_de_aruanda",
-            "https://www.youtube.com/@MundodeAruanda",
-            "https://lista.mercadolivre.com.br/_CustId_53072959",
-          ],
-        },
-        {
-          "@type": "WebSite",
-          "@id": "https://mundodearuanda.com.br/#website",
-          url: "https://mundodearuanda.com.br",
-          name: "Ateliê Filhos de Aruanda",
-          publisher: {
-            "@id": "https://mundodearuanda.com.br/#organization",
-          },
-        },
-      ],
-    });
-  }, []);
-
   let renderedSectionIndex = 0;
 
   /**
@@ -144,8 +109,7 @@ const Home: React.FC = () => {
     <div className="bg-[var(--branco-off-white)] min-h-screen" role="main">
       <SEO
         title="Bem-vindo ao Axé"
-        description="Velas artesanais, guias personalizadas e ervas sagradas. O melhor do artesanato religioso com a qualidade do Ateliê Filhos de Aruanda."
-        schemaString={homeSchema}
+        description="Velas artesanais, guias personalizadas e ervas sagradas. O melhor do artesanato religioso feito com axé e devoção."
       />
       <OutdoorCarousel banners={outdoorBanners} />
       {/* Breathing room between the outdoor fade and the hero copy. */}

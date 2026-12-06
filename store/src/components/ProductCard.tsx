@@ -13,7 +13,8 @@ import { useInstallmentRate } from '../context/InstallmentRateContext';
 import { computeThreeXInstallmentAmount } from '../utils/installmentUtils';
 import analyticsService from '../services/analyticsService';
 import { buildWhatsAppOrderUrl } from '../utils/whatsappUtils';
-import { WHATSAPP_ORDER_PHONE, WHATSAPP_ORDER_LABEL } from '../config/contacts';
+import { WHATSAPP_ORDER_LABEL } from '../config/contacts';
+import { useCompany } from '../context/CompanyContext';
 import { usePayment } from '../context/PaymentContext';
 
 interface ProductCardProps {
@@ -22,6 +23,7 @@ interface ProductCardProps {
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
+  const company = useCompany();
   const favoritesContext = useFavorites();
   const navigate = useNavigate();
   const [loading, setLoading] = useState<boolean>(false);
@@ -133,7 +135,7 @@ const isOutOfStock = stockToConsider <= 0;
     event.stopPropagation();
     const productUrl = `${window.location.origin}${buildProductPath(productPathSlug)}`;
     const displayName = parentVariantForDisplay?.name || product.name;
-    const whatsappUrl = buildWhatsAppOrderUrl(WHATSAPP_ORDER_PHONE, displayName, productUrl);
+    const whatsappUrl = buildWhatsAppOrderUrl(company.whatsapp, displayName, productUrl);
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   };
 

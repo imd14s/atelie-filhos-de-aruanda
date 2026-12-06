@@ -1,11 +1,13 @@
 import React from 'react';
 import SEO from '../components/SEO';
+import { useCompany } from '../context/CompanyContext';
 import { RefreshCcw } from 'lucide-react';
 
 const ReturnsPolicyPage: React.FC = () => {
+    const company = useCompany();
     return (
         <div className="w-full bg-[var(--branco-off-white)] pt-12 pb-24 font-lato text-[var(--azul-profundo)]">
-            <SEO title="Trocas e Devoluções | Ateliê Filhos de Aruanda" description="Condições gerais para trocas e devoluções." />
+            <SEO title="Trocas e Devoluções" description="Condições gerais para trocas e devoluções." />
 
             <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="text-center mb-10">
@@ -34,7 +36,7 @@ const ReturnsPolicyPage: React.FC = () => {
                     <section>
                         <h2 className="font-bold text-xl mb-3 text-[var(--dourado-suave)]">3. Processo de Solicitação</h2>
                         <p>
-                            Para solicitar uma troca ou devolução, acesse a página <strong>Fale Conosco</strong> ou envie um e-mail para <a href="mailto:mundodearuanda@gmail.com" className="text-blue-500 hover:underline">mundodearuanda@gmail.com</a> informando o número do pedido e o motivo. Nossa equipe fornecerá as instruções de postagem (logística reversa).
+                            Para solicitar uma troca ou devolução, acesse a página <strong>Fale Conosco</strong> ou envie um e-mail para <a href={`mailto:${company.contactEmail}`} className="text-blue-500 hover:underline">{company.contactEmail}</a> informando o número do pedido e o motivo. Nossa equipe fornecerá as instruções de postagem (logística reversa).
                         </p>
                     </section>
 

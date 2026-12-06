@@ -9,7 +9,8 @@ import OrderTimeline from '../components/OrderTimeline';
 import { orderService } from '../services/orderService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { buildProductPath } from '../utils/productUtils';
-import { WHATSAPP_ORDER_PHONE } from '../config/contacts';
+import { useCompany } from '../context/CompanyContext';
+import { formatBrazilPhone } from '../services/companyService';
 import { User, Order } from '../types';
 
 interface UserContext {
@@ -32,6 +33,7 @@ const statusMap: Record<string, StatusConfig> = {
 };
 
 const OrderDetailPage: React.FC = () => {
+  const company = useCompany();
     const { id } = useParams<{ id: string }>();
     const { user } = useOutletContext<UserContext>();
     const [order, setOrder] = useState<Order | null>(null);
@@ -440,7 +442,7 @@ onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
 
                         {/* Link de Suporte */}
                         <a
-                            href={`https://wa.me/${WHATSAPP_ORDER_PHONE}`}
+                            href={`https://wa.me/${company.whatsapp}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label="Entrar em contato via WhatsApp"
@@ -591,7 +593,7 @@ className="max-w-full max-h-full object-contain mix-blend-multiply"
 
                             <div className="mt-8 space-y-3">
                                 <a 
-                                    href={`https://wa.me/${WHATSAPP_ORDER_PHONE}`}
+                                    href={`https://wa.me/${company.whatsapp}`}
                                     target="_blank" 
                                     rel="noopener noreferrer"
                                     className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-md hover:border-[#C9A24D] hover:shadow-md transition-all group"
@@ -602,7 +604,7 @@ className="max-w-full max-h-full object-contain mix-blend-multiply"
                                         </div>
                                         <span className="text-sm font-bold text-[#0f2A44]">Suporte Axé</span>
                                     </div>
-                                    <span className="text-xs text-[#0f2A44]/40 font-mono">(11) 95273-2432</span>
+                                    <span className="text-xs text-[#0f2A44]/40 font-mono">{formatBrazilPhone(company.whatsapp)}</span>
                                 </a>
                             </div>
 
