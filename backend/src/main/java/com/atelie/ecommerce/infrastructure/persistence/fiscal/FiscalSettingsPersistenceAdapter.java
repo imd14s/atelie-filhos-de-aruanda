@@ -11,6 +11,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.domain.company.gateway.CompanyProfileGateway;
+import com.atelie.ecommerce.domain.company.model.CompanyAddress;
+import com.atelie.ecommerce.domain.company.model.CompanyProfile;
 import com.atelie.ecommerce.domain.fiscal.gateway.FiscalSettingsGateway;
 import com.atelie.ecommerce.domain.fiscal.model.FiscalCertificate;
 import com.atelie.ecommerce.domain.fiscal.model.FiscalCertificateInfo;
@@ -33,6 +36,7 @@ public class FiscalSettingsPersistenceAdapter implements FiscalSettingsGateway {
 
 	private final JpaFiscalSettingsRepository repository;
 	private final EncryptionUtility encryptionUtility;
+	private final CompanyProfileGateway companyProfileGateway;
 
 	/**
 	 * Busca a configuração vigente.
@@ -59,22 +63,6 @@ public class FiscalSettingsPersistenceAdapter implements FiscalSettingsGateway {
 		entity.setEnvironment(settings.environment().name());
 		entity.setInvoiceSeries(settings.invoiceSeries());
 		entity.setNextInvoiceNumber(settings.nextInvoiceNumber());
-		entity.setLegalName(settings.legalName());
-		entity.setTradeName(settings.tradeName());
-		entity.setCompanyDocument(settings.companyDocument());
-		entity.setStateRegistration(settings.stateRegistration());
-		InvoiceAddress address = settings.address();
-		if (address != null) {
-			entity.setStreet(address.street());
-			entity.setStreetNumber(address.streetNumber());
-			entity.setComplement(address.complement());
-			entity.setDistrict(address.district());
-			entity.setCityName(address.cityName());
-			entity.setCityIbgeCode(address.cityIbgeCode());
-			entity.setStateCode(address.stateCode());
-			entity.setZipCode(address.zipCode());
-		}
-		entity.setPhone(settings.phone());
 		entity.setDefaultNcm(settings.defaultNcm());
 		entity.setOperationNature(settings.operationNature());
 		entity.setAdditionalInfo(settings.additionalInfo());
@@ -154,17 +142,20 @@ public class FiscalSettingsPersistenceAdapter implements FiscalSettingsGateway {
 	 * @return configuração de domínio
 	 */
 	private FiscalSettings toDomain(FiscalSettingsEntity entity) {
-		InvoiceAddress address = new InvoiceAddress(entity.getStreet(), entity.getStreetNumber(),
-				entity.getComplement(), entity.getDistrict(), entity.getCityName(), entity.getCityIbgeCode(),
-				entity.getStateCode(), entity.getZipCode());
+		// O emitente vem do cadastro único da empresa; a configuração fiscal guarda
+		// apenas o que é exclusivo da nota.
+		CompanyProfile company = companyProfileGateway.findCurrent().orElseGet(CompanyProfile::empty);
+		CompanyAddress companyAddress = company.safeAddress();
+		InvoiceAddress address = new InvoiceAddress(companyAddress.street(), companyAddress.streetNumber(),
+				companyAddress.complement(), companyAddress.district(), companyAddress.cityName(),
+				companyAddress.cityIbgeCode(), companyAddress.stateCode(), companyAddress.zipCode());
 		boolean certificateConfigured = entity.getCertificatePfxEncrypted() != null
 				&& entity.getCertificatePasswordEncrypted() != null;
 		return new FiscalSettings(entity.getSettingsId(), entity.isAutomaticEmission(),
 				FiscalEnvironment.valueOf(entity.getEnvironment()), entity.getInvoiceSeries(),
-				entity.getNextInvoiceNumber(), entity.getLegalName(), entity.getTradeName(),
-				entity.getCompanyDocument(), entity.getStateRegistration(), address, entity.getPhone(),
-				entity.getDefaultNcm(), entity.getOperationNature(), entity.getAdditionalInfo(),
-				certificateConfigured, entity.getCertificateHolder(), entity.getCertificateExpiresAt(),
-				entity.getUpdatedAt());
+				entity.getNextInvoiceNumber(), company.legalName(), company.tradeName(), company.companyDocument(),
+				company.stateRegistration(), address, company.phone(), entity.getDefaultNcm(),
+				entity.getOperationNature(), entity.getAdditionalInfo(), certificateConfigured,
+				entity.getCertificateHolder(), entity.getCertificateExpiresAt(), entity.getUpdatedAt());
 	}
 }

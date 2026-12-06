@@ -49,16 +49,15 @@ public class FiscalApiMapper {
 	}
 
 	/**
-	 * Converte o pedido de configuração em modelo (dados do certificado não vêm da
-	 * API).
+	 * Converte o pedido de configuração em modelo (emitente e certificado não vêm
+	 * deste pedido).
 	 *
 	 * @param request pedido
 	 * @return configuração desejada
 	 */
 	public FiscalSettings toDomain(FiscalSettingsRequest request) {
 		return new FiscalSettings(null, request.automaticEmission(), FiscalEnvironment.valueOf(request.environment()),
-				request.invoiceSeries(), request.nextInvoiceNumber(), request.legalName(), request.tradeName(),
-				request.companyDocument(), request.stateRegistration(), toDomainAddress(request.address()), request.phone(),
+				request.invoiceSeries(), request.nextInvoiceNumber(), null, null, null, null, null, null,
 				request.defaultNcm(), request.operationNature(), request.additionalInfo(), false, null, null, null);
 	}
 

@@ -44,45 +44,6 @@ public class FiscalSettingsEntity {
 	@Column(name = "next_invoice_number", nullable = false)
 	private long nextInvoiceNumber;
 
-	@Column(name = "legal_name", length = 60)
-	private String legalName;
-
-	@Column(name = "trade_name", length = 60)
-	private String tradeName;
-
-	@Column(name = "company_document", length = 14)
-	private String companyDocument;
-
-	@Column(name = "state_registration", length = 14)
-	private String stateRegistration;
-
-	@Column(name = "street", length = 60)
-	private String street;
-
-	@Column(name = "street_number", length = 60)
-	private String streetNumber;
-
-	@Column(name = "complement", length = 60)
-	private String complement;
-
-	@Column(name = "district", length = 60)
-	private String district;
-
-	@Column(name = "city_name", length = 60)
-	private String cityName;
-
-	@Column(name = "city_ibge_code", length = 7)
-	private String cityIbgeCode;
-
-	@Column(name = "state_code", length = 2)
-	private String stateCode;
-
-	@Column(name = "zip_code", length = 8)
-	private String zipCode;
-
-	@Column(name = "phone", length = 14)
-	private String phone;
-
 	@Column(name = "default_ncm", length = 8)
 	private String defaultNcm;
 
