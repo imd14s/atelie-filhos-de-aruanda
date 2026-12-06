@@ -40,10 +40,11 @@ cancelamento e DANFE.
 | # | Regra |
 |---|---|
 | RN01 | Emissão automática começa **desligada** e o ambiente começa em **homologação**. |
-| RN02 | Emissão automática ligada: ao aprovar o pagamento, a emissão é agendada **depois do commit** da transação do pagamento, em outra thread. Falha da Sefaz nunca desfaz o pagamento. |
+| RN02 | Emissão automática ligada: ao aprovar o pagamento, a emissão é agendada **depois do commit** da transação do pagamento, em outra thread. Falha da Sefaz nunca desfaz o pagamento; erro ao ler a configuração fiscal também não (a emissão automática é ignorada e registrada no log). |
 | RN03 | Na emissão automática, se faltarem dados ou a Sefaz recusar, a equipe recebe o alerta `INVOICE_EMISSION_FAILED` (deduplicado na janela P1) e emite manualmente pelo pedido. |
 | RN04 | Só se fatura pedido pago (não `PENDING`/`CANCELED`). Venda manual sempre pode ser faturada. |
 | RN05 | No máximo **uma nota viva** (em processamento ou autorizada) por venda e ambiente — validado no serviço e garantido por índice único parcial no banco. |
+| RN05a | Nota "em processamento" há mais de **15 minutos** (queda entre o envio e a gravação do resultado) deixa de bloquear e pode ser reenviada com o mesmo número. |
 | RN06 | Número reservado com **lock pessimista** em transação própria; nota rejeitada/com falha é reenviada com **o mesmo número** (mesma série e ambiente). |
 | RN07 | Cada tentativa guarda um **snapshot JSON dos dados** (`draft_json`); o reenvio carrega a última tentativa, sem redigitação. |
 | RN08 | Itens sem NCM recebem o **NCM padrão** da loja; o NCM usado numa nota autorizada fica **lembrado na variante**. |
