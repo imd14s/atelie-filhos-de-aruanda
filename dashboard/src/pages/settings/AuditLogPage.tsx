@@ -1,11 +1,21 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { Copy, X } from 'lucide-react';
 import { AuditService } from '../../services/AuditService';
 import type { AuditLog } from '../../types/audit';
 
+/** Quantidade de logs buscada a cada página da rolagem infinita. */
+const PAGE_SIZE = 20;
+
+/** Distância (px) do fim da lista a partir da qual a próxima página é carregada. */
+const SCROLL_THRESHOLD = 80;
+
 export function AuditLogPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isFetchingNextPage, setIsFetchingNextPage] = useState(false);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [filterAction, setFilterAction] = useState('');
   const [filterResource, setFilterResource] = useState('');
   const [filterPerformedBy, setFilterPerformedBy] = useState('');
@@ -13,27 +23,82 @@ export function AuditLogPage() {
   const [endDate, setEndDate] = useState('');
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
   const [copied, setCopied] = useState(false);
+  const requestSequence = useRef(0);
 
-  const loadLogs = useCallback(async () => {
-    setLoading(true);
+  /**
+   * Busca uma página de logs com os filtros atuais.
+   *
+   * Cada chamada recebe um número de sequência; respostas de chamadas antigas
+   * (filtro alterado no meio do caminho) são descartadas para não misturar resultados.
+   *
+   * @param pageNumber índice da página (0 = primeira)
+   * @param reset quando verdadeiro, substitui a lista; senão, acrescenta ao final
+   */
+  const loadLogs = useCallback(async (pageNumber: number, reset: boolean) => {
+    const requestId = ++requestSequence.current;
+    if (reset) {
+      setLoading(true);
+    } else {
+      setIsFetchingNextPage(true);
+    }
+    setLoadError(false);
     try {
       const data = await AuditService.getAll({
         action: filterAction || undefined,
         resource: filterResource || undefined,
         performedBy: filterPerformedBy || undefined,
         startDate: startDate || undefined,
-        endDate: endDate || undefined
+        endDate: endDate || undefined,
+        page: pageNumber,
+        size: PAGE_SIZE
       });
-      setLogs(data);
+      if (requestId !== requestSequence.current) {
+        return;
+      }
+      setLogs((previous) => (reset ? data : [...previous, ...data]));
+      setHasMore(data.length === PAGE_SIZE);
+      setPage(pageNumber);
     } catch (error) {
+      if (requestId !== requestSequence.current) {
+        return;
+      }
       console.error('Erro ao carregar logs', error);
+      setLoadError(true);
+      if (reset) {
+        setLogs([]);
+        setHasMore(false);
+      }
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) {
+        setLoading(false);
+        setIsFetchingNextPage(false);
+      }
     }
   }, [filterAction, filterResource, filterPerformedBy, startDate, endDate]);
 
+  /**
+   * Carrega a próxima página, se houver e se nenhuma busca estiver em andamento.
+   */
+  const loadNextPage = useCallback(() => {
+    if (!loading && !isFetchingNextPage && hasMore) {
+      loadLogs(page + 1, false);
+    }
+  }, [loading, isFetchingNextPage, hasMore, loadLogs, page]);
+
+  /**
+   * Dispara a próxima página quando a rolagem da lista chega perto do fim.
+   *
+   * @param event evento de rolagem do contêiner da tabela
+   */
+  const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const { scrollTop, clientHeight, scrollHeight } = event.currentTarget;
+    if (scrollHeight - scrollTop <= clientHeight + SCROLL_THRESHOLD) {
+      loadNextPage();
+    }
+  };
+
     useEffect(() => {
-        loadLogs();
+        loadLogs(0, true);
     }, [loadLogs]);
 
     return (
@@ -101,12 +166,22 @@ export function AuditLogPage() {
   </div>
 </div>
 
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+            {loadError && (
+                <div role="alert" data-testid="audit-load-error" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    Não foi possível carregar os logs com esses filtros. Tente novamente.
+                </div>
+            )}
+
+            <div
+                data-testid="audit-scroll"
+                onScroll={handleScroll}
+                className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto overflow-y-auto max-h-[calc(100dvh-260px)]"
+            >
                 {loading ? (
                     <div className="p-8 text-center text-gray-500">Carregando logs...</div>
                 ) : (
                     <table className="w-full min-w-[720px] text-left">
-                        <thead className="bg-gray-50 border-b">
+                        <thead className="sticky top-0 z-10 bg-gray-50 border-b">
                             <tr>
                                 <th className="p-4 text-sm font-semibold text-gray-600">Ação</th>
                                 <th className="p-4 text-sm font-semibold text-gray-600">Recurso</th>
@@ -154,6 +229,22 @@ export function AuditLogPage() {
                             )}
                         </tbody>
                     </table>
+                )}
+                {isFetchingNextPage && (
+                    <div className="flex items-center justify-center gap-2 py-4">
+                        <span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+                        <span className="text-sm text-gray-500">Carregando mais logs...</span>
+                    </div>
+                )}
+                {!loading && !isFetchingNextPage && hasMore && (
+                    <button
+                        type="button"
+                        data-testid="audit-load-more"
+                        onClick={loadNextPage}
+                        className="flex min-h-[44px] w-full items-center justify-center border-t border-gray-100 bg-white px-4 py-2 text-sm font-bold text-indigo-600 transition-colors hover:bg-gray-50 active:bg-gray-100"
+                    >
+                        Carregar mais logs
+                    </button>
                 )}
             </div>
 
