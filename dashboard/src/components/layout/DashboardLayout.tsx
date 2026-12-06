@@ -113,6 +113,7 @@ children: [
       icon: Settings,
       label: 'Configurações',
       children: [
+        { icon: Icons.Building2, label: 'Empresa', path: '/settings/company' },
         { icon: Zap, label: 'IA', path: '/settings/ai' },
         { icon: Plug, label: 'Integrações', path: '/settings/integrations' },
         { icon: TrendingUp, label: 'Rastreamento e Conversão', path: '/settings/analytics' },
@@ -122,7 +123,6 @@ children: [
         { icon: Truck, label: 'Frete', path: '/settings/shipping' },
         { icon: CreditCard, label: 'Pagamentos', path: '/settings/payment' },
         { icon: FileText, label: 'Nota Fiscal', path: '/settings/nota-fiscal' },
-        { icon: Truck, label: 'Remetente & Envio', path: '/settings/fiscal' },
         { icon: Bell, label: 'Alerta de Estoque', path: '/settings/stock-alerts' },
       ]
     },

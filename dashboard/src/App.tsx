@@ -34,7 +34,7 @@ import EmailMarketingHub from './pages/marketing/EmailMarketingHub';
 import EmailQueuePage from './pages/marketing/EmailQueuePage';
 import ProductFavoritesRanking from './pages/marketing/ProductFavoritesRanking';
 import { ClientsPage } from './pages/settings/ClientsPage';
-import { FiscalSettings } from './pages/settings/FiscalSettings';
+import { CompanySettingsPage } from './pages/settings/CompanySettingsPage';
 import { InvoiceSettingsPage } from './pages/settings/InvoiceSettingsPage';
 import { AnalyticsSettingsPage } from './pages/settings/AnalyticsSettingsPage';
 import { DashboardLayout } from './components/layout/DashboardLayout';
@@ -109,7 +109,8 @@ return (
         <Route path="/settings/stock-alerts" element={<StockAlertPage />} />
         <Route path="/settings/integrations" element={<IntegrationsPage />} />
         <Route path="/settings/analytics" element={<AnalyticsSettingsPage />} />
-        <Route path="/settings/fiscal" element={<FiscalSettings />} />
+        <Route path="/settings/company" element={<CompanySettingsPage />} />
+        <Route path="/settings/fiscal" element={<Navigate to="/settings/shipping" replace />} />
         <Route path="/settings/nota-fiscal" element={<InvoiceSettingsPage />} />
         <Route path="/settings/users" element={<ClientsPage />} />
         <Route path="/marketing/staff-notifications" element={<StaffNotificationsPage />} />
