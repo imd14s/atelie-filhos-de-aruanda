@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Edit2,
+  FileText,
   Plus,
   Search,
   Settings,
@@ -41,6 +42,8 @@ interface FinanceOverviewTabProps {
   onOpenNewSale: () => void;
   onEditSale: (sale: ManualSale) => void;
   onDeleteSale: (sale: ManualSale) => void;
+  /** Abre a emissão de nota fiscal da venda (opcional). */
+  onEmitInvoice?: (sale: ManualSale) => void;
   onOpenNewExpense: () => void;
   onEditExpense: (expense: Expense) => void;
   onDeleteExpense: (expense: Expense) => void;
@@ -89,6 +92,7 @@ export function FinanceOverviewTab({
   onOpenNewSale,
   onEditSale,
   onDeleteSale,
+  onEmitInvoice,
   onOpenNewExpense,
   onEditExpense,
   onDeleteExpense,
@@ -382,6 +386,18 @@ export function FinanceOverviewTab({
                   status={<span className="text-sm font-bold text-gray-900">{formatCurrency(sale.grossValue)}</span>}
                   actions={
                     <>
+                      {onEmitInvoice && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          className="min-h-[44px] flex-1"
+                          onClick={() => onEmitInvoice(sale)}
+                        >
+                          <FileText className="h-4 w-4" />
+                          Nota
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         variant="secondary"
@@ -465,6 +481,17 @@ export function FinanceOverviewTab({
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1">
+                          {onEmitInvoice && (
+                            <button
+                              type="button"
+                              aria-label={`Emitir nota fiscal da venda ${sale.productTitle}`}
+                              title="Emitir nota fiscal"
+                              onClick={() => onEmitInvoice(sale)}
+                              className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 hover:bg-indigo-50 hover:text-indigo-600"
+                            >
+                              <FileText className="h-4 w-4" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             aria-label={`Editar venda ${sale.productTitle}`}

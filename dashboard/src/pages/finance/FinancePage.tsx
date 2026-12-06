@@ -4,6 +4,7 @@ import { Calculator, Layers, Package, Store, Wallet } from 'lucide-react';
 import { FinanceOverviewTab } from '../../components/finance/FinanceOverviewTab';
 import { PricingTab } from '../../components/finance/PricingTab';
 import { SaleModal } from '../../components/finance/SaleModal';
+import { InvoiceEmissionModal } from '../../components/fiscal/InvoiceEmissionModal';
 import { ExpenseModal } from '../../components/finance/ExpenseModal';
 import { StockTab } from '../../components/finance/StockTab';
 import { SuppliesTab } from '../../components/finance/SuppliesTab';
@@ -115,6 +116,7 @@ export function FinancePage() {
 
   const [saleModalOpen, setSaleModalOpen] = useState(false);
   const [editingSale, setEditingSale] = useState<ManualSale | null>(null);
+  const [invoiceSale, setInvoiceSale] = useState<ManualSale | null>(null);
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
@@ -527,6 +529,7 @@ export function FinancePage() {
             setSaleModalOpen(true);
           }}
           onDeleteSale={handleDeleteSale}
+          onEmitInvoice={setInvoiceSale}
           onOpenNewExpense={() => {
             setEditingExpense(null);
             setExpenseModalOpen(true);
@@ -602,6 +605,15 @@ export function FinancePage() {
         />
       )}
 
+      {invoiceSale && (
+        <InvoiceEmissionModal
+          isOpen
+          sourceType="MANUAL_SALE"
+          sourceId={invoiceSale.id}
+          onClose={() => setInvoiceSale(null)}
+          onAuthorized={(invoice) => addToast(`NF-e nº ${invoice.invoiceNumber} autorizada.`, 'success')}
+        />
+      )}
       <SaleModal
         isOpen={saleModalOpen}
         onClose={() => setSaleModalOpen(false)}
