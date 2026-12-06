@@ -121,7 +121,8 @@ children: [
         { icon: Shield, label: 'Auditoria', path: '/settings/audit' },
         { icon: Truck, label: 'Frete', path: '/settings/shipping' },
         { icon: CreditCard, label: 'Pagamentos', path: '/settings/payment' },
-        { icon: FileText, label: 'Documentos Fiscais', path: '/settings/fiscal' },
+        { icon: FileText, label: 'Nota Fiscal', path: '/settings/nota-fiscal' },
+        { icon: Truck, label: 'Remetente & Envio', path: '/settings/fiscal' },
         { icon: Bell, label: 'Alerta de Estoque', path: '/settings/stock-alerts' },
       ]
     },
