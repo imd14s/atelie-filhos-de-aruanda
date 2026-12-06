@@ -24,6 +24,13 @@
     <org.mapstruct.version>1.6.3</org.mapstruct.version>
     <lombok.version>1.18.30</lombok.version>
     <testcontainers.version>1.20.4</testcontainers.version>
+    <!-- NF-e direto na Sefaz (com.github.wmixvideo:nfe). A biblioteca é compilada contra
+         HttpClient 5.6 / HttpCore 5.4 / commons-lang3 3.22; sem estas sobrescritas o
+         dependencyManagement do Spring Boot 3.2 rebaixaria as versões. -->
+    <wmixvideo-nfe.version>5.1.14</wmixvideo-nfe.version>
+    <httpclient5.version>5.6.5</httpclient5.version>
+    <httpcore5.version>5.4.4</httpcore5.version>
+    <commons-lang3.version>3.22.0</commons-lang3.version>
   </properties>
 
   <dependencies>
@@ -37,6 +44,25 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-mail</artifactId>
+    </dependency>
+
+    <!-- NF-e modelo 55: montagem, assinatura A1, transmissão à Sefaz e DANFE (Apache-2.0) -->
+    <dependency>
+      <groupId>com.github.wmixvideo</groupId>
+      <artifactId>nfe</artifactId>
+      <version>${wmixvideo-nfe.version}</version>
+      <exclusions>
+        <!-- spring-jcl já fornece a API commons-logging -->
+        <exclusion>
+          <groupId>commons-logging</groupId>
+          <artifactId>commons-logging</artifactId>
+        </exclusion>
+        <!-- xpp3 redefine javax.xml.namespace (já presente no JDK); simple-xml usa o StAX do JDK -->
+        <exclusion>
+          <groupId>xpp3</groupId>
+          <artifactId>xpp3</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
 
     <!-- Security (JWT filter / auth) -->
