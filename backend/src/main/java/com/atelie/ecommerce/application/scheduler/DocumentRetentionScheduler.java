@@ -31,7 +31,10 @@ public class DocumentRetentionScheduler {
 		this.storageProvider = storageProvider;
 	}
 
-	/** Executa todo dia às 03:00 AM */
+	/**
+	 * Executa todo dia às 03:00 AM e apaga as etiquetas de envio expiradas. A nota
+	 * fiscal do pedido é preservada.
+	 */
 	@Scheduled(cron = "0 0 3 * * *")
 	@Transactional
 	public void cleanupExpiredDocuments() {
@@ -43,11 +46,11 @@ public class DocumentRetentionScheduler {
 			try {
 				deleteFileIfPresent(order.getLabelUrlMe());
 				deleteFileIfPresent(order.getLabelUrlCustom());
-				deleteFileIfPresent(order.getInvoiceUrl());
+				// A NF-e não entra na limpeza: o XML autorizado fica em fiscal_invoices e
+				// precisa ser guardado pelo prazo legal; o link do pedido aponta para ele.
 
 				order.setLabelUrlMe(null);
 				order.setLabelUrlCustom(null);
-				order.setInvoiceUrl(null);
 				order.setDocumentExpiryDate(null);
 
 				orderRepository.save(order);
