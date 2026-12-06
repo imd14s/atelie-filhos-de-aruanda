@@ -110,7 +110,7 @@ return (
         <Route path="/settings/integrations" element={<IntegrationsPage />} />
         <Route path="/settings/analytics" element={<AnalyticsSettingsPage />} />
         <Route path="/settings/company" element={<CompanySettingsPage />} />
-        <Route path="/settings/fiscal" element={<Navigate to="/settings/shipping" replace />} />
+        <Route path="/settings/fiscal" element={<Navigate to="/settings/company" replace />} />
         <Route path="/settings/nota-fiscal" element={<InvoiceSettingsPage />} />
         <Route path="/settings/users" element={<ClientsPage />} />
         <Route path="/marketing/staff-notifications" element={<StaffNotificationsPage />} />
