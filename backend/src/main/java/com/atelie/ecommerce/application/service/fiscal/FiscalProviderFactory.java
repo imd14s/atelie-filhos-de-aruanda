@@ -2,6 +2,8 @@ package com.atelie.ecommerce.application.service.fiscal;
 
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.domain.fiscal.gateway.FiscalSettingsGateway;
@@ -18,6 +20,8 @@ import com.atelie.ecommerce.domain.fiscal.model.FiscalProvider;
  */
 @Service
 public class FiscalProviderFactory {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(FiscalProviderFactory.class);
 
 	private final FiscalSettingsGateway settingsGateway;
 	private final SefazFiscalProvider sefazFiscalProvider;
@@ -39,8 +43,14 @@ public class FiscalProviderFactory {
 	 * @return provedor Sefaz, ou vazio quando a emissão automática está desligada
 	 */
 	public Optional<FiscalProvider> getActiveProvider() {
-		boolean automatic = settingsGateway.findCurrent().map(settings -> settings.automaticEmission())
-				.orElse(false);
-		return automatic ? Optional.of(sefazFiscalProvider) : Optional.empty();
+		try {
+			boolean automatic = settingsGateway.findCurrent().map(settings -> settings.automaticEmission())
+					.orElse(false);
+			return automatic ? Optional.of(sefazFiscalProvider) : Optional.empty();
+		} catch (RuntimeException exception) {
+			// Chamado dentro da aprovação do pagamento: nunca pode derrubá-la.
+			LOGGER.error("Não foi possível ler a configuração fiscal; emissão automática ignorada.", exception);
+			return Optional.empty();
+		}
 	}
 }
