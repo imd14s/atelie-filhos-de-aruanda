@@ -1,47 +1,46 @@
 package com.atelie.ecommerce.application.service.fiscal;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
-import com.atelie.ecommerce.application.service.config.DynamicConfigService;
-import com.atelie.ecommerce.application.service.fiscal.strategy.AbstractFiscalStrategy;
-import com.atelie.ecommerce.application.service.fiscal.strategy.BlingFiscalStrategy;
-import com.atelie.ecommerce.application.service.fiscal.strategy.ENotasFiscalStrategy;
-import com.atelie.ecommerce.application.service.fiscal.strategy.TinyFiscalStrategy;
+import com.atelie.ecommerce.domain.fiscal.gateway.FiscalSettingsGateway;
 import com.atelie.ecommerce.domain.fiscal.model.FiscalProvider;
-import com.atelie.ecommerce.infrastructure.persistence.fiscal.JpaFiscalIntegrationRepository;
 
+/**
+ * Decide se existe um provedor fiscal ativo para a emissão automática.
+ *
+ * <p>
+ * A loja emite NF-e direto na Sefaz. O provedor só é devolvido quando o admin
+ * ligou a emissão automática; com ela desligada, as notas são emitidas
+ * manualmente pelo painel.
+ * </p>
+ */
 @Service
 public class FiscalProviderFactory {
 
-	private final JpaFiscalIntegrationRepository repository;
-	private final DynamicConfigService configService;
-	private final Map<String, AbstractFiscalStrategy> strategies = new HashMap<>();
+	private final FiscalSettingsGateway settingsGateway;
+	private final SefazFiscalProvider sefazFiscalProvider;
 
-	public FiscalProviderFactory(JpaFiscalIntegrationRepository repository, RestTemplate restTemplate,
-			DynamicConfigService configService) {
-		this.repository = repository;
-		this.configService = configService;
-
-		// Registrar as estratégias disponíveis
-		strategies.put("bling", new BlingFiscalStrategy(restTemplate));
-		strategies.put("tiny", new TinyFiscalStrategy(restTemplate));
-		strategies.put("enotas", new ENotasFiscalStrategy(restTemplate));
+	/**
+	 * Cria a fábrica.
+	 *
+	 * @param settingsGateway     configuração fiscal
+	 * @param sefazFiscalProvider provedor Sefaz
+	 */
+	public FiscalProviderFactory(FiscalSettingsGateway settingsGateway, SefazFiscalProvider sefazFiscalProvider) {
+		this.settingsGateway = settingsGateway;
+		this.sefazFiscalProvider = sefazFiscalProvider;
 	}
 
+	/**
+	 * Devolve o provedor da emissão automática, se ligada.
+	 *
+	 * @return provedor Sefaz, ou vazio quando a emissão automática está desligada
+	 */
 	public Optional<FiscalProvider> getActiveProvider() {
-		return repository.findByActiveTrue().map(entity -> {
-			AbstractFiscalStrategy strategy = strategies.get(entity.getProviderName().toLowerCase());
-			if (strategy != null) {
-				String apiKey = configService
-						.getString("app.fiscal." + entity.getProviderName().toLowerCase() + ".api-key");
-				strategy.setCredentials(apiKey, entity.getApiUrl());
-			}
-			return strategy;
-		});
+		boolean automatic = settingsGateway.findCurrent().map(settings -> settings.automaticEmission())
+				.orElse(false);
+		return automatic ? Optional.of(sefazFiscalProvider) : Optional.empty();
 	}
 }
