@@ -445,12 +445,7 @@ updates.forEach((propertyKey, value) -> {
             int newStock = Integer.parseInt(variantMap.get("stock").toString());
             int oldStock = variant.getStock() != null ? variant.getStock() : 0;
             if (oldStock != newStock) {
-                variant.setStock(newStock);
-                if (newStock > oldStock) {
-                    variantRepository.incrementStock(variantId, Math.abs(newStock - oldStock));
-                } else {
-                    variantRepository.decrementStock(variantId, Math.abs(newStock - oldStock));
-                }
+                applyManualStock(variant, oldStock, newStock);
             }
         }
 			}
@@ -775,6 +770,21 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 		}
 	}
 
+	/**
+	 * Aplica o saldo informado manualmente pelo admin em uma única escrita na
+	 * entidade e registra a diferença no histórico de movimentações. Substitui o
+	 * antigo incremento/decremento direto no banco, que somava a diferença duas
+	 * vezes quando combinado com a escrita da entidade.
+	 *
+	 * @param variant  variante gerenciada pelo contexto de persistência
+	 * @param oldStock saldo antes da edição
+	 * @param newStock saldo informado pelo admin
+	 */
+	private void applyManualStock(ProductVariantEntity variant, int oldStock, int newStock) {
+		variant.setStock(newStock);
+		inventoryService.recordStockAdjustment(variant.getId(), oldStock, newStock, "ProductService");
+	}
+
 	private String generateAutoSku(ProductEntity product, int index) {
 		return "SKU-" + (product.getId() != null ? product.getId().toString().substring(0, 8).toUpperCase() : "TEMP")
 				+ "-" + index;
@@ -837,11 +847,7 @@ private Set<String> collectAllImageUrls(ProductEntity productEntity) {
 					existing.setParentVariantId(variantEntity.getId());
 				}
 				if (oldStock != newStock) {
-					if (newStock > oldStock) {
-						variantRepository.incrementStock(variantEntity.getId(), Math.abs(newStock - oldStock));
-					} else {
-						variantRepository.decrementStock(variantEntity.getId(), Math.abs(newStock - oldStock));
-					}
+					applyManualStock(variantEntity, oldStock, newStock);
 				}
 			} else {
 				log.debug("UPDATE_VARIANTS: CRIANDO NOVA variante - sku={}", variantItem.getSku());

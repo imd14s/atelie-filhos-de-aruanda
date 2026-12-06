@@ -25,6 +25,8 @@ public class InventoryService {
 
 	private static final Logger log = LoggerFactory.getLogger(InventoryService.class);
 
+	private static final String STOCK_ADJUSTMENT_REASON = "Ajuste manual de estoque";
+
 	private final InventoryGateway inventoryGateway;
 
 	@Autowired(required = false)
@@ -150,6 +152,29 @@ public class InventoryService {
 			throw new IllegalArgumentException("variantId is required");
 		}
 		return inventoryGateway.getStock(variantId);
+	}
+
+	/**
+	 * Registra no histórico a diferença entre o saldo anterior e o novo saldo
+	 * definido manualmente pelo admin. Não altera o saldo da variante: o chamador
+	 * já gravou o novo valor. Diferença zero não gera movimento.
+	 *
+	 * @param variantId     variante ajustada
+	 * @param previousStock saldo antes do ajuste
+	 * @param newStock      saldo depois do ajuste
+	 * @param source        origem do ajuste (para rastreio)
+	 */
+	@Transactional
+	public void recordStockAdjustment(UUID variantId, int previousStock, int newStock, String source) {
+		if (variantId == null) {
+			throw new IllegalArgumentException("variantId is required");
+		}
+		int delta = newStock - previousStock;
+		if (delta == 0) {
+			return;
+		}
+		MovementType type = delta > 0 ? MovementType.IN : MovementType.OUT;
+		inventoryGateway.recordMovement(variantId, type, Math.abs(delta), STOCK_ADJUSTMENT_REASON, source);
 	}
 
 	private void sendStockNegativeAlert(UUID variantId, Integer quantity, String reason) {

@@ -4,6 +4,48 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Venda recusada por "estoque insuficiente" com saldo visível (2026-12-05)
+
+### Problema Identificado
+Em produção, a "Nova venda" de 1 un de uma variante que exibia **12 un** retornou 409
+("Estoque insuficiente"). Em dev não reproduzia.
+
+### Causa Raiz
+Duas contas de estoque divergentes:
+- **Exibição** (painel, loja, modal de venda, validação do checkout): `product_variants.stock`.
+- **Baixa** (`InventoryPersistenceGateway.decrementStockWithValidation`, usada por venda manual
+  **e pedidos da loja**): soma de `inventory_movements`.
+
+"Adicionar variante" (`ProductVariantService.create`), edição de variante (`ProductVariantService.update`)
+e edição de produto (`ProductService.patchVariants`/`updateVariants`) gravavam `stock` **sem movimento**,
+deixando o histórico menor que o saldo. Só o cadastro completo de produto gerava `IN` — por isso o
+dev (seed/cadastro completo) não reproduzia.
+
+Achado extra: a edição de produto fazia `variant.setStock(novo)` **e** `incrementStock(delta)` via JPQL;
+o flush antes do UPDATE somava a diferença duas vezes (12→15 virava 18).
+
+### Correção
+- Baixa trava a variante (`findByIdWithLock`) e valida contra `product_variants.stock`.
+- Novo `InventoryService.recordStockAdjustment` + `InventoryGateway.recordMovement` registram a
+  diferença no histórico sem alterar o saldo; usados na criação/edição de variante e na edição de produto
+  (que passou a gravar o saldo uma única vez, sem increment/decrement JPQL).
+- Migration `V20__reconcile_variant_stock_movements.sql` insere um ajuste por variante divergente
+  (saldo preservado).
+
+### Validação
+- `VariantStockSourceOfTruthIntegrationTest` (8 cenários): 7 falhas antes (incluindo o 409 de prod e o 18
+  em vez de 15), 8/8 depois.
+- Suítes impactadas (inventário, pedidos, checkout, financeiro, variantes, catálogo, estoque/precificação) verdes.
+- Migration executada em transação com ROLLBACK no Postgres local: 1 variante divergente → 0.
+
+### Lição
+**Um único número é o saldo.** Se há coluna de saldo e tabela de histórico, toda escrita no saldo precisa
+gerar histórico, e a validação precisa ler a mesma fonte que a tela mostra. Bug que "não reproduz em dev"
+costuma ser dado criado por um caminho diferente (painel vs. seed) — reproduza pelo mesmo endpoint que o
+usuário usou.
+
+---
+
 ## Fix - Datas do Financeiro lidas um dia antes quando a JVM sobe em UTC (2026-12-05)
 
 ### Problema Identificado
