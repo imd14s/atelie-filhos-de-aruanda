@@ -156,7 +156,10 @@ public class AdminOrderController {
 	@PostMapping("/melhor-envio/seller-config")
 	public ResponseEntity<Map<String, String>> saveSellerConfig(@RequestBody Map<String, Object> config,
 			@AuthenticationPrincipal UserPrincipal principal) {
-		Map<String, Object> shippingOnly = new java.util.HashMap<>(config);
+		// Preserva as chaves de envio já gravadas que não vieram neste pedido.
+		Map<String, Object> shippingOnly = new java.util.HashMap<>(
+				dynamicConfigService.getMap("MELHOR_ENVIO_SELLER", new java.util.HashMap<>()));
+		shippingOnly.putAll(config);
 		shippingOnly.keySet().removeAll(CompanyProfileService.SENDER_COMPANY_KEYS);
 		Map<String, Object> effective = companyProfileService.shippingSender(new java.util.HashMap<>(config));
 		String name = (String) effective.get("name");
