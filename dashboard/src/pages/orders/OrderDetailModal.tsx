@@ -7,6 +7,8 @@ import { useProductImageLightbox } from '../../hooks/useProductImageLightbox';
 import { useState, useEffect } from 'react';
 import { OrderService } from '../../services/OrderService';
 import { useToast } from '../../context/ToastContext';
+import { InvoiceEmissionModal } from '../../components/fiscal/InvoiceEmissionModal';
+import { FiscalService, fiscalErrorMessage, invoiceIdFromUrl } from '../../services/FiscalService';
 // MobileCard imports removed as they were not used or causing lint errors
 
 
@@ -67,6 +69,31 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
     const hasLabel = !!resolvedLabelUrl;
 
     const { addToast } = useToast();
+
+    // Nota fiscal: o link gravado no pedido aponta para o DANFE protegido da API (aberto com o login do admin).
+    const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+    const [invoiceUrlOverride, setInvoiceUrlOverride] = useState<string | undefined>(undefined);
+    useEffect(() => {
+        if (isOpen) {
+            setInvoiceUrlOverride(undefined);
+            setInvoiceModalOpen(false);
+        }
+    }, [isOpen]);
+    const resolvedInvoiceUrl = invoiceUrlOverride ?? order?.invoiceUrl;
+    const fiscalInvoiceId = invoiceIdFromUrl(resolvedInvoiceUrl);
+    const canEmitInvoice = !!order && ['PAID', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.status);
+
+    /**
+     * Abre o DANFE da nota do pedido numa nova aba.
+     */
+    const handleOpenInvoice = async () => {
+        if (!fiscalInvoiceId) return;
+        try {
+            await FiscalService.openDanfe(fiscalInvoiceId);
+        } catch (error) {
+            addToast(fiscalErrorMessage(error, 'Não foi possível abrir a nota fiscal.'), 'error');
+        }
+    };
 
     // Melhor Envio handlers (must be before early return to keep hook order consistent)
     const isMelhorEnvio = order?.shippingProvider?.toUpperCase() === 'MELHOR_ENVIO';
@@ -507,8 +534,18 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
 <span className="text-sm font-bold text-gray-800 uppercase">{order.shippingProvider || 'NÃO INFORMADO'}{order.shippingServiceName ? ` — ${order.shippingServiceName}` : ''}</span>
                             </div>
                         </div>
-                        {order.invoiceUrl ? (
-                            <a href={order.invoiceUrl} target="_blank" rel="noreferrer" className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:shadow-md transition-all group">
+                        {resolvedInvoiceUrl && fiscalInvoiceId ? (
+                            <button type="button" onClick={handleOpenInvoice} className="flex min-h-[44px] w-full items-center justify-between p-3 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:shadow-md transition-all group">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-green-50 text-green-600 rounded-lg group-hover:bg-green-100">
+                                        <FileText size={20} />
+                                    </div>
+                                    <span className="text-sm font-semibold text-gray-700">Nota Fiscal (NF-e)</span>
+                                </div>
+                                <ExternalLink size={16} className="text-gray-400 group-hover:text-indigo-600" />
+                            </button>
+                        ) : resolvedInvoiceUrl ? (
+                            <a href={resolvedInvoiceUrl} target="_blank" rel="noreferrer" className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:shadow-md transition-all group">
                                 <div className="flex items-center gap-3">
                                     <div className="p-2 bg-green-50 text-green-600 rounded-lg group-hover:bg-green-100">
                                         <FileText size={20} />
@@ -517,6 +554,15 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                 </div>
                                 <ExternalLink size={16} className="text-gray-400 group-hover:text-indigo-600" />
                             </a>
+                        ) : canEmitInvoice ? (
+                            <button type="button" onClick={() => setInvoiceModalOpen(true)} className="flex min-h-[44px] w-full items-center justify-between p-3 bg-white border border-dashed border-indigo-300 rounded-lg hover:border-indigo-500 hover:shadow-md transition-all group">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg group-hover:bg-indigo-100">
+                                        <FileText size={20} />
+                                    </div>
+                                    <span className="text-sm font-semibold text-indigo-700">Emitir nota fiscal</span>
+                                </div>
+                            </button>
                         ) : (
                             <div className="p-3 bg-gray-50 border border-dashed border-gray-200 rounded-lg flex items-center gap-3 opacity-60">
                                 <FileText size={20} className="text-gray-400" />
@@ -937,6 +983,18 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
       title={lightbox.title}
       onClose={lightbox.close}
     />
+    {invoiceModalOpen && (
+      <InvoiceEmissionModal
+        isOpen={invoiceModalOpen}
+        sourceType="ORDER"
+        sourceId={order.id}
+        onClose={() => setInvoiceModalOpen(false)}
+        onAuthorized={(invoice) => {
+          setInvoiceUrlOverride(`/api/admin/fiscal/invoices/${invoice.id}/danfe`);
+          addToast(`NF-e nº ${invoice.invoiceNumber} autorizada.`, 'success');
+        }}
+      />
+    )}
                 </div>
             )}
         </BaseModal>
