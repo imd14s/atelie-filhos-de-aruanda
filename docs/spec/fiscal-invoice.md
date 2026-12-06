@@ -1,183 +1,138 @@
-# 🧾 Fiscal & Invoice - Visão Global
+# 🧾 Fiscal & Invoice — NF-e direto na Sefaz
 
-## Visão Geral e Objetivo de Negócio
+> Atualizado em 2026-12-05 (task `task/2026-12-05_21-30-nfe_sefaz_direct_emission.md`).
+> Substitui a versão anterior, que descrevia provedores (Bling/Tiny/eNotas), validação de
+> documentos e telas que nunca existiram (ver auditoria em `docs/MEMORIA.md`).
 
-O sistema de **Fiscal & Invoice** é responsável pela emissão de notas fiscais eletrônicas (NF-e/NFC-e) para pedidos pagos. Suporta múltiplos provedores fiscais (Tiny, Bling, ENotas) com arquitetura baseada em strategy pattern, integração automática com o fluxo de checkout e validação de documentos (CPF/CNPJ).
+## Visão geral e objetivo de negócio
 
-### Problemas Resolvidos
+A loja (empresa **MEI**, com **e-CNPJ A1**) emite **NF-e modelo 55, layout 4.00** diretamente no
+web service da Sefaz autorizadora, sem intermediário pago. O admin:
 
-- Processo manual na emissão de notas fiscais
-- Dificuldade em trocar de provedor fiscal sem alterar código
-- Falta de rastreabilidade das notas emitidas
-- Integração complexa com múltiplos ERPs
-- Sem validação de CPF/CNPJ antes da emissão
+- configura uma única vez emitente, padrões, numeração, ambiente e certificado digital;
+- escolhe entre **emissão automática** (no pagamento aprovado) ou **manual** (botão no pedido);
+- emite também a partir de uma **venda manual** do Financeiro;
+- preenche num formulário **somente os dados obrigatórios que faltam**;
+- abre o DANFE, baixa o XML, cancela e reenvia notas rejeitadas.
 
-### Objetivos
+Fora de escopo: NFC-e (modelo 65), carta de correção, inutilização, contingência offline,
+nota de devolução e emissão em lote.
 
-1. Emitir notas fiscais automaticamente após pagamento aprovado
-2. Suportar múltiplos provedores (Tiny, Bling, ENotas) via Factory Pattern
-3. CRUD de configurações fiscais via endpoints ADMIN
-4. Document validation (CPF/CNPJ) antes da emissão
-5. URL do PDF/XML da NF armazenada no pedido
+## Fontes oficiais (base das regras)
 
-## Arquitetura / Fluxo
+Baixadas do Portal SVRS (`dfe-portal.svrs.rs.gov.br`, espelho oficial do Portal Nacional, que
+falha na verificação TLS):
 
-```mermaid
-sequenceDiagram
-    participant A as Admin Dashboard
-    participant B as Backend API
-    participant DB as Banco de Dados
-    participant FP as Provedor Fiscal
-    participant W as Webhook
+| Documento | Regra aplicada |
+|---|---|
+| MOC 7.00 – Anexo I (leiaute NF-e 4.00) | Campos e tamanhos (emitente, destinatário, itens, totais, transporte, pagamento) |
+| NT 2024.001 | CRT **4 = MEI**; CSOSN permitidos 102/300/400/900; venda = **CSOSN 102**; regra NA01-20 dispensa o grupo ICMSUFDest para MEI |
+| NT 2026.005 / NT 2025.002 | MEI **não** envia o grupo IBSCBS (IBS/CBS para CRT 1, 2 e 4 só a partir de 2027) |
+| NT 2023.002 | Autorização **síncrona** (`indSinc=1`) |
+| MOC — homologação | Nome do destinatário obrigatório: `NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL` |
+| MOC — pagamento (YA02) | tPag 01 dinheiro, 03 crédito, 04 débito, 15 boleto, 17 PIX, 99 outros (com `xPag`) |
 
-    Note over A, B: Fluxo 1: Configuração
-    A->>B: POST /api/fiscal-integrations
-    B->>DB: Salva config do provedor
-    A->>B: GET /api/fiscal-integrations
-    B-->>A: Lista de integrações ativas
+Biblioteca: `com.github.wmixvideo:nfe` 5.1.14 (Apache-2.0) — montagem, assinatura, transmissão,
+cancelamento e DANFE.
 
-    Note over W, B: Fluxo 2: Emissão Automática
-    W->>B: Webhook payment.approved
-    B->>DB: Busca Order + dados do cliente
-    B->>B: Valida documento (CPF/CNPJ)
-    B->>FP: Envia dados para NF
-    FP-->>B: URL da NF (PDF/XML)
-    B->>DB: Salva invoiceUrl na Order
+## Regras de negócio
 
-    Note over A, B: Fluxo 3: Gestão
-    A->>B: PUT /api/fiscal-integrations/{id}
-    B->>DB: Atualiza configuração
-    A->>B: DELETE /api/fiscal-integrations/{id}
-    B->>DB: Remove configuração
-```
+| # | Regra |
+|---|---|
+| RN01 | Emissão automática começa **desligada** e o ambiente começa em **homologação**. |
+| RN02 | Emissão automática ligada: ao aprovar o pagamento, a emissão é agendada **depois do commit** da transação do pagamento, em outra thread. Falha da Sefaz nunca desfaz o pagamento. |
+| RN03 | Na emissão automática, se faltarem dados ou a Sefaz recusar, a equipe recebe o alerta `INVOICE_EMISSION_FAILED` (deduplicado na janela P1) e emite manualmente pelo pedido. |
+| RN04 | Só se fatura pedido pago (não `PENDING`/`CANCELED`). Venda manual sempre pode ser faturada. |
+| RN05 | No máximo **uma nota viva** (em processamento ou autorizada) por venda e ambiente — validado no serviço e garantido por índice único parcial no banco. |
+| RN06 | Número reservado com **lock pessimista** em transação própria; nota rejeitada/com falha é reenviada com **o mesmo número** (mesma série e ambiente). |
+| RN07 | Cada tentativa guarda um **snapshot JSON dos dados** (`draft_json`); o reenvio carrega a última tentativa, sem redigitação. |
+| RN08 | Itens sem NCM recebem o **NCM padrão** da loja; o NCM usado numa nota autorizada fica **lembrado na variante**. |
+| RN09 | Código IBGE do município é obtido pelo CEP (ViaCEP), no backend e no formulário. |
+| RN10 | Tributação MEI: CRT 4, CSOSN 102, origem nacional, PIS/COFINS CST 07, CFOP **5102** (mesma UF) ou **6102** (outra UF), `indFinal=1`, `indPres` 1 (presencial) ou 2 (internet, com `indIntermed=0`). Frete e desconto rateados entre os itens (sobra no último). |
+| RN11 | Certificado A1: aceita só .pfx/.p12 até 50 KB; recusa senha errada, certificado vencido ou de **outro CNPJ**. Fica **criptografado** no banco (`EncryptionUtility`) e nunca é gravado em disco nem devolvido pela API. |
+| RN12 | Cancelamento: apenas nota autorizada, justificativa de **15 a 255** caracteres, no mesmo ambiente em que foi emitida; recusa da Sefaz mantém a nota autorizada. |
+| RN13 | O link da nota no pedido (`invoiceUrl`) aponta para o DANFE protegido da API; é limpo no cancelamento. A limpeza de documentos expirados **não** apaga a nota. |
+| RN14 | DANFE gerado sob demanda a partir do XML autorizado (`nfeProc`) guardado em `fiscal_invoices`. |
+| RN15 | Toda alteração de configuração, certificado, emissão e cancelamento é auditada (`AuditResource.FISCAL`). |
 
-## Projetos Envolvidos
+## Modelo de dados (Flyway `V21__fiscal_nfe_sefaz.sql`)
 
-| Projeto | Responsabilidade |
-|---------|------------------|
-| **backend** | InvoiceService, FiscalIntegrationService, FiscalProviderFactory, strategies |
-| **dashboard (admin)** | Gestão de integrações fiscais |
+- `fiscal_settings` (linha única): emissão automática, ambiente, série, próximo número, emitente
+  (razão social, fantasia, CNPJ, IE, endereço com IBGE, telefone), NCM padrão, natureza da
+  operação, informações complementares, certificado e senha criptografados, titular e validade.
+- `fiscal_invoices`: origem (`ORDER`/`MANUAL_SALE`), ambiente, série/número, chave, protocolo,
+  situação (`PROCESSING`, `AUTHORIZED`, `REJECTED`, `FAILED`, `CANCELED`), código/mensagem da Sefaz,
+  destinatário, total, XML autorizado, snapshot dos dados, emissão/cancelamento, autor.
+  Índices únicos: (ambiente, série, número) e nota viva por (origem, referência, ambiente).
+- `product_variants.ncm`: NCM lembrado por variante.
 
-## APIs REST
+A tabela/CRUD legado `fiscal_integrations` (`/api/fiscal-integrations`) foi mantida intacta.
 
-### Fiscal Integrations (`/api/fiscal-integrations`) - ADMIN
+## Arquitetura
 
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | `/api/fiscal-integrations` | Listar integrações fiscais |
-| POST | `/api/fiscal-integrations` | Criar integração fiscal |
-| PUT | `/api/fiscal-integrations/{id}` | Atualizar integração |
-| DELETE | `/api/fiscal-integrations/{id}` | Remover integração |
+| Camada | Componentes |
+|---|---|
+| domain/fiscal | `FiscalSettings`, `FiscalInvoice`, `InvoiceDraft`, `InvoiceItem`, `InvoiceRecipient`, `InvoiceAddress`, `InvoicePaymentMethod`, `FiscalDataValidator`, gateways `FiscalSettingsGateway`, `FiscalInvoiceGateway`, `SefazGateway`, `CityCodeLookup`, `VariantFiscalGateway` |
+| application/service/fiscal | `FiscalSettingsService`, `InvoiceDraftService`, `InvoiceEmissionService`, `AutomaticInvoiceJob`, `SefazFiscalProvider`, `FiscalProviderFactory` (devolve o provedor Sefaz só com a emissão automática ligada), `InvoiceService` (inalterado) |
+| infrastructure | `WmixSefazGateway`, `NfeDocumentBuilder`, `InMemoryNfeConfig` (keystore em memória), `ViaCepCityCodeLookup`, adaptadores JPA em `persistence/fiscal` |
+| api | `AdminFiscalController` + `FiscalApiMapper`; DTOs em `application/dto/fiscal` |
 
-### Document Validation (`/api/documents/validate`) - Público
+Os provedores-esqueleto Bling/Tiny/eNotas foram removidos.
 
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| POST | `/api/documents/validate` | Validar CPF ou CNPJ |
+**Cliente HTTP:** a biblioteca traz o Apache HttpClient 5; `RestTemplateConfig` e os serviços de IA
+fixam `SimpleClientHttpRequestFactory` para não trocar silenciosamente o cliente HTTP do Spring.
 
-## Services
+## API (somente `ROLE_ADMIN`)
 
-| Service | Responsabilidade |
-|---------|------------------|
-| `InvoiceService` | Orquestra emissão de notas fiscais pós-pagamento |
-| `FiscalIntegrationService` | CRUD de configurações fiscais |
-| `FiscalProviderFactory` | Factory para provedores (Tiny, Bling, ENotas) |
-| `TinyFiscalStrategy` | Integração Tiny |
-| `BlingFiscalStrategy` | Integração Bling |
-| `ENotasFiscalStrategy` | Integração ENotas |
-| `DocumentValidationService` | Validação de CPF/CNPJ |
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/admin/fiscal/settings` | Configuração + `ready` + pendências (sugere dados do remetente do frete) |
+| PUT | `/api/admin/fiscal/settings` | Salva configuração |
+| POST | `/api/admin/fiscal/certificate` | Multipart `file` + `password` |
+| GET | `/api/admin/fiscal/drafts/order/{id}` | Rascunho do pedido + pendências + notas existentes |
+| GET | `/api/admin/fiscal/drafts/manual-sale/{id}` | Idem para venda manual |
+| POST | `/api/admin/fiscal/invoices` | Emite (201 com a situação devolvida pela Sefaz) |
+| GET | `/api/admin/fiscal/invoices?status=&page=` | Lista paginada |
+| GET | `/api/admin/fiscal/invoices/{id}` | Detalhe |
+| GET | `/api/admin/fiscal/invoices/{id}/danfe` | PDF |
+| GET | `/api/admin/fiscal/invoices/{id}/xml` | XML autorizado |
+| POST | `/api/admin/fiscal/invoices/{id}/cancel` | Cancela (`reason`) |
 
-## Provedores Suportados
+Erros (padrão do `GlobalExceptionHandler`): dados faltando, regra violada ou validação de entrada
+→ 422; nota viva existente → 409; não encontrado → 404; funcionário (`ROLE_EMPLOYEE`) → 403.
 
-| Provider | API Key Needed | Tipo |
-|----------|---------------|------|
-| Tiny | Sim | ERP |
-| Bling | Sim | ERP |
-| ENotas | Sim | API Fiscal |
+## Dashboard
 
-## Regras de Negócio
+- **Configurações › Nota Fiscal** (`/settings/nota-fiscal`, `InvoiceSettingsPage`): status e
+  pendências, switch de emissão automática, ambiente (confirmação para produção), emitente com CEP
+  automático, padrões, série/número, certificado A1 (titular, validade, aviso a 30 dias) e lista de
+  notas (DANFE, XML, cancelar, corrigir e reenviar). O antigo item "Documentos Fiscais" passou a se
+  chamar **Remetente & Envio** (`/settings/fiscal`, sem mudança de conteúdo).
+- **Pedido** (`OrderDetailModal`): "Emitir nota fiscal" para pedido pago sem nota; "Nota Fiscal
+  (NF-e)" abre o DANFE com a sessão do admin.
+- **Financeiro › vendas manuais**: ação "Nota" em cada venda.
+- `InvoiceEmissionModal`: seções resumidas; só abrem as que têm dados faltando; validação local
+  igual à do servidor (`utils/fiscalValidation.ts`); mostra código e mensagem da Sefaz em rejeições.
 
-### 1. Emissão Automática
+## Testes essenciais
 
-- Nota fiscal emitida automaticamente quando webhook de pagamento aprovado é recebido
-- Apenas uma NF por pedido
-- NF emitida apenas se Order status = PAID
-- Documento do cliente validado antes da emissão via DocumentValidationService
+| Camada | Testes |
+|---|---|
+| Domínio | `FiscalDataValidatorDDTTest` (pendências de configuração e de venda) |
+| Infra | `NfeDocumentBuilderDDTTest` (CRT 4, CSOSN 102, CFOP 5102/6102, homologação, ausência de IBSCBS/ICMSUFDest, rateio) |
+| Aplicação | `FiscalSettingsServiceDDTTest`, `InvoiceDraftServiceDDTTest`, `InvoiceEmissionServiceDDTTest`, `AutomaticInvoiceDDTTest` |
+| API | `AdminFiscalControllerDDTTest` (RBAC, validação, contratos sem XML/certificado) |
+| Arquitetura | `FiscalArchitectureDDTTest`, `CleanArchitectureDDTTest` |
+| Contratos legados (inalterados) | `InvoiceService*`, `FiscalIntegration*`, `OrderService*` |
+| Dashboard | `fiscalValidation.test.ts`, `InvoiceEmissionModal.test.tsx`, `InvoiceSettingsPage.test.tsx` |
 
-### 2. Document Validation
+**Pendente (manual, fora do CI):** emissão real em **homologação** com o certificado da loja:
+venda manual → completar dados → nota autorizada → DANFE abre → cancelar. Só então mudar para
+produção. Confirmar NCMs e regime com o contador.
 
-- CPF: validação por módulo 11
-- CNPJ: validação por módulo 11
-- Retorna `valid: true/false` com tipo do documento
+## Riscos conhecidos
 
-### 3. Dados da NF
-
-- Razão social da loja (configurada no provedor)
-- CPF/CNPJ do cliente (validado)
-- Endereço de entrega
-- Itens do pedido com SKU, quantidade, valor unitário
-- CFOP configurável
-
-### 4. Cancelamento
-
-- Apenas notas com status "autorizada" podem ser canceladas
-- Cancelamento requer justificativa
-- Estorno automático se pagamento estornado
-
-### 5. Armazenamento
-
-- URL do PDF da NF armazenada na Order
-- URL do XML disponível para download
-- Retenção configurável (padrão: 5 anos)
-
-## Request / Response Examples
-
-### POST /api/documents/validate
-```json
-{
-  "document": "12345678901",
-  "type": "CPF"
-}
-```
-```json
-{
-  "valid": true,
-  "document": "12345678901",
-  "type": "CPF"
-}
-```
-
-## Frontend Components
-
-### Dashboard Admin
-
-- **FiscalIntegrationsPage**: CRUD de configurações fiscais (seleção de provedor, inserção de API Key)
-- **DocumentValidation**: Utilitário de validação de CPF/CNPJ
-
-## Security Considerations
-
-- Endpoints de integração protegidos por role ADMIN
-- API Keys de provedores armazenadas com criptografia
-- Document validation é público mas rate limited
-- Logs de emissão registrados para auditoria fiscal
-
-## Environment Variables
-
-| Variável | Descrição | Obrigatório |
-|----------|-----------|-------------|
-| `FISCAL_PROVIDER` | Provider ativo (tiny, bling, enotas) | Sim |
-| `TINY_API_KEY` | API Key Tiny | Condicional |
-| `BLING_API_KEY` | API Key Bling | Condicional |
-| `ENOTAS_API_KEY` | API Key ENotas | Condicional |
-| `FISCAL_DEFAULT_CFOP` | CFOP padrão para operações | Não |
-
----
-
-## Bloco para MASTER_INDEX.md
-
-```markdown
-### 🧾 Fiscal & Invoice
-- **Arquivo:** `docs/spec/fiscal-invoice.md`
-- **Domínio:** Fiscal
-- **Descrição:** Emissão de notas fiscais, gestão de integrações (Tiny, Bling, ENotas) e validação de documentos
-```
+- Timeout depois que a Sefaz já recebeu a nota: a tentativa fica `FAILED` com a chave guardada; o
+  reenvio com o mesmo número pode receber rejeição de duplicidade. Nesse caso, consulte a chave no
+  portal da Sefaz antes de reenviar.
+- O prazo de cancelamento é validado pela Sefaz (a rejeição é exibida ao admin).

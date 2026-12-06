@@ -7672,3 +7672,41 @@ Requisições disparadas enquanto o usuário digita devem usar `backgroundReques
 **Ambiente:** o `node_modules` do dashboard instalado pelo Windows traz só o binário
 `@unrs/resolver-binding-win32-x64-msvc`; o Jest 30 então falha no WSL com "Preset ts-jest not
 found". Rode o Jest no mesmo sistema em que o `npm ci` foi feito.
+
+## Feature - Auditoria fiscal e NF-e direto na Sefaz (2026-12-05)
+
+**Problema Identificado:** auditoria mostrou que nenhuma nota fiscal era emitida. Os provedores
+Bling/Tiny/eNotas eram esqueletos ("not implemented"), não havia tela, emissão manual nem
+cancelamento; a chave de API cadastrada era descartada; `invoiceUrl` nunca era gravado e o job de
+retenção o apagava após 30 dias; a spec descrevia funcionalidades inexistentes.
+
+**Causa Raiz:** a arquitetura de provedores foi criada sem implementação nem fonte oficial, e a spec
+foi escrita como se estivesse pronta.
+
+**Correção:** emissão de NF-e modelo 55 direto na Sefaz (empresa MEI + e-CNPJ A1) com a biblioteca
+`com.github.wmixvideo:nfe` 5.1.14. O emissor gratuito da Sefaz-SP (`emissor.asp`) foi descontinuado
+em 2017 e o app Nota Fiscal Fácil não tem API, então a integração direta foi a única opção
+gratuita e automatizável. Detalhes em `docs/spec/fiscal-invoice.md`.
+
+**Validação:** testes de domínio, montagem do XML, serviços, controller e arquitetura; testes legados
+de `InvoiceService`, `FiscalIntegration*` e `OrderService*` passaram sem alteração. Teste real em
+homologação com o certificado ainda pendente.
+
+**Lições:**
+- **Fonte oficial do layout:** o Portal Nacional da NF-e falha na verificação TLS; use o espelho
+  `dfe-portal.svrs.rs.gov.br` (MOC e NTs em PDF). Regras MEI: NT 2024.001 (CRT 4, CSOSN 102) e
+  NT 2026.005 (sem grupo IBSCBS).
+- **Cliente HTTP do Spring:** adicionar o Apache HttpClient 5 ao classpath faz o `RestTemplate` e o
+  `RestClient` trocarem de cliente silenciosamente. Fixe `SimpleClientHttpRequestFactory`
+  explicitamente e sobrescreva as versões (`httpclient5.version`, `httpcore5.version`,
+  `commons-lang3.version`) para o dependency management do Spring Boot não rebaixá-las.
+- **`NFNota.toString()` falha sem a chave de acesso** (atributo `Id` nulo): gere a chave com
+  `NFGeraChave` antes de serializar. Isso também preserva a chave se a comunicação cair.
+- **Emissão dentro do webhook de pagamento:** nunca chame a Sefaz na transação do pagamento; agende
+  com `TransactionSynchronization.afterCommit` em outra thread.
+- **Testes `@WebMvcTest` com `JwtAuthenticationFilter` mockado:** o mock engole a requisição (200
+  vazio). Faça o mock repassar a cadeia (`doAnswer` chamando `chain.doFilter`) e use um
+  `SimpleMeterRegistry` real, pois o `GlobalExceptionHandler` incrementa contadores.
+- **Validação de entrada responde 422** (não 400) neste projeto.
+- **Jest em worktree:** sem `node_modules` próprio, crie um link para o do repositório principal.
+  A suíte completa estoura o tempo em máquina carregada; confirme falhas rodando a suíte isolada.

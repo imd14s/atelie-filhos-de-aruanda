@@ -155,7 +155,7 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 ### 🧾 Fiscal & Invoice
 - **Arquivo:** `spec/fiscal-invoice.md`
 - **Domínio:** Fiscal
-- **Descrição:** Emissão de notas fiscais, gestão de integrações fiscais (Tiny, Bling, ENotas)
+- **Descrição:** Emissão de NF-e (modelo 55) direto na Sefaz com certificado A1 — automática ou manual, a partir de pedidos e vendas manuais
 
 ### 🏥 Health & System
 - **Arquivo:** `spec/health.md`

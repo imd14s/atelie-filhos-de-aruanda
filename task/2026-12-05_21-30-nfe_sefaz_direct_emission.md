@@ -47,22 +47,24 @@ NF-e modelo 55 direto no webservice da Sefaz-SP, usando o certificado e-CNPJ A1 
 - Infra: `infrastructure/persistence/fiscal/*` (entities/adapters), `infrastructure/fiscal/sefaz/*` (wmix),
   `infrastructure/fiscal/cep/ViaCepCityCodeLookup`.
 - Application: `FiscalSettingsService`, `InvoiceDraftService`, `InvoiceEmissionService`, `SefazFiscalProvider`,
-  `FiscalProviderFactory` (reescrita), `AutomaticInvoiceListener`.
+  `FiscalProviderFactory` (reescrita), `SefazFiscalProvider` + `AutomaticInvoiceJob` (agenda após o commit).
 - API: `api/admin/AdminFiscalController` (`/api/admin/fiscal/**`, ADMIN) + DTOs em `application/dto/fiscal`.
 - Dashboard: página `/settings/nota-fiscal`, `InvoiceEmissionModal`, lista de notas, botões no pedido e na
   venda manual, `services/FiscalService.ts`, `types/fiscal.ts`.
 - Docs: `docs/spec/fiscal-invoice.md`, `docs/MASTER_INDEX.md`, `docs/MEMORIA.md`.
 
 ## Critérios de aceitação
-- [ ] Pagamento aprovado continua aprovado mesmo com Sefaz fora / dados faltando.
-- [ ] Automática desligada → nenhuma tentativa de emissão no pagamento.
-- [ ] Rascunho a partir de pedido e venda manual lista corretamente os campos faltantes.
-- [ ] NF-e montada para MEI com CRT 4, CSOSN 102, CFOP 5102/6102, sem grupo IBSCBS, autorização síncrona.
-- [ ] Uma só NF autorizada por pedido/venda.
-- [ ] Certificado inválido/senha errada/CNPJ diferente do emitente → erro claro.
-- [ ] Tela funcional em 320px; typecheck + lint zerados.
-- [ ] `mvn clean compile` + testes impactados + arch tests verdes.
+- [x] Pagamento aprovado continua aprovado mesmo com Sefaz fora / dados faltando.
+- [x] Automática desligada → nenhuma tentativa de emissão no pagamento.
+- [x] Rascunho a partir de pedido e venda manual lista corretamente os campos faltantes.
+- [x] NF-e montada para MEI com CRT 4, CSOSN 102, CFOP 5102/6102, sem grupo IBSCBS, autorização síncrona.
+- [x] Uma só NF autorizada por pedido/venda.
+- [x] Certificado inválido/senha errada/CNPJ diferente do emitente → erro claro.
+- [x] Typecheck + lint zerados; layout mobile-first (coluna única, alvos de 44px).
+- [ ] Conferência visual em 320px no navegador — pendente.
+- [x] `mvn clean compile` + testes impactados + arch tests verdes.
 - [ ] Teste real em **homologação** com o certificado do usuário (manual, fora do CI) — pendente do usuário.
 
 ## Status
-- [ ] Em andamento
+- [x] Implementado na branch `nfe-sefaz` (worktree `../atelie-nfe-sefaz`), aguardando autorização para merge na `dev`
+- [ ] Teste real em homologação com o certificado da loja (usuário)
