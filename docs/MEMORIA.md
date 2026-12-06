@@ -4,6 +4,45 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Fix - Filtros da Auditoria retornavam 500 e lista sem rolagem infinita (2026-12-05)
+
+### Problema Identificado
+Na página Configurações → Auditoria, nenhum filtro funcionava (ação, período, recurso, usuário) e a lista
+mostrava só os 20 primeiros logs, sem carregar mais ao rolar.
+
+### Causa Raiz
+- **Filtros:** `JpaAuditLogRepository.findByFilters` usava JPQL com parâmetros opcionais
+  (`:resource IS NULL OR LOWER(...) LIKE LOWER(CONCAT('%', :resource, '%'))`). Com qualquer filtro preenchido a
+  consulta especializada era usada e os filtros textuais vazios iam como NULL; o PostgreSQL tipava esse NULL
+  como `bytea` → `function lower(bytea) does not exist` → **500**. O painel engolia o erro e mantinha a lista
+  antiga, parecendo que o filtro "não fazia nada". Os testes usam H2, que aceita NULL sem tipo — por isso o
+  bug passou.
+- **Rolagem:** a página chamava a API uma única vez (página 0, 20 itens) e nunca pedia as seguintes.
+
+### Correção
+- Backend: `AuditLogSpecification` (Criteria API) adiciona só os filtros informados; repositório passou a
+  `JpaSpecificationExecutor`; query JPQL removida.
+- Dashboard: `AuditLogPage` com paginação (padrão de `ProductsPage`): carrega a próxima página ao rolar,
+  botão "Carregar mais logs", cabeçalho fixo, reinício da página 0 a cada filtro, descarte de respostas de
+  filtros antigos e aviso visível quando a API falha. `AuditService.getAll` aceita `page`/`size` opcionais
+  (contrato anterior preservado).
+- Testes: `AuditFilterPostgresIntegrationDDTTest` (11 cenários em PostgreSQL real via Testcontainers) e
+  `AuditLogPage.pagination.test.tsx` (5 cenários).
+- `src/test/resources/docker-java.properties` com `api.version=1.44`: o Testcontainers 1.20.4 pedia API 1.32 e o
+  Docker Engine 29 exige ≥ 1.44 (a chave `docker.api.version` em `testcontainers.properties` não é lida nessa versão).
+
+### Validação
+- Postgres (Testcontainers): 11 erros `lower(bytea)` antes → 11/11 depois.
+- Testes de auditoria/arquitetura do backend verdes; dashboard 10/10, typecheck e lint limpos.
+- Backend local reconstruído: todos os filtros via API retornam 200 com o recorte correto.
+
+### Lição
+**Parâmetro opcional em JPQL + PostgreSQL = armadilha.** Para filtros opcionais, use Specification/Criteria
+e inclua só o que foi informado. Consultas com filtros dinâmicos precisam de teste em PostgreSQL real — H2
+mascara erros de tipagem. E o front nunca deve engolir erro de listagem mantendo dados antigos na tela.
+
+---
+
 ## Fix - Venda recusada por "estoque insuficiente" com saldo visível (2026-12-05)
 
 ### Problema Identificado

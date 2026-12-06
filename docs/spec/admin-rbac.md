@@ -150,6 +150,9 @@ sequenceDiagram
 - Ordenação padrão: `timestamp DESC`, com desempate por `logId DESC` para manter a paginação estável.
 - Filtros de query: `action`, `startDate`, `endDate`, `resource` (trecho do recurso, ex.: `FINANCE`, `PRODUCT`) e `performedBy` (e-mail/identificador do usuário).
 - A ordenação é aplicada no backend; o painel não reordena a página no cliente.
+- Paginação: `page` (0-based) e `size` (padrão 20). O painel usa `size=20` e carrega a próxima página na rolagem infinita.
+- Os filtros são montados por `AuditLogSpecification` (Criteria API): só os filtros informados entram na consulta. Nunca usar JPQL com parâmetro opcional nulo (`:param IS NULL OR ... LOWER(CONCAT('%', :param, '%'))`): o PostgreSQL tipa o NULL como `bytea` e responde `function lower(bytea) does not exist` (500 em qualquer filtro). O H2 dos testes não reproduz isso — a cobertura fica em `AuditFilterPostgresIntegrationDDTTest` (Testcontainers/PostgreSQL).
+- `action` inválida é ignorada (lista sem filtro de ação); `resource` e `performedBy` são parciais e sem diferenciar maiúsculas (`performedBy` casa nome **ou** e-mail).
 
 ### Admin Configs (`/api/admin/configs`) - RBAC: ADMIN
 
@@ -328,7 +331,7 @@ sequenceDiagram
 ### Dashboard Admin
 
 - **UserManagementPage**: CRUD de usuários, listagem, filtros
-- **AuditLogPage**: Visualização de logs de auditoria em ordem decrescente, com filtros de recurso e usuário
+- **AuditLogPage**: Visualização de logs de auditoria em ordem decrescente, com filtros de ação, período, recurso e usuário; rolagem infinita de 20 em 20 (com botão "Carregar mais logs"); trocar qualquer filtro recomeça da primeira página e respostas de filtros antigos são descartadas; erro da API exibe aviso em vez de manter a lista anterior
 - **FeatureFlagPage**: Gestão de feature flags
 - **CacheSettings**: Controle de cache
 - **TenantManagement**: Gestão de tenants
