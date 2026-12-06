@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.application.service.company.BrandIdentity;
+
 /**
  * Centralized brand color and font constants matching the store's identity.
  * Aligned with store/src/index.css CSS variables:
@@ -27,11 +29,12 @@ public final class BrandPalette {
     public static final String SECONDARY_FONT = "'Lato', 'Helvetica Neue', Arial, sans-serif";
 
     // -----------------------------------------------------------------------
-    // Social media URLs
+    // Social media URLs — padrões usados só quando o cadastro da empresa está
+    // vazio. Os e-mails leem as redes de Configurações › Empresa.
     // -----------------------------------------------------------------------
 
-    public static final String SOCIAL_INSTAGRAM = "https://www.instagram.com/atelie_filhosdearuanda/";
-    public static final String SOCIAL_TIKTOK    = "https://www.tiktok.com/@atelie_filhos_de_aruanda";
-    public static final String SOCIAL_YOUTUBE   = "https://www.youtube.com/@MundodeAruanda";
-    public static final String SOCIAL_ML        = "https://lista.mercadolivre.com.br/_CustId_53072959";
+    public static final String SOCIAL_INSTAGRAM = BrandIdentity.DEFAULT_INSTAGRAM;
+    public static final String SOCIAL_TIKTOK    = BrandIdentity.DEFAULT_TIKTOK;
+    public static final String SOCIAL_YOUTUBE   = BrandIdentity.DEFAULT_YOUTUBE;
+    public static final String SOCIAL_ML        = BrandIdentity.DEFAULT_MARKETPLACE;
 }
