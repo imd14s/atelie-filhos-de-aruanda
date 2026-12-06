@@ -1,6 +1,6 @@
 import { SitemapStream, streamToPromise, EnumChangefreq } from 'sitemap';
 
-const BASE_URL = 'https://mundodearuanda.com.br';
+import { fetchCompany } from './company.js';
 
 interface ApiVariant {
   id: string;
@@ -56,8 +56,9 @@ async function fetchJson<T>(url: string): Promise<T | null> {
 
 export async function generateSitemapXml(): Promise<string> {
   const apiUrl = process.env.VITE_API_URL || 'http://localhost:8000';
+  const company = await fetchCompany(apiUrl);
   const stream = new SitemapStream({
-    hostname: BASE_URL,
+    hostname: company.siteUrl,
     lastmodDateOnly: true,
   });
 

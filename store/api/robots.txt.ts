@@ -3,10 +3,13 @@
  * Replaces the static file to avoid divergence between dev/Docker and Vercel.
  * Allows standard crawlers and AI bots, blocks non-indexable routes.
  */
+import { fetchCompany, SERVER_API_URL } from './_lib/company.js';
+
 export default async function handler(
   _request: import('http').IncomingMessage,
   response: import('http').ServerResponse,
 ) {
+  const company = await fetchCompany(SERVER_API_URL);
   const robotsTxt = `User-agent: *
 Allow: /
 Disallow: /admin
@@ -30,7 +33,7 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://mundodearuanda.com.br/sitemap.xml
+Sitemap: ${company.siteUrl}/sitemap.xml
 `;
 
   response.writeHead(200, {
