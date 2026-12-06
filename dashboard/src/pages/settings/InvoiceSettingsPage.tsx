@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, FileText, KeyRound, Loader2, Save, ShieldCheck, Upload } from 'lucide-react';
+import { AlertTriangle, Building2, CheckCircle2, FileText, KeyRound, Loader2, Save, ShieldCheck, Upload } from 'lucide-react';
 import BaseModal from '../../components/ui/BaseModal';
 import Button from '../../components/ui/Button';
 import { FiscalFormField, FISCAL_INPUT_CLASSES } from '../../components/fiscal/FiscalFormField';
 import { FiscalInvoiceList } from '../../components/fiscal/FiscalInvoiceList';
 import { FiscalService, fiscalErrorMessage } from '../../services/FiscalService';
 import { useToast } from '../../context/ToastContext';
-import { lookupZipCode } from '../../utils/zipCode';
-import { daysUntil, digitsOnly, ENVIRONMENT_LABELS, formatDateTime, formatDocument, STATE_CODES } from '../../utils/fiscalFormat';
-import type { FiscalAddress, FiscalEnvironment, FiscalSettings, FiscalSettingsPayload } from '../../types/fiscal';
+import { daysUntil, ENVIRONMENT_LABELS, formatDateTime, formatDocument } from '../../utils/fiscalFormat';
+import type { FiscalEnvironment, FiscalSettings, FiscalSettingsPayload } from '../../types/fiscal';
 
 const EXPIRY_WARNING_DAYS = 30;
 
@@ -23,29 +22,14 @@ const toForm = (settings: FiscalSettings): FiscalSettingsPayload => ({
   environment: settings.environment,
   invoiceSeries: settings.invoiceSeries,
   nextInvoiceNumber: settings.nextInvoiceNumber,
-  legalName: settings.legalName,
-  tradeName: settings.tradeName,
-  companyDocument: settings.companyDocument,
-  stateRegistration: settings.stateRegistration,
-  address: settings.address ?? {
-    street: null,
-    streetNumber: null,
-    complement: null,
-    district: null,
-    cityName: null,
-    cityIbgeCode: null,
-    stateCode: null,
-    zipCode: null
-  },
-  phone: settings.phone,
   defaultNcm: settings.defaultNcm,
   operationNature: settings.operationNature,
   additionalInfo: settings.additionalInfo
 });
 
 /**
- * Tela de configuração da NF-e: emissão automática, ambiente, dados do emitente, padrões fiscais,
- * numeração, certificado digital A1 e a lista das notas emitidas.
+ * Tela de configuração da NF-e: emissão automática, ambiente, padrões fiscais, numeração,
+ * certificado digital A1 e a lista das notas emitidas. O emitente vem do cadastro da empresa.
  *
  * @returns página de configuração
  */
@@ -62,7 +46,6 @@ export function InvoiceSettingsPage() {
   const [certificatePassword, setCertificatePassword] = useState('');
   const [certificateError, setCertificateError] = useState('');
   const [uploading, setUploading] = useState(false);
-  const [lookingUpZip, setLookingUpZip] = useState(false);
 
   const applySettings = (loaded: FiscalSettings) => {
     setSettings(loaded);
@@ -88,41 +71,12 @@ export function InvoiceSettingsPage() {
   const updateField = <K extends keyof FiscalSettingsPayload>(field: K, value: FiscalSettingsPayload[K]) =>
     setForm((previous) => (previous ? { ...previous, [field]: value } : previous));
 
-  const updateAddress = (field: keyof FiscalAddress, value: string) =>
-    setForm((previous) => (previous ? { ...previous, address: { ...previous.address, [field]: value } } : previous));
-
   const handleEnvironmentChange = (environment: FiscalEnvironment) => {
     if (environment === 'PRODUCTION' && form?.environment !== 'PRODUCTION') {
       setProductionConfirmOpen(true);
       return;
     }
     updateField('environment', environment);
-  };
-
-  const handleZipBlur = async () => {
-    if (!form) return;
-    const zipCode = digitsOnly(form.address.zipCode);
-    if (zipCode.length !== 8) return;
-    setLookingUpZip(true);
-    const found = await lookupZipCode(zipCode);
-    setLookingUpZip(false);
-    if (!found) return;
-    setForm((previous) =>
-      previous
-        ? {
-            ...previous,
-            address: {
-              ...previous.address,
-              zipCode,
-              street: previous.address.street || found.street,
-              district: previous.address.district || found.district,
-              cityName: found.cityName,
-              stateCode: found.stateCode,
-              cityIbgeCode: found.cityIbgeCode
-            }
-          }
-        : previous
-    );
   };
 
   const handleSave = async () => {
@@ -188,6 +142,16 @@ export function InvoiceSettingsPage() {
 
   const certificateDays = daysUntil(settings.certificateExpiresAt);
   const certificateExpiringSoon = certificateDays !== null && certificateDays <= EXPIRY_WARNING_DAYS;
+  const issuerAddress = settings.address
+    ? [
+        [settings.address.street, settings.address.streetNumber].filter(Boolean).join(', '),
+        settings.address.district,
+        [settings.address.cityName, settings.address.stateCode].filter(Boolean).join('/'),
+        settings.address.zipCode ? `CEP ${settings.address.zipCode}` : ''
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-0 pb-24 sm:px-2">
@@ -303,60 +267,30 @@ export function InvoiceSettingsPage() {
         </section>
 
         <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="fiscal-issuer-title">
-          <h2 id="fiscal-issuer-title" className="text-lg font-bold text-gray-900">
-            Dados da empresa (emitente)
+          <h2 id="fiscal-issuer-title" className="flex items-center gap-2 text-lg font-bold text-gray-900">
+            <Building2 className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+            Emitente
           </h2>
-          <p className="mt-1 text-sm text-gray-600">Pré-preenchidos com o remetente do frete. Confira com o cartão CNPJ.</p>
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-6">
-            <FiscalFormField id="fiscal-legal-name" label="Razão social" className="sm:col-span-6">
-              <input className={FISCAL_INPUT_CLASSES} value={form.legalName ?? ''} maxLength={60} autoComplete="organization" onChange={(event) => updateField('legalName', event.target.value)} />
-            </FiscalFormField>
-            <FiscalFormField id="fiscal-trade-name" label="Nome fantasia (opcional)" className="sm:col-span-6">
-              <input className={FISCAL_INPUT_CLASSES} value={form.tradeName ?? ''} maxLength={60} onChange={(event) => updateField('tradeName', event.target.value)} />
-            </FiscalFormField>
-            <FiscalFormField id="fiscal-company-document" label="CNPJ" className="sm:col-span-3">
-              <input className={FISCAL_INPUT_CLASSES} value={form.companyDocument ?? ''} inputMode="numeric" maxLength={18} onChange={(event) => updateField('companyDocument', event.target.value)} />
-            </FiscalFormField>
-            <FiscalFormField id="fiscal-state-registration" label="Inscrição estadual" hint="Somente números." className="sm:col-span-3">
-              <input className={FISCAL_INPUT_CLASSES} value={form.stateRegistration ?? ''} inputMode="numeric" maxLength={20} onChange={(event) => updateField('stateRegistration', event.target.value)} />
-            </FiscalFormField>
-            <FiscalFormField
-              id="fiscal-zip-code"
-              label="CEP"
-              hint={lookingUpZip ? 'Buscando endereço...' : 'Ao sair do campo, preenchemos cidade, UF e código do município.'}
-              className="sm:col-span-2"
-            >
-              <input className={FISCAL_INPUT_CLASSES} value={form.address.zipCode ?? ''} inputMode="numeric" maxLength={9} autoComplete="postal-code" onChange={(event) => updateAddress('zipCode', event.target.value)} onBlur={handleZipBlur} />
-            </FiscalFormField>
-            <FiscalFormField id="fiscal-street" label="Rua" className="sm:col-span-4">
-              <input className={FISCAL_INPUT_CLASSES} value={form.address.street ?? ''} maxLength={60} autoComplete="address-line1" onChange={(event) => updateAddress('street', event.target.value)} />
-            </FiscalFormField>
-            <FiscalFormField id="fiscal-street-number" label="Número" className="sm:col-span-2">
-              <input className={FISCAL_INPUT_CLASSES} value={form.address.streetNumber ?? ''} maxLength={60} onChange={(event) => updateAddress('streetNumber', event.target.value)} />
-            </FiscalFormField>
-            <FiscalFormField id="fiscal-complement" label="Complemento (opcional)" className="sm:col-span-4">
-              <input className={FISCAL_INPUT_CLASSES} value={form.address.complement ?? ''} maxLength={60} autoComplete="address-line2" onChange={(event) => updateAddress('complement', event.target.value)} />
-            </FiscalFormField>
-            <FiscalFormField id="fiscal-district" label="Bairro" className="sm:col-span-2">
-              <input className={FISCAL_INPUT_CLASSES} value={form.address.district ?? ''} maxLength={60} onChange={(event) => updateAddress('district', event.target.value)} />
-            </FiscalFormField>
-            <FiscalFormField id="fiscal-city" label="Cidade" hint={form.address.cityIbgeCode ? `Código IBGE ${form.address.cityIbgeCode}` : undefined} className="sm:col-span-3">
-              <input className={FISCAL_INPUT_CLASSES} value={form.address.cityName ?? ''} maxLength={60} autoComplete="address-level2" onChange={(event) => updateAddress('cityName', event.target.value)} />
-            </FiscalFormField>
-            <FiscalFormField id="fiscal-state" label="UF" className="sm:col-span-1">
-              <select className={FISCAL_INPUT_CLASSES} value={(form.address.stateCode ?? '').toUpperCase()} onChange={(event) => updateAddress('stateCode', event.target.value)}>
-                <option value="">—</option>
-                {STATE_CODES.map((stateCode) => (
-                  <option key={stateCode} value={stateCode}>
-                    {stateCode}
-                  </option>
-                ))}
-              </select>
-            </FiscalFormField>
-            <FiscalFormField id="fiscal-phone" label="Telefone (opcional)" className="sm:col-span-3">
-              <input type="tel" className={FISCAL_INPUT_CLASSES} value={form.phone ?? ''} maxLength={20} autoComplete="tel" onChange={(event) => updateField('phone', event.target.value)} />
-            </FiscalFormField>
-          </div>
+          <p className="mt-1 text-sm text-gray-600">Vem dos dados da empresa. Confira com o cartão CNPJ.</p>
+          <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-gray-500">Razão social</dt>
+              <dd className="break-words font-medium text-gray-900">{settings.legalName || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-gray-500">CNPJ · Inscrição estadual</dt>
+              <dd className="font-medium text-gray-900">
+                {settings.companyDocument ? formatDocument(settings.companyDocument) : '—'} · {settings.stateRegistration || 'isento'}
+              </dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-gray-500">Endereço</dt>
+              <dd className="break-words font-medium text-gray-900">{issuerAddress || '—'}</dd>
+            </div>
+          </dl>
+          <a href="/settings/company" className="mt-2 inline-flex min-h-[44px] items-center font-semibold text-indigo-700 underline">
+            Editar em Configurações › Empresa
+          </a>
         </section>
 
         <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="fiscal-defaults-title">

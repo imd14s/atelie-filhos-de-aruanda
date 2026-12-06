@@ -28,25 +28,25 @@ export interface MissingFiscalField {
   message: string;
 }
 
-/** Campos editáveis da configuração da NF-e. */
+/** Campos editáveis da configuração da NF-e (o emitente fica no cadastro da empresa). */
 export interface FiscalSettingsPayload {
   automaticEmission: boolean;
   environment: FiscalEnvironment;
   invoiceSeries: number;
   nextInvoiceNumber: number;
+  defaultNcm: string | null;
+  operationNature: string | null;
+  additionalInfo: string | null;
+}
+
+/** Configuração da NF-e devolvida pela API, com o emitente lido do cadastro da empresa. */
+export interface FiscalSettings extends FiscalSettingsPayload {
   legalName: string | null;
   tradeName: string | null;
   companyDocument: string | null;
   stateRegistration: string | null;
   address: FiscalAddress;
   phone: string | null;
-  defaultNcm: string | null;
-  operationNature: string | null;
-  additionalInfo: string | null;
-}
-
-/** Configuração da NF-e devolvida pela API. */
-export interface FiscalSettings extends FiscalSettingsPayload {
   certificateConfigured: boolean;
   certificateHolder: string | null;
   certificateExpiresAt: string | null;
