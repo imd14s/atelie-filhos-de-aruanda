@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Calculator, Layers, Package, Store, Wallet } from 'lucide-react';
+import { Calculator, Coins, Layers, Package, Store, Wallet } from 'lucide-react';
 import { FinanceOverviewTab } from '../../components/finance/FinanceOverviewTab';
 import { PricingTab } from '../../components/finance/PricingTab';
+import { ProductCostsTab } from '../../components/finance/ProductCostsTab';
 import { SaleModal } from '../../components/finance/SaleModal';
 import { InvoiceEmissionModal } from '../../components/fiscal/InvoiceEmissionModal';
 import { ExpenseModal } from '../../components/finance/ExpenseModal';
@@ -16,7 +17,6 @@ import type {
   FinancePage as FinancePageResult,
   FinancePeriod,
   FinanceProductOption,
-  FinanceSettings,
   FinanceSummary,
   ManualSale,
   PricingRecipe,
@@ -27,10 +27,11 @@ import type {
   Supply
 } from '../../types/finance';
 
-export type FinanceTabKey = 'financeiro' | 'estoque' | 'precificacao' | 'insumos' | 'canais';
+export type FinanceTabKey = 'financeiro' | 'custos' | 'estoque' | 'precificacao' | 'insumos' | 'canais';
 
 const FINANCE_TABS: ReadonlyArray<{ key: FinanceTabKey; label: string; icon: typeof Wallet }> = [
   { key: 'financeiro', label: 'Financeiro', icon: Wallet },
+  { key: 'custos', label: 'Custos dos produtos', icon: Coins },
   { key: 'estoque', label: 'Estoque', icon: Package },
   { key: 'precificacao', label: 'Precificação', icon: Calculator },
   { key: 'insumos', label: 'Insumos', icon: Layers },
@@ -54,6 +55,7 @@ interface ApiConflictError {
  */
 function resolveTabKey(tabParam: string | null): FinanceTabKey {
   if (
+    tabParam === 'custos' ||
     tabParam === 'estoque' ||
     tabParam === 'precificacao' ||
     tabParam === 'insumos' ||
@@ -84,7 +86,6 @@ export function FinancePage() {
   const [salesPage, setSalesPage] = useState<FinancePageResult<ManualSale> | null>(null);
   const [expensesPage, setExpensesPage] = useState<FinancePageResult<Expense> | null>(null);
   const [origins, setOrigins] = useState<SalesOrigin[]>([]);
-  const [settings, setSettings] = useState<FinanceSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -134,18 +135,16 @@ export function FinancePage() {
       const summaryRequest = originFilter
         ? FinanceService.getSummary(period, originFilter)
         : FinanceService.getSummary(period);
-      const [summaryData, salesData, expensesData, originsData, settingsData] = await Promise.all([
+      const [summaryData, salesData, expensesData, originsData] = await Promise.all([
         summaryRequest,
         FinanceService.listSales({ ...listQuery, page: salesPageNumber, size: 10 }),
         FinanceService.listExpenses({ ...listQuery, page: expensesPageNumber, size: 10 }),
-        FinanceService.listOrigins(),
-        FinanceService.getSettings()
+        FinanceService.listOrigins()
       ]);
       setSummary(summaryData);
       setSalesPage(salesData);
       setExpensesPage(expensesData);
       setOrigins(originsData);
-      setSettings(settingsData);
     } catch {
       setErrorMessage('Não foi possível carregar os dados financeiros.');
     } finally {
@@ -269,6 +268,13 @@ export function FinancePage() {
   }, [activeTab, loadSalesChannels, loadPricingSettings]);
 
   useEffect(() => {
+    if (activeTab === 'financeiro') {
+      // Canais alimentam a ligação "origem → canal com taxas" do painel de origens.
+      loadSalesChannels();
+    }
+  }, [activeTab, loadSalesChannels]);
+
+  useEffect(() => {
     if (activeTab === 'estoque') {
       loadStockItems();
       loadCatalogVariants();
@@ -347,17 +353,19 @@ export function FinancePage() {
   };
 
   /**
-   * Salva a margem estimada do site e recarrega os cálculos consolidados.
+   * Liga (ou desliga) uma origem a um canal de venda com taxas.
    *
-   * @param marginFraction fração entre 0 e 1 ou nula para remover
+   * @param origin origem selecionada
+   * @param channelId canal escolhido ou nulo para remover
    */
-  const handleSaveSiteMargin = async (marginFraction: number | null) => {
+  const handleLinkOriginChannel = async (origin: SalesOrigin, channelId: string | null) => {
     try {
-      await FinanceService.updateSettings({ siteMarginPercent: marginFraction });
-      addToast('Margem do site atualizada.', 'success');
+      await FinanceService.updateOrigin(origin.id, { name: origin.name, active: origin.active, channelId });
+      addToast(channelId ? 'Canal ligado à origem.' : 'Canal removido da origem.', 'success');
       await loadFinanceData();
-    } catch {
-      addToast('Não foi possível atualizar a margem do site.', 'error');
+    } catch (error) {
+      const apiError = error as ApiConflictError;
+      addToast(apiError.response?.data?.detail || 'Não foi possível atualizar a origem.', 'error');
     }
   };
 
@@ -512,7 +520,7 @@ export function FinancePage() {
           salesPage={salesPage}
           expensesPage={expensesPage}
           origins={origins}
-          settings={settings}
+          channels={salesChannels}
           originFilter={originFilter}
           onChangeOriginFilter={handleOriginFilterChange}
           searchFilter={searchFilter}
@@ -539,13 +547,16 @@ export function FinancePage() {
             setExpenseModalOpen(true);
           }}
           onDeleteExpense={handleDeleteExpense}
-          onSaveSiteMargin={handleSaveSiteMargin}
+          onLinkOriginChannel={handleLinkOriginChannel}
+          onOpenProductCosts={() => handleSelectTab('custos')}
           onCreateOrigin={handleCreateOrigin}
           onDeleteOrigin={handleDeleteOrigin}
           onSalesPageChange={setSalesPageNumber}
           onExpensesPageChange={setExpensesPageNumber}
         />
       )}
+
+      {activeTab === 'custos' && <ProductCostsTab />}
 
       {activeTab === 'estoque' && (
         <StockTab
