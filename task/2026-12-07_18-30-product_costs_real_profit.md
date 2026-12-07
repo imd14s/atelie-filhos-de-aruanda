@@ -46,4 +46,4 @@ durante a execução). `FinanceCalculationDDTTest` não precisou mudar (cálculo
 
 ## Status
 - [x] Implementado e validado no worktree `real-profit` (2026-12-07)
-- [ ] Merge na `dev` (aguardando autorização do usuário)
+- [x] Merge na `dev` (2026-12-07), worktree e branch removidos
