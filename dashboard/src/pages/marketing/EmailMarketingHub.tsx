@@ -1071,6 +1071,13 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         onChange={value => setNewTemplate(prev => ({ ...prev, preheader: value }))}
                                     />
 
+                                    <div className="space-y-2">
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase">Corpo do E-mail</label>
+                                        <div className="min-h-[400px] border rounded-2xl overflow-hidden bg-white">
+                                            <EmailRichTextEditor value={newTemplate.content} onChange={_contentParam => setNewTemplate(prev => ({ ...prev, content: _contentParam }))} />
+                                        </div>
+                                    </div>
+
                                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assinatura Digital</label>
@@ -1091,17 +1098,15 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
 
                                     <div className="space-y-2">
                                         <div className="flex justify-between items-center">
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase">Corpo do E-mail</label>
-                                            <div className="flex gap-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setShowNewPreview(previous => !previous)}
-                                                    className="text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-lg flex items-center gap-1 transition"
-                                                >
-                                                    <Eye size={12} />
-                                                    {showNewPreview ? 'Ocultar prévia' : 'Ver prévia'}
-                                                </button>
-                                            </div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase">Prévia do E-mail</label>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowNewPreview(previous => !previous)}
+                                                className="text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-lg flex items-center gap-1 transition"
+                                            >
+                                                <Eye size={12} />
+                                                {showNewPreview ? 'Ocultar prévia' : 'Ver prévia'}
+                                            </button>
                                         </div>
                                         {showNewPreview && (
                                             <EmailPreviewPanel
@@ -1113,9 +1118,6 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                 onClose={() => setShowNewPreview(false)}
                                             />
                                         )}
-                                        <div className="min-h-[400px] border rounded-2xl overflow-hidden bg-white">
-                                            <EmailRichTextEditor value={newTemplate.content} onChange={_contentParam => setNewTemplate(prev => ({ ...prev, content: _contentParam }))} />
-                                        </div>
                                     </div>
 
                                     <div className="flex justify-end pt-6">
@@ -1186,27 +1188,23 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                     />
 
                                     <div className="space-y-2">
-                                        <div className="flex justify-between items-center">
-                                            <label className="text-[10px] font-bold text-gray-400 uppercase">Preview</label>
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowPreview(previous => !previous)}
-                                                className="flex items-center gap-1 px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition"
-                                            >
-                                                <Eye className="w-3 h-3" />
-                                                {showPreview ? 'Ocultar prévia' : 'Ver como cliente'}
-                                            </button>
-                                        </div>
-                                        {showPreview && (
-                                            <EmailPreviewPanel
-                                                automationType={editingTemplate.automationType || null}
-                                                subject={editingTemplate.subject}
-                                                content={editingTemplate.content}
-                                                signatureId={editingTemplate.signatureId}
-                                                preheader={editingTemplate.preheader}
-                                                onClose={() => setShowPreview(false)}
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase">Corpo do E-mail</label>
+                                        <div className="min-h-[450px] border rounded-2xl overflow-hidden bg-gray-50">
+                                            <EmailRichTextEditor
+                                                value={editingTemplate.content}
+                                                onChange={_valueParam => setEditingTemplate(prev => prev ? ({ ...prev, content: _valueParam }) : null)}
                                             />
-                                        )}
+                                        </div>
+                                    </div>
+
+                                    <div className="p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-start gap-4">
+                                        <Info size={20} className="text-blue-500 mt-1" />
+                                        <p className="text-xs text-blue-700 leading-relaxed font-medium">
+                                            <strong>Tags Dinâmicas:</strong> Use chaves triplas para dados automáticos: <br />
+                                            <code className="bg-white/50 px-2 py-0.5 rounded mr-2 mt-1 inline-block">{"{{{customer_name}}}"}</code>
+                                            <code className="bg-white/50 px-2 py-0.5 rounded mr-2 mt-1 inline-block">{"{{{order_id}}}"}</code>
+                                            <code className="bg-white/50 px-2 py-0.5 rounded mr-2 mt-1 inline-block">{"{{{verification_link}}}"}</code>
+                                        </p>
                                     </div>
 
                                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1231,23 +1229,27 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <label className="block text-[10px] font-bold text-gray-500 uppercase">Corpo do E-mail</label>
-                                        <div className="min-h-[450px] border rounded-2xl overflow-hidden bg-gray-50">
-                                            <EmailRichTextEditor
-                                                value={editingTemplate.content}
-                                                onChange={_valueParam => setEditingTemplate(prev => prev ? ({ ...prev, content: _valueParam }) : null)}
-                                            />
+                                        <div className="flex justify-between items-center">
+                                            <label className="text-[10px] font-bold text-gray-400 uppercase">Prévia do E-mail</label>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowPreview(previous => !previous)}
+                                                className="flex items-center gap-1 px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition"
+                                            >
+                                                <Eye className="w-3 h-3" />
+                                                {showPreview ? 'Ocultar prévia' : 'Ver como cliente'}
+                                            </button>
                                         </div>
-                                    </div>
-
-                                    <div className="p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-start gap-4">
-                                        <Info size={20} className="text-blue-500 mt-1" />
-                                        <p className="text-xs text-blue-700 leading-relaxed font-medium">
-                                            <strong>Tags Dinâmicas:</strong> Use chaves triplas para dados automáticos: <br />
-                                            <code className="bg-white/50 px-2 py-0.5 rounded mr-2 mt-1 inline-block">{"{{{customer_name}}}"}</code>
-                                            <code className="bg-white/50 px-2 py-0.5 rounded mr-2 mt-1 inline-block">{"{{{order_id}}}"}</code>
-                                            <code className="bg-white/50 px-2 py-0.5 rounded mr-2 mt-1 inline-block">{"{{{verification_link}}}"}</code>
-                                        </p>
+                                        {showPreview && (
+                                            <EmailPreviewPanel
+                                                automationType={editingTemplate.automationType || null}
+                                                subject={editingTemplate.subject}
+                                                content={editingTemplate.content}
+                                                signatureId={editingTemplate.signatureId}
+                                                preheader={editingTemplate.preheader}
+                                                onClose={() => setShowPreview(false)}
+                                            />
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -1368,18 +1370,9 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         </select>
                                     </div>
 
-                                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                                        <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assunto do E-mail</label>
-                                            <input required value={newCampaign.subject} onChange={event => setNewCampaign({ ...newCampaign, subject: event.target.value })} className="w-full p-4 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Novas Guias com Desconto!" />
-                                        </div>
-                                        <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assinatura no Rodapé</label>
-                                            <select value={newCampaign.signatureId || ''} onChange={event => setNewCampaign({ ...newCampaign, signatureId: event.target.value || null })} className="w-full p-4 border rounded-xl outline-none">
-                                                <option value="">Sem Assinatura</option>
-                                                {signatures.map(_signature => <option key={_signature.id} value={_signature.id}>{_signature.name}</option>)}
-                                            </select>
-                                        </div>
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assunto do E-mail</label>
+                                        <input required value={newCampaign.subject} onChange={event => setNewCampaign({ ...newCampaign, subject: event.target.value })} className="w-full p-4 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Novas Guias com Desconto!" />
                                     </div>
 
                                     <EmailPreheaderField
@@ -1393,6 +1386,14 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         <div className="min-h-[400px] border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
                                             <EmailRichTextEditor value={newCampaign.content} onChange={value => setNewCampaign({ ...newCampaign, content: value })} />
                                         </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assinatura no Rodapé</label>
+                                        <select value={newCampaign.signatureId || ''} onChange={event => setNewCampaign({ ...newCampaign, signatureId: event.target.value || null })} className="w-full p-4 border rounded-xl outline-none">
+                                            <option value="">Sem Assinatura</option>
+                                            {signatures.map(_signature => <option key={_signature.id} value={_signature.id}>{_signature.name}</option>)}
+                                        </select>
                                     </div>
 
                                     <div className="flex justify-end pt-6 border-t">
