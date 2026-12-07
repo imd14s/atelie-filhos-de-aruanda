@@ -8,6 +8,8 @@ import {
 import { api } from '../../api/axios';
 import { EmailRichTextEditor } from '../../components/common/EmailRichTextEditor';
 import { EmailPreviewPanel } from '../../components/common/EmailPreviewPanel';
+import { EmailPreheaderField } from '../../components/common/EmailPreheaderField';
+import { toPreheaderPayload } from '../../utils/emailPreheader';
 import { MediaService } from '../../services/MediaService';
 import { CompanyService } from '../../services/CompanyService';
 import clsx from 'clsx';
@@ -39,6 +41,8 @@ interface EmailTemplate {
     name: string;
     subject: string;
     content: string;
+    /** Inbox preview text (blank = automatic text from the body). */
+    preheader?: string;
     signatureId: string | null;
     // Identifica o gatilho/evento ao qual este template responde. É o único
     // campo que liga template ↔ gatilho — o `slug` antigo não existe no
@@ -52,6 +56,8 @@ interface EmailCampaign {
     name: string;
     subject: string;
     content: string;
+    /** Inbox preview text (blank = automatic text from the body). */
+    preheader?: string;
     status: 'PENDING' | 'SENDING' | 'PAUSED' | 'COMPLETED' | 'FAILED';
     totalRecipients: number;
     sentCount: number;
@@ -167,6 +173,7 @@ export default function EmailMarketingHub() {
         automationType: '',
         subject: '',
         content: '',
+        preheader: '',
         signatureId: null as string | null,
         active: true
     });
@@ -311,6 +318,7 @@ const templatesContent = templatesRes.data.content || [];
       name: _template.name || '',
       subject: _template.subject || '',
       content: _template.content || '',
+      preheader: _template.preheader || '',
       automationType: _template.automationType || '',
       signatureId: _template.signatureId || null,
       active: _template.active ?? true
@@ -354,7 +362,10 @@ const templatesContent = templatesRes.data.content || [];
         if (!editingTemplate) return;
         setIsSavingTemplate(true);
         try {
-            await api.put(`/marketing/email-templates/${editingTemplate.id}`, editingTemplate);
+            await api.put(`/marketing/email-templates/${editingTemplate.id}`, {
+                ...editingTemplate,
+                preheader: toPreheaderPayload(editingTemplate.preheader),
+            });
             setTemplates(prev => prev.map(_template => _template.id === editingTemplate.id ? editingTemplate : _template));
             setEditingTemplate(null);
             alert('Template salvo com sucesso!');
@@ -400,13 +411,14 @@ const templatesContent = templatesRes.data.content || [];
         setIsSavingTemplate(true);
         const payload = {
             ...newTemplate,
+            preheader: toPreheaderPayload(newTemplate.preheader),
             signatureId: newTemplate.signatureId || null
         };
         try {
             const response = await api.post('/marketing/email-templates', payload);
             setTemplates(prev => [...prev, response.data]);
             setIsCreatingTemplate(false);
-            setNewTemplate({ name: '', automationType: '', subject: '', content: '', signatureId: null, active: true });
+            setNewTemplate({ name: '', automationType: '', subject: '', content: '', preheader: '', signatureId: null, active: true });
             alert('Template criado com sucesso!');
         } catch (error: unknown) {
             const axiosError = error as { response?: { data?: { detail?: string; message?: string } } };
@@ -441,7 +453,7 @@ const templatesContent = templatesRes.data.content || [];
         if (!target || target.automationType === triggerId) return;
 
         try {
-            const payload = { ...target, automationType: triggerId };
+            const payload = { ...target, automationType: triggerId, preheader: toPreheaderPayload(target.preheader) };
             await api.put(`/marketing/email-templates/${templateId}`, payload);
             setTemplates(prev => prev.map(_template =>
                 _template.id === templateId ? { ..._template, automationType: triggerId } : _template
@@ -464,6 +476,7 @@ const loadCampaigns = useCallback(async () => {
         name: _campaign.name || '',
         subject: _campaign.subject || '',
         content: _campaign.content || '',
+        preheader: _campaign.preheader || '',
         audience: _campaign.audience || '',
         status: _campaign.status ?? 'PENDING',
         signatureId: _campaign.signatureId || null,
@@ -480,14 +493,15 @@ const loadCampaigns = useCallback(async () => {
         event.preventDefault();
         setIsSavingCampaign(true);
         try {
+            const campaignPayload = { ...newCampaign, preheader: toPreheaderPayload(newCampaign.preheader) };
             if (newCampaign.id) {
-                await api.put(`/marketing/campaigns/${newCampaign.id}`, newCampaign);
+                await api.put(`/marketing/campaigns/${newCampaign.id}`, campaignPayload);
             } else {
-                await api.post('/marketing/campaigns', newCampaign);
+                await api.post('/marketing/campaigns', campaignPayload);
             }
             loadCampaigns();
             setIsCreatingCampaign(false);
-            setNewCampaign({ name: '', subject: '', content: '', status: 'PENDING', totalRecipients: 0, sentCount: 0, audience: 'NEWSLETTER_SUBSCRIBERS', signatureId: null });
+            setNewCampaign({ name: '', subject: '', content: '', preheader: '', status: 'PENDING', totalRecipients: 0, sentCount: 0, audience: 'NEWSLETTER_SUBSCRIBERS', signatureId: null });
             alert(newCampaign.id ? 'Campanha atualizada!' : 'Campanha criada com sucesso!');
         } catch (error: unknown) {
             const axiosError = error as { response?: { data?: { detail?: string; message?: string } } };
@@ -1051,6 +1065,12 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         </div>
                                     </div>
 
+                                    <EmailPreheaderField
+                                        id="new-template-preheader"
+                                        value={newTemplate.preheader || ''}
+                                        onChange={value => setNewTemplate(prev => ({ ...prev, preheader: value }))}
+                                    />
+
                                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assinatura Digital</label>
@@ -1089,6 +1109,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                 subject={newTemplate.subject}
                                                 content={newTemplate.content}
                                                 signatureId={newTemplate.signatureId}
+                                                preheader={newTemplate.preheader}
                                                 onClose={() => setShowNewPreview(false)}
                                             />
                                         )}
@@ -1158,6 +1179,12 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         />
                                     </div>
 
+                                    <EmailPreheaderField
+                                        id="edit-template-preheader"
+                                        value={editingTemplate.preheader || ''}
+                                        onChange={value => setEditingTemplate(prev => prev ? ({ ...prev, preheader: value }) : null)}
+                                    />
+
                                     <div className="space-y-2">
                                         <div className="flex justify-between items-center">
                                             <label className="text-[10px] font-bold text-gray-400 uppercase">Preview</label>
@@ -1176,6 +1203,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                 subject={editingTemplate.subject}
                                                 content={editingTemplate.content}
                                                 signatureId={editingTemplate.signatureId}
+                                                preheader={editingTemplate.preheader}
                                                 onClose={() => setShowPreview(false)}
                                             />
                                         )}
@@ -1296,7 +1324,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         </h3>
                                         <button type="button" onClick={() => {
                                             setIsCreatingCampaign(false);
-                                            setNewCampaign({ name: '', subject: '', content: '', status: 'PENDING', totalRecipients: 0, sentCount: 0, audience: 'NEWSLETTER_SUBSCRIBERS', signatureId: null });
+                                            setNewCampaign({ name: '', subject: '', content: '', preheader: '', status: 'PENDING', totalRecipients: 0, sentCount: 0, audience: 'NEWSLETTER_SUBSCRIBERS', signatureId: null });
                                         }} className="text-gray-400 hover:text-gray-600"><X /></button>
                                     </div>
 
@@ -1329,6 +1357,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                         ...prev,
                                                         subject: selectedTemplate.subject,
                                                         content: selectedTemplate.content,
+                                                        preheader: selectedTemplate.preheader || '',
                                                         signatureId: selectedTemplate.signatureId
                                                     }));
                                                 }
@@ -1352,6 +1381,12 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                             </select>
                                         </div>
                                     </div>
+
+                                    <EmailPreheaderField
+                                        id="campaign-preheader"
+                                        value={newCampaign.preheader || ''}
+                                        onChange={value => setNewCampaign(prev => ({ ...prev, preheader: value }))}
+                                    />
 
                                     <div className="space-y-2">
                                         <label className="block text-[10px] font-bold text-gray-500 uppercase">Conteúdo HTML / Visual</label>
