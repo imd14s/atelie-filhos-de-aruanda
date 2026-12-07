@@ -4,6 +4,28 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Decisão - Lucro real no Financeiro: margem é resultado, não entrada (2026-12-07)
+
+**Problema Identificado:** O Financeiro calculava o lucro como **VGV × margem informada** (vendas manuais com 50% fixo e site com "margem do site" 50%). Uma vela de custo R$ 7,21 vendida a R$ 25 em dinheiro aparecia com lucro de R$ 12,50 (50%) e vendida a R$ 15 no cartão com R$ 7,50 (50%) — a margem não variava com o preço praticado, então o lucro mostrado não existia.
+
+**Causa Raiz:** Erro de conceito: a margem desejada da ficha (markup divisor, usada para **sugerir** o preço) foi reaproveitada como entrada do lucro. Pela margem de contribuição, o lucro é **preço − custo do produto − custos variáveis da venda** e a margem é o resultado (lucro ÷ preço). Além disso, nenhum produto do catálogo tinha custo ligado.
+
+**Correção:**
+- `SaleProfitCalculator` (domínio puro) aplica a fórmula única para venda manual e pedido do site.
+- Custo por variante em `product_costs` (histórico; produção pela ficha ou revenda pela compra), sem tocar no preço do produto nem na loja; a ficha salva gera nova linha para as variantes ligadas.
+- Venda manual pede custo (pré-preenchido, editável) e forma de pagamento (taxa só em PIX/cartão); origem pode ter canal com taxas.
+- Pedido do site usa itens − desconto e o custo vigente na data do pedido.
+- Venda sem custo vira "custo não informado": fora do lucro e da margem, contada em "vendas sem custo". Margem do site deixou de existir no cálculo (coluna/endpoint mantidos como legado).
+- Migração `V24__product_costs_and_real_profit.sql`.
+
+**Validação:** DDT do calculador (VELA MENINA: dinheiro R$ 25 → 15,79 / 63,16%; cartão R$ 15 → 5,84 / 38,93%; canal 15% + R$ 1,50 por unidade; prejuízo), serviço de custo, venda manual, resumo e integração dos endpoints e do lucro do site ponta a ponta; suíte completa do backend verde; migração conferida no PostgreSQL local em transação desfeita.
+
+**Lição:** Margem desejada e margem realizada são coisas diferentes: a primeira **gera** o preço sugerido, a segunda **resulta** do preço praticado. Lucro nunca deve ser "faturamento × porcentagem fixa". Testes de integração do backend usam o esquema do Hibernate (H2), então a migração Flyway precisa ser validada à parte no PostgreSQL; e consultas nativas que retornam UUID quebram no H2 — prefira JPQL.
+
+**Ponto aberto (contador):** a ficha inclui "custo fixo rateado" por unidade; se as despesas do Financeiro também lançarem esses custos fixos (aluguel, luz), o Resultado desconta duas vezes.
+
+---
+
 ## Fix - Filtros da Auditoria retornavam 500 e lista sem rolagem infinita (2026-12-05)
 
 ### Problema Identificado
