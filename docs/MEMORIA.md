@@ -7710,3 +7710,39 @@ homologação com o certificado ainda pendente.
 - **Validação de entrada responde 422** (não 400) neste projeto.
 - **Jest em worktree:** sem `node_modules` próprio, crie um link para o do repositório principal.
   A suíte completa estoura o tempo em máquina carregada; confirme falhas rodando a suíte isolada.
+
+## Feature - Cadastro único "Dados da Empresa" (2026-12-07)
+
+**Problema Identificado:** CNPJ, IE, endereço e telefone eram digitados duas vezes (Remetente do frete
+e Nota Fiscal) sem sincronia; nome, e-mail, site, logo e WhatsApp se repetiam nas assinaturas e
+configurações de e-mail; cerca de 40 valores (incluindo dois domínios e dois e-mails diferentes)
+estavam fixos no código da loja e do backend.
+
+**Causa Raiz:** cada módulo nasceu com o próprio formulário de dados da empresa e com textos padrão
+copiados no código, sem uma fonte única.
+
+**Correção:** tabela `company_profile` (V22 migra de `fiscal_settings` e `MELHOR_ENVIO_SELLER`; V23
+remove as colunas de empresa da configuração fiscal), tela **Configurações › Empresa**, endpoint
+público só com campos não sensíveis e `BrandIdentityService` com padrões. Frete, NF-e, e-mails, loja,
+SEO, feed do Google Shopping, prompts de IA e validador de mídia passaram a ler o cadastro. Detalhes em
+`docs/spec/company-profile.md`.
+
+**Validação:** testes DDT novos (serviço, controller, feed, prompts, validador de mídia, telas do
+painel); testes existentes com textos fixos passaram **sem alteração** graças ao fallback. Só os
+testes da configuração fiscal (`FiscalSettingsServiceDDTTest`, `FiscalFixtures`,
+`InvoiceSettingsPage.test.tsx`) mudaram, com autorização, porque o emitente saiu de lá.
+
+**Lições:**
+- **Fallback preserva os testes existentes:** campo vazio = valor atual. Assim a migração de textos
+  fixos não exige mexer em testes que são fonte da verdade.
+- **Injeção opcional por setter** (`@Autowired(required = false)`) para dependências novas em
+  serviços cujos testes usam o construtor: não quebra os testes nem a inicialização.
+- **`ConstraintValidator` com dependências:** no Spring, o validador é criado pela fábrica do
+  Spring e recebe injeção; no `Validation.buildDefaultValidatorFactory()` dos testes, não. As
+  dependências precisam ser opcionais.
+- **Melhor Envio exige e-mail no User-Agent** ("nome da aplicação junto a um email de
+  contato/suporte" — docs oficiais, Introdução da API). Não remova o e-mail do cabeçalho.
+- **Domínio permitido por sufixo:** sempre compare `host.equals(domínio) || host.endsWith("." + domínio)`;
+  `endsWith(domínio)` sozinho aceita `fakedominio.com`.
+- **Chaves mortas no yml:** `app.urls.*` não era lido (o código usa `app.frontend-url` e
+  `app.allowed-mime-types`). Confira com grep antes de "unificar" chaves de configuração.

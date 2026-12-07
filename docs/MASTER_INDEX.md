@@ -157,6 +157,11 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 - **Domínio:** Fiscal
 - **Descrição:** Emissão de NF-e (modelo 55) direto na Sefaz com certificado A1 — automática ou manual, a partir de pedidos e vendas manuais
 
+### 🏢 Dados da Empresa (cadastro único)
+- **Arquivo:** `spec/company-profile.md`
+- **Domínio:** Company
+- **Descrição:** Razão social, CNPJ, IE, endereço, contato, site, logo e redes digitados uma vez em Configurações › Empresa e usados por frete, NF-e, e-mails, loja/SEO, feed do Google Shopping, prompts de IA e validação de links de mídia
+
 ### 🏥 Health & System
 - **Arquivo:** `spec/health.md`
 - **Domínio:** Infrastructure
