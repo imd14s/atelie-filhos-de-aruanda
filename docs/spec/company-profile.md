@@ -70,6 +70,12 @@ endereço (`street`, `street_number`, `complement`, `district`, `city_name`, `ci
 
 - **Configurações › Empresa** (`/settings/company`, `CompanySettingsPage`): único lugar para editar
   os dados da empresa, com CEP automático. `/settings/fiscal` redireciona para cá.
+- **Logo (Presença online):** não há campo para digitar endereço. O admin **envia o arquivo**
+  (`CompanyLogoUpload`, via `MediaService.upload` → `POST /api/media`, `public=true`, sem marca
+  d'água); o endereço devolvido pelo armazenamento da loja vai para `logoUrl` e é gravado ao salvar
+  a empresa. Aceita PNG, JPEG e WebP de até 2 MB (`utils/companyLogo.ts`), validados antes do envio.
+  "Remover" limpa o logo (e-mails voltam ao logo padrão do site). Usado no topo dos e-mails e no
+  JSON-LD da loja; o cabeçalho da loja não usa este campo.
 - **Envio:** só o modelo de envio/documento; resumo do remetente vem da empresa.
 - **Nota Fiscal:** emitente somente leitura, vindo da empresa.
 - **Assinatura de e-mail:** nome, site e contato vêm da empresa.
@@ -99,6 +105,7 @@ endereço (`street`, `street_number`, `complement`, `district`, `city_name`, `ci
 | `ValidMediaUrlCompanySiteDDTTest` | Site e subdomínios, host do armazenamento, domínios parecidos recusados |
 | `CompanySettingsPage.test.tsx` | Tela Empresa no painel |
 | `AiConfigPageStoreName.test.tsx` | Prompts padrão do painel com o nome da empresa |
+| `CompanyLogoUpload.test.tsx` | Tipos e tamanho aceitos, envio, erro mantém o logo, remover |
 
 ## Pendências conhecidas
 
