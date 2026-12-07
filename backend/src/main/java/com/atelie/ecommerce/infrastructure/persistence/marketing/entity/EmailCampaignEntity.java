@@ -31,6 +31,9 @@ public class EmailCampaignEntity {
 	@Column(nullable = false, columnDefinition = "TEXT")
 	private String content;
 
+	@Column(name = "preheader", length = 200)
+	private String preheader;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	private EmailCampaign.CampaignStatus status;

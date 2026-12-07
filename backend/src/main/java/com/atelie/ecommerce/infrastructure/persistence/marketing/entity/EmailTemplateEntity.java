@@ -47,6 +47,9 @@ public class EmailTemplateEntity {
 	@Column(nullable = false, columnDefinition = "TEXT")
 	private String content;
 
+	@Column(name = "preheader", length = 200)
+	private String preheader;
+
 	@Column(name = "signature_id")
 	private UUID signatureId;
 

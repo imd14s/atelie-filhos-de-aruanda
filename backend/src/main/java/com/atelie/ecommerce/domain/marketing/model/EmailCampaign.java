@@ -9,6 +9,8 @@ public class EmailCampaign {
     private String name;
     private String subject;
     private String content;
+    /** Inbox preview text written by the admin (blank = extracted from the body). */
+    private String preheader;
     private CampaignStatus status;
     private Integer totalRecipients;
     private Integer sentCount;
@@ -48,6 +50,8 @@ public class EmailCampaign {
     public void setSubject(String subject) { this.subject = subject; }
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
+    public String getPreheader() { return preheader; }
+    public void setPreheader(String preheader) { this.preheader = preheader; }
     public CampaignStatus getStatus() { return status; }
     public void setStatus(CampaignStatus status) { this.status = status; }
     public Integer getTotalRecipients() { return totalRecipients; }
@@ -76,6 +80,7 @@ public class EmailCampaign {
         private String name;
         private String subject;
         private String content;
+        private String preheader;
         private CampaignStatus status;
         private Integer totalRecipients;
         private Integer sentCount;
@@ -90,6 +95,7 @@ public class EmailCampaign {
         public EmailCampaignBuilder title(String title) { this.name = title; return this; }
         public EmailCampaignBuilder subject(String subject) { this.subject = subject; return this; }
         public EmailCampaignBuilder content(String content) { this.content = content; return this; }
+        public EmailCampaignBuilder preheader(String preheader) { this.preheader = preheader; return this; }
         public EmailCampaignBuilder status(CampaignStatus status) { this.status = status; return this; }
         public EmailCampaignBuilder totalRecipients(Integer totalRecipients) { this.totalRecipients = totalRecipients; return this; }
         public EmailCampaignBuilder sentCount(Integer sentCount) { this.sentCount = sentCount; return this; }
@@ -100,9 +106,11 @@ public class EmailCampaign {
         public EmailCampaignBuilder updatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; return this; }
 
         public EmailCampaign build() {
-            return new EmailCampaign(id, name, subject, content, status,
+            EmailCampaign campaign = new EmailCampaign(id, name, subject, content, status,
                     totalRecipients, sentCount, audience, signatureId,
                     scheduledAt, createdAt, updatedAt);
+            campaign.setPreheader(preheader);
+            return campaign;
         }
     }
 	@Override
@@ -114,6 +122,7 @@ public class EmailCampaign {
 				java.util.Objects.equals(name, that.name) &&
 				java.util.Objects.equals(subject, that.subject) &&
 				java.util.Objects.equals(content, that.content) &&
+				java.util.Objects.equals(preheader, that.preheader) &&
 				status == that.status &&
 				java.util.Objects.equals(totalRecipients, that.totalRecipients) &&
 				java.util.Objects.equals(sentCount, that.sentCount) &&
@@ -124,7 +133,7 @@ public class EmailCampaign {
 
 	@Override
 	public int hashCode() {
-		return java.util.Objects.hash(id, name, subject, content, status, totalRecipients, sentCount, audience, signatureId, scheduledAt);
+		return java.util.Objects.hash(id, name, subject, content, preheader, status, totalRecipients, sentCount, audience, signatureId, scheduledAt);
 	}
 
 	@Override
