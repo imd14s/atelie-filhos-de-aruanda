@@ -199,7 +199,9 @@ public class PricingService {
 
 		PricingRecipe priced = recipe.withPricing(summary.productionCostTotal(), summary.suggestedPrice(),
 				suggestions);
-		return PricingRecipeResponse.from(priced, settings, summary.variableRateTotal(), summary.profit());
+		long linkedProducts = recipe.id() == null ? 0 : productCostService.countLinkedProducts(recipe.id());
+		return PricingRecipeResponse.from(priced, settings, summary.variableRateTotal(), summary.profit(),
+				linkedProducts);
 	}
 
 	/**
