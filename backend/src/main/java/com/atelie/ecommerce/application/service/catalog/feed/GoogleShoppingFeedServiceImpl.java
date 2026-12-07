@@ -12,11 +12,14 @@ import org.jsoup.Jsoup;
 import org.jsoup.safety.Safelist;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.application.service.company.BrandIdentity;
+import com.atelie.ecommerce.application.service.company.BrandIdentityService;
 import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
@@ -46,6 +49,7 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
 
     private final ProductGateway productGateway;
     private final GoogleShoppingFeedProperties feedProperties;
+    private BrandIdentityService brandIdentityService;
 
     /**
      * Constructs the service with required dependencies.
@@ -68,6 +72,7 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
     public String generateFeed() {
         try {
             Page<Product> activeProducts = productGateway.findByActiveTrue(Pageable.unpaged());
+            FeedIdentity identity = resolveIdentity();
 
             StringWriter stringWriter = new StringWriter();
             XMLOutputFactory outputFactory = XMLOutputFactory.newInstance();
@@ -80,10 +85,10 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
 
             writer.writeStartElement("channel");
             writer.writeStartElement("title");
-            writer.writeCharacters(feedProperties.getStoreName());
+            writer.writeCharacters(identity.storeName());
             writer.writeEndElement();
             writer.writeStartElement("link");
-            writer.writeCharacters(feedProperties.getBaseUrl());
+            writer.writeCharacters(identity.baseUrl());
             writer.writeEndElement();
             writer.writeStartElement("description");
             writer.writeCharacters(feedProperties.getStoreDescription());
@@ -97,7 +102,7 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
                     if (!Boolean.TRUE.equals(variant.getActive())) {
                         continue;
                     }
-                    writeItem(writer, product, variant);
+                    writeItem(writer, product, variant, identity);
                 }
             }
 
@@ -119,15 +124,17 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
      * @param writer the XML stream writer
      * @param product the parent product
      * @param variant the product variant
+     * @param identity store name, brand and site used in the feed
      * @throws Exception if XML writing fails
      */
-    private void writeItem(XMLStreamWriter writer, Product product, ProductVariant variant) throws Exception {
+    private void writeItem(XMLStreamWriter writer, Product product, ProductVariant variant, FeedIdentity identity)
+            throws Exception {
         writer.writeStartElement("item");
 
         writeElement(writer, "g:id", variant.getId().toString());
         writeElement(writer, "g:title", resolveTitle(product, variant));
         writeElement(writer, "g:description", stripHtml(variant.getDescription()));
-        writeElement(writer, "g:link", buildProductLink(variant.getSlug()));
+        writeElement(writer, "g:link", buildProductLink(identity.baseUrl(), variant.getSlug()));
         writeElement(writer, "g:image_link", resolveImageLink(product, variant));
         writeAdditionalImageLinks(writer, product);
         writeElement(writer, "g:condition", CONDITION_NEW);
@@ -139,7 +146,7 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
             writeElement(writer, "g:price", formatPrice(variant.getPrice()));
         }
 
-        writeElement(writer, "g:brand", feedProperties.getBrand());
+        writeElement(writer, "g:brand", identity.brand());
 
         if (variant.getGtin() != null && !variant.getGtin().isBlank()) {
             writeElement(writer, "g:gtin", variant.getGtin());
@@ -209,11 +216,12 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
      * Builds the product page URL for the Google Shopping link field.
      * The store route is /produto/:slug (variant slug), the same canonical URL
      * used by sitemap.xml, llms.txt and the in-store navigation.
+     * @param baseUrl store site without trailing slash
      * @param variantSlug public slug of the variant
      * @return the full URL following the /produto/{variantSlug} pattern
      */
-    private String buildProductLink(String variantSlug) {
-        return feedProperties.getBaseUrl() + "/produto/" + variantSlug;
+    private String buildProductLink(String baseUrl, String variantSlug) {
+        return baseUrl + "/produto/" + variantSlug;
     }
 
     /**
@@ -289,5 +297,37 @@ public class GoogleShoppingFeedServiceImpl implements GoogleShoppingFeedService 
             return "0.00 " + CURRENCY;
         }
         return String.format(Locale.US, "%.2f " + CURRENCY, price);
+    }
+
+    /**
+     * Receives the store identity (company profile). Optional: without it, the
+     * feed uses only the values configured in application.yml.
+     * @param brandIdentityService store identity
+     */
+    @Autowired(required = false)
+    public void setBrandIdentityService(BrandIdentityService brandIdentityService) {
+        this.brandIdentityService = brandIdentityService;
+    }
+
+    /**
+     * Resolves the store name, brand and site for the feed. Values filled in the
+     * company profile win; empty ones fall back to application.yml.
+     * @return identity used in the feed
+     */
+    private FeedIdentity resolveIdentity() {
+        BrandIdentity brand = BrandIdentityService.currentOrDefault(brandIdentityService);
+        boolean hasCompanyName = !BrandIdentity.DEFAULT_STORE_NAME.equals(brand.storeName());
+        String storeName = hasCompanyName ? brand.storeName() : feedProperties.getStoreName();
+        String brandName = hasCompanyName ? brand.storeName() : feedProperties.getBrand();
+        return new FeedIdentity(storeName, brandName, brand.siteOr(feedProperties.getBaseUrl()));
+    }
+
+    /**
+     * Store identity used while writing one feed.
+     * @param storeName channel title
+     * @param brand     g:brand of each item
+     * @param baseUrl   store site without trailing slash
+     */
+    private record FeedIdentity(String storeName, String brand, String baseUrl) {
     }
 }
