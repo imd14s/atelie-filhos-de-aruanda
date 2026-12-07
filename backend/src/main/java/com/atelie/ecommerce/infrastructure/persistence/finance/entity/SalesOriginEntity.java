@@ -27,6 +27,10 @@ public class SalesOriginEntity {
 	@Column(name = "active", nullable = false)
 	private Boolean active = true;
 
+	/** Canal de venda com taxas ligado à origem (opcional). */
+	@Column(name = "channel_id")
+	private UUID channelId;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private LocalDateTime createdAt;
 
@@ -97,5 +101,23 @@ public class SalesOriginEntity {
 
 	public void setUpdatedAt(LocalDateTime updatedAt) {
 		this.updatedAt = updatedAt;
+	}
+
+	/**
+	 * Lê o canal de venda ligado.
+	 *
+	 * @return canal ou nulo
+	 */
+	public UUID getChannelId() {
+		return channelId;
+	}
+
+	/**
+	 * Define o canal de venda ligado.
+	 *
+	 * @param channelId canal ou nulo
+	 */
+	public void setChannelId(UUID channelId) {
+		this.channelId = channelId;
 	}
 }

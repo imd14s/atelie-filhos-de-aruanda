@@ -46,6 +46,7 @@ public class SalesOriginPersistenceAdapter implements SalesOriginGateway {
 						.orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Origem não encontrada"));
 		entity.setName(origin.name().trim());
 		entity.setActive(origin.active());
+		entity.setChannelId(origin.channelId());
 		return toDomain(repository.save(entity));
 	}
 
@@ -62,6 +63,7 @@ public class SalesOriginPersistenceAdapter implements SalesOriginGateway {
 	 * @return origem de domínio
 	 */
 	private SalesOrigin toDomain(SalesOriginEntity entity) {
-		return new SalesOrigin(entity.getOriginId(), entity.getName(), Boolean.TRUE.equals(entity.getActive()));
+		return new SalesOrigin(entity.getOriginId(), entity.getName(), Boolean.TRUE.equals(entity.getActive()),
+				entity.getChannelId());
 	}
 }
