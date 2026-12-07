@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { AlertTriangle, Eye, Monitor, Send, Smartphone, X } from 'lucide-react';
 import { api } from '../../api/axios';
+import { toPreheaderPayload } from '../../utils/emailPreheader';
 
 /** Simulated-data scenario offered by the backend for an automation type. */
 interface PreviewScenario {
@@ -35,6 +36,8 @@ interface EmailPreviewPanelProps {
     content: string;
     /** Selected signature, if any. */
     signatureId: string | null;
+    /** Inbox preview text being edited (blank = extracted from the body). */
+    preheader?: string;
     onClose: () => void;
     /** Delay before re-rendering after an edit (ms). */
     debounceMs?: number;
@@ -78,6 +81,7 @@ export function EmailPreviewPanel({
     subject,
     content,
     signatureId,
+    preheader,
     onClose,
     debounceMs = 800,
 }: EmailPreviewPanelProps) {
@@ -121,7 +125,9 @@ export function EmailPreviewPanel({
         content,
         signatureId: signatureId || null,
         scenarioId,
-    }), [automationType, subject, content, signatureId, scenarioId]);
+        // Omitted (undefined) when blank: the backend keeps the automatic text.
+        preheader: toPreheaderPayload(preheader) ?? undefined,
+    }), [automationType, subject, content, signatureId, scenarioId, preheader]);
 
     // Live re-render (debounced) whenever the edited template or the scenario changes.
     useEffect(() => {
