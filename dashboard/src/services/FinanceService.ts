@@ -6,8 +6,6 @@ import type {
   FinancePage,
   FinancePeriod,
   FinanceProductOption,
-  FinanceSettings,
-  FinanceSettingsPayload,
   FinanceSummary,
   ManualSale,
   ManualSalePayload,
@@ -15,6 +13,9 @@ import type {
   PricingRecipePayload,
   PricingSettings,
   PricingSettingsPayload,
+  ProductCostHistoryEntry,
+  ProductCostPayload,
+  ProductCostRow,
   SalesChannel,
   SalesChannelPayload,
   SalesOrigin,
@@ -257,23 +258,52 @@ export const FinanceService = {
   },
 
   /**
-   * Lê os parâmetros financeiros globais (margem estimada do site).
+   * Lê o custo vigente e o lucro no preço atual das variantes informadas.
    *
-   * @returns configuração atual
+   * @param variantIds variantes do catálogo (até 100)
+   * @returns uma linha por variante, com ou sem custo
    */
-  getSettings: async (): Promise<FinanceSettings> => {
-    const { data } = await api.get<FinanceSettings>('/admin/finance/settings');
+  listProductCosts: async (variantIds: string[]): Promise<ProductCostRow[]> => {
+    if (variantIds.length === 0) {
+      return [];
+    }
+    const { data } = await api.get<ProductCostRow[]>('/admin/finance/product-costs', {
+      params: { variantIds: variantIds.join(',') }
+    });
     return data;
   },
 
   /**
-   * Atualiza a margem estimada aplicada às vendas do site.
+   * Lista os produtos ativos que ainda não têm custo.
    *
-   * @param payload nova margem em fração (0 a 1) ou nula
-   * @returns configuração atualizada
+   * @returns produtos sem custo
    */
-  updateSettings: async (payload: FinanceSettingsPayload): Promise<FinanceSettings> => {
-    const { data } = await api.put<FinanceSettings>('/admin/finance/settings', payload);
+  listProductsWithoutCost: async (): Promise<ProductCostRow[]> => {
+    const { data } = await api.get<ProductCostRow[]>('/admin/finance/product-costs/missing');
+    return data;
+  },
+
+  /**
+   * Define o custo de um produto (produção pela ficha ou revenda pela compra).
+   * Não altera o preço do produto.
+   *
+   * @param variantId variante do catálogo
+   * @param payload tipo e valores do custo
+   * @returns produto com custo e lucro no preço atual
+   */
+  saveProductCost: async (variantId: string, payload: ProductCostPayload): Promise<ProductCostRow> => {
+    const { data } = await api.put<ProductCostRow>(`/admin/finance/product-costs/${variantId}`, payload);
+    return data;
+  },
+
+  /**
+   * Lê o histórico de custos de um produto.
+   *
+   * @param variantId variante do catálogo
+   * @returns registros do mais antigo ao mais novo
+   */
+  getProductCostHistory: async (variantId: string): Promise<ProductCostHistoryEntry[]> => {
+    const { data } = await api.get<ProductCostHistoryEntry[]>(`/admin/finance/product-costs/${variantId}/history`);
     return data;
   },
 
