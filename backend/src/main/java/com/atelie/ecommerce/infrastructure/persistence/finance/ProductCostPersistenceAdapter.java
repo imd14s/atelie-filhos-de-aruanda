@@ -96,6 +96,16 @@ public class ProductCostPersistenceAdapter implements ProductCostGateway {
 	}
 
 	/**
+	 * Variantes ativas sem custo.
+	 *
+	 * @return identificadores
+	 */
+	@Override
+	public List<UUID> findActiveVariantIdsWithoutCost() {
+		return repository.findActiveVariantIdsWithoutCost();
+	}
+
+	/**
 	 * Converte a entidade em modelo de domínio.
 	 *
 	 * @param entity entidade

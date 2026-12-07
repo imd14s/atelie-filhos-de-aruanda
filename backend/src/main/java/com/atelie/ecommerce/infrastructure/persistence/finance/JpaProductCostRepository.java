@@ -60,4 +60,18 @@ public interface JpaProductCostRepository extends JpaRepository<ProductCostEntit
 			)
 			""")
 	List<ProductCostEntity> findCurrentByRecipeId(@Param("recipeId") UUID recipeId);
+
+	/**
+	 * Variantes ativas (variante e produto) sem nenhum custo cadastrado.
+	 *
+	 * @return identificadores
+	 */
+	@Query(value = """
+			SELECT variant.id FROM product_variants variant
+			JOIN products product ON product.id = variant.product_id
+			WHERE COALESCE(variant.active, true) AND COALESCE(product.active, true)
+			AND NOT EXISTS (SELECT 1 FROM product_costs cost WHERE cost.variant_id = variant.id)
+			ORDER BY variant.title
+			""", nativeQuery = true)
+	List<UUID> findActiveVariantIdsWithoutCost();
 }

@@ -28,7 +28,7 @@ public final class ProductCostHistory {
 		if (costs != null) {
 			for (ProductCost cost : costs) {
 				if (cost != null && cost.variantId() != null && cost.validFrom() != null) {
-					costsByVariant.computeIfAbsent(cost.variantId(), key -> new ArrayList<>()).add(cost);
+					costsByVariant.computeIfAbsent(cost.variantId(), variantKey -> new ArrayList<>()).add(cost);
 				}
 			}
 		}

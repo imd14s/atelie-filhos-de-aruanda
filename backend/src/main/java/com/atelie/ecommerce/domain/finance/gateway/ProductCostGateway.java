@@ -50,4 +50,11 @@ public interface ProductCostGateway {
 	 * @return quantidade de variantes ligadas
 	 */
 	long countCurrentByRecipeId(UUID recipeId);
+
+	/**
+	 * Variantes ativas do catálogo que ainda não têm custo.
+	 *
+	 * @return identificadores das variantes sem custo
+	 */
+	List<UUID> findActiveVariantIdsWithoutCost();
 }

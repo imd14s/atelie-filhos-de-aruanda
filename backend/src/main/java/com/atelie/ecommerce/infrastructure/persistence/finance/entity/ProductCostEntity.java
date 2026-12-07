@@ -59,15 +59,15 @@ public class ProductCostEntity {
 	 */
 	@PrePersist
 	protected void onCreate() {
-		OffsetDateTime now = OffsetDateTime.now();
+		OffsetDateTime currentTime = OffsetDateTime.now();
 		if (costId == null) {
 			costId = UUID.randomUUID();
 		}
 		if (validFrom == null) {
-			validFrom = now;
+			validFrom = currentTime;
 		}
 		if (createdAt == null) {
-			createdAt = now;
+			createdAt = currentTime;
 		}
 	}
 
