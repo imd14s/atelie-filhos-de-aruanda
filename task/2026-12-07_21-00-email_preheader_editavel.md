@@ -41,4 +41,4 @@ opcional **"Texto de prévia"** nos modelos de automação e nas campanhas. Vazi
 ## Status
 - [x] Aprovado (campo opcional; automações e campanhas) — branch `email-preheader`
 - [x] Implementado e validado (2026-12-07)
-- [ ] Merge na `dev` (aguardando autorização do usuário)
+- [x] Merge na `dev` (2026-12-07), worktree e branch removidos
