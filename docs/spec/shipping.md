@@ -130,7 +130,9 @@ sequenceDiagram
 
 ### 2. Cotação
 
-1. Origin CEP buscado da config `MELHOR_ENVIO_SELLER` no banco
+1. Origin CEP vem da configuração do provedor de frete (`zipCode`); o **remetente da etiqueta** é montado
+   com o registro de envio (`MELHOR_ENVIO_SELLER`, só dados de envio) + os dados de **Configurações › Empresa**
+   (ver `company-profile.md`)
 2. Destination CEP enviado pelo client
 3. Items com dimensions (altura, largura, comprimento) e weight
 4. Múltiplos providers consultados em paralelo

@@ -9,7 +9,8 @@
 A loja (empresa **MEI**, com **e-CNPJ A1**) emite **NF-e modelo 55, layout 4.00** diretamente no
 web service da Sefaz autorizadora, sem intermediário pago. O admin:
 
-- configura uma única vez emitente, padrões, numeração, ambiente e certificado digital;
+- configura uma única vez padrões, numeração, ambiente e certificado digital (o **emitente** vem do
+  cadastro único em **Configurações › Empresa**, ver `company-profile.md`);
 - escolhe entre **emissão automática** (no pagamento aprovado) ou **manual** (botão no pedido);
 - emite também a partir de uma **venda manual** do Financeiro;
 - preenche num formulário **somente os dados obrigatórios que faltam**;
@@ -58,9 +59,10 @@ cancelamento e DANFE.
 
 ## Modelo de dados (Flyway `V21__fiscal_nfe_sefaz.sql`)
 
-- `fiscal_settings` (linha única): emissão automática, ambiente, série, próximo número, emitente
-  (razão social, fantasia, CNPJ, IE, endereço com IBGE, telefone), NCM padrão, natureza da
-  operação, informações complementares, certificado e senha criptografados, titular e validade.
+- `fiscal_settings` (linha única): emissão automática, ambiente, série, próximo número, NCM padrão,
+  natureza da operação, informações complementares, certificado e senha criptografados, titular e
+  validade. Os dados do emitente (razão social, fantasia, CNPJ, IE, endereço com IBGE, telefone)
+  foram movidos para `company_profile` (`V22`) e as colunas removidas daqui (`V23`).
 - `fiscal_invoices`: origem (`ORDER`/`MANUAL_SALE`), ambiente, série/número, chave, protocolo,
   situação (`PROCESSING`, `AUTHORIZED`, `REJECTED`, `FAILED`, `CANCELED`), código/mensagem da Sefaz,
   destinatário, total, XML autorizado, snapshot dos dados, emissão/cancelamento, autor.
@@ -105,10 +107,10 @@ Erros (padrão do `GlobalExceptionHandler`): dados faltando, regra violada ou va
 ## Dashboard
 
 - **Configurações › Nota Fiscal** (`/settings/nota-fiscal`, `InvoiceSettingsPage`): status e
-  pendências, switch de emissão automática, ambiente (confirmação para produção), emitente com CEP
-  automático, padrões, série/número, certificado A1 (titular, validade, aviso a 30 dias) e lista de
-  notas (DANFE, XML, cancelar, corrigir e reenviar). O antigo item "Documentos Fiscais" passou a se
-  chamar **Remetente & Envio** (`/settings/fiscal`, sem mudança de conteúdo).
+  pendências, switch de emissão automática, ambiente (confirmação para produção), emitente **somente
+  leitura** vindo de Configurações › Empresa, padrões, série/número, certificado A1 (titular, validade, aviso a 30 dias) e lista de
+  notas (DANFE, XML, cancelar, corrigir e reenviar). O antigo endereço `/settings/fiscal` redireciona
+  para **Configurações › Empresa**.
 - **Pedido** (`OrderDetailModal`): "Emitir nota fiscal" para pedido pago sem nota; "Nota Fiscal
   (NF-e)" abre o DANFE com a sessão do admin.
 - **Financeiro › vendas manuais**: ação "Nota" em cada venda.

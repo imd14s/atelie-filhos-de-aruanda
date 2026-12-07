@@ -206,6 +206,7 @@ O painel usa apenas estes endpoints (`EmailPreviewPanel`); os de prévia legados
 | `EmailConfigService` | Configuração SMTP/API |
 | `EmailTemplateRenderer` | Geração de HTML do card com identidade visual |
 | `EmailRenderPipeline` | **Caminho único** de montagem do e-mail final (substituição, assinatura/logo, descadastro com token, preheader, layout). Usado pelo envio real (`EmailService.sendEmail`) e pela prévia |
+| `BrandIdentityService` (company) | Identidade da loja usada no layout, assinatura, rodapé e textos padrão: nome, e-mail de contato, site, logo, WhatsApp e redes de **Configurações › Empresa**, com os padrões atuais quando vazio (ver `company-profile.md`) |
 | `EmailSampleScenarioCatalog` | Cenários de dados simulados por tipo de automação (produtos ativos reais nos itens de pedido) |
 | `EmailPreviewService` | Prévia fiel e envio de teste ao próprio admin (bloqueio de 30s). Recebe `EmailPreviewDraft`; o controller converte o `EmailPreviewRequest` validado (regra de arquitetura do Marketing) |
 | `NewsletterService` | Gestão de assinantes |
