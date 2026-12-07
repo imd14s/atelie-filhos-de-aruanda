@@ -56,7 +56,9 @@ class SaleProfitCalculatorDDTTest {
 				Arguments.of("LR05: preço baixo dá prejuízo (margem negativa)", "8.00", 1, VELA_COST, card, "1.04",
 						"-0.25", "-0.0313"),
 				Arguments.of("LR06: quantidade multiplica custo e custo do site", "75.00", 3, VELA_COST, site, "13.35",
-						"40.02", "0.5336"));
+						"40.02", "0.5336"),
+				Arguments.of("LR09: taxa fixa do canal é cobrada por unidade", "60.00", 2, VELA_COST, marketplace,
+						"19.80", "25.78", "0.4297"));
 	}
 
 	/**

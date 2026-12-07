@@ -4,13 +4,14 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+
+import com.atelie.ecommerce.domain.finance.model.SalePaymentMethod;
 
 /**
  * Dados de entrada para registrar ou editar uma venda manual.
@@ -30,7 +31,8 @@ import jakarta.validation.constraints.Size;
  * @param productImageUrl foto do produto (opcional)
  * @param unitPrice       preço unitário praticado
  * @param originId        origem/canal da venda
- * @param marginPercent   margem estimada em fração (0 a 1)
+ * @param unitCost        custo unitário do produto (nulo = custo não informado)
+ * @param paymentMethod   forma de pagamento (define a taxa de pagamento)
  * @param affectsStock    indica se deve baixar o estoque da variante
  * @param notes           observações livres
  */
@@ -44,7 +46,8 @@ public record ManualSaleRequest(
 		@Size(max = 500, message = "A URL da imagem deve ter até 500 caracteres") String productImageUrl,
 		@NotNull(message = "O preço unitário é obrigatório") @DecimalMin(value = "0.00", message = "O preço unitário não pode ser negativo") BigDecimal unitPrice,
 		@NotNull(message = "A origem é obrigatória") UUID originId,
-		@NotNull(message = "A margem é obrigatória") @DecimalMin(value = "0.00", message = "A margem deve estar entre 0% e 100%") @DecimalMax(value = "1.00", message = "A margem deve estar entre 0% e 100%") BigDecimal marginPercent,
+		@DecimalMin(value = "0.00", message = "O custo unitário não pode ser negativo") BigDecimal unitCost,
+		@NotNull(message = "A forma de pagamento é obrigatória") SalePaymentMethod paymentMethod,
 		Boolean affectsStock,
 		@Size(max = 500, message = "A observação deve ter até 500 caracteres") String notes) {
 }

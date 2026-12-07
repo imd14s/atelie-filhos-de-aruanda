@@ -10,7 +10,7 @@ import java.math.RoundingMode;
  *
  * <p>
  * Custos variáveis = receita × (impostos + perda + taxa de pagamento + % do
- * canal) + taxas fixas do canal + custo do site × quantidade. Valores em
+ * canal) + (taxas fixas do canal + custo do site) × quantidade. Valores em
  * reais com 2 casas e margem com 4 casas, arredondamento {@code HALF_UP}.
  * </p>
  */
@@ -33,7 +33,7 @@ public final class SaleProfitCalculator {
 	 * @param lossPercent       perda e devolução (fração)
 	 * @param paymentFeePercent taxa do meio de pagamento (fração)
 	 * @param channelPercent    soma dos percentuais do canal (fração)
-	 * @param channelFixed      soma das taxas fixas do canal por venda (R$)
+	 * @param channelFixed      soma das taxas fixas do canal por unidade vendida (R$)
 	 * @param siteCostPerUnit   custo do site por unidade vendida (R$)
 	 */
 	public record SaleRates(BigDecimal taxPercent, BigDecimal lossPercent, BigDecimal paymentFeePercent,
@@ -83,8 +83,8 @@ public final class SaleProfitCalculator {
 	public static ProfitResult calculate(BigDecimal revenue, int quantity, BigDecimal unitCost, SaleRates rates) {
 		BigDecimal safeRevenue = money(safe(revenue));
 		BigDecimal units = BigDecimal.valueOf(Math.max(quantity, 0));
-		BigDecimal variableCosts = money(safeRevenue.multiply(rates.percentTotal()).add(safe(rates.channelFixed()))
-				.add(safe(rates.siteCostPerUnit()).multiply(units)));
+		BigDecimal variableCosts = money(safeRevenue.multiply(rates.percentTotal())
+				.add(safe(rates.channelFixed()).add(safe(rates.siteCostPerUnit())).multiply(units)));
 		if (unitCost == null) {
 			return new ProfitResult(safeRevenue, null, variableCosts, null, null);
 		}
