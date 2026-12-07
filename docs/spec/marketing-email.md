@@ -306,8 +306,10 @@ O HTML gerado por `EmailTemplateRenderer.renderLayout()` segue esta estrutura:
 - **Divisores**: `1px solid rgba(247,247,244,0.2)`, 60% width, centralizado
 - **Labels de seção**: uppercase Lato 10px, opacidade 0.6, letter-spacing 1.2px
 - **Ícones sociais**: PNG dourado (`#C9A24D`, 40×40 transparente, exibido 20×20) hospedado na loja em
-  `{frontendUrl}/images/email/{instagram,tiktok,youtube,mercadolivre}.png` (arquivos em
-  `store/public/images/email/`), espaçamento 8px. **Proibido** `data:` URI e SVG em `<img>` —
+  `{frontendUrl}/images/email/{instagram,tiktok,youtube}.png` (arquivos em
+  `store/public/images/email/`), espaçamento 8px. O "Siga-nos" tem 3 ícones (Instagram, TikTok,
+  YouTube), cada um só aparece se o link estiver preenchido em Dados da Empresa; o ícone do
+  Mercado Livre foi removido em 2026-12-07 (o campo Marketplace continua no cadastro da empresa). **Proibido** `data:` URI e SVG em `<img>` —
   Gmail, Outlook e Yahoo bloqueiam e exibem imagem quebrada (teste `SOC01`)
 - **Links legais**: bullet (`&bull;`) como separador, opacidade 0.7 com underline no hover
 - **Copyright**: Lato 10px, opacidade 0.5, ano corrente (`Year.now()`) — teste `LAY01`

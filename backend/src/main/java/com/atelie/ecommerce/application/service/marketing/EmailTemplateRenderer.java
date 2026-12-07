@@ -1271,8 +1271,6 @@ public final class EmailTemplateRenderer {
         appendSocialCell(cells, brand.instagramUrl(), iconsBaseUrl + "instagram.png", "Instagram", iconStyle, imgStyle);
         appendSocialCell(cells, brand.tiktokUrl(), iconsBaseUrl + "tiktok.png", "TikTok", iconStyle, imgStyle);
         appendSocialCell(cells, brand.youtubeUrl(), iconsBaseUrl + "youtube.png", "YouTube", iconStyle, imgStyle);
-        appendSocialCell(cells, brand.marketplaceUrl(), iconsBaseUrl + "mercadolivre.png", "Mercado Livre",
-                iconStyle, imgStyle);
         if (cells.length() == 0) {
             return "";
         }

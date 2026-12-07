@@ -127,16 +127,16 @@ class EmailTemplateRendererDDTTest {
                         "Deve conter link do TikTok no footer"),
                 () -> assertTrue(result.contains(BrandPalette.SOCIAL_YOUTUBE),
                         "Deve conter link do YouTube no footer"),
-                () -> assertTrue(result.contains(BrandPalette.SOCIAL_ML),
-                        "Deve conter link do Mercado Livre no footer"),
+                () -> assertFalse(result.contains("mercadolivre.png"),
+                        "O rodapé não exibe mais o ícone do Mercado Livre"),
                 () -> assertTrue(result.contains("alt=\"Instagram\""),
                         "Deve conter alt text do Instagram"),
                 () -> assertTrue(result.contains("alt=\"TikTok\""),
                         "Deve conter alt text do TikTok"),
                 () -> assertTrue(result.contains("alt=\"YouTube\""),
                         "Deve conter alt text do YouTube"),
-                () -> assertTrue(result.contains("alt=\"Mercado Livre\""),
-                        "Deve conter alt text do Mercado Livre")
+                () -> assertFalse(result.contains("alt=\"Mercado Livre\""),
+                        "O rodapé não exibe mais o ícone do Mercado Livre")
         );
 
         // Quando tem signature, deve estar presente no resultado
@@ -624,8 +624,8 @@ class EmailTemplateRendererDDTTest {
                         "Ícone do TikTok deve ser PNG com URL absoluta"),
                 () -> assertTrue(result.contains("src=\"" + FRONTEND_URL + "/images/email/youtube.png\""),
                         "Ícone do YouTube deve ser PNG com URL absoluta"),
-                () -> assertTrue(result.contains("src=\"" + FRONTEND_URL + "/images/email/mercadolivre.png\""),
-                        "Ícone do Mercado Livre deve ser PNG com URL absoluta"),
+                () -> assertFalse(result.contains("/images/email/mercadolivre.png"),
+                        "O ícone do Mercado Livre foi removido do Siga-nos"),
                 () -> assertTrue(result.contains("target=\"_blank\""),
                         "Links sociais devem abrir em nova aba"),
                 () -> assertTrue(result.contains("rel=\"noopener noreferrer\""),
@@ -638,8 +638,8 @@ class EmailTemplateRendererDDTTest {
                         "Deve conter alt text TikTok"),
                 () -> assertTrue(result.contains("YouTube"),
                         "Deve conter alt text YouTube"),
-                () -> assertTrue(result.contains("Mercado Livre"),
-                        "Deve conter alt text Mercado Livre")
+                () -> assertFalse(result.contains("alt=\"Mercado Livre\""),
+                        "Não deve conter alt text Mercado Livre")
         );
     }
 
