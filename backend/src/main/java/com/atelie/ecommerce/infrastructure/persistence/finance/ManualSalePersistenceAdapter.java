@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.persistence.finance;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.finance.gateway.ManualSaleGateway;
 import com.atelie.ecommerce.domain.finance.model.ManualSale;
+import com.atelie.ecommerce.domain.finance.model.SalePaymentMethod;
+import com.atelie.ecommerce.domain.finance.model.SaleProfitCalculator;
 import com.atelie.ecommerce.infrastructure.persistence.finance.entity.ManualSaleEntity;
 import com.atelie.ecommerce.infrastructure.persistence.finance.entity.SalesOriginEntity;
 
@@ -68,6 +71,17 @@ public class ManualSalePersistenceAdapter implements ManualSaleGateway {
 		entity.setOrigin(origin);
 		entity.setMarginPercent(sale.marginPercent());
 		entity.setEstimatedProfit(sale.estimatedProfit());
+		entity.setUnitCost(sale.unitCost());
+		entity.setPaymentMethod(sale.paymentMethod() == null ? null : sale.paymentMethod().name());
+		SaleProfitCalculator.SaleRates rates = sale.rates();
+		entity.setTaxPercent(rates == null ? null : rates.taxPercent());
+		entity.setLossPercent(rates == null ? null : rates.lossPercent());
+		entity.setPaymentFeePercent(rates == null ? null : rates.paymentFeePercent());
+		entity.setChannelPercent(rates == null ? null : rates.channelPercent());
+		entity.setChannelFixed(rates == null ? null : rates.channelFixed());
+		entity.setVariableCosts(sale.variableCosts());
+		entity.setProfit(sale.profit());
+		entity.setRealizedMargin(sale.realizedMargin());
 		entity.setAffectsStock(sale.affectsStock());
 		entity.setStockApplied(sale.stockApplied());
 		entity.setNotes(sale.notes());
@@ -101,6 +115,22 @@ public class ManualSalePersistenceAdapter implements ManualSaleGateway {
 				entity.getProductImageUrl(), entity.getUnitPrice(), entity.getGrossValue(), origin.getOriginId(),
 				origin.getName(), entity.getMarginPercent(), entity.getEstimatedProfit(),
 				Boolean.TRUE.equals(entity.getAffectsStock()), Boolean.TRUE.equals(entity.getStockApplied()),
-				entity.getNotes(), entity.getCreatedBy(), entity.getCreatedAt());
+				entity.getNotes(), entity.getCreatedBy(), entity.getCreatedAt(), entity.getUnitCost(),
+				entity.getPaymentMethod() == null ? null : SalePaymentMethod.valueOf(entity.getPaymentMethod()),
+				toRates(entity), entity.getVariableCosts(), entity.getProfit(), entity.getRealizedMargin());
+	}
+
+	/**
+	 * Monta as taxas congeladas da venda (nulas em vendas antigas).
+	 *
+	 * @param entity venda persistida
+	 * @return taxas ou nulo
+	 */
+	private SaleProfitCalculator.SaleRates toRates(ManualSaleEntity entity) {
+		if (entity.getTaxPercent() == null && entity.getPaymentFeePercent() == null) {
+			return null;
+		}
+		return new SaleProfitCalculator.SaleRates(entity.getTaxPercent(), entity.getLossPercent(),
+				entity.getPaymentFeePercent(), entity.getChannelPercent(), entity.getChannelFixed(), BigDecimal.ZERO);
 	}
 }

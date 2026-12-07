@@ -313,7 +313,7 @@ chmod +x scripts/pre-push.sh
 | Ação | Comando |
 |------|---------|
 | Subir banco de dados | `docker compose up -d db` |
-| Derrubar e subir compose local (DB + backend) | `docker compose -f docker-compose.local.yml down && docker compose -f docker-compose.local.yml up -d --build` |
+| Derrubar e subir compose local (DB + backend) | `docker compose -f docker-compose.local.yml down && docker compose -f docker-compose.local.yml up --build` |
 | Subir backend (dev) | `cd backend && mvn spring-boot:run` |
 | Subir store (dev) | `cd store && npm run dev` |
 | Subir dashboard (dev) | `cd dashboard && npm run dev` |

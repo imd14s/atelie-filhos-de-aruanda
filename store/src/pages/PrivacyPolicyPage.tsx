@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import SEO from '../components/SEO';
+import { useCompany } from '../context/CompanyContext';
+import { formatCompanyDocument } from '../services/companyService';
 
 /**
  * Página da Política de Privacidade (LGPD — Lei nº 13.709/2018).
@@ -10,11 +12,12 @@ import SEO from '../components/SEO';
  * e o contato do Encarregado (DPO). Espera: nada. Retorna: a página completa.
  */
 const PrivacyPolicyPage: React.FC = () => {
+  const company = useCompany();
   return (
     <div className="w-full bg-[var(--branco-off-white)] pt-12 pb-24 font-lato text-[var(--azul-profundo)]">
       <SEO
-        title="Política de Privacidade | Ateliê Filhos de Aruanda"
-        description="Como o Ateliê Filhos de Aruanda coleta, usa, compartilha e protege seus dados pessoais, conforme a LGPD."
+        title="Política de Privacidade"
+        description={`Como o ${company.name} coleta, usa, compartilha e protege seus dados pessoais, conforme a LGPD.`}
       />
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -36,10 +39,10 @@ const PrivacyPolicyPage: React.FC = () => {
           <section>
             <h2 className="font-bold text-gray-800 text-lg mt-2">1. Quem é o controlador dos dados</h2>
             <p>
-              <strong>Ateliê Filhos de Aruanda</strong>, inscrito no CNPJ 36.720.385/0001-09, é o controlador
+              <strong>{company.legalName}</strong>, inscrito no CNPJ {formatCompanyDocument(company.companyDocument)}, é o controlador
               responsável pelas decisões sobre o tratamento dos seus dados pessoais. Contato:{' '}
-              <a href="mailto:mundodearuanda@gmail.com" className="text-[var(--dourado-suave)] underline">
-                mundodearuanda@gmail.com
+              <a href={`mailto:${company.contactEmail}`} className="text-[var(--dourado-suave)] underline">
+                {company.contactEmail}
               </a>.
             </p>
           </section>
@@ -136,8 +139,8 @@ const PrivacyPolicyPage: React.FC = () => {
             </p>
             <p className="mt-2">
               <strong>Canal do Encarregado:</strong>{' '}
-              <a href="mailto:mundodearuanda@gmail.com" className="text-[var(--dourado-suave)] underline">
-                mundodearuanda@gmail.com
+              <a href={`mailto:${company.contactEmail}`} className="text-[var(--dourado-suave)] underline">
+                {company.contactEmail}
               </a>
             </p>
           </section>

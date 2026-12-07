@@ -8,7 +8,10 @@ import {
 import { api } from '../../api/axios';
 import { EmailRichTextEditor } from '../../components/common/EmailRichTextEditor';
 import { EmailPreviewPanel } from '../../components/common/EmailPreviewPanel';
+import { EmailPreheaderField } from '../../components/common/EmailPreheaderField';
+import { toPreheaderPayload } from '../../utils/emailPreheader';
 import { MediaService } from '../../services/MediaService';
+import { CompanyService } from '../../services/CompanyService';
 import clsx from 'clsx';
 
 // --- Types ---
@@ -38,6 +41,8 @@ interface EmailTemplate {
     name: string;
     subject: string;
     content: string;
+    /** Inbox preview text (blank = automatic text from the body). */
+    preheader?: string;
     signatureId: string | null;
     // Identifica o gatilho/evento ao qual este template responde. É o único
     // campo que liga template ↔ gatilho — o `slug` antigo não existe no
@@ -51,6 +56,8 @@ interface EmailCampaign {
     name: string;
     subject: string;
     content: string;
+    /** Inbox preview text (blank = automatic text from the body). */
+    preheader?: string;
     status: 'PENDING' | 'SENDING' | 'PAUSED' | 'COMPLETED' | 'FAILED';
     totalRecipients: number;
     sentCount: number;
@@ -166,6 +173,7 @@ export default function EmailMarketingHub() {
         automationType: '',
         subject: '',
         content: '',
+        preheader: '',
         signatureId: null as string | null,
         active: true
     });
@@ -196,14 +204,18 @@ export default function EmailMarketingHub() {
     const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null);
     const [pendingLogoPreview, setPendingLogoPreview] = useState<string | null>(null);
     const [selectedSignatureId, setSelectedSignatureId] = useState<string | null>(null);
+    // Nome, site e contato da loja vêm do cadastro da empresa (Configurações › Empresa).
+    const [companyIdentity, setCompanyIdentity] = useState<{ name: string; siteUrl: string; email: string; whatsapp: string }>({
+        name: '', siteUrl: '', email: '', whatsapp: ''
+    });
     const [signatureForm, setSignatureForm] = useState<Signature>({
         name: 'Assinatura Principal',
         ownerName: '',
         role: 'Direção',
-        storeName: 'Ateliê Filhos de Aruanda',
+        storeName: '',
         whatsapp: '',
         email: '',
-        storeUrl: 'https://mundodearuanda.com.br',
+        storeUrl: '',
         logoUrl: '',
         motto: 'Arte e Espiritualidade guiando nossos caminhos.'
     });
@@ -218,15 +230,9 @@ const [smtpConfig, setSmtpConfig] = useState<SMTPConfig>({
 });
     const [isSavingSMTP, setIsSavingSMTP] = useState(false);
 
-    // --- State: Template Preview ---
+    // --- State: Template Preview (faithful preview rendered by EmailPreviewPanel) ---
     const [showPreview, setShowPreview] = useState(false);
-    const [previewHtml, setPreviewHtml] = useState<string>('');
-    const [isLoadingPreview, setIsLoadingPreview] = useState(false);
-
-    // --- State: New Template Preview ---
     const [showNewPreview, setShowNewPreview] = useState(false);
-    const [newPreviewHtml, setNewPreviewHtml] = useState<string>('');
-    const [isLoadingNewPreview, setIsLoadingNewPreview] = useState(false);
 
     // --- Utils ---
     const formatPhone = (value: string) => {
@@ -312,6 +318,7 @@ const templatesContent = templatesRes.data.content || [];
       name: _template.name || '',
       subject: _template.subject || '',
       content: _template.content || '',
+      preheader: _template.preheader || '',
       automationType: _template.automationType || '',
       signatureId: _template.signatureId || null,
       active: _template.active ?? true
@@ -355,7 +362,10 @@ const templatesContent = templatesRes.data.content || [];
         if (!editingTemplate) return;
         setIsSavingTemplate(true);
         try {
-            await api.put(`/marketing/email-templates/${editingTemplate.id}`, editingTemplate);
+            await api.put(`/marketing/email-templates/${editingTemplate.id}`, {
+                ...editingTemplate,
+                preheader: toPreheaderPayload(editingTemplate.preheader),
+            });
             setTemplates(prev => prev.map(_template => _template.id === editingTemplate.id ? editingTemplate : _template));
             setEditingTemplate(null);
             alert('Template salvo com sucesso!');
@@ -390,53 +400,6 @@ const templatesContent = templatesRes.data.content || [];
         }
     };
 
-    const loadPreview = async () => {
-        if (!editingTemplate) return;
-        setIsLoadingPreview(true);
-        setShowPreview(true);
-        try {
-            const response = await api.get(`/marketing/email-templates/${editingTemplate.id}/preview`, {
-                responseType: 'text'
-            });
-            setPreviewHtml(response.data);
-        } catch (error) {
-            console.error('Error loading preview:', error);
-            alert('Erro ao carregar preview.');
-            setShowPreview(false);
-        } finally {
-            setIsLoadingPreview(false);
-        }
-    };
-
-    const loadNewPreview = async () => {
-        if (!newTemplate.automationType) {
-            alert('Selecione um Tipo de Automação primeiro');
-            return;
-        }
-        setIsLoadingNewPreview(true);
-        setShowNewPreview(true);
-        try {
-            const response = await api.post(
-                '/marketing/email-templates/preview-draft',
-                {
-                    automationType: newTemplate.automationType,
-                    content: newTemplate.content,
-                    signatureId: newTemplate.signatureId,
-                },
-                { responseType: 'text' },
-            );
-            setNewPreviewHtml(response.data);
-        } catch (error) {
-            console.error('Error loading new preview:', error);
-            alert('Erro ao carregar preview');
-            setShowNewPreview(false);
-        } finally {
-            setIsLoadingNewPreview(false);
-        }
-    };
-
-
-
     const handleCreateTemplate = async (event: React.FormEvent) => {
         event.preventDefault();
 
@@ -448,13 +411,14 @@ const templatesContent = templatesRes.data.content || [];
         setIsSavingTemplate(true);
         const payload = {
             ...newTemplate,
+            preheader: toPreheaderPayload(newTemplate.preheader),
             signatureId: newTemplate.signatureId || null
         };
         try {
             const response = await api.post('/marketing/email-templates', payload);
             setTemplates(prev => [...prev, response.data]);
             setIsCreatingTemplate(false);
-            setNewTemplate({ name: '', automationType: '', subject: '', content: '', signatureId: null, active: true });
+            setNewTemplate({ name: '', automationType: '', subject: '', content: '', preheader: '', signatureId: null, active: true });
             alert('Template criado com sucesso!');
         } catch (error: unknown) {
             const axiosError = error as { response?: { data?: { detail?: string; message?: string } } };
@@ -489,7 +453,7 @@ const templatesContent = templatesRes.data.content || [];
         if (!target || target.automationType === triggerId) return;
 
         try {
-            const payload = { ...target, automationType: triggerId };
+            const payload = { ...target, automationType: triggerId, preheader: toPreheaderPayload(target.preheader) };
             await api.put(`/marketing/email-templates/${templateId}`, payload);
             setTemplates(prev => prev.map(_template =>
                 _template.id === templateId ? { ..._template, automationType: triggerId } : _template
@@ -512,6 +476,7 @@ const loadCampaigns = useCallback(async () => {
         name: _campaign.name || '',
         subject: _campaign.subject || '',
         content: _campaign.content || '',
+        preheader: _campaign.preheader || '',
         audience: _campaign.audience || '',
         status: _campaign.status ?? 'PENDING',
         signatureId: _campaign.signatureId || null,
@@ -528,14 +493,15 @@ const loadCampaigns = useCallback(async () => {
         event.preventDefault();
         setIsSavingCampaign(true);
         try {
+            const campaignPayload = { ...newCampaign, preheader: toPreheaderPayload(newCampaign.preheader) };
             if (newCampaign.id) {
-                await api.put(`/marketing/campaigns/${newCampaign.id}`, newCampaign);
+                await api.put(`/marketing/campaigns/${newCampaign.id}`, campaignPayload);
             } else {
-                await api.post('/marketing/campaigns', newCampaign);
+                await api.post('/marketing/campaigns', campaignPayload);
             }
             loadCampaigns();
             setIsCreatingCampaign(false);
-            setNewCampaign({ name: '', subject: '', content: '', status: 'PENDING', totalRecipients: 0, sentCount: 0, audience: 'NEWSLETTER_SUBSCRIBERS', signatureId: null });
+            setNewCampaign({ name: '', subject: '', content: '', preheader: '', status: 'PENDING', totalRecipients: 0, sentCount: 0, audience: 'NEWSLETTER_SUBSCRIBERS', signatureId: null });
             alert(newCampaign.id ? 'Campanha atualizada!' : 'Campanha criada com sucesso!');
         } catch (error: unknown) {
             const axiosError = error as { response?: { data?: { detail?: string; message?: string } } };
@@ -609,10 +575,10 @@ const loadCampaigns = useCallback(async () => {
             name: 'Nova Assinatura',
             ownerName: '',
             role: 'Direção',
-            storeName: 'Ateliê Filhos de Aruanda',
+            storeName: '',
             whatsapp: '',
             email: '',
-            storeUrl: 'https://mundodearuanda.com.br',
+            storeUrl: '',
             logoUrl: '',
             motto: ''
         });
@@ -701,7 +667,7 @@ const loadCampaigns = useCallback(async () => {
             </div>
         );
 
-        const storeUrlLabel = _signature.storeUrl?.replace(/https?:\/\//, '').replace('www.', '') || '';
+        const storeUrlLabel = (_signature.storeUrl || companyIdentity.siteUrl).replace(/https?:\/\//, '').replace('www.', '');
 
         return (
             <div className="bg-white border p-4 rounded-xl shadow-inner scale-90 origin-top">
@@ -714,7 +680,7 @@ const loadCampaigns = useCallback(async () => {
                             <td style={{ paddingLeft: '15px' }}>
                                 <h2 style={{ margin: '0 0 2px 0', color: '#1B2B42', fontSize: '16px', fontWeight: 'bold' }}>{_signature.ownerName}</h2>
                                 <p style={{ margin: '0 0 8px 0', color: '#555555', fontSize: '12px' }}>
-                                    {_signature.role} | <strong style={{ color: '#1B2B42' }}>{_signature.storeName}</strong>
+                                    {_signature.role} | <strong style={{ color: '#1B2B42' }}>{_signature.storeName || companyIdentity.name}</strong>
                                 </p>
                                 <p style={{ margin: '0', fontSize: '11px', lineHeight: '1.4', color: '#333333' }}>
                                     <strong>WhatsApp:</strong> {_signature.whatsapp}<br />
@@ -730,7 +696,7 @@ const loadCampaigns = useCallback(async () => {
     };
 
     const renderSignaturePreview = () => {
-        const storeUrlLabel = signatureForm.storeUrl?.replace(/https?:\/\//, '').replace('www.', '') || '';
+        const storeUrlLabel = (signatureForm.storeUrl || companyIdentity.siteUrl).replace(/https?:\/\//, '').replace('www.', '');
         return (
             <div className="bg-white border p-8 rounded-xl shadow-inner min-h-[200px] flex items-center justify-center">
                 <table cellPadding="0" cellSpacing="0" border={0} style={{ fontFamily: 'Arial, sans-serif', color: '#1B2B42', width: '100%', maxWidth: '500px' }}>
@@ -742,11 +708,11 @@ const loadCampaigns = useCallback(async () => {
                             <td style={{ paddingLeft: '20px' }}>
                                 <h2 style={{ margin: '0 0 4px 0', color: '#1B2B42', fontSize: '20px', fontWeight: 'bold' }}>{signatureForm.ownerName || '[Seu Nome]'}</h2>
                                 <p style={{ margin: '0 0 12px 0', color: '#555555', fontSize: '14px' }}>
-                                    {signatureForm.role} | <strong style={{ color: '#1B2B42' }}>{signatureForm.storeName}</strong>
+                                    {signatureForm.role} | <strong style={{ color: '#1B2B42' }}>{signatureForm.storeName || companyIdentity.name}</strong>
                                 </p>
                                 <p style={{ margin: '0', fontSize: '13px', lineHeight: '1.6', color: '#333333' }}>
-                                    <span style={{ color: '#D4AF37' }}>✦</span> <strong>WhatsApp:</strong> {signatureForm.whatsapp || '(00) 00000-0000'}<br />
-                                    <span style={{ color: '#D4AF37' }}>✦</span> <strong>E-mail:</strong> <span style={{ color: '#1B2B42' }}>{signatureForm.email || 'contato@empresa.com'}</span><br />
+                                    <span style={{ color: '#D4AF37' }}>✦</span> <strong>WhatsApp:</strong> {signatureForm.whatsapp || companyIdentity.whatsapp || '(00) 00000-0000'}<br />
+                                    <span style={{ color: '#D4AF37' }}>✦</span> <strong>E-mail:</strong> <span style={{ color: '#1B2B42' }}>{signatureForm.email || companyIdentity.email || 'contato@empresa.com'}</span><br />
                                     <span style={{ color: '#D4AF37' }}>✦</span> <strong>Loja:</strong> <span style={{ color: '#D4AF37', fontWeight: 'bold' }}>{storeUrlLabel || 'www.loja.com.br'}</span>
                                 </p>
                             </td>
@@ -818,6 +784,18 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
 
     // --- Effects: Data Loading ---
     useEffect(() => {
+        if (activeTab !== 'design') return;
+        CompanyService.getProfile()
+            .then((profile) => setCompanyIdentity({
+                name: profile.tradeName || profile.legalName || '',
+                siteUrl: profile.siteUrl || '',
+                email: profile.contactEmail || '',
+                whatsapp: profile.whatsapp || ''
+            }))
+            .catch(() => undefined);
+    }, [activeTab]);
+
+    useEffect(() => {
         if (activeTab === 'analytics') loadAnalytics();
         if (activeTab === 'design') {
             loadDesignData();
@@ -832,12 +810,6 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
         }, 30000);
         return () => clearInterval(interval);
     }, [activeTab, loadAnalytics]);
-
-    useEffect(() => {
-        if (showPreview && editingTemplate) {
-            loadPreview();
-        }
-    }, [editingTemplate?.id, showPreview]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // --- RENDERS ---
 
@@ -1093,6 +1065,19 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         </div>
                                     </div>
 
+                                    <EmailPreheaderField
+                                        id="new-template-preheader"
+                                        value={newTemplate.preheader || ''}
+                                        onChange={value => setNewTemplate(prev => ({ ...prev, preheader: value }))}
+                                    />
+
+                                    <div className="space-y-2">
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase">Corpo do E-mail</label>
+                                        <div className="min-h-[400px] border rounded-2xl overflow-hidden bg-white">
+                                            <EmailRichTextEditor value={newTemplate.content} onChange={_contentParam => setNewTemplate(prev => ({ ...prev, content: _contentParam }))} />
+                                        </div>
+                                    </div>
+
                                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                                         <div>
                                             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assinatura Digital</label>
@@ -1113,34 +1098,26 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
 
                                     <div className="space-y-2">
                                         <div className="flex justify-between items-center">
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase">Corpo do E-mail</label>
-                                            <div className="flex gap-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => showNewPreview ? setShowNewPreview(false) : loadNewPreview()}
-                                                    disabled={isLoadingNewPreview}
-                                                    className="text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-lg flex items-center gap-1 transition disabled:opacity-50"
-                                                >
-                                                    {isLoadingNewPreview ? (
-                                                        <div className="w-3 h-3 border border-indigo-300 border-t-indigo-600 rounded-full animate-spin" />
-                                                    ) : (
-                                                        <Eye size={12} />
-                                                    )}
-                                                    {showNewPreview ? 'Ocultar Preview' : 'Preview'}
-                                                </button>
-                                            </div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase">Prévia do E-mail</label>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowNewPreview(previous => !previous)}
+                                                className="text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-lg flex items-center gap-1 transition"
+                                            >
+                                                <Eye size={12} />
+                                                {showNewPreview ? 'Ocultar prévia' : 'Ver prévia'}
+                                            </button>
                                         </div>
                                         {showNewPreview && (
                                             <EmailPreviewPanel
-                                                html={newPreviewHtml}
-                                                isLoading={isLoadingNewPreview}
+                                                automationType={newTemplate.automationType || null}
+                                                subject={newTemplate.subject}
+                                                content={newTemplate.content}
+                                                signatureId={newTemplate.signatureId}
+                                                preheader={newTemplate.preheader}
                                                 onClose={() => setShowNewPreview(false)}
-                                                onRefresh={loadNewPreview}
                                             />
                                         )}
-                                        <div className="min-h-[400px] border rounded-2xl overflow-hidden bg-white">
-                                            <EmailRichTextEditor value={newTemplate.content} onChange={_contentParam => setNewTemplate(prev => ({ ...prev, content: _contentParam }))} />
-                                        </div>
                                     </div>
 
                                     <div className="flex justify-end pt-6">
@@ -1204,30 +1181,30 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         />
                                     </div>
 
+                                    <EmailPreheaderField
+                                        id="edit-template-preheader"
+                                        value={editingTemplate.preheader || ''}
+                                        onChange={value => setEditingTemplate(prev => prev ? ({ ...prev, preheader: value }) : null)}
+                                    />
+
                                     <div className="space-y-2">
-                                        <div className="flex justify-between items-center">
-                                            <label className="text-[10px] font-bold text-gray-400 uppercase">Preview</label>
-                                            <button
-                                                onClick={() => showPreview ? setShowPreview(false) : loadPreview()}
-                                                disabled={isLoadingPreview}
-                                                className="flex items-center gap-1 px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition disabled:opacity-50"
-                                            >
-                                                {isLoadingPreview ? (
-                                                    <div className="w-3 h-3 border border-indigo-300 border-t-indigo-600 rounded-full animate-spin" />
-                                                ) : (
-                                                    <Eye className="w-3 h-3" />
-                                                )}
-                                                {showPreview ? 'Ocultar Preview' : 'Ver como Cliente'}
-                                            </button>
-                                        </div>
-                                        {showPreview && (
-                                            <EmailPreviewPanel
-                                                html={previewHtml}
-                                                isLoading={isLoadingPreview}
-                                                onClose={() => setShowPreview(false)}
-                                                onRefresh={loadPreview}
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase">Corpo do E-mail</label>
+                                        <div className="min-h-[450px] border rounded-2xl overflow-hidden bg-gray-50">
+                                            <EmailRichTextEditor
+                                                value={editingTemplate.content}
+                                                onChange={_valueParam => setEditingTemplate(prev => prev ? ({ ...prev, content: _valueParam }) : null)}
                                             />
-                                        )}
+                                        </div>
+                                    </div>
+
+                                    <div className="p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-start gap-4">
+                                        <Info size={20} className="text-blue-500 mt-1" />
+                                        <p className="text-xs text-blue-700 leading-relaxed font-medium">
+                                            <strong>Tags Dinâmicas:</strong> Use chaves triplas para dados automáticos: <br />
+                                            <code className="bg-white/50 px-2 py-0.5 rounded mr-2 mt-1 inline-block">{"{{{customer_name}}}"}</code>
+                                            <code className="bg-white/50 px-2 py-0.5 rounded mr-2 mt-1 inline-block">{"{{{order_id}}}"}</code>
+                                            <code className="bg-white/50 px-2 py-0.5 rounded mr-2 mt-1 inline-block">{"{{{verification_link}}}"}</code>
+                                        </p>
                                     </div>
 
                                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1252,23 +1229,27 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <label className="block text-[10px] font-bold text-gray-500 uppercase">Corpo do E-mail</label>
-                                        <div className="min-h-[450px] border rounded-2xl overflow-hidden bg-gray-50">
-                                            <EmailRichTextEditor
-                                                value={editingTemplate.content}
-                                                onChange={_valueParam => setEditingTemplate(prev => prev ? ({ ...prev, content: _valueParam }) : null)}
-                                            />
+                                        <div className="flex justify-between items-center">
+                                            <label className="text-[10px] font-bold text-gray-400 uppercase">Prévia do E-mail</label>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowPreview(previous => !previous)}
+                                                className="flex items-center gap-1 px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition"
+                                            >
+                                                <Eye className="w-3 h-3" />
+                                                {showPreview ? 'Ocultar prévia' : 'Ver como cliente'}
+                                            </button>
                                         </div>
-                                    </div>
-
-                                    <div className="p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-start gap-4">
-                                        <Info size={20} className="text-blue-500 mt-1" />
-                                        <p className="text-xs text-blue-700 leading-relaxed font-medium">
-                                            <strong>Tags Dinâmicas:</strong> Use chaves triplas para dados automáticos: <br />
-                                            <code className="bg-white/50 px-2 py-0.5 rounded mr-2 mt-1 inline-block">{"{{{customer_name}}}"}</code>
-                                            <code className="bg-white/50 px-2 py-0.5 rounded mr-2 mt-1 inline-block">{"{{{order_id}}}"}</code>
-                                            <code className="bg-white/50 px-2 py-0.5 rounded mr-2 mt-1 inline-block">{"{{{verification_link}}}"}</code>
-                                        </p>
+                                        {showPreview && (
+                                            <EmailPreviewPanel
+                                                automationType={editingTemplate.automationType || null}
+                                                subject={editingTemplate.subject}
+                                                content={editingTemplate.content}
+                                                signatureId={editingTemplate.signatureId}
+                                                preheader={editingTemplate.preheader}
+                                                onClose={() => setShowPreview(false)}
+                                            />
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -1345,7 +1326,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         </h3>
                                         <button type="button" onClick={() => {
                                             setIsCreatingCampaign(false);
-                                            setNewCampaign({ name: '', subject: '', content: '', status: 'PENDING', totalRecipients: 0, sentCount: 0, audience: 'NEWSLETTER_SUBSCRIBERS', signatureId: null });
+                                            setNewCampaign({ name: '', subject: '', content: '', preheader: '', status: 'PENDING', totalRecipients: 0, sentCount: 0, audience: 'NEWSLETTER_SUBSCRIBERS', signatureId: null });
                                         }} className="text-gray-400 hover:text-gray-600"><X /></button>
                                     </div>
 
@@ -1378,6 +1359,7 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                                         ...prev,
                                                         subject: selectedTemplate.subject,
                                                         content: selectedTemplate.content,
+                                                        preheader: selectedTemplate.preheader || '',
                                                         signatureId: selectedTemplate.signatureId
                                                     }));
                                                 }
@@ -1388,25 +1370,30 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                         </select>
                                     </div>
 
-                                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                                        <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assunto do E-mail</label>
-                                            <input required value={newCampaign.subject} onChange={event => setNewCampaign({ ...newCampaign, subject: event.target.value })} className="w-full p-4 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Novas Guias com Desconto!" />
-                                        </div>
-                                        <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assinatura no Rodapé</label>
-                                            <select value={newCampaign.signatureId || ''} onChange={event => setNewCampaign({ ...newCampaign, signatureId: event.target.value || null })} className="w-full p-4 border rounded-xl outline-none">
-                                                <option value="">Sem Assinatura</option>
-                                                {signatures.map(_signature => <option key={_signature.id} value={_signature.id}>{_signature.name}</option>)}
-                                            </select>
-                                        </div>
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assunto do E-mail</label>
+                                        <input required value={newCampaign.subject} onChange={event => setNewCampaign({ ...newCampaign, subject: event.target.value })} className="w-full p-4 border rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Novas Guias com Desconto!" />
                                     </div>
+
+                                    <EmailPreheaderField
+                                        id="campaign-preheader"
+                                        value={newCampaign.preheader || ''}
+                                        onChange={value => setNewCampaign(prev => ({ ...prev, preheader: value }))}
+                                    />
 
                                     <div className="space-y-2">
                                         <label className="block text-[10px] font-bold text-gray-500 uppercase">Conteúdo HTML / Visual</label>
                                         <div className="min-h-[400px] border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
                                             <EmailRichTextEditor value={newCampaign.content} onChange={value => setNewCampaign({ ...newCampaign, content: value })} />
                                         </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-2">Assinatura no Rodapé</label>
+                                        <select value={newCampaign.signatureId || ''} onChange={event => setNewCampaign({ ...newCampaign, signatureId: event.target.value || null })} className="w-full p-4 border rounded-xl outline-none">
+                                            <option value="">Sem Assinatura</option>
+                                            {signatures.map(_signature => <option key={_signature.id} value={_signature.id}>{_signature.name}</option>)}
+                                        </select>
                                     </div>
 
                                     <div className="flex justify-end pt-6 border-t">
@@ -1675,9 +1662,9 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">WhatsApp</label>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">WhatsApp (opcional)</label>
                                             <input
-                                                type="text" required
+                                                type="text"
                                                 value={signatureForm.whatsapp || ''}
                                                 onChange={event => setSignatureForm({ ...signatureForm, whatsapp: formatPhone(event.target.value) })}
                                                 className="w-full px-4 py-2 border rounded-lg text-sm"
@@ -1685,24 +1672,18 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">E-mail de Contato</label>
-                                            <input type="email" required value={signatureForm.email || ''} onChange={event => setSignatureForm({ ...signatureForm, email: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">E-mail de Contato (opcional)</label>
+                                            <input type="email" placeholder="Vazio = e-mail da empresa" value={signatureForm.email || ''} onChange={event => setSignatureForm({ ...signatureForm, email: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
                                         </div>
                                     </div>
                                 </div>
                             </div>
                             <div className="space-y-4">
                                 <h4 className="font-bold text-gray-800 border-b pb-2">Detalhes da Loja</h4>
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Nome da Loja</label>
-                                        <input type="text" required value={signatureForm.storeName || ''} onChange={event => setSignatureForm({ ...signatureForm, storeName: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">URL da Loja</label>
-                                        <input type="url" required value={signatureForm.storeUrl || ''} onChange={event => setSignatureForm({ ...signatureForm, storeUrl: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
-                                    </div>
-                                </div>
+                                <p className="text-sm text-gray-600">
+                                    Nome, site e contato da loja vêm dos dados da empresa.{' '}
+                                    <a href="/settings/company" className="font-semibold text-indigo-700 underline">Editar em Configurações › Empresa</a>
+                                </p>
                                 <input type="text" required placeholder="Lema / Frase de efeito" value={signatureForm.motto || ''} onChange={event => setSignatureForm({ ...signatureForm, motto: event.target.value })} className="w-full px-4 py-2 border rounded-lg text-sm" />
                             </div>
                             <div className="flex justify-end pt-4 border-t">
@@ -1755,14 +1736,14 @@ const handleApplyProvider = (provider: typeof SMTP_PROVIDERS[0]) => {
                                     <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Nome Exibido</label>
                                     <div className="relative">
                                         <User className="absolute left-3 top-2.5 text-gray-300" size={18} />
-                                        <input className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="Ateliê Filhos de Aruanda" value={smtpConfig.mailSenderName} onChange={event => setSmtpConfig({ ...smtpConfig, mailSenderName: event.target.value })} />
+                                        <input className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="Vazio = nome da loja (Empresa)" value={smtpConfig.mailSenderName} onChange={event => setSmtpConfig({ ...smtpConfig, mailSenderName: event.target.value })} />
                                     </div>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-600 uppercase mb-2">E-mail Remetente</label>
                                     <div className="relative">
                                         <Mail className="absolute left-3 top-2.5 text-gray-300" size={18} />
-                                        <input type="email" className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="contato@mundodearuanda.com.br" value={smtpConfig.mailSenderAddress} onChange={event => setSmtpConfig({ ...smtpConfig, mailSenderAddress: event.target.value })} />
+                                        <input type="email" className="w-full pl-10 pr-4 py-2 border rounded-xl" placeholder="contato@sualoja.com.br" value={smtpConfig.mailSenderAddress} onChange={event => setSmtpConfig({ ...smtpConfig, mailSenderAddress: event.target.value })} />
                                     </div>
                                 </div>
                             </div>

@@ -63,11 +63,51 @@ public class ManualSaleEntity {
 	@JoinColumn(name = "origin_id", nullable = false)
 	private SalesOriginEntity origin;
 
-	@Column(name = "margin_percent", nullable = false)
+	@Column(name = "margin_percent")
 	private BigDecimal marginPercent;
 
-	@Column(name = "estimated_profit", nullable = false)
+	@Column(name = "estimated_profit")
 	private BigDecimal estimatedProfit;
+
+	/** custo unitário do produto no momento da venda. */
+	@Column(name = "unit_cost")
+	private BigDecimal unitCost;
+
+	/** forma de pagamento (CASH, PIX, CARD, OTHER). */
+	@Column(name = "payment_method", length = 10)
+	private String paymentMethod;
+
+	/** impostos congelados na venda. */
+	@Column(name = "tax_percent")
+	private BigDecimal taxPercent;
+
+	/** perda congelada na venda. */
+	@Column(name = "loss_percent")
+	private BigDecimal lossPercent;
+
+	/** taxa de pagamento aplicada. */
+	@Column(name = "payment_fee_percent")
+	private BigDecimal paymentFeePercent;
+
+	/** percentuais do canal. */
+	@Column(name = "channel_percent")
+	private BigDecimal channelPercent;
+
+	/** taxas fixas do canal. */
+	@Column(name = "channel_fixed")
+	private BigDecimal channelFixed;
+
+	/** custos variáveis da venda. */
+	@Column(name = "variable_costs")
+	private BigDecimal variableCosts;
+
+	/** lucro real. */
+	@Column(name = "profit")
+	private BigDecimal profit;
+
+	/** margem realizada. */
+	@Column(name = "realized_margin")
+	private BigDecimal realizedMargin;
 
 	@Column(name = "affects_stock", nullable = false)
 	private Boolean affectsStock = true;
@@ -266,5 +306,185 @@ public class ManualSaleEntity {
 
 	public void setUpdatedAt(LocalDateTime updatedAt) {
 		this.updatedAt = updatedAt;
+	}
+
+	/**
+	 * Lê: custo unitário do produto no momento da venda.
+	 *
+	 * @return valor
+	 */
+	public BigDecimal getUnitCost() {
+		return unitCost;
+	}
+
+	/**
+	 * Define: custo unitário do produto no momento da venda.
+	 *
+	 * @param unitCost valor
+	 */
+	public void setUnitCost(BigDecimal unitCost) {
+		this.unitCost = unitCost;
+	}
+
+	/**
+	 * Lê: forma de pagamento (CASH, PIX, CARD, OTHER).
+	 *
+	 * @return valor
+	 */
+	public String getPaymentMethod() {
+		return paymentMethod;
+	}
+
+	/**
+	 * Define: forma de pagamento (CASH, PIX, CARD, OTHER).
+	 *
+	 * @param paymentMethod valor
+	 */
+	public void setPaymentMethod(String paymentMethod) {
+		this.paymentMethod = paymentMethod;
+	}
+
+	/**
+	 * Lê: impostos congelados na venda.
+	 *
+	 * @return valor
+	 */
+	public BigDecimal getTaxPercent() {
+		return taxPercent;
+	}
+
+	/**
+	 * Define: impostos congelados na venda.
+	 *
+	 * @param taxPercent valor
+	 */
+	public void setTaxPercent(BigDecimal taxPercent) {
+		this.taxPercent = taxPercent;
+	}
+
+	/**
+	 * Lê: perda congelada na venda.
+	 *
+	 * @return valor
+	 */
+	public BigDecimal getLossPercent() {
+		return lossPercent;
+	}
+
+	/**
+	 * Define: perda congelada na venda.
+	 *
+	 * @param lossPercent valor
+	 */
+	public void setLossPercent(BigDecimal lossPercent) {
+		this.lossPercent = lossPercent;
+	}
+
+	/**
+	 * Lê: taxa de pagamento aplicada.
+	 *
+	 * @return valor
+	 */
+	public BigDecimal getPaymentFeePercent() {
+		return paymentFeePercent;
+	}
+
+	/**
+	 * Define: taxa de pagamento aplicada.
+	 *
+	 * @param paymentFeePercent valor
+	 */
+	public void setPaymentFeePercent(BigDecimal paymentFeePercent) {
+		this.paymentFeePercent = paymentFeePercent;
+	}
+
+	/**
+	 * Lê: percentuais do canal.
+	 *
+	 * @return valor
+	 */
+	public BigDecimal getChannelPercent() {
+		return channelPercent;
+	}
+
+	/**
+	 * Define: percentuais do canal.
+	 *
+	 * @param channelPercent valor
+	 */
+	public void setChannelPercent(BigDecimal channelPercent) {
+		this.channelPercent = channelPercent;
+	}
+
+	/**
+	 * Lê: taxas fixas do canal.
+	 *
+	 * @return valor
+	 */
+	public BigDecimal getChannelFixed() {
+		return channelFixed;
+	}
+
+	/**
+	 * Define: taxas fixas do canal.
+	 *
+	 * @param channelFixed valor
+	 */
+	public void setChannelFixed(BigDecimal channelFixed) {
+		this.channelFixed = channelFixed;
+	}
+
+	/**
+	 * Lê: custos variáveis da venda.
+	 *
+	 * @return valor
+	 */
+	public BigDecimal getVariableCosts() {
+		return variableCosts;
+	}
+
+	/**
+	 * Define: custos variáveis da venda.
+	 *
+	 * @param variableCosts valor
+	 */
+	public void setVariableCosts(BigDecimal variableCosts) {
+		this.variableCosts = variableCosts;
+	}
+
+	/**
+	 * Lê: lucro real.
+	 *
+	 * @return valor
+	 */
+	public BigDecimal getProfit() {
+		return profit;
+	}
+
+	/**
+	 * Define: lucro real.
+	 *
+	 * @param profit valor
+	 */
+	public void setProfit(BigDecimal profit) {
+		this.profit = profit;
+	}
+
+	/**
+	 * Lê: margem realizada.
+	 *
+	 * @return valor
+	 */
+	public BigDecimal getRealizedMargin() {
+		return realizedMargin;
+	}
+
+	/**
+	 * Define: margem realizada.
+	 *
+	 * @param realizedMargin valor
+	 */
+	public void setRealizedMargin(BigDecimal realizedMargin) {
+		this.realizedMargin = realizedMargin;
 	}
 }

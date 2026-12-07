@@ -135,6 +135,11 @@ sequenceDiagram
 ## Structured Data (JSON-LD)
 
 ### Organization
+
+Todos os valores (nome, site, logo, redes, telefone) vêm de **Configurações › Empresa** via
+`/api/config/public/company` (`useCompany()`); `store/src/config/company.ts` guarda só os padrões
+usados enquanto a empresa não é preenchida. Exemplo:
+
 ```json
 {
   "@context": "https://schema.org",
@@ -226,7 +231,9 @@ sequenceDiagram
 3. HTML stripping via Jsoup (remove tags HTML do description)
 4. Apenas produtos ativos inclusos
 5. Inclui: id, title, description, link, image, price, availability, brand, GTIN/SKU
-6. `g:link` = `{GOOGLE_SHOPPING_BASE_URL}/produto/{slugDaVariante}` (URL canônica da loja, igual ao sitemap)
+6. `g:link` = `{site}/produto/{slugDaVariante}` (URL canônica da loja, igual ao sitemap). `{site}` é o site de
+   **Configurações › Empresa**; vazio usa `GOOGLE_SHOPPING_BASE_URL`
+7. Título do canal e `g:brand` = nome da empresa (fantasia → razão social); vazio usa `app.google-shopping.feed.store-name/brand` (ver `company-profile.md`)
 
 ### 4. Cookie Consent (LGPD)
 

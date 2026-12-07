@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.application.service.company.CompanyProfileService;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
@@ -30,16 +31,29 @@ public class ShippingAutomationService {
 	private final DynamicConfigService configService;
 	private final OrderRepository orderRepository;
 	private final ServiceProviderConfigGateway providerConfigGateway;
+	private final CompanyProfileService companyProfileService;
 
 	@Value("${app.melhorenvio.seller-cep:}")
 	private String defaultSellerCep;
 
+	/**
+	 * Cria o serviço.
+	 *
+	 * @param shippingGateway       integração de frete
+	 * @param configService         configurações dinâmicas (registro de envio)
+	 * @param orderRepository       pedidos
+	 * @param providerConfigGateway configuração dos provedores
+	 * @param companyProfileService cadastro da empresa (remetente); quando ausente
+	 *                              usa só o registro de envio
+	 */
 	public ShippingAutomationService(ShippingGateway shippingGateway, DynamicConfigService configService,
-			OrderRepository orderRepository, ServiceProviderConfigGateway providerConfigGateway) {
+			OrderRepository orderRepository, ServiceProviderConfigGateway providerConfigGateway,
+			CompanyProfileService companyProfileService) {
 		this.shippingGateway = shippingGateway;
 		this.configService = configService;
 		this.orderRepository = orderRepository;
 		this.providerConfigGateway = providerConfigGateway;
+		this.companyProfileService = companyProfileService;
 	}
 
 	/**
@@ -112,7 +126,11 @@ public class ShippingAutomationService {
 				defaultSeller.put("state_register", "ISENTO");
 				defaultSeller.put("shippingModel", "DCE");
 
-				var sellerData = configService.getMap("MELHOR_ENVIO_SELLER", defaultSeller);
+				Map<String, Object> sellerData = configService.getMap("MELHOR_ENVIO_SELLER", defaultSeller);
+				if (companyProfileService != null) {
+					// Remetente = cadastro único da empresa + dados exclusivos do frete.
+					sellerData = companyProfileService.shippingSender(sellerData);
+				}
 				
 				// Validar se CEP está configurado
 				String sellerCep = (String) sellerData.get("cep");

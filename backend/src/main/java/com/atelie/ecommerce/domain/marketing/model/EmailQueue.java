@@ -10,6 +10,8 @@ public class EmailQueue {
 	private String recipient;
 	private String subject;
 	private String content;
+	/** Inbox preview text with placeholders already substituted (blank = extracted from the body). */
+	private String preheader;
 	private EmailPriority priority;
 	private EmailStatus status;
 	private String type;
@@ -46,6 +48,7 @@ public class EmailQueue {
 		private String recipient;
 		private String subject;
 		private String content;
+		private String preheader;
 		private EmailPriority priority;
 		private EmailStatus status;
 		private String type;
@@ -61,6 +64,7 @@ public class EmailQueue {
 		public EmailQueueBuilder recipient(String recipient) { this.recipient = recipient; return this; }
 		public EmailQueueBuilder subject(String subject) { this.subject = subject; return this; }
 		public EmailQueueBuilder content(String content) { this.content = content; return this; }
+		public EmailQueueBuilder preheader(String preheader) { this.preheader = preheader; return this; }
 		public EmailQueueBuilder priority(EmailPriority priority) { this.priority = priority; return this; }
 		public EmailQueueBuilder status(EmailStatus status) { this.status = status; return this; }
 		public EmailQueueBuilder type(String type) { this.type = type; return this; }
@@ -73,7 +77,10 @@ public class EmailQueue {
 		public EmailQueueBuilder signatureId(UUID signatureId) { this.signatureId = signatureId; return this; }
 
 		public EmailQueue build() {
-			return new EmailQueue(id, recipient, subject, content, priority, status, type, scheduledAt, sentAt, lastAttemptAt, retryCount, lastError, campaignId, signatureId);
+			EmailQueue email = new EmailQueue(id, recipient, subject, content, priority, status, type, scheduledAt,
+					sentAt, lastAttemptAt, retryCount, lastError, campaignId, signatureId);
+			email.setPreheader(preheader);
+			return email;
 		}
 	}
 
@@ -85,6 +92,8 @@ public class EmailQueue {
 	public void setSubject(String subject) { this.subject = subject; }
 	public String getContent() { return content; }
 	public void setContent(String content) { this.content = content; }
+	public String getPreheader() { return preheader; }
+	public void setPreheader(String preheader) { this.preheader = preheader; }
 	public EmailPriority getPriority() { return priority; }
 	public void setPriority(EmailPriority priority) { this.priority = priority; }
 	public EmailStatus getStatus() { return status; }

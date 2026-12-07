@@ -50,7 +50,7 @@
 
 ### 3.4 Fluxo Single-Agent (Trabalho Direto na dev)
 
-Voce sempre ira trabalhar nesse fluxo exeto quando for explicitamente pedido outro Este fluxo é usado para tarefas simples, correções pontuais ou quando apenas um agente está atuando. O trabalho é feito diretamente na branch `dev`.
+Este é o fluxo padrão. **Operações curtas** (correções pontuais, ajustes simples, atualização de documentação) são feitas **diretamente na branch `dev`**, sem criar branch. Só use outro fluxo quando a operação for **grande ou complexa** (ver 3.5) ou quando for explicitamente pedido.
 
 #### 3.4.1 Preparação
 1. Certifique-se de estar na branch `dev`
@@ -73,7 +73,7 @@ Voce sempre ira trabalhar nesse fluxo exeto quando for explicitamente pedido out
 
 ### 3.5 Fluxo Multi-Agent (Git Worktrees)
 
-Este fluxo é usado para funcionalidades maiores, features complexas ou quando múltiplos agentes trabajam em paralelo. Utiliza **git worktrees** para isolar o trabalho sem poluir a `dev`.
+Crie uma **branch separada** (via worktree) **somente quando a operação for grande ou complexa** — funcionalidades maiores, mudanças em várias camadas, migrações de dados — ou quando múltiplos agentes trabalham em paralelo. Utiliza **git worktrees** para isolar o trabalho sem poluir a `dev`.
 
 #### 3.5.1 Criação do Worktree
 1. A partir da `dev`, crie um **worktree** com nome descritivo da feature/fix:
@@ -160,7 +160,8 @@ Antes de propor ou executar qualquer alteração, siga silenciosamente esta hier
   - Testes de arquitetura: `mvn test`
 
 ### 6.3 Protocolo de Auto-Correção (Build Guard)
-- Nunca reporte uma tarefa como concluída sem rodar `pre-push.sh`
+- **Rode o `pre-push.sh` somente quando o usuário solicitar** e **antes de subir para a branch `main` remota**. Nunca o execute por iniciativa própria durante o trabalho do dia a dia (ele leva vários minutos)
+- No dia a dia, valide com a compilação e os testes impactados pela mudança (seção 3.4.3)
 - Se houver erros de compilação, tipagem ou linter, inicie um **loop de correção silencioso e autônomo**
 - Só retorne a resposta quando **todo o ecossistema estiver compilando perfeitamente**
 
@@ -247,7 +248,7 @@ Testes **Integration** e **E2E** **NÃO podem usar `jest.mock(ProductService)` o
 
 | # | Regra |
 |---|-------|
-| 1 | Nunca crie código ou faça modificações **diretamente nas branches `dev` e `main`** |
+| 1 | Nunca faça modificações **diretamente na branch `main`**. Operações curtas vão direto na `dev`; operações grandes ou complexas usam branch própria criada a partir da `dev` |
 | 2 | **Nunca modifique um Test** — eles são fontes de verdade |
 | 3 | **Nunca modifique o projeto Backend** sem autorização |
 | 4 | Nunca modifique arquivos de configuração que validam código: `checkstyle.xml`, `pmd.xml`, `eslint.config.js`, `pre-push.sh` |

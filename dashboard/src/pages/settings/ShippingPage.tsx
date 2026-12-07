@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ShippingDocumentSettings } from '../../components/shipping/ShippingDocumentSettings';
 import { Truck, AlertCircle, Plus, LayoutGrid, ShieldCheck, Trash2, Code, Save } from 'lucide-react';
 
 import { AdminProviderService } from '../../services/AdminProviderService';
@@ -251,6 +252,8 @@ export function ShippingPage() {
                     ))}
                 </div>
             )}
+
+            <ShippingDocumentSettings />
 
             {/* Modal de Adicionar Provedor */}
             <BaseModal

@@ -35,17 +35,20 @@ jest.mock('../../services/FinanceService', () => ({
     createOrigin: jest.fn(),
     updateOrigin: jest.fn(),
     deleteOrigin: jest.fn(),
-    getSettings: jest.fn(),
-    updateSettings: jest.fn(),
-    searchCatalogOptions: jest.fn()
+    searchCatalogOptions: jest.fn(),
+    listSalesChannels: jest.fn(),
+    listProductsWithoutCost: jest.fn(),
+    listCatalogVariants: jest.fn(),
+    listProductCosts: jest.fn(),
+    listRecipes: jest.fn()
   }
 }));
 
 const mockedFinanceService = FinanceService as jest.Mocked<typeof FinanceService>;
 
 const sampleOrigins: SalesOrigin[] = [
-  { id: 'origin-feira', name: 'FEIRA', active: true },
-  { id: 'origin-ig', name: 'INSTAGRAM', active: true }
+  { id: 'origin-feira', name: 'FEIRA', active: true, channelId: null },
+  { id: 'origin-ig', name: 'INSTAGRAM', active: true, channelId: null }
 ];
 
 const sampleSummary: FinanceSummary = {
@@ -60,7 +63,9 @@ const sampleSummary: FinanceSummary = {
     profitSite: 200,
     expenses: 95,
     result: 380,
-    averageMargin: 0.5
+    averageMargin: 0.5,
+    salesWithoutCost: 0,
+    grossWithoutCost: 0
   },
   previousPeriodTotals: {
     grossValueSite: 200,
@@ -70,13 +75,13 @@ const sampleSummary: FinanceSummary = {
     profitSite: 100,
     expenses: 50,
     result: 200,
-    averageMargin: 0.5
+    averageMargin: 0.5,
+    salesWithoutCost: 0,
+    grossWithoutCost: 0
   },
   dailySeries: [{ date: '2026-12-01', site: 400, manual: 550, expenses: 95 }],
   origins: [{ id: 'origin-feira', name: 'FEIRA', grossValue: 550, profit: 275 }],
-  topProducts: [{ title: 'Vela de Oxum', quantity: 5, grossValue: 150 }],
-  siteMarginConfigured: true,
-  siteMarginPercent: 0.5
+  topProducts: [{ title: 'Vela de Oxum', quantity: 5, grossValue: 150 }]
 };
 
 const emptySummary: FinanceSummary = {
@@ -91,14 +96,14 @@ const emptySummary: FinanceSummary = {
     profitSite: 0,
     expenses: 0,
     result: 0,
-    averageMargin: 0
+    averageMargin: 0,
+    salesWithoutCost: 0,
+    grossWithoutCost: 0
   },
   previousPeriodTotals: null,
   dailySeries: [],
   origins: [],
-  topProducts: [],
-  siteMarginConfigured: false,
-  siteMarginPercent: null
+  topProducts: []
 };
 
 const sampleSales: ManualSale[] = [
@@ -115,12 +120,17 @@ const sampleSales: ManualSale[] = [
     grossValue: 70,
     originId: 'origin-feira',
     originName: 'FEIRA',
-    marginPercent: 0.5,
-    estimatedProfit: 35,
+    marginPercent: null,
+    estimatedProfit: null,
     affectsStock: false,
     stockApplied: false,
     notes: null,
-    createdAt: '2026-12-01T14:00:00Z'
+    createdAt: '2026-12-01T14:00:00Z',
+    unitCost: 20,
+    paymentMethod: 'CASH',
+    variableCosts: 5.6,
+    profit: 24.4,
+    realizedMargin: 0.3486
   }
 ];
 
@@ -168,10 +178,19 @@ describe('FinancePage', () => {
       last: true
     });
     mockedFinanceService.listOrigins.mockResolvedValue(sampleOrigins);
-    mockedFinanceService.getSettings.mockResolvedValue({
-      siteMarginPercent: 0.5,
-      siteMarginConfigured: true
+    mockedFinanceService.listSalesChannels.mockResolvedValue([]);
+    mockedFinanceService.listProductsWithoutCost.mockResolvedValue([]);
+    mockedFinanceService.listCatalogVariants.mockResolvedValue({
+      content: [],
+      totalElements: 0,
+      totalPages: 0,
+      number: 0,
+      size: 12,
+      first: true,
+      last: true
     });
+    mockedFinanceService.listProductCosts.mockResolvedValue([]);
+    mockedFinanceService.listRecipes.mockResolvedValue([]);
   });
 
   it('T01: renderiza indicadores financeiros, canais, vendas e despesas', async () => {
@@ -244,8 +263,8 @@ describe('FinancePage', () => {
 
     renderFinancePage();
 
-    expect(await screen.findByText(/Margem do site não configurada/i)).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma venda manual encontrada com os filtros atuais.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhuma venda manual encontrada com os filtros atuais.')).toBeInTheDocument();
+    expect(screen.queryByText(/sem custo/i)).not.toBeInTheDocument();
   });
 
   it('T06: exibe mensagem de erro e permite tentar novamente quando a API falha', async () => {
@@ -259,5 +278,21 @@ describe('FinancePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
 
     expect(await screen.findByText('VGV Total (30d)')).toBeInTheDocument();
+  });
+
+  it('T07: mostra lucro real da venda e avisa vendas sem custo com atalho para Custos dos produtos', async () => {
+    mockedFinanceService.getSummary.mockResolvedValue({
+      ...sampleSummary,
+      periodTotals: { ...sampleSummary.periodTotals, salesWithoutCost: 2, grossWithoutCost: 80 }
+    });
+
+    renderFinancePage();
+
+    expect(await screen.findByText(/2 vendas sem custo/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/24,40/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Informar custos' }));
+
+    expect(await screen.findByRole('heading', { name: /Custos dos produtos/i })).toBeInTheDocument();
   });
 });

@@ -1,11 +1,12 @@
 import React, { useState, FormEvent, ChangeEvent } from 'react';
-import { Mail, Phone, MapPin, Send, Instagram, Youtube, Video } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, Instagram, Youtube, Video, ShoppingBag } from 'lucide-react';
 import SEO from '../components/SEO';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
 import { useToast } from '../context/ToastContext';
 import contactService from '../services/contactService';
-import { WHATSAPP_ORDER_PHONE } from '../config/contacts';
+import { useCompany } from '../context/CompanyContext';
+import { companySocialLinks, formatBrazilPhone, type SocialNetwork } from '../services/companyService';
 
 interface ContactFormData {
     name: string;
@@ -14,7 +15,16 @@ interface ContactFormData {
     message: string;
 }
 
+/** Ícone e rótulo acessível de cada rede social. */
+const SOCIAL_DISPLAY: Record<SocialNetwork, { icon: typeof Instagram; label: string }> = {
+  instagram: { icon: Instagram, label: 'Instagram' },
+  tiktok: { icon: Video, label: 'TikTok' },
+  youtube: { icon: Youtube, label: 'YouTube' },
+  marketplace: { icon: ShoppingBag, label: 'Mercado Livre' }
+};
+
 const ContactPage: React.FC = () => {
+  const company = useCompany();
     const { addToast } = useToast();
     const [loading, setLoading] = useState<boolean>(false);
     const [formData, setFormData] = useState<ContactFormData>({
@@ -48,8 +58,8 @@ const handleSubmit = async (event: FormEvent) => {
   return (
     <div className="min-h-screen bg-[var(--branco-off-white)] pb-24" role="main">
       <SEO
-      title="Contato | Ateliê Filhos de Aruanda"
-      description="Entre em contato com o Ateliê Filhos de Aruanda. Estamos aqui para tirar suas dúvidas sobre produtos, pedidos e nossa arte."
+      title="Contato"
+      description={`Entre em contato com o ${company.name}. Estamos aqui para tirar suas dúvidas sobre produtos, pedidos e nossa arte.`}
       />
 
       <Breadcrumbs />
@@ -80,12 +90,12 @@ const handleSubmit = async (event: FormEvent) => {
                                     <div>
                                         <h4 className="font-playfair text-lg text-[#0f2A44] mb-1">WhatsApp</h4>
                                         <a
-                                            href={`https://wa.me/${WHATSAPP_ORDER_PHONE}`}
+                                            href={`https://wa.me/${company.whatsapp}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="font-lato text-sm text-gray-500 hover:text-[#C9A24D] transition-colors"
                                         >
-                                            (11) 95273-2432
+                                            {formatBrazilPhone(company.whatsapp)}
                                         </a>
                                     </div>
                                 </div>
@@ -96,7 +106,7 @@ const handleSubmit = async (event: FormEvent) => {
                                     </div>
                                     <div>
                                         <h4 className="font-playfair text-lg text-[#0f2A44] mb-1">E-mail</h4>
-                                        <p className="font-lato text-sm text-gray-500">mundodearuanda@gmail.com</p>
+                                        <a href={`mailto:${company.contactEmail}`} className="font-lato text-sm text-gray-500 hover:text-[#C9A24D] transition-colors break-all">{company.contactEmail}</a>
                                     </div>
                                 </div>
 
@@ -106,7 +116,7 @@ const handleSubmit = async (event: FormEvent) => {
                                     </div>
                                     <div>
                                         <h4 className="font-playfair text-lg text-[#0f2A44] mb-1">Nosso Ateliê</h4>
-                                        <p className="font-lato text-sm text-gray-500">São Paulo, SP - Atendimento Online</p>
+                                        <p className="font-lato text-sm text-gray-500">{[company.cityName, company.stateCode].filter(Boolean).join(', ')}{company.cityName ? ' - ' : ''}Atendimento Online</p>
                                     </div>
                                 </div>
                             </div>
@@ -115,15 +125,14 @@ const handleSubmit = async (event: FormEvent) => {
                             <div className="pt-8 border-t border-[#0f2A44]/5">
                                 <h4 className="font-lato text-[10px] uppercase tracking-[0.2em] text-[#C9A24D] mb-6">Siga-nos</h4>
                                 <div className="flex gap-4">
-                                    <a href="https://www.instagram.com/atelie_filhosdearuanda/" target="_blank" rel="noopener noreferrer" className="w-10 h-10 bg-white flex items-center justify-center rounded-full shadow-sm text-[#0f2A44] hover:bg-[#C9A24D] hover:text-white transition-all">
-                                        <Instagram size={18} />
-                                    </a>
-                                    <a href="https://www.youtube.com/@MundodeAruanda" target="_blank" rel="noopener noreferrer" className="w-10 h-10 bg-white flex items-center justify-center rounded-full shadow-sm text-[#0f2A44] hover:bg-[#C9A24D] hover:text-white transition-all">
-                                        <Youtube size={18} />
-                                    </a>
-                                    <a href="https://www.tiktok.com/@atelie_filhos_de_aruanda" target="_blank" rel="noopener noreferrer" className="w-10 h-10 bg-white flex items-center justify-center rounded-full shadow-sm text-[#0f2A44] hover:bg-[#C9A24D] hover:text-white transition-all">
-                                        <Video size={18} />
-                                    </a>
+                                    {companySocialLinks(company).map(({ network, url }) => {
+                                        const { icon: SocialIcon, label } = SOCIAL_DISPLAY[network];
+                                        return (
+                                            <a key={network} href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="w-10 h-10 bg-white flex items-center justify-center rounded-full shadow-sm text-[#0f2A44] hover:bg-[#C9A24D] hover:text-white transition-all">
+                                                <SocialIcon size={18} aria-hidden="true" />
+                                            </a>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         </div>

@@ -8,11 +8,14 @@ import java.util.UUID;
 
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.client.RestClient;
 
+import com.atelie.ecommerce.application.service.company.BrandIdentityService;
 import com.atelie.ecommerce.application.service.config.AiConfigService;
 import com.atelie.ecommerce.domain.config.model.AiConfig;
 import com.atelie.ecommerce.domain.exception.BusinessException;
@@ -46,7 +49,8 @@ public class VertexImageGenerationService {
 	private final VertexCredentialProvider credentialProvider;
 	private final MediaGateway mediaGateway;
 	private final ObjectMapper objectMapper;
-	private final RestClient restClient = RestClient.create();
+	private BrandIdentityService brandIdentityService;
+	private final RestClient restClient = RestClient.builder().requestFactory(new SimpleClientHttpRequestFactory()).build();
 
 	public VertexImageGenerationService(AiConfigService aiConfigService, VertexCredentialProvider credentialProvider,
 			MediaGateway mediaGateway, ObjectMapper objectMapper) {
@@ -118,7 +122,7 @@ public class VertexImageGenerationService {
 	 */
 	String buildCoverPrompt(String coverPrePrompt, String title, String content, String extra) {
 		String template = (coverPrePrompt == null || coverPrePrompt.isBlank())
-				? "Crie uma imagem de capa elegante e respeitosa para um artigo de blog do Ateliê Filhos de Aruanda"
+				? "Crie uma imagem de capa elegante e respeitosa para um artigo de blog do " + storeName()
 						+ " (Umbanda e Candomblé), sem texto sobreposto."
 				: coverPrePrompt;
 
@@ -226,5 +230,25 @@ public class VertexImageGenerationService {
 
 	private boolean isBlank(String value) {
 		return value == null || value.isBlank();
+	}
+
+	/**
+	 * Recebe a identidade da loja (cadastro da empresa). Opcional: sem ela, os
+	 * prompts padrão usam o nome padrão da loja.
+	 *
+	 * @param brandIdentityService identidade da loja
+	 */
+	@Autowired(required = false)
+	public void setBrandIdentityService(BrandIdentityService brandIdentityService) {
+		this.brandIdentityService = brandIdentityService;
+	}
+
+	/**
+	 * Nome da loja usado no prompt padrão.
+	 *
+	 * @return nome cadastrado na empresa ou o nome padrão
+	 */
+	private String storeName() {
+		return BrandIdentityService.currentOrDefault(brandIdentityService).storeName();
 	}
 }

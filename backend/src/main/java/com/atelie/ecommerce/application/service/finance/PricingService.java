@@ -48,6 +48,7 @@ public class PricingService {
 	private final PricingSettingsService pricingSettingsService;
 	private final SalesChannelService salesChannelService;
 	private final AuditService auditService;
+	private final ProductCostService productCostService;
 
 	/**
 	 * Lista todas as fichas de precificação cadastradas em ordem alfabética.
@@ -109,6 +110,7 @@ public class PricingService {
 				.orElseThrow(() -> new NotFoundException("Ficha de precificação não encontrada."));
 		PricingRecipe model = buildCalculatedModel(recipeId, request);
 		PricingRecipe saved = recipeGateway.save(model);
+		productCostService.refreshRecipeCosts(saved, principal);
 		PricingRecipeResponse response = buildResponse(saved, pricingSettingsService.currentSettings(),
 				salesChannelService.listActiveChannels());
 		auditService.log(AuditAction.UPDATE, AuditResource.FINANCE, saved.id().toString(),
@@ -197,7 +199,9 @@ public class PricingService {
 
 		PricingRecipe priced = recipe.withPricing(summary.productionCostTotal(), summary.suggestedPrice(),
 				suggestions);
-		return PricingRecipeResponse.from(priced, settings, summary.variableRateTotal(), summary.profit());
+		long linkedProducts = recipe.id() == null ? 0 : productCostService.countLinkedProducts(recipe.id());
+		return PricingRecipeResponse.from(priced, settings, summary.variableRateTotal(), summary.profit(),
+				linkedProducts);
 	}
 
 	/**

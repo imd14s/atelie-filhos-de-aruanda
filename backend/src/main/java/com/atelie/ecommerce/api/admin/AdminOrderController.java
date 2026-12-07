@@ -26,6 +26,7 @@ import com.atelie.ecommerce.application.dto.shipping.AdminOrderShippingRequest;
 import com.atelie.ecommerce.application.dto.shipping.MelhorEnvioBalanceResponse;
 import com.atelie.ecommerce.application.dto.shipping.MelhorEnvioCancelRequest;
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.company.CompanyProfileService;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAdminService;
@@ -41,6 +42,7 @@ public class AdminOrderController {
 	private final AdminOrderMapper orderMapper;
 	private final MelhorEnvioAdminService melhorEnvioAdminService;
 	private final DynamicConfigService dynamicConfigService;
+	private final CompanyProfileService companyProfileService;
 
 	@GetMapping
 	public ResponseEntity<Page<AdminOrderSummaryResponse>> listOrders(Pageable pageable) {
@@ -143,31 +145,48 @@ public class AdminOrderController {
 	}
 
 	/**
-	 * Salva a configuração do remetente no SystemConfig (chave MELHOR_ENVIO_SELLER).
-	 * O admin pode editar manualmente os campos buscados da API ou digitar do zero.
-	 * Valida campos obrigatórios antes de persistir.
+	 * Salva a configuração de envio. Os dados do remetente (nome, documentos,
+	 * endereço, contato) pertencem ao cadastro único da empresa e são gravados lá;
+	 * o registro de envio guarda apenas o que é exclusivo do frete.
+	 *
+	 * @param config    dados de envio (e, por compatibilidade, do remetente)
+	 * @param principal admin
+	 * @return situação
 	 */
 	@PostMapping("/melhor-envio/seller-config")
-	public ResponseEntity<Map<String, String>> saveSellerConfig(@RequestBody Map<String, Object> config) {
-		String name = (String) config.get("name");
-		String cep = (String) config.get("cep");
+	public ResponseEntity<Map<String, String>> saveSellerConfig(@RequestBody Map<String, Object> config,
+			@AuthenticationPrincipal UserPrincipal principal) {
+		// Preserva as chaves de envio já gravadas que não vieram neste pedido.
+		Map<String, Object> shippingOnly = new java.util.HashMap<>(
+				dynamicConfigService.getMap("MELHOR_ENVIO_SELLER", new java.util.HashMap<>()));
+		shippingOnly.putAll(config);
+		shippingOnly.keySet().removeAll(CompanyProfileService.SENDER_COMPANY_KEYS);
+		Map<String, Object> effective = companyProfileService.shippingSender(new java.util.HashMap<>(config));
+		String name = (String) effective.get("name");
+		String cep = (String) effective.get("cep");
 		if (name == null || name.isBlank()) {
-			return ResponseEntity.badRequest().body(Map.of("error", "Nome do remetente é obrigatório"));
+			return ResponseEntity.badRequest()
+					.body(Map.of("error", "Nome do remetente é obrigatório. Preencha em Configurações › Empresa."));
 		}
 		if (cep == null || cep.isBlank()) {
-			return ResponseEntity.badRequest().body(Map.of("error", "CEP do remetente é obrigatório"));
+			return ResponseEntity.badRequest()
+					.body(Map.of("error", "CEP do remetente é obrigatório. Preencha em Configurações › Empresa."));
 		}
-		String document = (String) config.get("document");
-		String companyDocument = (String) config.get("company_document");
+		String document = (String) effective.get("document");
+		String companyDocument = (String) effective.get("company_document");
 		if ((document == null || document.isBlank()) && (companyDocument == null || companyDocument.isBlank())) {
-			return ResponseEntity.badRequest().body(Map.of("error", "CPF ou CNPJ do remetente é obrigatório"));
+			return ResponseEntity.badRequest().body(
+					Map.of("error", "CPF ou CNPJ do remetente é obrigatório. Preencha em Configurações › Empresa."));
 		}
-		dynamicConfigService.saveMap("MELHOR_ENVIO_SELLER", config);
+		companyProfileService.applySenderFields(config, principal);
+		dynamicConfigService.saveMap("MELHOR_ENVIO_SELLER", shippingOnly);
 		return ResponseEntity.ok(Map.of("status", "saved"));
 	}
 
 	/**
-	 * Recupera a configuração atual do remetente do SystemConfig.
+	 * Recupera o remetente do frete: dados da empresa + configuração de envio.
+	 *
+	 * @return remetente
 	 */
 	@GetMapping("/melhor-envio/seller-config")
 	public ResponseEntity<Map<String, Object>> getSellerConfig() {
@@ -176,6 +195,6 @@ public class AdminOrderController {
 		defaultSeller.put("email", "");
 		defaultSeller.put("cep", "");
 		Map<String, Object> config = dynamicConfigService.getMap("MELHOR_ENVIO_SELLER", defaultSeller);
-		return ResponseEntity.ok(config);
+		return ResponseEntity.ok(companyProfileService.shippingSender(config));
 	}
 }

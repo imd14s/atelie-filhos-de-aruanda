@@ -53,6 +53,7 @@ public class EmailCampaignService {
 		existing.setSubject(campaignData.getSubject());
 		existing.setAudience(campaignData.getAudience());
 		existing.setContent(campaignData.getContent());
+		existing.setPreheader(campaignData.getPreheader());
 		existing.setSignatureId(campaignData.getSignatureId());
 
 		return campaignGateway.save(existing);
@@ -136,6 +137,7 @@ public class EmailCampaignService {
 			EmailQueue email = new EmailQueue();
 			email.setRecipient(recipient.email());
 			email.setSubject(campaign.getSubject());
+			email.setPreheader(campaign.getPreheader());
 
 			String customContent = finalContent;
 			if (!"no-token".equals(recipient.token())) {
@@ -195,10 +197,24 @@ public class EmailCampaignService {
 
 	@Transactional
 	public void sendManualMessage(String subject, String content, String audience) {
+		sendManualMessage(subject, content, null, audience);
+	}
+
+	/**
+	 * Creates a system campaign and enqueues one e-mail per recipient of the audience.
+	 *
+	 * @param subject   final subject
+	 * @param content   final body HTML
+	 * @param preheader final inbox preview text (blank = extracted from the body)
+	 * @param audience  audience key (e.g. PRODUCT:{id}, NEWSLETTER_SUBSCRIBERS)
+	 */
+	@Transactional
+	public void sendManualMessage(String subject, String content, String preheader, String audience) {
 		EmailCampaign systemCampaign = new EmailCampaign();
 		systemCampaign.setName("AUTO: " + subject);
 		systemCampaign.setSubject(subject);
 		systemCampaign.setContent(content);
+		systemCampaign.setPreheader(preheader);
 		systemCampaign.setAudience(audience);
 		systemCampaign.setStatus(EmailCampaign.CampaignStatus.SENDING);
 
@@ -214,6 +230,7 @@ public class EmailCampaignService {
 			EmailQueue email = new EmailQueue();
 			email.setRecipient(recipient.email());
 			email.setSubject(subject);
+			email.setPreheader(preheader);
 
 			String customContent = content;
 			if (!"no-token".equals(recipient.token())) {

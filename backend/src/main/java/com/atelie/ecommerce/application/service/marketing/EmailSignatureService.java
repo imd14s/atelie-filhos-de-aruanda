@@ -7,11 +7,14 @@ import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.application.service.company.BrandIdentity;
+import com.atelie.ecommerce.application.service.company.BrandIdentityService;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailSignatureGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
 import com.atelie.ecommerce.domain.media.MediaCleanupRegistrar;
@@ -28,6 +31,7 @@ public class EmailSignatureService {
     private final JpaEmailTemplateRepository templateRepository;
     private final JpaEmailCampaignRepository campaignRepository;
     private final JpaEmailQueueRepository queueRepository;
+    private BrandIdentityService brandIdentityService;
 
     @Transactional
     public EmailSignature saveSignature(EmailSignature signature) {
@@ -70,13 +74,14 @@ public class EmailSignatureService {
         if (sigData == null)
             return "";
 
-        String logoUrl = sigData.getLogoUrl() != null ? sigData.getLogoUrl() : "";
-        String storeName = sigData.getStoreName() != null ? sigData.getStoreName() : "Ateliê Filhos de Aruanda";
+        BrandIdentity brand = brand();
+        String logoUrl = firstFilled(sigData.getLogoUrl(), brand.logoUrl());
+        String storeName = firstFilled(sigData.getStoreName(), brand.storeName());
         String ownerName = sigData.getOwnerName() != null ? sigData.getOwnerName() : "";
         String role = sigData.getRole() != null ? sigData.getRole() : "";
-        String whatsapp = sigData.getWhatsapp() != null ? sigData.getWhatsapp() : "";
-        String email = sigData.getEmail() != null ? sigData.getEmail() : "";
-        String storeUrl = sigData.getStoreUrl() != null ? sigData.getStoreUrl() : "";
+        String whatsapp = firstFilled(sigData.getWhatsapp(), brand.whatsapp());
+        String email = firstFilled(sigData.getEmail(), brand.supportEmail());
+        String storeUrl = firstFilled(sigData.getStoreUrl(), brand.siteUrl());
         String motto = sigData.getMotto() != null ? sigData.getMotto() : "";
 
         String displayUrl = storeUrl.replace("https://", "").replace("http://", "").replace("www.", "");
@@ -107,6 +112,51 @@ public class EmailSignatureService {
                         + "  </td>\n"
                         + " </tr>\n"
                         + "</table>",
-                logoUrl, storeName, ownerName, role, storeName, whatsapp, email, email, storeUrl, displayUrl, motto);
+                escape(logoUrl), escape(storeName), escape(ownerName), escape(role), escape(storeName),
+                escape(whatsapp), escape(email), escape(email), escape(storeUrl), escape(displayUrl), escape(motto));
+    }
+
+    /**
+     * Valor da assinatura ou, quando vazio, o do cadastro da empresa.
+     *
+     * @param signatureValue valor da assinatura
+     * @param companyValue   valor da empresa
+     * @return valor resultante (nunca nulo)
+     */
+    private static String firstFilled(String signatureValue, String companyValue) {
+        if (signatureValue != null && !signatureValue.isBlank()) {
+            return signatureValue;
+        }
+        return companyValue != null ? companyValue : "";
+    }
+
+    /**
+     * Escapes a signature field for safe insertion into the HTML template.
+     *
+     * @param value raw field value
+     * @return HTML-escaped value
+     */
+    private static String escape(String value) {
+        return EmailTemplateRenderer.escapeHtml(value);
+    }
+
+    /**
+     * Recebe a identidade da loja (cadastro da empresa). Opcional: sem ela, usa os
+     * valores padrão.
+     *
+     * @param brandIdentityService identidade da loja
+     */
+    @Autowired(required = false)
+    public void setBrandIdentityService(BrandIdentityService brandIdentityService) {
+        this.brandIdentityService = brandIdentityService;
+    }
+
+    /**
+     * Identidade atual da loja.
+     *
+     * @return identidade (padrão quando o serviço não está disponível)
+     */
+    private BrandIdentity brand() {
+        return BrandIdentityService.currentOrDefault(brandIdentityService);
     }
 }

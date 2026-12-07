@@ -13,6 +13,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.application.service.company.BrandIdentity;
+import com.atelie.ecommerce.application.service.company.BrandIdentityService;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.domain.marketing.model.Subscription;
@@ -27,6 +29,7 @@ public class SubscriptionService {
 	private final JpaMarketingSubscriptionRepository subscriptionRepository;
 	private final CouponService couponService;
 	private final EmailQueueService emailQueueService;
+	private BrandIdentityService brandIdentityService;
 
 	@Autowired(required = false)
 	private com.atelie.ecommerce.application.service.notification.StaffNotificationService staffNotificationService;
@@ -84,7 +87,7 @@ public class SubscriptionService {
 
 			// 3. Queue success email
 			queueSubscriptionEmail("✨ Renovação de Assinatura Confirmada!",
-					"Olá! Seu Kit do Ateliê Filhos de Aruanda foi renovado com sucesso. "
+					"Olá! Seu Kit do " + brand().storeName() + " foi renovado com sucesso. "
 							+ "Como presente, 2 novos cupons de 10% foram adicionados ao seu perfil!");
 		} else {
 			// Handle failures (retries or notification)
@@ -160,5 +163,25 @@ public class SubscriptionService {
 		} catch (IllegalArgumentException exception) {
 			return Subscription.MarketingSubscriptionFrequency.MONTHLY;
 		}
+	}
+
+	/**
+	 * Recebe a identidade da loja (cadastro da empresa). Opcional: sem ela, usa os
+	 * valores padrão.
+	 *
+	 * @param brandIdentityService identidade da loja
+	 */
+	@Autowired(required = false)
+	public void setBrandIdentityService(BrandIdentityService brandIdentityService) {
+		this.brandIdentityService = brandIdentityService;
+	}
+
+	/**
+	 * Identidade atual da loja.
+	 *
+	 * @return identidade (padrão quando o serviço não está disponível)
+	 */
+	private BrandIdentity brand() {
+		return BrandIdentityService.currentOrDefault(brandIdentityService);
 	}
 }

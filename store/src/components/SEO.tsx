@@ -1,7 +1,6 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
-
-const BASE_URL = 'https://mundodearuanda.com.br';
+import { useCompany } from '../context/CompanyContext';
 
 // Rotas duplicadas (aliases) que exibem o mesmo conteúdo de uma URL canônica.
 // Mapeia o caminho acessado para o caminho canônico primário, evitando que o
@@ -40,21 +39,22 @@ const normalizePathname = (pathname: string): string => {
  * canônica estável e independente de parâmetros de campanha (utm, ref, etc.).
  *
  * @param value - URL/caminho informado pela página (opcional)
+ * @param baseUrl - site da loja (dados da empresa), sem barra final
  * @returns URL canônica absoluta
  */
-const toCanonicalUrl = (value?: string): string => {
+const toCanonicalUrl = (value: string | undefined, baseUrl: string): string => {
     if (!value) {
         if (typeof window !== 'undefined') {
-            return BASE_URL + normalizePathname(window.location.pathname);
+            return baseUrl + normalizePathname(window.location.pathname);
         }
-        return BASE_URL;
+        return baseUrl;
     }
     try {
-        const parsed = new URL(value, BASE_URL);
-        return BASE_URL + normalizePathname(parsed.pathname || '/');
+        const parsed = new URL(value, baseUrl);
+        return baseUrl + normalizePathname(parsed.pathname || '/');
     } catch {
         const path = value.startsWith('/') ? value : `/${value}`;
-        return BASE_URL + normalizePathname(path);
+        return baseUrl + normalizePathname(path);
     }
 };
 
@@ -75,35 +75,38 @@ interface SEOProps {
  */
 const SEO: React.FC<SEOProps> = ({
     title,
-    description = "Descubra a magia do Ateliê Filhos de Aruanda. Velas, Guias, Ervas e artigos artesanais feitos com axé e devoção.",
+    description,
     image = "/og-image.jpg",
     url,
     type = "website",
     schemaString,
     noIndex = false
 }) => {
-    const siteName = "Ateliê Filhos de Aruanda";
+    const company = useCompany();
+    const siteName = company.name;
     const fullTitle = title ? `${title} | ${siteName}` : siteName;
-    const currentUrl = toCanonicalUrl(url);
+    const currentUrl = toCanonicalUrl(url, company.siteUrl);
+    const finalDescription = description
+        ?? `Descubra a magia do ${siteName}. Velas, Guias, Ervas e artigos artesanais feitos com axé e devoção.`;
 
     return (
         <Helmet>
             {/* Títulos e Meta Tags Básicas */}
             <title>{fullTitle}</title>
-            <meta name="description" content={description} />
+            <meta name="description" content={finalDescription} />
             <link rel="canonical" href={currentUrl} />
 
             {/* Open Graph / Facebook */}
             <meta property="og:type" content={type} />
             <meta property="og:title" content={fullTitle} />
-            <meta property="og:description" content={description} />
+            <meta property="og:description" content={finalDescription} />
             <meta property="og:image" content={image} />
             <meta property="og:url" content={currentUrl} />
 
             {/* Twitter */}
             <meta name="twitter:card" content="summary_large_image" />
             <meta name="twitter:title" content={fullTitle} />
-            <meta name="twitter:description" content={description} />
+            <meta name="twitter:description" content={finalDescription} />
             <meta name="twitter:image" content={image} />
 
             {/* Acessibilidade e Social */}

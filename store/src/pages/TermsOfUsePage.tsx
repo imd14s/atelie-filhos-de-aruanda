@@ -5,7 +5,7 @@ import { FileText } from 'lucide-react';
 const TermsOfUsePage: React.FC = () => {
     return (
         <div className="w-full bg-[var(--branco-off-white)] pt-12 pb-24 font-lato text-[var(--azul-profundo)]">
-            <SEO title="Termos de Uso | Ateliê Filhos de Aruanda" description="Termos de uso da plataforma." />
+            <SEO title="Termos de Uso" description="Termos de uso da plataforma." />
 
             <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="text-center mb-10">

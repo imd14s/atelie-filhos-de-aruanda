@@ -25,7 +25,12 @@ export interface FinancePeriodTotals {
   profitSite: number;
   expenses: number;
   result: number;
+  /** Margem realizada: lucro ÷ VGV das vendas com custo. */
   averageMargin: number;
+  /** Vendas (manuais + pedidos do site) sem custo, fora do lucro. */
+  salesWithoutCost: number;
+  /** VGV das vendas sem custo. */
+  grossWithoutCost: number;
 }
 
 export interface FinanceDailyPoint {
@@ -57,9 +62,10 @@ export interface FinanceSummary {
   dailySeries: FinanceDailyPoint[];
   origins: FinanceOriginSummary[];
   topProducts: FinanceTopProduct[];
-  siteMarginConfigured: boolean;
-  siteMarginPercent: number | null;
 }
+
+/** Forma de pagamento da venda manual (PIX e cartão cobram a taxa de pagamento). */
+export type SalePaymentMethod = 'CASH' | 'PIX' | 'CARD' | 'OTHER';
 
 export interface ManualSale {
   id: string;
@@ -74,12 +80,22 @@ export interface ManualSale {
   grossValue: number;
   originId: string;
   originName: string;
-  marginPercent: number;
-  estimatedProfit: number;
+  /** Margem informada na regra antiga (só vendas anteriores ao lucro real). */
+  marginPercent: number | null;
+  /** Lucro estimado pela regra antiga (só vendas anteriores ao lucro real). */
+  estimatedProfit: number | null;
   affectsStock: boolean;
   stockApplied: boolean;
   notes: string | null;
   createdAt: string;
+  /** Custo unitário do produto na venda; nulo = custo não informado. */
+  unitCost: number | null;
+  paymentMethod: SalePaymentMethod | null;
+  variableCosts: number | null;
+  /** Lucro real (preço − custo − custos variáveis); nulo sem custo. */
+  profit: number | null;
+  /** Margem realizada (lucro ÷ receita); nula sem custo. */
+  realizedMargin: number | null;
 }
 
 export interface ManualSalePayload {
@@ -92,7 +108,8 @@ export interface ManualSalePayload {
   productImageUrl?: string | null;
   unitPrice: number;
   originId: string;
-  marginPercent: number;
+  unitCost: number | null;
+  paymentMethod: SalePaymentMethod;
   affectsStock: boolean;
   notes?: string | null;
 }
@@ -120,20 +137,53 @@ export interface SalesOrigin {
   id: string;
   name: string;
   active: boolean;
+  /** Canal de venda com taxas ligado à origem (opcional). */
+  channelId: string | null;
 }
 
 export interface SalesOriginPayload {
   name: string;
   active: boolean;
+  channelId?: string | null;
 }
 
-export interface FinanceSettings {
-  siteMarginPercent: number | null;
-  siteMarginConfigured: boolean;
+/** Origem do custo de um produto: produção (ficha) ou revenda (compra). */
+export type ProductCostType = 'PRODUCTION' | 'RESALE';
+
+/**
+ * Produto do catálogo com o custo vigente e o lucro de uma venda no site pelo
+ * preço atual (o preço não é alterado pelo Financeiro).
+ */
+export interface ProductCostRow {
+  variantId: string;
+  productTitle: string | null;
+  sku: string | null;
+  variantLabel: string | null;
+  imageUrl: string | null;
+  price: number | null;
+  costType: ProductCostType | null;
+  recipeId: string | null;
+  recipeName: string | null;
+  purchaseCost: number | null;
+  unitCost: number | null;
+  validFrom: string | null;
+  unitProfit: number | null;
+  realizedMargin: number | null;
 }
 
-export interface FinanceSettingsPayload {
-  siteMarginPercent: number | null;
+export interface ProductCostPayload {
+  costType: ProductCostType;
+  recipeId?: string | null;
+  purchaseCost?: number | null;
+}
+
+export interface ProductCostHistoryEntry {
+  costType: ProductCostType;
+  recipeId: string | null;
+  recipeName: string | null;
+  purchaseCost: number | null;
+  unitCost: number;
+  validFrom: string;
 }
 
 export interface FinanceListParams {
@@ -237,6 +287,8 @@ export interface PricingRecipe {
   context: PricingContext;
   channelSuggestions: ChannelPriceSuggestion[];
   updatedAt: string | null;
+  /** Produtos do catálogo cujo custo vem desta ficha (Custos dos produtos). */
+  linkedProducts?: number;
 }
 
 export interface PricingRecipePayload {

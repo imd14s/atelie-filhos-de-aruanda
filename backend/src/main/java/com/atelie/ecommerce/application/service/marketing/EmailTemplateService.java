@@ -7,11 +7,14 @@ import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.application.service.company.BrandIdentity;
+import com.atelie.ecommerce.application.service.company.BrandIdentityService;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
 import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
@@ -30,6 +33,7 @@ public class EmailTemplateService {
     private final EmailSignatureService signatureService;
     private final ProductGateway productGateway;
     private final UserGateway userGateway;
+    private BrandIdentityService brandIdentityService;
 
     public List<EmailTemplate> getAllTemplates() {
         return templateGateway.findAll();
@@ -70,6 +74,7 @@ public class EmailTemplateService {
             existing.setAutomationType(partialUpdate.getAutomationType());
         }
         existing.setSignatureId(partialUpdate.getSignatureId());
+        existing.setPreheader(partialUpdate.getPreheader());
         existing.setAutomationDescription(partialUpdate.getAutomationDescription());
         existing.setActive(partialUpdate.isActive());
 
@@ -108,8 +113,10 @@ public class EmailTemplateService {
             }
         }
 
-        String frontendUrl = configService.get("app.frontend-url", "https://mundodearuanda.com.br");
-        String logoUrl = frontendUrl + "/logo.png";
+        BrandIdentity brand = brand();
+        String frontendUrl = configService.get("app.frontend-url",
+                brand.siteOr(EmailSampleScenarioCatalog.DEFAULT_FRONTEND_URL));
+        String logoUrl = brand.logoUrl() != null ? brand.logoUrl() : frontendUrl + "/logo.png";
         String unsubscribeLink = frontendUrl + "/unsubscribe";
 
         String signatureHtml = "";
@@ -127,7 +134,8 @@ public class EmailTemplateService {
             }
         }
 
-        return EmailTemplateRenderer.renderLayout(content, logoUrl, frontendUrl, unsubscribeLink, signatureHtml);
+        return EmailTemplateRenderer.renderLayout(content, logoUrl, frontendUrl, unsubscribeLink, signatureHtml,
+                null, brand);
     }
 
     /**
@@ -137,7 +145,8 @@ public class EmailTemplateService {
      * so the editor starts with the correct branded template.
      */
     public String getDefaultContentForType(AutomationType type) {
-        return EmailTemplateRenderer.renderBody(type, Map.of());
+        return EmailTemplateRenderer.renderBody(type,
+                Map.of(EmailTemplateRenderer.STORE_NAME_KEY, brand().storeName()));
     }
 
     /**
@@ -150,8 +159,10 @@ public class EmailTemplateService {
      *                       block are both resolved from the signature record
      */
     public String renderDraft(String automationType, String content, UUID signatureId) {
-        String frontendUrl = configService.get("app.frontend-url", "https://mundodearuanda.com.br");
-        String logoUrl = frontendUrl + "/logo.png";
+        BrandIdentity brand = brand();
+        String frontendUrl = configService.get("app.frontend-url",
+                brand.siteOr(EmailSampleScenarioCatalog.DEFAULT_FRONTEND_URL));
+        String logoUrl = brand.logoUrl() != null ? brand.logoUrl() : frontendUrl + "/logo.png";
         String unsubscribeLink = frontendUrl + "/unsubscribe";
         String signatureHtml = "";
 
@@ -169,7 +180,27 @@ public class EmailTemplateService {
             }
         }
 
-        return EmailTemplateRenderer.renderLayout(content, logoUrl, frontendUrl, unsubscribeLink, signatureHtml);
+        return EmailTemplateRenderer.renderLayout(content, logoUrl, frontendUrl, unsubscribeLink, signatureHtml,
+                null, brand);
     }
 
+    /**
+     * Recebe a identidade da loja (cadastro da empresa). Opcional: sem ela, usa os
+     * valores padrão.
+     *
+     * @param brandIdentityService identidade da loja
+     */
+    @Autowired(required = false)
+    public void setBrandIdentityService(BrandIdentityService brandIdentityService) {
+        this.brandIdentityService = brandIdentityService;
+    }
+
+    /**
+     * Identidade atual da loja.
+     *
+     * @return identidade (padrão quando o serviço não está disponível)
+     */
+    private BrandIdentity brand() {
+        return BrandIdentityService.currentOrDefault(brandIdentityService);
+    }
 }

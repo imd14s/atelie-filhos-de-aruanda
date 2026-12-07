@@ -2,12 +2,14 @@ import React from 'react';
 import { Sparkles, Heart, Shield, Users } from 'lucide-react';
 import SEO from '../components/SEO';
 import Breadcrumbs from '../components/Breadcrumbs';
+import { useCompany } from '../context/CompanyContext';
 
 const AboutPage: React.FC = () => {
+    const company = useCompany();
     return (
         <div className="min-h-screen bg-[var(--branco-off-white)]">
             <SEO
-                title="Nossa História | Ateliê Filhos de Aruanda"
+                title="Nossa História"
                 description="Conheça a história, a missão e os valores por trás do Ateliê Filhos de Aruanda. Artesanato com alma, fé e axé."
             />
 
@@ -18,14 +20,15 @@ const AboutPage: React.FC = () => {
                     "@type": "AboutPage",
                     "mainEntity": {
                         "@type": "Organization",
-                        "name": "Ateliê Filhos de Aruanda",
-          "url": "https://mundodearuanda.com.br",
-          "logo": "https://mundodearuanda.com.br/logo.png",
+                        "@id": `${company.siteUrl}/#organization`,
+                        "name": company.name,
+                        "url": company.siteUrl,
+                        "logo": company.logoUrl,
                         "description": "Ateliê especializado em artigos religiosos de Umbanda e Candomblé, feitos com axé e propósito.",
                         "founder": [
                             {
                                 "@type": "Person",
-                                "name": "Fundadores Ateliê Filhos de Aruanda"
+                                "name": `Fundadores ${company.name}`
                             }
                         ],
                         "knowsAbout": ["Umbanda", "Artesanato Religioso", "Fé e Espiritualidade"]

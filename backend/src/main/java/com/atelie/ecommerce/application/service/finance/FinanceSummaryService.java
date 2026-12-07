@@ -5,9 +5,12 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -16,15 +19,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.domain.finance.gateway.ExpenseGateway;
-import com.atelie.ecommerce.domain.finance.gateway.FinanceSettingsGateway;
 import com.atelie.ecommerce.domain.finance.gateway.ManualSaleGateway;
+import com.atelie.ecommerce.domain.finance.gateway.ProductCostGateway;
 import com.atelie.ecommerce.domain.finance.gateway.SalesOriginGateway;
 import com.atelie.ecommerce.domain.finance.gateway.SiteSalesGateway;
 import com.atelie.ecommerce.domain.finance.model.Expense;
-import com.atelie.ecommerce.domain.finance.model.FinanceSettings;
 import com.atelie.ecommerce.domain.finance.model.FinanceSummary;
 import com.atelie.ecommerce.domain.finance.model.ManualSale;
+import com.atelie.ecommerce.domain.finance.model.ProductCostHistory;
+import com.atelie.ecommerce.domain.finance.model.SaleProfitCalculator;
 import com.atelie.ecommerce.domain.finance.model.SalesOrigin;
+import com.atelie.ecommerce.domain.finance.model.SiteOrderSale;
 import com.atelie.ecommerce.domain.finance.model.SiteSale;
 
 /**
@@ -47,8 +52,9 @@ public class FinanceSummaryService {
 	private final ManualSaleGateway manualSaleGateway;
 	private final ExpenseGateway expenseGateway;
 	private final SiteSalesGateway siteSalesGateway;
-	private final FinanceSettingsGateway financeSettingsGateway;
 	private final SalesOriginGateway salesOriginGateway;
+	private final PricingSettingsService pricingSettingsService;
+	private final ProductCostGateway productCostGateway;
 
 	/**
 	 * Monta o resumo financeiro do período informado sem filtro de origem.
@@ -88,6 +94,7 @@ public class FinanceSummaryService {
 
 		List<ManualSale> sales = manualSaleGateway.findByDateBetween(rangeStart, today);
 		List<SiteSale> siteSales = siteSalesGateway.findPaidSalesBetween(rangeStart, today);
+		List<SiteOrderSale> siteOrders = siteSalesGateway.findPaidOrdersBetween(rangeStart, today);
 		List<Expense> expenses = expenseGateway.findByDateBetween(rangeStart, today);
 
 		if (originId != null) {
@@ -96,19 +103,17 @@ public class FinanceSummaryService {
 			} else {
 				sales = sales.stream().filter(sale -> originId.equals(sale.originId())).toList();
 				siteSales = List.of();
+				siteOrders = List.of();
 			}
 			expenses = expenses.stream().filter(expense -> originId.equals(expense.originId())).toList();
 		}
 
-		FinanceSettings settings = financeSettingsGateway.find().orElse(new FinanceSettings(null));
-		BigDecimal siteMargin = settings.siteMarginPercent();
-		boolean siteMarginConfigured = siteMargin != null;
-
-		Totals periodTotals = totalsBetween(sales, siteSales, expenses, periodStart, today, siteMargin);
-		Totals previousTotals = totalsBetween(sales, siteSales, expenses, previousPeriodStart, previousPeriodEnd,
-				siteMargin);
-		Totals monthTotals = totalsBetween(sales, siteSales, expenses, monthStart, today, siteMargin);
-		Totals todayTotals = totalsBetween(sales, siteSales, expenses, today, today, siteMargin);
+		List<SiteOrderProfit> siteProfits = siteOrderProfits(siteOrders);
+		Totals periodTotals = totalsBetween(sales, siteSales, siteProfits, expenses, periodStart, today);
+		Totals previousTotals = totalsBetween(sales, siteSales, siteProfits, expenses, previousPeriodStart,
+				previousPeriodEnd);
+		Totals monthTotals = totalsBetween(sales, siteSales, siteProfits, expenses, monthStart, today);
+		Totals todayTotals = totalsBetween(sales, siteSales, siteProfits, expenses, today, today);
 
 		return new FinanceSummary(normalizePeriod(days),
 				buildSnapshot(todayTotals),
@@ -117,9 +122,7 @@ public class FinanceSummaryService {
 				buildPeriodTotals(previousTotals),
 				buildDailySeries(sales, siteSales, expenses, periodStart, today),
 				buildOrigins(sales, periodTotals, periodStart, today),
-				buildTopProducts(sales, periodStart, today),
-				siteMarginConfigured,
-				siteMargin);
+				buildTopProducts(sales, periodStart, today));
 	}
 
 	/**
@@ -168,51 +171,120 @@ public class FinanceSummaryService {
 	}
 
 	/**
-	 * Calcula os totais de uma janela de datas.
+	 * Lucro real de cada pedido pago do site: receita (itens − desconto) − custo
+	 * dos produtos vigente na data do pedido − custos variáveis do site (impostos,
+	 * perda, taxa de pagamento e custo do site por unidade). Pedido com algum item
+	 * sem custo fica sem lucro ("custo não informado").
 	 *
-	 * @param sales      vendas manuais disponíveis
-	 * @param siteSales  vendas do site agrupadas por dia
-	 * @param expenses   despesas disponíveis
-	 * @param from       início da janela (inclusivo)
-	 * @param endDate         fim da janela (inclusivo)
-	 * @param siteMargin margem do site ou nula
-	 * @return totais da janela
+	 * @param orders pedidos pagos com itens
+	 * @return lucro por pedido (nulo quando falta custo)
 	 */
-	private Totals totalsBetween(List<ManualSale> sales, List<SiteSale> siteSales, List<Expense> expenses,
-			LocalDate from, LocalDate endDate, BigDecimal siteMargin) {
+	private List<SiteOrderProfit> siteOrderProfits(List<SiteOrderSale> orders) {
+		if (orders.isEmpty()) {
+			return List.of();
+		}
+		Set<UUID> variantIds = new HashSet<>();
+		orders.forEach(order -> order.items().stream().map(SiteOrderSale.Item::variantId).filter(Objects::nonNull)
+				.forEach(variantIds::add));
+		ProductCostHistory history = new ProductCostHistory(
+				variantIds.isEmpty() ? List.of() : productCostGateway.findHistoryByVariantIds(variantIds));
+		SaleProfitCalculator.SaleRates rates = ProductCostService.siteRates(pricingSettingsService.currentSettings());
+		List<SiteOrderProfit> profits = new ArrayList<>();
+		for (SiteOrderSale order : orders) {
+			BigDecimal totalCost = orderCost(order, history);
+			SaleProfitCalculator.ProfitResult result = SaleProfitCalculator.calculateWithTotalCost(order.revenue(),
+					order.totalUnits(), totalCost, rates);
+			profits.add(new SiteOrderProfit(order.saleDate(), FinanceService.money(order.itemsTotal()),
+					result.profit()));
+		}
+		return profits;
+	}
+
+	/**
+	 * Custo total dos produtos de um pedido na data do pedido.
+	 *
+	 * @param order   pedido
+	 * @param history histórico de custos
+	 * @return custo total, ou nulo quando algum item não tem custo
+	 */
+	private BigDecimal orderCost(SiteOrderSale order, ProductCostHistory history) {
+		if (order.items().isEmpty()) {
+			return null;
+		}
+		BigDecimal total = BigDecimal.ZERO;
+		for (SiteOrderSale.Item item : order.items()) {
+			BigDecimal unitCost = item.variantId() == null ? null
+					: history.unitCostAt(item.variantId(), order.createdAt());
+			if (unitCost == null) {
+				return null;
+			}
+			total = total.add(unitCost.multiply(BigDecimal.valueOf(item.quantity())));
+		}
+		return total;
+	}
+
+	/**
+	 * Soma os indicadores de um intervalo. O lucro considera só vendas com custo;
+	 * as sem custo entram no VGV e no contador "vendas sem custo".
+	 *
+	 * @param sales       vendas manuais
+	 * @param siteSales   VGV diário do site
+	 * @param siteProfits lucro por pedido do site
+	 * @param expenses    despesas
+	 * @param from        início (inclusivo)
+	 * @param endDate     fim (inclusivo)
+	 * @return totais do intervalo
+	 */
+	private Totals totalsBetween(List<ManualSale> sales, List<SiteSale> siteSales, List<SiteOrderProfit> siteProfits,
+			List<Expense> expenses, LocalDate from, LocalDate endDate) {
 		BigDecimal manualGross = BigDecimal.ZERO;
 		BigDecimal manualProfit = BigDecimal.ZERO;
+		BigDecimal grossWithCost = BigDecimal.ZERO;
+		BigDecimal grossWithoutCost = BigDecimal.ZERO;
+		long salesWithoutCost = 0;
 		for (ManualSale sale : sales) {
 			if (isBetween(sale.saleDate(), from, endDate)) {
 				manualGross = manualGross.add(sale.grossValue());
-				manualProfit = manualProfit.add(sale.estimatedProfit());
+				if (sale.hasCost()) {
+					manualProfit = manualProfit.add(sale.profit());
+					grossWithCost = grossWithCost.add(sale.grossValue());
+				} else {
+					salesWithoutCost++;
+					grossWithoutCost = grossWithoutCost.add(sale.grossValue());
+				}
 			}
 		}
-
 		BigDecimal siteGross = BigDecimal.ZERO;
 		for (SiteSale siteSale : siteSales) {
 			if (isBetween(siteSale.date(), from, endDate)) {
 				siteGross = siteGross.add(siteSale.amount());
 			}
 		}
-
-		BigDecimal siteProfit = siteMargin == null ? BigDecimal.ZERO
-				: FinanceService.money(siteGross.multiply(siteMargin));
-
+		BigDecimal siteProfit = BigDecimal.ZERO;
+		for (SiteOrderProfit orderProfit : siteProfits) {
+			if (isBetween(orderProfit.saleDate(), from, endDate)) {
+				if (orderProfit.profit() == null) {
+					salesWithoutCost++;
+					grossWithoutCost = grossWithoutCost.add(orderProfit.gross());
+				} else {
+					siteProfit = siteProfit.add(orderProfit.profit());
+					grossWithCost = grossWithCost.add(orderProfit.gross());
+				}
+			}
+		}
 		BigDecimal totalExpenses = BigDecimal.ZERO;
 		for (Expense expense : expenses) {
 			if (isBetween(expense.expenseDate(), from, endDate)) {
 				totalExpenses = totalExpenses.add(expense.amount());
 			}
 		}
-
 		BigDecimal grossTotal = FinanceService.money(manualGross.add(siteGross));
 		BigDecimal profitTotal = FinanceService.money(manualProfit.add(siteProfit));
 		BigDecimal result = FinanceService.money(profitTotal.subtract(totalExpenses));
-
 		return new Totals(FinanceService.money(siteGross), FinanceService.money(manualGross), grossTotal,
-				FinanceService.money(manualProfit), siteProfit, FinanceService.money(totalExpenses), result,
-				calculateAverageMargin(profitTotal, grossTotal));
+				FinanceService.money(manualProfit), FinanceService.money(siteProfit),
+				FinanceService.money(totalExpenses), result, calculateAverageMargin(profitTotal, grossWithCost),
+				salesWithoutCost, FinanceService.money(grossWithoutCost));
 	}
 
 	/**
@@ -261,7 +333,7 @@ public class FinanceSummaryService {
 	private FinanceSummary.PeriodTotals buildPeriodTotals(Totals totals) {
 		return new FinanceSummary.PeriodTotals(totals.grossSite(), totals.grossManual(), totals.grossTotal(),
 				totals.profitManual(), totals.profitSite(), totals.expenses(), totals.result(),
-				totals.averageMargin());
+				totals.averageMargin(), totals.salesWithoutCost(), totals.grossWithoutCost());
 	}
 
 	/**
@@ -320,7 +392,9 @@ public class FinanceSummaryService {
 			OriginAccumulator accumulator = accumulators.computeIfAbsent(sale.originId(),
 					id -> new OriginAccumulator(id, sale.originName()));
 			accumulator.grossValue = accumulator.grossValue.add(sale.grossValue());
-			accumulator.profit = accumulator.profit.add(sale.estimatedProfit());
+			if (sale.hasCost()) {
+				accumulator.profit = accumulator.profit.add(sale.profit());
+			}
 		}
 
 		List<FinanceSummary.OriginSummary> origins = new ArrayList<>();
@@ -376,7 +450,18 @@ public class FinanceSummaryService {
 	 * @param averageMargin margem média
 	 */
 	private record Totals(BigDecimal grossSite, BigDecimal grossManual, BigDecimal grossTotal, BigDecimal profitManual,
-			BigDecimal profitSite, BigDecimal expenses, BigDecimal result, BigDecimal averageMargin) {
+			BigDecimal profitSite, BigDecimal expenses, BigDecimal result, BigDecimal averageMargin,
+			long salesWithoutCost, BigDecimal grossWithoutCost) {
+	}
+
+	/**
+	 * Lucro de um pedido do site.
+	 *
+	 * @param saleDate dia do pedido
+	 * @param gross    VGV do pedido
+	 * @param profit   lucro real (nulo quando falta custo)
+	 */
+	private record SiteOrderProfit(LocalDate saleDate, BigDecimal gross, BigDecimal profit) {
 	}
 
 	/**

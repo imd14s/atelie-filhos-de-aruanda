@@ -127,16 +127,16 @@ class EmailTemplateRendererDDTTest {
                         "Deve conter link do TikTok no footer"),
                 () -> assertTrue(result.contains(BrandPalette.SOCIAL_YOUTUBE),
                         "Deve conter link do YouTube no footer"),
-                () -> assertTrue(result.contains(BrandPalette.SOCIAL_ML),
-                        "Deve conter link do Mercado Livre no footer"),
+                () -> assertFalse(result.contains("mercadolivre.png"),
+                        "O rodapé não exibe mais o ícone do Mercado Livre"),
                 () -> assertTrue(result.contains("alt=\"Instagram\""),
                         "Deve conter alt text do Instagram"),
                 () -> assertTrue(result.contains("alt=\"TikTok\""),
                         "Deve conter alt text do TikTok"),
                 () -> assertTrue(result.contains("alt=\"YouTube\""),
                         "Deve conter alt text do YouTube"),
-                () -> assertTrue(result.contains("alt=\"Mercado Livre\""),
-                        "Deve conter alt text do Mercado Livre")
+                () -> assertFalse(result.contains("alt=\"Mercado Livre\""),
+                        "O rodapé não exibe mais o ícone do Mercado Livre")
         );
 
         // Quando tem signature, deve estar presente no resultado
@@ -610,14 +610,22 @@ class EmailTemplateRendererDDTTest {
     }
 
     @Test
-    @DisplayName("SOC01: Footer contém ícones SVG das redes sociais com links corretos")
+    @DisplayName("SOC01: Footer contém ícones PNG hospedados das redes sociais com links corretos")
     void renderLayout_SocialLinksPresent() {
         String result = EmailTemplateRenderer.renderLayout(
                 "<p>Teste</p>", LOGO_URL, FRONTEND_URL, UNSUBSCRIBE_URL, null);
 
         assertAll(
-                () -> assertTrue(result.contains("data:image/svg+xml;utf8,"),
-                        "Deve conter SVG data URI para ícones sociais"),
+                () -> assertFalse(result.contains("data:image"),
+                        "Clientes de e-mail (Gmail/Outlook) bloqueiam data URI — ícones devem ser hospedados"),
+                () -> assertTrue(result.contains("src=\"" + FRONTEND_URL + "/images/email/instagram.png\""),
+                        "Ícone do Instagram deve ser PNG com URL absoluta"),
+                () -> assertTrue(result.contains("src=\"" + FRONTEND_URL + "/images/email/tiktok.png\""),
+                        "Ícone do TikTok deve ser PNG com URL absoluta"),
+                () -> assertTrue(result.contains("src=\"" + FRONTEND_URL + "/images/email/youtube.png\""),
+                        "Ícone do YouTube deve ser PNG com URL absoluta"),
+                () -> assertFalse(result.contains("/images/email/mercadolivre.png"),
+                        "O ícone do Mercado Livre foi removido do Siga-nos"),
                 () -> assertTrue(result.contains("target=\"_blank\""),
                         "Links sociais devem abrir em nova aba"),
                 () -> assertTrue(result.contains("rel=\"noopener noreferrer\""),
@@ -630,8 +638,8 @@ class EmailTemplateRendererDDTTest {
                         "Deve conter alt text TikTok"),
                 () -> assertTrue(result.contains("YouTube"),
                         "Deve conter alt text YouTube"),
-                () -> assertTrue(result.contains("Mercado Livre"),
-                        "Deve conter alt text Mercado Livre")
+                () -> assertFalse(result.contains("alt=\"Mercado Livre\""),
+                        "Não deve conter alt text Mercado Livre")
         );
     }
 

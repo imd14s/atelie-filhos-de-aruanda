@@ -146,4 +146,24 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
 	java.util.List<Object[]> findPaidSalesBetween(
 			@org.springframework.data.repository.query.Param("rangeStart") OffsetDateTime rangeStart,
 			@org.springframework.data.repository.query.Param("rangeEnd") OffsetDateTime rangeEnd);
+
+	/**
+	 * Itens dos pedidos pagos no intervalo, com dados do pedido, para o lucro
+	 * real do Financeiro (pedido, criação, total dos itens, desconto, variante e
+	 * quantidade).
+	 *
+	 * @param rangeStart início do intervalo (inclusivo)
+	 * @param rangeEnd   fim do intervalo (exclusivo)
+	 * @return linhas pedido/item
+	 */
+	@Query("""
+			SELECT o.id, o.createdAt, o.totalAmount, o.discount, variant.id, item.quantity
+			FROM OrderItemEntity item JOIN item.order o LEFT JOIN item.variant variant
+			WHERE o.status IN ('PAID', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED')
+			AND o.createdAt >= :rangeStart AND o.createdAt < :rangeEnd
+			ORDER BY o.createdAt
+			""")
+	java.util.List<Object[]> findPaidOrderItemsBetween(
+			@org.springframework.data.repository.query.Param("rangeStart") OffsetDateTime rangeStart,
+			@org.springframework.data.repository.query.Param("rangeEnd") OffsetDateTime rangeEnd);
 }

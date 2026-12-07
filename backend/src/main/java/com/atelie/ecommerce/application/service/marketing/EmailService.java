@@ -8,15 +8,18 @@ import jakarta.mail.internet.MimeMessage;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.application.service.audit.ErrorLogService;
+import com.atelie.ecommerce.application.service.company.BrandIdentity;
+import com.atelie.ecommerce.application.service.company.BrandIdentityService;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.core.util.PiiMaskingUtil;
-import com.atelie.ecommerce.core.util.UnsubscribeTokenUtil;
 import com.atelie.ecommerce.domain.marketing.model.EmailConfig;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 
@@ -24,20 +27,34 @@ import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 public class EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
-    private static final String UNSUBSCRIBE_SECRET_KEY = "app.email.unsubscribe-secret";
-    private static final int PREHEADER_MAX_LENGTH = 120;
 
     private final DynamicConfigService configService;
-    private final EmailSignatureService signatureService;
+    private final EmailRenderPipeline renderPipeline;
+    private BrandIdentityService brandIdentityService;
     private final EmailConfigService emailConfigService;
     private final ErrorLogService errorLogService;
+    private final String overrideHost;
+    private final int overridePort;
 
-    public EmailService(DynamicConfigService configService, EmailSignatureService signatureService,
-            EmailConfigService emailConfigService, ErrorLogService errorLogService) {
+    /**
+     * @param configService      dynamic configuration (SMTP credentials)
+     * @param renderPipeline     shared e-mail rendering path (also used by the admin preview)
+     * @param emailConfigService SMTP host/port and sender from the database
+     * @param errorLogService    error logging
+     * @param overrideHost       optional SMTP host override ({@code app.mail.override.host}); set only
+     *                           in the dev profile so local e-mails go to Mailpit
+     * @param overridePort       SMTP port used together with {@code overrideHost}
+     */
+    public EmailService(DynamicConfigService configService, EmailRenderPipeline renderPipeline,
+            EmailConfigService emailConfigService, ErrorLogService errorLogService,
+            @Value("${app.mail.override.host:}") String overrideHost,
+            @Value("${app.mail.override.port:0}") int overridePort) {
         this.configService = configService;
-        this.signatureService = signatureService;
+        this.renderPipeline = renderPipeline;
         this.emailConfigService = emailConfigService;
         this.errorLogService = errorLogService;
+        this.overrideHost = overrideHost;
+        this.overridePort = overridePort;
     }
 
     private JavaMailSender createDynamicMailSender() {
@@ -48,8 +65,15 @@ public class EmailService {
 
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
 
-        mailSender.setHost(config.getMailHost());
-        mailSender.setPort(config.getMailPort());
+        if (overrideHost != null && !overrideHost.isBlank()) {
+            // Dev only: every e-mail is captured by the local inbox (Mailpit), never sent for real.
+            mailSender.setHost(overrideHost);
+            mailSender.setPort(overridePort);
+            log.debug("SMTP override active: {}:{}", overrideHost, overridePort);
+        } else {
+            mailSender.setHost(config.getMailHost());
+            mailSender.setPort(config.getMailPort());
+        }
 
         mailSender.setUsername(configService.get("spring.mail.username", ""));
         mailSender.setPassword(configService.get("spring.mail.password", ""));
@@ -63,18 +87,42 @@ public class EmailService {
         return mailSender;
     }
 
+    /**
+     * Delivers a queued e-mail. The body is wrapped by {@link EmailRenderPipeline#renderFinal},
+     * the same path used by the admin preview.
+     *
+     * @param email queued e-mail (subject and body already substituted)
+     * @throws MessagingException when the MIME message cannot be built
+     */
     public void sendEmail(EmailQueue email) throws MessagingException {
+        RenderedEmail rendered = renderPipeline.renderFinal(
+                email.getSubject(), email.getContent(), email.getPreheader(), email.getSignatureId(),
+                email.getRecipient());
+        deliver(email.getRecipient(), rendered);
+    }
+
+    /**
+     * Sends an already rendered e-mail through the configured SMTP server.
+     *
+     * @param recipient destination address
+     * @param rendered  final e-mail (subject, HTML, unsubscribe link)
+     * @throws MessagingException when the MIME message cannot be built
+     */
+    public void deliver(String recipient, RenderedEmail rendered) throws MessagingException {
         JavaMailSender mailSender = createDynamicMailSender();
         EmailConfig emailSettings = emailConfigService.getConfig();
 
-        log.info("Sending email to {} - Subject: {}", PiiMaskingUtil.maskEmail(email.getRecipient()), email.getSubject());
+        log.info("Sending email to {} - Subject: {}", PiiMaskingUtil.maskEmail(recipient), rendered.subject());
 
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
         String senderEmail = emailSettings.getMailSenderAddress();
         String senderName = emailSettings.getMailSenderName();
-        String frontendUrl = configService.requireString("app.frontend-url");
+        if (senderName == null || senderName.isBlank()) {
+            // Nome do remetente padrão = nome da loja (cadastro da empresa).
+            senderName = brand().storeName();
+        }
 
         try {
             helper.setFrom(senderEmail, senderName);
@@ -82,50 +130,11 @@ public class EmailService {
             helper.setFrom(senderEmail);
         }
 
-        helper.setTo(email.getRecipient());
-        helper.setSubject(email.getSubject());
+        helper.setTo(recipient);
+        helper.setSubject(rendered.subject());
+        helper.setText(rendered.html(), true);
 
-        String bodyContent = email.getContent();
-        String signatureHtml = "";
-        String signatureLogoUrl = null;
-        if (email.getSignatureId() != null) {
-            try {
-                var signature = signatureService.findById(email.getSignatureId());
-                if (signature != null) {
-                    signatureHtml = signatureService.generateHtml(signature);
-                    signatureLogoUrl = signature.getLogoUrl();
-                }
-            } catch (Exception exception) {
-            log.warn("Could not load signature {}: {}", email.getSignatureId(), exception.getMessage());
-            }
-        }
-
-        String logoUrl = (signatureLogoUrl != null && !signatureLogoUrl.isBlank())
-                ? signatureLogoUrl
-                : frontendUrl + "/logo.png";
-
-        // Generate tokenized unsubscribe URL
-        String unsubscribeSecret = configService.getString(UNSUBSCRIBE_SECRET_KEY);
-        String unsubscribeToken = UnsubscribeTokenUtil.generateToken(email.getRecipient(), unsubscribeSecret);
-        String unsubscribeLink;
-        if (!unsubscribeToken.isEmpty()) {
-            unsubscribeLink = frontendUrl + "/unsubscribe?token=" + unsubscribeToken
-                    + "&email=" + email.getRecipient();
-        } else {
-            log.warn("Unsubscribe secret not configured ({}). Using basic unsubscribe URL without token.",
-                    UNSUBSCRIBE_SECRET_KEY);
-            unsubscribeLink = frontendUrl + "/unsubscribe";
-        }
-
-        // Extract preheader text from body content
-        String preheaderText = extractPreheader(bodyContent);
-
-        String cardHtml = EmailTemplateRenderer.renderLayout(
-                bodyContent, logoUrl, frontendUrl, unsubscribeLink, signatureHtml, preheaderText);
-
-        helper.setText(cardHtml, true);
-
-        message.addHeader("List-Unsubscribe", "<" + unsubscribeLink + ">");
+        message.addHeader("List-Unsubscribe", "<" + rendered.unsubscribeLink() + ">");
         message.addHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
 
         try {
@@ -137,26 +146,22 @@ public class EmailService {
     }
 
     /**
-     * Extracts a preview text from HTML body content for use as email preheader.
-     * Strips HTML tags, normalizes whitespace, and truncates to PREHEADER_MAX_LENGTH.
+     * Recebe a identidade da loja (cadastro da empresa). Opcional: sem ela, usa os
+     * valores padrão.
      *
-     * @param htmlContent raw HTML content (may be null)
-     * @return clean plain-text preview, or empty string
+     * @param brandIdentityService identidade da loja
      */
-    private static String extractPreheader(final String htmlContent) {
-        if (htmlContent == null || htmlContent.isBlank()) {
-            return "";
-        }
-        String text = htmlContent
-                .replaceAll("<[^>]*>", " ")
-                .replaceAll("&[a-zA-Z]+;", " ")
-                .replaceAll("\\s+", " ")
-                .trim();
-        if (text.isEmpty()) {
-            return "";
-        }
-        return text.length() <= PREHEADER_MAX_LENGTH
-                ? text
-                : text.substring(0, PREHEADER_MAX_LENGTH) + "\u2026";
+    @Autowired(required = false)
+    public void setBrandIdentityService(BrandIdentityService brandIdentityService) {
+        this.brandIdentityService = brandIdentityService;
+    }
+
+    /**
+     * Identidade atual da loja.
+     *
+     * @return identidade (padrão quando o serviço não está disponível)
+     */
+    private BrandIdentity brand() {
+        return BrandIdentityService.currentOrDefault(brandIdentityService);
     }
 }

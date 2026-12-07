@@ -16,7 +16,8 @@ import { formatCurrency, formatPercent } from '../../utils/currency';
 interface FinanceSummarySectionProps {
   summary: FinanceSummary;
   showPeriodSnapshots?: boolean;
-  onConfigureSiteMargin?: () => void;
+  /** Abre a aba "Custos dos produtos" a partir do aviso de vendas sem custo. */
+  onOpenProductCosts?: () => void;
 }
 
 /**
@@ -59,7 +60,7 @@ function formatShortDate(isoDate: string): string {
 export function FinanceSummarySection({
   summary,
   showPeriodSnapshots = false,
-  onConfigureSiteMargin
+  onOpenProductCosts
 }: FinanceSummarySectionProps) {
   const { periodTotals, previousPeriodTotals, today, month, dailySeries, origins, topProducts } = summary;
 
@@ -86,7 +87,7 @@ export function FinanceSummarySection({
   return (
     <div className="space-y-6">
       {/* Alertas operacionais */}
-      {!summary.siteMarginConfigured && (
+      {periodTotals.salesWithoutCost > 0 && (
         <div
           role="status"
           className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -94,17 +95,21 @@ export function FinanceSummarySection({
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
             <p className="text-sm text-amber-900">
-              <strong>Margem do site não configurada.</strong> As vendas pagas da loja entram no VGV total, mas com
-              lucro estimado de R$ 0,00 até definir a margem padrão.
+              <strong>
+                {periodTotals.salesWithoutCost}{' '}
+                {periodTotals.salesWithoutCost === 1 ? 'venda sem custo' : 'vendas sem custo'}
+              </strong>{' '}
+              ({formatCurrency(periodTotals.grossWithoutCost)} de VGV) ficaram fora do lucro e da margem. Informe o
+              custo dos produtos para o lucro ficar completo.
             </p>
           </div>
-          {onConfigureSiteMargin && (
+          {onOpenProductCosts && (
             <button
               type="button"
-              onClick={onConfigureSiteMargin}
+              onClick={onOpenProductCosts}
               className="min-h-[44px] shrink-0 rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100"
             >
-              Configurar margem
+              Informar custos
             </button>
           )}
         </div>
@@ -120,7 +125,7 @@ export function FinanceSummarySection({
             {hasNegativeResult && (
               <p>
                 <strong>Resultado negativo no período:</strong> as despesas ({formatCurrency(periodTotals.expenses)})
-                superaram o lucro estimado ({formatCurrency(periodTotals.profitManual + periodTotals.profitSite)}).
+                superaram o lucro ({formatCurrency(periodTotals.profitManual + periodTotals.profitSite)}).
               </p>
             )}
             {hasHighExpenseSpike && (
@@ -217,7 +222,7 @@ export function FinanceSummarySection({
             {formatCurrency(periodTotals.result)}
           </p>
           <p className="mt-1 text-xs text-gray-500">
-            Lucro est.: {formatCurrency(periodTotals.profitManual + periodTotals.profitSite)}
+            Lucro: {formatCurrency(periodTotals.profitManual + periodTotals.profitSite)}
           </p>
           {resultVariation && (
             <p className={`mt-1 text-xs font-medium ${resultVariation.positive ? 'text-emerald-600' : 'text-red-600'}`}>
@@ -246,7 +251,7 @@ export function FinanceSummarySection({
 
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-500">Margem média</span>
+            <span className="text-sm font-medium text-gray-500">Margem realizada</span>
             <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-50 text-purple-600">
               <Percent className="h-5 w-5" />
             </span>
@@ -255,9 +260,9 @@ export function FinanceSummarySection({
             {formatPercent(periodTotals.averageMargin * 100)}
           </p>
           <p className="mt-1 text-xs text-gray-500">
-            {summary.siteMarginConfigured && summary.siteMarginPercent !== null
-              ? `Margem do site: ${formatPercent(summary.siteMarginPercent * 100)}`
-              : 'Margem do site não informada'}
+            {periodTotals.salesWithoutCost > 0
+              ? `Lucro ÷ VGV das vendas com custo (${periodTotals.salesWithoutCost} sem custo)`
+              : 'Lucro ÷ VGV das vendas'}
           </p>
         </div>
       </div>

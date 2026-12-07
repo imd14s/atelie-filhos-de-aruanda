@@ -29,13 +29,14 @@ import com.atelie.ecommerce.domain.finance.model.PricingSettings;
  * @param context            taxas da empresa aplicadas no cálculo
  * @param channelSuggestions sugestão de preço para cada canal de venda ativo
  * @param updatedAt          última atualização (nula em simulações)
+ * @param linkedProducts     produtos do catálogo cujo custo vem desta ficha
  */
 public record PricingRecipeResponse(UUID id, String name, UUID productVariantId, BigDecimal marginPercent,
 		BigDecimal laborCost, BigDecimal fixedCost, BigDecimal packagingCost, String notes,
 		List<PricingRecipeItemResponse> items, BigDecimal suppliesCost, BigDecimal productionCostTotal,
 		BigDecimal siteCost, BigDecimal variableRateTotal, BigDecimal suggestedPrice, BigDecimal profit,
 		PricingContextResponse context, List<ChannelPriceSuggestionResponse> channelSuggestions,
-		OffsetDateTime updatedAt) {
+		OffsetDateTime updatedAt, long linkedProducts) {
 
 	/**
 	 * Converte o modelo de domínio calculado para o DTO de resposta.
@@ -44,10 +45,11 @@ public record PricingRecipeResponse(UUID id, String name, UUID productVariantId,
 	 * @param settings          taxas da empresa vigentes
 	 * @param variableRateTotal soma das taxas aplicadas no cálculo
 	 * @param profit            lucro desejado em reais preservado nos canais
+	 * @param linkedProducts    produtos do catálogo ligados à ficha
 	 * @return resposta pronta para serialização
 	 */
 	public static PricingRecipeResponse from(PricingRecipe recipe, PricingSettings settings,
-			BigDecimal variableRateTotal, BigDecimal profit) {
+			BigDecimal variableRateTotal, BigDecimal profit, long linkedProducts) {
 		List<PricingRecipeItemResponse> itemResponses = recipe.items().stream()
 				.map(PricingRecipeItemResponse::from)
 				.toList();
@@ -58,6 +60,6 @@ public record PricingRecipeResponse(UUID id, String name, UUID productVariantId,
 				recipe.marginPercent(), recipe.laborCost(), recipe.fixedCost(), recipe.packagingCost(),
 				recipe.notes(), itemResponses, recipe.suppliesCost(), recipe.productionCostTotal(),
 				settings.siteCost(), variableRateTotal, recipe.suggestedPrice(), profit,
-				PricingContextResponse.from(settings), suggestionResponses, recipe.updatedAt());
+				PricingContextResponse.from(settings), suggestionResponses, recipe.updatedAt(), linkedProducts);
 	}
 }

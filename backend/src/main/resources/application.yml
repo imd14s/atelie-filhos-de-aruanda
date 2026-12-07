@@ -89,7 +89,6 @@ app:
       password: ${ADMIN_PASSWORD}
       
   urls:
-    frontend: ${FRONTEND_URL}
     api: ${BACKEND_URL}
     allowed-mime-types: image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime
     max-size-mb: 50
@@ -139,8 +138,6 @@ app:
   melhorenvio:
     api-key: ${MELHORENVIO_API_KEY:}
     mode: ${MELHORENVIO_MODE}
-    seller-name: "Ateliê Filhos de Aruanda"
-    seller-email: "mundodearuanda@gmail.com"
     seller-cep: "03613-130"
 
 # Mercado Pago API URL (Required by Driver) — fonte: .env (sem fallback)

@@ -83,7 +83,7 @@ const CookiePolicyPage: React.FC = () => {
   return (
     <div className="w-full bg-[var(--branco-off-white)] pt-12 pb-24 font-lato text-[var(--azul-profundo)]">
       <SEO
-        title="Política de Cookies | Ateliê Filhos de Aruanda"
+        title="Política de Cookies"
         description="O que são cookies, quais categorias usamos e como gerenciar suas preferências, conforme a LGPD."
       />
 

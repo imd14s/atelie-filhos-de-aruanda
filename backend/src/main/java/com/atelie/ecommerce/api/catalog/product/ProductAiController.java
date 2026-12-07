@@ -15,6 +15,7 @@ import com.atelie.ecommerce.application.dto.catalog.product.AiGeneratedContentRe
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.application.service.ai.VertexProductContentService;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
+import com.atelie.ecommerce.application.service.company.BrandIdentityService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 
@@ -31,6 +32,7 @@ public class ProductAiController {
 	private final AiContentService aiService;
 	private final ProductService productService;
 	private final VertexProductContentService vertexProductContentService;
+	private final BrandIdentityService brandIdentityService;
 
 	/**
 	 * Gera/melhora título e descrição via Vertex AI a partir da imagem de capa (base64),
@@ -48,7 +50,7 @@ public class ProductAiController {
 	public ResponseEntity<AiDescriptionResponse> generateDescription(@PathVariable UUID id) {
 		Product product = productService.findById(id);
 
-		String context = "Produto do Ateliê Filhos de Aruanda";
+		String context = "Produto do " + brandIdentityService.current().storeName();
 		String description = aiService.generateDescription(product.getTitle(), context);
 
 		return ResponseEntity.ok(new AiDescriptionResponse(description));

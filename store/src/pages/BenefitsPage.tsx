@@ -45,7 +45,7 @@ const BenefitsPage: React.FC = () => {
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
             <SEO 
-                title="Cupons e Benefícios | Ateliê Filhos de Aruanda" 
+                title="Cupons e Benefícios" 
                 description="Aproveite seus descontos exclusivos e benefícios de membro do Ateliê Filhos de Aruanda."
                 noIndex={true}
             />

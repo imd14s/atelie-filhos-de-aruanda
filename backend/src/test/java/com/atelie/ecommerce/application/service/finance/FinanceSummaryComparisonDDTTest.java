@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -18,14 +17,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.atelie.ecommerce.domain.finance.gateway.ExpenseGateway;
-import com.atelie.ecommerce.domain.finance.gateway.FinanceSettingsGateway;
 import com.atelie.ecommerce.domain.finance.gateway.ManualSaleGateway;
+import com.atelie.ecommerce.domain.finance.gateway.ProductCostGateway;
 import com.atelie.ecommerce.domain.finance.gateway.SalesOriginGateway;
 import com.atelie.ecommerce.domain.finance.gateway.SiteSalesGateway;
 import com.atelie.ecommerce.domain.finance.model.Expense;
-import com.atelie.ecommerce.domain.finance.model.FinanceSettings;
 import com.atelie.ecommerce.domain.finance.model.FinanceSummary;
 import com.atelie.ecommerce.domain.finance.model.ManualSale;
+import com.atelie.ecommerce.domain.finance.model.PricingSettings;
+import com.atelie.ecommerce.domain.finance.model.SalePaymentMethod;
 import com.atelie.ecommerce.domain.finance.model.SiteSale;
 
 /**
@@ -41,7 +41,6 @@ class FinanceSummaryComparisonDDTTest {
 		ManualSaleGateway manualSaleGateway = mock(ManualSaleGateway.class);
 		ExpenseGateway expenseGateway = mock(ExpenseGateway.class);
 		SiteSalesGateway siteSalesGateway = mock(SiteSalesGateway.class);
-		FinanceSettingsGateway settingsGateway = mock(FinanceSettingsGateway.class);
 		SalesOriginGateway salesOriginGateway = mock(SalesOriginGateway.class);
 
 		LocalDate today = LocalDate.now(FinanceService.SAO_PAULO_ZONE);
@@ -66,10 +65,11 @@ class FinanceSummaryComparisonDDTTest {
 		when(manualSaleGateway.findByDateBetween(any(), any())).thenReturn(sales);
 		when(siteSalesGateway.findPaidSalesBetween(any(), any())).thenReturn(siteSales);
 		when(expenseGateway.findByDateBetween(any(), any())).thenReturn(expenses);
-		when(settingsGateway.find()).thenReturn(Optional.of(new FinanceSettings(new BigDecimal("0.5000"))));
+		PricingSettingsService pricingSettingsService = mock(PricingSettingsService.class);
+		when(pricingSettingsService.currentSettings()).thenReturn(PricingSettings.defaults());
 
 		FinanceSummaryService summaryService = new FinanceSummaryService(manualSaleGateway, expenseGateway,
-				siteSalesGateway, settingsGateway, salesOriginGateway);
+				siteSalesGateway, salesOriginGateway, pricingSettingsService, mock(ProductCostGateway.class));
 
 		FinanceSummary summary = summaryService.summary(scenario.periodLabel());
 
@@ -85,13 +85,13 @@ class FinanceSummaryComparisonDDTTest {
 	 * @param saleDate data da venda
 	 * @param originId identificador da origem
 	 * @param gross    VGV da venda
-	 * @param profit   lucro estimado
+	 * @param profit   lucro real (venda com custo)
 	 * @return modelo de venda manual
 	 */
 	private static ManualSale saleOn(LocalDate saleDate, UUID originId, BigDecimal gross, BigDecimal profit) {
 		return new ManualSale(UUID.randomUUID(), saleDate, 1, null, "Produto Teste", null, null, null, gross, gross,
-				originId, "FEIRA", new BigDecimal("0.5000"), profit, false, false, null, "tester",
-				saleDate.atStartOfDay());
+				originId, "FEIRA", null, null, false, false, null, "tester", saleDate.atStartOfDay(),
+				gross.subtract(profit), SalePaymentMethod.CASH, null, BigDecimal.ZERO, profit, null);
 	}
 
 	/**
@@ -114,7 +114,7 @@ class FinanceSummaryComparisonDDTTest {
 						new BigDecimal("20.00"),
 						new BigDecimal("80.00"), new BigDecimal("40.00"), new BigDecimal("40.00"),
 						new BigDecimal("10.00"),
-						new BigDecimal("300.00"), new BigDecimal("120.00"), new BigDecimal("50.00")),
+						new BigDecimal("300.00"), new BigDecimal("120.00"), new BigDecimal("30.00")),
 				new ComparisonScenario("C02", "30d", 30,
 						new BigDecimal("150.00"), new BigDecimal("75.00"), new BigDecimal("50.00"),
 						new BigDecimal("30.00"),

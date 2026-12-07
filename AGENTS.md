@@ -45,20 +45,22 @@ banco de dados
 4. Identifique arquivos afetados e riscos
 
 ### Execução (Single-Agent — fluxo padrão)
-1. Trabalhe na branch `dev` (nunca na `main`)
-2. Faça commits atômicos e pequenos
-3. Rode `npm run typecheck` e `npm run lint` após cada mudança
-4. Rode testes impactados
+1. **Operações curtas**: trabalhe direto na branch `dev` (nunca na `main`)
+2. **Operações grandes ou complexas**: crie uma branch própria (worktree) a partir da `dev`
+3. Faça commits atômicos e pequenos
+4. Rode `npm run typecheck` e `npm run lint` após cada mudança
+5. Rode testes impactados
 
 ### Validação Final
-- Rode `pre-push.sh` antes de reportar conclusão
+- Rode `pre-push.sh` **somente quando o usuário solicitar** e **antes de subir para a branch `main` remota** — nunca por iniciativa própria
+- No dia a dia, valide com compilação/typecheck, lint e testes impactados
 - Se houver erros, corrija autonomamente até compilar perfeitamente
 
 ## Regras Estritas
 
 | # | Regra |
 |---|-------|
-| 1 | **Nunca** modifique branches `dev` e `main` diretamente (use worktrees para features) |
+| 1 | **Nunca** modifique a branch `main` diretamente. Operações curtas vão direto na `dev`; grandes ou complexas usam branch própria (worktree) |
 | 2 | **Nunca** modifique testes sem autorização |
 | 3 | **Nunca** modifique o backend sem autorização |
 | 4 | **Nunca** modifique arquivos de config (eslint, checkstyle, pmd, pre-push) |

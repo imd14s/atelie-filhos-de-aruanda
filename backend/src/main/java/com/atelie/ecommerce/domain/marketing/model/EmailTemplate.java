@@ -9,6 +9,8 @@ public class EmailTemplate {
     private String name;
     private String subject;
     private String content;
+    /** Inbox preview text written by the admin (blank = extracted from the body). */
+    private String preheader;
     private UUID signatureId;
     private AutomationType automationType;
     private String automationDescription;
@@ -43,6 +45,8 @@ public class EmailTemplate {
     public void setSubject(String subject) { this.subject = subject; }
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
+    public String getPreheader() { return preheader; }
+    public void setPreheader(String preheader) { this.preheader = preheader; }
     public UUID getSignatureId() { return signatureId; }
     public void setSignatureId(UUID signatureId) { this.signatureId = signatureId; }
     public AutomationType getAutomationType() { return automationType; }
@@ -63,6 +67,7 @@ public class EmailTemplate {
         private String name;
         private String subject;
         private String content;
+        private String preheader;
         private UUID signatureId;
         private AutomationType automationType;
         private String automationDescription;
@@ -75,6 +80,7 @@ public class EmailTemplate {
         public EmailTemplateBuilder title(String title) { this.name = title; return this; }
         public EmailTemplateBuilder subject(String subject) { this.subject = subject; return this; }
         public EmailTemplateBuilder content(String content) { this.content = content; return this; }
+        public EmailTemplateBuilder preheader(String preheader) { this.preheader = preheader; return this; }
         public EmailTemplateBuilder signatureId(UUID signatureId) { this.signatureId = signatureId; return this; }
         public EmailTemplateBuilder automationType(AutomationType automationType) { this.automationType = automationType; return this; }
         public EmailTemplateBuilder automationDescription(String automationDescription) { this.automationDescription = automationDescription; return this; }
@@ -83,7 +89,10 @@ public class EmailTemplate {
         public EmailTemplateBuilder updatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; return this; }
 
         public EmailTemplate build() {
-            return new EmailTemplate(id, name, subject, content, signatureId, automationType, automationDescription, active, createdAt, updatedAt);
+            EmailTemplate template = new EmailTemplate(id, name, subject, content, signatureId, automationType,
+                    automationDescription, active, createdAt, updatedAt);
+            template.setPreheader(preheader);
+            return template;
         }
     }
 }

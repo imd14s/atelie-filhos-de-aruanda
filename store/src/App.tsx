@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect } from "react";
+import { CompanyProvider } from './context/CompanyContext';
 import { authService } from "./services/authService";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Header from "./components/Header";
@@ -206,6 +207,7 @@ function App() {
 
   return (
     <Router>
+      <CompanyProvider>
       <PaymentProvider>
         <InstallmentRateProvider>
           <FavoritesProvider>
@@ -215,6 +217,7 @@ function App() {
           </FavoritesProvider>
         </InstallmentRateProvider>
       </PaymentProvider>
+      </CompanyProvider>
     </Router>
   );
 }

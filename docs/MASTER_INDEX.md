@@ -155,7 +155,12 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 ### 🧾 Fiscal & Invoice
 - **Arquivo:** `spec/fiscal-invoice.md`
 - **Domínio:** Fiscal
-- **Descrição:** Emissão de notas fiscais, gestão de integrações fiscais (Tiny, Bling, ENotas)
+- **Descrição:** Emissão de NF-e (modelo 55) direto na Sefaz com certificado A1 — automática ou manual, a partir de pedidos e vendas manuais
+
+### 🏢 Dados da Empresa (cadastro único)
+- **Arquivo:** `spec/company-profile.md`
+- **Domínio:** Company
+- **Descrição:** Razão social, CNPJ, IE, endereço, contato, site, logo e redes digitados uma vez em Configurações › Empresa e usados por frete, NF-e, e-mails, loja/SEO, feed do Google Shopping, prompts de IA e validação de links de mídia
 
 ### 🏥 Health & System
 - **Arquivo:** `spec/health.md`
@@ -170,7 +175,7 @@ Cada camada tem propósito distinto. **Não misture.** Detalhe em `./.agents/wor
 ### 💰 Financeiro, Estoque, Precificação, Canais de Venda e Insumos
 - **Arquivo:** `spec/finance.md`
 - **Domínio:** Finance / Operations
-- **Descrição:** Vendas manuais, despesas, VGV somado aos pedidos pagos do site, lucro estimado, resultado, estoque híbrido, fichas de precificação com custo de produção, taxas da empresa, canais de venda e insumos em uma página com abas
+- **Descrição:** Vendas manuais, despesas, VGV somado aos pedidos pagos do site, lucro real (preço − custo − taxas) e margem realizada, custo dos produtos do catálogo (produção ou revenda) com histórico, resultado, estoque híbrido, fichas de precificação com custo de produção, taxas da empresa, canais de venda e insumos em uma página com abas
 - **Docs específicas:** `backend/docs/finance.md`, `dashboard/docs/finance.md`
 
 ### 📧 Marketing & Email

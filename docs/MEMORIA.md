@@ -4,6 +4,149 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Feature - Texto de prévia (preheader) editável nos e-mails (2026-12-07)
+
+**Problema Identificado:** O admin não conseguia escrever o texto que aparece abaixo do assunto na caixa de entrada. A prévia "Como aparece na caixa de entrada" mostrava "Olá, Maria Silva! Obrigado por se cadastrar…", copiado do corpo, sem campo para editar.
+
+**Causa Raiz:** O preheader era sempre gerado por `EmailRenderPipeline.extractPreheader(body)` (120 primeiros caracteres do corpo); não existia campo nos modelos, campanhas nem na fila.
+
+**Correção:** Campo opcional `preheader` em modelos, campanhas e fila (V25), aceitando variáveis como o assunto; vazio mantém o texto automático. Pipeline ganhou sobrecargas com o preheader (as assinaturas antigas continuam, delegando com `null`), e o bloco oculto recebe espaçadores `&zwnj;&nbsp;` para o corpo não vazar na prévia. Painel: `EmailPreheaderField` abaixo do assunto nos editores de modelo e campanha (inclusive a página antiga `/marketing/campaigns`, que apagaria o texto ao editar), prévia ao vivo.
+
+**Validação:** 694 testes de e-mail/marketing/arquitetura verdes sem alterar nenhum teste existente; testes novos de montagem, fluxo modelo→fila→envio e API; V25 conferida no PostgreSQL local em transação desfeita; painel com tipos, lint e testes limpos.
+
+**Lição:** Ao acrescentar um campo editável que o PUT grava "como veio", todo lugar que reenvia o objeto inteiro (ex.: associar modelo a gatilho, páginas antigas) precisa carregar o campo, senão apaga o valor salvo. Para não quebrar testes que fazem stub de métodos com assinatura fixa, prefira sobrecargas e só use o caminho novo quando o valor existir.
+
+---
+
+## Decisão - Lucro real no Financeiro: margem é resultado, não entrada (2026-12-07)
+
+**Problema Identificado:** O Financeiro calculava o lucro como **VGV × margem informada** (vendas manuais com 50% fixo e site com "margem do site" 50%). Uma vela de custo R$ 7,21 vendida a R$ 25 em dinheiro aparecia com lucro de R$ 12,50 (50%) e vendida a R$ 15 no cartão com R$ 7,50 (50%) — a margem não variava com o preço praticado, então o lucro mostrado não existia.
+
+**Causa Raiz:** Erro de conceito: a margem desejada da ficha (markup divisor, usada para **sugerir** o preço) foi reaproveitada como entrada do lucro. Pela margem de contribuição, o lucro é **preço − custo do produto − custos variáveis da venda** e a margem é o resultado (lucro ÷ preço). Além disso, nenhum produto do catálogo tinha custo ligado.
+
+**Correção:**
+- `SaleProfitCalculator` (domínio puro) aplica a fórmula única para venda manual e pedido do site.
+- Custo por variante em `product_costs` (histórico; produção pela ficha ou revenda pela compra), sem tocar no preço do produto nem na loja; a ficha salva gera nova linha para as variantes ligadas.
+- Venda manual pede custo (pré-preenchido, editável) e forma de pagamento (taxa só em PIX/cartão); origem pode ter canal com taxas.
+- Pedido do site usa itens − desconto e o custo vigente na data do pedido.
+- Venda sem custo vira "custo não informado": fora do lucro e da margem, contada em "vendas sem custo". Margem do site deixou de existir no cálculo (coluna/endpoint mantidos como legado).
+- Migração `V24__product_costs_and_real_profit.sql`.
+
+**Validação:** DDT do calculador (VELA MENINA: dinheiro R$ 25 → 15,79 / 63,16%; cartão R$ 15 → 5,84 / 38,93%; canal 15% + R$ 1,50 por unidade; prejuízo), serviço de custo, venda manual, resumo e integração dos endpoints e do lucro do site ponta a ponta; suíte completa do backend verde; migração conferida no PostgreSQL local em transação desfeita.
+
+**Lição:** Margem desejada e margem realizada são coisas diferentes: a primeira **gera** o preço sugerido, a segunda **resulta** do preço praticado. Lucro nunca deve ser "faturamento × porcentagem fixa". Testes de integração do backend usam o esquema do Hibernate (H2), então a migração Flyway precisa ser validada à parte no PostgreSQL; e consultas nativas que retornam UUID quebram no H2 — prefira JPQL.
+
+**Ponto aberto (contador):** a ficha inclui "custo fixo rateado" por unidade; se as despesas do Financeiro também lançarem esses custos fixos (aluguel, luz), o Resultado desconta duas vezes.
+
+---
+
+## Fix - Filtros da Auditoria retornavam 500 e lista sem rolagem infinita (2026-12-05)
+
+### Problema Identificado
+Na página Configurações → Auditoria, nenhum filtro funcionava (ação, período, recurso, usuário) e a lista
+mostrava só os 20 primeiros logs, sem carregar mais ao rolar.
+
+### Causa Raiz
+- **Filtros:** `JpaAuditLogRepository.findByFilters` usava JPQL com parâmetros opcionais
+  (`:resource IS NULL OR LOWER(...) LIKE LOWER(CONCAT('%', :resource, '%'))`). Com qualquer filtro preenchido a
+  consulta especializada era usada e os filtros textuais vazios iam como NULL; o PostgreSQL tipava esse NULL
+  como `bytea` → `function lower(bytea) does not exist` → **500**. O painel engolia o erro e mantinha a lista
+  antiga, parecendo que o filtro "não fazia nada". Os testes usam H2, que aceita NULL sem tipo — por isso o
+  bug passou.
+- **Rolagem:** a página chamava a API uma única vez (página 0, 20 itens) e nunca pedia as seguintes.
+
+### Correção
+- Backend: `AuditLogSpecification` (Criteria API) adiciona só os filtros informados; repositório passou a
+  `JpaSpecificationExecutor`; query JPQL removida.
+- Dashboard: `AuditLogPage` com paginação (padrão de `ProductsPage`): carrega a próxima página ao rolar,
+  botão "Carregar mais logs", cabeçalho fixo, reinício da página 0 a cada filtro, descarte de respostas de
+  filtros antigos e aviso visível quando a API falha. `AuditService.getAll` aceita `page`/`size` opcionais
+  (contrato anterior preservado).
+- Testes: `AuditFilterPostgresIntegrationDDTTest` (11 cenários em PostgreSQL real via Testcontainers) e
+  `AuditLogPage.pagination.test.tsx` (5 cenários).
+- `src/test/resources/docker-java.properties` com `api.version=1.44`: o Testcontainers 1.20.4 pedia API 1.32 e o
+  Docker Engine 29 exige ≥ 1.44 (a chave `docker.api.version` em `testcontainers.properties` não é lida nessa versão).
+
+### Validação
+- Postgres (Testcontainers): 11 erros `lower(bytea)` antes → 11/11 depois.
+- Testes de auditoria/arquitetura do backend verdes; dashboard 10/10, typecheck e lint limpos.
+- Backend local reconstruído: todos os filtros via API retornam 200 com o recorte correto.
+
+### Lição
+**Parâmetro opcional em JPQL + PostgreSQL = armadilha.** Para filtros opcionais, use Specification/Criteria
+e inclua só o que foi informado. Consultas com filtros dinâmicos precisam de teste em PostgreSQL real — H2
+mascara erros de tipagem. E o front nunca deve engolir erro de listagem mantendo dados antigos na tela.
+
+---
+
+## Fix - Venda recusada por "estoque insuficiente" com saldo visível (2026-12-05)
+
+### Problema Identificado
+Em produção, a "Nova venda" de 1 un de uma variante que exibia **12 un** retornou 409
+("Estoque insuficiente"). Em dev não reproduzia.
+
+### Causa Raiz
+Duas contas de estoque divergentes:
+- **Exibição** (painel, loja, modal de venda, validação do checkout): `product_variants.stock`.
+- **Baixa** (`InventoryPersistenceGateway.decrementStockWithValidation`, usada por venda manual
+  **e pedidos da loja**): soma de `inventory_movements`.
+
+"Adicionar variante" (`ProductVariantService.create`), edição de variante (`ProductVariantService.update`)
+e edição de produto (`ProductService.patchVariants`/`updateVariants`) gravavam `stock` **sem movimento**,
+deixando o histórico menor que o saldo. Só o cadastro completo de produto gerava `IN` — por isso o
+dev (seed/cadastro completo) não reproduzia.
+
+Achado extra: a edição de produto fazia `variant.setStock(novo)` **e** `incrementStock(delta)` via JPQL;
+o flush antes do UPDATE somava a diferença duas vezes (12→15 virava 18).
+
+### Correção
+- Baixa trava a variante (`findByIdWithLock`) e valida contra `product_variants.stock`.
+- Novo `InventoryService.recordStockAdjustment` + `InventoryGateway.recordMovement` registram a
+  diferença no histórico sem alterar o saldo; usados na criação/edição de variante e na edição de produto
+  (que passou a gravar o saldo uma única vez, sem increment/decrement JPQL).
+- Migration `V20__reconcile_variant_stock_movements.sql` insere um ajuste por variante divergente
+  (saldo preservado).
+
+### Validação
+- `VariantStockSourceOfTruthIntegrationTest` (8 cenários): 7 falhas antes (incluindo o 409 de prod e o 18
+  em vez de 15), 8/8 depois.
+- Suítes impactadas (inventário, pedidos, checkout, financeiro, variantes, catálogo, estoque/precificação) verdes.
+- Migration executada em transação com ROLLBACK no Postgres local: 1 variante divergente → 0.
+
+### Lição
+**Um único número é o saldo.** Se há coluna de saldo e tabela de histórico, toda escrita no saldo precisa
+gerar histórico, e a validação precisa ler a mesma fonte que a tela mostra. Bug que "não reproduz em dev"
+costuma ser dado criado por um caminho diferente (painel vs. seed) — reproduza pelo mesmo endpoint que o
+usuário usou.
+
+---
+
+## Fix - Prévia de e-mail violava a regra de arquitetura do Marketing (2026-12-05)
+
+### Problema Identificado
+`MarketingArchitectureDDTTest.marketingServicesShouldNotImportApiDtos` falhava (10 violações) na `dev`
+após a entrega da prévia fiel de e-mails (`dffc7a74`). Descoberto no `pre-push.sh` da task seguinte.
+
+### Causa Raiz
+`EmailPreviewService.preview/sendTest` recebiam `application.dto.marketing.EmailPreviewRequest` (formato HTTP).
+A regra proíbe serviços de `application.service.marketing..` dependerem de `application.dto..`. O
+`pre-push.sh` completo não foi rodado no fechamento daquela task.
+
+### Correção
+- Novo record `application.service.marketing.EmailPreviewDraft` (mesmos campos, sem validação HTTP).
+- `EmailPreviewController` valida o `EmailPreviewRequest` e converte com `toDraft` antes de chamar o serviço.
+- Testes ajustados com autorização do usuário: `EmailPreviewServiceDDTTest` (tipo do rascunho) e
+  `EmailPreviewControllerTest` (`any(EmailPreviewDraft.class)`); nenhuma asserção mudou.
+
+### Validação
+`MarketingArchitectureDDTTest`, `EmailPreviewServiceDDTTest`, `EmailPreviewControllerTest`: 19/19.
+
+### Lição
+Serviços de marketing recebem tipos do próprio pacote de serviço (ou domínio); o DTO HTTP para no
+controller. Testes de arquitetura (`*ArchitectureDDTTest`) devem entrar nos testes impactados sempre que uma camada nova é tocada — sem isso, a violação só aparece no `pre-push.sh` (que roda apenas quando solicitado ou antes de subir para a `main`).
+
+---
+
 ## Fix - Datas do Financeiro lidas um dia antes quando a JVM sobe em UTC (2026-12-05)
 
 ### Problema Identificado
@@ -7491,3 +7634,151 @@ permanentemente. Além disso, hooks novos precisam ficar acima de qualquer `retu
 ### Validação
 Store: `BlogCarousel.test.tsx` (6/6), `Carousel.test.tsx` (26/26, incluindo C07–C09) e
 `Home.test.tsx` (12/12); `npm run typecheck` e `npm run lint` limpos.
+
+---
+
+## Fix - Ícones sociais quebrados nos e-mails + escape de placeholders (2026-12-05)
+
+### Problema Identificado
+Clientes recebiam e-mails da loja com os ícones das redes sociais do rodapé quebrados (todos os
+e-mails: pedidos, newsletter, campanhas, alertas da equipe). Auditoria encontrou ainda: dados
+digitados por visitantes inseridos no HTML sem escape, e-mail cru no link de descadastro, campos
+da assinatura sem escape, copyright fixo "© 2026" e `<img src="">` para itens sem foto.
+
+### Causa Raiz
+`EmailTemplateRenderer.buildSocialLinksRow` usava `<img src="data:image/svg+xml;utf8,...">`.
+Gmail, Outlook e Yahoo bloqueiam imagens `data:` e SVG. O teste `SOC01` exigia o data URI, o que
+"travou" o defeito como comportamento esperado. Os glifos também estavam errados (TikTok era uma
+nota musical, Mercado Livre uma sacola).
+
+### Correção
+- PNGs dourados 40×40 em `store/public/images/email/` (gerados com `sharp` a partir de SVG) e
+  `src` absoluto `{frontendUrl}/images/email/<rede>.png`. `SOC01` reescrito (autorizado pelo usuário).
+- `CommunicationService.toBodyValue` escapa valores no corpo; `TRUSTED_HTML_KEYS` = `order_items`.
+- `URLEncoder` no `email` do link de descadastro; assinatura escapada; ano via `Year.now()`;
+  item sem foto exibe espaço vazio.
+
+### Validação
+`EmailRenderingSafetyDDTTest` (ESC01–06, SIG01, LAY01–02) + suíte de e-mail existente.
+
+### Lição
+**E-mail não é navegador.** Nunca usar `data:` URI, SVG, `<link>`/CSS externo como requisito
+visual: imagens devem ser PNG/JPG em URL absoluta pública. Testes que fixam um detalhe de
+implementação (ex.: "contém data:image/svg") podem consolidar bugs — teste o resultado visível
+(URL absoluta de imagem raster). Ícones só aparecem após o **deploy da loja** com os PNGs.
+Todo valor vindo de usuário em HTML de e-mail deve ser escapado por padrão (allowlist de HTML confiável).
+
+---
+
+## Feature - Prévia fiel de e-mails, dados simulados e caixa local Mailpit (2026-12-05)
+
+### Problema Identificado
+O admin não conseguia auditar os modelos de e-mail: ao editar, a prévia mostrava a versão
+**salva**; placeholders apareciam crus (nenhum dado simulado, apesar do texto "dados de exemplo");
+a prévia seguia outro caminho que o envio (sem preheader, sem escape, sem assunto, bug
+`"{{"+key+"}}}"`); não havia visão celular nem envio de teste; em dev o SMTP vinha do banco e
+podia enviar e-mail real.
+
+### Causa Raiz
+Montagem do e-mail duplicada em três lugares (`EmailService.sendEmail`,
+`EmailTemplateService.renderPreview`, `renderDraft`), cada um com regras diferentes. A remoção do
+`MOCK_TEMPLATE_HTML` (2026-07-28) tirou os dados de exemplo sem substituí-los por nada.
+
+### Correção
+- `EmailRenderPipeline`: caminho único (substituição, assinatura/logo, descadastro, preheader,
+  layout) usado pelo envio real e pela prévia.
+- `EmailSampleScenarioCatalog`: cenários por tipo (padrão, pedido grande, rastreio, nome longo,
+  malicioso) com produtos ativos reais.
+- `/api/marketing/email-preview` (`scenarios`, `render`, `send-test` só para o usuário logado, 30s).
+- `EmailPreviewPanel` reescrito: prévia ao vivo, cenário, computador/celular, assunto + preheader,
+  avisos, envio de teste. `backgroundRequest` no axios evita o overlay global na prévia ao vivo.
+- Mailpit em `docker-compose.local.yml` + `app.mail.override.*` no perfil dev.
+- Endpoints de prévia legados mantidos (os testes existentes não foram alterados).
+
+### Validação
+Testes novos: `EmailRenderPipelineDDTTest`, `EmailSampleScenarioCatalogDDTTest` (auditoria de todos
+os tipos × cenários), `EmailPreviewServiceDDTTest`, `EmailPreviewControllerTest`,
+`EmailPreviewPanel.test.tsx`, `loadingMode.test.ts`.
+
+### Lição
+**Prévia só é confiável se usar exatamente o código do envio** — duplicar a montagem gera
+divergência silenciosa. Dados simulados precisam cobrir todos os placeholders e ter um teste que
+audite todos os tipos (novos placeholders quebram o teste em vez de aparecerem crus para o cliente).
+Requisições disparadas enquanto o usuário digita devem usar `backgroundRequest: true`.
+**Ambiente:** o `node_modules` do dashboard instalado pelo Windows traz só o binário
+`@unrs/resolver-binding-win32-x64-msvc`; o Jest 30 então falha no WSL com "Preset ts-jest not
+found". Rode o Jest no mesmo sistema em que o `npm ci` foi feito.
+
+## Feature - Auditoria fiscal e NF-e direto na Sefaz (2026-12-05)
+
+**Problema Identificado:** auditoria mostrou que nenhuma nota fiscal era emitida. Os provedores
+Bling/Tiny/eNotas eram esqueletos ("not implemented"), não havia tela, emissão manual nem
+cancelamento; a chave de API cadastrada era descartada; `invoiceUrl` nunca era gravado e o job de
+retenção o apagava após 30 dias; a spec descrevia funcionalidades inexistentes.
+
+**Causa Raiz:** a arquitetura de provedores foi criada sem implementação nem fonte oficial, e a spec
+foi escrita como se estivesse pronta.
+
+**Correção:** emissão de NF-e modelo 55 direto na Sefaz (empresa MEI + e-CNPJ A1) com a biblioteca
+`com.github.wmixvideo:nfe` 5.1.14. O emissor gratuito da Sefaz-SP (`emissor.asp`) foi descontinuado
+em 2017 e o app Nota Fiscal Fácil não tem API, então a integração direta foi a única opção
+gratuita e automatizável. Detalhes em `docs/spec/fiscal-invoice.md`.
+
+**Validação:** testes de domínio, montagem do XML, serviços, controller e arquitetura; testes legados
+de `InvoiceService`, `FiscalIntegration*` e `OrderService*` passaram sem alteração. Teste real em
+homologação com o certificado ainda pendente.
+
+**Lições:**
+- **Fonte oficial do layout:** o Portal Nacional da NF-e falha na verificação TLS; use o espelho
+  `dfe-portal.svrs.rs.gov.br` (MOC e NTs em PDF). Regras MEI: NT 2024.001 (CRT 4, CSOSN 102) e
+  NT 2026.005 (sem grupo IBSCBS).
+- **Cliente HTTP do Spring:** adicionar o Apache HttpClient 5 ao classpath faz o `RestTemplate` e o
+  `RestClient` trocarem de cliente silenciosamente. Fixe `SimpleClientHttpRequestFactory`
+  explicitamente e sobrescreva as versões (`httpclient5.version`, `httpcore5.version`,
+  `commons-lang3.version`) para o dependency management do Spring Boot não rebaixá-las.
+- **`NFNota.toString()` falha sem a chave de acesso** (atributo `Id` nulo): gere a chave com
+  `NFGeraChave` antes de serializar. Isso também preserva a chave se a comunicação cair.
+- **Emissão dentro do webhook de pagamento:** nunca chame a Sefaz na transação do pagamento; agende
+  com `TransactionSynchronization.afterCommit` em outra thread.
+- **Testes `@WebMvcTest` com `JwtAuthenticationFilter` mockado:** o mock engole a requisição (200
+  vazio). Faça o mock repassar a cadeia (`doAnswer` chamando `chain.doFilter`) e use um
+  `SimpleMeterRegistry` real, pois o `GlobalExceptionHandler` incrementa contadores.
+- **Validação de entrada responde 422** (não 400) neste projeto.
+- **Jest em worktree:** sem `node_modules` próprio, crie um link para o do repositório principal.
+  A suíte completa estoura o tempo em máquina carregada; confirme falhas rodando a suíte isolada.
+
+## Feature - Cadastro único "Dados da Empresa" (2026-12-07)
+
+**Problema Identificado:** CNPJ, IE, endereço e telefone eram digitados duas vezes (Remetente do frete
+e Nota Fiscal) sem sincronia; nome, e-mail, site, logo e WhatsApp se repetiam nas assinaturas e
+configurações de e-mail; cerca de 40 valores (incluindo dois domínios e dois e-mails diferentes)
+estavam fixos no código da loja e do backend.
+
+**Causa Raiz:** cada módulo nasceu com o próprio formulário de dados da empresa e com textos padrão
+copiados no código, sem uma fonte única.
+
+**Correção:** tabela `company_profile` (V22 migra de `fiscal_settings` e `MELHOR_ENVIO_SELLER`; V23
+remove as colunas de empresa da configuração fiscal), tela **Configurações › Empresa**, endpoint
+público só com campos não sensíveis e `BrandIdentityService` com padrões. Frete, NF-e, e-mails, loja,
+SEO, feed do Google Shopping, prompts de IA e validador de mídia passaram a ler o cadastro. Detalhes em
+`docs/spec/company-profile.md`.
+
+**Validação:** testes DDT novos (serviço, controller, feed, prompts, validador de mídia, telas do
+painel); testes existentes com textos fixos passaram **sem alteração** graças ao fallback. Só os
+testes da configuração fiscal (`FiscalSettingsServiceDDTTest`, `FiscalFixtures`,
+`InvoiceSettingsPage.test.tsx`) mudaram, com autorização, porque o emitente saiu de lá.
+
+**Lições:**
+- **Fallback preserva os testes existentes:** campo vazio = valor atual. Assim a migração de textos
+  fixos não exige mexer em testes que são fonte da verdade.
+- **Injeção opcional por setter** (`@Autowired(required = false)`) para dependências novas em
+  serviços cujos testes usam o construtor: não quebra os testes nem a inicialização.
+- **`ConstraintValidator` com dependências:** no Spring, o validador é criado pela fábrica do
+  Spring e recebe injeção; no `Validation.buildDefaultValidatorFactory()` dos testes, não. As
+  dependências precisam ser opcionais.
+- **Melhor Envio exige e-mail no User-Agent** ("nome da aplicação junto a um email de
+  contato/suporte" — docs oficiais, Introdução da API). Não remova o e-mail do cabeçalho.
+- **Domínio permitido por sufixo:** sempre compare `host.equals(domínio) || host.endsWith("." + domínio)`;
+  `endsWith(domínio)` sozinho aceita `fakedominio.com`.
+- **Chaves mortas no yml:** `app.urls.*` não era lido (o código usa `app.frontend-url` e
+  `app.allowed-mime-types`). Confira com grep antes de "unificar" chaves de configuração.

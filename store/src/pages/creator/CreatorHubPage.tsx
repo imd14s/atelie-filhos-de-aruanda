@@ -120,7 +120,7 @@ const handleShare = () => {
 return (
     <>
       <SEO
-        title="Central do Afiliado | Ateliê Filhos de Aruanda"
+        title="Central do Afiliado"
         description="Acompanhe suas vendas, comissões e gerencie seu cupom de afiliado."
         noIndex={true}
       />

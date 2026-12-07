@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Edit2,
+  FileText,
   Plus,
   Search,
   Settings,
@@ -11,9 +12,9 @@ import type {
   Expense,
   FinancePage as FinancePageResult,
   FinancePeriod,
-  FinanceSettings,
   FinanceSummary,
   ManualSale,
+  SalesChannel,
   SalesOrigin
 } from '../../types/finance';
 import { formatCurrency, formatPercent } from '../../utils/currency';
@@ -30,7 +31,8 @@ interface FinanceOverviewTabProps {
   salesPage: FinancePageResult<ManualSale> | null;
   expensesPage: FinancePageResult<Expense> | null;
   origins: SalesOrigin[];
-  settings: FinanceSettings | null;
+  /** Canais com taxas que podem ser ligados às origens. */
+  channels: SalesChannel[];
   originFilter: string;
   onChangeOriginFilter: (originId: string) => void;
   searchFilter: string;
@@ -41,10 +43,13 @@ interface FinanceOverviewTabProps {
   onOpenNewSale: () => void;
   onEditSale: (sale: ManualSale) => void;
   onDeleteSale: (sale: ManualSale) => void;
+  /** Abre a emissão de nota fiscal da venda (opcional). */
+  onEmitInvoice?: (sale: ManualSale) => void;
   onOpenNewExpense: () => void;
   onEditExpense: (expense: Expense) => void;
   onDeleteExpense: (expense: Expense) => void;
-  onSaveSiteMargin: (marginFraction: number | null) => Promise<void>;
+  onLinkOriginChannel: (origin: SalesOrigin, channelId: string | null) => Promise<void>;
+  onOpenProductCosts: () => void;
   onCreateOrigin: (name: string) => Promise<void>;
   onDeleteOrigin: (origin: SalesOrigin) => Promise<void>;
   onSalesPageChange: (pageNumber: number) => void;
@@ -52,6 +57,29 @@ interface FinanceOverviewTabProps {
 }
 
 const DEFAULT_FALLBACK_IMAGE = '/images/default.webp';
+
+/**
+ * Lucro real e margem realizada de uma venda; sem custo mostra o selo
+ * "Custo não informado" (a venda fica fora do lucro).
+ *
+ * @param props venda manual
+ * @returns valor formatado ou selo
+ */
+function SaleProfitValue({ sale }: { sale: ManualSale }) {
+  if (sale.profit === null) {
+    return (
+      <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+        Custo não informado
+      </span>
+    );
+  }
+  return (
+    <span className={`font-semibold ${sale.profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+      {formatCurrency(sale.profit)}
+      {sale.realizedMargin !== null && ` (${formatPercent(sale.realizedMargin * 100)})`}
+    </span>
+  );
+}
 
 /**
  * Formata uma data ISO YYYY-MM-DD para o formato brasileiro DD/MM/AAAA.
@@ -78,7 +106,7 @@ export function FinanceOverviewTab({
   salesPage,
   expensesPage,
   origins,
-  settings,
+  channels,
   originFilter,
   onChangeOriginFilter,
   searchFilter,
@@ -89,56 +117,23 @@ export function FinanceOverviewTab({
   onOpenNewSale,
   onEditSale,
   onDeleteSale,
+  onEmitInvoice,
   onOpenNewExpense,
   onEditExpense,
   onDeleteExpense,
-  onSaveSiteMargin,
+  onLinkOriginChannel,
+  onOpenProductCosts,
   onCreateOrigin,
   onDeleteOrigin,
   onSalesPageChange,
   onExpensesPageChange
 }: FinanceOverviewTabProps) {
   const [showParameters, setShowParameters] = useState(false);
-  const [siteMarginInput, setSiteMarginInput] = useState(
-    settings?.siteMarginPercent !== null && settings?.siteMarginPercent !== undefined
-      ? String(Number((settings.siteMarginPercent * 100).toFixed(2)))
-      : ''
-  );
-  const [savingMargin, setSavingMargin] = useState(false);
   const [newOriginName, setNewOriginName] = useState('');
   const [savingOrigin, setSavingOrigin] = useState(false);
 
   /**
    * Abre o painel de parâmetros sincronizando o valor atual da margem do site.
-   */
-  const openParametersPanel = () => {
-    setSiteMarginInput(
-      settings?.siteMarginPercent !== null && settings?.siteMarginPercent !== undefined
-        ? String(Number((settings.siteMarginPercent * 100).toFixed(2)))
-        : ''
-    );
-    setShowParameters((current) => !current);
-  };
-
-  /**
-   * Converte a entrada percentual da UI em fração e solicita gravação.
-   */
-  const handleMarginSave = async () => {
-    const trimmed = siteMarginInput.trim();
-    const parsed = trimmed.length === 0 ? null : Number.parseFloat(trimmed.replace(',', '.'));
-    if (parsed !== null && (!Number.isFinite(parsed) || parsed < 0 || parsed > 100)) {
-      return;
-    }
-    setSavingMargin(true);
-    try {
-      await onSaveSiteMargin(parsed === null ? null : Number((parsed / 100).toFixed(4)));
-    } finally {
-      setSavingMargin(false);
-    }
-  };
-
-  /**
-   * Solicita criação de um novo canal/origem financeira.
    */
   const handleOriginCreate = async () => {
     const trimmed = newOriginName.trim();
@@ -227,7 +222,7 @@ export function FinanceOverviewTab({
             type="button"
             variant="secondary"
             className="min-h-[44px] w-full sm:w-auto"
-            onClick={openParametersPanel}
+            onClick={() => setShowParameters((current) => !current)}
           >
             <Settings className="h-4 w-4" />
             Parâmetros
@@ -252,44 +247,15 @@ export function FinanceOverviewTab({
         </div>
       </div>
 
-      {/* Painel expansível de margem do site e origens */}
+      {/* Painel expansível de origens (com canal de taxas opcional) */}
       {showParameters && (
-        <div className="grid grid-cols-1 gap-6 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5 lg:grid-cols-2">
-          <div className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
-            <h3 className="text-sm font-bold text-gray-800">Margem estimada das vendas do site</h3>
-            <p className="text-xs text-gray-500">
-              Aplicada automaticamente sobre o faturamento pago do site para estimar o lucro consolidado.
-            </p>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <div className="flex-1">
-                <label htmlFor="site-margin-input" className="mb-1 block text-xs font-medium text-gray-700">
-                  Margem do site (%) — deixe vazio para desativar
-                </label>
-                <input
-                  id="site-margin-input"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step="0.1"
-                  value={siteMarginInput}
-                  onChange={(event) => setSiteMarginInput(event.target.value)}
-                  placeholder="Ex.: 45"
-                  className="min-h-[44px] w-full rounded-lg border border-gray-300 px-3 text-base outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-              <Button
-                type="button"
-                className="min-h-[44px] w-full sm:w-auto"
-                isLoading={savingMargin}
-                onClick={handleMarginSave}
-              >
-                Salvar margem
-              </Button>
-            </div>
-          </div>
-
+        <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5">
           <div className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
             <h3 className="text-sm font-bold text-gray-800">Origens de vendas e despesas</h3>
+            <p className="text-xs text-gray-500">
+              Ligue a origem a um canal de venda para descontar as taxas do canal (ex.: comissão do marketplace) no
+              lucro das vendas manuais.
+            </p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
@@ -308,25 +274,37 @@ export function FinanceOverviewTab({
                 Adicionar origem
               </Button>
             </div>
-            <div className="flex flex-wrap gap-2 pt-1">
+            <ul className="divide-y divide-gray-100 pt-1">
               {origins.map((origin) => (
-                <span
-                  key={origin.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-medium text-gray-700"
-                >
-                  <Tag className="h-3 w-3 text-indigo-500" />
-                  {origin.name}
+                <li key={origin.id} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center">
+                  <span className="inline-flex flex-1 items-center gap-1.5 text-sm font-medium text-gray-800">
+                    <Tag className="h-3.5 w-3.5 text-indigo-500" />
+                    {origin.name}
+                  </span>
+                  <select
+                    value={origin.channelId ?? ''}
+                    onChange={(event) => onLinkOriginChannel(origin, event.target.value || null)}
+                    aria-label={`Canal com taxas da origem ${origin.name}`}
+                    className="min-h-[44px] rounded-lg border border-gray-300 bg-white px-3 text-base outline-none focus:ring-2 focus:ring-indigo-500 sm:w-56"
+                  >
+                    <option value="">Sem taxas de canal</option>
+                    {channels.map((channel) => (
+                      <option key={channel.id} value={channel.id}>
+                        {channel.name}
+                      </option>
+                    ))}
+                  </select>
                   <button
                     type="button"
                     aria-label={`Excluir origem ${origin.name}`}
                     onClick={() => onDeleteOrigin(origin)}
-                    className="ml-1 rounded-full p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                    className="flex h-11 w-11 items-center justify-center self-end rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600 sm:self-auto"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
-                </span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </div>
       )}
@@ -336,7 +314,7 @@ export function FinanceOverviewTab({
         <FinanceSummarySection
           summary={summary}
           showPeriodSnapshots
-          onConfigureSiteMargin={openParametersPanel}
+          onOpenProductCosts={onOpenProductCosts}
         />
       )}
 
@@ -382,6 +360,18 @@ export function FinanceOverviewTab({
                   status={<span className="text-sm font-bold text-gray-900">{formatCurrency(sale.grossValue)}</span>}
                   actions={
                     <>
+                      {onEmitInvoice && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          className="min-h-[44px] flex-1"
+                          onClick={() => onEmitInvoice(sale)}
+                        >
+                          <FileText className="h-4 w-4" />
+                          Nota
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         variant="secondary"
@@ -407,10 +397,7 @@ export function FinanceOverviewTab({
                 >
                   <MobileCardItem label="Quantidade" value={`${sale.quantity} un`} />
                   <MobileCardItem label="Unitário" value={formatCurrency(sale.unitPrice)} />
-                  <MobileCardItem
-                    label="Lucro est."
-                    value={`${formatCurrency(sale.estimatedProfit)} (${formatPercent(sale.marginPercent * 100)})`}
-                  />
+                  <MobileCardItem label="Lucro" value={<SaleProfitValue sale={sale} />} />
                 </MobileCard>
               ))}
             </div>
@@ -425,8 +412,7 @@ export function FinanceOverviewTab({
                     <th className="px-4 py-3">Origem</th>
                     <th className="px-4 py-3 text-right">Qtd</th>
                     <th className="px-4 py-3 text-right">VGV</th>
-                    <th className="px-4 py-3 text-right">Margem</th>
-                    <th className="px-4 py-3 text-right">Lucro est.</th>
+                    <th className="px-4 py-3 text-right">Lucro (margem)</th>
                     <th className="px-4 py-3 text-right">Ações</th>
                   </tr>
                 </thead>
@@ -457,14 +443,22 @@ export function FinanceOverviewTab({
                       <td className="px-4 py-3 text-right font-semibold text-gray-900">
                         {formatCurrency(sale.grossValue)}
                       </td>
-                      <td className="px-4 py-3 text-right text-gray-600">
-                        {formatPercent(sale.marginPercent * 100)}
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold text-emerald-700">
-                        {formatCurrency(sale.estimatedProfit)}
+                      <td className="px-4 py-3 text-right">
+                        <SaleProfitValue sale={sale} />
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1">
+                          {onEmitInvoice && (
+                            <button
+                              type="button"
+                              aria-label={`Emitir nota fiscal da venda ${sale.productTitle}`}
+                              title="Emitir nota fiscal"
+                              onClick={() => onEmitInvoice(sale)}
+                              className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 hover:bg-indigo-50 hover:text-indigo-600"
+                            >
+                              <FileText className="h-4 w-4" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             aria-label={`Editar venda ${sale.productTitle}`}

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { Phone, Mail, Instagram, Video, Youtube, ShoppingBag, Heart, Send, Loader2, X } from 'lucide-react';
 import marketingService from '../services/marketingService';
 import { authService } from '../services/authService';
-import { WHATSAPP_ORDER_PHONE } from '../config/contacts';
+import { useCompany } from '../context/CompanyContext';
+import { companySocialLinks, formatBrazilPhone, formatCompanyDocument, siteHost, type SocialNetwork } from '../services/companyService';
 import { User } from '../types';
 // Ícones de pagamento empacotados pelo Vite (sobem com o bundle; sem depender de /public).
 import visaIcon from '../assets/payments/visa.svg';
@@ -14,7 +15,16 @@ import pixIcon from '../assets/payments/pix.svg';
 import securePurchaseSeal from '../assets/trust/encry.png';
 import safeSeal from '../assets/trust/safe.png';
 
+/** Ícone e rótulo acessível de cada rede social. */
+const SOCIAL_DISPLAY: Record<SocialNetwork, { icon: typeof Instagram; label: string }> = {
+    instagram: { icon: Instagram, label: 'Siga-nos no Instagram' },
+    tiktok: { icon: Video, label: 'Siga-nos no TikTok' },
+    youtube: { icon: Youtube, label: 'Inscreva-se no nosso canal do YouTube' },
+    marketplace: { icon: ShoppingBag, label: 'Visite nossa loja no Mercado Livre' }
+};
+
 const Footer: React.FC = () => {
+    const company = useCompany();
     const currentYear = new Date().getFullYear();
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
@@ -263,17 +273,17 @@ const handleUnsubscribe = async () => {
                                 <li className="flex items-center gap-4">
                                     <Phone size={18} className="text-[var(--dourado-suave)] shrink-0 mt-0.5" />
                                     <a
-                                        href={`https://wa.me/${WHATSAPP_ORDER_PHONE}`}
+                                        href={`https://wa.me/${company.whatsapp}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="hover:text-[var(--dourado-suave)] transition-colors"
                                     >
-                                        (11) 95273-2432
+                                        {formatBrazilPhone(company.whatsapp)}
                                     </a>
                                 </li>
                                 <li className="flex items-center gap-4">
                                     <Mail size={18} className="text-[var(--dourado-suave)] shrink-0" />
-                                    <span>mundodearuanda@gmail.com</span>
+                                    <a href={`mailto:${company.contactEmail}`} className="hover:text-[var(--dourado-suave)] transition-colors break-all">{company.contactEmail}</a>
                                 </li>
                             </ul>
                         </div>
@@ -282,18 +292,14 @@ const handleUnsubscribe = async () => {
                         <div>
                             <p className="font-lato text-[10px] uppercase tracking-widest text-[var(--dourado-suave)] mb-4">REDES SOCIAIS</p>
                             <div className="flex gap-4">
-                                <a href="https://www.instagram.com/atelie_filhosdearuanda/" target="_blank" rel="noopener noreferrer" aria-label="Siga-nos no Instagram" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
-                                    <Instagram size={18} aria-hidden="true" className="group-hover:text-[var(--azul-profundo)]" />
-                                </a>
-                                <a href="https://www.tiktok.com/@atelie_filhos_de_aruanda" target="_blank" rel="noopener noreferrer" aria-label="Siga-nos no TikTok" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
-                                    <Video size={18} aria-hidden="true" className="group-hover:text-[var(--azul-profundo)]" />
-                                </a>
-                                <a href="https://www.youtube.com/@MundodeAruanda" target="_blank" rel="noopener noreferrer" aria-label="Inscreva-se no nosso canal do YouTube" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
-                                    <Youtube size={18} aria-hidden="true" className="group-hover:text-[var(--azul-profundo)]" />
-                                </a>
-                                <a href="https://lista.mercadolivre.com.br/_CustId_53072959" target="_blank" rel="noopener noreferrer" aria-label="Visite nossa loja no Mercado Livre" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
-                                    <ShoppingBag size={18} aria-hidden="true" className="group-hover:text-[var(--azul-profundo)]" />
-                                </a>
+                                {companySocialLinks(company).map(({ network, url }) => {
+                                    const { icon: SocialIcon, label } = SOCIAL_DISPLAY[network];
+                                    return (
+                                        <a key={network} href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
+                                            <SocialIcon size={18} aria-hidden="true" className="group-hover:text-[var(--azul-profundo)]" />
+                                        </a>
+                                    );
+                                })}
                             </div>
                         </div>
                     </div>
@@ -303,7 +309,7 @@ const handleUnsubscribe = async () => {
                 {/* Rodapé Inferior */}
                 <div className="border-t border-[var(--branco-off-white)]/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
                     <p className="font-lato text-[11px] text-[var(--branco-off-white)]/30 tracking-[0.1em] text-center md:text-left">
-                        © {currentYear} ATELIÊ FILHOS DE ARUANDA. CNPJ: 36.720.385/0001-09
+                        © {currentYear} {company.legalName.toUpperCase()}. CNPJ: {formatCompanyDocument(company.companyDocument)}
                     </p>
 
                     <div className="flex items-center gap-1 font-lato text-[10px] text-[var(--branco-off-white)]/30 uppercase tracking-widest">
@@ -315,7 +321,7 @@ const handleUnsubscribe = async () => {
           Hover espelha os selos de pagamento (grayscale → cor, 500ms) SEM opacity-40:
           rebaixar a opacidade derruba o texto do "Selo Seguro" para 3,2:1 (WCAG fail). */}
       <a
-        href="https://transparencyreport.google.com/safe-browsing/search?url=www.mundodearuanda.com.br/"
+        href={`https://transparencyreport.google.com/safe-browsing/search?url=www.${siteHost(company.siteUrl).replace(/^www\./, '')}/`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Ver site no Google Safe Browsing — abre em nova aba"

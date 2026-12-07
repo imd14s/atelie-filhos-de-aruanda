@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import com.atelie.ecommerce.domain.audit.gateway.AuditGateway;
 import com.atelie.ecommerce.domain.audit.model.AuditLog;
+import com.atelie.ecommerce.infrastructure.persistence.audit.AuditLogSpecification;
 import com.atelie.ecommerce.infrastructure.persistence.audit.JpaAuditLogRepository;
 import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEntity;
 
@@ -61,7 +62,9 @@ public class JpaAuditGateway implements AuditGateway {
 				// Ignore invalid action
 			}
 		}
-		return auditLogRepository.findByFilters(auditAction, startDate, endDate, resource, performedBy, pageable)
+		return auditLogRepository
+				.findAll(AuditLogSpecification.withFilters(auditAction, startDate, endDate, resource, performedBy),
+						pageable)
 				.map(this::toDomain);
 	}
 

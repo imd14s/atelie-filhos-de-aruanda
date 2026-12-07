@@ -289,7 +289,7 @@ export const DashboardHome = () => {
                             </div>
                             <FinanceSummarySection
                                 summary={financeSummary}
-                                onConfigureSiteMargin={() => navigate('/financeiro')}
+                                onOpenProductCosts={() => navigate('/financeiro?tab=custos')}
                             />
                         </section>
                     )}

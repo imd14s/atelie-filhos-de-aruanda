@@ -10,6 +10,14 @@ spring:
 
 app:
   frontend-url: http://localhost:5173
+  # Caixa de e-mails local (Mailpit): em dev TODO e-mail vai para http://localhost:8025,
+  # nunca para destinatários reais. Suba com:
+  #   docker compose -f docker-compose.local.yml up -d mailpit
+  # Dentro do compose o backend usa MAIL_OVERRIDE_HOST=mailpit.
+  mail:
+    override:
+      host: ${MAIL_OVERRIDE_HOST:localhost}
+      port: ${MAIL_OVERRIDE_PORT:1025}
 
   max-upload-mb: 50
   allowed-mime-types: image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime

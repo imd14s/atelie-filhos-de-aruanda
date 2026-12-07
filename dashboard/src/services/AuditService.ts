@@ -35,7 +35,8 @@ export const AuditService = {
   /**
    * Busca os logs de auditoria filtrando por ação, recurso, autor e período.
    *
-   * @param params filtros opcionais enviados como query string
+   * @param params filtros opcionais enviados como query string; `page` (índice a partir de 0)
+   *               e `size` controlam a paginação usada pela rolagem infinita
    * @returns lista de logs já ordenada do mais recente para o mais antigo
    */
   getAll: async (params?: {
@@ -45,6 +46,8 @@ export const AuditService = {
     performedBy?: string;
     startDate?: string;
     endDate?: string;
+    page?: number;
+    size?: number;
   }): Promise<AuditLog[]> => {
     try {
       const { data } = await api.get<PaginatedResponse<AuditLog>>('/admin/audit-logs', { params });

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Save, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { api } from '../../api/axios';
+import { CompanyService } from '../../services/CompanyService';
 
 interface AiConfigFormData {
     nomeIa: string;
@@ -14,6 +15,34 @@ interface AiConfigFormData {
     coverPrePrompt: string;
     imageModel: string;
 }
+
+/** Nome usado nos prompts padrão enquanto o cadastro da empresa não tem nome. */
+const DEFAULT_STORE_NAME = 'Ateliê Filhos de Aruanda';
+
+/**
+ * Monta os prompts padrão de blog e capa com o nome da loja.
+ *
+ * @param storeName nome da loja
+ * @returns prompts padrão de blog e de capa
+ */
+const buildDefaultPrompts = (storeName: string): Pick<AiConfigFormData, 'blogPrePrompt' | 'coverPrePrompt'> => ({
+    blogPrePrompt: `Você é um redator do ${storeName}, especializado em Umbanda e Candomblé. A partir do título, escreva um título otimizado (SEO) e um artigo completo, com tom respeitoso e acolhedor. Retorne apenas JSON com as chaves "title" e "content".`,
+    coverPrePrompt: `Crie uma imagem de capa elegante e respeitosa para um artigo de blog do ${storeName} (Umbanda e Candomblé), sem texto sobreposto.`
+});
+
+/**
+ * Lê o nome da loja no cadastro da empresa (nome fantasia, depois razão social).
+ *
+ * @returns nome cadastrado ou o nome padrão quando vazio ou indisponível
+ */
+const loadStoreName = async (): Promise<string> => {
+    try {
+        const profile = await CompanyService.getProfile();
+        return profile.tradeName?.trim() || profile.legalName?.trim() || DEFAULT_STORE_NAME;
+    } catch {
+        return DEFAULT_STORE_NAME;
+    }
+};
 
 export function AiConfigPage() {
     const [isLoading, setIsLoading] = useState(false);
@@ -30,14 +59,15 @@ export function AiConfigPage() {
         location: 'us-central1',
         model: 'gemini-1.5-flash-002',
         serviceAccountJson: '',
-        blogPrePrompt: 'Você é um redator do Ateliê Filhos de Aruanda, especializado em Umbanda e Candomblé. A partir do título, escreva um título otimizado (SEO) e um artigo completo, com tom respeitoso e acolhedor. Retorne apenas JSON com as chaves "title" e "content".',
-        coverPrePrompt: 'Crie uma imagem de capa elegante e respeitosa para um artigo de blog do Ateliê Filhos de Aruanda (Umbanda e Candomblé), sem texto sobreposto.',
+        ...buildDefaultPrompts(DEFAULT_STORE_NAME),
         imageModel: 'imagen-3.0-generate-002'
     });
 
     const loadConfig = useCallback(async () => {
         try {
             setIsLoading(true);
+            const storeDefaults = buildDefaultPrompts(await loadStoreName());
+            setFormData(prev => ({ ...prev, ...storeDefaults }));
             const { data } = await api.get('/configs/ai');
             const geminiConfig = Array.isArray(data) ? data.find((config: { nomeIa?: string }) => config.nomeIa === 'Gemini') : undefined;
 

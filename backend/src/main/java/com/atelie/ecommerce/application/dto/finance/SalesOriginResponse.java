@@ -10,8 +10,9 @@ import com.atelie.ecommerce.domain.finance.model.SalesOrigin;
  * @param id     identificador da origem
  * @param name   nome do canal
  * @param active indica se está disponível para novos lançamentos
+ * @param channelId canal de venda com taxas ligado (opcional)
  */
-public record SalesOriginResponse(UUID id, String name, boolean active) {
+public record SalesOriginResponse(UUID id, String name, boolean active, UUID channelId) {
 
 	/**
 	 * Converte o modelo de domínio para a resposta da API.
@@ -20,6 +21,6 @@ public record SalesOriginResponse(UUID id, String name, boolean active) {
 	 * @return resposta pronta para serialização
 	 */
 	public static SalesOriginResponse from(SalesOrigin origin) {
-		return new SalesOriginResponse(origin.id(), origin.name(), origin.active());
+		return new SalesOriginResponse(origin.id(), origin.name(), origin.active(), origin.channelId());
 	}
 }

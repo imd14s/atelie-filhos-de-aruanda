@@ -204,6 +204,7 @@ export function PricingTab({
                   <MobileCardItem label="Custo de produção" value={formatCurrency(recipe.productionCostTotal)} />
                   <MobileCardItem label="Margem" value={formatPercent(recipe.marginPercent * 100)} />
                   <MobileCardItem label="Lucro em reais" value={formatCurrency(recipe.profit)} />
+                  <MobileCardItem label="Produtos ligados" value={recipe.linkedProducts ?? 0} />
                 </MobileCard>
               ))}
             </div>
@@ -234,6 +235,7 @@ export function PricingTab({
                         </button>
                         <p className="text-xs text-gray-500">
                           {recipe.items.length} insumo(s)
+                          {` • usada em ${recipe.linkedProducts ?? 0} produto(s)`}
                           {recipe.notes ? ` • ${recipe.notes}` : ''}
                         </p>
                       </td>

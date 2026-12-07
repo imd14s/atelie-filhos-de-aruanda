@@ -6,11 +6,14 @@ import java.util.Map;
 
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.client.RestClient;
 
+import com.atelie.ecommerce.application.service.company.BrandIdentityService;
 import com.atelie.ecommerce.application.service.config.AiConfigService;
 import com.atelie.ecommerce.domain.config.model.AiConfig;
 import com.atelie.ecommerce.domain.exception.BusinessException;
@@ -40,7 +43,8 @@ public class VertexBlogContentService {
 	private final AiConfigService aiConfigService;
 	private final VertexCredentialProvider credentialProvider;
 	private final ObjectMapper objectMapper;
-	private final RestClient restClient = RestClient.create();
+	private BrandIdentityService brandIdentityService;
+	private final RestClient restClient = RestClient.builder().requestFactory(new SimpleClientHttpRequestFactory()).build();
 
 	public VertexBlogContentService(AiConfigService aiConfigService, VertexCredentialProvider credentialProvider,
 			ObjectMapper objectMapper) {
@@ -133,7 +137,7 @@ public class VertexBlogContentService {
 	 */
 	String buildPrompt(String blogPrePrompt, String title, String content, String extra) {
 		String template = (blogPrePrompt == null || blogPrePrompt.isBlank())
-				? "Você é um redator do Ateliê Filhos de Aruanda, especializado em Umbanda e Candomblé. A partir do"
+				? "Você é um redator do " + storeName() + ", especializado em Umbanda e Candomblé. A partir do"
 						+ " título, escreva um título otimizado (SEO) e um artigo de blog completo, com tom respeitoso,"
 						+ " acolhedor e fiel aos fundamentos litúrgicos."
 				: blogPrePrompt;
@@ -264,5 +268,25 @@ public class VertexBlogContentService {
 
 	private boolean isBlank(String value) {
 		return value == null || value.isBlank();
+	}
+
+	/**
+	 * Recebe a identidade da loja (cadastro da empresa). Opcional: sem ela, os
+	 * prompts padrão usam o nome padrão da loja.
+	 *
+	 * @param brandIdentityService identidade da loja
+	 */
+	@Autowired(required = false)
+	public void setBrandIdentityService(BrandIdentityService brandIdentityService) {
+		this.brandIdentityService = brandIdentityService;
+	}
+
+	/**
+	 * Nome da loja usado no prompt padrão.
+	 *
+	 * @return nome cadastrado na empresa ou o nome padrão
+	 */
+	private String storeName() {
+		return BrandIdentityService.currentOrDefault(brandIdentityService).storeName();
 	}
 }

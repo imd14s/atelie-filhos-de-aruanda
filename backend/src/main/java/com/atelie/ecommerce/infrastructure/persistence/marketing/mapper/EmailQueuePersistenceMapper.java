@@ -19,7 +19,7 @@ public class EmailQueuePersistenceMapper {
         if (entity == null)
             return null;
         return EmailQueue.builder().id(entity.getId()).recipient(entity.getRecipient()).subject(entity.getSubject())
-                .content(entity.getContent()).priority(entity.getPriority()).status(entity.getStatus())
+                .content(entity.getContent()).preheader(entity.getPreheader()).priority(entity.getPriority()).status(entity.getStatus())
                 .type(entity.getType()).scheduledAt(entity.getScheduledAt()).sentAt(entity.getSentAt())
                 .lastAttemptAt(entity.getLastAttemptAt()).retryCount(entity.getRetryCount())
                 .lastError(entity.getLastError()).campaignId(entity.getCampaignId())
@@ -30,7 +30,8 @@ public class EmailQueuePersistenceMapper {
         if (domain == null)
             return null;
         return EmailQueueEntity.builder().id(domain.getId()).recipient(domain.getRecipient())
-                .subject(domain.getSubject()).content(domain.getContent()).priority(domain.getPriority())
+                .subject(domain.getSubject()).content(domain.getContent()).preheader(domain.getPreheader())
+                .priority(domain.getPriority())
                 .status(domain.getStatus()).type(domain.getType()).scheduledAt(domain.getScheduledAt())
                 .sentAt(domain.getSentAt()).lastAttemptAt(domain.getLastAttemptAt()).retryCount(domain.getRetryCount())
                 .lastError(domain.getLastError()).campaignId(domain.getCampaignId())

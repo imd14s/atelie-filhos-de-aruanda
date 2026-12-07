@@ -28,16 +28,79 @@ import java.util.UUID;
  * @param grossValue      valor bruto da venda (quantidade x preço unitário)
  * @param originId        origem/canal da venda
  * @param originName      nome da origem (preenchido nas leituras)
- * @param marginPercent   margem estimada em fração (0.5 = 50%)
- * @param estimatedProfit lucro estimado já arredondado
+ * @param marginPercent   margem estimada antiga em fração (legado, só vendas anteriores ao lucro real)
+ * @param estimatedProfit lucro estimado antigo (legado)
  * @param affectsStock    indica se a venda deve baixar o estoque da variante
  * @param stockApplied    indica se a baixa de estoque já foi efetivada
  * @param notes           observações livres
  * @param createdBy       identificador do usuário que lançou a venda
  * @param createdAt       instante do lançamento
+ * @param unitCost        custo unitário do produto no momento da venda (nulo = custo não informado)
+ * @param paymentMethod   forma de pagamento (define a taxa de pagamento)
+ * @param rates           taxas congeladas no momento da venda
+ * @param variableCosts   custos variáveis da venda (impostos, perda, pagamento, canal)
+ * @param profit          lucro real (receita − custo − custos variáveis); nulo sem custo
+ * @param realizedMargin  margem realizada (lucro ÷ receita); nula sem custo
  */
 public record ManualSale(UUID id, LocalDate saleDate, Integer quantity, UUID variantId, String productTitle,
 		String productSku, String variantLabel, String productImageUrl, BigDecimal unitPrice, BigDecimal grossValue,
 		UUID originId, String originName, BigDecimal marginPercent, BigDecimal estimatedProfit, boolean affectsStock,
-		boolean stockApplied, String notes, String createdBy, LocalDateTime createdAt) {
+		boolean stockApplied, String notes, String createdBy, LocalDateTime createdAt, BigDecimal unitCost,
+		SalePaymentMethod paymentMethod, SaleProfitCalculator.SaleRates rates, BigDecimal variableCosts,
+		BigDecimal profit, BigDecimal realizedMargin) {
+
+	/**
+	 * Venda no formato anterior ao lucro real (sem custo, forma de pagamento nem
+	 * lucro calculado): o lucro fica como "custo não informado".
+	 *
+	 * @param id              identificador
+	 * @param saleDate        data
+	 * @param quantity        quantidade
+	 * @param variantId       variante
+	 * @param productTitle    título
+	 * @param productSku      SKU
+	 * @param variantLabel    rótulo da variante
+	 * @param productImageUrl foto
+	 * @param unitPrice       preço unitário
+	 * @param grossValue      valor bruto
+	 * @param originId        origem
+	 * @param originName      nome da origem
+	 * @param marginPercent   margem estimada antiga (legado)
+	 * @param estimatedProfit lucro estimado antigo (legado)
+	 * @param affectsStock    baixa estoque
+	 * @param stockApplied    baixa efetivada
+	 * @param notes           observações
+	 * @param createdBy       autor
+	 * @param createdAt       lançamento
+	 */
+	public ManualSale(UUID id, LocalDate saleDate, Integer quantity, UUID variantId, String productTitle,
+			String productSku, String variantLabel, String productImageUrl, BigDecimal unitPrice, BigDecimal grossValue,
+			UUID originId, String originName, BigDecimal marginPercent, BigDecimal estimatedProfit,
+			boolean affectsStock, boolean stockApplied, String notes, String createdBy, LocalDateTime createdAt) {
+		this(id, saleDate, quantity, variantId, productTitle, productSku, variantLabel, productImageUrl, unitPrice,
+				grossValue, originId, originName, marginPercent, estimatedProfit, affectsStock, stockApplied, notes,
+				createdBy, createdAt, null, null, null, null, null, null);
+	}
+
+	/**
+	 * Indica se o custo do produto foi informado (lucro real calculado).
+	 *
+	 * @return true quando há lucro real
+	 */
+	public boolean hasCost() {
+		return profit != null;
+	}
+
+	/**
+	 * Copia a venda com outra situação de baixa de estoque.
+	 *
+	 * @param applied nova situação
+	 * @return venda copiada
+	 */
+	public ManualSale withStockApplied(boolean applied) {
+		return new ManualSale(id, saleDate, quantity, variantId, productTitle, productSku, variantLabel,
+				productImageUrl, unitPrice, grossValue, originId, originName, marginPercent, estimatedProfit,
+				affectsStock, applied, notes, createdBy, createdAt, unitCost, paymentMethod, rates, variableCosts,
+				profit, realizedMargin);
+	}
 }

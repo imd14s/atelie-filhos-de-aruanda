@@ -9,6 +9,7 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -32,7 +33,7 @@ public class GeminiIntegrationService {
 			ObjectMapper objectMapper) {
 		this.aiConfigService = aiConfigService;
 		this.mediaGateway = mediaGateway;
-		this.restClient = RestClient.create();
+		this.restClient = RestClient.builder().requestFactory(new SimpleClientHttpRequestFactory()).build();
 		this.objectMapper = objectMapper;
 	}
 

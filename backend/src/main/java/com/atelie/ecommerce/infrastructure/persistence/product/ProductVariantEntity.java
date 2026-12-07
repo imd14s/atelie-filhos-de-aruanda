@@ -95,6 +95,9 @@ public class ProductVariantEntity {
 	@Column(name = "gtin")
 	private String gtin;
 
+	@Column(name = "ncm", length = 8)
+	private String ncmCode;
+
 	@Column(name = "slug", unique = true)
 	private String slug;
 
@@ -219,6 +222,10 @@ private String size;
 	public void setSku(String sku) { this.sku = sku; }
 	public String getGtin() { return gtin; }
 	public void setGtin(String gtin) { this.gtin = gtin; }
+	/** @return NCM lembrado para emissão de NF-e (pode ser nulo) */
+	public String getNcmCode() { return ncmCode; }
+	/** @param ncmCode NCM com 8 dígitos lembrado para emissão de NF-e */
+	public void setNcmCode(String ncmCode) { this.ncmCode = ncmCode; }
 	public String getSlug() { return slug; }
 	public void setSlug(String slug) { this.slug = slug; }
 	public BigDecimal getPrice() { return price; }

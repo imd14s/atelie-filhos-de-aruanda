@@ -33,10 +33,15 @@ import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.finance.gateway.ExpenseGateway;
 import com.atelie.ecommerce.domain.finance.gateway.FinanceSettingsGateway;
 import com.atelie.ecommerce.domain.finance.gateway.ManualSaleGateway;
+import com.atelie.ecommerce.domain.finance.gateway.SalesChannelGateway;
 import com.atelie.ecommerce.domain.finance.gateway.SalesOriginGateway;
 import com.atelie.ecommerce.domain.finance.model.Expense;
 import com.atelie.ecommerce.domain.finance.model.FinanceSettings;
 import com.atelie.ecommerce.domain.finance.model.ManualSale;
+import com.atelie.ecommerce.domain.finance.model.PricingSettings;
+import com.atelie.ecommerce.domain.finance.model.SalePaymentMethod;
+import com.atelie.ecommerce.domain.finance.model.SaleProfitCalculator;
+import com.atelie.ecommerce.domain.finance.model.SalesChannel;
 import com.atelie.ecommerce.domain.finance.model.SalesOrigin;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 
@@ -66,6 +71,8 @@ public class FinanceService {
 	private final FinanceSettingsGateway financeSettingsGateway;
 	private final InventoryService inventoryService;
 	private final AuditService auditService;
+	private final PricingSettingsService pricingSettingsService;
+	private final SalesChannelGateway salesChannelGateway;
 
 	/**
 	 * Lista vendas manuais com filtros opcionais.
@@ -93,17 +100,15 @@ public class FinanceService {
 	@Transactional
 	public ManualSaleResponse createSale(ManualSaleRequest request, UserPrincipal principal) {
 		SalesOrigin origin = requireOrigin(request.originId());
-		BigDecimal grossValue = calculateGrossValue(request.unitPrice(), request.quantity());
-		BigDecimal estimatedProfit = calculateProfit(grossValue, request.marginPercent());
 		boolean affectsStock = request.affectsStock() == null || request.affectsStock();
 
-		ManualSale sale = buildSale(null, request, origin, grossValue, estimatedProfit, affectsStock, false,
-				request.variantId(), principal, null);
+		ManualSale sale = buildSale(null, request, origin, affectsStock, false, request.variantId(), principal,
+				null);
 		ManualSale saved = manualSaleGateway.save(sale);
 
 		if (affectsStock && saved.variantId() != null) {
 			applyStockOut(saved.variantId(), saved.quantity(), saved.id());
-			saved = manualSaleGateway.save(withStockApplied(saved, true));
+			saved = manualSaleGateway.save(saved.withStockApplied(true));
 		}
 
 		auditService.log(AuditAction.CREATE, AuditResource.FINANCE, saved.id().toString(),
@@ -127,15 +132,13 @@ public class FinanceService {
 				.orElseThrow(() -> new NotFoundException("Venda manual não encontrada"));
 		SalesOrigin origin = requireOrigin(request.originId());
 
-		BigDecimal grossValue = calculateGrossValue(request.unitPrice(), request.quantity());
-		BigDecimal estimatedProfit = calculateProfit(grossValue, request.marginPercent());
 		boolean affectsStock = request.affectsStock() == null || request.affectsStock();
 
 		boolean stockApplied = reconcileStock(existing, request.variantId(), request.quantity(), affectsStock,
 				saleId.toString());
 
-		ManualSale updated = buildSale(existing.id(), request, origin, grossValue, estimatedProfit, affectsStock,
-				stockApplied, request.variantId(), principal, existing);
+		ManualSale updated = buildSale(existing.id(), request, origin, affectsStock, stockApplied,
+				request.variantId(), principal, existing);
 		ManualSale saved = manualSaleGateway.save(updated);
 
 		auditService.log(AuditAction.UPDATE, AuditResource.FINANCE, saved.id().toString(),
@@ -259,7 +262,7 @@ public class FinanceService {
 		String name = normalizeOriginName(request.name());
 		ensureOriginNameAvailable(name, null);
 		SalesOrigin saved = salesOriginGateway.save(new SalesOrigin(null, name,
-				request.active() == null || request.active()));
+				request.active() == null || request.active(), requireChannel(request.channelId())));
 		auditService.log(AuditAction.CREATE, AuditResource.FINANCE, saved.id().toString(),
 				"Origem financeira criada: " + saved.name(), principal);
 		return SalesOriginResponse.from(saved);
@@ -280,7 +283,8 @@ public class FinanceService {
 		String name = normalizeOriginName(request.name());
 		ensureOriginNameAvailable(name, originId);
 		SalesOrigin saved = salesOriginGateway.save(new SalesOrigin(existing.id(), name,
-				request.active() == null ? existing.active() : request.active()));
+				request.active() == null ? existing.active() : request.active(),
+				requireChannel(request.channelId())));
 		auditService.log(AuditAction.UPDATE, AuditResource.FINANCE, saved.id().toString(),
 				"Origem financeira atualizada: " + saved.name(), principal);
 		return SalesOriginResponse.from(saved);
@@ -343,7 +347,9 @@ public class FinanceService {
 	}
 
 	/**
-	 * Calcula o lucro estimado de uma venda.
+	 * Lucro estimado pela margem informada (regra antiga, anterior ao lucro real).
+	 * Mantido só como referência das vendas antigas; o lucro de uma venda agora
+	 * vem de {@link SaleProfitCalculator}.
 	 *
 	 * @param grossValue    valor bruto
 	 * @param marginPercent margem em fração
@@ -366,6 +372,19 @@ public class FinanceService {
 	}
 
 	/**
+	 * Confere que o canal informado para a origem existe.
+	 *
+	 * @param channelId canal ou nulo
+	 * @return o próprio identificador (ou nulo)
+	 */
+	private UUID requireChannel(UUID channelId) {
+		if (channelId != null && salesChannelGateway.findById(channelId).isEmpty()) {
+			throw new NotFoundException("Canal de venda não encontrado");
+		}
+		return channelId;
+	}
+
+	/**
 	 * Busca a origem informada, lançando erro de negócio quando não existir.
 	 *
 	 * @param originId identificador da origem
@@ -377,43 +396,60 @@ public class FinanceService {
 	}
 
 	/**
-	 * Monta o modelo de domínio de uma venda.
+	 * Monta o modelo de domínio de uma venda com o lucro real: receita − custo do
+	 * produto − custos variáveis (impostos, perda, taxa de pagamento conforme a
+	 * forma de pagamento e taxas do canal ligado à origem). As taxas usadas ficam
+	 * congeladas na venda.
 	 *
-	 * @param id              identificador (nulo na criação)
-	 * @param request         dados recebidos
-	 * @param origin          origem já validada
-	 * @param grossValue      valor bruto calculado
-	 * @param estimatedProfit lucro calculado
-	 * @param affectsStock    indica se baixa estoque
-	 * @param stockApplied    indica se a baixa já foi aplicada
-	 * @param variantId       variante vinculada
-	 * @param principal       usuário autenticado
-	 * @param existing        venda original (nula na criação)
+	 * @param id           identificador (nulo na criação)
+	 * @param request      dados recebidos
+	 * @param origin       origem já validada
+	 * @param affectsStock indica se baixa estoque
+	 * @param stockApplied indica se a baixa já foi aplicada
+	 * @param variantId    variante vinculada
+	 * @param principal    usuário autenticado
+	 * @param existing     venda original (nula na criação)
 	 * @return venda pronta para persistir
 	 */
-	private ManualSale buildSale(UUID id, ManualSaleRequest request, SalesOrigin origin, BigDecimal grossValue,
-			BigDecimal estimatedProfit, boolean affectsStock, boolean stockApplied, UUID variantId,
-			UserPrincipal principal, ManualSale existing) {
+	private ManualSale buildSale(UUID id, ManualSaleRequest request, SalesOrigin origin, boolean affectsStock,
+			boolean stockApplied, UUID variantId, UserPrincipal principal, ManualSale existing) {
+		BigDecimal grossValue = calculateGrossValue(request.unitPrice(), request.quantity());
+		BigDecimal unitCost = request.unitCost() == null ? null : money(request.unitCost());
+		SaleProfitCalculator.SaleRates rates = saleRates(origin, request.paymentMethod());
+		SaleProfitCalculator.ProfitResult result = SaleProfitCalculator.calculate(grossValue, request.quantity(),
+				unitCost, rates);
 		return new ManualSale(id, request.saleDate(), request.quantity(), variantId, request.productTitle().trim(),
 				request.productSku(), request.variantLabel(), request.productImageUrl(), money(request.unitPrice()),
-				grossValue, origin.id(), origin.name(), request.marginPercent(), estimatedProfit, affectsStock,
-				stockApplied, request.notes(),
+				grossValue, origin.id(), origin.name(), null, null, affectsStock, stockApplied, request.notes(),
 				existing != null ? existing.createdBy() : (principal == null ? null : principal.getId()),
-				existing != null ? existing.createdAt() : null);
+				existing != null ? existing.createdAt() : null, unitCost, request.paymentMethod(), rates,
+				result.variableCosts(), result.profit(), result.realizedMargin());
 	}
 
 	/**
-	 * Cria uma cópia da venda com o indicador de baixa de estoque atualizado.
+	 * Taxas de uma venda manual: impostos e perda da empresa sempre; taxa de
+	 * pagamento só quando a forma de pagamento cobra (PIX e cartão); taxas do
+	 * canal quando a origem estiver ligada a um canal. Sem custo do site.
 	 *
-	 * @param sale         venda original
-	 * @param stockApplied novo indicador
-	 * @return venda atualizada
+	 * @param origin        origem da venda
+	 * @param paymentMethod forma de pagamento
+	 * @return taxas da venda
 	 */
-	private ManualSale withStockApplied(ManualSale sale, boolean stockApplied) {
-		return new ManualSale(sale.id(), sale.saleDate(), sale.quantity(), sale.variantId(), sale.productTitle(),
-				sale.productSku(), sale.variantLabel(), sale.productImageUrl(), sale.unitPrice(), sale.grossValue(),
-				sale.originId(), sale.originName(), sale.marginPercent(), sale.estimatedProfit(), sale.affectsStock(),
-				stockApplied, sale.notes(), sale.createdBy(), sale.createdAt());
+	private SaleProfitCalculator.SaleRates saleRates(SalesOrigin origin, SalePaymentMethod paymentMethod) {
+		PricingSettings settings = pricingSettingsService.currentSettings();
+		BigDecimal paymentFee = paymentMethod != null && paymentMethod.chargesPaymentFee()
+				? settings.paymentFeePercent()
+				: BigDecimal.ZERO;
+		BigDecimal channelPercent = BigDecimal.ZERO;
+		BigDecimal channelFixed = BigDecimal.ZERO;
+		if (origin.channelId() != null) {
+			SalesChannel channel = salesChannelGateway.findById(origin.channelId())
+					.orElseThrow(() -> new NotFoundException("Canal de venda ligado à origem não encontrado"));
+			channelPercent = channel.totalPercentFees();
+			channelFixed = channel.totalFixedFees();
+		}
+		return new SaleProfitCalculator.SaleRates(settings.taxPercent(), settings.lossPercent(), paymentFee,
+				channelPercent, channelFixed, BigDecimal.ZERO);
 	}
 
 	/**

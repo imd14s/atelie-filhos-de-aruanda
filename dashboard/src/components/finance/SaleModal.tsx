@@ -7,10 +7,14 @@ import type {
   FinanceProductOption,
   ManualSale,
   ManualSalePayload,
+  PricingSettings,
+  SalePaymentMethod,
+  SalesChannel,
   SalesOrigin
 } from '../../types/finance';
 import { formatCurrency, formatPercent } from '../../utils/currency';
 import { getImageUrl } from '../../utils/imageUtils';
+import { PAYMENT_METHOD_LABELS, previewSaleProfit } from '../../utils/saleProfit';
 
 interface SaleModalProps {
   isOpen: boolean;
@@ -31,6 +35,22 @@ interface ApiErrorPayload {
 }
 
 const DEFAULT_FALLBACK_IMAGE = '/images/default.webp';
+const PAYMENT_METHOD_OPTIONS: SalePaymentMethod[] = ['CASH', 'PIX', 'CARD', 'OTHER'];
+
+/**
+ * Converte o texto do campo de custo em número (vazio = custo não informado).
+ *
+ * @param value texto digitado
+ * @returns custo ou nulo
+ */
+function parseOptionalMoney(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const parsed = Number.parseFloat(trimmed.replace(',', '.'));
+  return Number.isFinite(parsed) ? parsed : Number.NaN;
+}
 
 /**
  * Retorna a data atual no formato YYYY-MM-DD no fuso local.
@@ -65,7 +85,11 @@ export function SaleModal({ isOpen, onClose, origins, initialSale, onSaved }: Sa
   const [catalogStock, setCatalogStock] = useState<number | null>(null);
   const [unitPrice, setUnitPrice] = useState('');
   const [originId, setOriginId] = useState('');
-  const [marginPercentInput, setMarginPercentInput] = useState('50');
+  const [unitCostInput, setUnitCostInput] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<SalePaymentMethod>('CASH');
+  const [costHint, setCostHint] = useState<string | null>(null);
+  const [pricingSettings, setPricingSettings] = useState<PricingSettings | null>(null);
+  const [channels, setChannels] = useState<SalesChannel[]>([]);
   const [affectsStock, setAffectsStock] = useState(true);
   const [notes, setNotes] = useState('');
 
@@ -97,7 +121,9 @@ export function SaleModal({ isOpen, onClose, origins, initialSale, onSaved }: Sa
       setProductImageUrl(initialSale.productImageUrl);
       setUnitPrice(String(initialSale.unitPrice));
       setOriginId(initialSale.originId);
-      setMarginPercentInput(String(Number((initialSale.marginPercent * 100).toFixed(2))));
+      setUnitCostInput(initialSale.unitCost !== null ? String(initialSale.unitCost) : '');
+      setPaymentMethod(initialSale.paymentMethod ?? 'CASH');
+      setCostHint(null);
       setAffectsStock(initialSale.affectsStock);
       setNotes(initialSale.notes ?? '');
       return;
@@ -113,10 +139,34 @@ export function SaleModal({ isOpen, onClose, origins, initialSale, onSaved }: Sa
     setProductImageUrl(null);
     setUnitPrice('');
     setOriginId(firstActiveOriginId);
-    setMarginPercentInput('50');
+    setUnitCostInput('');
+    setPaymentMethod('CASH');
+    setCostHint(null);
     setAffectsStock(true);
     setNotes('');
   }, [isOpen, initialSale, origins]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    // Taxas da empresa e dos canais só alimentam a prévia; o servidor recalcula.
+    Promise.all([FinanceService.getPricingSettings(), FinanceService.listSalesChannels()])
+      .then(([settings, channelList]) => {
+        if (!cancelled) {
+          setPricingSettings(settings);
+          setChannels(channelList);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPricingSettings(null);
+          setChannels([]);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -169,6 +219,32 @@ export function SaleModal({ isOpen, onClose, origins, initialSale, onSaved }: Sa
     setCatalogSearch('');
     setCatalogOptions([]);
     setInsufficientStockError(null);
+    void loadProductCost(option.variantId);
+  };
+
+  /**
+   * Pré-preenche o custo unitário com o custo cadastrado do produto (o usuário
+   * pode editar).
+   *
+   * @param selectedVariantId variante escolhida
+   */
+  const loadProductCost = async (selectedVariantId: string | null) => {
+    setCostHint(null);
+    if (!selectedVariantId) {
+      return;
+    }
+    try {
+      const [costRow] = await FinanceService.listProductCosts([selectedVariantId]);
+      if (costRow && costRow.unitCost !== null) {
+        setUnitCostInput(String(costRow.unitCost));
+        setCostHint(`Custo do produto cadastrado: ${formatCurrency(costRow.unitCost)}`);
+      } else {
+        setUnitCostInput('');
+        setCostHint('Produto sem custo cadastrado. Informe o custo para calcular o lucro.');
+      }
+    } catch {
+      setCostHint(null);
+    }
   };
 
   /**
@@ -185,10 +261,19 @@ export function SaleModal({ isOpen, onClose, origins, initialSale, onSaved }: Sa
 
   const parsedQuantity = Math.max(0, Number.parseInt(quantity || '0', 10) || 0);
   const parsedUnitPrice = Number.parseFloat(unitPrice.replace(',', '.') || '0') || 0;
-  const parsedMarginPercent = Number.parseFloat(marginPercentInput.replace(',', '.') || '0') || 0;
-  const previewGrossValue = Math.max(0, parsedUnitPrice) * parsedQuantity;
-  const clampedMarginRatio = Math.min(1, Math.max(0, parsedMarginPercent / 100));
-  const previewEstimatedProfit = previewGrossValue * clampedMarginRatio;
+  const parsedUnitCost = parseOptionalMoney(unitCostInput);
+  const selectedOrigin = origins.find((origin) => origin.id === originId) ?? null;
+  const linkedChannel = selectedOrigin?.channelId
+    ? channels.find((channel) => channel.id === selectedOrigin.channelId) ?? null
+    : null;
+  const preview = previewSaleProfit({
+    unitPrice: parsedUnitPrice,
+    quantity: parsedQuantity,
+    unitCost: parsedUnitCost !== null && Number.isFinite(parsedUnitCost) ? parsedUnitCost : null,
+    paymentMethod,
+    settings: pricingSettings,
+    channel: linkedChannel
+  });
 
   /**
    * Valida e envia o payload da venda manual para a API.
@@ -223,8 +308,8 @@ export function SaleModal({ isOpen, onClose, origins, initialSale, onSaved }: Sa
       setFormError('Selecione a origem da venda.');
       return;
     }
-    if (!Number.isFinite(parsedMarginPercent) || parsedMarginPercent < 0 || parsedMarginPercent > 100) {
-      setFormError('A margem de lucro deve estar entre 0% e 100%.');
+    if (parsedUnitCost !== null && (!Number.isFinite(parsedUnitCost) || parsedUnitCost < 0)) {
+      setFormError('Informe um custo unitário válido ou deixe em branco.');
       return;
     }
 
@@ -239,7 +324,8 @@ export function SaleModal({ isOpen, onClose, origins, initialSale, onSaved }: Sa
       productImageUrl: productImageUrl || null,
       unitPrice: Number(parsedUnitPrice.toFixed(2)),
       originId,
-      marginPercent: Number((parsedMarginPercent / 100).toFixed(4)),
+      unitCost: parsedUnitCost !== null ? Number(parsedUnitCost.toFixed(2)) : null,
+      paymentMethod,
       affectsStock: shouldAffectStock,
       notes: notes.trim() || null
     };
@@ -529,20 +615,48 @@ export function SaleModal({ isOpen, onClose, origins, initialSale, onSaved }: Sa
             </div>
 
             <div>
-              <label htmlFor="sale-margin" className="mb-1 block text-sm font-medium text-gray-700">
-                Margem (%) *
+              <label htmlFor="sale-cost" className="mb-1 block text-sm font-medium text-gray-700">
+                Custo unitário (R$)
               </label>
               <input
-                id="sale-margin"
+                id="sale-cost"
                 type="number"
                 min={0}
-                max={100}
-                step="0.1"
-                value={marginPercentInput}
-                onChange={(event) => setMarginPercentInput(event.target.value)}
+                step="0.01"
+                value={unitCostInput}
+                onChange={(event) => setUnitCostInput(event.target.value)}
+                placeholder="Não informado"
+                aria-describedby="sale-cost-hint"
                 className="min-h-[44px] w-full rounded-lg border border-gray-300 px-3 py-2 text-base outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
+          </div>
+
+          <p id="sale-cost-hint" className="-mt-2 text-xs text-gray-500">
+            {costHint ?? 'Custo de produção ou de compra de uma unidade. Sem custo, a venda fica fora do lucro.'}
+          </p>
+
+          <div>
+            <label htmlFor="sale-payment" className="mb-1 block text-sm font-medium text-gray-700">
+              Forma de pagamento *
+            </label>
+            <select
+              id="sale-payment"
+              value={paymentMethod}
+              onChange={(event) => setPaymentMethod(event.target.value as SalePaymentMethod)}
+              className="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              {PAYMENT_METHOD_OPTIONS.map((method) => (
+                <option key={method} value={method}>
+                  {PAYMENT_METHOD_LABELS[method]}
+                </option>
+              ))}
+            </select>
+            {linkedChannel && (
+              <p className="mt-1 text-xs text-gray-500">
+                Inclui as taxas do canal {linkedChannel.name}.
+              </p>
+            )}
           </div>
 
           {variantId && (
@@ -572,18 +686,35 @@ export function SaleModal({ isOpen, onClose, origins, initialSale, onSaved }: Sa
           </div>
         </div>
 
-        {/* Prévia de VGV e lucro estimado */}
-        <div className="grid grid-cols-2 gap-3 rounded-xl border border-indigo-100 bg-indigo-50/70 p-3">
-          <div>
-            <p className="text-xs font-medium uppercase text-indigo-700">VGV da venda</p>
-            <p className="text-lg font-bold text-gray-900">{formatCurrency(previewGrossValue)}</p>
+        {/* Prévia do lucro real: receita − custo − custos variáveis */}
+        <div className="space-y-2 rounded-xl border border-indigo-100 bg-indigo-50/70 p-3" aria-live="polite">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <p className="text-xs font-medium uppercase text-indigo-700">VGV da venda</p>
+              <p className="text-lg font-bold text-gray-900">{formatCurrency(preview.revenue)}</p>
+            </div>
+            <div>
+              <p className="text-xs font-medium uppercase text-indigo-700">Lucro real</p>
+              {preview.profit === null ? (
+                <p className="text-sm font-semibold text-amber-700">Custo não informado</p>
+              ) : (
+                <p
+                  data-testid="sale-profit-preview"
+                  className={`text-lg font-bold ${preview.profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}
+                >
+                  {formatCurrency(preview.profit)}
+                  {preview.realizedMargin !== null && (
+                    <span className="ml-1 text-sm font-semibold">({formatPercent(preview.realizedMargin * 100)})</span>
+                  )}
+                </p>
+              )}
+            </div>
           </div>
-          <div>
-            <p className="text-xs font-medium uppercase text-indigo-700">
-              Lucro estimado ({formatPercent(clampedMarginRatio * 100)})
-            </p>
-            <p className="text-lg font-bold text-emerald-700">{formatCurrency(previewEstimatedProfit)}</p>
-          </div>
+          <p className="text-xs text-gray-600">
+            {preview.productCost !== null ? `Custo do produto ${formatCurrency(preview.productCost)} · ` : ''}
+            Taxas e impostos {formatCurrency(preview.variableCosts)}
+            {preview.profit !== null && preview.profit < 0 ? ' · Venda com prejuízo' : ''}
+          </p>
         </div>
 
         <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">

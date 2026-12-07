@@ -8,11 +8,14 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.client.RestClient;
 
+import com.atelie.ecommerce.application.service.company.BrandIdentityService;
 import com.atelie.ecommerce.application.service.config.AiConfigService;
 import com.atelie.ecommerce.domain.config.model.AiConfig;
 import com.atelie.ecommerce.domain.exception.BusinessException;
@@ -46,7 +49,8 @@ public class VertexProductContentService {
 	private final AiConfigService aiConfigService;
 	private final VertexCredentialProvider credentialProvider;
 	private final ObjectMapper objectMapper;
-	private final RestClient restClient = RestClient.create();
+	private BrandIdentityService brandIdentityService;
+	private final RestClient restClient = RestClient.builder().requestFactory(new SimpleClientHttpRequestFactory()).build();
 	private final WebpWriter webpWriter = WebpWriter.DEFAULT;
 
 	public VertexProductContentService(AiConfigService aiConfigService, VertexCredentialProvider credentialProvider,
@@ -144,7 +148,7 @@ public class VertexProductContentService {
 	 */
 	String buildPrompt(String prePrompt, String title, String description, String extra) {
 		String template = (prePrompt == null || prePrompt.isBlank())
-				? "Você é um copywriter do Ateliê Filhos de Aruanda. Gere um título otimizado (SEO) e uma descrição"
+				? "Você é um copywriter do " + storeName() + ". Gere um título otimizado (SEO) e uma descrição"
 						+ " completa, mantendo o tom da marca e a estrutura padrão."
 				: prePrompt;
 		StringBuilder builder = new StringBuilder(template);
@@ -308,5 +312,25 @@ public class VertexProductContentService {
 
 	private boolean isBlank(String value) {
 		return value == null || value.isBlank();
+	}
+
+	/**
+	 * Recebe a identidade da loja (cadastro da empresa). Opcional: sem ela, os
+	 * prompts padrão usam o nome padrão da loja.
+	 *
+	 * @param brandIdentityService identidade da loja
+	 */
+	@Autowired(required = false)
+	public void setBrandIdentityService(BrandIdentityService brandIdentityService) {
+		this.brandIdentityService = brandIdentityService;
+	}
+
+	/**
+	 * Nome da loja usado no prompt padrão.
+	 *
+	 * @return nome cadastrado na empresa ou o nome padrão
+	 */
+	private String storeName() {
+		return BrandIdentityService.currentOrDefault(brandIdentityService).storeName();
 	}
 }

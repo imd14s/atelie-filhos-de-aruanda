@@ -5,6 +5,8 @@ import { RichTextEditor } from '../../components/common/RichTextEditor';
 import BaseModal from '../../components/ui/BaseModal';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../context/ToastContext';
+import { EmailPreheaderField } from '../../components/common/EmailPreheaderField';
+import { toPreheaderPayload } from '../../utils/emailPreheader';
 
 interface Signature {
     id: string;
@@ -17,6 +19,8 @@ interface EmailCampaign {
     subject: string;
     audience: string;
     content: string;
+    /** Inbox preview text (blank = automatic text from the body). */
+    preheader?: string;
     signatureId?: string;
     status?: string;
     sentCount?: number;
@@ -35,6 +39,7 @@ export function CampaignsPage() {
         subject: '',
         audience: 'NEWSLETTER_SUBSCRIBERS',
         content: '',
+        preheader: '',
         signatureId: ''
     });
     const { addToast } = useToast();
@@ -77,12 +82,14 @@ const loadCampaigns = async () => {
             if (editingId) {
                 await api.put(`/marketing/campaigns/${editingId}`, {
                     ...newCampaign,
+                    preheader: toPreheaderPayload(newCampaign.preheader),
                     signatureId: newCampaign.signatureId || null
                 });
                 addToast('Campanha atualizada com sucesso!', 'success');
             } else {
                 await api.post('/marketing/campaigns', {
                     ...newCampaign,
+                    preheader: toPreheaderPayload(newCampaign.preheader),
                     signatureId: newCampaign.signatureId || null
                 });
                 addToast('Campanha criada com sucesso!', 'success');
@@ -97,6 +104,7 @@ const loadCampaigns = async () => {
                 subject: '',
                 audience: 'NEWSLETTER_SUBSCRIBERS',
                 content: '',
+                preheader: '',
                 signatureId: signatures.length > 0 ? signatures[0].id : ''
             });
             setEditingId(null);
@@ -170,7 +178,7 @@ const loadCampaigns = async () => {
                     onClick={() => {
                         setEditingId(null);
                         setNewCampaign({
-                            name: '', subject: '', audience: 'NEWSLETTER_SUBSCRIBERS', content: '', signatureId: signatures.length > 0 ? signatures[0].id : ''
+                            name: '', subject: '', audience: 'NEWSLETTER_SUBSCRIBERS', content: '', preheader: '', signatureId: signatures.length > 0 ? signatures[0].id : ''
                         });
                         setIsModalOpen(true);
                     }}
@@ -227,6 +235,12 @@ const loadCampaigns = async () => {
                             onChange={event => setNewCampaign({ ...newCampaign, subject: event.target.value })}
                         />
                     </div>
+
+                    <EmailPreheaderField
+                        id="campaigns-page-preheader"
+                        value={newCampaign.preheader || ''}
+                        onChange={value => setNewCampaign({ ...newCampaign, preheader: value })}
+                    />
 
                     <div>
                         <label className="block text-sm font-semibold text-gray-700 mb-1">Assinatura</label>
@@ -340,6 +354,7 @@ const loadCampaigns = async () => {
                                                         subject: campaign.subject,
                                                         audience: campaign.audience,
                                                         content: campaign.content,
+                                                        preheader: campaign.preheader || '',
                                                         signatureId: campaign.signatureId || ''
                                                     });
                                                     setIsModalOpen(true);

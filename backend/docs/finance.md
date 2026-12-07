@@ -148,7 +148,11 @@ erDiagram
 | GET/POST/PUT/DELETE | `/api/admin/finance/sales` | CRUD de vendas manuais | 200/201/204 |
 | GET/POST/PUT/DELETE | `/api/admin/finance/expenses` | CRUD de despesas | 200/201/204 |
 | GET/POST/PUT/DELETE | `/api/admin/finance/origins` | CRUD de origens | 200/201/204 |
-| GET/PUT | `/api/admin/finance/settings` | Margem do site (fração) | 200 |
+| GET/PUT | `/api/admin/finance/settings` | Legado: margem do site (não entra mais no lucro) | 200 |
+| GET | `/api/admin/finance/product-costs?variantIds=` | Custo vigente + lucro/margem no preço atual (até 100) | 200 |
+| GET | `/api/admin/finance/product-costs/missing` | Variantes ativas sem custo | 200 |
+| GET | `/api/admin/finance/product-costs/{variantId}/history` | Histórico de custos | 200 |
+| PUT | `/api/admin/finance/product-costs/{variantId}` | Define custo (`PRODUCTION`+ficha ou `RESALE`+compra); nova linha | 200/404/422 |
 | GET/POST | `/api/admin/finance/stock-items` | Lista/cria itens avulsos | 200/201 |
 | PUT/DELETE | `/api/admin/finance/stock-items/{id}` | Edita/exclui item | 200/204 |
 | POST/GET | `/api/admin/finance/stock-items/{id}/movements` | Movimenta/histórico | 201/200 |
@@ -216,6 +220,23 @@ POST /api/admin/finance/recipes/simulate
 }
 ```
 
+### Exemplo de venda manual com lucro real
+
+```json
+POST /api/admin/finance/sales
+{ "saleDate": "2026-12-07", "quantity": 1, "productTitle": "Vela Menina", "unitPrice": 25.00,
+  "originId": "uuid-feira", "unitCost": 7.21, "paymentMethod": "CASH", "affectsStock": false }
+```
+
+```json
+201 Created
+{ "grossValue": 25.00, "unitCost": 7.21, "paymentMethod": "CASH",
+  "variableCosts": 2.00, "profit": 15.79, "realizedMargin": 0.6316,
+  "marginPercent": null, "estimatedProfit": null }
+```
+
+> Lucro = receita − custo − custos variáveis (`SaleProfitCalculator`). A margem desejada da ficha só define o preço sugerido; a margem da venda é o resultado. Sem `unitCost` o lucro fica nulo ("custo não informado") e a venda sai do lucro do resumo.
+
 > O preço base usa as taxas da empresa (`pricing_settings`). O preço de cada canal preserva o **mesmo lucro em reais** do site: o lucro entra no numerador e o denominador desconta apenas impostos, taxa de pagamento, perda e percentuais do canal (a margem não é cobrada duas vezes). Canais inativos não aparecem em `channelSuggestions`.
 
 ### Erros esperados
@@ -234,7 +255,9 @@ POST /api/admin/finance/recipes/simulate
 
 - `PricingCalculationDDTTest` reproduz os oráculos da planilha (custo unitário, custo de produção, preço base e lucro em reais).
 - `ChannelPricingDDTTest` valida o preço por canal preservando o lucro (13%, 20% + R$ 1,50 e canal sem taxas), o valor recebido, o lucro preservado, a margem resultante e o denominador inválido.
-- `FinanceSummaryComparisonDDTTest` valida o comparativo com o período anterior e a margem do site.
+- `FinanceSummaryComparisonDDTTest` valida o comparativo com o período anterior (lucro real).
+- `SaleProfitCalculatorDDTTest`, `ManualSaleRealProfitDDTTest`, `ProductCostServiceDDTTest` e `FinanceSummaryRealProfitDDTTest` validam o lucro real, o custo dos produtos em histórico e o resumo com vendas sem custo.
+- `AdminProductCostControllerIntegrationTest` valida os endpoints de custo, RBAC e o lucro do site ponta a ponta.
 - `StockAndPricingIntegrationTest` exercita insumos, fichas, itens avulsos, movimentações, CRUD de canais, taxas da empresa, preço/lucro por canal, o 400 de denominador inválido e o RBAC.
 - `FinanceControllerIntegrationTest` valida o contrato financeiro e o bloqueio de roles inferiores.
 
