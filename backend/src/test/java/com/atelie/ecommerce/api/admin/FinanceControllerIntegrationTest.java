@@ -130,14 +130,15 @@ class FinanceControllerIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("Registrar venda manual calcula VGV e lucro no servidor")
+	@DisplayName("Registrar venda manual calcula VGV e lucro real (preço − custo − taxas) no servidor")
 	void createSale_ShouldCalculateGrossValueAndProfit() throws Exception {
-		Map<String, Object> payload = salePayload(new BigDecimal("50.00"), 2, new BigDecimal("0.5000"));
+		Map<String, Object> payload = salePayload(new BigDecimal("50.00"), 2, new BigDecimal("25.00"));
 		payload.put("productTitle", "Vela ritualística");
 
 		mockMvc.perform(post("/api/admin/finance/sales").with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(payload))).andExpect(status().isCreated())
-				.andExpect(jsonPath("$.grossValue", is(100.0))).andExpect(jsonPath("$.estimatedProfit", is(50.0)))
+				.andExpect(jsonPath("$.grossValue", is(100.0))).andExpect(jsonPath("$.profit", is(42.0)))
+				.andExpect(jsonPath("$.realizedMargin", is(0.42))).andExpect(jsonPath("$.variableCosts", is(8.0)))
 				.andExpect(jsonPath("$.originName", is("FEIRA"))).andExpect(jsonPath("$.affectsStock", is(false)));
 	}
 
@@ -145,7 +146,7 @@ class FinanceControllerIntegrationTest {
 	@MethodSource("invalidSaleScenarios")
 	@DisplayName("DDT: venda manual rejeita dados inválidos")
 	void createSale_ShouldRejectInvalidPayload(InvalidSaleScenario scenario) throws Exception {
-		Map<String, Object> payload = salePayload(new BigDecimal("50.00"), 1, new BigDecimal("0.5000"));
+		Map<String, Object> payload = salePayload(new BigDecimal("50.00"), 1, new BigDecimal("25.00"));
 		scenario.applyTo(payload);
 
 		// O GlobalExceptionHandler do projeto responde 422 para falhas de Bean
@@ -158,7 +159,7 @@ class FinanceControllerIntegrationTest {
 	@DisplayName("Venda com baixa de estoque reduz o saldo e exclusão devolve")
 	void createAndDeleteSale_ShouldMoveStock() throws Exception {
 		ProductVariantEntity variant = createVariantWithStock(10);
-		Map<String, Object> payload = salePayload(new BigDecimal("30.00"), 3, new BigDecimal("0.2000"));
+		Map<String, Object> payload = salePayload(new BigDecimal("30.00"), 3, new BigDecimal("10.00"));
 		payload.put("variantId", variant.getId().toString());
 		payload.put("affectsStock", true);
 
@@ -179,7 +180,7 @@ class FinanceControllerIntegrationTest {
 	@DisplayName("Venda com estoque insuficiente retorna 409 e não persiste")
 	void createSale_WithInsufficientStock_ShouldReturnConflict() throws Exception {
 		ProductVariantEntity variant = createVariantWithStock(2);
-		Map<String, Object> payload = salePayload(new BigDecimal("30.00"), 5, new BigDecimal("0.2000"));
+		Map<String, Object> payload = salePayload(new BigDecimal("30.00"), 5, new BigDecimal("10.00"));
 		payload.put("variantId", variant.getId().toString());
 		payload.put("affectsStock", true);
 
@@ -194,7 +195,7 @@ class FinanceControllerIntegrationTest {
 	@DisplayName("Venda sem baixa de estoque não gera movimentação")
 	void createSale_WithoutStockImpact_ShouldKeepStock() throws Exception {
 		ProductVariantEntity variant = createVariantWithStock(10);
-		Map<String, Object> payload = salePayload(new BigDecimal("30.00"), 4, new BigDecimal("0.2000"));
+		Map<String, Object> payload = salePayload(new BigDecimal("30.00"), 4, new BigDecimal("10.00"));
 		payload.put("variantId", variant.getId().toString());
 		payload.put("affectsStock", false);
 
@@ -208,9 +209,7 @@ class FinanceControllerIntegrationTest {
 	@Test
 	@DisplayName("Resumo soma site + manual e desconta despesas")
 	void summary_ShouldCombineSiteAndManualSales() throws Exception {
-		updateSiteMargin(new BigDecimal("0.5000"));
-
-		Map<String, Object> salePayload = salePayload(new BigDecimal("100.00"), 1, new BigDecimal("0.5000"));
+		Map<String, Object> salePayload = salePayload(new BigDecimal("100.00"), 1, new BigDecimal("50.00"));
 		salePayload.put("productTitle", "Sabonete");
 		mockMvc.perform(post("/api/admin/finance/sales").with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(salePayload))).andExpect(status().isCreated());
@@ -226,10 +225,10 @@ class FinanceControllerIntegrationTest {
 				.andExpect(jsonPath("$.periodTotals.grossValueSite", is(200.0)))
 				.andExpect(jsonPath("$.periodTotals.grossValueManual", is(100.0)))
 				.andExpect(jsonPath("$.periodTotals.grossValueTotal", is(300.0)))
-				.andExpect(jsonPath("$.periodTotals.profitManual", is(50.0)))
-				.andExpect(jsonPath("$.periodTotals.profitSite", is(100.0)))
+				.andExpect(jsonPath("$.periodTotals.profitManual", is(42.0)))
+				.andExpect(jsonPath("$.periodTotals.profitSite", is(0.0)))
 				.andExpect(jsonPath("$.periodTotals.expenses", is(30.0)))
-				.andExpect(jsonPath("$.periodTotals.result", is(120.0)))
+				.andExpect(jsonPath("$.periodTotals.result", is(12.0)))
 				.andExpect(jsonPath("$.today.grossValue", is(300.0)))
 				.andExpect(jsonPath("$.month.grossValue", is(300.0)))
 				.andExpect(jsonPath("$.origins[*].name", hasItem("SITE")))
@@ -239,9 +238,7 @@ class FinanceControllerIntegrationTest {
 	@Test
 	@DisplayName("Resumo recorta KPIs, série, canais e produtos pela origem")
 	void summary_WhenFilteringByOrigin_ShouldRecortarTodosOsIndicadores() throws Exception {
-		updateSiteMargin(new BigDecimal("0.5000"));
-
-		Map<String, Object> salePayload = salePayload(new BigDecimal("100.00"), 1, new BigDecimal("0.5000"));
+		Map<String, Object> salePayload = salePayload(new BigDecimal("100.00"), 1, new BigDecimal("50.00"));
 		salePayload.put("productTitle", "Sabonete");
 		mockMvc.perform(post("/api/admin/finance/sales").with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(salePayload))).andExpect(status().isCreated());
@@ -258,10 +255,10 @@ class FinanceControllerIntegrationTest {
 				.andExpect(jsonPath("$.periodTotals.grossValueSite", is(0.0)))
 				.andExpect(jsonPath("$.periodTotals.grossValueManual", is(100.0)))
 				.andExpect(jsonPath("$.periodTotals.grossValueTotal", is(100.0)))
-				.andExpect(jsonPath("$.periodTotals.profitManual", is(50.0)))
+				.andExpect(jsonPath("$.periodTotals.profitManual", is(42.0)))
 				.andExpect(jsonPath("$.periodTotals.profitSite", is(0.0)))
 				.andExpect(jsonPath("$.periodTotals.expenses", is(30.0)))
-				.andExpect(jsonPath("$.periodTotals.result", is(20.0)))
+				.andExpect(jsonPath("$.periodTotals.result", is(12.0)))
 				.andExpect(jsonPath("$.today.grossValue", is(100.0)))
 				.andExpect(jsonPath("$.month.grossValue", is(100.0)))
 				.andExpect(jsonPath("$.origins.length()", is(1)))
@@ -275,15 +272,13 @@ class FinanceControllerIntegrationTest {
 	@Test
 	@DisplayName("Filtro pela origem SITE preserva o VGV dos pedidos pagos")
 	void summary_WhenFilteringBySiteOrigin_ShouldKeepSiteSales() throws Exception {
-		updateSiteMargin(new BigDecimal("0.5000"));
-
 		SalesOriginEntity siteOrigin = new SalesOriginEntity();
 		siteOrigin.setOriginId(UUID.randomUUID());
 		siteOrigin.setName("SITE");
 		siteOrigin.setActive(true);
 		siteOrigin = salesOriginRepository.save(siteOrigin);
 
-		Map<String, Object> salePayload = salePayload(new BigDecimal("100.00"), 1, new BigDecimal("0.5000"));
+		Map<String, Object> salePayload = salePayload(new BigDecimal("100.00"), 1, new BigDecimal("50.00"));
 		salePayload.put("productTitle", "Sabonete");
 		mockMvc.perform(post("/api/admin/finance/sales").with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(salePayload))).andExpect(status().isCreated());
@@ -301,9 +296,9 @@ class FinanceControllerIntegrationTest {
 				.andExpect(jsonPath("$.periodTotals.grossValueSite", is(200.0)))
 				.andExpect(jsonPath("$.periodTotals.grossValueManual", is(0.0)))
 				.andExpect(jsonPath("$.periodTotals.grossValueTotal", is(200.0)))
-				.andExpect(jsonPath("$.periodTotals.profitSite", is(100.0)))
+				.andExpect(jsonPath("$.periodTotals.profitSite", is(0.0)))
 				.andExpect(jsonPath("$.periodTotals.expenses", is(30.0)))
-				.andExpect(jsonPath("$.periodTotals.result", is(70.0)))
+				.andExpect(jsonPath("$.periodTotals.result", is(-30.0)))
 				.andExpect(jsonPath("$.origins.length()", is(1)))
 				.andExpect(jsonPath("$.origins[0].name", is("SITE")))
 				.andExpect(jsonPath("$.topProducts.length()", is(0)));
@@ -445,17 +440,18 @@ class FinanceControllerIntegrationTest {
 	 *
 	 * @param unitPrice     preço unitário
 	 * @param quantity      quantidade vendida
-	 * @param marginPercent margem em fração
+	 * @param unitCost      custo unitário do produto
 	 * @return corpo pronto para envio, ainda mutável
 	 */
-	private Map<String, Object> salePayload(BigDecimal unitPrice, int quantity, BigDecimal marginPercent) {
+	private Map<String, Object> salePayload(BigDecimal unitPrice, int quantity, BigDecimal unitCost) {
 		Map<String, Object> payload = new LinkedHashMap<>();
 		payload.put("saleDate", LocalDate.now(SAO_PAULO_ZONE).toString());
 		payload.put("quantity", quantity);
 		payload.put("productTitle", "Produto externo");
 		payload.put("unitPrice", unitPrice);
 		payload.put("originId", feiraOrigin.getOriginId().toString());
-		payload.put("marginPercent", marginPercent);
+		payload.put("unitCost", unitCost);
+		payload.put("paymentMethod", "CASH");
 		payload.put("affectsStock", false);
 		return payload;
 	}
@@ -484,7 +480,7 @@ class FinanceControllerIntegrationTest {
 	 * @throws Exception quando a chamada falha
 	 */
 	private void createSaleViaApi(LocalDate saleDate, BigDecimal unitPrice, String title) throws Exception {
-		Map<String, Object> payload = salePayload(unitPrice, 1, new BigDecimal("0.5000"));
+		Map<String, Object> payload = salePayload(unitPrice, 1, BigDecimal.ONE);
 		payload.put("saleDate", saleDate.toString());
 		payload.put("productTitle", title);
 		mockMvc.perform(post("/api/admin/finance/sales").with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -508,18 +504,6 @@ class FinanceControllerIntegrationTest {
 		order.setOrderNumber("ORD-" + UUID.randomUUID().toString().substring(0, 8));
 		order.setCreatedAt(createdAt);
 		orderRepository.save(order);
-	}
-
-	/**
-	 * Atualiza a margem do site via API.
-	 *
-	 * @param marginPercent margem em fração
-	 * @throws Exception quando a chamada falha
-	 */
-	private void updateSiteMargin(BigDecimal marginPercent) throws Exception {
-		mockMvc.perform(put("/api/admin/finance/settings").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"siteMarginPercent\":" + marginPercent.toPlainString() + "}"))
-				.andExpect(status().isOk());
 	}
 
 	/**
@@ -580,8 +564,8 @@ class FinanceControllerIntegrationTest {
 		 */
 		void applyTo(Map<String, Object> payload) {
 			switch (id) {
-				case "V1" -> payload.put("marginPercent", new BigDecimal("1.1000"));
-				case "V2" -> payload.put("marginPercent", new BigDecimal("-0.1000"));
+				case "V1" -> payload.put("unitCost", new BigDecimal("-1.00"));
+				case "V2" -> payload.remove("paymentMethod");
 				case "V3" -> payload.put("quantity", 0);
 				case "V4" -> payload.put("quantity", -2);
 				case "V5" -> payload.put("unitPrice", new BigDecimal("-1.00"));
@@ -594,8 +578,8 @@ class FinanceControllerIntegrationTest {
 	}
 
 	static Stream<InvalidSaleScenario> invalidSaleScenarios() {
-		return Stream.of(new InvalidSaleScenario("V1", "margem acima de 100%"),
-				new InvalidSaleScenario("V2", "margem negativa"), new InvalidSaleScenario("V3", "quantidade zero"),
+		return Stream.of(new InvalidSaleScenario("V1", "custo negativo"),
+				new InvalidSaleScenario("V2", "forma de pagamento ausente"), new InvalidSaleScenario("V3", "quantidade zero"),
 				new InvalidSaleScenario("V4", "quantidade negativa"), new InvalidSaleScenario("V5", "valor negativo"),
 				new InvalidSaleScenario("V6", "data futura"), new InvalidSaleScenario("V7", "título em branco"),
 				new InvalidSaleScenario("V8", "origem ausente"));

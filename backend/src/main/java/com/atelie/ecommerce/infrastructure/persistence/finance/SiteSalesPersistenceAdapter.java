@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
 
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.atelie.ecommerce.domain.finance.gateway.SiteSalesGateway;
+import com.atelie.ecommerce.domain.finance.model.SiteOrderSale;
 import com.atelie.ecommerce.domain.finance.model.SiteSale;
 import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
 
@@ -49,5 +51,32 @@ public class SiteSalesPersistenceAdapter implements SiteSalesGateway {
 		List<SiteSale> result = new ArrayList<>();
 		totalsByDay.forEach((currentDay, amount) -> result.add(new SiteSale(currentDay, amount)));
 		return result;
+	}
+
+	/**
+	 * Pedidos pagos no intervalo, agrupando os itens de cada pedido.
+	 *
+	 * @param startDate data inicial (inclusiva)
+	 * @param endDate   data final (inclusiva)
+	 * @return pedidos pagos com itens
+	 */
+	@Override
+	public List<SiteOrderSale> findPaidOrdersBetween(LocalDate startDate, LocalDate endDate) {
+		OffsetDateTime rangeStart = startDate.atStartOfDay(SAO_PAULO_ZONE).toOffsetDateTime();
+		OffsetDateTime rangeEnd = endDate.plusDays(1).atStartOfDay(SAO_PAULO_ZONE).toOffsetDateTime();
+		Map<UUID, SiteOrderSale> orders = new LinkedHashMap<>();
+		for (Object[] rowData : orderRepository.findPaidOrderItemsBetween(rangeStart, rangeEnd)) {
+			if (rowData == null || rowData.length < 6 || rowData[0] == null || rowData[1] == null) {
+				continue;
+			}
+			UUID orderId = (UUID) rowData[0];
+			OffsetDateTime createdAt = (OffsetDateTime) rowData[1];
+			SiteOrderSale order = orders.computeIfAbsent(orderId, orderKey -> new SiteOrderSale(orderKey, createdAt,
+					createdAt.atZoneSameInstant(SAO_PAULO_ZONE).toLocalDate(), (BigDecimal) rowData[2],
+					(BigDecimal) rowData[3], new ArrayList<>()));
+			int quantity = rowData[5] == null ? 0 : ((Number) rowData[5]).intValue();
+			order.items().add(new SiteOrderSale.Item((UUID) rowData[4], quantity));
+		}
+		return new ArrayList<>(orders.values());
 	}
 }

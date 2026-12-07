@@ -22,20 +22,18 @@ import java.util.UUID;
  * @param dailySeries          série diária de site, manual e despesas
  * @param origins              quebra por canal de venda
  * @param topProducts          produtos manuais mais vendidos no período
- * @param siteMarginConfigured indica se a margem do site está configurada
- * @param siteMarginPercent    margem do site em fração, ou nula quando não configurada
  */
 public record FinanceSummary(String period, Snapshot today, Snapshot month, PeriodTotals periodTotals,
 		PeriodTotals previousPeriodTotals, List<DailyPoint> dailySeries, List<OriginSummary> origins,
-		List<TopProduct> topProducts, boolean siteMarginConfigured, BigDecimal siteMarginPercent) {
+		List<TopProduct> topProducts) {
 
 	/**
 	 * Recorte resumido de um dia ou mês.
 	 *
 	 * @param grossValue    VGV total (site + manual)
-	 * @param result        resultado (lucro estimado menos despesas)
+	 * @param result        resultado (lucro real das vendas com custo menos despesas)
 	 * @param expenses      despesas do recorte
-	 * @param averageMargin margem média (lucro total dividido pelo VGV)
+	 * @param averageMargin margem realizada (lucro ÷ VGV das vendas com custo)
 	 */
 	public record Snapshot(BigDecimal grossValue, BigDecimal result, BigDecimal expenses, BigDecimal averageMargin) {
 	}
@@ -46,15 +44,17 @@ public record FinanceSummary(String period, Snapshot today, Snapshot month, Peri
 	 * @param grossValueSite   VGV dos pedidos pagos do site
 	 * @param grossValueManual VGV das vendas manuais
 	 * @param grossValueTotal  VGV total
-	 * @param profitManual     lucro estimado das vendas manuais
-	 * @param profitSite       lucro estimado do site
+	 * @param profitManual     lucro real das vendas manuais com custo
+	 * @param profitSite       lucro real dos pedidos do site com custo
 	 * @param expenses         despesas do período
-	 * @param result           resultado final do período
-	 * @param averageMargin    margem média do período
+	 * @param result           resultado final do período (lucro − despesas)
+	 * @param averageMargin    margem realizada (lucro ÷ VGV das vendas com custo)
+	 * @param salesWithoutCost vendas (manuais + pedidos) sem custo, fora do lucro
+	 * @param grossWithoutCost VGV dessas vendas sem custo
 	 */
 	public record PeriodTotals(BigDecimal grossValueSite, BigDecimal grossValueManual, BigDecimal grossValueTotal,
 			BigDecimal profitManual, BigDecimal profitSite, BigDecimal expenses, BigDecimal result,
-			BigDecimal averageMargin) {
+			BigDecimal averageMargin, long salesWithoutCost, BigDecimal grossWithoutCost) {
 	}
 
 	/**

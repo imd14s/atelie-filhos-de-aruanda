@@ -66,12 +66,12 @@ public interface JpaProductCostRepository extends JpaRepository<ProductCostEntit
 	 *
 	 * @return identificadores
 	 */
-	@Query(value = """
-			SELECT variant.id FROM product_variants variant
-			JOIN products product ON product.id = variant.product_id
-			WHERE COALESCE(variant.active, true) AND COALESCE(product.active, true)
-			AND NOT EXISTS (SELECT 1 FROM product_costs cost WHERE cost.variant_id = variant.id)
+	@Query("""
+			SELECT variant.id FROM ProductVariantEntity variant JOIN variant.product product
+			WHERE (variant.active IS NULL OR variant.active = true)
+			AND (product.active IS NULL OR product.active = true)
+			AND NOT EXISTS (SELECT cost FROM ProductCostEntity cost WHERE cost.variantId = variant.id)
 			ORDER BY variant.title
-			""", nativeQuery = true)
+			""")
 	List<UUID> findActiveVariantIdsWithoutCost();
 }

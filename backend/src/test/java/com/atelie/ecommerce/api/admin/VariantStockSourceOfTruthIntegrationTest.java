@@ -232,7 +232,8 @@ class VariantStockSourceOfTruthIntegrationTest {
 		payload.put("productTitle", "Guia de proteção");
 		payload.put("unitPrice", new BigDecimal("40.00"));
 		payload.put("originId", saleOrigin.getOriginId().toString());
-		payload.put("marginPercent", new BigDecimal("0.5000"));
+		payload.put("unitCost", new BigDecimal("10.00"));
+		payload.put("paymentMethod", "CASH");
 		payload.put("variantId", variantId.toString());
 		payload.put("affectsStock", true);
 		return mockMvc.perform(post("/api/admin/finance/sales").with(csrf()).contentType(MediaType.APPLICATION_JSON)

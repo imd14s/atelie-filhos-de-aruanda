@@ -81,14 +81,30 @@ public final class SaleProfitCalculator {
 	 * @return receita, custo, custos variáveis, lucro e margem realizada
 	 */
 	public static ProfitResult calculate(BigDecimal revenue, int quantity, BigDecimal unitCost, SaleRates rates) {
+		BigDecimal units = BigDecimal.valueOf(Math.max(quantity, 0));
+		return calculateWithTotalCost(revenue, quantity, unitCost == null ? null : unitCost.multiply(units), rates);
+	}
+
+	/**
+	 * Calcula o lucro real quando o custo já vem somado (ex.: pedido do site com
+	 * vários produtos de custos diferentes).
+	 *
+	 * @param revenue          receita da venda
+	 * @param quantity         unidades vendidas (para taxas fixas e custo do site)
+	 * @param totalProductCost custo total dos produtos (nulo quando desconhecido)
+	 * @param rates            taxas da venda
+	 * @return receita, custo, custos variáveis, lucro e margem realizada
+	 */
+	public static ProfitResult calculateWithTotalCost(BigDecimal revenue, int quantity, BigDecimal totalProductCost,
+			SaleRates rates) {
 		BigDecimal safeRevenue = money(safe(revenue));
 		BigDecimal units = BigDecimal.valueOf(Math.max(quantity, 0));
 		BigDecimal variableCosts = money(safeRevenue.multiply(rates.percentTotal())
 				.add(safe(rates.channelFixed()).add(safe(rates.siteCostPerUnit())).multiply(units)));
-		if (unitCost == null) {
+		if (totalProductCost == null) {
 			return new ProfitResult(safeRevenue, null, variableCosts, null, null);
 		}
-		BigDecimal productCost = money(unitCost.multiply(units));
+		BigDecimal productCost = money(totalProductCost);
 		BigDecimal profit = money(safeRevenue.subtract(productCost).subtract(variableCosts));
 		BigDecimal margin = safeRevenue.signum() == 0 ? null
 				: profit.divide(safeRevenue, MARGIN_SCALE, RoundingMode.HALF_UP);

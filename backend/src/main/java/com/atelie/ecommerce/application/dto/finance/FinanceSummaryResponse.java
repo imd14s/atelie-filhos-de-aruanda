@@ -18,13 +18,11 @@ import com.atelie.ecommerce.domain.finance.model.FinanceSummary;
  * @param dailySeries          série diária de site, manual e despesas
  * @param origins              quebra por canal de venda
  * @param topProducts          produtos manuais mais vendidos no período
- * @param siteMarginConfigured indica se a margem do site está configurada
- * @param siteMarginPercent    margem do site em fração ou nula
  */
 public record FinanceSummaryResponse(String period, SnapshotResponse today, SnapshotResponse month,
 		PeriodTotalsResponse periodTotals, PeriodTotalsResponse previousPeriodTotals,
 		List<DailyPointResponse> dailySeries, List<OriginSummaryResponse> origins,
-		List<TopProductResponse> topProducts, boolean siteMarginConfigured, BigDecimal siteMarginPercent) {
+		List<TopProductResponse> topProducts) {
 
 	/**
 	 * Recorte resumido de um dia ou mês.
@@ -48,11 +46,13 @@ public record FinanceSummaryResponse(String period, SnapshotResponse today, Snap
 	 * @param profitSite       lucro do site
 	 * @param expenses         despesas
 	 * @param result           resultado
-	 * @param averageMargin    margem média
+	 * @param averageMargin    margem realizada (lucro ÷ VGV das vendas com custo)
+	 * @param salesWithoutCost vendas sem custo (fora do lucro)
+	 * @param grossWithoutCost VGV das vendas sem custo
 	 */
 	public record PeriodTotalsResponse(BigDecimal grossValueSite, BigDecimal grossValueManual,
 			BigDecimal grossValueTotal, BigDecimal profitManual, BigDecimal profitSite, BigDecimal expenses,
-			BigDecimal result, BigDecimal averageMargin) {
+			BigDecimal result, BigDecimal averageMargin, long salesWithoutCost, BigDecimal grossWithoutCost) {
 	}
 
 	/**
@@ -107,7 +107,7 @@ public record FinanceSummaryResponse(String period, SnapshotResponse today, Snap
 		return new FinanceSummaryResponse(summary.period(), snapshot(summary.today()), snapshot(summary.month()),
 				periodTotalsResponse(summary.periodTotals()),
 				periodTotalsResponse(summary.previousPeriodTotals()),
-				dailySeries, origins, topProducts, summary.siteMarginConfigured(), summary.siteMarginPercent());
+				dailySeries, origins, topProducts);
 	}
 
 	/**
@@ -122,7 +122,8 @@ public record FinanceSummaryResponse(String period, SnapshotResponse today, Snap
 		}
 		return new PeriodTotalsResponse(totals.grossValueSite(), totals.grossValueManual(),
 				totals.grossValueTotal(), totals.profitManual(), totals.profitSite(),
-				totals.expenses(), totals.result(), totals.averageMargin());
+				totals.expenses(), totals.result(), totals.averageMargin(), totals.salesWithoutCost(),
+				totals.grossWithoutCost());
 	}
 
 	/**
