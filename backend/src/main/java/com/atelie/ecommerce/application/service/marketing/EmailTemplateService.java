@@ -74,6 +74,7 @@ public class EmailTemplateService {
             existing.setAutomationType(partialUpdate.getAutomationType());
         }
         existing.setSignatureId(partialUpdate.getSignatureId());
+        existing.setPreheader(partialUpdate.getPreheader());
         existing.setAutomationDescription(partialUpdate.getAutomationDescription());
         existing.setActive(partialUpdate.isActive());
 

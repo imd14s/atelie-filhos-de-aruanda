@@ -88,6 +88,6 @@ public class EmailPreviewController {
      */
     private EmailPreviewDraft toDraft(final EmailPreviewRequest request) {
         return new EmailPreviewDraft(request.automationType(), request.subject(), request.content(),
-                request.signatureId(), request.scenarioId());
+                request.signatureId(), request.scenarioId(), request.preheader());
     }
 }

@@ -96,7 +96,8 @@ public class EmailService {
      */
     public void sendEmail(EmailQueue email) throws MessagingException {
         RenderedEmail rendered = renderPipeline.renderFinal(
-                email.getSubject(), email.getContent(), email.getSignatureId(), email.getRecipient());
+                email.getSubject(), email.getContent(), email.getPreheader(), email.getSignatureId(),
+                email.getRecipient());
         deliver(email.getRecipient(), rendered);
     }
 

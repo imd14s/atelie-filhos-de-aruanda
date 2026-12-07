@@ -16,6 +16,7 @@ import com.atelie.ecommerce.domain.marketing.model.AutomationType;
  * @param content        body HTML with placeholders
  * @param signatureId    optional signature id
  * @param scenarioId     simulated-data scenario id (null = "default")
+ * @param preheader      inbox preview text being edited (blank = extracted from the body)
  */
 public record EmailPreviewRequest(
         AutomationType automationType,
@@ -23,5 +24,6 @@ public record EmailPreviewRequest(
         @NotBlank(message = "O conteúdo do e-mail é obrigatório")
         @Size(max = 500_000, message = "O conteúdo do e-mail é grande demais") String content,
         UUID signatureId,
-        @Size(max = 50) String scenarioId
+        @Size(max = 50) String scenarioId,
+        @Size(max = 150, message = "O texto de prévia deve ter no máximo 150 caracteres") String preheader
 ) {}

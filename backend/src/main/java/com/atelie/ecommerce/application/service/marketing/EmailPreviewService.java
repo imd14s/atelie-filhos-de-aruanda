@@ -64,7 +64,11 @@ public class EmailPreviewService {
     public RenderedEmail preview(final EmailPreviewDraft request, final String requesterEmail) {
         Map<String, Object> context = scenarioCatalog.buildContext(request.automationType(), request.scenarioId());
         String subject = request.subject() != null ? request.subject() : "";
-        return renderPipeline.render(subject, request.content(), context, request.signatureId(), requesterEmail);
+        if (request.preheader() == null || request.preheader().isBlank()) {
+            return renderPipeline.render(subject, request.content(), context, request.signatureId(), requesterEmail);
+        }
+        return renderPipeline.render(subject, request.content(), request.preheader(), context,
+                request.signatureId(), requesterEmail);
     }
 
     /**

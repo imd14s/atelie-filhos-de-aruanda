@@ -119,11 +119,13 @@ public class CommunicationService {
 
 		String subject;
 		String content;
+		String preheader = null;
 		UUID signatureId = null;
 
 		if (template != null) {
 			subject = template.getSubject();
 			content = template.getContent();
+			preheader = template.getPreheader();
 			signatureId = template.getSignatureId();
 		} else {
 			log.info("Caindo no fallback (padrão) para o tipo de automação: {}", type);
@@ -159,7 +161,12 @@ public class CommunicationService {
 			}
 		}
 
+		String finalPreheader = preheader == null || preheader.isBlank()
+				? null
+				: EmailRenderPipeline.substituteSubject(preheader, context);
+
 		EmailQueue email = EmailQueue.builder().recipient(recipient).subject(subject).content(content)
+				.preheader(finalPreheader)
 				.priority(priority != null ? priority : EmailQueue.EmailPriority.LOW)
 				.status(priority == EmailQueue.EmailPriority.HIGH
 						? EmailQueue.EmailStatus.PROCESSING

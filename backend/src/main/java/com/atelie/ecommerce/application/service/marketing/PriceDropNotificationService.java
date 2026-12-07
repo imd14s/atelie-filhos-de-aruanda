@@ -56,9 +56,11 @@ public class PriceDropNotificationService {
 				+ "</strong>, agora está saindo por apenas <strong>R$ " + currentPrice + "</strong>!</p>"
 				+ "<p>Aproveite agora!</p>";
 
+		String preheader = null;
 		if (template != null) {
 			subject = template.getSubject() != null ? template.getSubject() : subject;
 			content = template.getContent() != null ? template.getContent() : content;
+			preheader = template.getPreheader();
 		}
 
 		String frontendUrl = configService.requireString("app.frontend-url");
@@ -84,11 +86,20 @@ public class PriceDropNotificationService {
 			subject = subject.replace("{{" + entry.getKey() + "}}", value);
 			content = content.replace("{{{" + entry.getKey() + "}}}", bodyValue);
 			content = content.replace("{{" + entry.getKey() + "}}", bodyValue);
+			if (preheader != null) {
+				preheader = preheader.replace("{{{" + entry.getKey() + "}}}", value);
+				preheader = preheader.replace("{{" + entry.getKey() + "}}", value);
+			}
 		}
 
 		log.info("Notificando interessados no produto {}. Audiência: PRODUCT:{}", title, product.getId());
 
-		campaignService.sendManualMessage(subject, content, "PRODUCT:" + product.getId());
+		String audience = "PRODUCT:" + product.getId();
+		if (preheader == null || preheader.isBlank()) {
+			campaignService.sendManualMessage(subject, content, audience);
+		} else {
+			campaignService.sendManualMessage(subject, content, preheader, audience);
+		}
 	}
 
 	private String getImageUrl(String imagePath) {
