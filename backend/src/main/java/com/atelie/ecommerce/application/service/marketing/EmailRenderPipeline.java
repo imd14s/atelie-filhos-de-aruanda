@@ -33,6 +33,8 @@ public class EmailRenderPipeline {
     private static final Logger log = LoggerFactory.getLogger(EmailRenderPipeline.class);
     private static final String UNSUBSCRIBE_SECRET_KEY = "app.email.unsubscribe-secret";
     private static final int PREHEADER_MAX_LENGTH = 120;
+    /** Maximum length of the inbox preview text written by the admin. */
+    public static final int CUSTOM_PREHEADER_MAX_LENGTH = 150;
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{\\{\\{?\\s*([a-zA-Z0-9_]+)\\s*\\}?\\}\\}");
 
     private final DynamicConfigService configService;
@@ -61,9 +63,27 @@ public class EmailRenderPipeline {
      */
     public RenderedEmail render(final String subjectTemplate, final String contentTemplate,
             final Map<String, Object> context, final UUID signatureId, final String recipient) {
+        return render(subjectTemplate, contentTemplate, null, context, signatureId, recipient);
+    }
+
+    /**
+     * Substitutes placeholders in subject, body and inbox preview text, then renders the final e-mail.
+     *
+     * @param subjectTemplate   subject with placeholders (plain text)
+     * @param contentTemplate   body HTML with placeholders
+     * @param preheaderTemplate inbox preview text written by the admin (blank = extracted from the body)
+     * @param context           placeholder values (may be null)
+     * @param signatureId       optional signature id
+     * @param recipient         recipient address (used in the unsubscribe link)
+     * @return final rendered e-mail
+     */
+    public RenderedEmail render(final String subjectTemplate, final String contentTemplate,
+            final String preheaderTemplate, final Map<String, Object> context, final UUID signatureId,
+            final String recipient) {
         String subject = substituteSubject(subjectTemplate, context);
         String body = substituteBody(contentTemplate, context);
-        return renderFinal(subject, body, signatureId, recipient);
+        String preheader = preheaderTemplate == null ? null : substituteSubject(preheaderTemplate, context);
+        return renderFinal(subject, body, preheader, signatureId, recipient);
     }
 
     /**
@@ -76,6 +96,22 @@ public class EmailRenderPipeline {
      * @return final rendered e-mail
      */
     public RenderedEmail renderFinal(final String subject, final String bodyContent,
+            final UUID signatureId, final String recipient) {
+        return renderFinal(subject, bodyContent, null, signatureId, recipient);
+    }
+
+    /**
+     * Wraps an already-substituted body in the brand layout, using the admin's inbox preview text
+     * when filled in.
+     *
+     * @param subject       final subject
+     * @param bodyContent   final body HTML
+     * @param preheaderText final inbox preview text (blank = extracted from the body)
+     * @param signatureId   optional signature id (logo + signature block)
+     * @param recipient     recipient address (used in the unsubscribe link)
+     * @return final rendered e-mail
+     */
+    public RenderedEmail renderFinal(final String subject, final String bodyContent, final String preheaderText,
             final UUID signatureId, final String recipient) {
         String frontendUrl = configService.requireString("app.frontend-url");
         String safeBody = bodyContent != null ? bodyContent : "";
@@ -99,14 +135,15 @@ public class EmailRenderPipeline {
                 ? signatureLogoUrl
                 : brand.logoUrl() != null ? brand.logoUrl() : frontendUrl + "/logo.png";
         String unsubscribeLink = buildUnsubscribeLink(frontendUrl, recipient);
-        String preheader = extractPreheader(safeBody);
+        String customPreheader = normalizeCustomPreheader(preheaderText);
+        String preheader = customPreheader.isEmpty() ? extractPreheader(safeBody) : customPreheader;
 
         String html = EmailTemplateRenderer.renderLayout(
                 safeBody, logoUrl, frontendUrl, unsubscribeLink, signatureHtml, preheader, brand);
 
         String safeSubject = subject != null ? subject : "";
         return new RenderedEmail(safeSubject, html, preheader, unsubscribeLink,
-                findUnfilledPlaceholders(safeSubject, safeBody),
+                findUnfilledPlaceholders(safeSubject, safeBody, customPreheader),
                 html.getBytes(StandardCharsets.UTF_8).length);
     }
 
@@ -189,6 +226,23 @@ public class EmailRenderPipeline {
             }
         }
         return List.copyOf(names);
+    }
+
+    /**
+     * Normalizes the inbox preview text written by the admin: collapses whitespace and
+     * cuts at {@link #CUSTOM_PREHEADER_MAX_LENGTH} characters. HTML escaping happens in the layout.
+     *
+     * @param preheaderText text written by the admin (may be null)
+     * @return normalized text, or empty string when blank
+     */
+    public static String normalizeCustomPreheader(final String preheaderText) {
+        if (preheaderText == null) {
+            return "";
+        }
+        String text = preheaderText.replaceAll("\\s+", " ").trim();
+        return text.length() <= CUSTOM_PREHEADER_MAX_LENGTH
+                ? text
+                : text.substring(0, CUSTOM_PREHEADER_MAX_LENGTH).trim();
     }
 
     /**

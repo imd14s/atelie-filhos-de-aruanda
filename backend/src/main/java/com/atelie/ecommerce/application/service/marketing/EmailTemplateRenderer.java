@@ -45,6 +45,9 @@ public final class EmailTemplateRenderer {
     // absolute URLs to raster images.
     // -----------------------------------------------------------------------
 
+    /** Invisible spacers placed after the preheader so the body does not leak into the inbox preview */
+    private static final String PREHEADER_SPACERS = "&zwnj;&nbsp;".repeat(90);
+
     /** Public path (relative to the store frontend) where the e-mail icons live */
     private static final String EMAIL_ICONS_PATH = "/images/email/";
     /** Chave dos dados do e-mail com o nome da loja. */
@@ -1009,13 +1012,21 @@ public final class EmailTemplateRenderer {
                 + "</table>\n";
     }
 
-    /** Hidden preheader span for inbox preview text */
+    /**
+     * Hidden preheader block for the inbox preview text. After the text, invisible spacers
+     * (zero-width non-joiner + non-breaking space) fill the preview so Gmail and Outlook do not
+     * append the beginning of the body to it.
+     *
+     * @param text plain inbox preview text (escaped here)
+     * @return hidden HTML block placed before the visible content
+     */
     private static String buildPreheader(final String text) {
         String escaped = escapeHtml(text);
         return "<div style=\"display:none;font-size:1px;color:" + OFF_WHITE
                 + ";line-height:1px;max-height:0px;max-width:0px;opacity:0;"
                 + "overflow:hidden;mso-hide:all;\">"
                 + escaped
+                + PREHEADER_SPACERS
                 + "</div>\n";
     }
 
