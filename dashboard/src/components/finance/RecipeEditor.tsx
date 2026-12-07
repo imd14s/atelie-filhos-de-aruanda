@@ -293,8 +293,12 @@ export function RecipeEditor({
               inputMode="decimal"
               value={marginPercent}
               onChange={(event) => setMarginPercent(event.target.value)}
+              aria-describedby="recipe-margin-hint"
               className={inputClass}
             />
+            <p id="recipe-margin-hint" className="mt-1 text-xs text-gray-500">
+              Usada só para sugerir o preço. O lucro real de cada venda vem do preço praticado menos custo e taxas.
+            </p>
           </div>
           <div>
             <label htmlFor="recipe-labor" className="mb-1 block text-sm font-medium text-gray-700">

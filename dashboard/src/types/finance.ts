@@ -287,6 +287,8 @@ export interface PricingRecipe {
   context: PricingContext;
   channelSuggestions: ChannelPriceSuggestion[];
   updatedAt: string | null;
+  /** Produtos do catálogo cujo custo vem desta ficha (Custos dos produtos). */
+  linkedProducts?: number;
 }
 
 export interface PricingRecipePayload {
