@@ -36,12 +36,21 @@ Ver plano aprovado (`~/.claude/plans/investigue-o-sistema-de-refactored-spring-o
   `InvoiceSettingsPage.test.tsx` (emitente sai da configuração fiscal).
 
 ## Critérios de aceitação
-- [ ] Dados da empresa digitados uma única vez; frete e NF-e usam o mesmo cadastro.
-- [ ] Dados existentes migrados automaticamente.
-- [ ] Endpoint público não expõe IE, CPF nem endereço completo.
-- [ ] E-mails e loja exibem os dados cadastrados (fallback atual quando vazio).
-- [ ] Backend compila; testes novos e impactados verdes; typecheck/lint zerados.
-- [ ] Specs, MASTER_INDEX e MEMORIA atualizados.
+- [x] Dados da empresa digitados uma única vez; frete e NF-e usam o mesmo cadastro.
+- [x] Dados existentes migrados automaticamente (V22; V23 remove as colunas antigas da NF-e).
+- [x] Endpoint público não expõe IE, CPF nem endereço completo.
+- [x] E-mails e loja exibem os dados cadastrados (fallback atual quando vazio).
+- [x] Backend compila; testes novos e impactados verdes (737); typecheck/lint zerados; Jest do painel (25) e da loja (166) verdes.
+- [x] Specs, MASTER_INDEX e MEMORIA atualizados (`docs/spec/company-profile.md`).
+
+## Etapa 4 (2026-12-07)
+- [x] Prompts de IA (produto, blog, capa, descrição) e prompts padrão do painel usam o nome da empresa.
+- [x] Feed do Google Shopping: nome, marca e site da empresa; yml só como reserva.
+- [x] Validador de mídia: site da empresa (com subdomínios) + host do armazenamento; domínio fixo removido.
+- [x] yml: removidas chaves mortas `app.melhorenvio.seller-name/seller-email` e `app.urls.frontend`.
+- [x] Página antiga de Assinaturas já removida.
+- [ ] **User-Agent da Melhor Envio:** mantido. A documentação oficial exige nome + e-mail de contato
+  no cabeçalho, contrariando o plano ("sem e-mail"). Aguarda decisão do usuário.
 
 ## Status
-- [ ] Em andamento
+- [x] Implementado na branch `company-profile` (worktree `../atelie-company-profile`), aguardando autorização para merge na `dev`
