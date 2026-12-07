@@ -82,6 +82,9 @@ sequenceDiagram
 | POST | `/api/marketing/email-templates` | Criar template |
 | PUT | `/api/marketing/email-templates/{id}` | Atualizar template |
 | DELETE | `/api/marketing/email-templates/{id}` | Remover template |
+
+Modelos e campanhas têm o campo opcional `preheader` (texto de prévia, máx. 150 caracteres, aceita
+variáveis); `null`/vazio = texto automático. No PUT o valor enviado substitui o salvo (enviar `null` apaga).
 | GET | `/api/marketing/email-templates/{id}/preview` | (legado) Preview da versão **salva**; substitui só os query params enviados, sem dados simulados |
 | GET | `/api/marketing/email-templates/default-html/{type}` | HTML padrão para criação de template |
 | POST | `/api/marketing/email-templates/preview-draft` | (legado) Preview de rascunho **sem** substituição de placeholders + signature opcional |
@@ -91,7 +94,7 @@ sequenceDiagram
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
 | GET | `/scenarios/{type}` | Cenários de dados simulados do tipo (`[{id, label}]`) |
-| POST | `/render` | Renderiza o template **em edição** (`{automationType, subject, content, signatureId, scenarioId}`) com o cenário → `{subject, html, preheader, unfilledPlaceholders, sizeBytes}` |
+| POST | `/render` | Renderiza o template **em edição** (`{automationType, subject, content, signatureId, scenarioId, preheader?}`) com o cenário → `{subject, html, preheader, unfilledPlaceholders, sizeBytes}` |
 | POST | `/send-test` | Mesmo corpo; envia **somente para o e-mail do usuário logado** com assunto `[TESTE] …` → `{recipient, subject}`. Bloqueio de 30s por usuário (422) |
 
 O painel usa apenas estes endpoints (`EmailPreviewPanel`); os de prévia legados ficam por compatibilidade.
@@ -459,7 +462,7 @@ código de rastreio, nunca IDs internos.
 **Placeholders globais** (disponíveis em TODOS os tipos):
 - `{{{customer_name}}}` — nome do cliente
 - `{{{unsubscribe_url}}}` — link de descadastro com token HMAC
-- `{{{preheader_text}}}` — texto oculto para preview no inbox (extraído automaticamente do body HTML)
+- `{{{preheader_text}}}` — texto oculto para preview no inbox (campo "Texto de prévia" ou, vazio, extraído do body HTML)
 
 **Por tipo de automação:**
 
@@ -530,10 +533,29 @@ O sistema implementa descadastro via **HMAC-SHA256** com validade de 365 dias:
 
 ### 11. Preheader (Preview Text)
 
-**Regra:** `EmailRenderPipeline.extractPreheader(body)` gera o texto: remove tags e entidades HTML,
+**Texto escrito pelo admin (2026-12-07):** modelos de automação e campanhas têm o campo opcional
+**"Texto de prévia"** (`preheader`, coluna `VARCHAR(200)` em `email_templates`, `email_campaigns` e
+`email_queue` — migration `V25__email_preheader.sql`; validação de **150 caracteres** na API e no painel).
+- Aceita variáveis (`{{customer_name}}`, `{{{code}}}`) com as mesmas regras do **assunto** (texto puro,
+  escapado só no layout). `CommunicationService` substitui e grava o texto final na fila; campanhas e
+  avisos de baixa de preço copiam o texto para cada e-mail da fila; `EmailService.sendEmail` repassa
+  à montagem (`EmailRenderPipeline.renderFinal(subject, body, preheader, signatureId, recipient)`).
+- `normalizeCustomPreheader`: junta espaços/quebras e corta em 150. Em branco → regra automática abaixo.
+- Variável sem valor no texto de prévia aparece nas pendências da prévia.
+
+**Regra automática:** `EmailRenderPipeline.extractPreheader(body)` gera o texto: remove tags e entidades HTML,
 normaliza espaços e corta em **120 caracteres** (+ `…`). Vazio quando o corpo não tem texto.
-O texto é passado ao 6º parâmetro de `renderLayout(...)`, que injeta o span oculto.
-A prévia do painel exibe esse texto abaixo do assunto ("Como aparece na caixa de entrada").
+
+O texto final é passado ao 6º parâmetro de `renderLayout(...)`, que injeta o bloco oculto seguido de
+90 espaçadores invisíveis (`&zwnj;&nbsp;`), para Gmail/Outlook não emendarem o começo do corpo na prévia.
+A prévia do painel exibe esse texto abaixo do assunto ("Como aparece na caixa de entrada") e
+atualiza ao vivo enquanto o admin digita no campo (componente `EmailPreheaderField`, abaixo do assunto
+nos editores de modelo e de campanha; contador e dica de 40–100 caracteres).
+
+**Testes:** `EmailCustomPreheaderDDTTest` (PRH01–PRH10: texto escrito, vazio, normalização, corte,
+variáveis, pendência, escape, espaçadores, compatibilidade), `EmailPreheaderFlowDDTTest` (FLW01–FLW05:
+modelo → fila → envio, campanha), `EmailPreheaderIntegrationTest` (PHI01–PHI04: salvar/ler/apagar e
+limite na API), `EmailPreheaderField.test.tsx` e `EmailPreviewPanelPreheader.test.tsx` (painel).
 
 ### 11.1 Prévia fiel, dados simulados e envio de teste
 

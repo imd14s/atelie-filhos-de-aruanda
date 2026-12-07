@@ -4,6 +4,20 @@ Este documento registra bugs, soluções e lições aprendidas ao longo do desen
 
 ---
 
+## Feature - Texto de prévia (preheader) editável nos e-mails (2026-12-07)
+
+**Problema Identificado:** O admin não conseguia escrever o texto que aparece abaixo do assunto na caixa de entrada. A prévia "Como aparece na caixa de entrada" mostrava "Olá, Maria Silva! Obrigado por se cadastrar…", copiado do corpo, sem campo para editar.
+
+**Causa Raiz:** O preheader era sempre gerado por `EmailRenderPipeline.extractPreheader(body)` (120 primeiros caracteres do corpo); não existia campo nos modelos, campanhas nem na fila.
+
+**Correção:** Campo opcional `preheader` em modelos, campanhas e fila (V25), aceitando variáveis como o assunto; vazio mantém o texto automático. Pipeline ganhou sobrecargas com o preheader (as assinaturas antigas continuam, delegando com `null`), e o bloco oculto recebe espaçadores `&zwnj;&nbsp;` para o corpo não vazar na prévia. Painel: `EmailPreheaderField` abaixo do assunto nos editores de modelo e campanha (inclusive a página antiga `/marketing/campaigns`, que apagaria o texto ao editar), prévia ao vivo.
+
+**Validação:** 694 testes de e-mail/marketing/arquitetura verdes sem alterar nenhum teste existente; testes novos de montagem, fluxo modelo→fila→envio e API; V25 conferida no PostgreSQL local em transação desfeita; painel com tipos, lint e testes limpos.
+
+**Lição:** Ao acrescentar um campo editável que o PUT grava "como veio", todo lugar que reenvia o objeto inteiro (ex.: associar modelo a gatilho, páginas antigas) precisa carregar o campo, senão apaga o valor salvo. Para não quebrar testes que fazem stub de métodos com assinatura fixa, prefira sobrecargas e só use o caminho novo quando o valor existir.
+
+---
+
 ## Decisão - Lucro real no Financeiro: margem é resultado, não entrada (2026-12-07)
 
 **Problema Identificado:** O Financeiro calculava o lucro como **VGV × margem informada** (vendas manuais com 50% fixo e site com "margem do site" 50%). Uma vela de custo R$ 7,21 vendida a R$ 25 em dinheiro aparecia com lucro de R$ 12,50 (50%) e vendida a R$ 15 no cartão com R$ 7,50 (50%) — a margem não variava com o preço praticado, então o lucro mostrado não existia.
