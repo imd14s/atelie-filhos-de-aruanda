@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Building2, Download, Loader2, Save } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import { FiscalFormField, FISCAL_INPUT_CLASSES } from '../../components/fiscal/FiscalFormField';
+import { CompanyLogoUpload } from '../../components/company/CompanyLogoUpload';
 import { CompanyService } from '../../services/CompanyService';
 import { OrderService } from '../../services/OrderService';
 import { fiscalErrorMessage } from '../../services/FiscalService';
@@ -81,7 +82,7 @@ export function CompanySettingsPage() {
     loadProfile();
   }, [loadProfile]);
 
-  const updateField = (field: TextField, value: string) =>
+  const updateField = (field: TextField, value: string | null) =>
     setForm((previous) => (previous ? { ...previous, [field]: value } : previous));
 
   const updateAddress = (field: keyof CompanyAddress, value: string) =>
@@ -306,14 +307,14 @@ export function CompanySettingsPage() {
           <h2 id="company-online-title" className="text-lg font-bold text-gray-900">
             Presença online
           </h2>
-          <p className="mt-1 text-sm text-gray-600">Endereços completos, começando com https://</p>
+          <p className="mt-1 text-sm text-gray-600">Site e redes: endereços completos, começando com https://. O logo é enviado como arquivo.</p>
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-6">
             <FiscalFormField id="company-site" label="Site da loja" className="sm:col-span-6">
               <input type="url" className={FISCAL_INPUT_CLASSES} value={form.siteUrl ?? ''} maxLength={255} autoComplete="url" onChange={(event) => updateField('siteUrl', event.target.value)} />
             </FiscalFormField>
-            <FiscalFormField id="company-logo" label="Logo (endereço da imagem)" className="sm:col-span-6">
-              <input type="url" className={FISCAL_INPUT_CLASSES} value={form.logoUrl ?? ''} maxLength={500} onChange={(event) => updateField('logoUrl', event.target.value)} />
-            </FiscalFormField>
+            <div className="sm:col-span-6">
+              <CompanyLogoUpload logoUrl={form.logoUrl} onChange={(logoUrl) => updateField('logoUrl', logoUrl)} />
+            </div>
             <FiscalFormField id="company-instagram" label="Instagram" className="sm:col-span-3">
               <input type="url" className={FISCAL_INPUT_CLASSES} value={form.instagramUrl ?? ''} maxLength={255} onChange={(event) => updateField('instagramUrl', event.target.value)} />
             </FiscalFormField>
