@@ -141,7 +141,7 @@ cp .env .env.backup  # (se já existir)
 |----------|-----------|---------------------|
 | `SPRING_PROFILES_ACTIVE` | Perfil do Spring Boot | `dev` |
 | `DB_USER` | Usuário do PostgreSQL | `atelie_user` |
-| `DB_PASSWORD` | Senha do PostgreSQL | `***REMOVED***` |
+| `DB_PASSWORD` | Senha do PostgreSQL | `<senha-forte>` |
 | `DB_NAME` | Nome do banco de dados | `atelie_db` |
 | `DB_URL` | JDBC URL (host `db` = nome do serviço compose) | `jdbc:postgresql://db:5432/atelie_db` para backend `jdbc:postgresql://localhost:5432/atelie_db`|
 | `FRONTEND_URL` | URL da store (para CORS) | `http://localhost:5173` |
