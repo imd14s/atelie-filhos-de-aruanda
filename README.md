@@ -149,8 +149,8 @@ cp .env .env.backup  # (se já existir)
 | `CORS_ALLOWED_ORIGINS` | Origens permitidas (CORS) | `http://localhost:5173,http://localhost:3000` |
 | `GOOGLE_SHOPPING_BASE_URL` | Base URL do feed Google Shopping | `http://localhost:5173` |
 | `STORAGE_LOCAL_BASE_URL` | URL base do storage local | `http://localhost:8000/api/local-media` |
-| `ADMIN_EMAIL` | E-mail do admin bootstrap | `admin@atelie.com` |
-| `ADMIN_PASSWORD` | Senha do admin bootstrap | `123456` |
+| `ADMIN_EMAIL` | E-mail do usuário administrador inicial | `<email-do-admin>` |
+| `ADMIN_PASSWORD` | Senha do usuário administrador inicial | `<defina-uma-senha-forte>` |
 | `JWT_SECRET` | Chave de assinatura JWT (256-bit hex) | *(gerar nova para prod)* |
 | `ENCRYPTION_KEY` | Chave de criptografia AES (base64) | *(gerar nova para prod)* |
 | `SPRING_DOC_ENABLED` | Habilitar Swagger (dev) | `true` |
