@@ -19,7 +19,7 @@ spring:
     enabled: false
 
 # Segurança (Mock) - Necessário para TokenProvider não falhar no @Value
-JWT_SECRET: 0000000000000000000000000000000000000000000000000000000000000000 # placeholder apenas para testes; nunca usar fora de testes
+JWT_SECRET: "test-only-jwt-secret-placeholder-change-me-0123456789" # placeholder apenas para testes; nunca usar fora de testes
 JWT_EXPIRATION_MS: 86400000
 JWT_ROLES_CLAIM: roles
 JWT_USE_CLAIM_ROLES: false
