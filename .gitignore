@@ -22,7 +22,7 @@ yarn-error.log*
 .env.*.local
 **/*.env
 **/*.env.*
-.env.example
+!.env.example
 
 # --- DOCKER ---
 postgres_data/
@@ -52,3 +52,10 @@ backend/uploads/
 # --- AI tooling local outputs ---
 .opencode/
 
+
+# --- Artefatos de teste e backups (nunca versionar) ---
+**/test-results/
+**/coverage/
+**/playwright-report/
+**/*.backup
+**/*.bak
